@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="500"
+             x:Class="JediEdit.Views.EditorPane"
+             x:DataType="vm:MainViewModel">
+  <Design.DataContext>
+    <vm:MainViewModel />
+  </Design.DataContext>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+    <TextBlock Grid.Row="0" Text="Raw text (template-driven forms arrive in M2)" Opacity="0.7" Margin="0,0,0,4" />
+    <TextBox Grid.Row="1"
+             Name="EditorBox"
+             Text="{Binding Editor.Text, Mode=TwoWay}"
+             IsEnabled="{Binding Editor.IsEnabled}"
+             AcceptsReturn="True"
+             TextWrapping="NoWrap"
+             FontFamily="Consolas, Courier New, monospace"
+             FontSize="13" />
+    <TextBlock Grid.Row="2" Text="Edits apply on focus loss and mark the file as modified." Opacity="0.6" Margin="0,4,0,0" />
+  </Grid>
+</UserControl>

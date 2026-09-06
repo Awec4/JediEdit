@@ -3,15 +3,21 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:JediEdit.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="300"
+             xmlns:views="clr-namespace:JediEdit.Views"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
              x:Class="JediEdit.Views.MainView"
              x:DataType="vm:MainViewModel">
   <Design.DataContext>
-    <!-- This only sets the DataContext for the previewer in an IDE,
-         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
     <vm:MainViewModel />
   </Design.DataContext>
-	<Grid>
-		<TextBlock Text="{Binding Greeting}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-	</Grid>
+  <Grid RowDefinitions="*,Auto">
+    <Grid Grid.Row="0" ColumnDefinitions="2*,Auto,3*">
+      <views:EntryGrid Grid.Column="0" />
+      <GridSplitter Grid.Column="1" Width="4" Background="Transparent" />
+      <views:EditorPane Grid.Column="2" />
+    </Grid>
+    <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Padding="8,4">
+      <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+    </Border>
+  </Grid>
 </UserControl>

@@ -1,0 +1,86 @@
+using System;
+using System.Text;
+using JediEdit.Models.Fa;
+
+namespace JediEdit.Models.Game;
+
+/// <summary>
+/// One editable text file, either extracted from a pk3 or loaded loose. Holds the
+/// original bytes plus a lazily parsed <see cref="FaDocument"/>; unchanged files
+/// re-serialize byte-identically (the round-trip guarantee).
+/// </summary>
+public sealed class GameFile
+{
+    private FaDocument? _document;
+
+    public GameFile(
+        byte[] rawBytes,
+        string entryPath,
+        string? sourcePk3Path,
+        string? loosePath,
+        int addOrder)
+    {
+        RawBytes = rawBytes;
+        EntryPath = entryPath;
+        SourcePk3Path = sourcePk3Path;
+        LoosePath = loosePath;
+        AddOrder = addOrder;
+
+        var detected = EncodingDetector.Detect(rawBytes);
+        Encoding = detected.Encoding;
+        BomLength = detected.BomLength;
+    }
+
+    public byte[] RawBytes { get; }
+    public string EntryPath { get; }
+    public string? SourcePk3Path { get; }
+    public string? LoosePath { get; }
+    public int AddOrder { get; }
+    public Encoding Encoding { get; }
+    public int BomLength { get; }
+    public bool HasPendingEdits { get; private set; }
+
+    public string NormalizedPath => EntryPath.ToLowerInvariant().Replace('\\', '/');
+
+    public string Extension => System.IO.Path.GetExtension(EntryPath).ToLowerInvariant();
+
+    public string FileName => System.IO.Path.GetFileName(EntryPath);
+
+    public string OriginDescription => SourcePk3Path != null
+        ? $"pk3: {System.IO.Path.GetFileName(SourcePk3Path)}"
+        : $"loose: {System.IO.Path.GetFileName(LoosePath ?? EntryPath)}";
+
+    public FaDocument Document => _document ??= FaParser.Parse(DecodedText);
+
+    /// <summary>Swaps in a newly parsed document (used by raw-text editing).</summary>
+    public void ReplaceDocument(FaDocument document)
+    {
+        _document = document;
+        MarkEdited();
+    }
+
+    private string DecodedText => Encoding.GetString(RawBytes, BomLength, RawBytes.Length - BomLength);
+
+    public void MarkEdited() => HasPendingEdits = true;
+
+    public void ClearDirty() => HasPendingEdits = false;
+
+    /// <summary>Current text (edited document if any edits were made, else raw).</summary>
+    public string CurrentText => HasPendingEdits || _document != null ? Document.Serialize() : DecodedText;
+
+    /// <summary>Encodes the current document back to bytes (BOM restored when present).</summary>
+    public byte[] ToBytes()
+    {
+        byte[] body = Encoding.GetBytes(Document.Serialize());
+        if (BomLength == 0)
+        {
+            return body;
+        }
+
+        byte[] bom = Encoding.GetBytes("\uFEFF");
+        byte[] result = new byte[bom.Length + body.Length];
+        bom.CopyTo(result, 0);
+        body.CopyTo(result, bom.Length);
+        return result;
+    }
+}

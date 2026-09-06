@@ -1,78 +1,133 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using JediEdit.Models.Game;
+using JediEdit.Views;
 
-namespace JediEdit.ViewModels
+namespace JediEdit.ViewModels;
+
+/// <summary>File/folder pickers plus small modal dialogs, wired to the TopLevel.</summary>
+public static class InteractionHelper
 {
-    public static class InteractionHelper
+    public static Func<TopLevel?>? GetTopLevelProvider { get; set; }
+
+    private static readonly IReadOnlyList<FilePickerFileType> Pk3Filter =
+    [
+        new FilePickerFileType("Quake 3 Pak")
+        {
+            Patterns = ["*.pk3"],
+            MimeTypes = ["application/zip"]
+        }
+    ];
+
+    private static readonly IReadOnlyList<FilePickerFileType> TextFilter =
+    [
+        new FilePickerFileType("Jedi Academy / MBII text")
+        {
+            Patterns = [
+                "*.mbch", "*.mbtc", "*.npc", "*.veh", "*.sab", "*.jkb", "*.scl", "*.team",
+                "*.siege", "*.wpn", "*.itm", "*.vwp", "*.efx", "*.shader", "*.dat", "*.ent"
+            ],
+            MimeTypes = ["text/plain"]
+        }
+    ];
+
+    public static async Task<List<string>?> OpenPk3FilesAsync()
     {
-        public static Func<TopLevel?>? GetTopLevelProvider { get; set; }
+        var files = await PickFilesAsync("Open pk3 archives", Pk3Filter);
+        return files;
+    }
 
-        private static readonly IReadOnlyList<FilePickerFileType> ZipFileTypeFilter = new List<FilePickerFileType>
+    public static async Task<List<string>?> OpenTextFilesAsync()
+    {
+        var files = await PickFilesAsync("Open text files", TextFilter);
+        return files;
+    }
+
+    public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel?.StorageProvider == null)
         {
-            new FilePickerFileType(".pk3")
-            {
-                Patterns = new[] { "*.pk3" },
-                MimeTypes = new[] { "application/zip" }
-            }
-        };
-
-        private static readonly IReadOnlyList<FilePickerFileType> TextFileTypeFilter = new List<FilePickerFileType>
-        {
-            new FilePickerFileType("Jedi Academy Text")
-            {
-                Patterns = new[] { "*.sab", "*.npc", "*.veh", "*.vwp" },
-                MimeTypes = new[] { "text/plain" }
-            },
-            new FilePickerFileType("Movie Battles 2 Text")
-            {
-                Patterns = new[] { "*.sab", "*.npc", "*.veh", "*.vwp", "*.mbch", "*.mbtc" },
-                MimeTypes = new[] { "text/plain" }
-            },
-            new FilePickerFileType("SWGL Text")
-            {
-                Patterns = new[] { "*.sab", "*.npc", "*.veh", "*.vwp", "*.wpn", "*.itm" },
-                MimeTypes = new[] { "text/plain" }
-            },
-        };
-
-        public static async Task<List<string>?> OpenZipFileAsync()
-        {
-            var topLevel = GetTopLevelProvider?.Invoke();
-            if (topLevel?.StorageProvider == null)
-                return null;
-
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Open PK3 File",
-                AllowMultiple = true,
-                FileTypeFilter = ZipFileTypeFilter,
-            });
-
-            var result = new List<string>();
-            foreach (var file in files)
-            {
-                result.Add(file.Path.LocalPath);
-            }
-            return result;
+            return null;
         }
 
-        public static async Task<string?> OpenTextFileAsync()
+        var options = new FilePickerSaveOptions
         {
-            var topLevel = GetTopLevelProvider?.Invoke();
-            if (topLevel?.StorageProvider == null)
-                return null;
+            Title = title,
+            SuggestedFileName = suggestedName,
+            FileTypeChoices = isPk3 ? Pk3Filter : TextFilter
+        };
 
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Open Text File",
-                AllowMultiple = false,
-                FileTypeFilter = TextFileTypeFilter,
-            });
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(options);
+        return file?.Path.LocalPath;
+    }
 
-            return files.Count > 0 ? files[0].Path.LocalPath : null;
+    public static async Task<string?> PickFolderAsync(string title)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel?.StorageProvider == null)
+        {
+            return null;
         }
+
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false
+        });
+
+        return folders.Count > 0 ? folders[0].Path.LocalPath : null;
+    }
+
+    public static async Task<ProfileSettings?> ShowProfileDialogAsync(ProfileSettings? existing)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel is Window owner)
+        {
+            var dialog = new ProfileDialog { DataContext = new ProfileDialogViewModel(existing) };
+            return await dialog.ShowDialog<ProfileSettings?>(owner);
+        }
+
+        return null;
+    }
+
+    public static async Task<bool> ConfirmAsync(string title, string message)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel is not Window owner)
+        {
+            return false;
+        }
+
+        var dialog = new ConfirmDialog { Title = title, Message = message };
+        return await dialog.ShowDialog<bool>(owner);
+    }
+
+    private static async Task<List<string>?> PickFilesAsync(
+        string title, IReadOnlyList<FilePickerFileType> filter)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel?.StorageProvider == null)
+        {
+            return null;
+        }
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = true,
+            FileTypeFilter = filter
+        });
+
+        var result = new List<string>();
+        foreach (var file in files)
+        {
+            result.Add(file.Path.LocalPath);
+        }
+
+        return result;
     }
 }

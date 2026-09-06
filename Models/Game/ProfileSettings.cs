@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using JediEdit.Models.Fa;
+
+namespace JediEdit.Models.Game;
+
+/// <summary>Persisted profile settings (JSON in %AppData%/JediEdit/profiles.json).</summary>
+public sealed class ProfileSettings
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = string.Empty;
+    public GameKind Kind { get; set; } = GameKind.JA;
+    public string? GameDirectory { get; set; }
+    public List<string> Pk3Paths { get; set; } = new();
+    public List<string> LoosePaths { get; set; } = new();
+}
+
+public static class ProfileStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static string StoreDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JediEdit");
+
+    private static string StorePath => Path.Combine(StoreDirectory, "profiles.json");
+
+    public static List<ProfileSettings> Load()
+    {
+        try
+        {
+            if (!File.Exists(StorePath))
+            {
+                return [];
+            }
+
+            return JsonSerializer.Deserialize<List<ProfileSettings>>(File.ReadAllText(StorePath)) ?? [];
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    public static void Save(IReadOnlyList<ProfileSettings> profiles)
+    {
+        Directory.CreateDirectory(StoreDirectory);
+        File.WriteAllText(StorePath, JsonSerializer.Serialize(profiles, JsonOptions));
+    }
+}
+
+/// <summary>
+/// Detects the game kind from pk3 names (zz_mb2_*.pk3 → MB2, assets*.pk3 → JA,
+/// *swgl* → SWGL) with directory-name fallback; the user can always override.
+/// </summary>
+public static class GameKindDetector
+{
+    public static GameKind Detect(string? gameDirectory)
+    {
+        if (gameDirectory != null && Directory.Exists(gameDirectory))
+        {
+            var pk3Names = SafePk3Names(gameDirectory)
+                .Concat(SafePk3NamesOfSubdirectories(gameDirectory))
+                .ToList();
+
+            var kind = FromPk3Names(pk3Names);
+            if (kind != null)
+            {
+                return kind.Value;
+            }
+        }
+
+        if (gameDirectory != null)
+        {
+            var kind = FromDirectoryName(Path.GetFileName(gameDirectory.TrimEnd('\\', '/')));
+            if (kind != null)
+            {
+                return kind.Value;
+            }
+        }
+
+        return GameKind.JA;
+    }
+
+    private static GameKind? FromPk3Names(IReadOnlyList<string> names)
+    {
+        bool Any(Func<string, bool> predicate) => names.Any(predicate);
+
+        if (Any(n => Contains(n, "swgl")))
+        {
+            return GameKind.SWGL;
+        }
+
+        if (Any(n => Contains(n, "mb3")))
+        {
+            return GameKind.MB3;
+        }
+
+        if (Any(n => Contains(n, "mb2") || Contains(n, "mbii") || Contains(n, "moviebattles")))
+        {
+            return GameKind.MB2;
+        }
+
+        if (Any(n => n.StartsWith("assets", StringComparison.OrdinalIgnoreCase)))
+        {
+            return GameKind.JA;
+        }
+
+        return null;
+    }
+
+    private static GameKind? FromDirectoryName(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return null;
+        }
+
+        string lower = name.ToLowerInvariant();
+        if (lower.Contains("swgl"))
+        {
+            return GameKind.SWGL;
+        }
+
+        if (lower.Contains("mb3") || lower.Contains("moviebattles iii"))
+        {
+            return GameKind.MB3;
+        }
+
+        if (lower.Contains("mb2") || lower.Contains("mbii") || lower.Contains("moviebattles"))
+        {
+            return GameKind.MB2;
+        }
+
+        if (lower == "base")
+        {
+            return GameKind.JA;
+        }
+
+        return null;
+    }
+
+    private static bool Contains(string value, string needle) =>
+        value.Contains(needle, StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> SafePk3Names(string directory) =>
+        SafeFiles(directory, "*.pk3").Select(Path.GetFileName).OfType<string>();
+
+    private static IEnumerable<string> SafePk3NamesOfSubdirectories(string directory) =>
+        Directory.EnumerateDirectories(directory)
+            .SelectMany(sub => SafePk3Names(sub));
+
+    private static IEnumerable<string> SafeFiles(string directory, string pattern)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(directory, pattern);
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+}

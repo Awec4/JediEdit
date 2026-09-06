@@ -3,5 +3,7 @@
 /.vs
 /obj
 /JediEdit.Tests/obj
+/JediEdit.Tests/ParseProbe
+/JediEdit.Tests/TestResults
 /ExampleFiles
 /.kilo

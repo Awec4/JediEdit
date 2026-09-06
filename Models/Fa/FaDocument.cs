@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace JediEdit.Models.Fa;
+
+public sealed class FaDocument
+{
+    public List<FaToken> Tokens { get; } = new List<FaToken>();
+
+    public string Serialize() => FaSerializer.Serialize(Tokens);
+
+    public IEnumerable<FaToken> Descendants()
+    {
+        foreach (var token in Tokens)
+        {
+            yield return token;
+            if (token is FaBlockToken block)
+            {
+                foreach (var child in DescendantsOf(block))
+                {
+                    yield return child;
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<FaToken> DescendantsOf(FaBlockToken block)
+    {
+        foreach (var token in block.Children)
+        {
+            yield return token;
+            if (token is FaBlockToken nested)
+            {
+                foreach (var child in DescendantsOf(nested))
+                {
+                    yield return child;
+                }
+            }
+        }
+    }
+
+    /// <summary>Finds the first block (at any depth) with the given key.</summary>
+    public FaBlockToken? FindBlock(string key)
+    {
+        return Descendants()
+            .OfType<FaBlockToken>()
+            .FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Sets (or appends) a key/value pair inside the named block, or at
+    /// top level when <paramref name="blockKey"/> is null. Returns true when an
+    /// existing entry was updated in place.</summary>
+    public bool SetValue(string? blockKey, string key, string value, bool quoted)
+    {
+        var scope = blockKey == null ? null : FindBlock(blockKey);
+        var tokens = scope?.Children ?? Tokens;
+        return SetValueInScope(tokens, key, value, quoted);
+    }
+
+    private static bool SetValueInScope(List<FaToken> tokens, string key, string value, bool quoted)
+    {
+        foreach (var token in tokens)
+        {
+            if (token is FaKeyValueToken kv &&
+                string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                kv.SetValue(value, quoted);
+                return true;
+            }
+        }
+
+        tokens.Add(CreateStyledKeyValue(tokens, key, value, quoted));
+        return false;
+    }
+
+    private static FaKeyValueToken CreateStyledKeyValue(List<FaToken> tokens, string key, string value, bool quoted)
+    {
+        var existing = tokens.OfType<FaKeyValueToken>().ToList();
+
+        string indent = existing.LastOrDefault(t => t.LeadingWhitespace.Length > 0)?.LeadingWhitespace
+                        ?? existing.FirstOrDefault()?.LeadingWhitespace
+                        ?? "\t";
+
+        string separator =
+            existing.Select(t => t.KeySeparator).Where(s => s.Length > 0)
+                .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault()
+            ?? " ";
+
+        string lineEnding = existing.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding ?? "\r\n";
+
+        return new FaKeyValueToken
+        {
+            LeadingWhitespace = indent,
+            Key = key,
+            KeySeparator = separator,
+            IsValueQuoted = quoted,
+            Value = value,
+            LineEnding = lineEnding
+        };
+    }
+
+    /// <summary>
+    /// Structural equality of two token trees, used by edit-golden tests to prove
+    /// that an edit changed exactly one token.
+    /// </summary>
+    public static bool DeepEquals(FaToken? a, FaToken? b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return true;
+        }
+
+        if (a is null || b is null || a.Kind != b.Kind)
+        {
+            return false;
+        }
+
+        switch (a)
+        {
+            case FaKeyValueToken kv1 when b is FaKeyValueToken kv2:
+                return kv1.LeadingWhitespace == kv2.LeadingWhitespace
+                       && kv1.IsKeyQuoted == kv2.IsKeyQuoted
+                       && kv1.Key == kv2.Key
+                       && kv1.KeySeparator == kv2.KeySeparator
+                       && kv1.IsValueQuoted == kv2.IsValueQuoted
+                       && kv1.Value == kv2.Value
+                       && kv1.TrailingWhitespace == kv2.TrailingWhitespace
+                       && kv1.TrailingComment == kv2.TrailingComment
+                       && kv1.LineEnding == kv2.LineEnding;
+            case FaCommentToken c1 when b is FaCommentToken c2:
+                return c1.Text == c2.Text && c1.LineEnding == c2.LineEnding;
+            case FaBlankToken b1 when b is FaBlankToken b2:
+                return b1.Text == b2.Text && b1.LineEnding == b2.LineEnding;
+            case FaUnknownToken u1 when b is FaUnknownToken u2:
+                return u1.Raw == u2.Raw;
+            case FaBlockToken bl1 when b is FaBlockToken bl2:
+                return bl1.LeadingWhitespace == bl2.LeadingWhitespace
+                       && bl1.IsKeyQuoted == bl2.IsKeyQuoted
+                       && bl1.Key == bl2.Key
+                       && bl1.KeySeparator == bl2.KeySeparator
+                       && bl1.IsHeaderValueQuoted == bl2.IsHeaderValueQuoted
+                       && bl1.HeaderValue == bl2.HeaderValue
+                       && bl1.HeaderTrailingWhitespace == bl2.HeaderTrailingWhitespace
+                       && bl1.HeaderLineEnding == bl2.HeaderLineEnding
+                       && bl1.OpenGapRaw == bl2.OpenGapRaw
+                       && bl1.BraceLeadingWhitespace == bl2.BraceLeadingWhitespace
+                       && bl1.BraceSeparator == bl2.BraceSeparator
+                       && bl1.BraceOnSameLine == bl2.BraceOnSameLine
+                       && bl1.BraceTrailing == bl2.BraceTrailing
+                       && bl1.BraceLineEnding == bl2.BraceLineEnding
+                       && bl1.CloseLeadingWhitespace == bl2.CloseLeadingWhitespace
+                       && bl1.CloseTrailing == bl2.CloseTrailing
+                       && bl1.CloseLineEnding == bl2.CloseLineEnding
+                       && bl1.IsClosed == bl2.IsClosed
+                       && bl1.Children.Count == bl2.Children.Count
+                       && bl1.Children.Zip(bl2.Children, (x, y) => DeepEquals(x, y)).All(equal => equal);
+            default:
+                return false;
+        }
+    }
+}
