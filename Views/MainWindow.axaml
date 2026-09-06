@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:JediEdit.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:JediEdit.Views"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="JediEdit.Views.MainWindow"
+        Icon="/Assets/jedi-logo.ico"
+        Title="JediEdit">
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="1*" />
+			<RowDefinition Height="4*" />
+		</Grid.RowDefinitions>
+        <views:Ribbon Grid.Row="0" />
+        <views:MainView Grid.Row="1" />
+    </Grid>
+</Window>
