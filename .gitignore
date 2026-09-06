@@ -1,5 +1,7 @@
 /bin
+/JediEdit.Tests/bin
 /.vs
 /obj
+/JediEdit.Tests/obj
 /ExampleFiles
 /.kilo
