@@ -1,0 +1,563 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using JediEdit.Services;
+
+namespace JediEdit.Tests.EnumVendoring;
+
+/// <summary>
+/// Generates Templates/formats/mbch.json from mbii-foundry's
+/// schemas/mbch_schema.json (plan §M2 "comprehensive field list"). Field types
+/// come from rules plus explicit overrides; WeaponInfo/ForceInfo definitions
+/// become blockList templates. Run the vendor step (JEDITEDIT_REGEN_MBCH=1) to
+/// regenerate the committed file.
+/// </summary>
+public static class MbchTemplateGenerator
+{
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private const string SourceNote =
+        "Generated from mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). " +
+        "Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs).";
+
+    /// <summary>Multi-value (pipe-separated) fields: field name → (template type, enumRef, maxLevel).</summary>
+    private static readonly Dictionary<string, (string Type, string EnumRef, int? MaxLevel)> MultiValueFields =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["weapons"] = ("enumFlags", "weapons", null),
+            ["holdables"] = ("enumFlags", "holdables", null),
+            ["powerups"] = ("enumFlags", "powerups", null),
+            ["classflags"] = ("enumFlags", "class_flags", null),
+            ["saberstyle"] = ("enumFlags", "saber_styles", null),
+            ["forcepowers"] = ("enumLevels", "force_powers", 3),
+            ["attributes"] = ("enumLevels", "attributes", 5)
+        };
+
+    /// <summary>Inline enum token (first value) → vendored enum id.</summary>
+    private static readonly Dictionary<string, string> InlineEnumRefs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["MB_CLASS_SOLDIER"] = "classes",
+        ["SS_NONE"] = "saber_styles",
+        ["WP_STUN_BATON"] = "weapons",
+        ["CFL_STRONGAGAINSTPHYSICAL"] = "class_flags",
+        ["FP_HEAL"] = "force_powers",
+        ["HI_NONE"] = "holdables",
+        ["PW_NONE"] = "powerups",
+        ["MB_ATT_NOATTRIBUTE"] = "attributes"
+    };
+
+    /// <summary>Explicit type overrides applied before rules and conventions.</summary>
+    private static readonly Dictionary<string, string> TypeOverrides = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["description"] = "multilineString",
+        ["sabercolor"] = "int",
+        ["saber2color"] = "int",
+        ["sabercolor_1"] = "int",
+        ["saber2color_1"] = "int",
+        ["sabercolor_2"] = "int",
+        ["saber2color_2"] = "int",
+        ["customveh"] = "fileRef",
+        ["spawnerNPC"] = "fileRef",
+        ["roundNPC"] = "fileRef",
+        ["special1HUD"] = "shaderRef",
+        ["special2HUD"] = "shaderRef",
+        ["uiglobal"] = "shaderRef",
+        ["uioverlay"] = "shaderRef",
+        ["uioverlay_l"] = "shaderRef",
+        ["uioverlay_c"] = "shaderRef",
+        ["uioverlay_r"] = "shaderRef"
+    };
+
+    /// <summary>Human labels for fields the generic camel-case splitter mangles.</summary>
+    private static readonly Dictionary<string, string> LabelOverrides = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["name"] = "Name",
+        ["MBClass"] = "MB Class",
+        ["forcepowers"] = "Force Powers",
+        ["classflags"] = "Class Flags",
+        ["saberstyle"] = "Saber Styles",
+        ["maxhealth"] = "Max Health",
+        ["starthealth"] = "Start Health",
+        ["maxarmor"] = "Max Armor",
+        ["startarmor"] = "Start Armor",
+        ["forcepool"] = "Force Pool",
+        ["forceregen"] = "Force Regen",
+        ["modelscale"] = "Model Scale",
+        ["uishader"] = "UI Shader",
+        ["customred"] = "Custom Red",
+        ["customgreen"] = "Custom Green",
+        ["customblue"] = "Custom Blue",
+        ["userRGB"] = "User RGB",
+        ["meleeknockback"] = "Melee Knockback",
+        ["disableGunBash"] = "Disable Gun Bash",
+        ["c_att_skill_0"] = "Custom Skill Slot 0"
+    };
+
+    // Tab layout per plan §M2, extended with Saber/Custom Build/Animations tabs
+    // for field masses the plan's 8 tabs don't cover.
+    private static readonly (string Title, Func<string, bool> Matches)[] SectionRules =
+    [
+        ("Identity", f => f is "name" or "MBClass"),
+        ("Model / Appearance", f =>
+            f.StartsWith("model", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("skin", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("customred", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("customgreen", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("customblue", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("userRGB", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("uishader", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("uioverlay", StringComparison.OrdinalIgnoreCase) ||
+            f is "uiglobal" or "soundset" or "headSwapModel" or "headSwapSkin"
+                or "humanoidSkeleton" or "customveh" or "modelscale"),
+        ("Saber", f =>
+            f.StartsWith("saber", StringComparison.OrdinalIgnoreCase) || f is "forceblocking"),
+        ("Weapons", f => f is "weapons" or "holdables" or "powerups"),
+        ("Force Powers", f => f is "forcepowers" or "forcepool" or "forceregen"),
+        ("Attributes", f => f is "attributes" or "resource"
+                            || f.StartsWith("AB_", StringComparison.OrdinalIgnoreCase)),
+        ("Class Flags", f => f is "classflags"),
+        ("Stats & Balance", f =>
+            f.StartsWith("max", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("start", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("speed", StringComparison.OrdinalIgnoreCase) ||
+            f.EndsWith("multiplier", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("damage", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("rateOfFire", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("knockback", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("melee", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("rank", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("healthRegen", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("armourRegen", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("resourceRegen", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("blockRegen", StringComparison.OrdinalIgnoreCase) ||
+            f is "skillTimerMod" or "hackRate" or "classNumberLimit" or "respawnWait"
+                or "respawnCustomTime" or "extralives" or "spawnerNPC" or "roundNPC"),
+        ("Custom Build", f =>
+            f is "isCustomBuild" or "mbPoints" or "hasCustomSpec" or "isOnlyOneSpec" or "defaultSpec" ||
+            f.StartsWith("customSpec", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("c_att_", StringComparison.OrdinalIgnoreCase)),
+        ("Animations & Sounds", f =>
+            f.EndsWith("Anim", StringComparison.OrdinalIgnoreCase) ||
+            f.EndsWith("AnimReleaseFrame", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("run", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("walk", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("crouch", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("jump", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("land", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("pain", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("getup", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("gunbash", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("block", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("kick", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("punch", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("altFire", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("throw", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("jetpack", StringComparison.OrdinalIgnoreCase) ||
+            f.EndsWith("SoundOverride", StringComparison.OrdinalIgnoreCase)),
+        ("Specials", f =>
+            f.StartsWith("special", StringComparison.OrdinalIgnoreCase) ||
+            f.StartsWith("meleeSpecial", StringComparison.OrdinalIgnoreCase)),
+        ("Description", f => f is "description")
+    ];
+
+    /// <summary>
+    /// Real-world .mbch files extend variant families far beyond the schema's
+    /// _1.._3 (up to _20 in the corpus). Expand each family so the form can
+    /// edit every variant slot that shipped files use.
+    /// </summary>
+    private static readonly (string Base, string Type, string? RefKind, int MaxIndex)[] VariantFamilies =
+    [
+        ("model", "modelRef", "model", 20),
+        ("skin", "skinRef", "skin", 20),
+        ("uishader", "shaderRef", "shader", 20),
+        ("customred", "float", null, 20),
+        ("customgreen", "float", null, 20),
+        ("customblue", "float", null, 20),
+        ("userRGB", "bool", null, 20),
+        ("modelscale", "float", null, 20),
+        ("saber1", "fileRef", "saber", 9),
+        ("saber2", "fileRef", "saber", 9),
+        ("sabercolor", "int", null, 9),
+        ("saber2color", "int", null, 9),
+        ("saberstyle", "enumFlags", "saber_styles", 9)
+    ];
+
+    /// <summary>Corpus-driven extra ClassInfo fields missing from the schema.</summary>
+    private static readonly (string Field, string Type)[] ExtraClassInfoFields =
+    [
+        ("APmodifier", "float"),
+        ("BPmodifier", "float"),
+        ("FPMult", "float"),
+        ("health", "int"),
+        ("classlimit", "int"),
+        ("bargeAnim", "string"),
+        ("idleAnim", "string"),
+        ("resourceCap", "int"),
+        ("spinEnabled", "bool"),
+        ("IsDroid", "bool"),
+        ("petCamTint", "string")
+    ];
+
+    /// <summary>Corpus-driven extra fields inside WeaponInfo blocks.</summary>
+    private static readonly (string Field, string Type)[] ExtraWeaponInfoFields =
+    [
+        ("firingAnim", "string"),
+        ("idleAnim", "string"),
+        ("MissileModel2", "modelRef"),
+        ("MissileLoop0", "soundRef"),
+        ("MissileHitDroid", "effectRef"),
+        ("OverchargeEffect", "effectRef"),
+        ("AltChargeEffect", "effectRef"),
+        ("AltFlashSound", "soundRef"),
+        ("ProjSpeedModifier", "float"),
+        ("DroidImpact", "effectRef"),
+        ("FleshImpact", "effectRef"),
+        ("WallImpact", "effectRef"),
+        ("WallImpactEnhanced", "effectRef"),
+        ("WallImpactEnhanced2", "effectRef")
+    ];
+
+    /// <summary>Corpus-driven extra fields inside ForceInfo blocks.</summary>
+    private static readonly (string Field, string Type)[] ExtraForceInfoFields =
+    [
+        ("FlashSound0", "soundRef"),
+        ("SelectSound", "soundRef")
+    ];
+
+    public static void Generate(string mbiiFoundryDir, string outputPath)
+    {
+        string schemaPath = Path.Combine(mbiiFoundryDir, "schemas", "mbch_schema.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(schemaPath));
+        var definitions = doc.RootElement.GetProperty("definitions");
+
+        var fields = new List<FieldTemplate>();
+        foreach (var property in definitions.GetProperty("ClassInfo").GetProperty("properties").EnumerateObject())
+        {
+            if (property.Name.StartsWith("_section_"))
+            {
+                continue;
+            }
+
+            fields.Add(TransformField(property.Name, property.Value));
+        }
+
+        // Variant expansion beyond the schema's _1.._3.
+        foreach (var (baseName, type, refKind, maxIndex) in VariantFamilies)
+        {
+            for (int i = 1; i <= maxIndex; i++)
+            {
+                string variantName = $"{baseName}_{i}";
+                if (fields.Any(f => f.Field.Equals(variantName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                fields.Add(new FieldTemplate
+                {
+                    Field = variantName,
+                    Label = $"{PrettifyFieldLabel(baseName)} {i}",
+                    Type = type,
+                    RefKind = refKind,
+                    EnumRef = baseName == "saberstyle" ? "saber_styles" : null,
+                    Multi = type is "enumFlags"
+                });
+            }
+        }
+
+        // Schema-adjacent extra fields observed in the corpus.
+        foreach (var (fieldName, type) in ExtraClassInfoFields)
+        {
+            if (fields.All(f => !f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase)))
+            {
+                fields.Add(new FieldTemplate
+                {
+                    Field = fieldName,
+                    Label = PrettifyFieldLabel(fieldName),
+                    Type = type
+                });
+            }
+        }
+
+        // The trailing description block lives outside ClassInfo in real files;
+        // the schema omits it. Add it so the Description tab exists.
+        if (fields.All(f => !f.Field.Equals("description", StringComparison.OrdinalIgnoreCase)))
+        {
+            fields.Add(new FieldTemplate
+            {
+                Field = "description",
+                Label = "Description",
+                Type = "multilineString",
+                Description = "Trailing multiline description block (displayed on the class selection screen)."
+            });
+        }
+
+        var sections = new List<TemplateSection>();
+        var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (title, matches) in SectionRules)
+        {
+            var sectionFields = fields
+                .Where(f => matches(f.Field) && assigned.Add(f.Field))
+                .Select(f => f.Field)
+                .ToList();
+            if (sectionFields.Count > 0)
+            {
+                sections.Add(new TemplateSection { Title = title, Fields = sectionFields });
+            }
+        }
+
+        var leftovers = fields
+            .Where(f => !assigned.Contains(f.Field))
+            .Select(f => f.Field)
+            .ToList();
+        if (leftovers.Count > 0)
+        {
+            sections.Add(new TemplateSection { Title = "Other", Fields = leftovers });
+        }
+
+        // WeaponInfo0..N / ForceInfo0..N blocks in files bind by name prefix.
+        var blockLists = new List<FieldTemplate>();
+        foreach (var (blockName, extras) in new[]
+                 {
+                     ("WeaponInfo", ExtraWeaponInfoFields),
+                     ("ForceInfo", ExtraForceInfoFields)
+                 })
+        {
+            var blockFields = new List<FieldTemplate>();
+            foreach (var property in definitions.GetProperty(blockName).GetProperty("properties").EnumerateObject())
+            {
+                if (property.Name.StartsWith("_section_"))
+                {
+                    continue;
+                }
+
+                blockFields.Add(TransformField(property.Name, property.Value));
+            }
+
+            foreach (var (fieldName, type) in extras)
+            {
+                if (blockFields.All(f => !f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    blockFields.Add(new FieldTemplate
+                    {
+                        Field = fieldName,
+                        Label = PrettifyFieldLabel(fieldName),
+                        Type = type
+                    });
+                }
+            }
+
+            blockLists.Add(new FieldTemplate
+            {
+                Field = blockName,
+                Label = blockName,
+                Type = "blockList",
+                BlockName = blockName,
+                Fields = blockFields
+            });
+        }
+
+        var template = new FormatTemplate
+        {
+            Format = "mbch",
+            Source = SourceNote,
+            Games = ["mb2", "mb3"],
+            Extensions = [".mbch"],
+            EntryType = "file",
+            EntryNameField = "name",
+            Header = new TemplateHeaderRef { Block = "ClassInfo" },
+            Fields = fields.Concat(blockLists).ToList(),
+            Grid = new TemplateGrid
+            {
+                Columns =
+                [
+                    new GridColumnTemplate { Field = "name", Header = "Name", Format = "plain" },
+                    new GridColumnTemplate { Field = "MBClass", Header = "Class", Format = "enum" },
+                    new GridColumnTemplate { Field = "model", Header = "Model", Format = "plain" },
+                    new GridColumnTemplate { Field = "skin", Header = "Skin", Format = "plain" },
+                    new GridColumnTemplate { Field = "maxhealth", Header = "HP", Format = "number" },
+                    new GridColumnTemplate { Field = "maxarmor", Header = "Armor", Format = "number" },
+                    new GridColumnTemplate { Field = "forcepool", Header = "Force Pool", Format = "number" },
+                    new GridColumnTemplate { Field = "weapons", Header = "Weapons", Format = "count" },
+                    new GridColumnTemplate { Field = "powerEstimate", Header = "Power", Format = "computed" }
+                ]
+            },
+            Sections = sections,
+            DynamicFields =
+            [
+                new DynamicFieldTemplate
+                {
+                    Pattern = @"^WP_[A-Za-z0-9_]+Flags$",
+                    Field = new FieldTemplate
+                    {
+                        Field = "WP_*Flags",
+                        Label = "Custom weapon flags",
+                        Type = "string",
+                        Description = "Per-weapon custom flag list (weapon_flags.go: key = WP_<name>Flags)."
+                    }
+                },
+                new DynamicFieldTemplate
+                {
+                    Pattern = @"^AB_[A-Za-z0-9_]+Flags$",
+                    Field = new FieldTemplate
+                    {
+                        Field = "AB_*Flags",
+                        Label = "Ability flags",
+                        Type = "string"
+                    }
+                }
+            ],
+            Computed =
+            [
+                new ComputedFieldTemplate
+                {
+                    Field = "powerEstimate",
+                    Kind = "mbchPower",
+                    Label = "Power estimate"
+                }
+            ]
+        };
+
+        File.WriteAllText(outputPath, JsonSerializer.Serialize(template, WriteOptions));
+    }
+
+    internal static FieldTemplate TransformField(string name, JsonElement property)
+    {
+        string? description = property.TryGetProperty("description", out var descEl) ? descEl.GetString() : null;
+        double? min = property.TryGetProperty("minimum", out var minEl) && minEl.ValueKind == JsonValueKind.Number
+            ? minEl.GetDouble()
+            : null;
+        double? max = property.TryGetProperty("maximum", out var maxEl) && maxEl.ValueKind == JsonValueKind.Number
+            ? maxEl.GetDouble()
+            : null;
+
+        string type;
+        string? enumRef = null;
+        bool multi = false;
+        int? maxLevel = null;
+
+        if (MultiValueFields.TryGetValue(name, out var multiField))
+        {
+            type = multiField.Type;
+            enumRef = multiField.EnumRef;
+            maxLevel = multiField.MaxLevel;
+            multi = true;
+        }
+        else if (TypeOverrides.TryGetValue(name, out var overridden))
+        {
+            type = overridden;
+        }
+        else if (property.ValueKind == JsonValueKind.Object && property.TryGetProperty("enum", out var enumArray))
+        {
+            var tokens = enumArray.EnumerateArray().Select(e => e.GetString() ?? string.Empty).ToList();
+            if (tokens.Count > 0 && InlineEnumRefs.TryGetValue(tokens[0], out var inlineRef))
+            {
+                type = "enum";
+                enumRef = inlineRef;
+            }
+            else
+            {
+                type = "string";
+            }
+        }
+        else
+        {
+            type = ClassifySchemaType(name, property);
+        }
+
+        return new FieldTemplate
+        {
+            Field = name,
+            Label = LabelOverrides.TryGetValue(name, out var label) ? label : PrettifyFieldLabel(name),
+            Type = type,
+            EnumRef = enumRef,
+            MaxLevel = maxLevel,
+            Multi = multi,
+            Description = description,
+            Min = min,
+            Max = max
+        };
+    }
+
+    private static string ClassifySchemaType(string name, JsonElement property)
+    {
+        if (property.ValueKind != JsonValueKind.Object || !property.TryGetProperty("type", out var typeEl))
+        {
+            return "string";
+        }
+
+        string schemaType = typeEl.GetString() ?? "string";
+        if (schemaType == "integer")
+        {
+            return "int";
+        }
+
+        if (schemaType == "number")
+        {
+            return "float";
+        }
+
+        if (schemaType == "boolean")
+        {
+            return "bool";
+        }
+
+        if (schemaType != "string")
+        {
+            return "string";
+        }
+
+        // Reference-typed strings by naming convention.
+        string lower = name.ToLowerInvariant();
+        if (lower.Contains("sound"))
+        {
+            return "soundRef";
+        }
+
+        if (lower.Contains("model"))
+        {
+            return "modelRef";
+        }
+
+        if (lower.Contains("skin"))
+        {
+            return "skinRef";
+        }
+
+        if (lower.EndsWith("effect", StringComparison.OrdinalIgnoreCase))
+        {
+            return "effectRef";
+        }
+
+        if (lower.Contains("uishader") || lower.Contains("uioverlay") ||
+            lower.Equals("icon", StringComparison.Ordinal))
+        {
+            return "shaderRef";
+        }
+
+        return "string";
+    }
+
+    internal static string PrettifyFieldLabel(string name)
+    {
+        var parts = System.Text.RegularExpressions.Regex
+            .Split(name.Replace("_", " "), @"(?<!^)(?=[A-Z])")
+            .Select(w => w.Trim())
+            .Where(w => w.Length > 0)
+            .ToArray();
+
+        if (parts.Length == 0)
+        {
+            return name;
+        }
+
+        var words = string.Join(" ", parts).Split(' ');
+        return string.Join(" ", words.Select(w =>
+            w.Length <= 3 && w.All(char.IsUpper) || w.Length > 0 && w.All(char.IsDigit)
+                ? w
+                : w.Length > 0 ? char.ToUpperInvariant(w[0]) + w[1..] : w));
+    }
+}

@@ -32,9 +32,10 @@ public class TemplateServiceTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "enums", "force_powers.json"), """
             {
               "Id": "force_powers",
+              "Source": "mbii-foundry schemas/enums/force_powers.json",
               "Values": [
-                { "Value": 0, "Label": "FP_NONE" },
-                { "Value": 1, "Label": "FP_HEAL" }
+                { "Value": "FP_LEVITATION", "Label": "Force Jump", "MaxRank": 3 },
+                { "Value": "FP_PUSH", "Label": "Force Push", "MaxRank": 3 }
               ]
             }
             """);
@@ -64,7 +65,9 @@ public class TemplateServiceTests : IDisposable
         var field = template.Fields.Single();
         var options = service.GetFieldOptions(field);
         Assert.Equal(2, options.Values.Count);
-        Assert.Equal("FP_HEAL", options.Labels[1]);
+        Assert.Equal("FP_PUSH", options.Values[1]);
+        Assert.Equal("Force Push", options.Labels[1]);
+        Assert.Equal(3, options.MaxRanks[0]);
         Assert.Equal(3, options.MaxLevel);
         Assert.NotNull(service.ResolveEnum("force_powers"));
     }

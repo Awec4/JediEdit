@@ -1,0 +1,107 @@
+using System.Text.Json;
+using JediEdit.Services;
+using JediEdit.Tests.EnumVendoring;
+using Xunit;
+
+namespace JediEdit.Tests;
+
+/// <summary>
+/// Vendors mbii-foundry enum metadata into Templates/enums/*.json (plan §3.3).
+/// Regenerates the files when the reference repo has changed; skips when the
+/// sibling mbii-foundry checkout is absent.
+/// </summary>
+public class EnumVendoringTests
+{
+    private static string? FoundryDir()
+    {
+        string candidate = Path.GetFullPath(Path.Combine(TestPaths.RepoRoot, "..", "mbii-foundry"));
+        return Directory.Exists(candidate) ? candidate : null;
+    }
+
+    [Fact]
+    public void VendoredFiles_ExistInRepo()
+    {
+        foreach (var source in EnumVendor.Sources)
+        {
+            string path = Path.Combine(TestPaths.RepoRoot, "Templates", "enums", source.EnumId + ".json");
+            Assert.True(File.Exists(path), $"Missing vendored enum: {source.EnumId}");
+        }
+    }
+
+    [Fact]
+    public void VendoredFiles_ContainExpectedTokens()
+    {
+        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+
+        Assert.NotNull(enums.GetEnum("weapons")!.Values.FirstOrDefault(v => v.Value == "WP_BLASTER"));
+        Assert.NotNull(enums.GetEnum("attributes")!.Values.FirstOrDefault(v => v.Value == "MB_ATT_PISTOL"));
+        Assert.NotNull(enums.GetEnum("classes")!.Values.FirstOrDefault(v => v.Value == "MB_CLASS_JEDI"));
+        Assert.NotNull(enums.GetEnum("class_flags")!.Values.FirstOrDefault(v => v.Value == "CFL_NOPICKUPS"));
+        Assert.NotNull(enums.GetEnum("force_powers")!.Values.FirstOrDefault(v => v.Value == "FP_ALL"));
+        Assert.NotNull(enums.GetEnum("saber_styles")!.Values.FirstOrDefault(v => v.Value == "SS_MEDIUM"));
+
+        var pistol = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_PISTOL");
+        Assert.Equal("Pistol", pistol.Label);
+        Assert.Equal(5, pistol.MaxRank);
+        Assert.NotNull(pistol.Levels);
+        Assert.Equal(3, pistol.Levels!.Count);
+    }
+
+    [Fact]
+    public void Regeneration_IsIdempotent()
+    {
+        string? foundry = FoundryDir();
+        if (foundry == null)
+        {
+            return;
+        }
+
+        string outputDir = Path.Combine(Path.GetTempPath(), "jediedit-tests", "vendor-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            EnumVendor.VendorAll(foundry, outputDir);
+
+            foreach (var source in EnumVendor.Sources)
+            {
+                string regenerated = File.ReadAllText(Path.Combine(outputDir, source.EnumId + ".json"));
+                string committed = File.ReadAllText(
+                    Path.Combine(TestPaths.RepoRoot, "Templates", "enums", source.EnumId + ".json"));
+
+                Assert.True(
+                    Normalized(regenerated) == Normalized(committed),
+                    $"Templates/enums/{source.EnumId}.json is out of date with mbii-foundry; run the vendor step.");
+            }
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(outputDir, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    /// <summary>
+    /// Regeneration entry point: run with JEDITEDIT_REGEN_ENUMS=1 to rewrite the
+    /// committed Templates/enums/*.json from the sibling mbii-foundry checkout
+    /// (plan §3.3: "a small CLI/test regenerates them when the reference headers change").
+    /// </summary>
+    [Fact]
+    public void VendorStep()
+    {
+        if (Environment.GetEnvironmentVariable("JEDITEDIT_REGEN_ENUMS") != "1")
+        {
+            return;
+        }
+
+        string? foundry = FoundryDir();
+        Assert.NotNull(foundry);
+        EnumVendor.VendorAll(foundry!, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+    }
+
+    private static string Normalized(string json) =>
+        JsonSerializer.Serialize(JsonSerializer.Deserialize<JsonElement>(json));
+}
