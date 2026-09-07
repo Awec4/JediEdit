@@ -1,0 +1,121 @@
+{
+  "Id": "powerups",
+  "Source": "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*)",
+  "Values": [
+    {
+      "Value": "PW_NONE",
+      "Label": "No powerup",
+      "Description": "No powerup"
+    },
+    {
+      "Value": "PW_QUAD",
+      "Label": "Quad",
+      "Description": "Hijacked for cleaner flameburning effects"
+    },
+    {
+      "Value": "PW_BATTLESUIT",
+      "Label": "Battlesuit",
+      "Description": "Hijacked for cleaner plasma flameburning effects"
+    },
+    {
+      "Value": "PW_PULL",
+      "Label": "Force Pull active state",
+      "Description": "Force Pull active state"
+    },
+    {
+      "Value": "PW_REDFLAG",
+      "Label": "Carrying red team flag (CTF)",
+      "Description": "Carrying red team flag (CTF)"
+    },
+    {
+      "Value": "PW_BLUEFLAG",
+      "Label": "Carrying blue team flag (CTF)",
+      "Description": "Carrying blue team flag (CTF)"
+    },
+    {
+      "Value": "PW_NEUTRALFLAG",
+      "Label": "Carrying neutral flag",
+      "Description": "Carrying neutral flag"
+    },
+    {
+      "Value": "PW_SHIELDHIT",
+      "Label": "Hijacked for bubble shield effect",
+      "Description": "Hijacked for bubble shield effect"
+    },
+    {
+      "Value": "PW_SPEEDBURST",
+      "Label": "Speedburst",
+      "Description": "Speed burst active (was used for base dodge)"
+    },
+    {
+      "Value": "PW_DISINT_4",
+      "Label": "Disintegration effect state",
+      "Description": "Disintegration effect state"
+    },
+    {
+      "Value": "PW_SPEED",
+      "Label": "Force Speed active state",
+      "Description": "Force Speed active state"
+    },
+    {
+      "Value": "PW_CLOAKED",
+      "Label": "Cloaking device active",
+      "Description": "Cloaking device active"
+    },
+    {
+      "Value": "PW_FORCE_ENLIGHTENED_LIGHT",
+      "Label": "Light side Force enlightenment active",
+      "Description": "Light side Force enlightenment active"
+    },
+    {
+      "Value": "PW_FORCE_ENLIGHTENED_DARK",
+      "Label": "Dark side Force enlightenment active",
+      "Description": "Dark side Force enlightenment active"
+    },
+    {
+      "Value": "PW_FORCE_BOON",
+      "Label": "Force Boon bonus active",
+      "Description": "Force Boon bonus active"
+    },
+    {
+      "Value": "PW_YSALAMIRI",
+      "Label": "Ysalamiri effect",
+      "Description": "Ysalamiri effect - nullifies Force powers"
+    },
+    {
+      "Value": "PW_POISON",
+      "Label": "Poisoned state",
+      "Description": "Poisoned state - taking damage over time"
+    },
+    {
+      "Value": "PW_TRACKED_R",
+      "Label": "Tracked by Red Team (visible on radar)",
+      "Description": "Tracked by Red Team (visible on radar)"
+    },
+    {
+      "Value": "PW_TRACKED_B",
+      "Label": "Tracked by Blue Team (visible on radar)",
+      "Description": "Tracked by Blue Team (visible on radar)"
+    },
+    {
+      "Value": "PW_ELECTRIFY",
+      "Label": "Electrified/shocked state (PW_SHOCKED)",
+      "Description": "Electrified/shocked state (PW_SHOCKED)"
+    },
+    {
+      "Value": "PW_FREEZE",
+      "Label": "Frozen state from ice thrower",
+      "Description": "Frozen state from ice thrower"
+    },
+    {
+      "Value": "PW_GALAKMECHSHIELD",
+      "Label": "Galak Mech style bubble shield active",
+      "Description": "Galak Mech style bubble shield active"
+    },
+    {
+      "Value": "PW_NUM_POWERUPS",
+      "Label": "Total powerup count marker",
+      "Description": "Total powerup count marker"
+    }
+  ]
+}

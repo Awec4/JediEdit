@@ -1,0 +1,1156 @@
+{
+  "Id": "attributes",
+  "Source": "mbii-foundry schemas/enums/attributes.json (bg_public.h MB_ATT_*) \u002B data/attributes.json",
+  "Values": [
+    {
+      "Value": "MB_ATT_NOATTRIBUTE",
+      "Label": "No Attribute",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_HEALTH",
+      "Label": "Extra Health",
+      "Description": "Adds bonus health **on top of** the class\u0027s base health.\n\u003E **Default Base Health:** 100 (Soldier, Jedi, etc.) to ~400 (Wookiee/SBD).",
+      "MaxRank": 5,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Adds **\u002B?** Health.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "Adds **\u002B?** Health.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "Adds **\u002B?** Health.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_ARMOR",
+      "Label": "Armor",
+      "Description": "Additional armor points",
+      "MaxRank": 5
+    },
+    {
+      "Value": "MB_ATT_STAMINA",
+      "Label": "Stamina",
+      "Description": "Determines the size of the \u0022Stamina Bar\u0022 used for sprinting (\u0060Shift\u0060), wall-running, and acrobatics.\n\u003E **Default:** 0 (Base movement only).",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Low**. Short sprints. Good for repositioning.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Medium**. Extended sprints. Capable of tactical wall-runs.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**High**. Athletic marathon runner. Can sprint across large map sections.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FUEL",
+      "Label": "Fuel",
+      "Description": "Determines the fuel capacity for Mandalorian or Jet Trooper flight systems.\n\u003E **Default:** 0.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Reserve Tank**. Short hops only. Good for reaching ledges.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Standard Tank**. Moderate flight time.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Extended Tank**. Long duration flight. Can hover for tactical advantage.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FORCEPOOL",
+      "Label": "Force Pool",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FORCEREGEN",
+      "Label": "Force Regen",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_PUSH",
+      "Label": "Force Push",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_PULL",
+      "Label": "Force Pull",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SPEED",
+      "Label": "Force Speed",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_JUMP",
+      "Label": "Force Jump",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_GRIP",
+      "Label": "Force Grip",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_LIGHTNING",
+      "Label": "Force Lightning",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MINDTRICK",
+      "Label": "Mind Trick",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_HEAL",
+      "Label": "Force Heal",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_RAGE",
+      "Label": "Dark Rage",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_PROTECT",
+      "Label": "Force Protect",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_ABSORB",
+      "Label": "Force Absorb",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DRAIN",
+      "Label": "Force Drain",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SEEING",
+      "Label": "Force Seeing",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SABERTHROW",
+      "Label": "Saber Throw",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DESTRUCTION",
+      "Label": "Force Destruction",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DEADLYSIGHT",
+      "Label": "Deadly Sight",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_STYLE_FAST",
+      "Label": "Fast Style (Blue)",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_MEDIUM",
+      "Label": "Medium Style (Yellow)",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_STRONG",
+      "Label": "Strong Style (Red)",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_DESANN",
+      "Label": "Desann Style (Purple)",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_TAVION",
+      "Label": "Tavion Style (Cyan)",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_DUAL",
+      "Label": "Dual Sabers",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_STYLE_STAFF",
+      "Label": "Saber Staff",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_DUALWIELD",
+      "Label": "Dual Wield",
+      "Description": "Enables dual saber wielding",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SABERSTAFF",
+      "Label": "Saber Staff",
+      "Description": "Enables saber staff",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_PISTOL",
+      "Label": "Pistol",
+      "Description": "The standard **DL-44 Blaster Pistol**. Reliable sidearm with decent damage and accuracy.\n\u003E **Default:** None.",
+      "MaxRank": 5,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Basic**. Standard accuracy and fire rate.\n**Alt-Fire**: Charged shot.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Improved**. Increased fire rate. Better accuracy.\n**Alt-Fire**: Charge time reduced.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Elite**. Maximum fire rate.\n**Damage:** Base damage increased to **50**.\n**Perfect Accuracy** even while moving.\n**Alt-Fire**: Charged shot is extremely powerful and charges quickly.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_RIFLE",
+      "Label": "Rifle",
+      "Description": "Merged from level-split id MB_ATT_RIFLE1 in the reference schema.",
+      "MaxRank": 5
+    },
+    {
+      "Value": "MB_ATT_BLASTER",
+      "Label": "E-11 Blaster",
+      "Description": "The standard **Imperial E-11 Blaster Rifle**. Versatile and effective at medium range.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Standard**. Decent rate of fire.\n**Alt-Fire**: Rapid-fire spray (inaccurate).",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Improved**. Tighter spread. Higher rate of fire.\n**Alt-Fire**: More controlled rapid-fire.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Elite**. High accuracy while moving.\n**Alt-Fire**: **Sniper Mode**. Zooms in for high-precision shots.\n**Velocity**: 9825 (Sniper).\n**Damage**: High.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_CARBINE",
+      "Label": "Carbine",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_REPEATER",
+      "Label": "Imperial Heavy Repeater",
+      "Description": "The standard heavy repeating blaster rifle for Imperial forces. Effective for suppression.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Fire Rate**: High.\n**Alt-Fire**: Concussion Grenade Launcher (slow fire).",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Accuracy**: Improved.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Recoil**: Reduced.\n**Alt-Fire**: Faster reload/fire rate for concussion rounds.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_BOWCASTER",
+      "Label": "Bowcaster",
+      "Description": "Wookiee traditional weapon. Fires explosive quarrels.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Standard**. Can charge shots for higher damage and spread (3 bolts).\n**Alt-Fire**: Bouncing bolt.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Improved**. Faster charge time.\n**Spread**: 5 bolts when fully charged.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Master**.\n**Alt-Fire**: Scope? Or just tighter spread.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_DISRUPTOR",
+      "Label": "Tenloss Disruptor",
+      "Description": "Illegal sniper rifle that disintegrates targets.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Scope:** Usable.\n**Charge:** Slow charge.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Charge:** Faster charge rate.\n**Efficiency:** Less ammo per shot?",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Master**. Fastest charge.\n**Penetration:** Can shoot through multiple enemies.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_CONCUSSION",
+      "Label": "Concussion Rifle",
+      "Description": "A heavy rifle firing concussive blasts.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Standard**. Fires a spread of concussive pellets.\n**Alt-Fire**: Single concussive shot.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Damage**: Increased.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Splash**: Larger splash radius.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FLECHETTE",
+      "Label": "Flechette Launcher",
+      "Description": "Fires a burst of shrapnel or a bouncing explosive ball.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Primary**: Short-range shotgun blast.\n**Alt-Fire**: Bouncing explosive ball.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Damage**: Increased.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Spread**: Tighter primary spread.\n**Alt-Fire**: Stronger explosion.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_SHOTGUN",
+      "Label": "Shotgun",
+      "Description": "Close-range scattergun, effective in tight spaces.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Standard**. Fires a spread of pellets.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Damage**: Increased.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Spread**: Tighter spread, better range.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_PLX",
+      "Label": "PLX Rocket",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_ROCKET",
+      "Label": "Wrist Rocket",
+      "Description": "Mandalorian Wrist-Mounted Rocket Launcher.\n**Class Specific:** Mandalorian.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Unlocks the Wrist Rocket ability (Special Class Ability 2).\nSingle-use projectile (unless ammo replenished).\nHigh explosive damage (instakill on direct hit for most classes).\nKnocks down enemies in radius.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_MINIGUN",
+      "Label": "Minigun",
+      "Description": "Portable rotary blaster cannon with an extremely high rate of fire.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Standard**. Requires spin-up.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Spin-up**: Faster.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Accuracy**: Improved.\n**Sustain**: Longer sustained fire without overheating.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_DEMP",
+      "Label": "DEMP2",
+      "Description": "Merged from level-split id MB_ATT_DEMP2 in the reference schema.",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_T2",
+      "Label": "T-21",
+      "Description": "Merged from level-split id MB_ATT_T21 in the reference schema.",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DLT1",
+      "Label": "DLT-19",
+      "Description": "Merged from level-split id MB_ATT_DLT19 in the reference schema.",
+      "MaxRank": 9
+    },
+    {
+      "Value": "MB_ATT_A28",
+      "Label": "A280",
+      "Description": "Merged from level-split id MB_ATT_A280 in the reference schema.",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_EE",
+      "Label": "EE-3",
+      "Description": "Merged from level-split id MB_ATT_EE3 in the reference schema.",
+      "MaxRank": 4
+    },
+    {
+      "Value": "MB_ATT_AMBAN",
+      "Label": "Amban Sniper Rifle",
+      "Description": "Mandalorian phase-pulse blaster, capable of disintegrating targets.\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Primary**: Pulse fire.\n**Secondary**: Charged sniper shot.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Charge**: Faster charge rate for secondary.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Damage**: Primary pulse damage **\u002B50%**.\n**Effect**: Secondary shot instantly disintegrates targets on kill.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_PROJRIFLE",
+      "Label": "Projectile Rifle",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_THERMAL",
+      "Label": "Thermal Detonator",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_THERMALDET",
+      "Label": "Real Thermal Det",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FRAG",
+      "Label": "Frag Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_PULSE",
+      "Label": "Pulse Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SONIC",
+      "Label": "Sonic Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FIRE",
+      "Label": "Fire Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_CRYO",
+      "Label": "Cryo Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_CONC",
+      "Label": "Concussion Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_IMPACT",
+      "Label": "Impact Grenade",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DETPACK",
+      "Label": "Det Pack",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_TRIPMINE",
+      "Label": "Trip Mine",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_JETPACK",
+      "Label": "Jetpack",
+      "Description": "Grants the ability to fly. Requires **Fuel** (\u0060MB_ATT_FUEL\u0060) to operate.\n\u003E **Default:** Disabled.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Enabled**.\n**Double-Jump** to activate.\n**Hold Jump** to ascend.\n**Crouch** to descend (while flying) or hover.\nConsumes Fuel while active.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_CLOAK",
+      "Label": "MB_ATT_CLOAK",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_BACTA",
+      "Label": "MB_ATT_BACTA",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_RALLY",
+      "Label": "Rally",
+      "Description": "Passive aura that buffs nearby allies.\n**Class Specific:** Commander, ARC Trooper.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Nearby allies gain faster health/armor regeneration.\nNearby allies gain improved suppression resistance.\nRequired for \u0060MB_ATT_ASSEMBLE\u0060 to work for teammates.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_BINOCULARS",
+      "Label": "MB_ATT_BINOCULARS",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SENTRY",
+      "Label": "MB_ATT_SENTRY",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_EWEB",
+      "Label": "MB_ATT_EWEB",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SEEKER",
+      "Label": "Seeker Drone",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FORCEFIELD",
+      "Label": "MB_ATT_FORCEFIELD",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SHIELD",
+      "Label": "Personal Shield",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FLAMETHROWER",
+      "Label": "Flamethrower",
+      "Description": "Wrist-mounted flamethrower for close-quarters combat.\n\u003E **Class Specific:** Mandalorian.\n\n** Mechanics**\n* **Damage:** Fire damage (ignores armor/block).\n* **Fuel:** Drains **400** units per second (\u0060FLAMETHROWER_DEFUEL_RATE\u0060).\n* **Effect:** Ignites enemies (DoT).",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_GRAPPLE",
+      "Label": "Grappling Hook",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_CORTOSIS",
+      "Label": "Cortosis",
+      "Description": "A rare, conductive material that shorts out lightsabers upon contact.\n\u003E **Default:** None.\n\n** Mechanics**\n* **Rank 1:**\n* **Resistance:** Armor stops lightsabers. Damage is subtracted from Armor pool first.\n* **Bleed:** Some damage may still bleed through to HP depending on saber damage vs armor value.\n* **Rank 2:**\n* **Stagger:** Causes the attacker\u0027s saber to recoil/stagger briefly on hit. (Wiki mentions \u0022Causes a brief stagger\u0022).",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_WRISTROCKET",
+      "Label": "Wrist Rocket",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_WRISTLASER",
+      "Label": "Wrist Laser",
+      "Description": "Rapid-fire wrist mounted blaster.\n\u003E **Class Specific:** Mandalorian.",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DARTS",
+      "Label": "Darts",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MELEE",
+      "Label": "Melee",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_GUNBASH",
+      "Label": "MB_ATT_GUNBASH",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_DODGE",
+      "Label": "Dodge",
+      "Description": "Passive chance to completely evade incoming projectile damage.\n\u003E **Default:** Disabled.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**\n**Chance:** Low.\n**Effect:** Evades sniper shots and projectile attacks.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**\n**Chance:** Medium.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**\n**Chance:** High.\n**Effect:** Can dodge blaster bolts from automatic weapons.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_DASH",
+      "Label": "Dash",
+      "Description": "A quick, evasive burst of movement.\n\u003E **Default:** Disabled.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**\n**Cooldown:** 4 seconds.\n**Direction:** Can dash in 8 directions (WASD \u002B Alt-fire).",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**\n**Cooldown:** 3 seconds.\n**Effect:** Immune to damage during the dash animation.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_BLOCK",
+      "Label": "Block",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DEFLECT",
+      "Label": "Saber Deflect",
+      "Description": "Chance to passively deflect blaster bolts while holding a lightsaber and blocking.\n**Class Specific:** Jedi, Sith.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Low chance to deflect bolts back at shooter.\nMost bolts are just blocked (negligible FP drain).",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "Medium chance to deflect.\nImproved accuracy of deflected bolts.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "High chance to deflect.\nDeflected bolts are very accurate (auto-aim at shooter).\nEssential for fighting gunners at range.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_REFLECT",
+      "Label": "Reflect",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_TRACKING",
+      "Label": "Tracking",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_EMPATHY",
+      "Label": "Empathy",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_ENHANCED_VISION",
+      "Label": "Enhanced Vision",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_ROLL",
+      "Label": "Roll",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_WALLRUN",
+      "Label": "Wall Run",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_WALLGRAB",
+      "Label": "Wall Grab",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_WALLFLIP",
+      "Label": "Wall Flip",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_CARTWHEEL",
+      "Label": "Cartwheel",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_BUTTERFLY",
+      "Label": "Butterfly",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_LONGFLIP",
+      "Label": "Long Flip",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_QUICKGETUP",
+      "Label": "Quick Getup",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_DROIDWEAPON",
+      "Label": "Droid Weapon",
+      "Description": "Merged from level-split id MB_ATT_DROIDWEAPON1 in the reference schema.",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DROIDSHIELD",
+      "Label": "Droid Shield",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DROIDEMP",
+      "Label": "Droid EMP Resist",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SBDPUNCH",
+      "Label": "SBD Punch",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SBDCHARGE",
+      "Label": "SBD Charge",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_DROIDROLLOUT",
+      "Label": "Droideka Rollout",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_WOOKIEEBOWCASTER",
+      "Label": "Traditional Bowcaster",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_WOOKIEERAGE",
+      "Label": "Wookiee Rage",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_WOOKIEESTRENGTH",
+      "Label": "Wookiee Strength",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MANDOPISTOL",
+      "Label": "Mando Pistol",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MANDOFLAME",
+      "Label": "Mando Flamethrower",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MANDOROCKET",
+      "Label": "Mando Wrist Rocket",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_MANDODART",
+      "Label": "Mando Darts",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DC1",
+      "Label": "DC-17 Pistol",
+      "Description": "Merged from level-split id MB_ATT_DC17 in the reference schema.",
+      "MaxRank": 7
+    },
+    {
+      "Value": "MB_ATT_DC15A",
+      "Label": "DC-15A Rifle",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DC15S",
+      "Label": "DC-15S Carbine",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_Z",
+      "Label": "Z-6 Rotary",
+      "Description": "Merged from level-split id MB_ATT_Z6 in the reference schema.",
+      "MaxRank": 6
+    },
+    {
+      "Value": "MB_ATT_ELECTROSTAFF",
+      "Label": "Electrostaff",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_HEALING",
+      "Label": "Healing",
+      "Description": "Ability to heal self or teammates using a Bacta Canister or Force Heal logic (non-Jedi).\n\u003E **Default:** None.",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Self Heal**. Hold \u0027Use\u0027 on self to apply bacta. Slow.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Triage**. Can heal adjacent teammates. Faster rate.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Combat Medic**. Fast healing for self and allies.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_REVIVE",
+      "Label": "Revive",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_POISON",
+      "Label": "Poison",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_ANTIDOTE",
+      "Label": "Antidote",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_BHTRACKING",
+      "Label": "BH Tracking",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_BHPOISON",
+      "Label": "BH Poison Darts",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_BHFLAME",
+      "Label": "BH Flamethrower",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_FLASHBANG",
+      "Label": "Flashbang",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SMOKEBOMB",
+      "Label": "Smoke Bomb",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_AMMO",
+      "Label": "Ammo",
+      "Description": "Increases the starting ammunition pool for all equipped weapons.\n\u003E **Default:** Varies by weapon (usually enough for ~2-3 reloads).",
+      "MaxRank": 3,
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**Extra Clips**. Good for prolonged firefights.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**Heavy Loadout**. Significant ammo reserve.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "**Maximum Capacity**. Almost never run out of ammo.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_POWERUP",
+      "Label": "Power-up",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_HACKING",
+      "Label": "Hacking",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_SLICING",
+      "Label": "Slicing",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_DISGUISE",
+      "Label": "Disguise",
+      "MaxRank": 3
+    },
+    {
+      "Value": "EAS_NONE",
+      "Label": "None"
+    },
+    {
+      "Value": "EAS_DASH",
+      "Label": "Dash"
+    },
+    {
+      "Value": "EAS_DODGE",
+      "Label": "Dodge"
+    },
+    {
+      "Value": "EAS_ROLL",
+      "Label": "Roll"
+    },
+    {
+      "Value": "EAS_WALLRUN",
+      "Label": "Wall Run"
+    },
+    {
+      "Value": "EAS_WALLGRAB",
+      "Label": "Wall Grab"
+    },
+    {
+      "Value": "EAS_CARTWHEEL",
+      "Label": "Cartwheel"
+    },
+    {
+      "Value": "EAS_BUTTERFLY",
+      "Label": "Butterfly"
+    },
+    {
+      "Value": "EAS_FLIP",
+      "Label": "Flip"
+    },
+    {
+      "Value": "EAS_MELEE",
+      "Label": "EAS_MELEE",
+      "Description": "Slap\nEAS_MELEE\nSlaps with any weapon out. Faster cooldown than Gunbash unless used with Saber."
+    },
+    {
+      "Value": "EAS_JETPACK",
+      "Label": "Jetpack"
+    },
+    {
+      "Value": "EAS_CLOAK",
+      "Label": "Cloak"
+    },
+    {
+      "Value": "EAS_BACTA",
+      "Label": "Bacta"
+    },
+    {
+      "Value": "EAS_RALLY",
+      "Label": "Rally"
+    },
+    {
+      "Value": "EAS_GRAPPLE",
+      "Label": "Grapple"
+    },
+    {
+      "Value": "EAS_SHIELD",
+      "Label": "Shield"
+    },
+    {
+      "Value": "EAS_FORCEFIELD",
+      "Label": "Force Field"
+    },
+    {
+      "Value": "EAS_RAGE",
+      "Label": "Rage"
+    },
+    {
+      "Value": "EAS_CHARGE",
+      "Label": "Charge"
+    },
+    {
+      "Value": "EAS_ROLLOUT",
+      "Label": "Rollout (Droideka)"
+    }
+  ]
+}

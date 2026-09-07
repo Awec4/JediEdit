@@ -1,0 +1,245 @@
+{
+  "Id": "weapons",
+  "Source": "mbii-foundry schemas/enums/weapons.json (bg_weapons.h WP_*) \u002B data/weapons.json",
+  "Values": [
+    {
+      "Value": "WP_STUN_BATON",
+      "Label": "Stun Baton",
+      "Description": "A melee weapon that delivers an electric shock.\n\u003E **Default:** None.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "**\n**Damage**: 25.\n**Pulse**: No shock pulse.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "**\n**Damage**: 25.\n**Pulse**: Emits a shock pulse effect on hit.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "WP_MELEE",
+      "Label": "Melee",
+      "Description": "Hand-to-hand combat.\n\n**Characteristics**\n* **Punch**: Standard attack.\n* **Kick**: Alt-fire (if class allows).\n* **Wookiee**: With \u0060MB_ATT_WOOKIE_STRENGTH\u0060, this becomes a lethal weapon.\n\n**Use Cases**\n* Last resort for most classes.\n* Primary weapon for Wookiees and SBDs."
+    },
+    {
+      "Value": "WP_SABER",
+      "Label": "Lightsaber",
+      "Description": "The elegant weapon of a more civilized age.\n\n** Damage Potential (Base)**\n* **Fast (Blue):** ~120\n* **Medium (Yellow):** ~240\n* **Strong (Red):** ~520 (Massive)\n* **Staff/Duals:** ~260\n* **Cyan:** ~120\n* **Purple (Desann):** ~400"
+    },
+    {
+      "Value": "WP_BRYAR_PISTOL",
+      "Label": "DL-44 Blaster Pistol",
+      "Description": "The standard sidearm for many classes."
+    },
+    {
+      "Value": "WP_CLONE_PISTOL",
+      "Label": "Clone Pistol",
+      "Description": "DC-17 Hand Blaster."
+    },
+    {
+      "Value": "WP_MANDO_PISTOL",
+      "Label": "Westar Pistol",
+      "Description": "Mandalorian Westar-34."
+    },
+    {
+      "Value": "WP_BLASTER",
+      "Label": "E-11 Blaster Rifle",
+      "Description": "Standard Imperial issue rifle."
+    },
+    {
+      "Value": "WP_DC_CARBINE",
+      "Label": "WP_DC_CARBINE",
+      "Description": "DC-15 carbine (clone rifle)"
+    },
+    {
+      "Value": "WP_CR2",
+      "Label": "CR-2",
+      "Description": "Repeating Blaster Pistol."
+    },
+    {
+      "Value": "WP_E_22",
+      "Label": "E-22",
+      "Description": "Imperial Heavy Blaster."
+    },
+    {
+      "Value": "WP_DISRUPTOR",
+      "Label": "Tenloss Disruptor Rifle",
+      "Description": "Illegal sniper rifle capable of disintegration."
+    },
+    {
+      "Value": "WP_BOWCASTER",
+      "Label": "Wookiee Bowcaster",
+      "Description": "Traditional Wookiee weapon firing explosive quarrels."
+    },
+    {
+      "Value": "WP_REPEATER",
+      "Label": "Heavy Repeater",
+      "Description": "Imperial Heavy Repeater."
+    },
+    {
+      "Value": "WP_CLONE_RIFLE",
+      "Label": "Clone Rifle",
+      "Description": "DC-15A Blaster Rifle."
+    },
+    {
+      "Value": "WP_THROWER",
+      "Label": "WP_THROWER",
+      "Description": "Flamethrower/thrower weapon"
+    },
+    {
+      "Value": "WP_MINIGUN",
+      "Label": "Minigun",
+      "Description": "Z-6 Rotary Blaster Cannon."
+    },
+    {
+      "Value": "WP_DEMP2",
+      "Label": "DEMP 2",
+      "Description": "Pulse rifle specialized against droids."
+    },
+    {
+      "Value": "WP_SHOTGUN",
+      "Label": "Shotgun",
+      "Description": "Scattergun."
+    },
+    {
+      "Value": "WP_FLECHETTE",
+      "Label": "Flechette Launcher",
+      "Description": "Golan Arms Flechette Launcher."
+    },
+    {
+      "Value": "WP_A280",
+      "Label": "A280 Rifle",
+      "Description": "Rebel Heavy Blaster Rifle."
+    },
+    {
+      "Value": "WP_DLT20A",
+      "Label": "DLT-20A",
+      "Description": "Long range blaster rifle."
+    },
+    {
+      "Value": "WP_M5",
+      "Label": "Westar M5",
+      "Description": "ARC Trooper Rifle."
+    },
+    {
+      "Value": "WP_T21",
+      "Label": "T-21 Heavy Blaster",
+      "Description": "Heavy Repeating Blaster."
+    },
+    {
+      "Value": "WP_ROCKET_LAUNCHER",
+      "Label": "Rocket Launcher",
+      "Description": "PLX-1 Portable Missile System.\n\n**Characteristics**\n* **Primary**: Dumb-fire rocket. High explosive damage.\n* **Secondary**: Guided rocket (requires tracking/lock-on).\n\n**Use Cases**\n* Anti-vehicle, Anti-SBD, and crowd clearing.\n* Dangerous in close quarters."
+    },
+    {
+      "Value": "WP_PLX1",
+      "Label": "WP_PLX1",
+      "Description": "PLX-1 portable missile launcher"
+    },
+    {
+      "Value": "WP_THERMAL",
+      "Label": "Thermal Detonator",
+      "Description": "Standard Thermal Detonator grenade."
+    },
+    {
+      "Value": "WP_FRAG_NADE",
+      "Label": "Frag Grenade",
+      "Description": "Fragmentation Grenade."
+    },
+    {
+      "Value": "WP_REAL_TD",
+      "Label": "Real Thermal Detonator",
+      "Description": "Canon-accurate Thermal Detonator (Nuke)."
+    },
+    {
+      "Value": "WP_TRIP_MINE",
+      "Label": "Trip Mine",
+      "Description": "Laser-actuated mine."
+    },
+    {
+      "Value": "WP_PULSE_NADE",
+      "Label": "Pulse Grenade",
+      "Description": "EMP Grenade."
+    },
+    {
+      "Value": "WP_FIRE_NADE",
+      "Label": "Fire Grenade",
+      "Description": "Incendiary Grenade."
+    },
+    {
+      "Value": "WP_SONIC_NADE",
+      "Label": "Sonic Grenade",
+      "Description": "Stun Grenade."
+    },
+    {
+      "Value": "WP_CRYO_NADE",
+      "Label": "Cryo Grenade",
+      "Description": "Freezing Grenade."
+    },
+    {
+      "Value": "WP_CONC_NADE",
+      "Label": "WP_CONC_NADE",
+      "Description": "Concussion grenade"
+    },
+    {
+      "Value": "WP_DET_PACK",
+      "Label": "Detonation Pack",
+      "Description": "Remote explosive charge."
+    },
+    {
+      "Value": "WP_CONCUSSION",
+      "Label": "Concussion Rifle",
+      "Description": "Trandoshan Heavy Rifle."
+    },
+    {
+      "Value": "WP_SBD",
+      "Label": "SBD Arm Blaster",
+      "Description": "Wrist-mounted blaster for Super Battle Droids."
+    },
+    {
+      "Value": "WP_BRYAR_OLD",
+      "Label": "WP_BRYAR_OLD",
+      "Description": "Old Bryar pistol (legacy)"
+    },
+    {
+      "Value": "WP_EE3",
+      "Label": "EE-3 Carbine",
+      "Description": "Boba Fett\u0027s blaster."
+    },
+    {
+      "Value": "WP_EE4",
+      "Label": "EE-4 Carbine",
+      "Description": "Short range burst blaster."
+    },
+    {
+      "Value": "WP_AMBAN",
+      "Label": "Amban Sniper",
+      "Description": "Mandalorian Phase-Pulse Rifle."
+    },
+    {
+      "Value": "WP_PROJ",
+      "Label": "Projectile Rifle",
+      "Description": "Slugthrower Sniper Rifle."
+    },
+    {
+      "Value": "WP_UGL",
+      "Label": "Universal Grenade Launcher",
+      "Description": "Universal grenade launcher firing high-explosive impact, timed, or burst rounds."
+    },
+    {
+      "Value": "WP_MGL",
+      "Label": "Micro Grenade Launcher",
+      "Description": "Micro grenade launcher firing sticky bombs for area denial and explosive breaching."
+    },
+    {
+      "Value": "WP_NUM_WEAPONS",
+      "Label": "Total weapon count marker",
+      "Description": "Total weapon count marker"
+    }
+  ]
+}

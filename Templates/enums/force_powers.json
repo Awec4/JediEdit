@@ -1,0 +1,121 @@
+{
+  "Id": "force_powers",
+  "Source": "mbii-foundry schemas/enums/force_powers.json (bg_public.h FP_*); FP_ALL is a bg_saga.c special case added by the vendor step",
+  "Values": [
+    {
+      "Value": "FP_HEAL",
+      "Label": "Force Heal",
+      "Description": "Force Heal - restore health (instant)"
+    },
+    {
+      "Value": "FP_LEVITATION",
+      "Label": "Force Jump/Levitation",
+      "Description": "Force Jump/Levitation - enhanced jumping"
+    },
+    {
+      "Value": "FP_SPEED",
+      "Label": "Force Speed",
+      "Description": "Force Speed - enhanced movement speed"
+    },
+    {
+      "Value": "FP_PUSH",
+      "Label": "Force Push",
+      "Description": "Force Push - push enemies/objects away"
+    },
+    {
+      "Value": "FP_PULL",
+      "Label": "Force Pull",
+      "Description": "Force Pull - pull enemies/objects towards you"
+    },
+    {
+      "Value": "FP_TELEPATHY",
+      "Label": "Mind Trick",
+      "Description": "Mind Trick - confuse/blind enemies"
+    },
+    {
+      "Value": "FP_GRIP",
+      "Label": "Force Grip",
+      "Description": "Force Grip - choke/lift enemies"
+    },
+    {
+      "Value": "FP_LIGHTNING",
+      "Label": "Force Lightning",
+      "Description": "Force Lightning - damage enemies with electricity"
+    },
+    {
+      "Value": "FP_RAGE",
+      "Label": "Dark Rage",
+      "Description": "Dark Rage - damage boost at health cost"
+    },
+    {
+      "Value": "FP_PROTECT",
+      "Label": "Force Protect",
+      "Description": "Force Protect - damage reduction"
+    },
+    {
+      "Value": "FP_ABSORB",
+      "Label": "Force Absorb",
+      "Description": "Force Absorb - absorb force attacks"
+    },
+    {
+      "Value": "FP_TEAM_HEAL",
+      "Label": "Team Heal",
+      "Description": "Team Heal - heal nearby allies"
+    },
+    {
+      "Value": "FP_TEAM_FORCE",
+      "Label": "Team Energize",
+      "Description": "Team Energize - restore ally force points"
+    },
+    {
+      "Value": "FP_DRAIN",
+      "Label": "Force Drain",
+      "Description": "Force Drain - drain health from enemies"
+    },
+    {
+      "Value": "FP_SEE",
+      "Label": "Force Sense/Seeing",
+      "Description": "Force Sense/Seeing - detect enemies through walls"
+    },
+    {
+      "Value": "FP_SABER_OFFENSE",
+      "Label": "Saber Attack",
+      "Description": "Saber Attack - lightsaber damage/combo skill"
+    },
+    {
+      "Value": "FP_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "Description": "Saber Defense - lightsaber blocking ability"
+    },
+    {
+      "Value": "FP_SABERTHROW",
+      "Label": "Saber Throw",
+      "Description": "Saber Throw - throw lightsaber at enemies"
+    },
+    {
+      "Value": "FP_BLIND",
+      "Label": "Force Blind",
+      "Description": "Force Blind"
+    },
+    {
+      "Value": "FP_DESTRUCTION",
+      "Label": "Force Destruction",
+      "Description": "Force Destruction"
+    },
+    {
+      "Value": "FP_DEADLYSIGHT",
+      "Label": "Deadly Sight",
+      "Description": "Deadly Sight"
+    },
+    {
+      "Value": "FP_STASIS",
+      "Label": "Force Stasis (ifdef GCJ_NEW_FORCE)",
+      "Description": "Force Stasis (ifdef GCJ_NEW_FORCE)"
+    },
+    {
+      "Value": "FP_ALL",
+      "Label": "All Force Powers",
+      "Description": "Special case: grants every force power (bg_saga.c FP_ALL handling)."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "Id": "classes",
+  "Source": "mbii-foundry schemas/enums/classes.json (bg_public.h MB_CLASS_*) \u002B data/classes.json",
+  "Values": [
+    {
+      "Value": "MB_CLASS_SOLDIER",
+      "Label": "MB_CLASS_SOLDIER",
+      "Description": "Soldier"
+    },
+    {
+      "Value": "MB_CLASS_TROOPER",
+      "Label": "MB_CLASS_TROOPER",
+      "Description": "Stormtrooper - Imperial infantry"
+    },
+    {
+      "Value": "MB_CLASS_COMMANDER",
+      "Label": "MB_CLASS_COMMANDER",
+      "Description": "Commander - tactical leader"
+    },
+    {
+      "Value": "MB_CLASS_ELITETROOPER",
+      "Label": "MB_CLASS_ELITETROOPER",
+      "Description": "Elite Trooper"
+    },
+    {
+      "Value": "MB_CLASS_SITH",
+      "Label": "MB_CLASS_SITH",
+      "Description": "Sith - dark side Force user"
+    },
+    {
+      "Value": "MB_CLASS_JEDI",
+      "Label": "MB_CLASS_JEDI",
+      "Description": "Jedi / Sith\n10% universal damage reduction"
+    },
+    {
+      "Value": "MB_CLASS_BOUNTY_HUNTER",
+      "Label": "MB_CLASS_BOUNTY_HUNTER",
+      "Description": "Bounty Hunter"
+    },
+    {
+      "Value": "MB_CLASS_HERO",
+      "Label": "MB_CLASS_HERO",
+      "Description": "Hero"
+    },
+    {
+      "Value": "MB_CLASS_SBD",
+      "Label": "MB_CLASS_SBD",
+      "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery"
+    },
+    {
+      "Value": "MB_CLASS_WOOKIE",
+      "Label": "MB_CLASS_WOOKIE",
+      "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge"
+    },
+    {
+      "Value": "MB_CLASS_DROIDEKA",
+      "Label": "MB_CLASS_DROIDEKA",
+      "Description": "Destroyer Droid"
+    },
+    {
+      "Value": "MB_CLASS_CLONETROOPER",
+      "Label": "MB_CLASS_CLONETROOPER",
+      "Description": "Clone Trooper\nComes with Stamina (0), default binds CS1:"
+    },
+    {
+      "Value": "MB_CLASS_MANDALORIAN",
+      "Label": "MB_CLASS_MANDALORIAN",
+      "Description": "Mandalorian"
+    },
+    {
+      "Value": "MB_CLASS_ARCTROOPER",
+      "Label": "MB_CLASS_ARCTROOPER",
+      "Description": "ARC Trooper\nComes with Stamina (0), default binds CS1:"
+    },
+    {
+      "Value": "NO_OF_CLASSES",
+      "Label": "Total class count marker",
+      "Description": "Total class count marker"
+    }
+  ]
+}
