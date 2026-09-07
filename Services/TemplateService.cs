@@ -13,6 +13,7 @@ namespace JediEdit.Services;
 public sealed class FormatTemplate
 {
     public string Format { get; set; } = string.Empty;
+    public string? Source { get; set; }
     public List<string> Games { get; set; } = new();
     public List<string> Extensions { get; set; } = new();
     public string EntryType { get; set; } = "file";
@@ -22,6 +23,7 @@ public sealed class FormatTemplate
     public TemplateGrid Grid { get; set; } = new();
     public List<TemplateSection> Sections { get; set; } = new();
     public List<ComputedFieldTemplate> Computed { get; set; } = new();
+    public List<DynamicFieldTemplate> DynamicFields { get; set; } = new();
 }
 
 public sealed class TemplateHeaderRef
@@ -44,7 +46,22 @@ public sealed class FieldTemplate
     public string? Regex { get; set; }
     public string? Description { get; set; }
     public string? BlockName { get; set; }
+
+    /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh).</summary>
+    public string? RefKind { get; set; }
+
     public List<FieldTemplate> Fields { get; set; } = new();
+}
+
+/// <summary>
+/// Real-world files carry author-invented keys beyond the schema (e.g.
+/// WP_BlasterFlags). A dynamic field binds any key matching a regex to a
+/// prototype editor while the raw token layer keeps everything byte-stable.
+/// </summary>
+public sealed class DynamicFieldTemplate
+{
+    public string Pattern { get; set; } = string.Empty;
+    public FieldTemplate Field { get; set; } = new();
 }
 
 public sealed class TemplateGrid
@@ -72,11 +89,19 @@ public sealed class ComputedFieldTemplate
     public string Label { get; set; } = string.Empty;
 }
 
-public sealed record EnumValue(int Value, string Label, string? Description = null);
+public sealed record EnumLevelDoc(int Level, string? Name, string? Effect, int? FpCost);
+
+public sealed record EnumValue(
+    string Value,
+    string Label,
+    string? Description = null,
+    int? MaxRank = null,
+    IReadOnlyList<EnumLevelDoc>? Levels = null);
 
 public sealed class EnumData
 {
     public string Id { get; set; } = string.Empty;
+    public string? Source { get; set; }
     public List<EnumValue> Values { get; set; } = new();
 }
 
@@ -131,6 +156,8 @@ public sealed class TemplateService
     private readonly List<FormatTemplate> _templates = new();
     private readonly EnumDataService _enums;
 
+    public EnumDataService Enums => _enums;
+
     public TemplateService(string formatsDirectory, EnumDataService enums)
     {
         _enums = enums;
@@ -168,12 +195,47 @@ public sealed class TemplateService
 
     public EnumData? ResolveEnum(string? enumRef) => _enums.GetEnum(enumRef);
 
+    /// <summary>Finds a dynamic-field prototype whose regex matches the key.</summary>
+    public FieldTemplate? FindDynamicField(FormatTemplate template, string key)
+    {
+        foreach (var dynamic in template.DynamicFields)
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(
+                    key, dynamic.Pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                return new FieldTemplate
+                {
+                    Field = key,
+                    Label = PrettifyKey(key),
+                    Type = dynamic.Field.Type,
+                    EnumRef = dynamic.Field.EnumRef,
+                    RefKind = dynamic.Field.RefKind,
+                    Multi = dynamic.Field.Multi,
+                    Description = dynamic.Field.Description
+                };
+            }
+        }
+
+        return null;
+    }
+
+    private static string PrettifyKey(string key)
+    {
+        var parts = System.Text.RegularExpressions.Regex
+            .Split(key.Replace("_", " "), @"(?<!^)(?=[A-Z])")
+            .Select(w => w.Trim())
+            .Where(w => w.Length > 0)
+            .ToArray();
+        return string.Join(" ", parts);
+    }
+
     public FieldOptions GetFieldOptions(FieldTemplate field)
     {
         var data = _enums.GetEnum(field.EnumRef);
         return new FieldOptions(
-            data?.Values.Select(v => v.Value.ToString()).ToList() ?? new List<string>(),
+            data?.Values.Select(v => v.Value).ToList() ?? new List<string>(),
             data?.Values.Select(v => v.Label).ToList() ?? new List<string>(),
+            data?.Values.Select(v => (int?)v.MaxRank).ToList() ?? new List<int?>(),
             field.MaxLevel,
             field.Min,
             field.Max);
@@ -183,6 +245,7 @@ public sealed class TemplateService
 public sealed record FieldOptions(
     IReadOnlyList<string> Values,
     IReadOnlyList<string> Labels,
+    IReadOnlyList<int?> MaxRanks,
     int? MaxLevel,
     double? Min,
     double? Max);

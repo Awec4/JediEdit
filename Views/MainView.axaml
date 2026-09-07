@@ -14,10 +14,23 @@
     <Grid Grid.Row="0" ColumnDefinitions="2*,Auto,3*">
       <views:EntryGrid Grid.Column="0" />
       <GridSplitter Grid.Column="1" Width="4" Background="Transparent" />
-      <views:EditorPane Grid.Column="2" />
+      <TabControl Grid.Column="2" Name="EditorTabs">
+        <TabItem Header="Form" IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <views:EntryFormPane DataContext="{Binding Form}" />
+        </TabItem>
+        <TabItem Header="Raw">
+          <views:EditorPane />
+        </TabItem>
+      </TabControl>
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Padding="8,4">
-      <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Text="{Binding UnsavedIndicator}"
+                   IsVisible="{Binding HasUnsavedFiles}"
+                   FontWeight="Bold"
+                   Foreground="OrangeRed" />
+        <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
     </Border>
   </Grid>
 </UserControl>

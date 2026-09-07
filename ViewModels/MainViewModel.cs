@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -12,7 +12,7 @@ using ReactiveUI;
 
 namespace JediEdit.ViewModels;
 
-/// <summary>One grid row (M1: entries are whole files).</summary>
+/// <summary>One grid row (M1: entries are whole files; M2 adds template columns).</summary>
 public sealed class EntryRowViewModel : ViewModelBase
 {
     private EntryRowViewModel(GameEntry entry, string displayName)
@@ -50,24 +50,95 @@ public sealed class EntryRowViewModel : ViewModelBase
     private bool _isModified;
     public bool IsModified { get => _isModified; private set => this.RaiseAndSetIfChanged(ref _isModified, value); }
 
-    public static EntryRowViewModel Create(GameEntry entry)
+    // Template columns (populated when the entry format has a template).
+    private string _classLabel = string.Empty;
+    public string ClassLabel { get => _classLabel; private set => this.RaiseAndSetIfChanged(ref _classLabel, value); }
+
+    private string _model = string.Empty;
+    public string Model { get => _model; private set => this.RaiseAndSetIfChanged(ref _model, value); }
+
+    private string _skin = string.Empty;
+    public string Skin { get => _skin; private set => this.RaiseAndSetIfChanged(ref _skin, value); }
+
+    private string _maxHealth = string.Empty;
+    public string MaxHealth { get => _maxHealth; private set => this.RaiseAndSetIfChanged(ref _maxHealth, value); }
+
+    private string _maxArmor = string.Empty;
+    public string MaxArmor { get => _maxArmor; private set => this.RaiseAndSetIfChanged(ref _maxArmor, value); }
+
+    private string _forcePool = string.Empty;
+    public string ForcePool { get => _forcePool; private set => this.RaiseAndSetIfChanged(ref _forcePool, value); }
+
+    private string _weaponsCount = string.Empty;
+    public string WeaponsCount { get => _weaponsCount; private set => this.RaiseAndSetIfChanged(ref _weaponsCount, value); }
+
+    private string _powerEstimate = string.Empty;
+    public string PowerEstimate { get => _powerEstimate; private set => this.RaiseAndSetIfChanged(ref _powerEstimate, value); }
+
+    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums)
     {
-        return new EntryRowViewModel(entry, DisplayNameFor(entry));
+        var row = new EntryRowViewModel(entry, DisplayNameFor(entry));
+
+        var template = templates.FindForExtension(entry.Extension);
+        if (template != null)
+        {
+            row._extension = entry.Extension;
+            row.ApplyTemplateColumns(entry.File.Document, template, enums);
+        }
+
+        return row;
+    }
+
+    private void ApplyTemplateColumns(
+        JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums)
+    {
+        var values = GridValueResolver.Resolve(document, template, enums);
+        ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
+        Model = values.GetValueOrDefault("model", string.Empty);
+        Skin = values.GetValueOrDefault("skin", string.Empty);
+        MaxHealth = values.GetValueOrDefault("maxhealth", string.Empty);
+        MaxArmor = values.GetValueOrDefault("maxarmor", string.Empty);
+        ForcePool = values.GetValueOrDefault("forcepool", string.Empty);
+        WeaponsCount = values.GetValueOrDefault("weapons", string.Empty);
+        PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
+
+        if (template.EntryNameField != null)
+        {
+            string? entryName = GridValueResolver.ResolveEntryName(document, template);
+            if (!string.IsNullOrWhiteSpace(entryName))
+            {
+                DisplayName = ComposeDisplayName(entryName, Entry);
+            }
+        }
+    }
+
+    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums)
+    {
+        var template = templates.FindForExtension(Entry.Extension);
+        if (template != null)
+        {
+            ApplyTemplateColumns(Entry.File.Document, template, enums);
+        }
     }
 
     private static string DisplayNameFor(GameEntry entry)
     {
+        return ComposeDisplayName(entry.DisplayName, entry);
+    }
+
+    private static string ComposeDisplayName(string baseName, GameEntry entry)
+    {
         if (entry.IsDuplicateWinner)
         {
-            return entry.DisplayName + " (winner)";
+            return baseName + " (winner)";
         }
 
-        return entry.IsShadowed ? entry.DisplayName + " (shadowed)" : entry.DisplayName;
+        return entry.IsShadowed ? baseName + " (shadowed)" : baseName;
     }
 
     public void Refresh()
     {
-        DisplayName = DisplayNameFor(Entry);
+        DisplayName = ComposeDisplayName(Entry.DisplayName, Entry);
         Origin = Entry.Origin;
         DuplicateDisplay = DuplicateLabel(Entry);
         DuplicateTooltip = Entry.DuplicateSummary;
@@ -113,9 +184,13 @@ public sealed class MainViewModel : ViewModelBase
     private EntryRowViewModel? _selectedRow;
     private string? _extensionFilter;
 
-    public MainViewModel()
+    public MainViewModel() : this(null)
     {
-        string baseDir = AppContext.BaseDirectory;
+    }
+
+    public MainViewModel(string? templatesBaseDirectory)
+    {
+        string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
@@ -164,6 +239,34 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _statusText;
         private set => this.RaiseAndSetIfChanged(ref _statusText, value);
+    }
+
+    /// <summary>Bottom-bar indicator: "You have X unsaved files" (empty when clean).</summary>
+    private string _unsavedIndicator = string.Empty;
+    public string UnsavedIndicator
+    {
+        get => _unsavedIndicator;
+        private set => this.RaiseAndSetIfChanged(ref _unsavedIndicator, value);
+    }
+
+    private bool _hasUnsavedFiles;
+    public bool HasUnsavedFiles
+    {
+        get => _hasUnsavedFiles;
+        private set => this.RaiseAndSetIfChanged(ref _hasUnsavedFiles, value);
+    }
+
+    private bool _changedOnlyFilter;
+    public bool ChangedOnlyFilter
+    {
+        get => _changedOnlyFilter;
+        set
+        {
+            // ApplyFilter must run on both directions of the toggle; gating it on
+            // RaiseAndSetIfChanged's return value skips the uncheck (false).
+            this.RaiseAndSetIfChanged(ref _changedOnlyFilter, value);
+            ApplyFilter();
+        }
     }
 
     /// <summary>Creates a profile via the dialog (called from the ribbon).</summary>
@@ -253,7 +356,7 @@ public sealed class MainViewModel : ViewModelBase
         return _activeProfile != null;
     }
 
-    private void SetActiveProfile(GameProfile profile)
+    public void SetActiveProfile(GameProfile profile)
     {
         _activeProfile = profile;
         SelectedRow = null;
@@ -262,10 +365,9 @@ public sealed class MainViewModel : ViewModelBase
 
     public void RebuildRows()
     {
-        FlushEditorIntoFile();
-
-        _allRows = _activeProfile?.BuildEntries().Select(EntryRowViewModel.Create).ToList()
-                   ?? new List<EntryRowViewModel>();
+        _allRows = _activeProfile?.BuildEntries()
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums))
+            .ToList() ?? new List<EntryRowViewModel>();
 
         ExtensionFilters.Clear();
         ExtensionFilters.Add("All");
@@ -275,6 +377,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         ApplyFilter();
+        Form = _selectedRow == null ? null : BuildForm(_selectedRow.Entry.File);
     }
 
     private void ApplyFilter()
@@ -286,12 +389,32 @@ public sealed class MainViewModel : ViewModelBase
             rows = rows.Where(r => r.Extension == _extensionFilter);
         }
 
+        if (_filterText.Length > 0)
+        {
+            rows = rows.Where(r => r.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (ChangedOnlyFilter)
+        {
+            rows = rows.Where(r => r.IsModified);
+        }
+
         foreach (var row in rows)
         {
             Rows.Add(row);
         }
 
         UpdateStatus();
+    }
+
+    /// <summary>Replaces the visible row order after a column sort.</summary>
+    public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
+    {
+        Rows.Clear();
+        foreach (var row in sortedRows)
+        {
+            Rows.Add(row);
+        }
     }
 
     private void UpdateStatus()
@@ -301,31 +424,113 @@ public sealed class MainViewModel : ViewModelBase
         int modified = _allRows.Count(r => r.IsModified);
         string profile = _activeProfile != null ? $"{_activeProfile.Name} ({_activeProfile.Kind.DisplayName()})" : "none";
         StatusText = $"Profile: {profile} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
+
+        HasUnsavedFiles = modified > 0;
+        UnsavedIndicator = modified > 0 ? $"You have {modified} unsaved file{(modified == 1 ? string.Empty : "s")}" : string.Empty;
     }
 
-    /// <summary>Selects a grid row, prompting to discard pending edits when needed.</summary>
-    public async Task<bool> TrySelectRowAsync(EntryRowViewModel? row)
+    /// <summary>
+    /// Selects a grid row. Navigation never prompts (feature 1): pending edits
+    /// stay on their files (persisting in memory) and the status bar tracks them.
+    /// </summary>
+    public Task<bool> TrySelectRowAsync(EntryRowViewModel? row)
     {
         if (ReferenceEquals(_selectedRow, row))
         {
-            return true;
+            return Task.FromResult(true);
         }
-
-        if (!await ConfirmDiscardChangesAsync("switch to another file"))
-        {
-            return false;
-        }
-
-        FlushEditorIntoFile();
 
         SelectedRow = row;
         Editor.Text = row?.Entry.File.CurrentText;
         Editor.IsEnabled = row != null;
+        Form = row == null ? null : BuildForm(row.Entry.File);
         UpdateStatus();
-        return true;
+        return Task.FromResult(true);
     }
 
-    /// <summary>Applies editor text (on focus loss): reparses and marks the file dirty.</summary>
+    /// <summary>Discards every pending edit, restoring the original bytes.</summary>
+    public void RevertAllUnsavedChanges()
+    {
+        if (_activeProfile == null)
+        {
+            return;
+        }
+
+        bool reverted = false;
+        foreach (var file in _activeProfile.Files.Where(f => f.HasPendingEdits))
+        {
+            file.RevertToOriginal();
+            reverted = true;
+        }
+
+        if (!reverted)
+        {
+            return;
+        }
+
+        RebuildRows();
+        if (_selectedRow != null)
+        {
+            Editor.Text = _selectedRow.Entry.File.CurrentText;
+            Form = BuildForm(_selectedRow.Entry.File);
+        }
+    }
+
+    public bool HasUnsavedChanges => _activeProfile?.Files.Any(f => f.HasPendingEdits) == true;
+
+    public EntryFormViewModel? BuildForm(GameFile file)
+    {
+        var template = _templateService.FindForExtension(file.Extension);
+        if (template == null || _activeProfile == null)
+        {
+            return null;
+        }
+
+        return new EntryFormViewModel(
+            file,
+            template,
+            _templateService.Enums,
+            _activeProfile.Assets,
+            () =>
+            {
+                foreach (var row in Rows.Where(r => ReferenceEquals(r.Entry.File, file)))
+                {
+                    row.RefreshTemplateColumns(_templateService, _templateService.Enums);
+                    row.Refresh();
+                }
+
+                // Keep the raw editor in sync: a later Raw->Form tab switch would
+                // otherwise apply the stale editor text over these edits.
+                if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
+                {
+                    Editor.Text = file.CurrentText;
+                }
+
+                UpdateStatus();
+            });
+    }
+
+    /// <summary>Template-driven form for the selected entry (null when the format has no template).</summary>
+    private EntryFormViewModel? _form;
+    public EntryFormViewModel? Form
+    {
+        get => _form;
+        private set => this.RaiseAndSetIfChanged(ref _form, value);
+    }
+
+    private string _filterText = string.Empty;
+    public string FilterText
+    {
+        get => _filterText;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _filterText, value);
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>Applies editor text (on focus loss): reparses and marks the file dirty.
+    /// Rebuilds the form afterwards so its editors cannot overwrite this raw edit.</summary>
     public void ApplyEditorText(string? text)
     {
         var file = SelectedRow?.Entry.File;
@@ -335,7 +540,9 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         file.ReplaceDocument(FaParser.Parse(text));
+        SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums);
         SelectedRow!.Refresh();
+        Form = BuildForm(file);
         if (SelectedRow.Entry.IsShadowed)
         {
             StatusText = $"Warning: shadowed copy - the winning duplicate will be used by the game. ({SelectedRow.Entry.DuplicateSummary})";
@@ -345,22 +552,8 @@ public sealed class MainViewModel : ViewModelBase
         UpdateStatus();
     }
 
-    private void FlushEditorIntoFile()
-    {
-        if (SelectedRow != null && Editor.Text != null)
-        {
-            var file = SelectedRow.Entry.File;
-            if (Editor.Text != file.CurrentText)
-            {
-                file.ReplaceDocument(FaParser.Parse(Editor.Text));
-                SelectedRow.Refresh();
-            }
-        }
-    }
-
     private async Task SaveSelectedAsync()
     {
-        FlushEditorIntoFile();
         var file = SelectedRow?.Entry.File;
         if (file == null)
         {
@@ -412,7 +605,6 @@ public sealed class MainViewModel : ViewModelBase
 
     private async Task OverwriteSelectedAsync()
     {
-        FlushEditorIntoFile();
         var file = SelectedRow?.Entry.File;
         if (file == null)
         {
@@ -440,17 +632,30 @@ public sealed class MainViewModel : ViewModelBase
         StatusText = $"Overwritten: {file.LoosePath}";
     }
 
-    public async Task<bool> ConfirmDiscardChangesAsync(string action)
+    /// <summary>
+    /// Close-time confirmation. "Yes" discards all unsaved changes and allows the
+    /// close; "No" cancels the close and activates the modified-only filter so the
+    /// user can find and save the changed files (feature 1).
+    /// </summary>
+    public async Task<bool> ConfirmCloseAsync()
     {
-        if (_activeProfile == null || !_activeProfile.Files.Any(f => f.HasPendingEdits))
+        if (!HasUnsavedChanges)
         {
             return true;
         }
 
-        return await InteractionHelper.ConfirmAsync(
+        int count = _activeProfile!.Files.Count(f => f.HasPendingEdits);
+        bool discard = await InteractionHelper.ConfirmAsync(
             "Unsaved changes",
-            $"You have unsaved changes. Discard them and {action}?");
-    }
+            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Discard changes and close the window?");
 
-    public async Task<bool> ConfirmCloseAsync() => await ConfirmDiscardChangesAsync("close the window");
+        if (discard)
+        {
+            RevertAllUnsavedChanges();
+            return true;
+        }
+
+        ChangedOnlyFilter = true;
+        return false;
+    }
 }

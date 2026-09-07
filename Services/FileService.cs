@@ -50,6 +50,11 @@ public sealed class FileService
             {
                 profile.MapLinks.AddFromSiegeDocument(file, file.Document);
             }
+
+            if (IsSaberFile(entry.FullName))
+            {
+                IndexSaberNames(profile, file.Document);
+            }
         }
 
         return new Pk3LoadResult(textFiles, total);
@@ -76,9 +81,30 @@ public sealed class FileService
             {
                 profile.MapLinks.AddFromSiegeDocument(file, file.Document);
             }
+
+            if (IsSaberFile(path))
+            {
+                IndexSaberNames(profile, file.Document);
+            }
         }
 
         return loaded;
+    }
+
+    private static bool IsSaberFile(string path) =>
+        Path.GetExtension(path).Equals(".sab", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Indexes saber names (top-level block keys of .sab files) so
+    /// fileRef pickers can offer loaded sabers (plan §M2).</summary>
+    private static void IndexSaberNames(GameProfile profile, FaDocument document)
+    {
+        foreach (var block in document.Tokens.OfType<FaBlockToken>())
+        {
+            if (block.Key.Length > 0)
+            {
+                profile.Assets.Add(AssetKind.Saber, block.Key);
+            }
+        }
     }
 
     private static bool IsSiegeFile(string path) =>

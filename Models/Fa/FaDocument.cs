@@ -48,6 +48,49 @@ public sealed class FaDocument
             .FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Lists top-level blocks whose key starts with the prefix
+    /// (blockList binding: WeaponInfo0, WeaponInfo1, ...).</summary>
+    public List<FaBlockToken> FindBlocksByPrefix(string prefix)
+    {
+        return Tokens
+            .OfType<FaBlockToken>()
+            .Where(b => b.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    /// <summary>Appends a new named block styled after the last existing
+    /// sibling block (indentation + line endings). Returns the created block.</summary>
+    public FaBlockToken AddBlock(string key)
+    {
+        var existing = FindBlocksByPrefix(key).LastOrDefault();
+
+        string indent = existing?.LeadingWhitespace is { Length: > 0 } ws ? ws : string.Empty;
+        string eol = existing?.HeaderLineEnding is { Length: > 0 } e ? e : "\r\n";
+
+        var block = new FaBlockToken
+        {
+            LeadingWhitespace = indent,
+            Key = key,
+            HeaderLineEnding = eol,
+            BraceOnSameLine = false,
+            CloseLineEnding = eol
+        };
+
+        Tokens.Add(block);
+        return block;
+    }
+
+    public void RemoveBlock(FaBlockToken block)
+    {
+        Tokens.Remove(block);
+    }
+
+    /// <summary>Default indent for children appended to this block (used by the form editor).</summary>
+    public string DefaultChildIndent(FaBlockToken block) =>
+        block.Children.OfType<FaKeyValueToken>().LastOrDefault()?.LeadingWhitespace is { Length: > 0 } ws
+            ? ws
+            : "\t";
+
     /// <summary>Sets (or appends) a key/value pair inside the named block, or at
     /// top level when <paramref name="blockKey"/> is null. Returns true when an
     /// existing entry was updated in place.</summary>

@@ -1,0 +1,765 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using ReactiveUI;
+
+namespace JediEdit.ViewModels;
+
+/// <summary>
+/// Template-driven form for one entry (plan §M2): sections become tabs, fields
+/// get per-type editors, blockList templates (WeaponInfoN/ForceInfoN) become
+/// instance lists. All edits commit through FaDocument so untouched tokens
+/// round-trip byte-exactly. The raw-text editor stays available as a second tab.
+/// </summary>
+public sealed class EntryFormViewModel : ViewModelBase
+{
+    private readonly GameFile _file;
+    private readonly FormatTemplate _template;
+    private readonly EnumDataService _enums;
+    private readonly AssetIndex _assets;
+    private readonly Action _changed;
+
+    public EntryFormViewModel(
+        GameFile file,
+        FormatTemplate template,
+        EnumDataService enums,
+        AssetIndex assets,
+        Action changed)
+    {
+        _file = file;
+        _template = template;
+        _enums = enums;
+        _assets = assets;
+        _changed = changed;
+
+        FileName = file.FileName;
+        AllTabs = [];
+        Sections = [];
+        BlockLists = [];
+
+        RebuildFromDocument();
+    }
+
+    public string FileName { get; }
+
+    /// <summary>All form tabs: template sections followed by blockList instance lists.</summary>
+    public ObservableCollection<object> AllTabs { get; }
+
+    public ObservableCollection<FormSectionViewModel> Sections { get; }
+
+    public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
+
+    private string _error = string.Empty;
+    public string Error
+    {
+        get => _error;
+        private set => this.RaiseAndSetIfChanged(ref _error, value);
+    }
+
+    public string CharacterCount =>
+        $"{_file.CurrentText.Length}/{MbchValidator.MbchCharacterLimit} characters";
+
+    /// <summary>Applies every field editor's content into the document.</summary>
+    public void Commit()
+    {
+        var document = _file.Document;
+        string? blockKey = _template.Header?.Block;
+        bool changed = false;
+        string? firstError = null;
+
+        foreach (var tab in AllTabs)
+        {
+            switch (tab)
+            {
+                case FormSectionViewModel section:
+                    foreach (var field in section.Fields)
+                    {
+                        changed |= field.Commit(document, blockKey, _enums);
+                        if (firstError == null && field.Error.Length > 0)
+                        {
+                            firstError = $"{field.Label}: {field.Error}";
+                        }
+                    }
+
+                    break;
+
+                case FormBlockListViewModel blockList:
+                    changed |= blockList.Commit(document, _enums);
+                    break;
+            }
+        }
+
+        if (changed)
+        {
+            _file.MarkEdited();
+            _changed();
+        }
+
+        Error = firstError ?? string.Empty;
+    }
+
+    /// <summary>Re-applies the description generator (feature 15).</summary>
+    public void RegenerateDescription()
+    {
+        var document = _file.Document;
+        string generated = DescriptionGenerator.Generate(document, _enums);
+        document.SetValue(null, "description", generated, quoted: true);
+        _file.MarkEdited();
+        _changed();
+        RebuildFromDocument();
+    }
+
+    /// <summary>Rebuilds all editors from the document (after raw edits or block changes).</summary>
+    public void RebuildFromDocument()
+    {
+        Sections.Clear();
+        BlockLists.Clear();
+        AllTabs.Clear();
+        BuildSections(_file.Document);
+        BuildBlockLists(_file.Document);
+        this.RaisePropertyChanged(nameof(CharacterCount));
+    }
+
+    private void BuildSections(FaDocument document)
+    {
+        var classInfo = document.FindBlock(_template.Header?.Block ?? "ClassInfo");
+        if (classInfo == null)
+        {
+            return;
+        }
+
+        foreach (var sectionTemplate in _template.Sections)
+        {
+            var section = new FormSectionViewModel(sectionTemplate.Title);
+            foreach (string fieldName in sectionTemplate.Fields)
+            {
+                var fieldTemplate = _template.Fields.FirstOrDefault(f =>
+                    f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) && f.Type != "blockList");
+                if (fieldTemplate == null)
+                {
+                    continue;
+                }
+
+                string value = classInfo.Children
+                    .OfType<FaKeyValueToken>()
+                    .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
+                    ?.Value ?? fieldTemplate.Default ?? string.Empty;
+
+                bool isTopLevel = fieldTemplate.Type == "multilineString";
+                if (isTopLevel)
+                {
+                    value = document.Tokens
+                        .OfType<FaKeyValueToken>()
+                        .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
+                        ?.Value ?? string.Empty;
+                }
+
+                section.Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed));
+            }
+
+            if (section.Fields.Count > 0)
+            {
+                Sections.Add(section);
+                AllTabs.Add(section);
+            }
+        }
+    }
+
+    private void BuildBlockLists(FaDocument document)
+    {
+        foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList"))
+        {
+            var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
+            BlockLists.Add(vm);
+            AllTabs.Add(vm);
+        }
+    }
+}
+
+public sealed class FormSectionViewModel
+{
+    public FormSectionViewModel(string title)
+    {
+        Title = title;
+        Fields = [];
+    }
+
+    public string Title { get; }
+
+    public ObservableCollection<FieldViewModel> Fields { get; }
+}
+
+/// <summary>Base class for one field editor; commits through FaDocument.</summary>
+public abstract class FieldViewModel : ViewModelBase
+{
+    private bool _initialized;
+
+    protected FieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+    {
+        FieldTemplate = template;
+        Key = template.Field;
+        Label = template.Label;
+        IsTopLevel = isTopLevel;
+        _value = value;
+        ChangedCallback = changed;
+    }
+
+    public FieldTemplate FieldTemplate { get; }
+    public string Key { get; }
+    public string Label { get; }
+    public bool IsTopLevel { get; }
+
+    protected Action ChangedCallback { get; }
+
+    private string _value;
+    public string Value
+    {
+        get => _value;
+        set
+        {
+            if (string.Equals(_value, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _value, value);
+            if (_initialized)
+            {
+                IsDirty = true;
+            }
+        }
+    }
+
+    private bool _isDirty;
+
+    /// <summary>True once the user (or a generator) changed this editor after load.
+    /// Commit only touches dirty fields so merely browsing the form never writes.</summary>
+    public bool IsDirty
+    {
+        get => _isDirty;
+        private set => this.RaiseAndSetIfChanged(ref _isDirty, value);
+    }
+
+    /// <summary>Called by subclasses at the end of their constructor: editor values
+    /// assigned during construction are not user edits.</summary>
+    protected void EndInit() => _initialized = true;
+
+    private string _error = string.Empty;
+    public string Error
+    {
+        get => _error;
+        set => this.RaiseAndSetIfChanged(ref _error, value);
+    }
+
+    public abstract string EditorKind { get; }
+
+    /// <summary>Applies the editor value; returns true when the document changed.</summary>
+    public virtual bool Commit(FaDocument document, string? blockKey, EnumDataService enums)
+    {
+        if (!IsDirty)
+        {
+            Error = string.Empty;
+            return false;
+        }
+
+        var original = FindValue(document, Key, blockKey, IsTopLevel);
+        if (string.Equals(original, Value, StringComparison.Ordinal))
+        {
+            // The user typed and reverted; the document is already correct.
+            Error = string.Empty;
+            return false;
+        }
+
+        // Never append keys that exist nowhere in the file and have no content.
+        if (original == null && string.IsNullOrWhiteSpace(Value))
+        {
+            Error = string.Empty;
+            return false;
+        }
+
+        SetValue(document, blockKey, Key, Value, NeedsQuotes, IsTopLevel);
+        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+        Error = issue?.Message ?? string.Empty;
+        return true;
+    }
+
+    private static string? FindValue(FaDocument document, string key, string? blockKey, bool isTopLevel)
+    {
+        if (isTopLevel)
+        {
+            return document.Tokens.OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+                ?.Value;
+        }
+
+        if (blockKey != null)
+        {
+            return document.FindBlock(blockKey)?.Children.OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+                ?.Value;
+        }
+
+        var classInfo = document.FindBlock("ClassInfo");
+        return classInfo?.Children.OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+            ?.Value;
+    }
+
+    protected void ApplyValue(FaDocument document, string? blockKey, string value)
+    {
+        SetValue(document, blockKey, Key, value, NeedsQuotes, IsTopLevel);
+    }
+
+    private bool NeedsQuotes => FieldTemplate.Type is "multilineString" or "modelRef" or "skinRef"
+        or "shaderRef" or "soundRef" or "effectRef" or "fileRef" or "string"
+        ? FieldTemplate.Type != "string" || Key is "name"
+        : false;
+
+    protected static void SetValue(FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel)
+    {
+        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted);
+    }
+}
+
+public static class FieldViewModelFactory
+{
+    public static FieldViewModel Create(
+        FieldTemplate template, string value, EnumDataService enums, AssetIndex assets, bool isTopLevel, Action changed)
+    {
+        return template.Type switch
+        {
+            "bool" => new BoolFieldViewModel(template, value, isTopLevel, changed),
+            "enum" => new EnumFieldViewModel(template, value, enums, isTopLevel, changed),
+            "enumFlags" => new FlagsFieldViewModel(template, value, enums, isTopLevel, changed),
+            "enumLevels" => new LevelsFieldViewModel(template, value, enums, isTopLevel, changed),
+            "multilineString" => new MultilineFieldViewModel(template, value, isTopLevel, changed),
+            "modelRef" or "skinRef" or "shaderRef" or "soundRef" or "effectRef" or "fileRef" =>
+                new RefFieldViewModel(template, value, assets, isTopLevel, changed),
+            "int" or "float" => new NumberFieldViewModel(template, value, isTopLevel, changed),
+            _ => new TextFieldViewModel(template, value, isTopLevel, changed)
+        };
+    }
+}
+
+public sealed class TextFieldViewModel : FieldViewModel
+{
+    public TextFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        EndInit();
+    }
+
+    public override string EditorKind => "text";
+}
+
+public sealed class NumberFieldViewModel : FieldViewModel
+{
+    public NumberFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        EndInit();
+    }
+
+    public override string EditorKind => "number";
+}
+
+public sealed class MultilineFieldViewModel : FieldViewModel
+{
+    public MultilineFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        IsDescription = template.Field.Equals("description", StringComparison.OrdinalIgnoreCase);
+        EndInit();
+    }
+
+    public bool IsDescription { get; }
+
+    public override string EditorKind => "multiline";
+}
+
+public sealed class BoolFieldViewModel : FieldViewModel
+{
+    public BoolFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        _checked = value.Trim() is "1" or "true";
+        EndInit();
+    }
+
+    private bool _checked;
+    public bool Checked
+    {
+        get => _checked;
+        set
+        {
+            // Unconditionally mirror into Value: gating on RaiseAndSetIfChanged's
+            // return value skips the uncheck direction (false).
+            this.RaiseAndSetIfChanged(ref _checked, value);
+            Value = value ? "1" : "0";
+        }
+    }
+
+    public override string EditorKind => "bool";
+}
+
+public sealed class EnumFieldViewModel : FieldViewModel
+{
+    public EnumFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        var data = enums.GetEnum(template.EnumRef);
+        Options = [];
+        if (data != null)
+        {
+            foreach (var enumValue in data.Values)
+            {
+                Options.Add(new EnumOptionViewModel(enumValue.Value, enumValue.Label, enumValue.Description));
+            }
+        }
+
+        _selected = Options.FirstOrDefault(o => o.Value.Equals(Value.Trim(), StringComparison.OrdinalIgnoreCase));
+        EndInit();
+    }
+
+    public ObservableCollection<EnumOptionViewModel> Options { get; }
+
+    private EnumOptionViewModel? _selected;
+    public EnumOptionViewModel? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (ReferenceEquals(_selected, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _selected, value);
+            if (value != null)
+            {
+                Value = value.Value;
+            }
+        }
+    }
+
+    public override string EditorKind => "enum";
+}
+
+public sealed record EnumOptionViewModel(string Value, string Label, string? Description);
+
+public sealed class FlagsFieldViewModel : FieldViewModel
+{
+    public FlagsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        FlagItems = [];
+        var data = enums.GetEnum(template.EnumRef);
+        var selected = value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Preserve the authored token order: enabled flags in file order first,
+        // then the remaining enum values (mirrors foundry weapon_grid.go).
+        foreach (string token in selected)
+        {
+            var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
+            var item = new FlagItemViewModel(match?.Value ?? token, match?.Label ?? PrettifyToken(token), true);
+            item.PropertyChanged += (_, _) => OnFlagsChanged();
+            FlagItems.Add(item);
+        }
+
+        foreach (var enumValue in data?.Values ?? [])
+        {
+            if (selected.Contains(enumValue.Value))
+            {
+                continue;
+            }
+
+            var item = new FlagItemViewModel(enumValue.Value, enumValue.Label, false);
+            item.PropertyChanged += (_, _) => OnFlagsChanged();
+            FlagItems.Add(item);
+        }
+
+        EndInit();
+    }
+
+    private static string PrettifyToken(string token)
+    {
+        string body = token;
+        foreach (string prefix in new[] { "CFL_", "WP_", "HI_", "PW_" })
+        {
+            if (body.StartsWith(prefix, StringComparison.Ordinal) && body.Length > prefix.Length)
+            {
+                body = body[prefix.Length..];
+                break;
+            }
+        }
+
+        return body;
+    }
+
+    public ObservableCollection<FlagItemViewModel> FlagItems { get; }
+
+    public override string EditorKind => "flags";
+
+    private void OnFlagsChanged()
+    {
+        Value = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
+    }
+}
+
+public sealed class FlagItemViewModel : ViewModelBase
+{
+    public FlagItemViewModel(string value, string label, bool isChecked)
+    {
+        Value = value;
+        Label = label;
+        _isChecked = isChecked;
+    }
+
+    public string Value { get; }
+    public string Label { get; }
+
+    private bool _isChecked;
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set => this.RaiseAndSetIfChanged(ref _isChecked, value);
+    }
+}
+
+/// <summary>
+/// enumLevels editor mirroring mbii-foundry's attribute grid: every enum value
+/// renders as a toggle row with a level entry; the value is the pipe-joined
+/// "TOKEN,level" list of enabled rows.
+/// </summary>
+public sealed class LevelsFieldViewModel : FieldViewModel
+{
+    private readonly EnumData? _enumData;
+
+    public LevelsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        _enumData = enums.GetEnum(template.EnumRef);
+        Rows = [];
+
+        var authored = value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => (Id: (t.Contains(',') ? t[..t.IndexOf(',')] : t).Trim(),
+                Level: t.Contains(',') ? t[(t.IndexOf(',') + 1)..].Trim() : "1"))
+            .ToDictionary(p => p.Id, p => p.Level, StringComparer.OrdinalIgnoreCase);
+
+        // Preserve the authored token order: enabled attributes in file order
+        // first, then the remaining enum values (mirrors foundry attribute_grid.go).
+        foreach (string token in authored.Keys)
+        {
+            var match = _enumData?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
+            var row = new LevelRowViewModel(match?.Value ?? token, match?.Label ?? token, true)
+            {
+                Level = authored[token]
+            };
+            row.PropertyChanged += (_, _) => OnLevelsChanged();
+            Rows.Add(row);
+        }
+
+        foreach (var enumValue in _enumData?.Values ?? [])
+        {
+            if (authored.ContainsKey(enumValue.Value))
+            {
+                continue;
+            }
+
+            var row = new LevelRowViewModel(enumValue.Value, enumValue.Label, false) { Level = "1" };
+            row.PropertyChanged += (_, _) => OnLevelsChanged();
+            Rows.Add(row);
+        }
+
+        EndInit();
+    }
+
+    public ObservableCollection<LevelRowViewModel> Rows { get; }
+
+    public override string EditorKind => "levels";
+
+    private void OnLevelsChanged()
+    {
+        Value = string.Join("|", Rows
+            .Where(r => r.Enabled)
+            .Select(r => r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)));
+    }
+}
+
+public sealed class LevelRowViewModel : ViewModelBase
+{
+    public LevelRowViewModel(string token, string label, bool enabled)
+    {
+        Token = token;
+        Label = label;
+        _enabled = enabled;
+    }
+
+    public string Token { get; }
+    public string Label { get; }
+
+    private bool _enabled;
+    public bool Enabled
+    {
+        get => _enabled;
+        set => this.RaiseAndSetIfChanged(ref _enabled, value);
+    }
+
+    private string _level = "1";
+    public string Level
+    {
+        get => _level;
+        set => this.RaiseAndSetIfChanged(ref _level, value);
+    }
+}
+
+public sealed class RefFieldViewModel : FieldViewModel
+{
+    public RefFieldViewModel(FieldTemplate template, string value, AssetIndex assets, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        Suggestions = BuildSuggestions(template.RefKind, assets);
+        EndInit();
+    }
+
+    private static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets)
+    {
+        IReadOnlyCollection<string> names = refKind switch
+        {
+            "model" => assets.GetNames(AssetKind.PlayerModel),
+            "skin" => assets.GetNames(AssetKind.Skin),
+            "shader" => assets.GetNames(AssetKind.Image),
+            "sound" => assets.GetNames(AssetKind.Sound),
+            "effect" => assets.GetNames(AssetKind.Effect),
+            "saber" => assets.GetNames(AssetKind.Saber),
+            _ => Array.Empty<string>()
+        };
+
+        return names.ToList();
+    }
+
+    public IReadOnlyList<string> Suggestions { get; }
+
+    public override string EditorKind => "ref";
+}
+
+/// <summary>Instance list for a blockList template (WeaponInfo0..N, ForceInfo0..N).</summary>
+public sealed class FormBlockListViewModel : ViewModelBase
+{
+    private readonly GameFile _file;
+    private readonly FieldTemplate _template;
+    private readonly EnumDataService _enums;
+    private readonly AssetIndex _assets;
+    private readonly Action _changed;
+
+    public FormBlockListViewModel(GameFile file, FieldTemplate template, EnumDataService enums, AssetIndex assets, Action changed)
+    {
+        _file = file;
+        _template = template;
+        _enums = enums;
+        _assets = assets;
+        _changed = changed;
+        BlockName = template.BlockName ?? template.Field;
+        Instances = [];
+
+        AddInstanceCommand = ReactiveCommand.Create(AddInstance);
+        RemoveInstanceCommand = ReactiveCommand.Create<FormBlockInstanceViewModel>(RemoveInstance);
+        Rebuild();
+    }
+
+    public string BlockName { get; }
+
+    public string Title => BlockName;
+
+    public ObservableCollection<FormBlockInstanceViewModel> Instances { get; }
+
+    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> AddInstanceCommand { get; }
+
+    public ReactiveCommand<FormBlockInstanceViewModel, System.Reactive.Unit> RemoveInstanceCommand { get; }
+
+    public void Rebuild()
+    {
+        Instances.Clear();
+        foreach (var block in _file.Document.FindBlocksByPrefix(BlockName))
+        {
+            Instances.Add(new FormBlockInstanceViewModel(block, _template, _enums, _assets));
+        }
+    }
+
+    public void AddInstance()
+    {
+        int next = Instances.Count;
+        string key;
+        do
+        {
+            key = BlockName + next;
+            next++;
+        }
+        while (_file.Document.FindBlocksByPrefix(key).Any() ||
+               Instances.Any(i => i.Title.Equals(key, StringComparison.OrdinalIgnoreCase)));
+
+        var block = _file.Document.AddBlock(key);
+        Instances.Add(new FormBlockInstanceViewModel(block, _template, _enums, _assets));
+        _file.MarkEdited();
+        _changed();
+    }
+
+    public void RemoveInstance(FormBlockInstanceViewModel instance)
+    {
+        _file.Document.RemoveBlock(instance.Block);
+        Instances.Remove(instance);
+        _file.MarkEdited();
+        _changed();
+    }
+
+    public bool Commit(FaDocument document, EnumDataService enums)
+    {
+        bool changed = false;
+        foreach (var instance in Instances)
+        {
+            changed |= instance.Commit(document, enums);
+        }
+
+        return changed;
+    }
+}
+
+public sealed class FormBlockInstanceViewModel
+{
+    public FormBlockInstanceViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets)
+    {
+        Block = block;
+        Title = block.Key;
+        Fields = [];
+
+        foreach (var fieldTemplate in template.Fields)
+        {
+            string value = block.Children
+                .OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
+                ?.Value ?? string.Empty;
+
+            Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
+        }
+    }
+
+    public FaBlockToken Block { get; }
+    public string Title { get; }
+    public ObservableCollection<FieldViewModel> Fields { get; }
+
+    public bool Commit(FaDocument document, EnumDataService enums)
+    {
+        bool changed = false;
+        foreach (var field in Fields)
+        {
+            changed |= field.Commit(document, Block.Key, enums);
+        }
+
+        return changed;
+    }
+}

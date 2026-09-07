@@ -11,6 +11,7 @@ public enum AssetKind
     Image,
     Sound,
     Effect,
+    Saber,
     Map,
     Other
 }

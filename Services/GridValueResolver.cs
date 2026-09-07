@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+
+namespace JediEdit.Services;
+
+/// <summary>
+/// Computes template-driven grid column values for a parsed document
+/// (plan §M2 grid: Name, MBClass, Model, Skin, MaxHealth, MaxArmor, ForcePool,
+/// Weapons count, Power estimate). Formats: plain | enum | number | count | computed.
+/// </summary>
+public static class GridValueResolver
+{
+    public static IReadOnlyDictionary<string, string> Resolve(
+        FaDocument document, FormatTemplate template, EnumDataService enums)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (template.Header?.Block == null)
+        {
+            return result;
+        }
+
+        var block = document.FindBlock(template.Header.Block);
+        if (block == null)
+        {
+            return result;
+        }
+
+        foreach (var column in template.Grid.Columns)
+        {
+            switch (column.Format)
+            {
+                case "computed":
+                    if (column.Field.Equals("powerEstimate", StringComparison.OrdinalIgnoreCase))
+                    {
+                        result[column.Field] = FormatPowerEstimate(document);
+                    }
+
+                    break;
+
+                case "count":
+                {
+                    string value = GetColumnValue(block, column.Field);
+                    result[column.Field] = value
+                        .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Count(t => t.Length > 0 && t != "0")
+                        .ToString();
+                    break;
+                }
+
+                case "enum":
+                {
+                    string value = GetColumnValue(block, column.Field);
+                    var data = enums.GetEnum(FindEnumRef(template, column.Field));
+                    var match = data?.Values.FirstOrDefault(v => v.Value.Equals(value, StringComparison.OrdinalIgnoreCase));
+                    result[column.Field] = match?.Label ?? value;
+                    break;
+                }
+
+                default:
+                    result[column.Field] = GetColumnValue(block, column.Field);
+                    break;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Display name for an entry: template entryNameField value, else file name.</summary>
+    public static string? ResolveEntryName(FaDocument document, FormatTemplate template)
+    {
+        if (template.EntryNameField == null || template.Header?.Block == null)
+        {
+            return null;
+        }
+
+        var block = document.FindBlock(template.Header.Block);
+        return block?.Children
+            .OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(template.EntryNameField, StringComparison.OrdinalIgnoreCase))
+            ?.Value;
+    }
+
+    private static string FormatPowerEstimate(FaDocument document)
+    {
+        var budget = PowerEstimate.ComputeBudget(document);
+        if (budget.IsCustomBuild)
+        {
+            return budget.PointsRemaining >= 0
+                ? $"{budget.PointsSpent}/{budget.PointsTotal} pts"
+                : $"{budget.PointsSpent}/{budget.PointsTotal} pts OVER";
+        }
+
+        return PowerEstimate.ComputeHeuristicScore(document)
+            .ToString(CultureInfo.CurrentCulture);
+    }
+
+    private static string GetColumnValue(FaBlockToken block, string field)
+    {
+        var kv = block.Children.OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase));
+        return kv?.Value ?? string.Empty;
+    }
+
+    private static string? FindEnumRef(FormatTemplate template, string field)
+    {
+        var fieldTemplate = template.Fields.FirstOrDefault(f =>
+            f.Field.Equals(field, StringComparison.OrdinalIgnoreCase) && f.EnumRef != null);
+        return fieldTemplate?.EnumRef;
+    }
+}
