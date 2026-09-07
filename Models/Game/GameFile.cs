@@ -65,6 +65,16 @@ public sealed class GameFile
 
     public void ClearDirty() => HasPendingEdits = false;
 
+    /// <summary>
+    /// Discards all edits: drops the parsed document (the next access reparses
+    /// the untouched original bytes) and clears the dirty flag.
+    /// </summary>
+    public void RevertToOriginal()
+    {
+        _document = null;
+        HasPendingEdits = false;
+    }
+
     /// <summary>Current text (edited document if any edits were made, else raw).</summary>
     public string CurrentText => HasPendingEdits || _document != null ? Document.Serialize() : DecodedText;
 
