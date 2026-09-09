@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
+using JediEdit.Services;
 using JediEdit.Views;
 
 namespace JediEdit.ViewModels;
@@ -83,16 +84,43 @@ public static class InteractionHelper
         return folders.Count > 0 ? folders[0].Path.LocalPath : null;
     }
 
-    public static async Task<ProfileSettings?> ShowProfileDialogAsync(ProfileSettings? existing)
+    public static async Task<ProfileSettings?> ShowProfileDialogAsync(
+        ProfileSettings? existing, string? defaultRootFolder = null, GameKind defaultKind = GameKind.JA)
     {
         var topLevel = GetTopLevelProvider?.Invoke();
         if (topLevel is Window owner)
         {
-            var dialog = new ProfileDialog { DataContext = new ProfileDialogViewModel(existing) };
+            var dialog = new ProfileDialog
+            {
+                DataContext = new ProfileDialogViewModel(existing, defaultRootFolder, defaultKind)
+            };
             return await dialog.ShowDialog<ProfileSettings?>(owner);
         }
 
         return null;
+    }
+
+    /// <summary>Shows the settings dialog; returns the edited settings plus the
+    /// newly selected active profile (null when cancelled).</summary>
+    public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile)?> ShowSettingsDialogAsync(
+        AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel is not Window owner)
+        {
+            return null;
+        }
+
+        var dialogViewModel = new SettingsDialogViewModel(settings, profiles, activeProfile);
+        var dialog = new SettingsDialog { DataContext = dialogViewModel };
+        bool confirmed = await dialog.ShowDialog<bool>(owner);
+        if (!confirmed)
+        {
+            return null;
+        }
+
+        dialogViewModel.SyncProfileListToSettings();
+        return (dialogViewModel.BuildSettings(), dialogViewModel.SelectedActiveProfile);
     }
 
     public static async Task<bool> ConfirmAsync(string title, string message)

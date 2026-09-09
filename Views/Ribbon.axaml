@@ -16,6 +16,7 @@
 		<Button Command="{Binding OpenFolderCommand}" Content="Open Folder…" />
 		<Button Command="{Binding SaveEntryCommand}" Content="Save" />
 		<Button Command="{Binding OverwriteLooseCommand}" Content="Overwrite" />
+		<Button Command="{Binding OpenSettingsCommand}" Content="Settings…" />
 		<TextBlock Text="Filter:" VerticalAlignment="Center" Margin="12,0,4,0" />
 		<ComboBox ItemsSource="{Binding ExtensionFilters}" SelectedItem="{Binding ExtensionFilter}"
 		          MinWidth="110" />

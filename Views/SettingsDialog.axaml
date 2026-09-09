@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="560"
+        x:Class="JediEdit.Views.SettingsDialog"
+        Icon="/Assets/jedi-logo.ico"
+        Title="Settings"
+        Width="560" Height="560"
+        CanResize="False"
+        x:DataType="vm:SettingsDialogViewModel"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="12" RowDefinitions="*,Auto" ColumnDefinitions="*">
+    <TabControl Grid.Row="0" Grid.Column="0">
+      <TabItem Header="Appearance">
+        <StackPanel Margin="12" Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Theme:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding Themes}"
+                      SelectedValue="{Binding ThemeId}"
+                      SelectedValueBinding="{Binding Id}"
+                      DisplayMemberBinding="{Binding DisplayName}"
+                      MinWidth="240" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Editor font size:" VerticalAlignment="Center" />
+            <Slider Minimum="9" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding EditorFontSize}" MinWidth="220" />
+            <TextBlock Text="{Binding EditorFontSize, StringFormat={}{0:0} pt}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="Defaults">
+        <StackPanel Margin="12" Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Default root folder:" VerticalAlignment="Center" />
+            <TextBox Text="{Binding DefaultRootFolder}" MinWidth="280" x:Name="RootFolderBox" />
+            <Button Content="Browse…" x:Name="BrowseRootFolderButton" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Default game kind:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding GameKinds}" SelectedItem="{Binding SelectedDefaultKind}" MinWidth="180" />
+          </StackPanel>
+          <CheckBox Content="Re-open the last used profile on startup"
+                    IsChecked="{Binding AutoLoadLastProfile}" />
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="Profiles">
+        <Grid Margin="12" RowDefinitions="*,Auto" ColumnDefinitions="*,Auto">
+          <ListBox Grid.Row="0" Grid.Column="0" ItemsSource="{Binding Profiles}"
+                   SelectedItem="{Binding SelectedProfile}" MinHeight="220">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProfileListItemViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="●" IsVisible="{Binding IsActive}" Foreground="{DynamicResource Accent}" />
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource FgSecondary}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,0" Spacing="6" VerticalAlignment="Top">
+            <Button Content="Add…" x:Name="AddProfileButton" HorizontalAlignment="Stretch" />
+            <Button Content="Edit…" x:Name="EditProfileButton" HorizontalAlignment="Stretch" />
+            <Button Content="Make active" x:Name="MakeActiveButton" HorizontalAlignment="Stretch" />
+            <Button Content="Remove" x:Name="RemoveProfileButton" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <TextBlock Text="Active: " Foreground="{DynamicResource FgSecondary}" />
+            <TextBlock Text="{Binding ActiveProfileName}" Foreground="{DynamicResource Accent}" />
+          </StackPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" IsDefault="True" />
+      <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Width="88" IsCancel="True" />
+    </StackPanel>
+  </Grid>
+</Window>
