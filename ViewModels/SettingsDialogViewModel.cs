@@ -69,12 +69,17 @@ public sealed class ProfileListItemViewModel : ViewModelBase
 
 /// <summary>
 /// Backing view model for the settings dialog (M5): theme, defaults, editor
-/// options, and profile management. Edits in-memory state; persistence and
-/// application happen through MainViewModel.ApplySettings after OK.
+/// options, profile management, and the power-heuristic editor (M11). Edits
+/// in-memory state; persistence and application happen through
+/// MainViewModel.ApplySettings after OK.
 /// </summary>
 public sealed class SettingsDialogViewModel : ViewModelBase
 {
-    public SettingsDialogViewModel(AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile)
+    public SettingsDialogViewModel(
+        AppSettings settings,
+        IReadOnlyList<ProfileSettings> profiles,
+        ProfileSettings? activeProfile,
+        Models.Fa.FaDocument? selectedEntry = null)
     {
         ThemeId = settings.Theme;
         DefaultRootFolder = settings.DefaultRootFolder ?? string.Empty;
@@ -83,6 +88,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         EditorFontSize = Math.Clamp(settings.EditorFontSize, MinFontSize, MaxFontSize);
         Profiles = new ObservableCollection<ProfileListItemViewModel>(
             profiles.Select(p => new ProfileListItemViewModel(p, ReferenceEquals(p, activeProfile))));
+        Power = new PowerSettingsViewModel(settings.Power ?? new PowerProfile(), selectedEntry);
     }
 
     public const double MinFontSize = 9;
@@ -128,6 +134,10 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     }
 
     public ObservableCollection<ProfileListItemViewModel> Profiles { get; }
+
+    /// <summary>Power-heuristic editor (M11): weights/caps/levels per component,
+    /// live preview for the selected entry, reset to defaults.</summary>
+    public PowerSettingsViewModel Power { get; }
 
     private ProfileListItemViewModel? _selectedProfile;
     public ProfileListItemViewModel? SelectedProfile
@@ -203,5 +213,6 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         AutoLoadLastProfile = AutoLoadLastProfile,
         EditorFontSize = EditorFontSize,
         LastProfileId = SelectedActiveProfile?.Id,
+        Power = Power.BuildProfile(),
     };
 }

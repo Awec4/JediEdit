@@ -101,9 +101,11 @@ public static class InteractionHelper
     }
 
     /// <summary>Shows the settings dialog; returns the edited settings plus the
-    /// newly selected active profile (null when cancelled).</summary>
+    /// newly selected active profile (null when cancelled). The selected entry's
+    /// document feeds the power editor's live preview (M11).</summary>
     public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile)?> ShowSettingsDialogAsync(
-        AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile)
+        AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile,
+        Models.Fa.FaDocument? selectedEntry = null)
     {
         var topLevel = GetTopLevelProvider?.Invoke();
         if (topLevel is not Window owner)
@@ -111,7 +113,7 @@ public static class InteractionHelper
             return null;
         }
 
-        var dialogViewModel = new SettingsDialogViewModel(settings, profiles, activeProfile);
+        var dialogViewModel = new SettingsDialogViewModel(settings, profiles, activeProfile, selectedEntry);
         var dialog = new SettingsDialog { DataContext = dialogViewModel };
         bool confirmed = await dialog.ShowDialog<bool>(owner);
         if (!confirmed)

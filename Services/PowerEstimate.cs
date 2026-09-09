@@ -18,12 +18,12 @@ namespace JediEdit.Services;
 ///   the file's own c_att_ranks lists.
 /// - <see cref="ComputeHeuristicScore"/> is a labeled estimate for all classes:
 ///   a weighted sum of stat fields, force levels, weapon/attribute counts.
+///   Since M11 the weights/caps/default levels come from a <see cref="PowerProfile"/>
+///   (null = defaults, which reproduce the pre-M11 hard-coded scores exactly).
 /// Formulas deliberately live in this one class (plan §9).
 /// </summary>
 public static class PowerEstimate
 {
-    public const int SlotsPerArchetype = 15;
-    public const int MaxArchetypes = 3;
 
     public sealed record BudgetResult(int PointsTotal, int PointsSpent, int SlotsUsed, bool IsCustomBuild)
     {
@@ -37,14 +37,18 @@ public static class PowerEstimate
     /// the engine's ranks[0] is 0 — bg_saga.c:2398). The tracker sums the
     /// max-spend (all ranks) across slots vs mbPoints, matching
     /// mbii-foundry's point-buy budget bar (go_module/mbch_pointbuy.go).
+    /// The slot grid size comes from the <see cref="PowerProfile"/> (M11).
     /// </summary>
-    public static BudgetResult ComputeBudget(FaDocument document)
+    public static BudgetResult ComputeBudget(FaDocument document, PowerProfile? profile = null)
     {
+        var weights = profile ?? new PowerProfile();
         bool isCustomBuild = GetInt(document, "isCustomBuild") > 0;
         int mbPoints = GetInt(document, "mbPoints");
         int hasCustomSpec = GetInt(document, "hasCustomSpec");
-        int archetypes = hasCustomSpec is >= 2 and <= 3 ? hasCustomSpec : 1;
-        int slotCount = archetypes * SlotsPerArchetype;
+        int archetypes = hasCustomSpec >= 2 && hasCustomSpec <= Math.Max(1, weights.MaxArchetypes)
+            ? hasCustomSpec
+            : 1;
+        int slotCount = archetypes * Math.Max(1, weights.SlotsPerArchetype);
 
         int spent = 0;
         int slotsUsed = 0;
@@ -89,37 +93,64 @@ public static class PowerEstimate
     /// <summary>
     /// Heuristic power score (0-100 scale, estimate only): stat fields, force
     /// levels, loadout counts. Not from mbii-foundry — labeled as an estimate.
+    /// Weights/caps come from the profile (M11); the default profile reproduces
+    /// the pre-M11 hard-coded formula exactly, including its float arithmetic
+    /// for forceregen and its catalog-order summation.
     /// </summary>
-    public static int ComputeHeuristicScore(FaDocument document)
+    public static int ComputeHeuristicScore(FaDocument document, PowerProfile? profile = null)
     {
+        var weights = profile ?? new PowerProfile();
         double score = 0;
 
-        score += Math.Min(GetInt(document, "maxhealth"), 500) * 0.10;
-        score += Math.Min(GetInt(document, "maxarmor"), 400) * 0.08;
-        score += Math.Min(GetInt(document, "forcepool"), 300) * 0.20;
-        score += Math.Min(GetFloat(document, "forceregen"), 10) * 10;
-
-        score += CountTokens(GetValue(document, "weapons")) * 12;
-        score += CountTokens(GetValue(document, "holdables")) * 6;
-        score += CountTokens(GetValue(document, "powerups")) * 4;
-
-        foreach (string token in SplitPipe(GetValue(document, "forcepowers")))
+        foreach (var definition in PowerComponentCatalog.Definitions)
         {
-            int level = ParseLevel(token, defaultValue: 3);
-            score += level * 14;
+            var setting = weights.EffectiveComponent(definition);
+            switch (definition.Kind)
+            {
+                case PowerComponentKind.Stat:
+                {
+                    double cap = setting.Cap ?? double.PositiveInfinity;
+                    score += Math.Min(GetInt(document, definition.Id), cap) * setting.Weight;
+                    break;
+                }
+
+                case PowerComponentKind.StatFloat:
+                {
+                    // Float arithmetic on purpose: the pre-M11 formula multiplied
+                    // a float field by int constants, and float rounding must be
+                    // preserved for golden equality.
+                    float cap = (float)(setting.Cap ?? double.PositiveInfinity);
+                    score += Math.Min(GetFloat(document, definition.Id), cap) * (float)setting.Weight;
+                    break;
+                }
+
+                case PowerComponentKind.Count:
+                {
+                    double cap = setting.Cap ?? double.PositiveInfinity;
+                    score += Math.Min(CountTokens(GetValue(document, definition.Id)), cap) * setting.Weight;
+                    break;
+                }
+
+                case PowerComponentKind.Levels:
+                {
+                    double cap = setting.Cap ?? double.PositiveInfinity;
+                    foreach (string token in SplitPipe(GetValue(document, definition.Id)))
+                    {
+                        int level = ParseLevel(token, setting.DefaultLevel);
+                        score += Math.Min(level, cap) * setting.Weight;
+                    }
+
+                    break;
+                }
+
+                case PowerComponentKind.Multiplier:
+                {
+                    double cap = setting.Cap ?? double.PositiveInfinity;
+                    score += (Math.Min(GetFloat(document, definition.Id), cap) - 1.0) * setting.Weight;
+                    break;
+                }
+            }
         }
-
-        foreach (string token in SplitPipe(GetValue(document, "attributes")))
-        {
-            int level = ParseLevel(token, defaultValue: 1);
-            score += level * 8;
-        }
-
-        string classFlags = GetValue(document, "classflags");
-        score += CountTokens(classFlags) * 5;
-
-        score += (GetFloat(document, "APmultiplier") - 1.0) * 30;
-        score += (GetFloat(document, "BPmultiplier") - 1.0) * 25;
 
         return (int)Math.Round(score);
     }

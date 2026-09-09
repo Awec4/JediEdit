@@ -15,7 +15,7 @@ namespace JediEdit.Services;
 public static class GridValueResolver
 {
     public static IReadOnlyDictionary<string, string> Resolve(
-        FaDocument document, FormatTemplate template, EnumDataService enums)
+        FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power = null)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (template.Header?.Block == null)
@@ -36,7 +36,7 @@ public static class GridValueResolver
                 case "computed":
                     if (column.Field.Equals("powerEstimate", StringComparison.OrdinalIgnoreCase))
                     {
-                        result[column.Field] = FormatPowerEstimate(document);
+                        result[column.Field] = FormatPowerEstimate(document, power);
                     }
 
                     break;
@@ -81,9 +81,9 @@ public static class GridValueResolver
             ?.Value;
     }
 
-    private static string FormatPowerEstimate(FaDocument document)
+    private static string FormatPowerEstimate(FaDocument document, PowerProfile? power)
     {
-        var budget = PowerEstimate.ComputeBudget(document);
+        var budget = PowerEstimate.ComputeBudget(document, power);
         if (budget.IsCustomBuild)
         {
             return budget.PointsRemaining >= 0
@@ -91,7 +91,7 @@ public static class GridValueResolver
                 : $"{budget.PointsSpent}/{budget.PointsTotal} pts OVER";
         }
 
-        return PowerEstimate.ComputeHeuristicScore(document)
+        return PowerEstimate.ComputeHeuristicScore(document, power)
             .ToString(CultureInfo.CurrentCulture);
     }
 

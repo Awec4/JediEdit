@@ -28,6 +28,13 @@ public sealed class AppSettings
 
     public double EditorFontSize { get; set; } = 13;
 
+    /// <summary>
+    /// Power-heuristic weights (M11). The initializer default reproduces the
+    /// pre-M11 hard-coded scores; a missing node in settings.json keeps it,
+    /// and MainViewModel normalizes corrupt values back to defaults.
+    /// </summary>
+    public PowerProfile Power { get; set; } = new PowerProfile();
+
     public GameKind ParsedDefaultGameKind =>
         Enum.TryParse<GameKind>(DefaultGameKind, out var kind) ? kind : GameKind.JA;
 }

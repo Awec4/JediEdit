@@ -46,6 +46,40 @@
                     IsChecked="{Binding AutoLoadLastProfile}" />
         </StackPanel>
       </TabItem>
+      <TabItem Header="Balance">
+        <DockPanel Margin="12">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="180,110,110,90" Margin="0,0,0,4">
+            <TextBlock Text="Component" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="Weight" FontWeight="SemiBold" Margin="4,0" />
+            <TextBlock Grid.Column="2" Text="Cap" FontWeight="SemiBold" Margin="4,0" />
+            <TextBlock Grid.Column="3" Text="Def. level" FontWeight="SemiBold" Margin="4,0" />
+          </Grid>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <TextBlock Text="Selected entry:" VerticalAlignment="Center"
+                       Foreground="{DynamicResource FgSecondary}" />
+            <TextBlock Text="{Binding Power.Preview}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Content="Reset to defaults"
+                    Command="{Binding Power.ResetToDefaultsCommand}"
+                    HorizontalAlignment="Right" Margin="24,0,0,0" />
+          </StackPanel>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Power.Components}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PowerComponentRowViewModel">
+                  <Grid ColumnDefinitions="180,110,110,90" Margin="0,2">
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" />
+                    <TextBox Grid.Column="1" Text="{Binding Weight}" Margin="4,0" />
+                    <TextBox Grid.Column="2" Text="{Binding Cap}" Margin="4,0" Watermark="no cap" />
+                    <TextBox Grid.Column="3" Text="{Binding DefaultLevel}" Margin="4,0"
+                             IsEnabled="{Binding UsesLevels}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="Profiles">
         <Grid Margin="12" RowDefinitions="*,Auto" ColumnDefinitions="*,Auto">
           <ListBox Grid.Row="0" Grid.Column="0" ItemsSource="{Binding Profiles}"

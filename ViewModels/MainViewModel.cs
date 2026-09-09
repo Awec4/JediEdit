@@ -96,23 +96,23 @@ public sealed class EntryRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
     }
 
-    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums)
+    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums, PowerProfile? power = null)
     {
         var row = new EntryRowViewModel(entry, DisplayNameFor(entry));
 
         var template = templates.FindForExtension(entry.Extension);
         if (template != null)
         {
-            row.ApplyTemplateColumns(entry.File.Document, template, enums);
+            row.ApplyTemplateColumns(entry.File.Document, template, enums, power);
         }
 
         return row;
     }
 
     private void ApplyTemplateColumns(
-        JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums)
+        JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power)
     {
-        var values = GridValueResolver.Resolve(document, template, enums);
+        var values = GridValueResolver.Resolve(document, template, enums, power);
         // Keep the well-known properties in sync (sorting/tests) AND publish
         // every template column through the dynamic value bag.
         ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
@@ -144,12 +144,12 @@ public sealed class EntryRowViewModel : ViewModelBase
         DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
     }
 
-    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums)
+    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null)
     {
         var template = templates.FindForExtension(Entry.Extension);
         if (template != null)
         {
-            ApplyTemplateColumns(Entry.File.Document, template, enums);
+            ApplyTemplateColumns(Entry.File.Document, template, enums, power);
         }
     }
 
@@ -232,6 +232,7 @@ public sealed class MainViewModel : ViewModelBase
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
 
         Settings = settings ?? SettingsStore.Load();
+        NormalizePowerProfile();
         foreach (var p in profiles ?? ProfileStore.Load())
         {
             Profiles.Add(p);
@@ -330,7 +331,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         row.Entry.File.MarkEdited();
-        row.RefreshTemplateColumns(_templateService, _templateService.Enums);
+        row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
         row.Refresh();
         Form = BuildForm(row.Entry.File);
         Editor.Text = row.Entry.File.CurrentText;
@@ -339,6 +340,27 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>App-level settings (M5): theme, defaults, last profile.</summary>
     public AppSettings Settings { get; private set; }
+
+    /// <summary>Active power-heuristic weights (M11). Normalized on load/apply;
+    /// a null profile on a hand-built AppSettings self-heals to defaults.</summary>
+    public PowerProfile Power
+    {
+        get
+        {
+            if (Settings.Power == null)
+            {
+                Settings.Power = new PowerProfile();
+            }
+
+            return Settings.Power;
+        }
+    }
+
+    private void NormalizePowerProfile()
+    {
+        Settings.Power ??= new PowerProfile();
+        Settings.Power.Normalize();
+    }
 
     /// <summary>Known profiles; editable in the settings dialog (M5).</summary>
     public ObservableCollection<ProfileSettings> Profiles { get; } = new();
@@ -613,7 +635,9 @@ public sealed class MainViewModel : ViewModelBase
 
     private async Task OpenSettingsAsync()
     {
-        var result = await InteractionHelper.ShowSettingsDialogAsync(Settings, Profiles, _activeProfile?.Settings);
+        // The selected entry's document feeds the power editor's live preview (M11).
+        var result = await InteractionHelper.ShowSettingsDialogAsync(
+            Settings, Profiles, _activeProfile?.Settings, _selectedRow?.Entry.File.Document);
         if (result == null)
         {
             return;
@@ -622,11 +646,13 @@ public sealed class MainViewModel : ViewModelBase
         ApplySettings(result.Value.Settings, result.Value.ActiveProfile);
     }
 
-    /// <summary>Applies updated settings (theme, font, defaults) and persists them.</summary>
+    /// <summary>Applies updated settings (theme, font, defaults, power profile)
+    /// and persists them.</summary>
     public void ApplySettings(AppSettings updated, ProfileSettings? activeProfile)
     {
         bool profileChanged = activeProfile != null && !ReferenceEquals(activeProfile, _activeProfile?.Settings);
         Settings = updated;
+        NormalizePowerProfile();
         SaveSettings();
 
         if (Application.Current != null)
@@ -641,6 +667,13 @@ public sealed class MainViewModel : ViewModelBase
         }
         else
         {
+            // M11: the power profile may have changed without a profile switch;
+            // recompute the grid's Power column for every row (visible or not).
+            foreach (var row in _allRows)
+            {
+                row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+            }
+
             UpdateStatus();
         }
     }
@@ -656,7 +689,7 @@ public sealed class MainViewModel : ViewModelBase
     public void RebuildRows()
     {
         _allRows = _activeProfile?.BuildEntries()
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums))
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, Power))
             .ToList() ?? new List<EntryRowViewModel>();
 
         ExtensionFilters.Clear();
@@ -828,7 +861,7 @@ public sealed class MainViewModel : ViewModelBase
                 // and the status counts disagree with HasUnsavedChanges.
                 foreach (var row in _allRows.Where(r => ReferenceEquals(r.Entry.File, file)))
                 {
-                    row.RefreshTemplateColumns(_templateService, _templateService.Enums);
+                    row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
                     row.Refresh();
                 }
 
@@ -875,7 +908,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         file.ReplaceDocument(FaParser.Parse(text));
-        SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums);
+        SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
         SelectedRow!.Refresh();
         Form = BuildForm(file);
         RefreshDiagnostics();
