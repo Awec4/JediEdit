@@ -221,6 +221,15 @@ public static class MbchValidator
         }
     }
 
+    /// <summary>Finds the template field for a document key (named fields first,
+    /// then dynamic patterns). Null when the key is not part of the template.</summary>
+    public static FieldTemplate? FindField(FormatTemplate template, string key)
+    {
+        return template.Fields.FirstOrDefault(f => f.Type != "blockList" &&
+                        f.Field.Equals(key, StringComparison.OrdinalIgnoreCase))
+               ?? FindDynamic(template, key);
+    }
+
     private static FieldTemplate? FindDynamic(FormatTemplate template, string key)
     {
         foreach (var dynamic in template.DynamicFields)

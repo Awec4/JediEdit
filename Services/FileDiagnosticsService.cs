@@ -1,0 +1,370 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+
+namespace JediEdit.Services;
+
+public enum DiagnosticSeverity
+{
+    Warning,
+    Error
+}
+
+public enum DiagnosticFixKind
+{
+    None,
+    RenameKey,
+    RemoveKey,
+    RemoveDuplicateKey,
+    RemoveDuplicateBlock,
+    ApplyCanonicalValue
+}
+
+/// <summary>One detected problem in a file (M9). Fix actions operate on the
+/// FaDocument so round-trip invariants hold; nothing is fixed automatically.</summary>
+public sealed record DiagnosticIssue(
+    DiagnosticSeverity Severity,
+    string Location,
+    string Message,
+    string? Suggestion,
+    DiagnosticFixKind FixKind,
+    string? BlockKey,
+    string? Key,
+    string? CanonicalValue);
+
+/// <summary>
+/// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate
+/// block names, and value mismatches - each with a suggested, explicit fix.
+/// </summary>
+public static class FileDiagnosticsService
+{
+    public static IReadOnlyList<DiagnosticIssue> Scan(
+        FaDocument document, FormatTemplate template, EnumDataService enums)
+    {
+        var issues = new List<DiagnosticIssue>();
+
+        var header = document.FindBlock(template.Header?.Block ?? "ClassInfo");
+        if (header != null)
+        {
+            ScanScope(header.Children, template.Header?.Block, template.Header?.Block ?? "(header)",
+                template.Fields, template, enums, issues);
+        }
+
+        foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
+        {
+            var blocks = document.FindBlocksByPrefix(blockList.BlockName!);
+
+            foreach (var duplicate in blocks.GroupBy(b => b.Key, StringComparer.OrdinalIgnoreCase)
+                         .Where(g => g.Count() > 1))
+            {
+                issues.Add(new DiagnosticIssue(
+                    DiagnosticSeverity.Error,
+                    blockList.BlockName!,
+                    $"Block '{duplicate.Key}' is defined {duplicate.Count()} times - the game reads only the first.",
+                    null,
+                    DiagnosticFixKind.RemoveDuplicateBlock,
+                    BlockKey: null,
+                    Key: duplicate.Key,
+                    CanonicalValue: null));
+            }
+
+            foreach (var block in blocks)
+            {
+                ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues);
+            }
+        }
+
+        foreach (var unknown in document.Tokens.OfType<FaUnknownToken>())
+        {
+            issues.Add(new DiagnosticIssue(
+                DiagnosticSeverity.Warning,
+                "(top level)",
+                "Unrecognized text is preserved verbatim and is ignored by the game parser.",
+                null,
+                DiagnosticFixKind.None,
+                BlockKey: null,
+                Key: null,
+                CanonicalValue: null));
+        }
+
+        // Character limit (mbch-specific; surfaced again so the diagnostics
+        // panel shows the whole picture).
+        int length = document.Serialize().Length;
+        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
+            length > MbchValidator.MbchCharacterLimit)
+        {
+            issues.Add(new DiagnosticIssue(
+                DiagnosticSeverity.Error,
+                "(file)",
+                $"File is {length} characters - over the {MbchValidator.MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
+                null,
+                DiagnosticFixKind.None,
+                BlockKey: null,
+                Key: null,
+                CanonicalValue: null));
+        }
+
+        return issues;
+    }
+
+    private static void ScanScope(
+        List<FaToken> scope, string? blockKey, string blockLabel,
+        List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
+        List<DiagnosticIssue> issues)
+    {
+        string candidateScope = blockKey ?? "(top level)";
+
+        // Duplicated keys inside the same block.
+        foreach (var duplicate in scope.OfType<FaKeyValueToken>()
+                     .GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
+                     .Where(g => g.Count() > 1))
+        {
+            issues.Add(new DiagnosticIssue(
+                DiagnosticSeverity.Error,
+                $"{candidateScope} / {duplicate.Key}",
+                $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the last occurrence.",
+                null,
+                DiagnosticFixKind.RemoveDuplicateKey,
+                BlockKey: blockKey,
+                Key: duplicate.Key,
+                CanonicalValue: null));
+        }
+
+        var knownKeys = fields.Where(f => f.Type != "blockList").Select(f => f.Field).ToList();
+
+        foreach (var kv in scope.OfType<FaKeyValueToken>())
+        {
+            // Search the passed field list first (blockList scopes carry their
+            // own child fields), then the template's named/dynamic fields.
+            var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase) &&
+                                                   f.Type != "blockList")
+                        ?? (fields == template.Fields ? MbchValidator.FindField(template, kv.Key) : null);
+            if (field == null)
+            {
+                string? suggestion = FindClosest(kv.Key, knownKeys);
+                if (suggestion != null)
+                {
+                    issues.Add(new DiagnosticIssue(
+                        DiagnosticSeverity.Error,
+                        $"{candidateScope} / {kv.Key}",
+                        $"Unknown key '{kv.Key}' - did you mean '{suggestion}'?",
+                        suggestion,
+                        DiagnosticFixKind.RenameKey,
+                        BlockKey: blockKey,
+                        Key: kv.Key,
+                        CanonicalValue: null));
+                }
+                else
+                {
+                    issues.Add(new DiagnosticIssue(
+                        DiagnosticSeverity.Warning,
+                        $"{candidateScope} / {kv.Key}",
+                        $"Unknown key '{kv.Key}' is not part of the template (the game ignores it).",
+                        null,
+                        DiagnosticFixKind.RemoveKey,
+                        BlockKey: blockKey,
+                        Key: kv.Key,
+                        CanonicalValue: null));
+                }
+
+                continue;
+            }
+
+            var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums);
+            if (valueIssue != null)
+            {
+                string? canonical = BuildCanonicalFullValue(kv.Value, field, enums);
+                issues.Add(new DiagnosticIssue(
+                    valueIssue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
+                    $"{candidateScope} / {kv.Key}",
+                    valueIssue.Message,
+                    canonical,
+                    canonical != null ? DiagnosticFixKind.ApplyCanonicalValue : DiagnosticFixKind.None,
+                    BlockKey: blockKey,
+                    Key: kv.Key,
+                    CanonicalValue: canonical));
+            }
+        }
+    }
+
+    /// <summary>Applies an explicit fix. <paramref name="replacementKey"/> overrides
+    /// the recorded suggestion for RenameKey (the user may pick another field).
+    /// Returns true when the document changed.</summary>
+    public static bool ApplyFix(FaDocument document, DiagnosticIssue issue, string? replacementKey)
+    {
+        switch (issue.FixKind)
+        {
+            case DiagnosticFixKind.RenameKey:
+            {
+                string? target = string.IsNullOrWhiteSpace(replacementKey) ? issue.Suggestion : replacementKey;
+                if (string.IsNullOrWhiteSpace(target))
+                {
+                    return false;
+                }
+
+                return document.RenameKey(issue.BlockKey, issue.Key!, target!) > 0;
+            }
+
+            case DiagnosticFixKind.RemoveKey:
+                return document.RemoveValueAll(issue.BlockKey, issue.Key!) > 0;
+
+            case DiagnosticFixKind.RemoveDuplicateKey:
+                return document.RemoveDuplicateValues(issue.BlockKey, issue.Key!) > 0;
+
+            case DiagnosticFixKind.RemoveDuplicateBlock:
+            {
+                if (string.IsNullOrEmpty(issue.Key))
+                {
+                    return false;
+                }
+
+                var blocks = document.Tokens.OfType<FaBlockToken>()
+                    .Where(b => b.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase))
+                    .Skip(1)
+                    .ToList();
+                foreach (var block in blocks)
+                {
+                    document.RemoveBlock(block);
+                }
+
+                return blocks.Count > 0;
+            }
+
+            case DiagnosticFixKind.ApplyCanonicalValue:
+            {
+                if (string.IsNullOrEmpty(issue.CanonicalValue) || string.IsNullOrEmpty(issue.Key))
+                {
+                    return false;
+                }
+
+                bool quoted = document.FindBlock(issue.BlockKey ?? string.Empty)?
+                    .Children.OfType<FaKeyValueToken>()
+                    .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase))?
+                    .IsValueQuoted ?? false;
+                return document.SetValue(issue.BlockKey, issue.Key, issue.CanonicalValue, quoted);
+            }
+
+            default:
+                return false;
+        }
+    }
+
+    private static string? FindClosest(string token, IReadOnlyList<string> candidates)
+    {
+        string? best = null;
+        int bestDistance = int.MaxValue;
+        foreach (string candidate in candidates)
+        {
+            int distance = Levenshtein(token, candidate);
+            int threshold = candidate.Length >= 8 ? 3 : 2;
+            if (distance <= threshold && distance < bestDistance)
+            {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Builds the corrected full pipe-list value for an enum-family
+    /// field: every invalid token is replaced by its closest enum token
+    /// (case-insensitive id match first). Returns null when any token has no
+    /// safe fix, so ApplyCanonicalValue never mangles multi-token lists.</summary>
+    private static string? BuildCanonicalFullValue(string value, FieldTemplate field, EnumDataService enums)
+    {
+        if (string.IsNullOrWhiteSpace(field.EnumRef))
+        {
+            return null;
+        }
+
+        var data = enums.GetEnum(field.EnumRef);
+        if (data == null || data.Values.Count == 0)
+        {
+            return null;
+        }
+
+        bool changed = false;
+        var corrected = new List<string>();
+        foreach (string rawToken in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            // enumLevels tokens carry ",level"; the id part is what gets matched.
+            int comma = rawToken.IndexOf(',');
+            string id = comma > 0 ? rawToken[..comma].Trim() : rawToken.Trim();
+            string suffix = comma > 0 ? rawToken[comma..] : string.Empty;
+
+            var exact = data.Values.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
+            string replacement;
+            if (exact != null)
+            {
+                if (exact.Value.Equals(id, StringComparison.Ordinal))
+                {
+                    corrected.Add(rawToken); // valid as authored
+                    continue;
+                }
+
+                replacement = exact.Value + suffix; // canonical casing only
+            }
+            else
+            {
+                int threshold = id.Length >= 8 ? 3 : 2;
+                var closest = data.Values
+                    .Select(v => (Value: v.Value, Distance: Levenshtein(id, v.Value)))
+                    .Where(x => x.Distance > 0 && x.Distance <= threshold)
+                    .OrderBy(x => x.Distance)
+                    .FirstOrDefault();
+                if (string.IsNullOrEmpty(closest.Value))
+                {
+                    return null; // no safe fix for this token
+                }
+
+                replacement = closest.Value + suffix;
+            }
+
+            if (!replacement.Equals(rawToken, StringComparison.Ordinal))
+            {
+                changed = true;
+            }
+
+            corrected.Add(replacement);
+        }
+
+        return changed ? string.Join("|", corrected) : null;
+    }
+
+    public static int Levenshtein(string a, string b)
+    {
+        if (a.Length == 0)
+        {
+            return b.Length;
+        }
+
+        if (b.Length == 0)
+        {
+            return a.Length;
+        }
+
+        var previous = new int[b.Length + 1];
+        var current = new int[b.Length + 1];
+        for (int j = 0; j <= b.Length; j++)
+        {
+            previous[j] = j;
+        }
+
+        for (int i = 1; i <= a.Length; i++)
+        {
+            current[0] = i;
+            for (int j = 1; j <= b.Length; j++)
+            {
+                int substitution = previous[j - 1] + (char.ToLowerInvariant(a[i - 1]) == char.ToLowerInvariant(b[j - 1]) ? 0 : 1);
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), substitution);
+            }
+
+            (previous, current) = (current, previous);
+        }
+
+        return previous[b.Length];
+    }
+}

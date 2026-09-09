@@ -9,9 +9,26 @@
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
-  <Grid RowDefinitions="Auto,*">
-    <TextBox Grid.Row="0" Watermark="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" Margin="0,0,0,4" />
-    <DataGrid Grid.Row="1" Name="EntriesGrid"
+  <Grid RowDefinitions="Auto,Auto,*">
+    <ListBox Grid.Row="0" Name="FileTypeTabs"
+             ItemsSource="{Binding FileTypeTabs}"
+             SelectedItem="{Binding SelectedFileTypeTab, Mode=TwoWay}">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:FileTypeTab">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{Binding Label}" />
+            <TextBlock Text="{Binding Count, StringFormat=({0})}" Foreground="{DynamicResource FgSecondary}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBox Grid.Row="1" Watermark="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" Margin="0,4,0,4" />
+    <DataGrid Grid.Row="2" Name="EntriesGrid"
               ItemsSource="{Binding Rows}"
               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
               AutoGenerateColumns="False"
@@ -19,22 +36,6 @@
               Sorting="OnSorting"
               IsReadOnly="True"
               GridLinesVisibility="Horizontal"
-              HeadersVisibility="Column">
-      <DataGrid.Columns>
-        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="2*" />
-        <DataGridTextColumn Header="Class" Binding="{Binding ClassLabel}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="1*" />
-        <DataGridTextColumn Header="Skin" Binding="{Binding Skin}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="HP" Binding="{Binding MaxHealth}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Armor" Binding="{Binding MaxArmor}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Force Pool" Binding="{Binding ForcePool}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Weapons" Binding="{Binding WeaponsCount}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Power" Binding="{Binding PowerEstimate}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="SizeToHeader" />
-        <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="1.5*" />
-        <DataGridTextColumn Header="Duplicates" Binding="{Binding DuplicateDisplay}" Width="SizeToHeader" />
-        <DataGridCheckBoxColumn Header="Modified" Binding="{Binding IsModified}" Width="SizeToHeader" />
-      </DataGrid.Columns>
-    </DataGrid>
+              HeadersVisibility="Column" />
   </Grid>
 </UserControl>

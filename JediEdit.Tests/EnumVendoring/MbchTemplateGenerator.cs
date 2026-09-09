@@ -281,6 +281,8 @@ public static class MbchTemplateGenerator
             }
         }
 
+        ApplyVisibilityRules(fields);
+
         // The trailing description block lives outside ClassInfo in real files;
         // the schema omits it. Add it so the Description tab exists.
         if (fields.All(f => !f.Field.Equals("description", StringComparison.OrdinalIgnoreCase)))
@@ -559,5 +561,48 @@ public static class MbchTemplateGenerator
             w.Length <= 3 && w.All(char.IsUpper) || w.Length > 0 && w.All(char.IsDigit)
                 ? w
                 : w.Length > 0 ? char.ToUpperInvariant(w[0]) + w[1..] : w));
+    }
+
+    /// <summary>
+    /// Visibility rules (M10): variant slots (model_2, skin_3, …) show only when
+    /// the previous slot of their family is populated, and the custom-build spec
+    /// fields stay hidden unless the build system that owns them is enabled.
+    /// Applied in the generator so regeneration is idempotent.
+    /// </summary>
+    internal static void ApplyVisibilityRules(List<FieldTemplate> fields)
+    {
+        // Variant families: slot N is visible only when slot N-1 is populated.
+        foreach (var field in fields)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(
+                field.Field, @"^(?<family>.+)_(?<slot>\d+)$");
+            if (match.Success &&
+                VariantFamilies.Any(v => v.Base.Equals(match.Groups["family"].Value, StringComparison.OrdinalIgnoreCase)))
+            {
+                field.VariantGroup = match.Groups["family"].Value;
+            }
+        }
+
+        // Custom-build system: spec-tab contents are gated by hasCustomSpec,
+        // everything else custom-build related by isCustomBuild.
+        foreach (var field in fields)
+        {
+            string name = field.Field;
+            if (field.VisibleWhen != null)
+            {
+                continue;
+            }
+
+            if (name.StartsWith("customSpec", StringComparison.OrdinalIgnoreCase) ||
+                name is "isOnlyOneSpec" or "defaultSpec")
+            {
+                field.VisibleWhen = new FieldVisibilityCondition { Field = "hasCustomSpec", Equal = "1" };
+            }
+            else if (name is "mbPoints" ||
+                     name.StartsWith("c_att_", StringComparison.OrdinalIgnoreCase))
+            {
+                field.VisibleWhen = new FieldVisibilityCondition { Field = "isCustomBuild", Equal = "1" };
+            }
+        }
     }
 }

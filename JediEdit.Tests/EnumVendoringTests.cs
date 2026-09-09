@@ -59,7 +59,7 @@ public class EnumVendoringTests
         string outputDir = Path.Combine(Path.GetTempPath(), "jediedit-tests", "vendor-" + Guid.NewGuid().ToString("N"));
         try
         {
-            EnumVendor.VendorAll(foundry, outputDir);
+            EnumVendor.VendorAll(foundry, outputDir, corpusDir: TestPaths.ExampleFiles);
 
             foreach (var source in EnumVendor.Sources)
             {
@@ -99,7 +99,7 @@ public class EnumVendoringTests
 
         string? foundry = FoundryDir();
         Assert.NotNull(foundry);
-        EnumVendor.VendorAll(foundry!, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        EnumVendor.VendorAll(foundry!, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"), corpusDir: TestPaths.ExampleFiles);
     }
 
     private static string Normalized(string json) =>

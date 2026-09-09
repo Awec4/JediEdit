@@ -50,7 +50,29 @@ public sealed class FieldTemplate
     /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh).</summary>
     public string? RefKind { get; set; }
 
+    /// <summary>Conditional visibility rule (M10): the field shows in the form only
+    /// while the condition holds. Hidden fields keep their document values.</summary>
+    public FieldVisibilityCondition? VisibleWhen { get; set; }
+
+    /// <summary>Variant family id (M10): slot N of the family shows only when slot
+    /// N-1 (same field family, e.g. model_2 after model_1) is populated.</summary>
+    public string? VariantGroup { get; set; }
+
     public List<FieldTemplate> Fields { get; set; } = new();
+}
+
+/// <summary>Conditional visibility rule for a field (M10). Any combination of
+/// Equal/OneOf/NotEmpty may be set; all present clauses must hold.</summary>
+public sealed class FieldVisibilityCondition
+{
+    public string Field { get; set; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("Equals")]
+    public string? Equal { get; set; }
+
+    public List<string>? OneOf { get; set; }
+
+    public bool NotEmpty { get; set; }
 }
 
 /// <summary>
@@ -211,7 +233,9 @@ public sealed class TemplateService
                     EnumRef = dynamic.Field.EnumRef,
                     RefKind = dynamic.Field.RefKind,
                     Multi = dynamic.Field.Multi,
-                    Description = dynamic.Field.Description
+                    Description = dynamic.Field.Description,
+                    VisibleWhen = dynamic.Field.VisibleWhen,
+                    VariantGroup = dynamic.Field.VariantGroup
                 };
             }
         }

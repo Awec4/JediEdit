@@ -45,9 +45,11 @@ public static class EnumVendor
             "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*)")
     ];
 
-    public static void VendorAll(string mbiiFoundryDir, string outputDir)
+    public static void VendorAll(string mbiiFoundryDir, string outputDir, string? corpusDir = null)
     {
         Directory.CreateDirectory(outputDir);
+
+        var corpusTokens = corpusDir != null ? ScanCorpusTokens(corpusDir) : null;
 
         foreach (var source in Sources)
         {
@@ -68,6 +70,22 @@ public static class EnumVendor
                 MergeDataDocs(values, dataPath);
             }
 
+            // Merge corpus-attested tokens (M9): shipped game files use real
+            // attribute/weapon ids the reference schema does not list. Without
+            // this merge the validator would flag valid shipped files.
+            if (corpusTokens != null && TokenPrefixes.TryGetValue(source.EnumId, out var pattern))
+            {
+                foreach (var token in corpusTokens
+                             .Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, pattern))
+                             .OrderBy(t => t, StringComparer.Ordinal))
+                {
+                    if (values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        values.Add(new EnumValue(token, PrettifyLabel(token, null)));
+                    }
+                }
+            }
+
             var enumData = new EnumData
             {
                 Id = source.EnumId,
@@ -78,6 +96,52 @@ public static class EnumVendor
             string target = Path.Combine(outputDir, source.EnumId + ".json");
             File.WriteAllText(target, JsonSerializer.Serialize(enumData, WriteOptions));
         }
+    }
+
+    /// <summary>Token regex per enum id; the corpus merge only adds tokens that
+    /// match the enum's id convention.</summary>
+    private static readonly Dictionary<string, string> TokenPrefixes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["attributes"] = @"^MB_ATT_[A-Z_0-9]+$",
+            ["weapons"] = @"^WP_[A-Z_0-9]+$",
+            ["classes"] = @"^MB_CLASS_[A-Z_0-9]+$",
+            ["class_flags"] = @"^CFL_[A-Z_0-9]+$",
+            ["saber_styles"] = @"^SS_[A-Z_0-9]+$",
+            ["force_powers"] = @"^FP_[A-Z_0-9]+$",
+            ["holdables"] = @"^HI_[A-Z_0-9]+$",
+            ["powerups"] = @"^PW_[A-Z_0-9]+$",
+        };
+
+    /// <summary>Scans the game-file corpus for enum tokens (text formats only,
+    /// matching known id prefixes).</summary>
+    private static SortedSet<string> ScanCorpusTokens(string corpusDir)
+    {
+        var tokens = new SortedSet<string>(StringComparer.Ordinal);
+        if (!Directory.Exists(corpusDir))
+        {
+            return tokens;
+        }
+
+        foreach (string file in Directory.EnumerateFiles(corpusDir, "*", SearchOption.AllDirectories))
+        {
+            string content;
+            try
+            {
+                content = File.ReadAllText(file);
+            }
+            catch (IOException)
+            {
+                continue; // unreadable corpus file: skip
+            }
+
+            foreach (var match in System.Text.RegularExpressions.Regex.Matches(content, @"\b[A-Z][A-Z_0-9]{2,}\b"))
+            {
+                tokens.Add(((System.Text.RegularExpressions.Match)match).Value);
+            }
+        }
+
+        return tokens;
     }
 
     /// <summary>

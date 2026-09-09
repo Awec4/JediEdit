@@ -121,6 +121,62 @@
       "Value": "CFL_NODISMEMBER",
       "Label": "Cannot be dismembered",
       "Description": "Cannot be dismembered"
+    },
+    {
+      "Value": "CFL_CONCUSSIONRIFLE",
+      "Label": "Concussionrifle"
+    },
+    {
+      "Value": "CFL_CUSTOMSKEL",
+      "Label": "Customskel"
+    },
+    {
+      "Value": "CFL_DEADLYSIGHT",
+      "Label": "Deadlysight"
+    },
+    {
+      "Value": "CFL_EXTRAFLAMEDAMAGE",
+      "Label": "Extraflamedamage"
+    },
+    {
+      "Value": "CFL_EXTRA_AMMO",
+      "Label": "Extra Ammo"
+    },
+    {
+      "Value": "CFL_FASTFORCEREGEN",
+      "Label": "Fastforceregen"
+    },
+    {
+      "Value": "CFL_FUEL_REGENERATION",
+      "Label": "Fuel Regeneration"
+    },
+    {
+      "Value": "CFL_ICETHROWER",
+      "Label": "Icethrower"
+    },
+    {
+      "Value": "CFL_MORESABERDMG",
+      "Label": "Moresaberdmg"
+    },
+    {
+      "Value": "CFL_SHOTGUN",
+      "Label": "Shotgun"
+    },
+    {
+      "Value": "CFL_SINGLE_ROCKET",
+      "Label": "Single Rocket"
+    },
+    {
+      "Value": "CFL_SPEED_75",
+      "Label": "Speed 75"
+    },
+    {
+      "Value": "CFL_STRONGBLOBS",
+      "Label": "Strongblobs"
+    },
+    {
+      "Value": "CFL_WFLAMETHROWER",
+      "Label": "Wflamethrower"
     }
   ]
 }

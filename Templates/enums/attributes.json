@@ -1151,6 +1151,618 @@
     {
       "Value": "EAS_ROLLOUT",
       "Label": "Rollout (Droideka)"
+    },
+    {
+      "Value": "MB_ATT_A280",
+      "Label": "A280"
+    },
+    {
+      "Value": "MB_ATT_ANTI_MT",
+      "Label": "Anti Mt"
+    },
+    {
+      "Value": "MB_ATT_ARC_RIFLE_GRENADELAUNCHER",
+      "Label": "Arc Rifle Grenadelauncher"
+    },
+    {
+      "Value": "MB_ATT_ARC_RIFLE_SCOPE",
+      "Label": "Arc Rifle Scope"
+    },
+    {
+      "Value": "MB_ATT_ARMOUR",
+      "Label": "Armour"
+    },
+    {
+      "Value": "MB_ATT_ARMOUR_REGEN_AMOUNT",
+      "Label": "Armour Regen Amount"
+    },
+    {
+      "Value": "MB_ATT_ASSEMBLE",
+      "Label": "Assemble"
+    },
+    {
+      "Value": "MB_ATT_BACTA_BIG",
+      "Label": "Bacta Big"
+    },
+    {
+      "Value": "MB_ATT_BARGE",
+      "Label": "Barge"
+    },
+    {
+      "Value": "MB_ATT_BASESEEKER",
+      "Label": "Baseseeker"
+    },
+    {
+      "Value": "MB_ATT_BASE_TD",
+      "Label": "Base Td"
+    },
+    {
+      "Value": "MB_ATT_BESKAR",
+      "Label": "Beskar"
+    },
+    {
+      "Value": "MB_ATT_BLAST_ARMOR",
+      "Label": "Blast Armor"
+    },
+    {
+      "Value": "MB_ATT_BLAST_ARMOUR",
+      "Label": "Blast Armour"
+    },
+    {
+      "Value": "MB_ATT_BRYAR_OLD",
+      "Label": "Bryar Old"
+    },
+    {
+      "Value": "MB_ATT_BRYAR_PISTOL",
+      "Label": "Bryar Pistol"
+    },
+    {
+      "Value": "MB_ATT_BUNNY_HOP",
+      "Label": "Bunny Hop"
+    },
+    {
+      "Value": "MB_ATT_CCTRAINING",
+      "Label": "Cctraining"
+    },
+    {
+      "Value": "MB_ATT_CLONEBLOBS",
+      "Label": "Cloneblobs"
+    },
+    {
+      "Value": "MB_ATT_CLONERIFLE",
+      "Label": "Clonerifle"
+    },
+    {
+      "Value": "MB_ATT_CLONE_PISTOL",
+      "Label": "Clone Pistol"
+    },
+    {
+      "Value": "MB_ATT_CR2",
+      "Label": "CR2"
+    },
+    {
+      "Value": "MB_ATT_CRYOBAN_GRENADES",
+      "Label": "Cryoban Grenades"
+    },
+    {
+      "Value": "MB_ATT_CRYO_GRENADES",
+      "Label": "Cryo Grenades"
+    },
+    {
+      "Value": "MB_ATT_DASH_JUMP",
+      "Label": "Dash Jump"
+    },
+    {
+      "Value": "MB_ATT_DC_CARBINE",
+      "Label": "Dc Carbine"
+    },
+    {
+      "Value": "MB_ATT_DEKA_DEPLOY",
+      "Label": "Deka Deploy"
+    },
+    {
+      "Value": "MB_ATT_DEKA_HULL",
+      "Label": "Deka Hull"
+    },
+    {
+      "Value": "MB_ATT_DEKA_POWER",
+      "Label": "Deka Power"
+    },
+    {
+      "Value": "MB_ATT_DEKA_SHIELD",
+      "Label": "Deka Shield"
+    },
+    {
+      "Value": "MB_ATT_DEMP2",
+      "Label": "DEMP2"
+    },
+    {
+      "Value": "MB_ATT_DEMP2_BLASTS",
+      "Label": "DEMP2 Blasts"
+    },
+    {
+      "Value": "MB_ATT_DET_PACK",
+      "Label": "Det Pack"
+    },
+    {
+      "Value": "MB_ATT_DEXTERITY",
+      "Label": "Dexterity"
+    },
+    {
+      "Value": "MB_ATT_DISP_AMMO",
+      "Label": "Disp Ammo"
+    },
+    {
+      "Value": "MB_ATT_DISP_ARMOR",
+      "Label": "Disp Armor"
+    },
+    {
+      "Value": "MB_ATT_DISP_BLOCK",
+      "Label": "Disp Block"
+    },
+    {
+      "Value": "MB_ATT_DISP_FORCE",
+      "Label": "Disp Force"
+    },
+    {
+      "Value": "MB_ATT_DISP_HEALTH",
+      "Label": "Disp Health"
+    },
+    {
+      "Value": "MB_ATT_DLT20A",
+      "Label": "Dlt20a"
+    },
+    {
+      "Value": "MB_ATT_DRONE",
+      "Label": "Drone"
+    },
+    {
+      "Value": "MB_ATT_EE3",
+      "Label": "EE3"
+    },
+    {
+      "Value": "MB_ATT_EE4",
+      "Label": "EE4"
+    },
+    {
+      "Value": "MB_ATT_ENEMYSCANNER",
+      "Label": "Enemyscanner"
+    },
+    {
+      "Value": "MB_ATT_ENV_PROT",
+      "Label": "Env Prot"
+    },
+    {
+      "Value": "MB_ATT_E_22",
+      "Label": "E 22"
+    },
+    {
+      "Value": "MB_ATT_FAKE_WOOKIEE",
+      "Label": "Fake Wookiee"
+    },
+    {
+      "Value": "MB_ATT_FIREPOWER",
+      "Label": "Firepower"
+    },
+    {
+      "Value": "MB_ATT_FIRE_GRENADES",
+      "Label": "Fire Grenades"
+    },
+    {
+      "Value": "MB_ATT_FLECHETTE_ALT_NUM",
+      "Label": "Flechette Alt Num"
+    },
+    {
+      "Value": "MB_ATT_FLECHETTE_NADES",
+      "Label": "Flechette Nades"
+    },
+    {
+      "Value": "MB_ATT_FLIPKICK",
+      "Label": "Flipkick"
+    },
+    {
+      "Value": "MB_ATT_FLOAT_HOP",
+      "Label": "Float Hop"
+    },
+    {
+      "Value": "MB_ATT_FORCEBLOCK",
+      "Label": "Forceblock"
+    },
+    {
+      "Value": "MB_ATT_FORCEFOCUS",
+      "Label": "Forcefocus"
+    },
+    {
+      "Value": "MB_ATT_FP_MIRALUKA",
+      "Label": "Fp Miraluka"
+    },
+    {
+      "Value": "MB_ATT_FP_REPULSE",
+      "Label": "Fp Repulse"
+    },
+    {
+      "Value": "MB_ATT_FP_SABER_DEFENSE",
+      "Label": "Fp Saber Defense"
+    },
+    {
+      "Value": "MB_ATT_FP_SABER_OFFENSE",
+      "Label": "Fp Saber Offense"
+    },
+    {
+      "Value": "MB_ATT_FP_SEE",
+      "Label": "Fp See"
+    },
+    {
+      "Value": "MB_ATT_FP_SPEED",
+      "Label": "Fp Speed"
+    },
+    {
+      "Value": "MB_ATT_FP_SUMMON",
+      "Label": "Fp Summon"
+    },
+    {
+      "Value": "MB_ATT_FRAGS",
+      "Label": "Frags"
+    },
+    {
+      "Value": "MB_ATT_FUELREGEN",
+      "Label": "Fuelregen"
+    },
+    {
+      "Value": "MB_ATT_GETUPS",
+      "Label": "Getups"
+    },
+    {
+      "Value": "MB_ATT_GRAPPLE_HOOK",
+      "Label": "Grapple Hook"
+    },
+    {
+      "Value": "MB_ATT_GRAPPLE_HOP",
+      "Label": "Grapple Hop"
+    },
+    {
+      "Value": "MB_ATT_GUN_DEFENSE",
+      "Label": "Gun Defense"
+    },
+    {
+      "Value": "MB_ATT_HULL_STRENGTH",
+      "Label": "Hull Strength"
+    },
+    {
+      "Value": "MB_ATT_INAIR_FORCE_REGEN",
+      "Label": "Inair Force Regen"
+    },
+    {
+      "Value": "MB_ATT_KNOCKDOWN_ROLL",
+      "Label": "Knockdown Roll"
+    },
+    {
+      "Value": "MB_ATT_LIGHTS_BEACON",
+      "Label": "Lights Beacon"
+    },
+    {
+      "Value": "MB_ATT_LOGIC",
+      "Label": "Logic"
+    },
+    {
+      "Value": "MB_ATT_MAGNETIC_PLATING",
+      "Label": "Magnetic Plating"
+    },
+    {
+      "Value": "MB_ATT_MAGNETIC_SPEC",
+      "Label": "Magnetic Spec"
+    },
+    {
+      "Value": "MB_ATT_MANDO_PISTOL",
+      "Label": "Mando Pistol"
+    },
+    {
+      "Value": "MB_ATT_MGL",
+      "Label": "Mgl"
+    },
+    {
+      "Value": "MB_ATT_MGL_BURST",
+      "Label": "Mgl Burst"
+    },
+    {
+      "Value": "MB_ATT_MGL_IMPACT",
+      "Label": "Mgl Impact"
+    },
+    {
+      "Value": "MB_ATT_MICRO_GRENADES",
+      "Label": "Micro Grenades"
+    },
+    {
+      "Value": "MB_ATT_MIRV",
+      "Label": "Mirv"
+    },
+    {
+      "Value": "MB_ATT_PETCONTROL",
+      "Label": "Petcontrol"
+    },
+    {
+      "Value": "MB_ATT_PLX1",
+      "Label": "PLX1"
+    },
+    {
+      "Value": "MB_ATT_POISON_DART",
+      "Label": "Poison Dart"
+    },
+    {
+      "Value": "MB_ATT_PROJECTILE_RIFLE",
+      "Label": "Projectile Rifle"
+    },
+    {
+      "Value": "MB_ATT_PSHIELD",
+      "Label": "Pshield"
+    },
+    {
+      "Value": "MB_ATT_PULSE_GRENADES",
+      "Label": "Pulse Grenades"
+    },
+    {
+      "Value": "MB_ATT_QUICKTHROW",
+      "Label": "Quickthrow"
+    },
+    {
+      "Value": "MB_ATT_QUICKTOSS",
+      "Label": "Quicktoss"
+    },
+    {
+      "Value": "MB_ATT_RADAR",
+      "Label": "Radar"
+    },
+    {
+      "Value": "MB_ATT_RECHARGE",
+      "Label": "Recharge"
+    },
+    {
+      "Value": "MB_ATT_REGEN",
+      "Label": "Regen"
+    },
+    {
+      "Value": "MB_ATT_REPEATER_NADES",
+      "Label": "Repeater Nades"
+    },
+    {
+      "Value": "MB_ATT_RESPAWNS",
+      "Label": "Respawns"
+    },
+    {
+      "Value": "MB_ATT_ROCKET_LAUNCHER",
+      "Label": "Rocket Launcher"
+    },
+    {
+      "Value": "MB_ATT_ROCK_NADE",
+      "Label": "Rock Nade"
+    },
+    {
+      "Value": "MB_ATT_ROSHTAUNT",
+      "Label": "Roshtaunt"
+    },
+    {
+      "Value": "MB_ATT_ROUNDSPAWNER",
+      "Label": "Roundspawner"
+    },
+    {
+      "Value": "MB_ATT_SABER",
+      "Label": "Saber"
+    },
+    {
+      "Value": "MB_ATT_SABER_COMBO",
+      "Label": "Saber Combo"
+    },
+    {
+      "Value": "MB_ATT_SABER_COMBO_NONE",
+      "Label": "Saber Combo None"
+    },
+    {
+      "Value": "MB_ATT_SABER_FAST",
+      "Label": "Saber Fast"
+    },
+    {
+      "Value": "MB_ATT_SABER_MAXCHAIN",
+      "Label": "Saber Maxchain"
+    },
+    {
+      "Value": "MB_ATT_SABER_MEDIUM",
+      "Label": "Saber Medium"
+    },
+    {
+      "Value": "MB_ATT_SABER_STRONG",
+      "Label": "Saber Strong"
+    },
+    {
+      "Value": "MB_ATT_SBD_CANNON",
+      "Label": "Sbd Cannon"
+    },
+    {
+      "Value": "MB_ATT_SELFEXPLODE",
+      "Label": "Selfexplode"
+    },
+    {
+      "Value": "MB_ATT_SHIELD_PROJ",
+      "Label": "Shield Proj"
+    },
+    {
+      "Value": "MB_ATT_SHIELD_RECHARGE",
+      "Label": "Shield Recharge"
+    },
+    {
+      "Value": "MB_ATT_SHIELD_RECHARGE2",
+      "Label": "Shield RECHARGE2"
+    },
+    {
+      "Value": "MB_ATT_SHOCKFIELD",
+      "Label": "Shockfield"
+    },
+    {
+      "Value": "MB_ATT_SHOCKWAVE",
+      "Label": "Shockwave"
+    },
+    {
+      "Value": "MB_ATT_SLAVE",
+      "Label": "Slave"
+    },
+    {
+      "Value": "MB_ATT_SOLDIER_TDS",
+      "Label": "Soldier Tds"
+    },
+    {
+      "Value": "MB_ATT_SONIC_DETONATOR",
+      "Label": "Sonic Detonator"
+    },
+    {
+      "Value": "MB_ATT_SPAWNER",
+      "Label": "Spawner"
+    },
+    {
+      "Value": "MB_ATT_SPEEDLUNGE",
+      "Label": "Speedlunge"
+    },
+    {
+      "Value": "MB_ATT_SPRINT",
+      "Label": "Sprint"
+    },
+    {
+      "Value": "MB_ATT_SPY_DISGUISE",
+      "Label": "Spy Disguise"
+    },
+    {
+      "Value": "MB_ATT_STICKY_BOMBS",
+      "Label": "Sticky Bombs"
+    },
+    {
+      "Value": "MB_ATT_STIMPACK",
+      "Label": "Stimpack"
+    },
+    {
+      "Value": "MB_ATT_STM_MULTIPLIER",
+      "Label": "Stm Multiplier"
+    },
+    {
+      "Value": "MB_ATT_STRONGBLOBS",
+      "Label": "Strongblobs"
+    },
+    {
+      "Value": "MB_ATT_STUN_BATON",
+      "Label": "Stun Baton"
+    },
+    {
+      "Value": "MB_ATT_SUPPLYDROP",
+      "Label": "Supplydrop"
+    },
+    {
+      "Value": "MB_ATT_T21",
+      "Label": "T21"
+    },
+    {
+      "Value": "MB_ATT_TEAM_HEAL",
+      "Label": "Team Heal"
+    },
+    {
+      "Value": "MB_ATT_THERMALS",
+      "Label": "Thermals"
+    },
+    {
+      "Value": "MB_ATT_THROWER",
+      "Label": "Thrower"
+    },
+    {
+      "Value": "MB_ATT_THROWER_FLAME",
+      "Label": "Thrower Flame"
+    },
+    {
+      "Value": "MB_ATT_THROWER_ICE",
+      "Label": "Thrower Ice"
+    },
+    {
+      "Value": "MB_ATT_THROWER_LIGHTNING",
+      "Label": "Thrower Lightning"
+    },
+    {
+      "Value": "MB_ATT_THROWER_PLASMA",
+      "Label": "Thrower Plasma"
+    },
+    {
+      "Value": "MB_ATT_THROWER_POISON",
+      "Label": "Thrower Poison"
+    },
+    {
+      "Value": "MB_ATT_TRACKING_BEACON",
+      "Label": "Tracking Beacon"
+    },
+    {
+      "Value": "MB_ATT_TRACKING_DART",
+      "Label": "Tracking Dart"
+    },
+    {
+      "Value": "MB_ATT_TRAD_BOWCASTER",
+      "Label": "Trad Bowcaster"
+    },
+    {
+      "Value": "MB_ATT_TRIP_MINES",
+      "Label": "Trip Mines"
+    },
+    {
+      "Value": "MB_ATT_TURN_RATE",
+      "Label": "Turn Rate"
+    },
+    {
+      "Value": "MB_ATT_UGL",
+      "Label": "Ugl"
+    },
+    {
+      "Value": "MB_ATT_UGL_BURST",
+      "Label": "Ugl Burst"
+    },
+    {
+      "Value": "MB_ATT_UGL_IMPACT",
+      "Label": "Ugl Impact"
+    },
+    {
+      "Value": "MB_ATT_USE_DISTANCE",
+      "Label": "Use Distance"
+    },
+    {
+      "Value": "MB_ATT_WATERBREATHING",
+      "Label": "Waterbreathing"
+    },
+    {
+      "Value": "MB_ATT_WATER_BREATHING",
+      "Label": "Water Breathing"
+    },
+    {
+      "Value": "MB_ATT_WELDER",
+      "Label": "Welder"
+    },
+    {
+      "Value": "MB_ATT_WESTARM5",
+      "Label": "WESTARM5"
+    },
+    {
+      "Value": "MB_ATT_WHISTLINGBIRD",
+      "Label": "Whistlingbird"
+    },
+    {
+      "Value": "MB_ATT_WOOKIEE_FURY",
+      "Label": "Wookiee Fury"
+    },
+    {
+      "Value": "MB_ATT_WOOKIE_HEALTH",
+      "Label": "Wookie Health"
+    },
+    {
+      "Value": "MB_ATT_WOOKIE_STRENGTH",
+      "Label": "Wookie Strength"
+    },
+    {
+      "Value": "MB_ATT_WOOKIE_STRENGTH_2",
+      "Label": "Wookie Strength 2"
+    },
+    {
+      "Value": "MB_ATT_ZOOM",
+      "Label": "Zoom"
     }
   ]
 }

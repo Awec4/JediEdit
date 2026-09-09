@@ -116,6 +116,50 @@
       "Value": "FP_ALL",
       "Label": "All Force Powers",
       "Description": "Special case: grants every force power (bg_saga.c FP_ALL handling)."
+    },
+    {
+      "Value": "FP_1",
+      "Label": "1"
+    },
+    {
+      "Value": "FP_9",
+      "Label": "9"
+    },
+    {
+      "Value": "FP_ATTUNEMENT",
+      "Label": "Attunement"
+    },
+    {
+      "Value": "FP_DARKRAGE",
+      "Label": "Darkrage"
+    },
+    {
+      "Value": "FP_DN",
+      "Label": "Dn"
+    },
+    {
+      "Value": "FP_FO",
+      "Label": "Fo"
+    },
+    {
+      "Value": "FP_GQ",
+      "Label": "Gq"
+    },
+    {
+      "Value": "FP_JUMP",
+      "Label": "Jump"
+    },
+    {
+      "Value": "FP_LIGHTNGING",
+      "Label": "Lightnging"
+    },
+    {
+      "Value": "FP_M",
+      "Label": "M"
+    },
+    {
+      "Value": "FP_SUMMON",
+      "Label": "Summon"
     }
   ]
 }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
+using Avalonia;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -79,6 +80,22 @@ public sealed class EntryRowViewModel : ViewModelBase
     private string _powerEstimate = string.Empty;
     public string PowerEstimate { get => _powerEstimate; private set => this.RaiseAndSetIfChanged(ref _powerEstimate, value); }
 
+    /// <summary>
+    /// All resolved template column values for the dynamic grid (M7); the
+    /// dynamic DataGrid columns bind to GridValues[templateField].
+    /// </summary>
+    public EntryGridValues GridValues { get; } = new();
+
+    private string _diagnosticsBadge = string.Empty;
+
+    /// <summary>Diagnostics badge for the grid (M9): "N!" when the row has hard
+    /// issues, "!" when warnings only, empty when clean.</summary>
+    public string DiagnosticsBadge
+    {
+        get => _diagnosticsBadge;
+        private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
+    }
+
     public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums)
     {
         var row = new EntryRowViewModel(entry, DisplayNameFor(entry));
@@ -96,6 +113,8 @@ public sealed class EntryRowViewModel : ViewModelBase
         JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums)
     {
         var values = GridValueResolver.Resolve(document, template, enums);
+        // Keep the well-known properties in sync (sorting/tests) AND publish
+        // every template column through the dynamic value bag.
         ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
         Model = values.GetValueOrDefault("model", string.Empty);
         Skin = values.GetValueOrDefault("skin", string.Empty);
@@ -104,6 +123,8 @@ public sealed class EntryRowViewModel : ViewModelBase
         ForcePool = values.GetValueOrDefault("forcepool", string.Empty);
         WeaponsCount = values.GetValueOrDefault("weapons", string.Empty);
         PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
+        GridValues.Replace(values);
+        RefreshDiagnosticsBadge(template, enums);
 
         if (template.EntryNameField != null)
         {
@@ -114,6 +135,13 @@ public sealed class EntryRowViewModel : ViewModelBase
                 DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
             }
         }
+    }
+
+    private void RefreshDiagnosticsBadge(FormatTemplate template, EnumDataService enums)
+    {
+        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums);
+        int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
+        DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
     }
 
     public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums)
@@ -159,6 +187,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     };
 }
 
+/// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
+public sealed record FileTypeTab(string Id, string Label, int Count);
+
 /// <summary>Minimal raw-text editor for M1 (template-driven forms land in M2).</summary>
 public sealed class EditorViewModel : ViewModelBase
 {
@@ -185,7 +216,6 @@ public sealed class MainViewModel : ViewModelBase
     private readonly TemplateService _templateService;
 
     private GameProfile? _activeProfile;
-    private readonly List<ProfileSettings> _profiles = new();
     private List<EntryRowViewModel> _allRows = new();
     private EntryRowViewModel? _selectedRow;
     private string? _extensionFilter;
@@ -194,12 +224,27 @@ public sealed class MainViewModel : ViewModelBase
     {
     }
 
-    public MainViewModel(string? templatesBaseDirectory)
+    public MainViewModel(string? templatesBaseDirectory, AppSettings? settings = null, IReadOnlyList<ProfileSettings>? profiles = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
+
+        Settings = settings ?? SettingsStore.Load();
+        foreach (var p in profiles ?? ProfileStore.Load())
+        {
+            Profiles.Add(p);
+        }
+
+        if (Settings.AutoLoadLastProfile && Settings.LastProfileId is Guid lastId)
+        {
+            var last = Profiles.FirstOrDefault(p => p.Id == lastId);
+            if (last != null)
+            {
+                ActivateProfile(last);
+            }
+        }
 
         NewProfileCommand = ReactiveCommand.CreateFromTask(NewProfileAsync);
         OpenPk3sCommand = ReactiveCommand.CreateFromTask(OpenPk3sAsync);
@@ -207,14 +252,98 @@ public sealed class MainViewModel : ViewModelBase
         OpenFolderCommand = ReactiveCommand.CreateFromTask(OpenFolderAsync);
         SaveEntryCommand = ReactiveCommand.CreateFromTask(SaveSelectedAsync);
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
+        OpenSettingsCommand = ReactiveCommand.CreateFromTask(OpenSettingsAsync);
+        ApplyDiagnosticFixCommand = ReactiveCommand.Create<DiagnosticIssue>(ApplyDiagnosticFix);
 
         // Unhandled command exceptions previously crashed the app (no observer);
         // surface them in the status bar instead.
-        foreach (var command in new[] { NewProfileCommand, OpenPk3sCommand, OpenFilesCommand, OpenFolderCommand, SaveEntryCommand, OverwriteLooseCommand })
+        foreach (var command in new[] { NewProfileCommand, OpenPk3sCommand, OpenFilesCommand, OpenFolderCommand, SaveEntryCommand, OverwriteLooseCommand, OpenSettingsCommand })
         {
             command.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
         }
     }
+
+    /// <summary>Applies one diagnostics fix (M9); explicit user action only.</summary>
+    public ReactiveCommand<DiagnosticIssue, Unit> ApplyDiagnosticFixCommand { get; }
+
+    private IReadOnlyList<DiagnosticIssue> _diagnosticIssues = Array.Empty<DiagnosticIssue>();
+
+    /// <summary>Diagnostics for the selected file (M9); empty when nothing is
+    /// selected or the filetype has no template.</summary>
+    public IReadOnlyList<DiagnosticIssue> DiagnosticIssues
+    {
+        get => _diagnosticIssues;
+        private set
+        {
+            _diagnosticIssues = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(DiagnosticsCount));
+        }
+    }
+
+    public string DiagnosticsCount =>
+        _diagnosticIssues.Count == 0 ? string.Empty : $"{_diagnosticIssues.Count} issue(s)";
+
+    /// <summary>Presentational rows for the diagnostics pane.</summary>
+    public ObservableCollection<DiagnosticIssueProxy> DiagnosticRows { get; } = new();
+
+    /// <summary>Scans the selected file for problems (unknown/misspelled keys,
+    /// duplicates, invalid values). Runs on selection, commit, raw edit, fix.</summary>
+    private void RefreshDiagnostics()
+    {
+        var row = _selectedRow;
+        if (row == null)
+        {
+            DiagnosticIssues = [];
+            DiagnosticRows.Clear();
+            return;
+        }
+
+        var template = _templateService.FindForExtension(row.Entry.Extension);
+        if (template == null)
+        {
+            DiagnosticIssues = [];
+            DiagnosticRows.Clear();
+            return;
+        }
+
+        var issues = FileDiagnosticsService.Scan(row.Entry.File.Document, template, _templateService.Enums);
+        DiagnosticIssues = issues;
+        DiagnosticRows.Clear();
+        foreach (var proxy in issues.Select(i => new DiagnosticIssueProxy(i)))
+        {
+            DiagnosticRows.Add(proxy);
+        }
+    }
+
+    private void ApplyDiagnosticFix(DiagnosticIssue issue)
+    {
+        var row = _selectedRow;
+        if (row == null)
+        {
+            return;
+        }
+
+        if (!FileDiagnosticsService.ApplyFix(row.Entry.File.Document, issue, null))
+        {
+            return;
+        }
+
+        row.Entry.File.MarkEdited();
+        row.RefreshTemplateColumns(_templateService, _templateService.Enums);
+        row.Refresh();
+        Form = BuildForm(row.Entry.File);
+        Editor.Text = row.Entry.File.CurrentText;
+        RefreshDiagnostics();
+    }
+
+    /// <summary>App-level settings (M5): theme, defaults, last profile.</summary>
+    public AppSettings Settings { get; private set; }
+
+    /// <summary>Known profiles; editable in the settings dialog (M5).</summary>
+    public ObservableCollection<ProfileSettings> Profiles { get; } = new();
+
+    public ProfileSettings? ActiveProfileSettings => _activeProfile?.Settings;
 
     public ReactiveCommand<Unit, Unit> NewProfileCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenPk3sCommand { get; }
@@ -222,6 +351,7 @@ public sealed class MainViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> OpenFolderCommand { get; }
     public ReactiveCommand<Unit, Unit> SaveEntryCommand { get; }
     public ReactiveCommand<Unit, Unit> OverwriteLooseCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenSettingsCommand { get; }
 
     public EditorViewModel Editor { get; } = new();
 
@@ -270,6 +400,66 @@ public sealed class MainViewModel : ViewModelBase
         StatusText = message;
     }
 
+    /// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
+    public ObservableCollection<FileTypeTab> FileTypeTabs { get; } = new();
+
+    private FileTypeTab? _selectedFileTypeTab;
+
+    /// <summary>The selected filetype tab; switching it filters rows and swaps the
+    /// dynamic grid columns for that filetype's template.</summary>
+    public FileTypeTab? SelectedFileTypeTab
+    {
+        get => _selectedFileTypeTab;
+        set
+        {
+            if (Equals(_selectedFileTypeTab, value))
+            {
+                return;
+            }
+
+            _selectedFileTypeTab = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(ActiveGridColumns));
+            ApplyFilter();
+        }
+    }
+
+    private void RebuildFileTypeTabs()
+    {
+        var counts = _allRows
+            .GroupBy(r => r.Extension, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+        FileTypeTabs.Clear();
+        FileTypeTabs.Add(new FileTypeTab("all", "All", _allRows.Count));
+        foreach (var (ext, count) in counts)
+        {
+            FileTypeTabs.Add(new FileTypeTab(ext, ext, count));
+        }
+
+        string selectedId = _selectedFileTypeTab?.Id ?? "all";
+        _selectedFileTypeTab = FileTypeTabs.FirstOrDefault(t => t.Id == selectedId) ?? FileTypeTabs[0];
+        this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
+        this.RaisePropertyChanged(nameof(ActiveGridColumns));
+    }
+
+    /// <summary>Template grid columns for the filetype selected in the tab strip
+    /// (M7); empty for "All" and for extensions without a template.</summary>
+    public IReadOnlyList<GridColumnTemplate> ActiveGridColumns
+    {
+        get
+        {
+            string? ext = _selectedFileTypeTab?.Id;
+            if (ext == null || ext == "all")
+            {
+                return [];
+            }
+
+            return _templateService.FindForExtension(ext)?.Grid.Columns ?? [];
+        }
+    }
+
     /// <summary>Bottom-bar indicator: "You have X unsaved files" (empty when clean).</summary>
     private string _unsavedIndicator = string.Empty;
     public string UnsavedIndicator
@@ -301,19 +491,20 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Creates a profile via the dialog (called from the ribbon).</summary>
     private async Task NewProfileAsync()
     {
-        var settings = await InteractionHelper.ShowProfileDialogAsync(null);
+        var settings = await InteractionHelper.ShowProfileDialogAsync(
+            null, Settings.DefaultRootFolder, Settings.ParsedDefaultGameKind);
         if (settings == null)
         {
             return;
         }
 
-        _profiles.Add(settings);
-        if (!ProfileStore.Save(_profiles))
+        Profiles.Add(settings);
+        if (!ProfileStore.Save(Profiles))
         {
             ShowTransientStatus("Warning: could not save profiles.json - the profile is active for this session only.");
         }
 
-        SetActiveProfile(new GameProfile(settings));
+        ActivateProfile(settings);
     }
 
     private async Task OpenPk3sAsync()
@@ -409,6 +600,59 @@ public sealed class MainViewModel : ViewModelBase
         RebuildRows();
     }
 
+    /// <summary>Makes a stored profile active and remembers it (M5).</summary>
+    public void ActivateProfile(ProfileSettings settings)
+    {
+        SetActiveProfile(new GameProfile(settings));
+        if (Settings.LastProfileId != settings.Id)
+        {
+            Settings.LastProfileId = settings.Id;
+            SaveSettings();
+        }
+    }
+
+    private async Task OpenSettingsAsync()
+    {
+        var result = await InteractionHelper.ShowSettingsDialogAsync(Settings, Profiles, _activeProfile?.Settings);
+        if (result == null)
+        {
+            return;
+        }
+
+        ApplySettings(result.Value.Settings, result.Value.ActiveProfile);
+    }
+
+    /// <summary>Applies updated settings (theme, font, defaults) and persists them.</summary>
+    public void ApplySettings(AppSettings updated, ProfileSettings? activeProfile)
+    {
+        bool profileChanged = activeProfile != null && !ReferenceEquals(activeProfile, _activeProfile?.Settings);
+        Settings = updated;
+        SaveSettings();
+
+        if (Application.Current != null)
+        {
+            ThemeManager.Apply(Application.Current, Settings.Theme);
+            Application.Current.Resources["EditorFontSize"] = Settings.EditorFontSize;
+        }
+
+        if (profileChanged)
+        {
+            ActivateProfile(activeProfile!);
+        }
+        else
+        {
+            UpdateStatus();
+        }
+    }
+
+    private void SaveSettings()
+    {
+        if (!SettingsStore.Save(Settings))
+        {
+            ShowTransientStatus("Warning: could not save settings.json - settings last for this session only.");
+        }
+    }
+
     public void RebuildRows()
     {
         _allRows = _activeProfile?.BuildEntries()
@@ -422,6 +666,7 @@ public sealed class MainViewModel : ViewModelBase
             ExtensionFilters.Add(ext);
         }
 
+        RebuildFileTypeTabs();
         ApplyFilter();
         Form = _selectedRow == null ? null : BuildForm(_selectedRow.Entry.File);
         Editor.Text = _selectedRow?.Entry.File.CurrentText;
@@ -432,6 +677,11 @@ public sealed class MainViewModel : ViewModelBase
     {
         Rows.Clear();
         IEnumerable<EntryRowViewModel> rows = _allRows;
+        if (_selectedFileTypeTab != null && _selectedFileTypeTab.Id != "all")
+        {
+            rows = rows.Where(r => r.Extension == _selectedFileTypeTab.Id);
+        }
+
         if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
         {
             rows = rows.Where(r => r.Extension == _extensionFilter);
@@ -523,6 +773,7 @@ public sealed class MainViewModel : ViewModelBase
         Editor.Text = row?.Entry.File.CurrentText;
         Editor.IsEnabled = row != null;
         Form = row == null ? null : BuildForm(row.Entry.File);
+        RefreshDiagnostics();
         UpdateStatus();
         return Task.FromResult(true);
     }
@@ -581,6 +832,8 @@ public sealed class MainViewModel : ViewModelBase
                     row.Refresh();
                 }
 
+                RefreshDiagnostics();
+
                 // Keep the raw editor in sync: a later Raw->Form tab switch would
                 // otherwise apply the stale editor text over these edits.
                 if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
@@ -625,6 +878,7 @@ public sealed class MainViewModel : ViewModelBase
         SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums);
         SelectedRow!.Refresh();
         Form = BuildForm(file);
+        RefreshDiagnostics();
         if (SelectedRow.Entry.IsShadowed)
         {
             ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({SelectedRow.Entry.DuplicateSummary})");
@@ -637,6 +891,16 @@ public sealed class MainViewModel : ViewModelBase
     {
         var file = SelectedRow?.Entry.File;
         if (file == null)
+        {
+            return;
+        }
+
+        // Save-time gate (M9): warn when the file still has hard diagnostics.
+        var errors = DiagnosticIssues.Where(i => i.Severity == DiagnosticSeverity.Error).ToList();
+        if (errors.Count > 0 &&
+            !await InteractionHelper.ConfirmAsync(
+                "File has errors",
+                $"The file has {errors.Count} validation error(s) (see the Diagnostics tab). Save anyway?"))
         {
             return;
         }

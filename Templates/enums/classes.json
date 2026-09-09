@@ -76,6 +76,10 @@
       "Value": "NO_OF_CLASSES",
       "Label": "Total class count marker",
       "Description": "Total class count marker"
+    },
+    {
+      "Value": "MB_CLASS_BATTLEDROID",
+      "Label": "Battledroid"
     }
   ]
 }

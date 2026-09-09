@@ -21,14 +21,17 @@
         <TabItem Header="Raw">
           <views:EditorPane />
         </TabItem>
+        <TabItem Header="Diagnostics">
+          <views:DiagnosticsPane />
+        </TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Padding="8,4">
+    <Border Grid.Row="1" Background="{DynamicResource BgPanel}" Padding="8,4">
       <StackPanel Orientation="Horizontal" Spacing="12">
-        <TextBlock Text="{Binding UnsavedIndicator}"
+        <TextBlock Text="{Binding UnsavedIndicator}" 
                    IsVisible="{Binding HasUnsavedFiles}"
                    FontWeight="Bold"
-                   Foreground="OrangeRed" />
+                   Foreground="{DynamicResource Danger}" />
         <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
       </StackPanel>
     </Border>

@@ -116,6 +116,154 @@
       "Value": "PW_NUM_POWERUPS",
       "Label": "Total powerup count marker",
       "Description": "Total powerup count marker"
+    },
+    {
+      "Value": "PW_4",
+      "Label": "4"
+    },
+    {
+      "Value": "PW_9",
+      "Label": "9"
+    },
+    {
+      "Value": "PW_D",
+      "Label": "D"
+    },
+    {
+      "Value": "PW_D_",
+      "Label": "D"
+    },
+    {
+      "Value": "PW_E",
+      "Label": "E"
+    },
+    {
+      "Value": "PW_I",
+      "Label": "I"
+    },
+    {
+      "Value": "PW_J",
+      "Label": "J"
+    },
+    {
+      "Value": "PW_JQX",
+      "Label": "Jqx"
+    },
+    {
+      "Value": "PW_K",
+      "Label": "K"
+    },
+    {
+      "Value": "PW_L",
+      "Label": "L"
+    },
+    {
+      "Value": "PW_M",
+      "Label": "M"
+    },
+    {
+      "Value": "PW_MT",
+      "Label": "Mt"
+    },
+    {
+      "Value": "PW_NT",
+      "Label": "Nt"
+    },
+    {
+      "Value": "PW_OV",
+      "Label": "Ov"
+    },
+    {
+      "Value": "PW_PW",
+      "Label": "Pw"
+    },
+    {
+      "Value": "PW_PW_",
+      "Label": "Pw"
+    },
+    {
+      "Value": "PW_PW_KRZFMTAHN",
+      "Label": "Pw Krzfmtahn"
+    },
+    {
+      "Value": "PW_PW_PW_",
+      "Label": "Pw Pw"
+    },
+    {
+      "Value": "PW_PW_PW_GNU",
+      "Label": "Pw Pw Gnu"
+    },
+    {
+      "Value": "PW_PW_PW_GNU8",
+      "Label": "Pw Pw GNU8"
+    },
+    {
+      "Value": "PW_PW_PW_KRY8",
+      "Label": "Pw Pw KRY8"
+    },
+    {
+      "Value": "PW_PW_PW_NU",
+      "Label": "Pw Pw Nu"
+    },
+    {
+      "Value": "PW_PW_PW_PW_4",
+      "Label": "Pw Pw Pw 4"
+    },
+    {
+      "Value": "PW_PX",
+      "Label": "Px"
+    },
+    {
+      "Value": "PW_QX",
+      "Label": "Qx"
+    },
+    {
+      "Value": "PW_QY",
+      "Label": "Qy"
+    },
+    {
+      "Value": "PW_R",
+      "Label": "R"
+    },
+    {
+      "Value": "PW_RY",
+      "Label": "Ry"
+    },
+    {
+      "Value": "PW_RZ",
+      "Label": "Rz"
+    },
+    {
+      "Value": "PW_T",
+      "Label": "T"
+    },
+    {
+      "Value": "PW_UDJ",
+      "Label": "Udj"
+    },
+    {
+      "Value": "PW_UQURT",
+      "Label": "Uqurt"
+    },
+    {
+      "Value": "PW_V",
+      "Label": "V"
+    },
+    {
+      "Value": "PW_W",
+      "Label": "W"
+    },
+    {
+      "Value": "PW_WS",
+      "Label": "Ws"
+    },
+    {
+      "Value": "PW_Z",
+      "Label": "Z"
+    },
+    {
+      "Value": "PW__",
+      "Label": ""
     }
   ]
 }

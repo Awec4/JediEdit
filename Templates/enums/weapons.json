@@ -240,6 +240,218 @@
       "Value": "WP_NUM_WEAPONS",
       "Label": "Total weapon count marker",
       "Description": "Total weapon count marker"
+    },
+    {
+      "Value": "WP_0",
+      "Label": "0"
+    },
+    {
+      "Value": "WP_A",
+      "Label": "A"
+    },
+    {
+      "Value": "WP_ATST_MAIN",
+      "Label": "Atst Main"
+    },
+    {
+      "Value": "WP_ATST_SIDE",
+      "Label": "Atst Side"
+    },
+    {
+      "Value": "WP_BATTLEDROID",
+      "Label": "Battledroid"
+    },
+    {
+      "Value": "WP_BLASTER_PISTOL",
+      "Label": "Blaster Pistol"
+    },
+    {
+      "Value": "WP_BLASTER_RIFLE",
+      "Label": "Blaster Rifle"
+    },
+    {
+      "Value": "WP_BOBA",
+      "Label": "Boba"
+    },
+    {
+      "Value": "WP_BOT_LASER",
+      "Label": "Bot Laser"
+    },
+    {
+      "Value": "WP_CIS_SNIPER",
+      "Label": "Cis Sniper"
+    },
+    {
+      "Value": "WP_CLONECARBINE",
+      "Label": "Clonecarbine"
+    },
+    {
+      "Value": "WP_CLONECOMMANDO",
+      "Label": "Clonecommando"
+    },
+    {
+      "Value": "WP_CLONEPISTOL",
+      "Label": "Clonepistol"
+    },
+    {
+      "Value": "WP_CLONERIFLE",
+      "Label": "Clonerifle"
+    },
+    {
+      "Value": "WP_CONCUSSION_RIFLE",
+      "Label": "Concussion Rifle"
+    },
+    {
+      "Value": "WP_DROIDEKA",
+      "Label": "Droideka"
+    },
+    {
+      "Value": "WP_E",
+      "Label": "E"
+    },
+    {
+      "Value": "WP_EMPLACED_GUN",
+      "Label": "Emplaced Gun"
+    },
+    {
+      "Value": "WP_JANGO",
+      "Label": "Jango"
+    },
+    {
+      "Value": "WP_JAWA",
+      "Label": "Jawa"
+    },
+    {
+      "Value": "WP_MIRV",
+      "Label": "Mirv"
+    },
+    {
+      "Value": "WP_NOGHRI",
+      "Label": "Noghri"
+    },
+    {
+      "Value": "WP_NOGHRI_STICK",
+      "Label": "Noghri Stick"
+    },
+    {
+      "Value": "WP_NONE",
+      "Label": "None"
+    },
+    {
+      "Value": "WP_NULL",
+      "Label": "Null"
+    },
+    {
+      "Value": "WP_P",
+      "Label": "P"
+    },
+    {
+      "Value": "WP_PISTOL",
+      "Label": "Pistol"
+    },
+    {
+      "Value": "WP_PLX1FLAGS",
+      "Label": "Plx1flags"
+    },
+    {
+      "Value": "WP_RAPID_FIRE_CONC",
+      "Label": "Rapid Fire Conc"
+    },
+    {
+      "Value": "WP_REBELBLASTER",
+      "Label": "Rebelblaster"
+    },
+    {
+      "Value": "WP_REBELRIFLE",
+      "Label": "Rebelrifle"
+    },
+    {
+      "Value": "WP_REY",
+      "Label": "Rey"
+    },
+    {
+      "Value": "WP_ROCK_NADE",
+      "Label": "Rock Nade"
+    },
+    {
+      "Value": "WP_SCEPTER",
+      "Label": "Scepter"
+    },
+    {
+      "Value": "WP_SL",
+      "Label": "Sl"
+    },
+    {
+      "Value": "WP_THEFIRSTORDER",
+      "Label": "Thefirstorder"
+    },
+    {
+      "Value": "WP_TIE_FIGHTER",
+      "Label": "Tie Fighter"
+    },
+    {
+      "Value": "WP_TRAD_BOWCASTER",
+      "Label": "Trad Bowcaster"
+    },
+    {
+      "Value": "WP_TURRET",
+      "Label": "Turret"
+    },
+    {
+      "Value": "WP_TUSKEN_RIFLE",
+      "Label": "Tusken Rifle"
+    },
+    {
+      "Value": "WP_TUSKEN_STAFF",
+      "Label": "Tusken Staff"
+    },
+    {
+      "Value": "WP_U",
+      "Label": "U"
+    },
+    {
+      "Value": "WP_V",
+      "Label": "V"
+    },
+    {
+      "Value": "WP_VO",
+      "Label": "Vo"
+    },
+    {
+      "Value": "WP_WELDER",
+      "Label": "Welder"
+    },
+    {
+      "Value": "WP_WP",
+      "Label": "Wp"
+    },
+    {
+      "Value": "WP_W_",
+      "Label": "W"
+    },
+    {
+      "Value": "WP_XLZT",
+      "Label": "Xlzt"
+    },
+    {
+      "Value": "WP_XXXXX",
+      "Label": "Xxxxx"
+    },
+    {
+      "Value": "WP_Y",
+      "Label": "Y"
+    },
+    {
+      "Value": "WP_YQ",
+      "Label": "Yq"
+    },
+    {
+      "Value": "WP_YR",
+      "Label": "Yr"
+    },
+    {
+      "Value": "WP__WG",
+      "Label": "Wg"
     }
   ]
 }

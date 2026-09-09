@@ -56,6 +56,74 @@
       "Value": "HI_NUM_HOLDABLE",
       "Label": "Total holdable count marker",
       "Description": "Total holdable count marker"
+    },
+    {
+      "Value": "HI_2",
+      "Label": "2"
+    },
+    {
+      "Value": "HI_9",
+      "Label": "9"
+    },
+    {
+      "Value": "HI_AMMODISP",
+      "Label": "Ammodisp"
+    },
+    {
+      "Value": "HI_BASESEEKER",
+      "Label": "Baseseeker"
+    },
+    {
+      "Value": "HI_D",
+      "Label": "D"
+    },
+    {
+      "Value": "HI_E",
+      "Label": "E"
+    },
+    {
+      "Value": "HI_EXAMPLE",
+      "Label": "Example"
+    },
+    {
+      "Value": "HI_FH",
+      "Label": "Fh"
+    },
+    {
+      "Value": "HI_GH",
+      "Label": "Gh"
+    },
+    {
+      "Value": "HI_HEALTHDISP",
+      "Label": "Healthdisp"
+    },
+    {
+      "Value": "HI_HJ",
+      "Label": "Hj"
+    },
+    {
+      "Value": "HI_IJ",
+      "Label": "Ij"
+    },
+    {
+      "Value": "HI_L",
+      "Label": "L"
+    },
+    {
+      "Value": "HI_R",
+      "Label": "R"
+    },
+    {
+      "Value": "HI_S",
+      "Label": "S"
+    },
+    {
+      "Value": "HI_STIMPACK",
+      "Label": "Stimpack"
+    },
+    {
+      "Value": "HI_YSALIMIRI",
+      "Label": "Ysalimiri"
     }
   ]
 }

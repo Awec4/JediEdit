@@ -143,6 +143,72 @@ public sealed class FaDocument
         };
     }
 
+    private List<FaToken> ScopeTokens(string? blockKey) =>
+        blockKey == null ? Tokens : FindBlock(blockKey)?.Children ?? new List<FaToken>();
+
+    /// <summary>Removes every occurrence of a key inside a block scope (or top
+    /// level when <paramref name="blockKey"/> is null), keeping the first.
+    /// Used by the diagnostics duplicate-key fix. Returns the removal count.</summary>
+    public int RemoveDuplicateValues(string? blockKey, string key)
+    {
+        var scope = ScopeTokens(blockKey);
+        int removed = 0;
+        bool seenFirst = false;
+        for (int i = scope.Count - 1; i >= 0; i--)
+        {
+            if (scope[i] is FaKeyValueToken kv &&
+                string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!seenFirst)
+                {
+                    seenFirst = true;
+                    continue;
+                }
+
+                scope.RemoveAt(i);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>Removes every occurrence of a key inside a block scope (or top
+    /// level when <paramref name="blockKey"/> is null). Returns the removal count.</summary>
+    public int RemoveValueAll(string? blockKey, string key)
+    {
+        var scope = ScopeTokens(blockKey);
+        int removed = 0;
+        for (int i = scope.Count - 1; i >= 0; i--)
+        {
+            if (scope[i] is FaKeyValueToken kv &&
+                string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                scope.RemoveAt(i);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>Renames every occurrence of a key within a block scope (or top
+    /// level when <paramref name="blockKey"/> is null). Returns the rename count.</summary>
+    public int RenameKey(string? blockKey, string oldKey, string newKey)
+    {
+        int renamed = 0;
+        foreach (var kv in ScopeTokens(blockKey).OfType<FaKeyValueToken>())
+        {
+            if (string.Equals(kv.Key, oldKey, StringComparison.OrdinalIgnoreCase))
+            {
+                kv.Key = newKey;
+                renamed++;
+            }
+        }
+
+        return renamed;
+    }
+
     /// <summary>
     /// Structural equality of two token trees, used by edit-golden tests to prove
     /// that an edit changed exactly one token.

@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="500"
+             x:Class="JediEdit.Views.DiagnosticsPane"
+             x:DataType="vm:MainViewModel">
+  <Design.DataContext>
+    <vm:MainViewModel />
+  </Design.DataContext>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.errorSeverity">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="TextBlock:not(.errorSeverity)">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*" Margin="4">
+    <TextBlock Grid.Row="0" Text="{Binding DiagnosticsCount}" Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,4" />
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl ItemsSource="{Binding DiagnosticRows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DiagnosticIssueProxy" x:CompileBindings="False">
+            <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="0,6">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding SeverityLabel}" FontWeight="SemiBold"
+                             Classes.errorSeverity="{Binding IsError}" />
+                  <TextBlock Text="{Binding Location}" Foreground="{DynamicResource FgSecondary}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanFix}">
+                  <Button Content="{Binding FixLabel}"
+                          Command="{Binding $parent[ItemsControl].DataContext.ApplyDiagnosticFixCommand}"
+                          CommandParameter="{Binding Issue}" />
+                  <TextBlock Text="{Binding SuggestionText}" Foreground="{DynamicResource FgSecondary}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

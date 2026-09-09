@@ -28,26 +28,37 @@ public static class EntryRowSort
         {
             string av = GetText(a, propertyName);
             string bv = GetText(b, propertyName);
-            if (NumericColumns.Contains(propertyName))
-            {
-                bool aNum = double.TryParse(av, NumberStyles.Float, CultureInfo.InvariantCulture, out double aVal);
-                bool bNum = double.TryParse(bv, NumberStyles.Float, CultureInfo.InvariantCulture, out double bVal);
-                if (aNum && bNum)
-                {
-                    int result = aVal.CompareTo(bVal);
-                    return ascending ? result : -result;
-                }
+            return Compare(av, bv, NumericColumns.Contains(propertyName), ascending);
+        });
 
-                // Non-numeric (including empty) sorts after numeric values.
-                if (aNum != bNum)
-                {
-                    return aNum ? (ascending ? -1 : 1) : (ascending ? 1 : -1);
-                }
+    /// <summary>Sorts rows by a template grid field read through the row's
+    /// GridValues bag (M7 dynamic columns).</summary>
+    public static Comparer<EntryRowViewModel> CreateForGridValue(string field, bool numeric, bool ascending) =>
+        Comparer<EntryRowViewModel>.Create((a, b) =>
+            Compare(a.GridValues[field], b.GridValues[field], numeric, ascending));
+
+    private static int Compare(string av, string bv, bool numeric, bool ascending)
+    {
+        if (numeric)
+        {
+            bool aNum = double.TryParse(av, NumberStyles.Float, CultureInfo.InvariantCulture, out double aVal);
+            bool bNum = double.TryParse(bv, NumberStyles.Float, CultureInfo.InvariantCulture, out double bVal);
+            if (aNum && bNum)
+            {
+                int result = aVal.CompareTo(bVal);
+                return ascending ? result : -result;
             }
 
-            int ordinal = string.CompareOrdinal(av, bv);
-            return ascending ? ordinal : -ordinal;
-        });
+            // Non-numeric (including empty) sorts after numeric values.
+            if (aNum != bNum)
+            {
+                return aNum ? (ascending ? -1 : 1) : (ascending ? 1 : -1);
+            }
+        }
+
+        int ordinal = string.CompareOrdinal(av, bv);
+        return ascending ? ordinal : -ordinal;
+    }
 
     private static string GetText(EntryRowViewModel row, string propertyName) =>
         typeof(EntryRowViewModel).GetProperty(propertyName)?.GetValue(row) as string ?? string.Empty;

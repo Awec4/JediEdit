@@ -63,6 +63,56 @@ public sealed class EntryFormViewModel : ViewModelBase
     public string CharacterCount =>
         $"{_file.CurrentText.Length}/{MbchValidator.MbchCharacterLimit} characters";
 
+    private string _validationSummary = string.Empty;
+
+    /// <summary>File-level validation results (M8): validator issues for the
+    /// current document, errors first. Empty when the file is clean.</summary>
+    public string ValidationSummary
+    {
+        get => _validationSummary;
+        private set
+        {
+            bool changed = !string.Equals(_validationSummary, value, StringComparison.Ordinal);
+            this.RaiseAndSetIfChanged(ref _validationSummary, value);
+            if (changed)
+            {
+                this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));
+            }
+        }
+    }
+
+    private bool _validationHasErrors;
+
+    /// <summary>True when the validation summary contains hard errors.</summary>
+    public bool ValidationHasErrors
+    {
+        get => _validationHasErrors;
+        private set => this.RaiseAndSetIfChanged(ref _validationHasErrors, value);
+    }
+
+    /// <summary>True when there are validation warnings but no hard errors.</summary>
+    public bool HasValidationIssuesWithoutErrors => ValidationSummary.Length > 0 && !ValidationHasErrors;
+
+    /// <summary>Runs the template validator over the current document (mbch
+    /// templates only - the 8192-character check is mbch-specific).</summary>
+    private void RefreshValidation()
+    {
+        if (!_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
+        {
+            ValidationSummary = string.Empty;
+            ValidationHasErrors = false;
+            return;
+        }
+
+        var issues = MbchValidator.Validate(_file.Document, _template, _enums, _file.Document.Serialize());
+        var parts = issues
+            .OrderByDescending(i => i.IsError)
+            .Select(i => (i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
+        ValidationSummary = string.Join(Environment.NewLine, parts);
+        ValidationHasErrors = issues.Any(i => i.IsError);
+        this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));
+    }
+
     /// <summary>Applies every field editor's content into the document.</summary>
     public void Commit()
     {
@@ -113,6 +163,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         // The character readout is computed from CurrentText; commit may have
         // changed it without a rebuild.
         this.RaisePropertyChanged(nameof(CharacterCount));
+        RefreshValidation();
         Error = firstError ?? string.Empty;
     }
 
@@ -136,6 +187,141 @@ public sealed class EntryFormViewModel : ViewModelBase
         BuildSections(_file.Document);
         BuildBlockLists(_file.Document);
         this.RaisePropertyChanged(nameof(CharacterCount));
+        RefreshValidation();
+        EvaluateVisibility();
+    }
+
+    // ---- Conditional visibility (M10) -----------------------------------------
+
+    private void HookField(FieldViewModel field)
+    {
+        field.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FieldViewModel.Value))
+            {
+                EvaluateVisibility();
+            }
+        };
+    }
+
+    /// <summary>Re-evaluates every field's visibility rule. Hidden fields keep
+    /// their pending edits and their document values; nothing is committed.</summary>
+    private void EvaluateVisibility()
+    {
+        foreach (var tab in AllTabs)
+        {
+            switch (tab)
+            {
+                case FormSectionViewModel section:
+                    foreach (var field in section.Fields)
+                    {
+                        field.IsVisible = IsFieldVisible(field);
+                    }
+
+                    break;
+
+                case FormBlockListViewModel blockList:
+                    foreach (var instance in blockList.Instances)
+                    {
+                        foreach (var field in instance.Fields)
+                        {
+                            field.IsVisible = IsFieldVisible(field);
+                        }
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private bool IsFieldVisible(FieldViewModel field)
+    {
+        if (field.FieldTemplate.VisibleWhen != null && !IsConditionMet(field.FieldTemplate.VisibleWhen))
+        {
+            return false;
+        }
+
+        if (field.FieldTemplate.VariantGroup != null && !IsVariantSlotVisible(field))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool IsConditionMet(FieldVisibilityCondition condition)
+    {
+        string current = FindFieldValue(condition.Field) ?? string.Empty;
+        if (condition.NotEmpty && current.Trim().Length == 0)
+        {
+            return false;
+        }
+
+        if (condition.Equal != null &&
+            !current.Equals(condition.Equal, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (condition.OneOf is { Count: > 0 } &&
+            condition.OneOf.All(v => !v.Equals(current, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Variant chain rule (M10): slot N of a variant family (model_2 in
+    /// group "model") shows only when slot N-1 of the same family is populated;
+    /// slot 1 is always visible.</summary>
+    private bool IsVariantSlotVisible(FieldViewModel field)
+    {
+        string group = field.FieldTemplate.VariantGroup!;
+        var match = System.Text.RegularExpressions.Regex.Match(
+            field.Key, @"^(?<family>.+)_(?<slot>\d+)$");
+        if (!match.Success)
+        {
+            return true; // unnumbered member of the family: always visible
+        }
+
+        if (!match.Groups["family"].Value.Equals(group, StringComparison.OrdinalIgnoreCase))
+        {
+            return true; // group ids may differ from the field family; no chaining
+        }
+
+        int slot = int.Parse(match.Groups["slot"].Value, System.Globalization.CultureInfo.InvariantCulture);
+        if (slot <= 1)
+        {
+            return true;
+        }
+
+        string previousKey = $"{match.Groups["family"].Value}_{slot - 1}";
+        return (FindFieldValue(previousKey) ?? string.Empty).Trim().Length > 0;
+    }
+
+    /// <summary>Looks up another field's current value: live editor values first
+    /// (so the rule follows unsaved edits), then the document.</summary>
+    private string? FindFieldValue(string fieldKey)
+    {
+        foreach (var tab in AllTabs)
+        {
+            if (tab is FormSectionViewModel section)
+            {
+                var field = section.Fields.FirstOrDefault(f =>
+                    f.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
+                if (field != null)
+                {
+                    return field.Value;
+                }
+            }
+        }
+
+        string? blockKey = _template.Header?.Block;
+        var kv = _file.Document.FindBlock(blockKey ?? "ClassInfo")?
+            .Children.OfType<JediEdit.Models.Fa.FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
+        return kv?.Value;
     }
 
     private void BuildSections(FaDocument document)
@@ -172,7 +358,9 @@ public sealed class EntryFormViewModel : ViewModelBase
                         ?.Value ?? string.Empty;
                 }
 
-                section.Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed));
+                var created = FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed);
+                HookField(created);
+                section.Fields.Add(created);
             }
 
             if (section.Fields.Count > 0)
@@ -188,6 +376,21 @@ public sealed class EntryFormViewModel : ViewModelBase
         foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList"))
         {
             var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
+            foreach (var instance in vm.Instances)
+            {
+                foreach (var field in instance.Fields)
+                {
+                    HookField(field);
+                }
+            }
+
+            vm.InstanceAdded += added =>
+            {
+                foreach (var field in added.Fields)
+                {
+                    HookField(field);
+                }
+            };
             BlockLists.Add(vm);
             AllTabs.Add(vm);
         }
@@ -266,7 +469,30 @@ public abstract class FieldViewModel : ViewModelBase
     public string Error
     {
         get => _error;
-        set => this.RaiseAndSetIfChanged(ref _error, value);
+        set
+        {
+            bool changed = !string.Equals(_error, value, StringComparison.Ordinal);
+            this.RaiseAndSetIfChanged(ref _error, value);
+            if (changed)
+            {
+                this.RaisePropertyChanged(nameof(HasError));
+            }
+        }
+    }
+
+    /// <summary>True when the field has a validation error (drives the error
+    /// visual state in the form pane, M8).</summary>
+    public bool HasError => _error.Length > 0;
+
+    private bool _isVisible = true;
+
+    /// <summary>Conditional visibility (M10): fields with a visibleWhen rule or a
+    /// variant slot rule are hidden from the form while the rule does not hold.
+    /// Hidden fields keep their pending edits and document values.</summary>
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set => this.RaiseAndSetIfChanged(ref _isVisible, value);
     }
 
     public abstract string EditorKind { get; }
@@ -740,6 +966,10 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public ReactiveCommand<FormBlockInstanceViewModel, System.Reactive.Unit> RemoveInstanceCommand { get; }
 
+    /// <summary>Raised after a new instance is created (M10: lets the form hook
+    /// visibility rules on the instance's fields).</summary>
+    public event Action<FormBlockInstanceViewModel>? InstanceAdded;
+
     public void Rebuild()
     {
         Instances.Clear();
@@ -762,7 +992,9 @@ public sealed class FormBlockListViewModel : ViewModelBase
                Instances.Any(i => i.Title.Equals(key, StringComparison.OrdinalIgnoreCase)));
 
         var block = _file.Document.AddBlock(key);
-        Instances.Add(new FormBlockInstanceViewModel(block, _template, _enums, _assets));
+        var instance = new FormBlockInstanceViewModel(block, _template, _enums, _assets);
+        Instances.Add(instance);
+        InstanceAdded?.Invoke(instance);
         _file.MarkEdited();
         _changed();
     }
