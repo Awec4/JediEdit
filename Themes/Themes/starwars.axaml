@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:String x:Key="ThemePaletteMarker">1</x:String>
+  <!-- Star Wars: black and yellow -->
+  <SolidColorBrush x:Key="BgWindow" Color="#0C0C0A" />
+  <SolidColorBrush x:Key="BgPanel" Color="#14130E" />
+  <SolidColorBrush x:Key="BgSurface" Color="#191712" />
+  <SolidColorBrush x:Key="BgField" Color="#201D14" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#F2EBD4" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#A89F83" />
+  <SolidColorBrush x:Key="Accent" Color="#FFE81F" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#14130E" />
+  <SolidColorBrush x:Key="Danger" Color="#FF5533" />
+  <SolidColorBrush x:Key="Warning" Color="#FFB020" />
+  <SolidColorBrush x:Key="EditedTint" Color="#3D3A12" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#2E2B1E" />
+</ResourceDictionary>

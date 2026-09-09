@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:String x:Key="ThemePaletteMarker">1</x:String>
+  <!-- Jedi: light blue -->
+  <SolidColorBrush x:Key="BgWindow" Color="#EDF4FA" />
+  <SolidColorBrush x:Key="BgPanel" Color="#DEEAF4" />
+  <SolidColorBrush x:Key="BgSurface" Color="#E4EFF8" />
+  <SolidColorBrush x:Key="BgField" Color="#F5FAFE" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#1F3A52" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#5F7D96" />
+  <SolidColorBrush x:Key="Accent" Color="#2D6E9E" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Danger" Color="#B23A2E" />
+  <SolidColorBrush x:Key="Warning" Color="#9C7A16" />
+  <SolidColorBrush x:Key="EditedTint" Color="#F2ECC8" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#C6D8E8" />
+</ResourceDictionary>

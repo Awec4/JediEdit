@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:String x:Key="ThemePaletteMarker">1</x:String>
+  <!-- Sith: dark red -->
+  <SolidColorBrush x:Key="BgWindow" Color="#120B0B" />
+  <SolidColorBrush x:Key="BgPanel" Color="#1B1010" />
+  <SolidColorBrush x:Key="BgSurface" Color="#201313" />
+  <SolidColorBrush x:Key="BgField" Color="#281818" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#F0E2E2" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#AC8F8F" />
+  <SolidColorBrush x:Key="Accent" Color="#D03A2E" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#FFF0EE" />
+  <SolidColorBrush x:Key="Danger" Color="#E05040" />
+  <SolidColorBrush x:Key="Warning" Color="#D08A2E" />
+  <SolidColorBrush x:Key="EditedTint" Color="#43201C" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#35201F" />
+</ResourceDictionary>

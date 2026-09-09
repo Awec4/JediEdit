@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:String x:Key="ThemePaletteMarker">1</x:String>
+  <!-- Elf: pale yellow and green art nouveau -->
+  <SolidColorBrush x:Key="BgWindow" Color="#FBF8EA" />
+  <SolidColorBrush x:Key="BgPanel" Color="#F2EED3" />
+  <SolidColorBrush x:Key="BgSurface" Color="#F6F2DC" />
+  <SolidColorBrush x:Key="BgField" Color="#FDFBF0" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#3A4A2E" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#74836B" />
+  <SolidColorBrush x:Key="Accent" Color="#6F9A46" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#FBF8EA" />
+  <SolidColorBrush x:Key="Danger" Color="#A5432F" />
+  <SolidColorBrush x:Key="Warning" Color="#A67F1E" />
+  <SolidColorBrush x:Key="EditedTint" Color="#E3ECBD" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#D8D5B4" />
+</ResourceDictionary>

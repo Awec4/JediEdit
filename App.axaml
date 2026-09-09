@@ -7,11 +7,19 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{DynamicResource BgWindow}" />
+            <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+        </Style>
     </Application.Styles>
 
     <Application.Resources>
         <ResourceDictionary>
-            <!-- Shared app resources; theme palettes override these in M6. -->
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Default palette; ThemeManager swaps this at runtime. -->
+                <ResourceInclude Source="avares://JediEdit/Themes/Themes/dark.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Shared app resources; theme palettes override the fonts too. -->
             <FontFamily x:Key="EditorFontFamily">Consolas, Courier New, monospace</FontFamily>
             <x:Double x:Key="EditorFontSize">13</x:Double>
         </ResourceDictionary>

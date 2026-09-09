@@ -8,13 +8,25 @@ public sealed class ProfileDialogViewModel : ViewModelBase
 {
     private bool _kindUserChosen;
 
-    public ProfileDialogViewModel(ProfileSettings? existing)
+    public ProfileDialogViewModel(ProfileSettings? existing, string? defaultRootFolder = null, GameKind defaultKind = GameKind.JA)
     {
         _name = existing?.Name ?? string.Empty;
-        _gameDirectory = existing?.GameDirectory ?? string.Empty;
+        _gameDirectory = existing?.GameDirectory ?? defaultRootFolder ?? string.Empty;
         // Assign the field directly: only a user interaction (public setter)
-        // may disable future auto-detection.
-        _kind = existing?.Kind ?? GameKindDetector.Detect(existing?.GameDirectory);
+        // may disable future auto-detection. When there is nothing to detect
+        // (existing kind and no directory), fall back to the settings default.
+        _kind = existing?.Kind
+            ?? (GameKindDetector.Detect(_gameDirectory.Length > 0 ? _gameDirectory : null) is GameKind detected && detected != GameKind.JA
+                ? detected
+                : defaultKind);
+
+        // Prefill the name from the default root folder (same rule the
+        // directory setter applies).
+        if (existing == null && _gameDirectory.Length > 0 && string.IsNullOrWhiteSpace(_name))
+        {
+            _name = System.IO.Path.GetFileName(_gameDirectory.TrimEnd('\\', '/'));
+        }
+
         Existing = existing;
     }
 

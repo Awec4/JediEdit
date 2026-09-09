@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.ViewModels;
+using Xunit;
+
+namespace JediEdit.Tests;
+
+/// <summary>
+/// M5/M6: app settings store round-trip and defaults, theme palette token
+/// completeness, profile-dialog kind detection rules, and settings-dialog
+/// view model behavior.
+/// </summary>
+public class SettingsAndThemeTests
+{
+    private static readonly string[] PaletteFiles =
+    {
+        "light", "dark", "starwars", "datapad", "dwarf", "elf", "wizard", "jedi", "sith"
+    };
+
+    private static readonly string[] RequiredTokens =
+    {
+        "BgWindow", "BgPanel", "BgSurface", "BgField",
+        "FgPrimary", "FgSecondary", "Accent", "AccentForeground",
+        "Danger", "Warning", "EditedTint", "BorderSubtle", "ThemePaletteMarker"
+    };
+
+    // ---- Settings store -------------------------------------------------------
+
+    [Fact]
+    public void SettingsStore_RoundTrips()
+    {
+        var settings = new AppSettings
+        {
+            Theme = "sith",
+            DefaultRootFolder = @"C:\games\jka",
+            DefaultGameKind = "MB2",
+            AutoLoadLastProfile = false,
+            EditorFontSize = 15,
+              LastProfileId = Guid.NewGuid()
+        };
+
+        // Round-trip through serialization directly (file paths use %AppData%).
+        string tempFile = Path.Combine(Path.GetTempPath(), $"jediedit-settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(settings);
+            File.WriteAllText(tempFile, json);
+            var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(tempFile));
+
+            Assert.NotNull(loaded);
+            Assert.Equal("sith", loaded!.Theme);
+            Assert.Equal(@"C:\games\jka", loaded.DefaultRootFolder);
+            Assert.Equal(GameKind.MB2, loaded.ParsedDefaultGameKind);
+            Assert.False(loaded.AutoLoadLastProfile);
+            Assert.Equal(15, loaded.EditorFontSize);
+            Assert.Equal(settings.LastProfileId, loaded.LastProfileId);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void SettingsStore_CorruptFile_FallsBackToDefaults()
+    {
+        // Corrupt settings text must fall back to defaults instead of throwing.
+        var settings = SettingsStore.LoadFromText("{ not json !!!");
+        Assert.Equal("dark", settings.Theme);
+        Assert.Equal("dark", SettingsStore.LoadFromText(null).Theme); // null → defaults
+
+        // A valid round-trip keeps every field.
+        var valid = SettingsStore.LoadFromText(
+            System.Text.Json.JsonSerializer.Serialize(new AppSettings { Theme = "elf", EditorFontSize = 17 }));
+        Assert.Equal("elf", valid.Theme);
+        Assert.Equal(17, valid.EditorFontSize);
+    }
+
+    [Fact]
+    public void ThemeManager_UnknownTheme_FallsBackToDefault()
+    {
+        Assert.Equal("dark", ThemeManager.Resolve("does-not-exist").Id);
+        Assert.Equal("dark", ThemeManager.Resolve(null).Id);
+    }
+
+    // ---- Theme palettes -------------------------------------------------------
+
+    [Fact]
+    public void AllThemePalettes_DefineEveryToken()
+    {
+        string themesDir = Path.Combine(TestPaths.RepoRoot, "Themes", "Themes");
+        foreach (string id in PaletteFiles)
+        {
+            string path = Path.Combine(themesDir, id + ".axaml");
+            Assert.True(File.Exists(path), $"missing palette file {id}.axaml");
+            string text = File.ReadAllText(path);
+            foreach (string token in RequiredTokens)
+            {
+                Assert.True(text.Contains($"x:Key=\"{token}\"", StringComparison.Ordinal),
+                    $"palette {id}.axaml is missing token {token}");
+            }
+        }
+    }
+
+    [Fact]
+    public void ThemeManager_ListsAllRequestedThemes()
+    {
+        var ids = ThemeManager.All.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (string expected in new[] { "light", "dark", "starwars", "datapad", "dwarf", "elf", "wizard", "jedi", "sith" })
+        {
+            Assert.Contains(expected, ids);
+        }
+    }
+
+    // ---- Profile dialog detection rules ---------------------------------------
+
+    [Fact]
+    public void ProfileDialog_DirectoryChange_DoesNotClobberUserKind()
+    {
+        var vm = new ProfileDialogViewModel(null);
+        vm.Kind = GameKind.SWGL; // user explicitly picks a kind
+
+        vm.GameDirectory = @"C:\games\some-other-folder";
+
+        Assert.Equal(GameKind.SWGL, vm.Kind);
+    }
+
+    [Fact]
+    public void ProfileDialog_DirectoryChange_AutoDetectsUntilUserChooses()
+    {
+        var vm = new ProfileDialogViewModel(null);
+        Assert.Equal(GameKind.JA, vm.Kind); // default for empty input
+
+        vm.GameDirectory = @"C:\games\moviebattles"; // directory name contains mb → MB2
+        Assert.Equal(GameKind.MB2, vm.Kind);
+    }
+
+    [Fact]
+    public void ProfileDialog_DefaultsComeFromSettings()
+    {
+        var vm = new ProfileDialogViewModel(null, defaultRootFolder: @"C:\games\jka", defaultKind: GameKind.MB3);
+        Assert.Equal(@"C:\games\jka", vm.GameDirectory);
+        Assert.Equal(GameKind.MB3, vm.Kind);
+        Assert.Equal("jka", vm.Name); // name prefilled from the folder
+    }
+
+    // ---- Settings dialog view model --------------------------------------------
+
+    [Fact]
+    public void SettingsDialogViewModel_BuildsSettingsAndProfileSelection()
+    {
+        var keep = new ProfileSettings { Name = "keep", Kind = GameKind.MB2 };
+        var other = new ProfileSettings { Name = "other" };
+        var vm = new SettingsDialogViewModel(
+            new AppSettings { Theme = "light", EditorFontSize = 11, AutoLoadLastProfile = true },
+            new[] { keep, other },
+            activeProfile: keep);
+
+        Assert.Equal("light", vm.ThemeId);
+        Assert.Equal(2, vm.Profiles.Count);
+        Assert.True(vm.Profiles[0].IsActive);
+
+        vm.ThemeId = "sith";
+        vm.EditorFontSize = 30; // clamps to the max
+        vm.SelectedProfile = vm.Profiles[1];
+        vm.MakeSelectedProfileActive();
+
+        var built = vm.BuildSettings();
+        Assert.Equal("sith", built.Theme);
+        Assert.Equal(20, built.EditorFontSize);
+        Assert.Same(other, vm.SelectedActiveProfile);
+    }
+
+    [Fact]
+    public void SettingsDialogViewModel_AddAndRemoveProfiles()
+    {
+        var existing = new ProfileSettings { Name = "first" };
+        var vm = new SettingsDialogViewModel(new AppSettings(), new[] { existing }, activeProfile: existing);
+
+        var added = new ProfileSettings { Name = "second" };
+        vm.AddProfile(added);
+        Assert.False(vm.Profiles[1].IsActive, "new profile must not steal active state");
+
+        vm.SelectedProfile = vm.Profiles[0];
+        vm.RemoveSelectedProfile();
+        Assert.Single(vm.Profiles);
+        Assert.True(vm.Profiles[0].IsActive, "remaining profile becomes active when the active one is removed");
+    }
+
+    [Fact]
+    public void MainViewModel_ApplySettings_PersistsAndSwitchesProfile()
+    {
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
+        var profile = new ProfileSettings { Name = "applied" };
+        vm.Profiles.Add(profile);
+
+        var updated = new AppSettings { Theme = "sith", EditorFontSize = 16, LastProfileId = profile.Id };
+        vm.ApplySettings(updated, profile);
+
+        Assert.Same(updated, vm.Settings);
+        Assert.Same(profile, vm.ActiveProfileSettings);
+        Assert.Equal(profile.Id, vm.Settings.LastProfileId);
+    }
+}
