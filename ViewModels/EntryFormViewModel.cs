@@ -89,6 +89,17 @@ public sealed class EntryFormViewModel : ViewModelBase
 
                 case FormBlockListViewModel blockList:
                     changed |= blockList.Commit(document, _enums);
+                    foreach (var instance in blockList.Instances)
+                    {
+                        foreach (var field in instance.Fields)
+                        {
+                            if (firstError == null && field.Error.Length > 0)
+                            {
+                                firstError = $"{instance.Title} / {field.Label}: {field.Error}";
+                            }
+                        }
+                    }
+
                     break;
             }
         }
@@ -99,6 +110,9 @@ public sealed class EntryFormViewModel : ViewModelBase
             _changed();
         }
 
+        // The character readout is computed from CurrentText; commit may have
+        // changed it without a rebuild.
+        this.RaisePropertyChanged(nameof(CharacterCount));
         Error = firstError ?? string.Empty;
     }
 
@@ -458,12 +472,20 @@ public sealed class FlagsFieldViewModel : FieldViewModel
     {
         FlagItems = [];
         var data = enums.GetEnum(template.EnumRef);
-        var selected = value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // Preserve the authored token order: enabled flags in file order first,
-        // then the remaining enum values (mirrors foundry weapon_grid.go).
-        foreach (string token in selected)
+        // Authored tokens in file order, deduplicated case-insensitively. The old
+        // code enumerated a HashSet, which does not preserve file order and let
+        // any toggle silently reorder the pipe list.
+        var authored = new List<string>();
+        foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!authored.Contains(token, StringComparer.OrdinalIgnoreCase))
+            {
+                authored.Add(token);
+            }
+        }
+
+        foreach (string token in authored)
         {
             var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
             var item = new FlagItemViewModel(match?.Value ?? token, match?.Label ?? PrettifyToken(token), true);
@@ -473,7 +495,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
         foreach (var enumValue in data?.Values ?? [])
         {
-            if (selected.Contains(enumValue.Value))
+            if (authored.Any(t => t.Equals(enumValue.Value, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
@@ -546,20 +568,32 @@ public sealed class LevelsFieldViewModel : FieldViewModel
         _enumData = enums.GetEnum(template.EnumRef);
         Rows = [];
 
-        var authored = value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(t => (Id: (t.Contains(',') ? t[..t.IndexOf(',')] : t).Trim(),
-                Level: t.Contains(',') ? t[(t.IndexOf(',') + 1)..].Trim() : "1"))
-            .ToDictionary(p => p.Id, p => p.Level, StringComparer.OrdinalIgnoreCase);
-
-        // Preserve the authored token order: enabled attributes in file order
-        // first, then the remaining enum values (mirrors foundry attribute_grid.go).
-        foreach (string token in authored.Keys)
+        // Authored tokens in file order, deduplicated case-insensitively, with
+        // whether each authored level was explicit (TOKEN,level) or omitted
+        // (bare TOKEN). Untouched rows keep their authored form when the value
+        // is rebuilt; the old dictionary-enumeration code lost the file order
+        // and rewrote every bare token as TOKEN,1 (including FP_ALL).
+        var authoredOrder = new List<string>();
+        var authored = new Dictionary<string, (string Level, bool HasExplicitLevel)>(StringComparer.OrdinalIgnoreCase);
+        foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var match = _enumData?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
-            var row = new LevelRowViewModel(match?.Value ?? token, match?.Label ?? token, true)
+            int comma = token.IndexOf(',');
+            string id = (comma > 0 ? token[..comma] : token).Trim();
+            string level = (comma > 0 ? token[(comma + 1)..].Trim() : string.Empty);
+            if (id.Length == 0 || authored.ContainsKey(id))
             {
-                Level = authored[token]
-            };
+                continue;
+            }
+
+            authoredOrder.Add(id);
+            authored[id] = (level.Length > 0 ? level : "1", HasExplicitLevel: comma > 0 && level.Length > 0);
+        }
+
+        foreach (string id in authoredOrder)
+        {
+            var (level, hasExplicitLevel) = authored[id];
+            var match = _enumData?.Values.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var row = new LevelRowViewModel(match?.Value ?? id, match?.Label ?? id, true, level, hasExplicitLevel);
             row.PropertyChanged += (_, _) => OnLevelsChanged();
             Rows.Add(row);
         }
@@ -571,7 +605,7 @@ public sealed class LevelsFieldViewModel : FieldViewModel
                 continue;
             }
 
-            var row = new LevelRowViewModel(enumValue.Value, enumValue.Label, false) { Level = "1" };
+            var row = new LevelRowViewModel(enumValue.Value, enumValue.Label, false, "1", hasExplicitLevel: false);
             row.PropertyChanged += (_, _) => OnLevelsChanged();
             Rows.Add(row);
         }
@@ -585,19 +619,25 @@ public sealed class LevelsFieldViewModel : FieldViewModel
 
     private void OnLevelsChanged()
     {
+        // Bare-authored tokens (and FP_ALL) stay bare unless the user edited
+        // their level; explicit TOKEN,level forms are preserved as authored.
         Value = string.Join("|", Rows
             .Where(r => r.Enabled)
-            .Select(r => r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)));
+            .Select(r => r.HasExplicitLevel || r.LevelEdited
+                ? r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)
+                : r.Token));
     }
 }
 
 public sealed class LevelRowViewModel : ViewModelBase
 {
-    public LevelRowViewModel(string token, string label, bool enabled)
+    public LevelRowViewModel(string token, string label, bool enabled, string level = "1", bool hasExplicitLevel = false)
     {
         Token = token;
         Label = label;
         _enabled = enabled;
+        _level = level;
+        _hasExplicitLevel = hasExplicitLevel;
     }
 
     public string Token { get; }
@@ -610,11 +650,29 @@ public sealed class LevelRowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _enabled, value);
     }
 
-    private string _level = "1";
+    private readonly bool _hasExplicitLevel;
+
+    /// <summary>True when the authored token carried an explicit ",level" part.</summary>
+    public bool HasExplicitLevel => _hasExplicitLevel;
+
+    private string _level;
+
+    /// <summary>True once the user edited the level box after construction.</summary>
+    public bool LevelEdited { get; private set; }
+
     public string Level
     {
         get => _level;
-        set => this.RaiseAndSetIfChanged(ref _level, value);
+        set
+        {
+            if (string.Equals(_level, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _level, value);
+            LevelEdited = true;
+        }
     }
 }
 

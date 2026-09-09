@@ -11,8 +11,8 @@
   <StackPanel Margin="16" Spacing="12">
     <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="YesButton" Content="Yes" Width="88" />
-      <Button x:Name="NoButton" Content="No" Width="88" />
+      <Button x:Name="YesButton" Content="Yes" Width="88" IsDefault="True" />
+      <Button x:Name="NoButton" Content="No" Width="88" IsCancel="True" />
     </StackPanel>
   </StackPanel>
 </Window>

@@ -8,4 +8,12 @@
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
     </Application.Styles>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- Shared app resources; theme palettes override these in M6. -->
+            <FontFamily x:Key="EditorFontFamily">Consolas, Courier New, monospace</FontFamily>
+            <x:Double x:Key="EditorFontSize">13</x:Double>
+        </ResourceDictionary>
+    </Application.Resources>
 </Application>

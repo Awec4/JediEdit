@@ -18,6 +18,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     private EntryRowViewModel(GameEntry entry, string displayName)
     {
         Entry = entry;
+        // _baseDisplayName holds the un-suffixed name; template entry names set it
+        // later, and Refresh() must keep it instead of snapping back to the file name.
+        _baseDisplayName = displayName;
         _displayName = displayName;
         _extension = entry.Extension;
         _origin = entry.Origin;
@@ -29,6 +32,7 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     public GameEntry Entry { get; }
 
+    private string _baseDisplayName;
     private string _displayName;
     public string DisplayName { get => _displayName; private set => this.RaiseAndSetIfChanged(ref _displayName, value); }
 
@@ -82,7 +86,6 @@ public sealed class EntryRowViewModel : ViewModelBase
         var template = templates.FindForExtension(entry.Extension);
         if (template != null)
         {
-            row._extension = entry.Extension;
             row.ApplyTemplateColumns(entry.File.Document, template, enums);
         }
 
@@ -107,7 +110,8 @@ public sealed class EntryRowViewModel : ViewModelBase
             string? entryName = GridValueResolver.ResolveEntryName(document, template);
             if (!string.IsNullOrWhiteSpace(entryName))
             {
-                DisplayName = ComposeDisplayName(entryName, Entry);
+                _baseDisplayName = entryName;
+                DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
             }
         }
     }
@@ -138,7 +142,9 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     public void Refresh()
     {
-        DisplayName = ComposeDisplayName(Entry.DisplayName, Entry);
+        // Keep the template-derived name; only refresh the duplicate suffix and
+        // mutable flags (the old code reset DisplayName to the file name).
+        DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
         Origin = Entry.Origin;
         DuplicateDisplay = DuplicateLabel(Entry);
         DuplicateTooltip = Entry.DuplicateSummary;
@@ -177,9 +183,9 @@ public sealed class MainViewModel : ViewModelBase
     private readonly FileService _fileService = new();
     private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
-    private readonly List<ProfileSettings> _profiles = new();
 
     private GameProfile? _activeProfile;
+    private readonly List<ProfileSettings> _profiles = new();
     private List<EntryRowViewModel> _allRows = new();
     private EntryRowViewModel? _selectedRow;
     private string? _extensionFilter;
@@ -195,14 +201,19 @@ public sealed class MainViewModel : ViewModelBase
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
 
-        _profiles.AddRange(ProfileStore.Load());
-
         NewProfileCommand = ReactiveCommand.CreateFromTask(NewProfileAsync);
         OpenPk3sCommand = ReactiveCommand.CreateFromTask(OpenPk3sAsync);
         OpenFilesCommand = ReactiveCommand.CreateFromTask(OpenFilesAsync);
         OpenFolderCommand = ReactiveCommand.CreateFromTask(OpenFolderAsync);
         SaveEntryCommand = ReactiveCommand.CreateFromTask(SaveSelectedAsync);
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
+
+        // Unhandled command exceptions previously crashed the app (no observer);
+        // surface them in the status bar instead.
+        foreach (var command in new[] { NewProfileCommand, OpenPk3sCommand, OpenFilesCommand, OpenFolderCommand, SaveEntryCommand, OverwriteLooseCommand })
+        {
+            command.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
+        }
     }
 
     public ReactiveCommand<Unit, Unit> NewProfileCommand { get; }
@@ -239,6 +250,24 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _statusText;
         private set => this.RaiseAndSetIfChanged(ref _statusText, value);
+    }
+
+    private const double TransientStatusLifetimeSeconds = 10;
+
+    private string? _transientStatus;
+    private DateTime _transientStatusSetAtUtc;
+
+    /// <summary>
+    /// Shows a message that survives the following UpdateStatus() calls (save
+    /// confirmations, shadowed-copy warnings) until replaced or expired. The old
+    /// code wrote these straight into StatusText and UpdateStatus immediately
+    /// clobbered them.
+    /// </summary>
+    public void ShowTransientStatus(string message)
+    {
+        _transientStatus = message;
+        _transientStatusSetAtUtc = DateTime.UtcNow;
+        StatusText = message;
     }
 
     /// <summary>Bottom-bar indicator: "You have X unsaved files" (empty when clean).</summary>
@@ -279,7 +308,11 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         _profiles.Add(settings);
-        ProfileStore.Save(_profiles);
+        if (!ProfileStore.Save(_profiles))
+        {
+            ShowTransientStatus("Warning: could not save profiles.json - the profile is active for this session only.");
+        }
+
         SetActiveProfile(new GameProfile(settings));
     }
 
@@ -296,12 +329,25 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        var failures = new List<string>();
         foreach (string path in paths)
         {
-            _fileService.LoadPk3(_activeProfile!, path);
+            try
+            {
+                _fileService.LoadPk3(_activeProfile!, path);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                // A corrupt or locked pk3 must not abort the other loads (or crash).
+                failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
+            }
         }
 
         RebuildRows();
+        if (failures.Count > 0)
+        {
+            ShowTransientStatus($"Failed to open {failures.Count} pk3(s): {string.Join("; ", failures)}");
+        }
     }
 
     private async Task OpenFilesAsync()
@@ -378,6 +424,8 @@ public sealed class MainViewModel : ViewModelBase
 
         ApplyFilter();
         Form = _selectedRow == null ? null : BuildForm(_selectedRow.Entry.File);
+        Editor.Text = _selectedRow?.Entry.File.CurrentText;
+        Editor.IsEnabled = _selectedRow != null;
     }
 
     private void ApplyFilter()
@@ -404,6 +452,24 @@ public sealed class MainViewModel : ViewModelBase
             Rows.Add(row);
         }
 
+        // A filter can remove the selected row; keep the editors consistent with
+        // the grid instead of showing a file that is no longer selected.
+        if (_selectedRow != null && !Rows.Contains(_selectedRow))
+        {
+            var sameFile = Rows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, _selectedRow.Entry.File));
+            if (sameFile != null)
+            {
+                SelectedRow = sameFile;
+            }
+            else
+            {
+                SelectedRow = null;
+                Editor.Text = null;
+                Editor.IsEnabled = false;
+                Form = null;
+            }
+        }
+
         UpdateStatus();
     }
 
@@ -423,7 +489,20 @@ public sealed class MainViewModel : ViewModelBase
         int duplicates = _allRows.Count(r => r.Entry.DuplicateCount > 1);
         int modified = _allRows.Count(r => r.IsModified);
         string profile = _activeProfile != null ? $"{_activeProfile.Name} ({_activeProfile.Kind.DisplayName()})" : "none";
-        StatusText = $"Profile: {profile} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
+        string summary = $"Profile: {profile} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
+
+        // A fresh transient message (save confirmation, warning) wins over the
+        // summary until it is replaced or expires.
+        if (_transientStatus != null &&
+            DateTime.UtcNow - _transientStatusSetAtUtc < TimeSpan.FromSeconds(TransientStatusLifetimeSeconds))
+        {
+            StatusText = _transientStatus;
+        }
+        else
+        {
+            _transientStatus = null;
+            StatusText = summary;
+        }
 
         HasUnsavedFiles = modified > 0;
         UnsavedIndicator = modified > 0 ? $"You have {modified} unsaved file{(modified == 1 ? string.Empty : "s")}" : string.Empty;
@@ -493,7 +572,10 @@ public sealed class MainViewModel : ViewModelBase
             _activeProfile.Assets,
             () =>
             {
-                foreach (var row in Rows.Where(r => ReferenceEquals(r.Entry.File, file)))
+                // Refresh every row backed by this file, not only the visible ones:
+                // rows hidden by a filter otherwise keep a stale IsModified=false
+                // and the status counts disagree with HasUnsavedChanges.
+                foreach (var row in _allRows.Where(r => ReferenceEquals(r.Entry.File, file)))
                 {
                     row.RefreshTemplateColumns(_templateService, _templateService.Enums);
                     row.Refresh();
@@ -545,8 +627,7 @@ public sealed class MainViewModel : ViewModelBase
         Form = BuildForm(file);
         if (SelectedRow.Entry.IsShadowed)
         {
-            StatusText = $"Warning: shadowed copy - the winning duplicate will be used by the game. ({SelectedRow.Entry.DuplicateSummary})";
-            return;
+            ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({SelectedRow.Entry.DuplicateSummary})");
         }
 
         UpdateStatus();
@@ -572,7 +653,7 @@ public sealed class MainViewModel : ViewModelBase
             }
 
             _saveService.SaveLooseAsCopy(file, target);
-            StatusText = $"Saved copy: {target}";
+            ShowTransientStatus($"Saved copy: {target}");
         }
         else
         {
@@ -592,7 +673,7 @@ public sealed class MainViewModel : ViewModelBase
                     .ToList();
 
                 _saveService.SaveToNewPk3(file.SourcePk3Path!, target, editedInSamePk3);
-                StatusText = $"Saved new pk3: {target}";
+                ShowTransientStatus($"Saved new pk3: {target}");
             }
             catch (InvalidOperationException ex)
             {
@@ -629,7 +710,7 @@ public sealed class MainViewModel : ViewModelBase
 
         _saveService.OverwriteLoose(file);
         RebuildRows();
-        StatusText = $"Overwritten: {file.LoosePath}";
+        ShowTransientStatus($"Overwritten: {file.LoosePath}");
     }
 
     /// <summary>

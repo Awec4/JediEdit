@@ -32,6 +32,11 @@ public sealed class FaKeyValueToken : FaToken
     /// <summary>Whitespace between key and value. Empty when the entry has no value.</summary>
     public string KeySeparator { get; set; } = string.Empty;
     public bool IsValueQuoted { get; set; }
+
+    /// <summary>False only for broken files whose quoted value never closes;
+    /// the serializer then omits the closing quote so round-trips stay exact.</summary>
+    public bool HasClosingQuote { get; set; } = true;
+
     public string Value { get; set; } = string.Empty;
     public string TrailingWhitespace { get; set; } = string.Empty;
     public string TrailingComment { get; set; } = string.Empty;
@@ -43,7 +48,9 @@ public sealed class FaKeyValueToken : FaToken
         LeadingWhitespace
         + (IsKeyQuoted ? "\"" + Key + "\"" : Key)
         + KeySeparator
-        + (IsValueQuoted ? "\"" + Value + "\"" : Value)
+        + (IsValueQuoted
+            ? "\"" + Value + (HasClosingQuote ? "\"" : string.Empty)
+            : Value)
         + TrailingWhitespace
         + TrailingComment
         + LineEnding;
@@ -57,6 +64,7 @@ public sealed class FaKeyValueToken : FaToken
 
         Value = newValue;
         IsValueQuoted = quoted;
+        HasClosingQuote = quoted;
     }
 }
 

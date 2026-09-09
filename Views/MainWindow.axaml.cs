@@ -11,6 +11,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Root the dialog provider here (window lifetime) instead of the Ribbon's
+        // Loaded event: dialogs shown before the ribbon loaded silently no-oped.
+        InteractionHelper.GetTopLevelProvider = () => this;
         Closing += OnClosing;
     }
 
@@ -34,6 +37,9 @@ public partial class MainWindow : Window
         {
             _forceClose = true;
             Close();
+            // Reset the latch: it only bypasses the confirmation for THIS close,
+            // so a future close attempt re-confirms.
+            _forceClose = false;
         }
     }
 }

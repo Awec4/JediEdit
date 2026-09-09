@@ -224,6 +224,9 @@ public sealed class FaParser
                     Key = key,
                     KeySeparator = separator,
                     IsValueQuoted = true,
+                    // The value never closes: serialize without a closing quote
+                    // so the round-trip stays byte-exact.
+                    HasClosingQuote = false,
                     Value = _s.Substring(_pos + 1),
                     TrailingWhitespace = string.Empty,
                     TrailingComment = string.Empty,

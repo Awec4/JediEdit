@@ -44,10 +44,7 @@ public static class GridValueResolver
                 case "count":
                 {
                     string value = GetColumnValue(block, column.Field);
-                    result[column.Field] = value
-                        .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Count(t => t.Length > 0 && t != "0")
-                        .ToString();
+                    result[column.Field] = CountLoadoutTokens(value).ToString();
                     break;
                 }
 
@@ -104,6 +101,15 @@ public static class GridValueResolver
             .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase));
         return kv?.Value ?? string.Empty;
     }
+
+    /// <summary>Counts real loadout tokens: excludes empties, "0" and WP_NONE so
+    /// the grid's Weapons column matches the power estimate's token handling.</summary>
+    public static int CountLoadoutTokens(string pipeSeparated) =>
+        string.IsNullOrWhiteSpace(pipeSeparated)
+            ? 0
+            : pipeSeparated
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Count(t => t.Length > 0 && t != "0" && !t.Equals("WP_NONE", StringComparison.OrdinalIgnoreCase));
 
     private static string? FindEnumRef(FormatTemplate template, string field)
     {

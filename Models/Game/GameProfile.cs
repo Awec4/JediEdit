@@ -28,10 +28,12 @@ public sealed class GameProfile
 
     public MapLink MapLinks { get; } = new();
 
-    public int AddFile(GameFile file)
+    public void AddFile(GameFile file)
     {
+        // Assign the load order here (the old code passed 0 for every file, so
+        // the duplicate resolver's loose-file tie-break never saw a real order).
+        file.SetAddOrder(_addOrderCounter++);
         Files.Add(file);
-        return _addOrderCounter++;
     }
 
     public IEnumerable<GameEntry> BuildEntries()

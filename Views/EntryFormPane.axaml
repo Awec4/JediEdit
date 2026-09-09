@@ -35,7 +35,7 @@
     <DataTemplate DataType="{x:Type vm:MultilineFieldViewModel}">
       <StackPanel Spacing="4">
         <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True" MinHeight="150"
-                 TextWrapping="Wrap" FontFamily="Consolas, Courier New, monospace" />
+                 TextWrapping="Wrap" FontFamily="{DynamicResource EditorFontFamily}" />
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:FlagsFieldViewModel}">

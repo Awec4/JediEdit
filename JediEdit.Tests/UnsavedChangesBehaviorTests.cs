@@ -262,7 +262,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         nameField.Value = "renamed";
         form.Commit();
 
-        Assert.True(vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name").Value.Contains("renamed"));
+        Assert.Contains("renamed", vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name").Value);
         Assert.Equal(vm.SelectedRow!.Entry.File.CurrentText, vm.Editor.Text);
     }
 

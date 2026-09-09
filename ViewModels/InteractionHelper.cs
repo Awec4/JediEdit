@@ -28,7 +28,8 @@ public static class InteractionHelper
         {
             Patterns = [
                 "*.mbch", "*.mbtc", "*.npc", "*.veh", "*.sab", "*.jkb", "*.scl", "*.team",
-                "*.siege", "*.wpn", "*.itm", "*.vwp", "*.efx", "*.shader", "*.dat", "*.ent"
+                "*.siege", "*.wpn", "*.itm", "*.vwp", "*.efx", "*.shader", "*.dat", "*.ent",
+                "*.txt", "*.cfg"
             ],
             MimeTypes = ["text/plain"]
         }

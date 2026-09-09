@@ -6,11 +6,15 @@ namespace JediEdit.ViewModels;
 
 public sealed class ProfileDialogViewModel : ViewModelBase
 {
+    private bool _kindUserChosen;
+
     public ProfileDialogViewModel(ProfileSettings? existing)
     {
         _name = existing?.Name ?? string.Empty;
         _gameDirectory = existing?.GameDirectory ?? string.Empty;
-        Kind = existing?.Kind ?? GameKindDetector.Detect(existing?.GameDirectory);
+        // Assign the field directly: only a user interaction (public setter)
+        // may disable future auto-detection.
+        _kind = existing?.Kind ?? GameKindDetector.Detect(existing?.GameDirectory);
         Existing = existing;
     }
 
@@ -20,7 +24,11 @@ public sealed class ProfileDialogViewModel : ViewModelBase
     public string Name
     {
         get => _name;
-        set => this.RaiseAndSetIfChanged(ref _name, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _name, value);
+            this.RaisePropertyChanged(nameof(ValidationError));
+        }
     }
 
     private string _gameDirectory;
@@ -35,7 +43,14 @@ public sealed class ProfileDialogViewModel : ViewModelBase
             }
 
             this.RaiseAndSetIfChanged(ref _gameDirectory, value);
-            Kind = GameKindDetector.Detect(value);
+
+            // Only auto-detect while the user has not picked a kind themselves
+            // (the old code overwrote an explicitly chosen Kind on every edit).
+            if (!_kindUserChosen)
+            {
+                AutoDetectKind(value);
+            }
+
             if (string.IsNullOrWhiteSpace(Name))
             {
                 Name = System.IO.Path.GetFileName(value.TrimEnd('\\', '/'));
@@ -47,7 +62,26 @@ public sealed class ProfileDialogViewModel : ViewModelBase
     public GameKind Kind
     {
         get => _kind;
-        set => this.RaiseAndSetIfChanged(ref _kind, value);
+        set
+        {
+            if (_kind == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _kind, value);
+            _kindUserChosen = true;
+        }
+    }
+
+    private void AutoDetectKind(string directory)
+    {
+        var detected = GameKindDetector.Detect(directory);
+        if (_kind != detected)
+        {
+            _kind = detected;
+            this.RaisePropertyChanged(nameof(Kind));
+        }
     }
 
     public Array Kinds { get; } = Enum.GetValues<GameKind>();
@@ -62,4 +96,6 @@ public sealed class ProfileDialogViewModel : ViewModelBase
     }
 
     public bool IsValid => !string.IsNullOrWhiteSpace(Name);
+
+    public string ValidationError => IsValid ? string.Empty : "A profile name is required.";
 }

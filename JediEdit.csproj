@@ -4,6 +4,9 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Fallback so a standalone checkout of this folder (without the parent
+         Directory.Build.props that normally defines AvaloniaVersion) restores. -->
+    <AvaloniaVersion Condition="'$(AvaloniaVersion)' == ''">11.1.0</AvaloniaVersion>
   </PropertyGroup>
 
   <ItemGroup>

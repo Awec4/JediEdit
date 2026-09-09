@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using JediEdit.Models.Game;
@@ -71,5 +72,22 @@ public class DuplicateDetectionTests
         Assert.False(entries[0].IsDuplicateWinner);
         Assert.False(entries[0].IsShadowed);
         Assert.Equal(string.Empty, entries[0].DuplicateSummary);
+    }
+
+    [Fact]
+    public void LooseDuplicate_LaterLoadedWins()
+    {
+        // The old code passed AddOrder=0 for every file, so loose duplicates
+        // always tied and the first-loaded copy won, contradicting the rule
+        // documented in DuplicateResolver (loose: later-loaded wins).
+        var profile = new GameProfile(new ProfileSettings { Name = "test" });
+        profile.AddFile(new GameFile(new byte[] { 1 }, "kyle.mbch", null, @"C:\loose\old\kyle.mbch", 0));
+        profile.AddFile(new GameFile(new byte[] { 2 }, "kyle.mbch", null, @"C:\loose\new\kyle.mbch", 0));
+
+        var entries = profile.BuildEntries().ToList();
+        var winner = entries.Single(e => e.IsDuplicateWinner);
+
+        Assert.EndsWith(@"new\kyle.mbch", winner.File.LoosePath, StringComparison.OrdinalIgnoreCase);
+        Assert.True(entries.Single(e => e.File.LoosePath!.EndsWith(@"old\kyle.mbch", StringComparison.OrdinalIgnoreCase)).IsShadowed);
     }
 }

@@ -35,10 +35,14 @@ public sealed class GameFile
     public string EntryPath { get; }
     public string? SourcePk3Path { get; }
     public string? LoosePath { get; }
-    public int AddOrder { get; }
+    public int AddOrder { get; private set; }
     public Encoding Encoding { get; }
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
+
+    /// <summary>Load sequence within the profile, assigned by GameProfile.AddFile.
+    /// Breaks duplicate ties within a rank (loose files: later-loaded wins).</summary>
+    internal void SetAddOrder(int order) => AddOrder = order;
 
     public string NormalizedPath => EntryPath.ToLowerInvariant().Replace('\\', '/');
 

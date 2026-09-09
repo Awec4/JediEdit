@@ -27,7 +27,8 @@ public partial class ProfileDialog : Window
     {
         if (!ViewModel.IsValid)
         {
-            Title = "Game profile - name required";
+            // Inline validation error is shown via the ValidationError binding;
+            // keep the dialog open.
             return;
         }
 

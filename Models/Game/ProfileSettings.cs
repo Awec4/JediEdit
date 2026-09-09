@@ -44,10 +44,20 @@ public static class ProfileStore
         }
     }
 
-    public static void Save(IReadOnlyList<ProfileSettings> profiles)
+    /// <summary>Persists the profile list. Returns false (instead of throwing) when
+    /// the store cannot be written; callers surface the failure to the user.</summary>
+    public static bool Save(IReadOnlyList<ProfileSettings> profiles)
     {
-        Directory.CreateDirectory(StoreDirectory);
-        File.WriteAllText(StorePath, JsonSerializer.Serialize(profiles, JsonOptions));
+        try
+        {
+            Directory.CreateDirectory(StoreDirectory);
+            File.WriteAllText(StorePath, JsonSerializer.Serialize(profiles, JsonOptions));
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 }
 

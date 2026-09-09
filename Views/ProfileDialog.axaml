@@ -11,7 +11,7 @@
         CanResize="False"
         x:DataType="vm:ProfileDialogViewModel"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="12" RowDefinitions="Auto,Auto,Auto,Auto,*" ColumnDefinitions="Auto,*,Auto">
+  <Grid Margin="12" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="Auto,*,Auto">
     <TextBlock Grid.Row="0" Grid.Column="0" Text="Name:" VerticalAlignment="Center" Margin="0,0,8,8" />
     <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name}" Margin="0,0,0,8" />
     <TextBlock Grid.Row="1" Grid.Column="0" Text="Game folder:" VerticalAlignment="Center" Margin="0,0,8,8" />
@@ -20,10 +20,16 @@
     <TextBlock Grid.Row="2" Grid.Column="0" Text="Kind:" VerticalAlignment="Center" Margin="0,0,8,8" />
     <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Kinds}"
               SelectedItem="{Binding Kind}" Margin="0,0,0,8" />
-    <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3"
+    <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding ValidationError}"
+               Foreground="OrangeRed" Margin="0,0,0,8">
+      <TextBlock.IsVisible>
+        <Binding Path="ValidationError" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+      </TextBlock.IsVisible>
+    </TextBlock>
+    <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3"
                 Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Spacing="8">
-      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" />
-      <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Width="88" />
+      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" IsDefault="True" />
+      <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Width="88" IsCancel="True" />
     </StackPanel>
   </Grid>
 </Window>

@@ -12,7 +12,8 @@ public partial class EntryGrid : UserControl
     {
         InitializeComponent();
         EntriesGrid.SelectionChanged += OnSelectionChanged;
-        EntriesGrid.Sorting += OnSorting;
+        // Sorting is wired in XAML (Sorting="OnSorting"); subscribing here as well
+        // ran the handler twice per click and inverted the direction toggle.
     }
 
     private async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -59,16 +60,11 @@ public partial class EntryGrid : UserControl
             "Power" => nameof(EntryRowViewModel.PowerEstimate),
             "Type" => nameof(EntryRowViewModel.Extension),
             "Origin" => nameof(EntryRowViewModel.Origin),
+            "Duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
             _ => null
         };
 
         if (property == null)
-        {
-            return;
-        }
-
-        var propertyInfo = typeof(EntryRowViewModel).GetProperty(property);
-        if (propertyInfo == null)
         {
             return;
         }
@@ -80,10 +76,12 @@ public partial class EntryGrid : UserControl
         _lastAscending = ascending;
 
         var sorted = ascending
-            ? vm.Rows.OrderBy(r => propertyInfo.GetValue(r) as string ?? string.Empty, StringComparer.CurrentCulture).ToList()
-            : vm.Rows.OrderByDescending(r => propertyInfo.GetValue(r) as string ?? string.Empty, StringComparer.CurrentCulture).ToList();
+            ? vm.Rows.OrderBy(r => r, EntryRowSort.Create(property, ascending: true)).ToList()
+            : vm.Rows.OrderBy(r => r, EntryRowSort.Create(property, ascending: false)).ToList();
 
         vm.Resort(sorted);
+        // Note: DataGridColumn.SortDirection is not public in Avalonia 11.1, so
+        // the header glyph is not settable here; the direction toggle still works.
         e.Handled = true;
     }
 }
