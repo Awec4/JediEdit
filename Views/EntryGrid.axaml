@@ -27,7 +27,7 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <TextBox Grid.Row="1" Watermark="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" Margin="0,4,0,4" />
+    <TextBox Grid.Row="1" PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" Margin="0,4,0,4" />
     <DataGrid Grid.Row="2" Name="EntriesGrid"
               ItemsSource="{Binding Rows}"
               SelectedItem="{Binding SelectedRow, Mode=TwoWay}"

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
-using System.Reactive;
 using JediEdit.Models.Fa;
 using JediEdit.Services;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
@@ -157,7 +157,7 @@ public sealed class PowerSettingsViewModel : ViewModelBase
 
     public ObservableCollection<PowerComponentRowViewModel> Components { get; }
 
-    public ReactiveCommand<Unit, Unit> ResetToDefaultsCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ResetToDefaultsCommand { get; }
 
     private string _preview = string.Empty;
 

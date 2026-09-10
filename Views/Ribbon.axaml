@@ -20,7 +20,7 @@
 		<TextBlock Text="Filter:" VerticalAlignment="Center" Margin="12,0,4,0" />
 		<ComboBox ItemsSource="{Binding ExtensionFilters}" SelectedItem="{Binding ExtensionFilter}"
 		          MinWidth="110" />
-		<TextBox Watermark="Name…" Text="{Binding FilterText, Mode=TwoWay}" MinWidth="140" />
+		<TextBox PlaceholderText="Name…" Text="{Binding FilterText, Mode=TwoWay}" MinWidth="140" />
 		<CheckBox Content="Modified only" IsChecked="{Binding ChangedOnlyFilter, Mode=TwoWay}"
 		          VerticalAlignment="Center" Margin="8,0,0,0" />
 	</StackPanel>

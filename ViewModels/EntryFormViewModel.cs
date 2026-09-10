@@ -6,6 +6,7 @@ using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
@@ -962,9 +963,9 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public ObservableCollection<FormBlockInstanceViewModel> Instances { get; }
 
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> AddInstanceCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> AddInstanceCommand { get; }
 
-    public ReactiveCommand<FormBlockInstanceViewModel, System.Reactive.Unit> RemoveInstanceCommand { get; }
+    public ReactiveCommand<FormBlockInstanceViewModel, RxVoid> RemoveInstanceCommand { get; }
 
     /// <summary>Raised after a new instance is created (M10: lets the form hook
     /// visibility rules on the instance's fields).</summary>

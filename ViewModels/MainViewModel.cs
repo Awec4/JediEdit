@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
@@ -265,7 +265,7 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     /// <summary>Applies one diagnostics fix (M9); explicit user action only.</summary>
-    public ReactiveCommand<DiagnosticIssue, Unit> ApplyDiagnosticFixCommand { get; }
+    public ReactiveCommand<DiagnosticIssue, RxVoid> ApplyDiagnosticFixCommand { get; }
 
     private IReadOnlyList<DiagnosticIssue> _diagnosticIssues = Array.Empty<DiagnosticIssue>();
 
@@ -367,13 +367,13 @@ public sealed class MainViewModel : ViewModelBase
 
     public ProfileSettings? ActiveProfileSettings => _activeProfile?.Settings;
 
-    public ReactiveCommand<Unit, Unit> NewProfileCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenPk3sCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenFilesCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenFolderCommand { get; }
-    public ReactiveCommand<Unit, Unit> SaveEntryCommand { get; }
-    public ReactiveCommand<Unit, Unit> OverwriteLooseCommand { get; }
-    public ReactiveCommand<Unit, Unit> OpenSettingsCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> NewProfileCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenPk3sCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenFilesCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenFolderCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> SaveEntryCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OverwriteLooseCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenSettingsCommand { get; }
 
     public EditorViewModel Editor { get; } = new();
 
