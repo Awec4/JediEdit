@@ -215,6 +215,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
+    private readonly Func<string, string, Task<bool>> _confirm;
 
     private GameProfile? _activeProfile;
     private List<EntryRowViewModel> _allRows = new();
@@ -231,13 +232,15 @@ public sealed class MainViewModel : ViewModelBase
         string? templatesBaseDirectory,
         AppSettings? settings = null,
         IReadOnlyList<ProfileSettings>? profiles = null,
-        Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null)
+        Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null,
+        Func<string, string, Task<bool>>? confirm = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
         _profileSaver = profileSaver ?? ProfileStore.Save;
+        _confirm = confirm ?? InteractionHelper.ConfirmAsync;
 
         Settings = settings ?? SettingsStore.Load();
         NormalizePowerProfile();
@@ -246,12 +249,16 @@ public sealed class MainViewModel : ViewModelBase
             Profiles.Add(p);
         }
 
+        // Re-open the last profile shell immediately; saved file paths are
+        // loaded asynchronously by InitializeAsync once the window is open.
         if (Settings.AutoLoadLastProfile && Settings.LastProfileId is Guid lastId)
         {
             var last = Profiles.FirstOrDefault(p => p.Id == lastId);
             if (last != null)
             {
-                ActivateProfile(last);
+                _activeProfile = new GameProfile(last);
+                SelectedRow = null;
+                RebuildRows();
             }
         }
 
@@ -547,10 +554,15 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        if (!await ConfirmProfileSwitchAsync())
+        {
+            return;
+        }
+
         Profiles.Add(settings);
         SaveProfiles();
 
-        ActivateProfile(settings);
+        await ActivateProfileAsync(settings);
     }
 
     private bool SaveProfiles()
@@ -586,28 +598,40 @@ public sealed class MainViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var failures = await Task.Run(() =>
+            var (failures, loadedPaths) = await Task.Run(() =>
             {
-                var list = new List<string>();
+                var failed = new List<string>();
+                var loaded = new List<string>();
                 foreach (string path in paths)
                 {
                     try
                     {
                         _fileService.LoadPk3(profile, path);
+                        loaded.Add(path);
                     }
                     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
                     {
                         // A corrupt or locked pk3 must not abort the other loads (or crash).
-                        list.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                        failed.Add($"{Path.GetFileName(path)}: {ex.Message}");
                     }
                 }
 
-                return list;
+                return (failed, loaded);
             });
 
             if (!ReferenceEquals(profile, _activeProfile))
             {
                 return;
+            }
+
+            foreach (string path in loadedPaths)
+            {
+                AddUniquePath(profile.Settings.Pk3Paths, path);
+            }
+
+            if (loadedPaths.Count > 0)
+            {
+                SaveProfiles();
             }
 
             await RebuildRowsAsync();
@@ -639,10 +663,20 @@ public sealed class MainViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
+            var loaded = await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
             if (!ReferenceEquals(profile, _activeProfile))
             {
                 return;
+            }
+
+            foreach (var file in loaded)
+            {
+                AddUniquePath(profile.Settings.LoosePaths, file.LoosePath);
+            }
+
+            if (loaded.Count > 0)
+            {
+                SaveProfiles();
             }
 
             await RebuildRowsAsync();
@@ -677,10 +711,20 @@ public sealed class MainViewModel : ViewModelBase
                 return;
             }
 
-            await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
+            var loaded = await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
             if (!ReferenceEquals(profile, _activeProfile))
             {
                 return;
+            }
+
+            foreach (var file in loaded)
+            {
+                AddUniquePath(profile.Settings.LoosePaths, file.LoosePath);
+            }
+
+            if (loaded.Count > 0)
+            {
+                SaveProfiles();
             }
 
             await RebuildRowsAsync();
@@ -688,6 +732,19 @@ public sealed class MainViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private static void AddUniquePath(List<string>? paths, string? path)
+    {
+        if (paths == null || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        if (!paths.Any(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)))
+        {
+            paths.Add(path);
         }
     }
 
@@ -709,15 +766,159 @@ public sealed class MainViewModel : ViewModelBase
         RebuildRows();
     }
 
-    /// <summary>Makes a stored profile active and remembers it (M5).</summary>
+    /// <summary>Makes a stored profile active, loads its saved pk3/loose paths,
+    /// and remembers it (M5). Synchronous helper used by tests and callers that
+    /// already have an empty profile; UI flows use ActivateProfileAsync.</summary>
     public void ActivateProfile(ProfileSettings settings)
     {
-        SetActiveProfile(new GameProfile(settings));
+        var profile = new GameProfile(settings);
+        var failures = LoadProfileFiles(profile);
+        SetActiveProfile(profile);
         if (Settings.LastProfileId != settings.Id)
         {
             Settings.LastProfileId = settings.Id;
             SaveSettings();
         }
+
+        if (failures.Count > 0)
+        {
+            ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+        }
+    }
+
+    /// <summary>Loads saved profile paths off the UI thread, then rebuilds rows
+    /// and the form asynchronously.</summary>
+    public async Task ActivateProfileAsync(ProfileSettings settings)
+    {
+        var profile = new GameProfile(settings);
+        _activeProfile = profile;
+        SelectedRow = null;
+        IsFormLoading = false;
+        IsBusy = true;
+        try
+        {
+            // Show the new profile shell immediately and drop the previous
+            // profile's grid (its unsaved state was confirmed by the caller).
+            RebuildRows();
+            if (Settings.LastProfileId != settings.Id)
+            {
+                Settings.LastProfileId = settings.Id;
+                SaveSettings();
+            }
+
+            var failures = await Task.Run(() => LoadProfileFiles(profile));
+            if (!ReferenceEquals(profile, _activeProfile))
+            {
+                return;
+            }
+
+            await RebuildRowsAsync();
+            if (failures.Count > 0)
+            {
+                ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private bool _startupInitialized;
+
+    /// <summary>Called once by the app after the window opens: loads the saved
+    /// pk3/loose paths of the auto-activated last profile in the background.</summary>
+    public async Task InitializeAsync()
+    {
+        if (_startupInitialized)
+        {
+            return;
+        }
+
+        _startupInitialized = true;
+        var profile = _activeProfile;
+        if (profile == null || profile.Files.Count > 0)
+        {
+            return;
+        }
+
+        var settings = profile.Settings;
+        bool hasPaths = settings.Pk3Paths.Count > 0 || settings.LoosePaths.Count > 0;
+        if (!hasPaths)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var failures = await Task.Run(() => LoadProfileFiles(profile));
+            if (!ReferenceEquals(profile, _activeProfile))
+            {
+                return;
+            }
+
+            await RebuildRowsAsync();
+            if (failures.Count > 0)
+            {
+                ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(profile, _activeProfile))
+            {
+                ShowTransientStatus($"Error loading profile: {ex.Message}");
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private List<string> LoadProfileFiles(GameProfile profile)
+    {
+        var failures = new List<string>();
+        var settings = profile.Settings;
+
+        foreach (string path in settings.Pk3Paths.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                _fileService.LoadPk3(profile, path);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
+            }
+        }
+
+        var loosePaths = new List<string>();
+        foreach (string path in settings.LoosePaths.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!File.Exists(path))
+            {
+                failures.Add($"{Path.GetFileName(path)}: file not found");
+                continue;
+            }
+
+            loosePaths.Add(path);
+        }
+
+        if (loosePaths.Count > 0)
+        {
+            try
+            {
+                _fileService.LoadLooseFiles(profile, loosePaths);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                failures.Add($"Loose files: {ex.Message}");
+            }
+        }
+
+        return failures;
     }
 
     private async Task OpenSettingsAsync()
@@ -730,7 +931,14 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        ApplySettings(result.Value.Settings, result.Value.ActiveProfile, result.Value.Profiles);
+        bool switchingProfile = result.Value.ActiveProfile?.Id != _activeProfile?.Settings.Id;
+        if (switchingProfile && !await ConfirmProfileSwitchAsync())
+        {
+            ShowTransientStatus("Profile switch cancelled - settings changes were not applied.");
+            return;
+        }
+
+        await ApplySettingsAsync(result.Value.Settings, result.Value.ActiveProfile, result.Value.Profiles);
     }
 
     /// <summary>Applies updated settings (theme, font, defaults, power profile,
@@ -742,6 +950,52 @@ public sealed class MainViewModel : ViewModelBase
         AppSettings updated,
         ProfileSettings? activeProfile,
         IReadOnlyList<ProfileSettings>? profiles = null)
+    {
+        bool profileChanged = ApplySettingsState(updated, activeProfile, profiles);
+        if (profileChanged)
+        {
+            if (activeProfile != null)
+            {
+                ActivateProfile(activeProfile);
+            }
+            else
+            {
+                ClearActiveProfile();
+            }
+
+            return;
+        }
+
+        RefreshRowsAfterSettings(activeProfile);
+    }
+
+    private async Task ApplySettingsAsync(
+        AppSettings updated,
+        ProfileSettings? activeProfile,
+        IReadOnlyList<ProfileSettings>? profiles = null)
+    {
+        bool profileChanged = ApplySettingsState(updated, activeProfile, profiles);
+        if (profileChanged)
+        {
+            if (activeProfile != null)
+            {
+                await ActivateProfileAsync(activeProfile);
+            }
+            else
+            {
+                ClearActiveProfile();
+            }
+
+            return;
+        }
+
+        RefreshRowsAfterSettings(activeProfile);
+    }
+
+    private bool ApplySettingsState(
+        AppSettings updated,
+        ProfileSettings? activeProfile,
+        IReadOnlyList<ProfileSettings>? profiles)
     {
         bool profilesProvided = profiles != null;
         if (profilesProvided)
@@ -779,22 +1033,21 @@ public sealed class MainViewModel : ViewModelBase
             Application.Current.Resources["EditorFontSize"] = Settings.EditorFontSize;
         }
 
-        if (profileChanged)
-        {
-            if (activeProfile != null)
-            {
-                ActivateProfile(activeProfile);
-            }
-            else
-            {
-                _activeProfile = null;
-                SelectedRow = null;
-                RebuildRows();
-            }
+        return profileChanged;
+    }
 
-            return;
-        }
+    private void ClearActiveProfile()
+    {
+        _rowGeneration++;
+        _formGeneration++;
+        _activeProfile = null;
+        SelectedRow = null;
+        IsFormLoading = false;
+        RebuildRows();
+    }
 
+    private void RefreshRowsAfterSettings(ProfileSettings? activeProfile)
+    {
         if (activeProfile != null &&
             _activeProfile != null &&
             !ReferenceEquals(activeProfile, _activeProfile.Settings))
@@ -1256,6 +1509,30 @@ public sealed class MainViewModel : ViewModelBase
         ShowTransientStatus($"Overwritten: {file.LoosePath}");
     }
 
+    /// <summary>Commits both pending form field edits and pending raw-editor
+    /// text. Called before close checks and profile switches, since normal
+    /// commits happen on focus loss and may not have run yet.</summary>
+    public void CommitPendingEditorEdits()
+    {
+        Form?.Commit();
+        ApplyEditorText(Editor.Text);
+    }
+
+    /// <summary>Confirms discarding unsaved edits before switching profiles.</summary>
+    public async Task<bool> ConfirmProfileSwitchAsync()
+    {
+        CommitPendingEditorEdits();
+        if (!HasUnsavedChanges)
+        {
+            return true;
+        }
+
+        int count = _activeProfile?.Files.Count(f => f.HasPendingEdits) ?? 0;
+        return await _confirm(
+            "Unsaved changes",
+            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Discard changes and switch profiles?");
+    }
+
     /// <summary>
     /// Close-time confirmation. "Yes" discards all unsaved changes and allows the
     /// close; "No" cancels the close and activates the modified-only filter so the
@@ -1263,13 +1540,14 @@ public sealed class MainViewModel : ViewModelBase
     /// </summary>
     public async Task<bool> ConfirmCloseAsync()
     {
+        CommitPendingEditorEdits();
         if (!HasUnsavedChanges)
         {
             return true;
         }
 
         int count = _activeProfile!.Files.Count(f => f.HasPendingEdits);
-        bool discard = await InteractionHelper.ConfirmAsync(
+        bool discard = await _confirm(
             "Unsaved changes",
             $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Discard changes and close the window?");
 

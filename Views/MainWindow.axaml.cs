@@ -24,6 +24,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        vm.CommitPendingEditorEdits();
         if (!vm.HasUnsavedChanges)
         {
             return;

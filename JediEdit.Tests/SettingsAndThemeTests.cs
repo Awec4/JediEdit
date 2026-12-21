@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -329,6 +330,114 @@ public class SettingsAndThemeTests
         Assert.Equal(edited.Id, vm.Settings.LastProfileId);
         Assert.NotNull(saved);
         Assert.Same(edited, saved!.Single());
+    }
+
+    private const string SimpleMbch =
+        "ClassInfo\r\n{\r\n\tname\t\t\"saved_profile_char\"\r\n\tmaxhealth\t\t100\r\n}\r\n";
+
+    [Fact]
+    public void ActivateProfile_LoadsSavedPk3AndLoosePaths()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string loosePath = Path.Combine(dir, "loose_char.mbch");
+            File.WriteAllText(loosePath, SimpleMbch);
+            string pk3Path = Path.Combine(dir, "chars.pk3");
+            using (var archive = ZipFile.Open(pk3Path, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("ext_data/mb2/character/pk3_char.mbch");
+                using var writer = new StreamWriter(entry.Open());
+                writer.Write(SimpleMbch);
+            }
+
+            var profile = new ProfileSettings
+            {
+                Name = "saved",
+                Pk3Paths = [pk3Path],
+                LoosePaths = [loosePath]
+            };
+            var vm = new MainViewModel(
+                TestPaths.RepoRoot,
+                new AppSettings { AutoLoadLastProfile = false },
+                [profile],
+                profileSaver: _ => true);
+
+            vm.ActivateProfile(profile);
+
+            Assert.Equal(2, vm.Rows.Count);
+            Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath.EndsWith("pk3_char.mbch", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath == "loose_char.mbch");
+            Assert.Same(profile, vm.ActiveProfileSettings);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task InitializeAsync_RestoresLastProfileFilesOnce()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string loosePath = Path.Combine(dir, "restored.mbch");
+            File.WriteAllText(loosePath, SimpleMbch);
+            var profile = new ProfileSettings { Name = "last", LoosePaths = [loosePath] };
+            var settings = new AppSettings
+            {
+                AutoLoadLastProfile = true,
+                LastProfileId = profile.Id
+            };
+            var vm = new MainViewModel(
+                TestPaths.RepoRoot,
+                settings,
+                [profile],
+                profileSaver: _ => true);
+
+            Assert.Empty(vm.Rows); // shell is active until InitializeAsync runs
+            await vm.InitializeAsync();
+
+            Assert.Single(vm.Rows);
+            Assert.Same(profile, vm.ActiveProfileSettings);
+
+            await vm.InitializeAsync(); // idempotent: no duplicate load
+            Assert.Single(vm.Rows);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ActivateProfileAsync_LoadsSavedPathsOffTheUiThread()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string loosePath = Path.Combine(dir, "async_char.mbch");
+            File.WriteAllText(loosePath, SimpleMbch);
+            var profile = new ProfileSettings { Name = "async", LoosePaths = [loosePath] };
+            var vm = new MainViewModel(
+                TestPaths.RepoRoot,
+                new AppSettings { AutoLoadLastProfile = false },
+                [profile],
+                profileSaver: _ => true);
+
+            await vm.ActivateProfileAsync(profile);
+
+            Assert.Single(vm.Rows);
+            Assert.Same(profile, vm.ActiveProfileSettings);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

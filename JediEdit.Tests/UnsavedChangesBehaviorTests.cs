@@ -119,6 +119,112 @@ public class UnsavedChangesBehaviorTests : IDisposable
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingFormEditBeforePrompting()
+    {
+        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        bool prompted = false;
+        string? promptMessage = null;
+
+        var vm = new MainViewModel(
+            RepoTemplates,
+            new AppSettings { AutoLoadLastProfile = false },
+            [],
+            profileSaver: _ => true,
+            confirm: (_, message) =>
+            {
+                prompted = true;
+                promptMessage = message;
+                return System.Threading.Tasks.Task.FromResult(false);
+            });
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        vm.RebuildRows();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        var nameField = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        nameField.Value = "pending_close";
+        Assert.False(vm.HasUnsavedChanges, "edit is still pending in the focused field");
+
+        bool closed = await vm.ConfirmCloseAsync();
+
+        Assert.True(prompted, "pending form edit must trigger the close confirmation");
+        Assert.Contains("1 unsaved file", promptMessage);
+        Assert.False(closed);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ChangedOnlyFilter);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingRawEditorTextBeforePrompting()
+    {
+        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        bool prompted = false;
+
+        var vm = new MainViewModel(
+            RepoTemplates,
+            new AppSettings { AutoLoadLastProfile = false },
+            [],
+            profileSaver: _ => true,
+            confirm: (_, _) =>
+            {
+                prompted = true;
+                return System.Threading.Tasks.Task.FromResult(true);
+            });
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        vm.RebuildRows();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        vm.Editor.Text = vm.Editor.Text!.Replace("a3a_alien", "raw_pending");
+        Assert.False(vm.HasUnsavedChanges);
+
+        bool closed = await vm.ConfirmCloseAsync();
+
+        Assert.True(prompted, "pending raw-editor text must trigger the close confirmation");
+        Assert.True(closed);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline()
+    {
+        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        bool prompted = false;
+
+        var vm = new MainViewModel(
+            RepoTemplates,
+            new AppSettings { AutoLoadLastProfile = false },
+            [],
+            profileSaver: _ => true,
+            confirm: (_, _) =>
+            {
+                prompted = true;
+                return System.Threading.Tasks.Task.FromResult(false);
+            });
+        var settings = new ProfileSettings { Name = "current" };
+        var profile = new GameProfile(settings);
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        vm.RebuildRows();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        var nameField = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        nameField.Value = "pending_switch";
+
+        bool allowed = await vm.ConfirmProfileSwitchAsync();
+
+        Assert.True(prompted);
+        Assert.False(allowed);
+        Assert.Same(settings, vm.ActiveProfileSettings);
+        Assert.True(vm.HasUnsavedChanges, "declining the switch must keep the edited file dirty");
+        Assert.Contains(
+            vm.Rows,
+            r => r.Entry.File.HasPendingEdits);
+    }
+
+    [Fact]
     public void Feature1_ModifiedOnlyFilter_ShowsOnlyEditedRows()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
