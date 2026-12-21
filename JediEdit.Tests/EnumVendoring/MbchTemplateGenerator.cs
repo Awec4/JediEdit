@@ -227,6 +227,24 @@ public static class MbchTemplateGenerator
         ("SelectSound", "soundRef")
     ];
 
+    /// <summary>String-typed fields that real .mbch files quote (display names
+    /// and paths); the schema does not carry quote metadata, so the quote
+    /// contract is recorded here for newly added values/fields.</summary>
+    private static readonly HashSet<string> QuotedStringFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "name", "WeaponName", "ForcePowerName", "HandShader",
+        "c_att_names_0", "c_att_names_1", "c_att_names_2",
+        "c_att_descs_0", "c_att_descs_1",
+        "DisruptorBeam1", "DisruptorBeam2",
+        "jetpackJetAngles", "jetpackJetOffset", "jetpackJetTag",
+        "jetpackJet2Angles", "jetpackJet2Offset", "jetpackJet2Tag"
+    };
+
+    private static bool ShouldQuote(string fieldName, string type) =>
+        type is "multilineString" or "modelRef" or "skinRef" or "shaderRef"
+            or "soundRef" or "effectRef" or "fileRef"
+        || QuotedStringFields.Contains(fieldName);
+
     public static void Generate(string mbiiFoundryDir, string outputPath)
     {
         string schemaPath = Path.Combine(mbiiFoundryDir, "schemas", "mbch_schema.json");
@@ -262,7 +280,8 @@ public static class MbchTemplateGenerator
                     Type = type,
                     RefKind = refKind,
                     EnumRef = baseName == "saberstyle" ? "saber_styles" : null,
-                    Multi = type is "enumFlags"
+                    Multi = type is "enumFlags",
+                    Quoted = ShouldQuote(variantName, type)
                 });
             }
         }
@@ -276,7 +295,8 @@ public static class MbchTemplateGenerator
                 {
                     Field = fieldName,
                     Label = PrettifyFieldLabel(fieldName),
-                    Type = type
+                    Type = type,
+                    Quoted = ShouldQuote(fieldName, type)
                 });
             }
         }
@@ -292,6 +312,7 @@ public static class MbchTemplateGenerator
                 Field = "description",
                 Label = "Description",
                 Type = "multilineString",
+                Quoted = true,
                 Description = "Trailing multiline description block (displayed on the class selection screen)."
             });
         }
@@ -347,7 +368,8 @@ public static class MbchTemplateGenerator
                     {
                         Field = fieldName,
                         Label = PrettifyFieldLabel(fieldName),
-                        Type = type
+                        Type = type,
+                        Quoted = ShouldQuote(fieldName, type)
                     });
                 }
             }
@@ -478,6 +500,7 @@ public static class MbchTemplateGenerator
             EnumRef = enumRef,
             MaxLevel = maxLevel,
             Multi = multi,
+            Quoted = ShouldQuote(name, type),
             Description = description,
             Min = min,
             Max = max

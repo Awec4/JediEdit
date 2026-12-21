@@ -1,2 +1,3 @@
 Format templates (schema v1, see Services/TemplateService.cs). One JSON file per
-format. Authored from M2 onward (mbch.json is M2, mbtc.json is M3).
+format. `mbch.json` is vendored from mbii-foundry; `.mbtc` files are recognized
+by the editor but do not have a form template yet.

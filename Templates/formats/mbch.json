@@ -19,7 +19,7 @@
       "Label": "Name",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Internal class name (e.g., \u0027_H_C1_JSage\u0027)",
       "Fields": []
     },
@@ -38,7 +38,7 @@
       "Label": "Model",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Primary model path (e.g., \u0027cultist\u0027)",
       "Fields": []
     },
@@ -47,7 +47,7 @@
       "Label": "Skin",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Primary skin name",
       "Fields": []
     },
@@ -65,7 +65,7 @@
       "Label": "Soundset",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Voice/sound set override",
       "Fields": []
     },
@@ -74,7 +74,7 @@
       "Label": "Model 1",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model variant 1",
       "VariantGroup": "model",
       "Fields": []
@@ -84,7 +84,7 @@
       "Label": "Model 2",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model variant 2",
       "VariantGroup": "model",
       "Fields": []
@@ -94,7 +94,7 @@
       "Label": "Model 3",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model variant 3",
       "VariantGroup": "model",
       "Fields": []
@@ -104,7 +104,7 @@
       "Label": "Skin 1",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Skin variant 1",
       "VariantGroup": "skin",
       "Fields": []
@@ -114,7 +114,7 @@
       "Label": "Skin 2",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Skin variant 2",
       "VariantGroup": "skin",
       "Fields": []
@@ -124,7 +124,7 @@
       "Label": "Skin 3",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Skin variant 3",
       "VariantGroup": "skin",
       "Fields": []
@@ -250,7 +250,7 @@
       "Label": "UI Shader",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Main UI portrait shader path",
       "Fields": []
     },
@@ -259,7 +259,7 @@
       "Label": "Uishader 1",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI shader variant 1",
       "VariantGroup": "uishader",
       "Fields": []
@@ -269,7 +269,7 @@
       "Label": "Uishader 2",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI shader variant 2",
       "VariantGroup": "uishader",
       "Fields": []
@@ -279,7 +279,7 @@
       "Label": "Uishader 3",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI shader variant 3",
       "VariantGroup": "uishader",
       "Fields": []
@@ -289,7 +289,7 @@
       "Label": "Uiglobal",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Global UI shader (conquest)",
       "Fields": []
     },
@@ -298,7 +298,7 @@
       "Label": "Uioverlay",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI overlay shader",
       "Fields": []
     },
@@ -307,7 +307,7 @@
       "Label": "Uioverlay L",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI overlay left",
       "Fields": []
     },
@@ -316,7 +316,7 @@
       "Label": "Uioverlay C",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI overlay center",
       "Fields": []
     },
@@ -325,7 +325,7 @@
       "Label": "Uioverlay R",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "UI overlay right",
       "Fields": []
     },
@@ -1127,7 +1127,7 @@
       "Label": "Rank Model Scale",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model scale per rank",
       "Fields": []
     },
@@ -1523,7 +1523,7 @@
       "Label": "Barge Sound Override",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Barge sound override path",
       "Fields": []
     },
@@ -1532,7 +1532,7 @@
       "Label": "Rage Sound Override",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Rage sound override path",
       "Fields": []
     },
@@ -1613,7 +1613,7 @@
       "Label": "Special1 H U D",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "HUD shader/tag for special slot 1",
       "Fields": []
     },
@@ -1622,7 +1622,7 @@
       "Label": "Special2 H U D",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "HUD shader/tag for special slot 2",
       "Fields": []
     },
@@ -1730,7 +1730,7 @@
       "Label": "Spawner N P C",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "NPC type spawned when MB_ATT_SPAWNER is invoked (empty = skill-based default)",
       "Fields": []
     },
@@ -1739,7 +1739,7 @@
       "Label": "Round N P C",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "NPC type spawned at round start when MB_ATT_ROUNDSPAWNER is granted (empty = skill-based default)",
       "Fields": []
     },
@@ -1748,7 +1748,7 @@
       "Label": "Jetpack Thrust Effect",
       "Type": "effectRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Effect path played while thrusting",
       "Fields": []
     },
@@ -1757,7 +1757,7 @@
       "Label": "Jetpack Idle Effect",
       "Type": "effectRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Effect path played while jetpack is idle/equipped",
       "Fields": []
     },
@@ -1766,7 +1766,7 @@
       "Label": "Jetpack Thrust Sound",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Sound played while thrusting (loop)",
       "Fields": []
     },
@@ -1775,7 +1775,7 @@
       "Label": "Jetpack Idle Sound",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Sound played while jetpack is idle (loop)",
       "Fields": []
     },
@@ -1784,7 +1784,7 @@
       "Label": "Jetpack Start Sound",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "One-shot played when thrust begins",
       "Fields": []
     },
@@ -1793,7 +1793,7 @@
       "Label": "Jetpack Finish Sound",
       "Type": "soundRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "One-shot played when thrust ends",
       "Fields": []
     },
@@ -1802,7 +1802,7 @@
       "Label": "Jetpack Jet Tag",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model tag for primary jet (e.g. *jet1)",
       "Fields": []
     },
@@ -1811,7 +1811,7 @@
       "Label": "Jetpack Jet2 Tag",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Model tag for secondary jet (e.g. *jet2)",
       "Fields": []
     },
@@ -1820,7 +1820,7 @@
       "Label": "Jetpack Jet Offset",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Primary jet position offset \u0027x, y, z\u0027",
       "Fields": []
     },
@@ -1829,7 +1829,7 @@
       "Label": "Jetpack Jet2 Offset",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Secondary jet position offset \u0027x, y, z\u0027",
       "Fields": []
     },
@@ -1838,7 +1838,7 @@
       "Label": "Jetpack Jet Angles",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Primary jet rotation \u0027pitch, yaw, roll\u0027",
       "Fields": []
     },
@@ -1847,7 +1847,7 @@
       "Label": "Jetpack Jet2 Angles",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Secondary jet rotation \u0027pitch, yaw, roll\u0027",
       "Fields": []
     },
@@ -1865,7 +1865,7 @@
       "Label": "Customveh",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Custom vehicle to spawn with",
       "Fields": []
     },
@@ -1874,7 +1874,7 @@
       "Label": "Head Swap Model",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Head swap model path",
       "Fields": []
     },
@@ -1883,7 +1883,7 @@
       "Label": "Head Swap Skin",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Head swap skin",
       "Fields": []
     },
@@ -2278,7 +2278,7 @@
       "Label": "C Att Names 0",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Display name for slot 0",
       "VisibleWhen": {
         "Field": "isCustomBuild",
@@ -2292,7 +2292,7 @@
       "Label": "C Att Names 1",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2305,7 +2305,7 @@
       "Label": "C Att Names 2",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2670,7 +2670,7 @@
       "Label": "C Att Descs 0",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Description for slot 0",
       "VisibleWhen": {
         "Field": "isCustomBuild",
@@ -2684,7 +2684,7 @@
       "Label": "C Att Descs 1",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2866,7 +2866,7 @@
       "Label": "Model 4",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2876,7 +2876,7 @@
       "Label": "Model 5",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2886,7 +2886,7 @@
       "Label": "Model 6",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2896,7 +2896,7 @@
       "Label": "Model 7",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2906,7 +2906,7 @@
       "Label": "Model 8",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2916,7 +2916,7 @@
       "Label": "Model 9",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2926,7 +2926,7 @@
       "Label": "Model 10",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2936,7 +2936,7 @@
       "Label": "Model 11",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2946,7 +2946,7 @@
       "Label": "Model 12",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2956,7 +2956,7 @@
       "Label": "Model 13",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2966,7 +2966,7 @@
       "Label": "Model 14",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2976,7 +2976,7 @@
       "Label": "Model 15",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2986,7 +2986,7 @@
       "Label": "Model 16",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -2996,7 +2996,7 @@
       "Label": "Model 17",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -3006,7 +3006,7 @@
       "Label": "Model 18",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -3016,7 +3016,7 @@
       "Label": "Model 19",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -3026,7 +3026,7 @@
       "Label": "Model 20",
       "Type": "modelRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "model",
       "VariantGroup": "model",
       "Fields": []
@@ -3036,7 +3036,7 @@
       "Label": "Skin 4",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3046,7 +3046,7 @@
       "Label": "Skin 5",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3056,7 +3056,7 @@
       "Label": "Skin 6",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3066,7 +3066,7 @@
       "Label": "Skin 7",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3076,7 +3076,7 @@
       "Label": "Skin 8",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3086,7 +3086,7 @@
       "Label": "Skin 9",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3096,7 +3096,7 @@
       "Label": "Skin 10",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3106,7 +3106,7 @@
       "Label": "Skin 11",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3116,7 +3116,7 @@
       "Label": "Skin 12",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3126,7 +3126,7 @@
       "Label": "Skin 13",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3136,7 +3136,7 @@
       "Label": "Skin 14",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3146,7 +3146,7 @@
       "Label": "Skin 15",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3156,7 +3156,7 @@
       "Label": "Skin 16",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3166,7 +3166,7 @@
       "Label": "Skin 17",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3176,7 +3176,7 @@
       "Label": "Skin 18",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3186,7 +3186,7 @@
       "Label": "Skin 19",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3196,7 +3196,7 @@
       "Label": "Skin 20",
       "Type": "skinRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "skin",
       "VariantGroup": "skin",
       "Fields": []
@@ -3206,7 +3206,7 @@
       "Label": "Uishader 4",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3216,7 +3216,7 @@
       "Label": "Uishader 5",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3226,7 +3226,7 @@
       "Label": "Uishader 6",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3236,7 +3236,7 @@
       "Label": "Uishader 7",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3246,7 +3246,7 @@
       "Label": "Uishader 8",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3256,7 +3256,7 @@
       "Label": "Uishader 9",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3266,7 +3266,7 @@
       "Label": "Uishader 10",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3276,7 +3276,7 @@
       "Label": "Uishader 11",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3286,7 +3286,7 @@
       "Label": "Uishader 12",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3296,7 +3296,7 @@
       "Label": "Uishader 13",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3306,7 +3306,7 @@
       "Label": "Uishader 14",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3316,7 +3316,7 @@
       "Label": "Uishader 15",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3326,7 +3326,7 @@
       "Label": "Uishader 16",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3336,7 +3336,7 @@
       "Label": "Uishader 17",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3346,7 +3346,7 @@
       "Label": "Uishader 18",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3356,7 +3356,7 @@
       "Label": "Uishader 19",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -3366,7 +3366,7 @@
       "Label": "Uishader 20",
       "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "shader",
       "VariantGroup": "uishader",
       "Fields": []
@@ -4204,7 +4204,7 @@
       "Label": "Saber1 3",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4214,7 +4214,7 @@
       "Label": "Saber1 4",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4224,7 +4224,7 @@
       "Label": "Saber1 5",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4234,7 +4234,7 @@
       "Label": "Saber1 6",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4244,7 +4244,7 @@
       "Label": "Saber1 7",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4254,7 +4254,7 @@
       "Label": "Saber1 8",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4264,7 +4264,7 @@
       "Label": "Saber1 9",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
@@ -4274,7 +4274,7 @@
       "Label": "Saber2 3",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4284,7 +4284,7 @@
       "Label": "Saber2 4",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4294,7 +4294,7 @@
       "Label": "Saber2 5",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4304,7 +4304,7 @@
       "Label": "Saber2 6",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4314,7 +4314,7 @@
       "Label": "Saber2 7",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4324,7 +4324,7 @@
       "Label": "Saber2 8",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4334,7 +4334,7 @@
       "Label": "Saber2 9",
       "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
@@ -4635,7 +4635,7 @@
       "Label": "Description",
       "Type": "multilineString",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Trailing multiline description block (displayed on the class selection screen).",
       "Fields": []
     },
@@ -4670,7 +4670,7 @@
           "Label": "New World Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "REQUIRED: World model path",
           "Fields": []
         },
@@ -4679,7 +4679,7 @@
           "Label": "New View Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "REQUIRED: First-person view model path",
           "Fields": []
         },
@@ -4688,7 +4688,7 @@
           "Label": "Icon",
           "Type": "shaderRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "REQUIRED: HUD icon shader path",
           "Fields": []
         },
@@ -4697,7 +4697,7 @@
           "Label": "Weapon Name",
           "Type": "string",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Display name",
           "Fields": []
         },
@@ -4787,7 +4787,7 @@
           "Label": "New Hands Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Hands model path",
           "Fields": []
         },
@@ -4796,7 +4796,7 @@
           "Label": "New Hand Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Hand model path (alias)",
           "Fields": []
         },
@@ -4805,7 +4805,7 @@
           "Label": "New Barrel Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Barrel model path",
           "Fields": []
         },
@@ -4814,7 +4814,7 @@
           "Label": "Corrected World Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Corrected world model",
           "Fields": []
         },
@@ -4823,7 +4823,7 @@
           "Label": "Missile Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary projectile model",
           "Fields": []
         },
@@ -4832,7 +4832,7 @@
           "Label": "Alt Missile Model",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire projectile model",
           "Fields": []
         },
@@ -4841,7 +4841,7 @@
           "Label": "Muzzle Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary muzzle flash effect",
           "Fields": []
         },
@@ -4850,7 +4850,7 @@
           "Label": "Alt Muzzle Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire muzzle flash effect",
           "Fields": []
         },
@@ -4859,7 +4859,7 @@
           "Label": "Missile Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary projectile trail effect",
           "Fields": []
         },
@@ -4868,7 +4868,7 @@
           "Label": "Altmissile Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire projectile trail",
           "Fields": []
         },
@@ -4877,7 +4877,7 @@
           "Label": "Missile3 Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Third missile effect variant",
           "Fields": []
         },
@@ -4886,7 +4886,7 @@
           "Label": "Powerup Shot Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Powerup shot effect",
           "Fields": []
         },
@@ -4895,7 +4895,7 @@
           "Label": "Charge Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Charging visual effect",
           "Fields": []
         },
@@ -4904,7 +4904,7 @@
           "Label": "Missile Miss Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary miss/wall impact",
           "Fields": []
         },
@@ -4922,7 +4922,7 @@
           "Label": "Alt Missile Miss Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire miss effect",
           "Fields": []
         },
@@ -4940,7 +4940,7 @@
           "Label": "Missile Hit Human Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary hit human effect",
           "Fields": []
         },
@@ -4949,7 +4949,7 @@
           "Label": "Missile Hit Droid Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary hit droid effect",
           "Fields": []
         },
@@ -4958,7 +4958,7 @@
           "Label": "Alt Missile Hit Human Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt hit human effect",
           "Fields": []
         },
@@ -4967,7 +4967,7 @@
           "Label": "Alt Missile Hit Droid Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt hit droid effect",
           "Fields": []
         },
@@ -4976,7 +4976,7 @@
           "Label": "Disruptor Beam1",
           "Type": "string",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Disruptor beam effect 1",
           "Fields": []
         },
@@ -4985,7 +4985,7 @@
           "Label": "Disruptor Beam2",
           "Type": "string",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Disruptor beam effect 2",
           "Fields": []
         },
@@ -4994,7 +4994,7 @@
           "Label": "Flash Sound0",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary fire sound 1",
           "Fields": []
         },
@@ -5003,7 +5003,7 @@
           "Label": "Flash Sound1",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary fire sound 2",
           "Fields": []
         },
@@ -5012,7 +5012,7 @@
           "Label": "Flash Sound2",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary fire sound 3",
           "Fields": []
         },
@@ -5021,7 +5021,7 @@
           "Label": "Flash Sound3",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary fire sound 4",
           "Fields": []
         },
@@ -5030,7 +5030,7 @@
           "Label": "Alt Flash Sound0",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire sound 1",
           "Fields": []
         },
@@ -5039,7 +5039,7 @@
           "Label": "Alt Flash Sound1",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire sound 2",
           "Fields": []
         },
@@ -5048,7 +5048,7 @@
           "Label": "Alt Flash Sound2",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire sound 3",
           "Fields": []
         },
@@ -5057,7 +5057,7 @@
           "Label": "Alt Flash Sound3",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt-fire sound 4",
           "Fields": []
         },
@@ -5066,7 +5066,7 @@
           "Label": "Charge Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Charging sound",
           "Fields": []
         },
@@ -5075,7 +5075,7 @@
           "Label": "Prim Charge Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary charge sound",
           "Fields": []
         },
@@ -5084,7 +5084,7 @@
           "Label": "Alt Charge Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt charge sound",
           "Fields": []
         },
@@ -5093,7 +5093,7 @@
           "Label": "Select Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Weapon select sound",
           "Fields": []
         },
@@ -5102,7 +5102,7 @@
           "Label": "Missile Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Projectile flight sound",
           "Fields": []
         },
@@ -5111,7 +5111,7 @@
           "Label": "Alt Missile Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Alt projectile sound",
           "Fields": []
         },
@@ -5433,7 +5433,7 @@
           "Label": "Missile Model2",
           "Type": "modelRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5441,7 +5441,7 @@
           "Label": "Missile Loop0",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5449,7 +5449,7 @@
           "Label": "Missile Hit Droid",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5457,7 +5457,7 @@
           "Label": "Overcharge Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5465,7 +5465,7 @@
           "Label": "Alt Charge Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5473,7 +5473,7 @@
           "Label": "Alt Flash Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5489,7 +5489,7 @@
           "Label": "Droid Impact",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5497,7 +5497,7 @@
           "Label": "Flesh Impact",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5505,7 +5505,7 @@
           "Label": "Wall Impact",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5513,7 +5513,7 @@
           "Label": "Wall Impact Enhanced",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5521,7 +5521,7 @@
           "Label": "Wall Impact Enhanced2",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         }
       ]
@@ -5548,7 +5548,7 @@
           "Label": "Icon",
           "Type": "shaderRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "REQUIRED: Force power icon shader",
           "Fields": []
         },
@@ -5557,7 +5557,7 @@
           "Label": "Force Power Name",
           "Type": "string",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Display name override",
           "Fields": []
         },
@@ -5566,7 +5566,7 @@
           "Label": "Hand Shader",
           "Type": "string",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Primary hand glow shader",
           "Fields": []
         },
@@ -5638,7 +5638,7 @@
           "Label": "Cone Effect",
           "Type": "effectRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Cone/area effect path",
           "Fields": []
         },
@@ -5647,7 +5647,7 @@
           "Label": "Start Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Activation sound",
           "Fields": []
         },
@@ -5656,7 +5656,7 @@
           "Label": "Loop Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Looping/sustained sound",
           "Fields": []
         },
@@ -5665,7 +5665,7 @@
           "Label": "Hit Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Description": "Impact/hit sound",
           "Fields": []
         },
@@ -5683,7 +5683,7 @@
           "Label": "Flash Sound0",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         },
         {
@@ -5691,7 +5691,7 @@
           "Label": "Select Sound",
           "Type": "soundRef",
           "Multi": false,
-          "Quoted": false,
+          "Quoted": true,
           "Fields": []
         }
       ]
