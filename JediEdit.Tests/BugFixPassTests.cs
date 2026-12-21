@@ -72,6 +72,25 @@ public class BugFixPassTests : IDisposable
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task TransientStatus_ExpiresWithoutFurtherUpdateStatus()
+    {
+        var vm = new MainViewModel(
+            RepoRoot,
+            new AppSettings { AutoLoadLastProfile = false },
+            [],
+            transientStatusLifetime: TimeSpan.FromMilliseconds(30));
+        Load(vm, CopyCorpusFile("a3a_alien.mbch"));
+
+        vm.ShowTransientStatus("Saved copy: C:\\out\\x.mbch");
+        Assert.Equal("Saved copy: C:\\out\\x.mbch", vm.StatusText);
+
+        await System.Threading.Tasks.Task.Delay(300);
+
+        Assert.DoesNotContain("Saved copy", vm.StatusText);
+        Assert.Contains("Profile:", vm.StatusText);
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task Bug3_ShadowedWarning_SurvivesUpdateStatus()
     {
         string dirA = Path.Combine(_dir, "a");

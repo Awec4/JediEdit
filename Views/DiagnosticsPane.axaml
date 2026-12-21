@@ -10,10 +10,14 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <UserControl.Styles>
-    <Style Selector="TextBlock.errorSeverity">
+    <Style Selector="TextBlock.severityLabel">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource FgSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.severityLabel.errorSeverity">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
     </Style>
-    <Style Selector="TextBlock:not(.errorSeverity)">
+    <Style Selector="TextBlock.severityLabel.warningSeverity">
       <Setter Property="Foreground" Value="{DynamicResource Warning}" />
     </Style>
   </UserControl.Styles>
@@ -26,8 +30,9 @@
             <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="0,6">
               <StackPanel Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Text="{Binding SeverityLabel}" FontWeight="SemiBold"
-                             Classes.errorSeverity="{Binding IsError}" />
+                  <TextBlock Text="{Binding SeverityLabel}" Classes="severityLabel"
+                             Classes.errorSeverity="{Binding IsError}"
+                             Classes.warningSeverity="{Binding IsWarning}" />
                   <TextBlock Text="{Binding Location}" Foreground="{DynamicResource FgSecondary}" />
                 </StackPanel>
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />

@@ -108,6 +108,17 @@ public class SettingsAndThemeTests
     }
 
     [Fact]
+    public void DiagnosticsPane_SeverityStylesAreScopedToSeverityLabels()
+    {
+        string xaml = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "Views", "DiagnosticsPane.axaml"));
+
+        Assert.DoesNotContain("TextBlock:not(.errorSeverity)", xaml);
+        Assert.Contains("TextBlock.severityLabel.errorSeverity", xaml);
+        Assert.Contains("TextBlock.severityLabel.warningSeverity", xaml);
+        Assert.Contains("Classes.warningSeverity", xaml);
+    }
+
+    [Fact]
     public void ThemeManager_ListsAllRequestedThemes()
     {
         var ids = ThemeManager.All.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);

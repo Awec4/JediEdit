@@ -19,6 +19,8 @@ public sealed class DiagnosticIssueProxy
 
     public bool IsError => Issue.Severity == DiagnosticSeverity.Error;
 
+    public bool IsWarning => !IsError;
+
     public string SeverityLabel => IsError ? "ERROR" : "warning";
 
     public string Location => Issue.Location;

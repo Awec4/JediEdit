@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -216,6 +218,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly TemplateService _templateService;
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
     private readonly Func<string, string, Task<bool>> _confirm;
+    private readonly TimeSpan _transientStatusLifetime;
 
     private GameProfile? _activeProfile;
     private List<EntryRowViewModel> _allRows = new();
@@ -233,7 +236,8 @@ public sealed class MainViewModel : ViewModelBase
         AppSettings? settings = null,
         IReadOnlyList<ProfileSettings>? profiles = null,
         Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null,
-        Func<string, string, Task<bool>>? confirm = null)
+        Func<string, string, Task<bool>>? confirm = null,
+        TimeSpan? transientStatusLifetime = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
@@ -241,6 +245,7 @@ public sealed class MainViewModel : ViewModelBase
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
         _profileSaver = profileSaver ?? ProfileStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
+        _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
         Settings = settings ?? SettingsStore.Load();
         NormalizePowerProfile();
@@ -442,18 +447,65 @@ public sealed class MainViewModel : ViewModelBase
 
     private string? _transientStatus;
     private DateTime _transientStatusSetAtUtc;
+    private CancellationTokenSource? _transientStatusCts;
+    private int _transientStatusGeneration;
 
     /// <summary>
     /// Shows a message that survives the following UpdateStatus() calls (save
     /// confirmations, shadowed-copy warnings) until replaced or expired. The old
     /// code wrote these straight into StatusText and UpdateStatus immediately
-    /// clobbered them.
+    /// clobbered them. Expiration schedules its own refresh so the status bar
+    /// reverts to the summary even when no further user action occurs.
     /// </summary>
     public void ShowTransientStatus(string message)
     {
         _transientStatus = message;
         _transientStatusSetAtUtc = DateTime.UtcNow;
         StatusText = message;
+
+        _transientStatusCts?.Cancel();
+        _transientStatusCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _transientStatusCts = cts;
+        int generation = ++_transientStatusGeneration;
+        _ = ExpireTransientStatusAsync(generation, cts.Token);
+    }
+
+    private async Task ExpireTransientStatusAsync(int generation, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(_transientStatusLifetime, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (token.IsCancellationRequested || generation != _transientStatusGeneration)
+        {
+            return;
+        }
+
+        void Expire()
+        {
+            if (generation != _transientStatusGeneration)
+            {
+                return;
+            }
+
+            _transientStatus = null;
+            UpdateStatus();
+        }
+
+        if (Application.Current != null)
+        {
+            Dispatcher.UIThread.Post(Expire);
+        }
+        else
+        {
+            Expire();
+        }
     }
 
     /// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
@@ -1226,7 +1278,7 @@ public sealed class MainViewModel : ViewModelBase
         // A fresh transient message (save confirmation, warning) wins over the
         // summary until it is replaced or expires.
         if (_transientStatus != null &&
-            DateTime.UtcNow - _transientStatusSetAtUtc < TimeSpan.FromSeconds(TransientStatusLifetimeSeconds))
+            DateTime.UtcNow - _transientStatusSetAtUtc < _transientStatusLifetime)
         {
             StatusText = _transientStatus;
         }
