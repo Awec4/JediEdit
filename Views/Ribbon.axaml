@@ -9,7 +9,7 @@
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
-	<StackPanel Orientation="Horizontal" Margin="4" Spacing="6">
+	<StackPanel Orientation="Horizontal" Margin="4" Spacing="6" IsEnabled="{Binding !IsBusy}">
 		<Button Command="{Binding NewProfileCommand}" Content="New Profile" />
 		<Button Command="{Binding OpenPk3sCommand}" Content="Open pk3(s)" />
 		<Button Command="{Binding OpenFilesCommand}" Content="Open File(s)…" />

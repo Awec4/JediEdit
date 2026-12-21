@@ -51,6 +51,26 @@ public class FileTypeTabTests : IDisposable
         "}\r\n";
 
     [Fact]
+    public async Task RebuildRowsAsync_BuildsRowsAndBuildsFormOffThread()
+    {
+        string txt = WriteFile("readme.txt", "hello\r\n");
+        string mbch = WriteFile("a.mbch", MbchBody);
+
+        var vm = new MainViewModel(RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [mbch, txt]);
+
+        await vm.RebuildRowsAsync();
+
+        Assert.Equal(3, vm.FileTypeTabs.Count);
+        Assert.Equal(2, vm.Rows.Count);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
+        Assert.NotNull(vm.Form);
+        Assert.Contains(vm.Form!.Sections.SelectMany(s => s.Fields), f => f.Key == "maxhealth");
+    }
+
+    [Fact]
     public void RebuildRows_BuildsTabsPerExtensionWithCounts()
     {
         string txt = WriteFile("readme.txt", "hello\r\n");

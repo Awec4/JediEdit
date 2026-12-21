@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace JediEdit.Models.Game;
 
@@ -23,11 +24,31 @@ public enum AssetKind
 public sealed class AssetIndex
 {
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
+    private readonly object _gate = new();
+    private int _count;
 
-    public IReadOnlyCollection<string> GetNames(AssetKind kind) =>
-        _names.TryGetValue(kind, out var set) ? set : (IReadOnlyCollection<string>)Array.Empty<string>();
+    /// <summary>Returns a snapshot so callers (including background form
+    /// builders) can enumerate safely while a pk3 load is adding assets.</summary>
+    public IReadOnlyCollection<string> GetNames(AssetKind kind)
+    {
+        lock (_gate)
+        {
+            return _names.TryGetValue(kind, out var set)
+                ? set.ToArray()
+                : Array.Empty<string>();
+        }
+    }
 
-    public int Count { get; private set; }
+    public int Count
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _count;
+            }
+        }
+    }
 
     public void Add(AssetKind kind, string name)
     {
@@ -36,15 +57,18 @@ public sealed class AssetIndex
             return;
         }
 
-        if (!_names.TryGetValue(kind, out var set))
+        lock (_gate)
         {
-            set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-            _names[kind] = set;
-        }
+            if (!_names.TryGetValue(kind, out var set))
+            {
+                set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                _names[kind] = set;
+            }
 
-        if (set.Add(name))
-        {
-            Count++;
+            if (set.Add(name))
+            {
+                _count++;
+            }
         }
     }
 

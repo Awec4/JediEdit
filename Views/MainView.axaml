@@ -11,12 +11,19 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <Grid RowDefinitions="*,Auto">
-    <Grid Grid.Row="0" ColumnDefinitions="2*,Auto,3*">
+    <Grid Grid.Row="0" ColumnDefinitions="2*,Auto,3*" IsEnabled="{Binding !IsBusy}">
       <views:EntryGrid Grid.Column="0" />
       <GridSplitter Grid.Column="1" Width="4" Background="Transparent" />
       <TabControl Grid.Column="2" Name="EditorTabs">
-        <TabItem Header="Form" IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <views:EntryFormPane DataContext="{Binding Form}" />
+        <TabItem Header="Form">
+          <Panel>
+            <Panel IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <views:EntryFormPane DataContext="{Binding Form}" />
+            </Panel>
+            <TextBlock Text="Loading form…" IsVisible="{Binding IsFormLoading}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource FgSecondary}" />
+          </Panel>
         </TabItem>
         <TabItem Header="Raw">
           <views:EditorPane />
@@ -28,6 +35,7 @@
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource BgPanel}" Padding="8,4">
       <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Text="Working…" IsVisible="{Binding IsBusy}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding UnsavedIndicator}" 
                    IsVisible="{Binding HasUnsavedFiles}"
                    FontWeight="Bold"

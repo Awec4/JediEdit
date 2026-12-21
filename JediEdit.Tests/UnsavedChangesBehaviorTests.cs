@@ -267,7 +267,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
     }
 
     [Fact]
-    public void Bug2Fix_RawEditorCommit_RebuildsForm()
+    public async Task Bug2Fix_RawEditorCommit_RebuildsForm()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
 
@@ -278,7 +278,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         vm.RebuildRows();
 
         var row = vm.Rows.Single();
-        vm.TrySelectRowAsync(row);
+        await vm.TrySelectRowAsync(row);
         string edited = row.Entry.File.CurrentText.Replace("a3a_alien", "raw_renamed");
         vm.ApplyEditorText(edited);
 

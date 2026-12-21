@@ -72,7 +72,7 @@ public class BugFixPassTests : IDisposable
     }
 
     [Fact]
-    public void Bug3_ShadowedWarning_SurvivesUpdateStatus()
+    public async System.Threading.Tasks.Task Bug3_ShadowedWarning_SurvivesUpdateStatus()
     {
         string dirA = Path.Combine(_dir, "a");
         string dirB = Path.Combine(_dir, "b");
@@ -88,7 +88,7 @@ public class BugFixPassTests : IDisposable
 
         // Loose duplicates: the later-loaded copy wins, the first is shadowed (B11).
         var shadowed = vm.Rows.Single(r => r.Entry.IsShadowed);
-        vm.TrySelectRowAsync(shadowed);
+        await vm.TrySelectRowAsync(shadowed);
         string edited = shadowed.Entry.File.CurrentText.Replace("a3a_alien", "edited_shadow");
         vm.ApplyEditorText(edited);
 
@@ -215,12 +215,12 @@ public class BugFixPassTests : IDisposable
     // ---- B8: a filter removing the selected row must clear the editors -------
 
     [Fact]
-    public void Bug8_FilterRemovingSelectedRow_ClearsEditors()
+    public async System.Threading.Tasks.Task Bug8_FilterRemovingSelectedRow_ClearsEditors()
     {
         var vm = new MainViewModel(RepoRoot);
         Load(vm, CopyCorpusFile("a3a_alien.mbch"));
 
-        vm.TrySelectRowAsync(vm.Rows.Single());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
         Assert.NotNull(vm.Form);
 
         vm.FilterText = "zzz_no_match";

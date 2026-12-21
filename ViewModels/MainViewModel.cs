@@ -220,6 +220,8 @@ public sealed class MainViewModel : ViewModelBase
     private List<EntryRowViewModel> _allRows = new();
     private EntryRowViewModel? _selectedRow;
     private string? _extensionFilter;
+    private int _rowGeneration;
+    private int _formGeneration;
 
     public MainViewModel() : this(null)
     {
@@ -340,7 +342,10 @@ public sealed class MainViewModel : ViewModelBase
         row.Entry.File.MarkEdited();
         row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
         row.Refresh();
-        Form = BuildForm(row.Entry.File);
+        _formGeneration++;
+        IsFormLoading = false;
+        Form = BuildFormCore(row.Entry.File, _activeProfile);
+        Editor.IsEnabled = true;
         Editor.Text = row.Entry.File.CurrentText;
         RefreshDiagnostics();
         UpdateStatus();
@@ -403,6 +408,20 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _selectedRow;
         private set => this.RaiseAndSetIfChanged(ref _selectedRow, value);
+    }
+
+    private bool _isBusy;
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+    }
+
+    private bool _isFormLoading;
+    public bool IsFormLoading
+    {
+        get => _isFormLoading;
+        private set => this.RaiseAndSetIfChanged(ref _isFormLoading, value);
     }
 
     private string _statusText = "No profile loaded";
@@ -552,36 +571,60 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        if (IsBusy)
+        {
+            return;
+        }
+
         var paths = await InteractionHelper.OpenPk3FilesAsync();
         if (paths == null)
         {
             return;
         }
 
-        var failures = new List<string>();
-        foreach (string path in paths)
+        var profile = _activeProfile!;
+        IsBusy = true;
+        try
         {
-            try
+            var failures = await Task.Run(() =>
             {
-                _fileService.LoadPk3(_activeProfile!, path);
+                var list = new List<string>();
+                foreach (string path in paths)
+                {
+                    try
+                    {
+                        _fileService.LoadPk3(profile, path);
+                    }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+                    {
+                        // A corrupt or locked pk3 must not abort the other loads (or crash).
+                        list.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                    }
+                }
+
+                return list;
+            });
+
+            if (!ReferenceEquals(profile, _activeProfile))
+            {
+                return;
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+
+            await RebuildRowsAsync();
+            if (failures.Count > 0)
             {
-                // A corrupt or locked pk3 must not abort the other loads (or crash).
-                failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                ShowTransientStatus($"Failed to open {failures.Count} pk3(s): {string.Join("; ", failures)}");
             }
         }
-
-        RebuildRows();
-        if (failures.Count > 0)
+        finally
         {
-            ShowTransientStatus($"Failed to open {failures.Count} pk3(s): {string.Join("; ", failures)}");
+            IsBusy = false;
         }
     }
 
     private async Task OpenFilesAsync()
     {
-        if (!await EnsureProfileAsync())
+        if (IsBusy || !await EnsureProfileAsync())
         {
             return;
         }
@@ -592,13 +635,27 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        _fileService.LoadLooseFiles(_activeProfile!, paths);
-        RebuildRows();
+        var profile = _activeProfile!;
+        IsBusy = true;
+        try
+        {
+            await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
+            if (!ReferenceEquals(profile, _activeProfile))
+            {
+                return;
+            }
+
+            await RebuildRowsAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task OpenFolderAsync()
     {
-        if (!await EnsureProfileAsync())
+        if (IsBusy || !await EnsureProfileAsync())
         {
             return;
         }
@@ -609,15 +666,29 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        var paths = FileService.EnumerateLooseTextFiles(folder);
-        if (paths.Count == 0)
+        var profile = _activeProfile!;
+        IsBusy = true;
+        try
         {
-            StatusText = $"No text files found in {folder}";
-            return;
-        }
+            var paths = await Task.Run(() => FileService.EnumerateLooseTextFiles(folder));
+            if (paths.Count == 0)
+            {
+                StatusText = $"No text files found in {folder}";
+                return;
+            }
 
-        _fileService.LoadLooseFiles(_activeProfile!, paths);
-        RebuildRows();
+            await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
+            if (!ReferenceEquals(profile, _activeProfile))
+            {
+                return;
+            }
+
+            await RebuildRowsAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task<bool> EnsureProfileAsync()
@@ -753,9 +824,68 @@ public sealed class MainViewModel : ViewModelBase
 
     public void RebuildRows()
     {
-        _allRows = _activeProfile?.BuildEntries()
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, Power))
+        _rowGeneration++;
+        _formGeneration++;
+        var rows = CreateRowViewModels(_activeProfile, Power);
+        InstallRows(rows);
+        IsFormLoading = false;
+        Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry.File, _activeProfile);
+    }
+
+    /// <summary>Background version of <see cref="RebuildRows"/> used after
+    /// loading files so parsing, grid resolution, and diagnostics badges for
+    /// large profiles never block the UI thread.</summary>
+    public async Task RebuildRowsAsync()
+    {
+        int rowGeneration = ++_rowGeneration;
+        var profile = _activeProfile;
+        var power = Power;
+        var rows = await Task.Run(() => CreateRowViewModels(profile, power));
+        if (rowGeneration != _rowGeneration || !ReferenceEquals(profile, _activeProfile))
+        {
+            return;
+        }
+
+        InstallRows(rows);
+        if (_selectedRow == null)
+        {
+            _formGeneration++;
+            IsFormLoading = false;
+            Form = null;
+            return;
+        }
+
+        var row = _selectedRow;
+        var file = row.Entry.File;
+        int formGeneration = ++_formGeneration;
+        IsFormLoading = true;
+        Form = null;
+        Editor.IsEnabled = false;
+        var form = await Task.Run(() => BuildFormCore(file, profile));
+        if (formGeneration != _formGeneration ||
+            rowGeneration != _rowGeneration ||
+            !ReferenceEquals(_selectedRow, row) ||
+            !ReferenceEquals(row.Entry.File, file) ||
+            !ReferenceEquals(profile, _activeProfile))
+        {
+            return;
+        }
+
+        Form = form;
+        Editor.IsEnabled = true;
+        IsFormLoading = false;
+    }
+
+    private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
+    {
+        return profile?.BuildEntries()
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, power))
             .ToList() ?? new List<EntryRowViewModel>();
+    }
+
+    private void InstallRows(List<EntryRowViewModel> rows)
+    {
+        _allRows = rows;
 
         ExtensionFilters.Clear();
         ExtensionFilters.Add("All");
@@ -766,7 +896,6 @@ public sealed class MainViewModel : ViewModelBase
 
         RebuildFileTypeTabs();
         ApplyFilter();
-        Form = _selectedRow == null ? null : BuildForm(_selectedRow.Entry.File);
         Editor.Text = _selectedRow?.Entry.File.CurrentText;
         Editor.IsEnabled = _selectedRow != null;
         RefreshDiagnostics();
@@ -869,13 +998,52 @@ public sealed class MainViewModel : ViewModelBase
             return Task.FromResult(true);
         }
 
+        int selection = ++_formGeneration;
         SelectedRow = row;
         Editor.Text = row?.Entry.File.CurrentText;
-        Editor.IsEnabled = row != null;
-        Form = row == null ? null : BuildForm(row.Entry.File);
+        Editor.IsEnabled = false;
         RefreshDiagnostics();
         UpdateStatus();
-        return Task.FromResult(true);
+        if (row == null)
+        {
+            IsFormLoading = false;
+            Form = null;
+            return Task.FromResult(true);
+        }
+
+        var profile = _activeProfile;
+        if (profile == null)
+        {
+            IsFormLoading = false;
+            Form = null;
+            Editor.IsEnabled = true;
+            return Task.FromResult(true);
+        }
+
+        var file = row.Entry.File;
+        IsFormLoading = true;
+        Form = null;
+        return BuildFormForSelectionAsync(row, file, profile, selection);
+    }
+
+    private async Task<bool> BuildFormForSelectionAsync(
+        EntryRowViewModel row, GameFile file, GameProfile profile, int selection)
+    {
+        // Heavy form construction (hundreds of fields, enum/flag/level rows)
+        // happens off the UI thread so selection stays responsive.
+        var form = await Task.Run(() => BuildFormCore(file, profile));
+        if (selection != _formGeneration ||
+            !ReferenceEquals(_selectedRow, row) ||
+            !ReferenceEquals(row.Entry.File, file) ||
+            !ReferenceEquals(_activeProfile, profile))
+        {
+            return false;
+        }
+
+        Form = form;
+        Editor.IsEnabled = true;
+        IsFormLoading = false;
+        return true;
     }
 
     /// <summary>Discards every pending edit, restoring the original bytes.</summary>
@@ -899,19 +1067,16 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         RebuildRows();
-        if (_selectedRow != null)
-        {
-            Editor.Text = _selectedRow.Entry.File.CurrentText;
-            Form = BuildForm(_selectedRow.Entry.File);
-        }
     }
 
     public bool HasUnsavedChanges => _activeProfile?.Files.Any(f => f.HasPendingEdits) == true;
 
-    public EntryFormViewModel? BuildForm(GameFile file)
+    public EntryFormViewModel? BuildForm(GameFile file) => BuildFormCore(file, _activeProfile);
+
+    private EntryFormViewModel? BuildFormCore(GameFile file, GameProfile? profile)
     {
         var template = _templateService.FindForExtension(file.Extension);
-        if (template == null || _activeProfile == null)
+        if (template == null || profile == null)
         {
             return null;
         }
@@ -920,29 +1085,31 @@ public sealed class MainViewModel : ViewModelBase
             file,
             template,
             _templateService.Enums,
-            _activeProfile.Assets,
-            () =>
-            {
-                // Refresh every row backed by this file, not only the visible ones:
-                // rows hidden by a filter otherwise keep a stale IsModified=false
-                // and the status counts disagree with HasUnsavedChanges.
-                foreach (var row in _allRows.Where(r => ReferenceEquals(r.Entry.File, file)))
-                {
-                    row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
-                    row.Refresh();
-                }
+            profile.Assets,
+            () => OnFormChanged(file));
+    }
 
-                RefreshDiagnostics();
+    private void OnFormChanged(GameFile file)
+    {
+        // Refresh every row backed by this file, not only the visible ones:
+        // rows hidden by a filter otherwise keep a stale IsModified=false
+        // and the status counts disagree with HasUnsavedChanges.
+        foreach (var row in _allRows.Where(r => ReferenceEquals(r.Entry.File, file)))
+        {
+            row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+            row.Refresh();
+        }
 
-                // Keep the raw editor in sync: a later Raw->Form tab switch would
-                // otherwise apply the stale editor text over these edits.
-                if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
-                {
-                    Editor.Text = file.CurrentText;
-                }
+        RefreshDiagnostics();
 
-                UpdateStatus();
-            });
+        // Keep the raw editor in sync: a later Raw->Form tab switch would
+        // otherwise apply the stale editor text over these edits.
+        if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
+        {
+            Editor.Text = file.CurrentText;
+        }
+
+        UpdateStatus();
     }
 
     /// <summary>Template-driven form for the selected entry (null when the format has no template).</summary>
@@ -977,7 +1144,10 @@ public sealed class MainViewModel : ViewModelBase
         file.ReplaceDocument(FaParser.Parse(text));
         SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
         SelectedRow!.Refresh();
-        Form = BuildForm(file);
+        _formGeneration++;
+        IsFormLoading = false;
+        Form = BuildFormCore(file, _activeProfile);
+        Editor.IsEnabled = true;
         RefreshDiagnostics();
         if (SelectedRow.Entry.IsShadowed)
         {
@@ -1072,8 +1242,17 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        _saveService.OverwriteLoose(file);
-        RebuildRows();
+        IsBusy = true;
+        try
+        {
+            await Task.Run(() => _saveService.OverwriteLoose(file));
+            await RebuildRowsAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
         ShowTransientStatus($"Overwritten: {file.LoosePath}");
     }
 
