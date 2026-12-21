@@ -45,15 +45,11 @@ public class EncodingDetectorTests
         Assert.Equal(allBytes, encoded);
     }
 
-    [Fact]
+    [CorpusFact]
     public void RoundTripsNonUtf8CorpusFile()
     {
         // Luke.jkb contains one non-ASCII Windows-1252 byte.
         string path = Path.Combine(TestPaths.ExampleFiles, "botfiles", "Luke.jkb");
-        if (!File.Exists(path))
-        {
-            return;
-        }
 
         byte[] bytes = File.ReadAllBytes(path);
         var detected = EncodingDetector.Detect(bytes);

@@ -144,7 +144,7 @@ public class FileDiagnosticsTests
         Assert.Contains(blocks[1].Children.OfType<FaKeyValueToken>(), t => t.Key == "clipSize" && t.Value == "2");
     }
 
-    [Fact]
+    [CorpusFact]
     public void CleanCorpusFile_ProducesNoErrorIssues()
     {
         // A real shipped file must not raise hard diagnostics.
@@ -157,7 +157,7 @@ public class FileDiagnosticsTests
         Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
     }
 
-    [Fact]
+    [CorpusFact]
     public void RoundTripStaysByteStable_WhenScanOnly()
     {
         string path = System.IO.Path.Combine(

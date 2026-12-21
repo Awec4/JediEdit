@@ -77,7 +77,7 @@ public class MbchFormIntegrationTests : IDisposable
         return (profile, templates);
     }
 
-    [Fact]
+    [CorpusFact]
     public void FormEdit_RoundTripsWithOnlyEditedTokensChanged()
     {
         string pk3 = CreatePk3WithClasses();
@@ -114,7 +114,7 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Equal(editedDoc.Serialize(), FaParser.Parse(editedDoc.Serialize()).Serialize());
     }
 
-    [Fact]
+    [CorpusFact]
     public void SaveAsCopy_PreservesUneditedBytes()
     {
         string pk3 = CreatePk3WithClasses();
@@ -145,7 +145,7 @@ public class MbchFormIntegrationTests : IDisposable
             untouchedContent);
     }
 
-    [Fact]
+    [CorpusFact]
     public void LooseEdit_SaveAsCopy_IsByteStableApartFromEdits()
     {
         string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
@@ -179,7 +179,7 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Equal(1, differing);
     }
 
-    [Fact]
+    [CorpusFact]
     public void FormEdit_QuotedWeaponName_PreservesQuotes()
     {
         string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
@@ -329,7 +329,7 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Contains("\"New Blaster\"", file.Document.Serialize());
     }
 
-    [Fact]
+    [CorpusFact]
     public void FormEdit_WeaponNameWithDoubleQuote_IsRejectedWithoutMutatingFile()
     {
         string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
@@ -363,7 +363,7 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Equal("Claws", token.Value);
     }
 
-    [Fact]
+    [CorpusFact]
     public void BlockList_AddAndRemoveInstance()
     {
         string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");

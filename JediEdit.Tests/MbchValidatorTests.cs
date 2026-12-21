@@ -157,7 +157,7 @@ public class MbchValidatorTests
         Assert.Contains(issues, i => !i.IsError && i.Message.Contains("approaching"));
     }
 
-    [Fact]
+    [CorpusFact]
     public void ValidFile_ProducesNoErrors()
     {
         string source = File.ReadAllText(

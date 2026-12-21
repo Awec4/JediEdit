@@ -14,20 +14,30 @@ public static class TestPaths
 
     public static string ExampleFiles => Path.Combine(RepoRoot, "ExampleFiles");
 
+    public static bool ExampleFilesAvailable => Directory.Exists(ExampleFiles);
+
+    public static string? FoundryDirectory { get; } = FindFoundryDirectory();
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "ExampleFiles")))
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "JediEdit.sln")))
         {
             dir = dir.Parent;
         }
 
         if (dir == null)
         {
-            throw new InvalidOperationException("Could not locate the JediEdit repository root (ExampleFiles missing).");
+            throw new InvalidOperationException("Could not locate the JediEdit repository root (JediEdit.sln missing).");
         }
 
         return dir.FullName;
+    }
+
+    private static string? FindFoundryDirectory()
+    {
+        string candidate = Path.GetFullPath(Path.Combine(RepoRoot, "..", "mbii-foundry"));
+        return Directory.Exists(candidate) ? candidate : null;
     }
 }
 
@@ -70,7 +80,7 @@ public class FaRoundTripTests
             .Select(f => new object[] { f });
     }
 
-    [Theory]
+    [CorpusTheory]
     [MemberData(nameof(ExampleFilesData))]
     public void ParseAndSerialize_IsByteIdentical(string filePath)
     {
@@ -93,7 +103,7 @@ public class FaRoundTripTests
             $"Round-trip failed for {Path.GetRelativePath(TestPaths.RepoRoot, filePath)}");
     }
 
-    [Theory]
+    [CorpusTheory]
     [MemberData(nameof(ExampleFilesData))]
     public void ParseAndSerialize_IsStableAcrossReparse(string filePath)
     {
@@ -107,7 +117,7 @@ public class FaRoundTripTests
         Assert.Equal(once, twice);
     }
 
-    [Fact]
+    [CorpusFact]
     public void Corpus_Exists()
     {
         Assert.True(Directory.Exists(TestPaths.ExampleFiles), "ExampleFiles corpus missing");

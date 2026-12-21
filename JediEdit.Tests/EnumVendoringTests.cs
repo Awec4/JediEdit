@@ -12,12 +12,6 @@ namespace JediEdit.Tests;
 /// </summary>
 public class EnumVendoringTests
 {
-    private static string? FoundryDir()
-    {
-        string candidate = Path.GetFullPath(Path.Combine(TestPaths.RepoRoot, "..", "mbii-foundry"));
-        return Directory.Exists(candidate) ? candidate : null;
-    }
-
     [Fact]
     public void VendoredFiles_ExistInRepo()
     {
@@ -59,14 +53,10 @@ public class EnumVendoringTests
         Assert.Contains("Shock Trooper", shock.Description);
     }
 
-    [Fact]
+    [VendorFact]
     public void Regeneration_IsIdempotent()
     {
-        string? foundry = FoundryDir();
-        if (foundry == null)
-        {
-            return;
-        }
+        string foundry = TestPaths.FoundryDirectory!;
 
         string outputDir = Path.Combine(Path.GetTempPath(), "jediedit-tests", "vendor-" + Guid.NewGuid().ToString("N"));
         try
@@ -109,7 +99,7 @@ public class EnumVendoringTests
             return;
         }
 
-        string? foundry = FoundryDir();
+        string? foundry = TestPaths.FoundryDirectory;
         Assert.NotNull(foundry);
         EnumVendor.VendorAll(foundry!, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"), corpusDir: TestPaths.ExampleFiles);
     }

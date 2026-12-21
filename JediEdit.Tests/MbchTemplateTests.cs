@@ -14,12 +14,6 @@ public class MbchTemplateTests
 {
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
 
-    private static string? FoundryDir()
-    {
-        string candidate = Path.GetFullPath(Path.Combine(TestPaths.RepoRoot, "..", "mbii-foundry"));
-        return Directory.Exists(candidate) ? candidate : null;
-    }
-
     [Fact]
     public void Template_ExistsAndLoads()
     {
@@ -55,11 +49,13 @@ public class MbchTemplateTests
         Assert.Equal("blockList", weaponInfo.Type);
         Assert.Equal("WeaponInfo", weaponInfo.BlockName);
         Assert.Contains(weaponInfo.Fields, f => f.Field == "WeaponToReplace");
+        Assert.True(weaponInfo.Fields.Single(f => f.Field == "WeaponName").Quoted);
+        Assert.False(template.Fields.Single(f => f.Field == "special1").Quoted);
         var forceInfo = template.Fields.Single(f => f.Field == "ForceInfo");
         Assert.Equal("blockList", forceInfo.Type);
     }
 
-    [Fact]
+    [CorpusFact]
     public void Template_CoversCorpusKeys()
     {
         var service = new TemplateService(
@@ -160,14 +156,10 @@ public class MbchTemplateTests
                value.Length > 60 && value.Contains(' ');
     }
 
-    [Fact]
+    [FoundryFact]
     public void Regeneration_IsIdempotent()
     {
-        string? foundry = FoundryDir();
-        if (foundry == null)
-        {
-            return;
-        }
+        string foundry = TestPaths.FoundryDirectory!;
 
         string outputPath = Path.Combine(Path.GetTempPath(), "jediedit-tests", "mbch-" + Guid.NewGuid().ToString("N") + ".json");
         try
@@ -201,7 +193,7 @@ public class MbchTemplateTests
             return;
         }
 
-        string? foundry = FoundryDir();
+        string? foundry = TestPaths.FoundryDirectory;
         Assert.NotNull(foundry);
         MbchTemplateGenerator.Generate(foundry!, TemplatePath);
     }

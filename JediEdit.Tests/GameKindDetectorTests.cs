@@ -7,14 +7,14 @@ public class GameKindDetectorTests
 {
     private static string Base(string sub) => System.IO.Path.Combine(TestPaths.ExampleFiles, sub);
 
-    [Fact]
+    [CorpusFact]
     public void DetectsJa_FromAssetsPaks()
     {
         // ExampleFiles/base contains assets0-3.pk3.
         Assert.Equal(GameKind.JA, GameKindDetector.Detect(Base("base")));
     }
 
-    [Fact]
+    [CorpusFact]
     public void DetectsMb2_FromModFolderName()
     {
         Assert.Equal(GameKind.MB2, GameKindDetector.Detect(Base("MBII")));

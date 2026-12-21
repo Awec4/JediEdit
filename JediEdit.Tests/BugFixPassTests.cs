@@ -57,7 +57,7 @@ public class BugFixPassTests : IDisposable
 
     // ---- B3: transient status must survive the next UpdateStatus -------------
 
-    [Fact]
+    [CorpusFact]
     public void Bug3_TransientStatus_SurvivesUpdateStatus()
     {
         var vm = new MainViewModel(RepoRoot);
@@ -71,7 +71,7 @@ public class BugFixPassTests : IDisposable
         Assert.Equal("Saved copy: C:\\out\\x.mbch", vm.StatusText);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task TransientStatus_ExpiresWithoutFurtherUpdateStatus()
     {
         var vm = new MainViewModel(
@@ -90,7 +90,7 @@ public class BugFixPassTests : IDisposable
         Assert.Contains("Profile:", vm.StatusText);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task Bug3_ShadowedWarning_SurvivesUpdateStatus()
     {
         string dirA = Path.Combine(_dir, "a");
@@ -116,7 +116,7 @@ public class BugFixPassTests : IDisposable
 
     // ---- B4: template entry names must survive Refresh / edits ---------------
 
-    [Fact]
+    [CorpusFact]
     public void Bug4_Refresh_KeepsTemplateName()
     {
         var vm = new MainViewModel(RepoRoot);
@@ -135,7 +135,7 @@ public class BugFixPassTests : IDisposable
         Assert.Equal(before, row.DisplayName);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task Bug4_EditingName_ShowsNewTemplateNameInGrid()
     {
         var vm = new MainViewModel(RepoRoot);
@@ -165,7 +165,7 @@ public class BugFixPassTests : IDisposable
         "\tclipSize\t\t5\r\n" +
         "}\r\n";
 
-    [Fact]
+    [CorpusFact]
     public void Bug5_CharacterCount_UpdatesAfterCommit()
     {
         var vm = new MainViewModel(RepoRoot);
@@ -235,7 +235,7 @@ public class BugFixPassTests : IDisposable
 
     // ---- B7: rows hidden by a filter must still report IsModified ------------
 
-    [Fact]
+    [CorpusFact]
     public void Bug7_FilteredOutRow_StillCountsAsModified()
     {
         string first = CopyCorpusFile("a3a_alien.mbch");
@@ -262,7 +262,7 @@ public class BugFixPassTests : IDisposable
 
     // ---- B8: a filter removing the selected row must clear the editors -------
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task Bug8_FilterRemovingSelectedRow_ClearsEditors()
     {
         var vm = new MainViewModel(RepoRoot);
@@ -314,7 +314,7 @@ public class BugFixPassTests : IDisposable
         Assert.DoesNotContain(vm.DiagnosticRows, r => r.Issue.Key == "classflagsx");
     }
 
-    [Fact]
+    [CorpusFact]
     public async Task RevertAll_RefreshesDiagnosticsAndStatus()
     {
         var vm = new MainViewModel(RepoRoot);

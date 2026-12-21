@@ -45,7 +45,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         return target;
     }
 
-    [Fact]
+    [CorpusFact]
     public void Bug1_CommitWithoutEdits_DoesNotMarkFileEdited()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -66,7 +66,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(originalBytes, file.ToBytes());
     }
 
-    [Fact]
+    [CorpusFact]
     public void Bug1_EditedThenReverted_CommitsNothing()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -89,7 +89,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(originalBytes, file.ToBytes());
     }
 
-    [Fact]
+    [CorpusFact]
     public void Bug2_RevertAllUnsavedChanges_RestoresOriginalBytesAndFlags()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -118,7 +118,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(File.ReadAllText(loosePath), row.Entry.File.CurrentText);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingFormEditBeforePrompting()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -155,7 +155,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.True(vm.ChangedOnlyFilter);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingRawEditorTextBeforePrompting()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -187,7 +187,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.False(vm.HasUnsavedChanges);
     }
 
-    [Fact]
+    [CorpusFact]
     public async System.Threading.Tasks.Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -224,7 +224,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
             r => r.Entry.File.HasPendingEdits);
     }
 
-    [Fact]
+    [CorpusFact]
     public void Feature1_ModifiedOnlyFilter_ShowsOnlyEditedRows()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -261,7 +261,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Empty(vm.Rows);
     }
 
-    [Fact]
+    [CorpusFact]
     public async Task Feature1_SelectionChange_DoesNotPromptOrReset()
     {
         string first = CopyCorpusFile("a3a_alien.mbch");
@@ -323,7 +323,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(File.ReadAllText(loosePath), row.Entry.File.CurrentText);
     }
 
-    [Fact]
+    [CorpusFact]
     public void Bug2Fix_ChangedOnlyFilter_Uncheck_RestoresAllRows()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -351,7 +351,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(2, vm.Rows.Count);
     }
 
-    [Fact]
+    [CorpusFact]
     public async Task Bug2Fix_FormEdit_KeepsRawEditorInSync()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
@@ -372,7 +372,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(vm.SelectedRow!.Entry.File.CurrentText, vm.Editor.Text);
     }
 
-    [Fact]
+    [CorpusFact]
     public async Task Bug2Fix_RawEditorCommit_RebuildsForm()
     {
         string loosePath = CopyCorpusFile("a3a_alien.mbch");
