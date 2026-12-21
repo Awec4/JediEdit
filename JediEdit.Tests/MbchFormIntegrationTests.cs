@@ -180,6 +180,147 @@ public class MbchFormIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void FormEdit_QuotedWeaponName_PreservesQuotes()
+    {
+        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
+        string loosePath = Path.Combine(_dir, "a3a_alien.mbch");
+        File.Copy(sourcePath, loosePath);
+
+        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+        var enums = new EnumDataService(enumsDir);
+        var templates = new TemplateService(formatsDir, enums);
+        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var file = profile.Files.Single();
+        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+
+        var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
+        var token = file.Document.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
+        Assert.True(token.IsValueQuoted);
+        Assert.Equal("Claws", token.Value);
+
+        weaponName.Value = "Sharp Claws";
+        form.Commit();
+
+        Assert.False(weaponName.HasError);
+        Assert.True(token.IsValueQuoted, "editing a quoted string field must keep its quotes");
+        Assert.Equal("Sharp Claws", token.Value);
+        string serialized = file.Document.Serialize();
+        Assert.Contains("\"Sharp Claws\"", serialized);
+
+        var reparsed = FaParser.Parse(serialized);
+        var reparsedToken = reparsed.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
+        Assert.True(reparsedToken.IsValueQuoted);
+        Assert.Equal("Sharp Claws", reparsedToken.Value);
+    }
+
+    [Fact]
+    public void FormEdit_UnquotedString_StaysUnquoted()
+    {
+        string loosePath = Path.Combine(_dir, "unquoted.mbch");
+        File.WriteAllText(loosePath,
+            "ClassInfo\r\n" +
+            "{\r\n" +
+            "\tname\t\t\"quote_test\"\r\n" +
+            "\tspecial1\t\tEAS_HI_FLAME\r\n" +
+            "}\r\n");
+
+        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+        var enums = new EnumDataService(enumsDir);
+        var templates = new TemplateService(formatsDir, enums);
+        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var file = profile.Files.Single();
+        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+
+        var special1 = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "special1");
+        special1.Value = "EAS_HI_RECHARGE";
+        form.Commit();
+
+        var token = file.Document.FindBlock("ClassInfo")!.Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("special1", StringComparison.OrdinalIgnoreCase));
+        Assert.False(token.IsValueQuoted);
+        Assert.Equal("EAS_HI_RECHARGE", token.Value);
+        Assert.DoesNotContain("\"EAS_HI_RECHARGE\"", file.Document.Serialize());
+    }
+
+    [Fact]
+    public void FormEdit_NewStringWithWhitespace_IsQuoted()
+    {
+        string loosePath = Path.Combine(_dir, "new_string.mbch");
+        File.WriteAllText(loosePath,
+            "ClassInfo\r\n" +
+            "{\r\n" +
+            "\tname\t\t\"blocktest\"\r\n" +
+            "}\r\n" +
+            "WeaponInfo0\r\n" +
+            "{\r\n" +
+            "\tWeaponToReplace\t\tWP_MELEE\r\n" +
+            "}\r\n");
+
+        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+        var enums = new EnumDataService(enumsDir);
+        var templates = new TemplateService(formatsDir, enums);
+        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var file = profile.Files.Single();
+        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+
+        var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
+        Assert.Equal(string.Empty, weaponName.Value);
+        weaponName.Value = "New Blaster";
+        form.Commit();
+
+        Assert.False(weaponName.HasError);
+        var token = file.Document.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
+        Assert.True(token.IsValueQuoted);
+        Assert.Equal("New Blaster", token.Value);
+        Assert.Contains("\"New Blaster\"", file.Document.Serialize());
+    }
+
+    [Fact]
+    public void FormEdit_WeaponNameWithDoubleQuote_IsRejectedWithoutMutatingFile()
+    {
+        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
+        string loosePath = Path.Combine(_dir, "a3a_alien.mbch");
+        File.Copy(sourcePath, loosePath);
+        byte[] originalBytes = File.ReadAllBytes(loosePath);
+
+        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+        var enums = new EnumDataService(enumsDir);
+        var templates = new TemplateService(formatsDir, enums);
+        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var file = profile.Files.Single();
+        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+
+        var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
+        weaponName.Value = "Sharp \"Claws\"";
+        form.Commit();
+
+        Assert.True(weaponName.HasError);
+        Assert.Contains("double quote", weaponName.Error);
+        Assert.Contains("double quote", form.Error);
+        Assert.False(file.HasPendingEdits);
+        Assert.Equal(originalBytes, file.ToBytes());
+
+        var token = file.Document.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
+        Assert.True(token.IsValueQuoted);
+        Assert.Equal("Claws", token.Value);
+    }
+
+    [Fact]
     public void BlockList_AddAndRemoveInstance()
     {
         string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");

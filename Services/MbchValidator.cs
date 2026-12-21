@@ -88,6 +88,12 @@ public static class MbchValidator
     private static void ValidateValue(
         string fieldKey, string value, FieldTemplate field, EnumDataService enums, List<ValidationIssue> issues)
     {
+        if (value.Contains('"'))
+        {
+            issues.Add(new ValidationIssue(fieldKey, "Value cannot contain a double quote (\").", true));
+            return;
+        }
+
         string trimmed = value.Trim();
         if (trimmed.Length == 0)
         {

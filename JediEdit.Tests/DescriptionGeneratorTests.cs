@@ -79,6 +79,18 @@ public class DescriptionGeneratorTests
     }
 
     [Fact]
+    public void Generate_ReplacesEmbeddedDoubleQuotes()
+    {
+        var document = FaParser.Parse("ClassInfo\r\n{\r\n}\r\n");
+        document.SetValue("ClassInfo", "name", "Ace \"Pilot\"", quoted: true);
+
+        string description = DescriptionGenerator.Generate(document);
+
+        Assert.DoesNotContain("\"", description);
+        Assert.Contains("Ace 'Pilot'", description);
+    }
+
+    [Fact]
     public void Generate_UsesEnumLabels_WhenAvailable()
     {
         var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));

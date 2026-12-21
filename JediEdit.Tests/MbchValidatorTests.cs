@@ -77,6 +77,16 @@ public class MbchValidatorTests
     }
 
     [Fact]
+    public void QuotedValue_WithEmbeddedDoubleQuote_IsError()
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "name", "Ace \"Pilot\"", quoted: true);
+
+        var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize());
+        Assert.Contains(issues, i => i.IsError && i.Field == "name" && i.Message.Contains("double quote"));
+    }
+
+    [Fact]
     public void EightKLimit_OverLimit_IsError()
     {
         var (doc, template, enums) = Setup();

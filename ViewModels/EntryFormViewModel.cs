@@ -507,7 +507,16 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        var original = FindValue(document, Key, blockKey, IsTopLevel);
+        // A raw double quote would terminate a quoted FA value and corrupt the
+        // token stream, and the game parser has no portable escape syntax.
+        // Reject it before it reaches the document.
+        if (Value.Contains('"'))
+        {
+            Error = "Value cannot contain a double quote (\").";
+            return false;
+        }
+
+        var original = FindToken(document, Key, blockKey, IsTopLevel)?.Value;
         if (string.Equals(original, Value, StringComparison.Ordinal))
         {
             // The user typed and reverted; the document is already correct.
@@ -522,43 +531,82 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        SetValue(document, blockKey, Key, Value, NeedsQuotes, IsTopLevel);
+        SetValue(document, blockKey, Key, Value, ResolveQuotes(document, blockKey), IsTopLevel);
         var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
         return true;
     }
 
-    private static string? FindValue(FaDocument document, string key, string? blockKey, bool isTopLevel)
+    private static FaKeyValueToken? FindToken(FaDocument document, string key, string? blockKey, bool isTopLevel)
     {
+        IEnumerable<FaToken>? tokens;
         if (isTopLevel)
         {
-            return document.Tokens.OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-                ?.Value;
+            tokens = document.Tokens;
         }
-
-        if (blockKey != null)
+        else if (blockKey != null)
         {
-            return document.FindBlock(blockKey)?.Children.OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-                ?.Value;
+            tokens = document.FindBlock(blockKey)?.Children;
+        }
+        else
+        {
+            tokens = document.FindBlock("ClassInfo")?.Children;
         }
 
-        var classInfo = document.FindBlock("ClassInfo");
-        return classInfo?.Children.OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-            ?.Value;
+        return tokens?
+            .OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Chooses quoting for a commit: preserve the authored token's
+    /// quoting (e.g. WeaponName "Sharp Claws"), otherwise use the template hint
+    /// or the field type's required quoting. New unquoted string values that
+    /// contain whitespace/comment markers are quoted so they stay one token.</summary>
+    private bool ResolveQuotes(FaDocument document, string? blockKey)
+    {
+        var existing = FindToken(document, Key, blockKey, IsTopLevel);
+        if (existing?.IsValueQuoted == true)
+        {
+            return true;
+        }
+
+        if (FieldTemplate.Quoted ||
+            MustQuoteType(FieldTemplate.Type) ||
+            (FieldTemplate.Type == "string" && Key.Equals("name", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return FieldTemplate.Type == "string" && RequiresQuoting(Value);
+    }
+
+    private static bool MustQuoteType(string type) =>
+        type is "multilineString" or "modelRef" or "skinRef" or "shaderRef"
+            or "soundRef" or "effectRef" or "fileRef";
+
+    private static bool RequiresQuoting(string value)
+    {
+        if (value.Length == 0)
+        {
+            return true;
+        }
+
+        foreach (char c in value)
+        {
+            if (char.IsWhiteSpace(c))
+            {
+                return true;
+            }
+        }
+
+        return value.StartsWith("//", StringComparison.Ordinal) ||
+               value.StartsWith("/*", StringComparison.Ordinal);
     }
 
     protected void ApplyValue(FaDocument document, string? blockKey, string value)
     {
-        SetValue(document, blockKey, Key, value, NeedsQuotes, IsTopLevel);
+        SetValue(document, blockKey, Key, value, ResolveQuotes(document, blockKey), IsTopLevel);
     }
-
-    private bool NeedsQuotes => FieldTemplate.Type is "multilineString" or "modelRef" or "skinRef"
-        or "shaderRef" or "soundRef" or "effectRef" or "fileRef" or "string"
-        ? FieldTemplate.Type != "string" || Key is "name"
-        : false;
 
     protected static void SetValue(FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel)
     {

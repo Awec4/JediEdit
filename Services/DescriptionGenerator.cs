@@ -60,7 +60,9 @@ public static class DescriptionGenerator
             sb.AppendLine(lore);
         }
 
-        return sb.ToString().TrimEnd();
+        // Quoted FA values cannot carry an unescaped double quote; keep the
+        // generated description structurally safe while preserving readability.
+        return sb.ToString().TrimEnd().Replace('"', '\'');
     }
 
     private static void AppendCustomSkills(StringBuilder sb, FaDocument document)
