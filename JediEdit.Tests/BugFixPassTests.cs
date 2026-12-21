@@ -5,6 +5,7 @@ using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
+using ReactiveUI.Primitives;
 using Xunit;
 
 namespace JediEdit.Tests;
@@ -228,6 +229,86 @@ public class BugFixPassTests : IDisposable
         Assert.Null(vm.Form);
         Assert.Null(vm.Editor.Text);
         Assert.False(vm.Editor.IsEnabled);
+    }
+
+    // ---- diagnostics/status refresh (audit item 5) ----------------------------
+
+    private string WriteBrokenFile()
+    {
+        string path = Path.Combine(_dir, "broken_fix.mbch");
+        File.WriteAllText(path,
+            "ClassInfo\r\n" +
+            "{\r\n" +
+            "\tname\t\t\"broken\"\r\n" +
+            "\tclassflagsx\t\tCFL_NOPICKUPS\r\n" +
+            "\tclassflags\t\tCFL_NOPICKUPS\r\n" +
+            "}\r\n");
+        return path;
+    }
+
+    [Fact]
+    public async Task DiagnosticsFix_UpdatesUnsavedStatusAndIssues()
+    {
+        var vm = new MainViewModel(RepoRoot);
+        Load(vm, WriteBrokenFile());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        Assert.False(vm.HasUnsavedFiles);
+        var issue = vm.DiagnosticIssues.First(i =>
+            i.FixKind == DiagnosticFixKind.RenameKey && i.Key == "classflagsx");
+
+        vm.ApplyDiagnosticFixCommand.Execute(issue).Subscribe(_ => { });
+
+        Assert.True(vm.HasUnsavedFiles);
+        Assert.Equal("You have 1 unsaved file", vm.UnsavedIndicator);
+        Assert.Contains("Modified: 1", vm.StatusText);
+        Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "classflagsx");
+        Assert.DoesNotContain(vm.DiagnosticRows, r => r.Issue.Key == "classflagsx");
+    }
+
+    [Fact]
+    public async Task RevertAll_RefreshesDiagnosticsAndStatus()
+    {
+        var vm = new MainViewModel(RepoRoot);
+        Load(vm, CopyCorpusFile("a3a_alien.mbch"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        var form = vm.Form!;
+        var maxHealth = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "maxhealth");
+        maxHealth.Value = "abc";
+        form.Commit();
+
+        Assert.Contains(vm.DiagnosticIssues, i => i.Key == "maxhealth" && i.Severity == DiagnosticSeverity.Error);
+        Assert.True(vm.HasUnsavedFiles);
+
+        vm.RevertAllUnsavedChanges();
+
+        Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "maxhealth");
+        Assert.False(vm.HasUnsavedFiles);
+        Assert.Equal(string.Empty, vm.UnsavedIndicator);
+    }
+
+    [Fact]
+    public async Task ProfileSwitchAndFilterDeselect_ClearStaleDiagnostics()
+    {
+        var vm = new MainViewModel(RepoRoot);
+        Load(vm, WriteBrokenFile());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        Assert.NotEmpty(vm.DiagnosticIssues);
+
+        vm.FilterText = "zzz_no_match";
+        Assert.Null(vm.SelectedRow);
+        Assert.Empty(vm.DiagnosticIssues);
+        Assert.Empty(vm.DiagnosticRows);
+
+        vm.FilterText = string.Empty;
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        Assert.NotEmpty(vm.DiagnosticIssues);
+
+        vm.SetActiveProfile(new GameProfile(new ProfileSettings { Name = "empty" }));
+        Assert.Null(vm.SelectedRow);
+        Assert.Empty(vm.DiagnosticIssues);
+        Assert.Empty(vm.DiagnosticRows);
     }
 
     // ---- B2: numeric columns sort numerically ---------------------------------

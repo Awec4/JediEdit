@@ -295,7 +295,8 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<DiagnosticIssueProxy> DiagnosticRows { get; } = new();
 
     /// <summary>Scans the selected file for problems (unknown/misspelled keys,
-    /// duplicates, invalid values). Runs on selection, commit, raw edit, fix.</summary>
+    /// duplicates, invalid values). Runs on selection, commit, raw edit, fix,
+    /// revert and row rebuilds.</summary>
     private void RefreshDiagnostics()
     {
         var row = _selectedRow;
@@ -342,6 +343,7 @@ public sealed class MainViewModel : ViewModelBase
         Form = BuildForm(row.Entry.File);
         Editor.Text = row.Entry.File.CurrentText;
         RefreshDiagnostics();
+        UpdateStatus();
     }
 
     /// <summary>App-level settings (M5): theme, defaults, last profile.</summary>
@@ -767,6 +769,7 @@ public sealed class MainViewModel : ViewModelBase
         Form = _selectedRow == null ? null : BuildForm(_selectedRow.Entry.File);
         Editor.Text = _selectedRow?.Entry.File.CurrentText;
         Editor.IsEnabled = _selectedRow != null;
+        RefreshDiagnostics();
     }
 
     private void ApplyFilter()
@@ -813,6 +816,7 @@ public sealed class MainViewModel : ViewModelBase
                 Editor.Text = null;
                 Editor.IsEnabled = false;
                 Form = null;
+                RefreshDiagnostics();
             }
         }
 
