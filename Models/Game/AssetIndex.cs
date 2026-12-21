@@ -79,14 +79,16 @@ public sealed class AssetIndex
 
         if (lower.StartsWith("models/players/") && lower.EndsWith(".glm"))
         {
-            // models/players/<model>/*.glm
+            // models/players/<model>/<file>.glm
             var parts = path.Split('/');
-            if (parts.Length >= 3)
+            if (parts.Length >= 4)
             {
                 Add(AssetKind.PlayerModel, parts[2]);
+                return;
             }
 
-            return;
+            // A malformed shorter path is not a player model; fall through so
+            // it can still be indexed as a generic model.
         }
 
         if (lower.StartsWith("models/players/") && lower.EndsWith(".skin"))

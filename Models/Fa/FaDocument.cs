@@ -175,9 +175,9 @@ public sealed class FaDocument
         return targetBlock?.Children ?? FindBlock(blockKey)?.Children ?? new List<FaToken>();
     }
 
-    /// <summary>Removes every occurrence of a key inside a block scope (or top
-    /// level when <paramref name="blockKey"/> is null), keeping the first.
-    /// Used by the diagnostics duplicate-key fix. Returns the removal count.</summary>
+    /// <summary>Removes all but the last occurrence of a key inside a block scope
+    /// (or top level when <paramref name="blockKey"/> is null). The game uses the
+    /// last occurrence, so the fix preserves that one. Returns the removal count.</summary>
     public int RemoveDuplicateValues(string? blockKey, string key, FaBlockToken? targetBlock = null)
     {
         var scope = ScopeTokens(blockKey, targetBlock);

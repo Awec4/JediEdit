@@ -91,6 +91,19 @@ public class DescriptionGeneratorTests
     }
 
     [Fact]
+    public void Generate_FallbackDisplayName_StripsLongestExtendedAbilityPrefix()
+    {
+        var document = FaParser.Parse(
+            "ClassInfo\r\n{\r\n\tname \"x\"\r\n\tattributes\t\tEAS_HI_FLAME|EAS_FP_JUMP\r\n}\r\n");
+        string description = DescriptionGenerator.Generate(document, enums: null);
+
+        Assert.Contains("Flame", description);
+        Assert.DoesNotContain("Hi Flame", description);
+        Assert.Contains("Jump", description);
+        Assert.DoesNotContain("Fp Jump", description);
+    }
+
+    [Fact]
     public void Generate_UsesEnumLabels_WhenAvailable()
     {
         var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));

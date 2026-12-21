@@ -230,7 +230,7 @@ public static class DescriptionGenerator
         }
 
         string body = token;
-        foreach (string prefix in new[] { "WP_", "MB_ATT_", "FP_", "HI_", "PW_", "EAS_", "EAS_HI_" })
+        foreach (string prefix in new[] { "WP_", "MB_ATT_", "FP_", "HI_", "PW_", "EAS_HI_", "EAS_FP_", "EAS_" })
         {
             if (body.StartsWith(prefix, StringComparison.Ordinal) && body.Length > prefix.Length)
             {

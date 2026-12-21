@@ -78,9 +78,13 @@ public class FileDiagnosticsTests
     }
 
     [Fact]
-    public void DuplicateKey_IsFlaggedAndRemoveFixKeepsFirst()
+    public void DuplicateKey_IsFlaggedAndRemoveFixKeepsLast()
     {
-        var document = FaParser.Parse(BrokenMbch);
+        // The game uses the last occurrence, so removing duplicates must keep it.
+        string text = BrokenMbch.Replace(
+            "\tweapons\t\tWP_SABER|WP_MELEE\r\n\tweapons\t\tWP_SABER|WP_MELEE\r\n",
+            "\tweapons\t\tWP_SABER|WP_MELEE\r\n\tweapons\t\tWP_BLASTER\r\n");
+        var document = FaParser.Parse(text);
         var issue = FileDiagnosticsService.Scan(document, MbchTemplate(), Enums)
             .Single(i => i.FixKind == DiagnosticFixKind.RemoveDuplicateKey);
 
@@ -89,7 +93,8 @@ public class FileDiagnosticsTests
 
         Assert.True(FileDiagnosticsService.ApplyFix(document, issue, null));
         string result = document.Serialize();
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result, "WP_SABER\\|WP_MELEE"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result, "\tweapons\t\tWP_BLASTER\r\n"));
+        Assert.DoesNotContain("WP_SABER|WP_MELEE", result);
     }
 
     [Fact]
