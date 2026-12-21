@@ -185,6 +185,35 @@ public class BugFixPassTests : IDisposable
         Assert.Contains("not a valid integer", form.Error);
     }
 
+    [Fact]
+    public void FieldValidationError_PersistsAcrossRepeatedCommitsUntilFixed()
+    {
+        string loosePath = Path.Combine(_dir, "blocktest_repeat.mbch");
+        File.WriteAllText(loosePath, MbchWithWeaponInfo);
+
+        var vm = new MainViewModel(RepoRoot);
+        var profile = Load(vm, loosePath);
+        var form = vm.BuildForm(profile.Files.Single())!;
+        var clipSize = form.BlockLists.Single(b => b.BlockName == "WeaponInfo")
+            .Instances.Single().Fields.Single(f => f.Key == "clipSize");
+
+        clipSize.Value = "not-a-number";
+        form.Commit(); // writes invalid value and reports the error
+        form.Commit(); // original == Value; must not clear the error
+
+        Assert.True(clipSize.HasError);
+        Assert.Contains("not a valid integer", clipSize.Error);
+        Assert.Contains("Clip Size", form.Error);
+        Assert.Contains("not a valid integer", form.Error);
+
+        clipSize.Value = "5";
+        form.Commit();
+        form.Commit();
+
+        Assert.False(clipSize.HasError);
+        Assert.DoesNotContain("Clip Size", form.Error);
+    }
+
     // ---- B7: rows hidden by a filter must still report IsModified ------------
 
     [Fact]

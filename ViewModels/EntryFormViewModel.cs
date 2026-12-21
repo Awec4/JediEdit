@@ -520,8 +520,12 @@ public abstract class FieldViewModel : ViewModelBase
         var original = FindToken(document, Key, blockKey, IsTopLevel, targetBlock)?.Value;
         if (string.Equals(original, Value, StringComparison.Ordinal))
         {
-            // The user typed and reverted; the document is already correct.
-            Error = string.Empty;
+            // The user typed and reverted (or re-committed an already-written
+            // value). The document is unchanged, but its validation state must
+            // still be reported: an invalid value already written stays invalid
+            // on subsequent commits until the user fixes it.
+            var existingIssue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+            Error = existingIssue?.Message ?? string.Empty;
             return false;
         }
 
