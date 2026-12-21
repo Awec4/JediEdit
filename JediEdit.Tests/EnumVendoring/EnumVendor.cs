@@ -6,10 +6,10 @@ using JediEdit.Services;
 namespace JediEdit.Tests.EnumVendoring;
 
 /// <summary>
-/// Transforms mbii-foundry enum metadata (schemas/enums/*.json + data/*.json)
+/// Transforms vendored mbii-foundry enum metadata (schemas/enums/*.json + data/*.json)
 /// into JediEdit's unified Templates/enums/*.json shape, with source attribution
-/// per plan §3.3. Run via the accompanying test; regenerate when the reference
-/// repo changes.
+/// per plan §3.3. Run via the accompanying test; regenerate when the vendored
+/// source metadata changes.
 /// </summary>
 public static class EnumVendor
 {
@@ -46,7 +46,7 @@ public static class EnumVendor
             "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*)")
     ];
 
-    public static void VendorAll(string mbiiFoundryDir, string outputDir, string? corpusDir = null)
+    public static void VendorAll(string vendorDir, string outputDir, string? corpusDir = null)
     {
         Directory.CreateDirectory(outputDir);
 
@@ -54,7 +54,7 @@ public static class EnumVendor
 
         foreach (var source in Sources)
         {
-            string schemaPath = Path.Combine(mbiiFoundryDir, "schemas", "enums", source.SchemaFile);
+            string schemaPath = Path.Combine(vendorDir, "schemas", "enums", source.SchemaFile);
             var values = ParseSchemaFile(schemaPath, source.RootKey);
 
             if (source.EnumId == "force_powers" && values.All(v => v.Value != "FP_ALL"))
@@ -67,7 +67,7 @@ public static class EnumVendor
 
             if (source.DataFile != null)
             {
-                string dataPath = Path.Combine(mbiiFoundryDir, "data", source.DataFile);
+                string dataPath = Path.Combine(vendorDir, "data", source.DataFile);
                 MergeDataDocs(values, dataPath);
             }
 

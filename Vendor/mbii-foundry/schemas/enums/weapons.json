@@ -1,0 +1,293 @@
+{
+  "$id": "weapons.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Mechanically derived active enum identifiers and integer values, including sentinel/count markers, under the recorded source-default configuration. Parser acceptance, gameplay mechanics, rank bounds, and deployed feature configuration are not established by an enum declaration.",
+  "engine": {
+    "revision": "3108edc0f9934c1918012eff5712f9f5e790c96d",
+    "source_path": "game/bg_weapons.h",
+    "source_sha256": "62e58cb03103116c160cc8d3070427919b1bb6e584274612a829fc3384838966",
+    "source_ranges": [
+      {
+        "declaration": "weapon_t",
+        "path": "game/bg_weapons.h",
+        "start_line": 7,
+        "end_line": 92
+      }
+    ],
+    "configuration": {
+      "defines_path": "game/mb_defines.h",
+      "defines_sha256": "3f6d201bc774e5fba4d09684dbc95b0df28c1f132147712ae246dcb67556e9f0",
+      "preprocessor": "cc -std=c99 -E -P -undef -nostdinc -x c -",
+      "scope": "Isolated enum declarations with mb_defines.h source defaults only; no other includes or build flags. Not evidence of a compiled or deployed configuration, parser acceptance, or gameplay behavior."
+    }
+  },
+  "evidence_status": "SourceDefaultsEnumValuesVerified",
+  "title": "MBII Weapons Enum Catalog",
+  "version": "3.0.0",
+  "weapons": {
+    "WP_A280": {
+      "value": 23,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_AMBAN": {
+      "value": 54,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BACTA_BOMB": {
+      "value": 39,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BLASTER": {
+      "value": 7,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BOWCASTER": {
+      "value": 15,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BRYAR_OLD": {
+      "value": 51,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BRYAR_PISTOL": {
+      "value": 4,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CLONE_PISTOL": {
+      "value": 5,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CLONE_RIFLE": {
+      "value": 17,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CONCUSSION": {
+      "value": 47,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CONC_NADE": {
+      "value": 37,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CR2": {
+      "value": 9,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CRYO_NADE": {
+      "value": 36,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_CYCLER": {
+      "value": 61,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DC_CARBINE": {
+      "value": 8,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DEMP2": {
+      "value": 20,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DET_PACK": {
+      "value": 38,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DISRUPTOR": {
+      "value": 14,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DLT19": {
+      "value": 12,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_DLT20A": {
+      "value": 24,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_EE3": {
+      "value": 52,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_EE4": {
+      "value": 53,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_EMPLACED_GUN": {
+      "value": 63,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_EQUALIZER": {
+      "value": 58,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_E_22": {
+      "value": 10,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_FA3_FLECHETTE": {
+      "value": 62,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_FIRE_NADE": {
+      "value": 34,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_FLASH_NADE": {
+      "value": 43,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_FLECHETTE": {
+      "value": 22,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_FRAG_NADE": {
+      "value": 30,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_GAS_NADE": {
+      "value": 41,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_GLOP_NADE": {
+      "value": 46,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_HEAVY_PISTOL": {
+      "value": 11,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_IMPACT_NADE": {
+      "value": 44,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_M5": {
+      "value": 25,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_MANDO_PISTOL": {
+      "value": 6,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_MELEE": {
+      "value": 2,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_MGL": {
+      "value": 57,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_MINIGUN": {
+      "value": 19,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_MIRV": {
+      "value": 60,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_NONE": {
+      "value": 0,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_NUM_WEAPONS": {
+      "value": 65,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_PLX1": {
+      "value": 28,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_PROJ": {
+      "value": 55,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_PROTON_NADE": {
+      "value": 45,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_PULSE_NADE": {
+      "value": 33,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_REAL_TD": {
+      "value": 31,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_REPEATER": {
+      "value": 16,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_ROCKET_LAUNCHER": {
+      "value": 27,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_ROCK_NADE": {
+      "value": 42,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SABER": {
+      "value": 3,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SBD": {
+      "value": 48,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SHOTGUN": {
+      "value": 21,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SMOKE_NADE": {
+      "value": 40,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SONIC_NADE": {
+      "value": 35,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_STUN_BATON": {
+      "value": 1,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_T21": {
+      "value": 26,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_THERMAL": {
+      "value": 29,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_THROWER": {
+      "value": 18,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TRAD_BOWCASTER": {
+      "value": 13,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TRIP_MINE": {
+      "value": 32,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TURRET": {
+      "value": 64,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_UGL": {
+      "value": 56,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_WELDER": {
+      "value": 59,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_WELD_BEAM": {
+      "value": 50,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_WELD_PULSE": {
+      "value": 49,
+      "evidence_status": "SourceDefaultsVerified"
+    }
+  }
+}

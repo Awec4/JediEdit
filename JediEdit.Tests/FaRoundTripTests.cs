@@ -16,7 +16,7 @@ public static class TestPaths
 
     public static bool ExampleFilesAvailable => Directory.Exists(ExampleFiles);
 
-    public static string? FoundryDirectory { get; } = FindFoundryDirectory();
+    public static string VendorDirectory => Path.Combine(RepoRoot, "Vendor", "mbii-foundry");
 
     private static string FindRepoRoot()
     {
@@ -34,11 +34,6 @@ public static class TestPaths
         return dir.FullName;
     }
 
-    private static string? FindFoundryDirectory()
-    {
-        string candidate = Path.GetFullPath(Path.Combine(RepoRoot, "..", "mbii-foundry"));
-        return Directory.Exists(candidate) ? candidate : null;
-    }
 }
 
 public static class ExampleFileLocator

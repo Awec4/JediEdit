@@ -1,0 +1,1127 @@
+[
+  {
+    "id": "WP_PULSE_NADE",
+    "name": "Pulse Grenade",
+    "overview": "EMP Grenade.",
+    "tips": [
+      "Paired with `MB_ATT_PULSE_GRENADES`."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "EMP Grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_FRAG_NADE",
+    "name": "Frag Grenade",
+    "overview": "Fragmentation Grenade.",
+    "tips": [
+      "Paired with `MB_ATT_FRAGS`."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Fragmentation Grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_T21",
+    "name": "T-21 Heavy Blaster",
+    "overview": "Heavy Repeating Blaster.",
+    "tips": [
+      "Paired with `MB_ATT_T21`.",
+      "Slows movement while firing."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**78** (Primary) / **34** (Secondary)",
+      "Velocity": "5600 (Primary) / 5100 (Secondary)",
+      "Ammo Cost": "8",
+      "Force Drain (Close/Far)": "**26/18** (Primary), **11/8** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**18/14** (Primary), **9/6** (Secondary)"
+    },
+    "tags": [],
+    "description": "Heavy Repeating Blaster.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_SONIC_NADE",
+    "name": "Sonic Grenade",
+    "overview": "Stun Grenade.",
+    "tips": [
+      "Paired with `MB_ATT_SONIC_DETONATOR`."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Stun Grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_DET_PACK",
+    "name": "Detonation Pack",
+    "overview": "Remote explosive charge.",
+    "tips": [
+      "Paired with `MB_ATT_DET_PACK`.",
+      "Throw with Primary, Detonate with Secondary."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Remote explosive charge.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_DEMP2",
+    "name": "DEMP 2",
+    "overview": "Pulse rifle specialized against droids.",
+    "tips": [
+      "Paired with `MB_ATT_DEMP2`.",
+      "Devastating against SBDs and Droidekas."
+    ],
+    "levels": {},
+    "stats": {
+      "Effect": "Ion damage.",
+      "Alt-Fire": "Chargeable blast."
+    },
+    "tags": [],
+    "description": "Pulse rifle specialized against droids.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_SABER",
+    "name": "Lightsaber",
+    "overview": "The elegant weapon of a more civilized age.\n\n** Damage Potential (Base)**\n* **Fast (Blue):** ~120\n* **Medium (Yellow):** ~240\n* **Strong (Red):** ~520 (Massive)\n* **Staff/Duals:** ~260\n* **Cyan:** ~120\n* **Purple (Desann):** ~400",
+    "tips": [
+      "**Blue/Cyan:** Fast swings, low damage. Use for defense or whittling down opponents.",
+      "**Red:** Slow, telegraphed swings. One hit kills almost anything.",
+      "**Purple:** Heavy, wide swings. Good for crowd control.",
+      "**Staff:** Excellent defense, rapid hits."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "The elegant weapon of a more civilized age.",
+    "category": "Melee"
+  },
+  {
+    "id": "WP_CLONE_RIFLE",
+    "name": "Clone Rifle",
+    "overview": "DC-15A Blaster Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_CLONERIFLE`.",
+      "Can fire Ion/Concussion blobs."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**24**",
+      "Velocity": "4600",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**9/6** (Primary)",
+      "Force Drain Blocking (Close/Far)": "**8/4** (Primary)"
+    },
+    "tags": [],
+    "description": "DC-15A Blaster Rifle.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_CR2",
+    "name": "CR-2",
+    "overview": "Repeating Blaster Pistol.",
+    "tips": [
+      "Paired with `MB_ATT_CR2`.",
+      "Extremely high rate of fire."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**25**",
+      "Velocity": "4000",
+      "Ammo Cost": "2",
+      "Force Drain (Close/Far)": "**8/6**",
+      "Force Drain Blocking (Close/Far)": "**7/5**"
+    },
+    "tags": [],
+    "description": "Repeating Blaster Pistol.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_DISRUPTOR",
+    "name": "Tenloss Disruptor Rifle",
+    "overview": "Illegal sniper rifle capable of disintegration.",
+    "tips": [
+      "Paired with `MB_ATT_DISRUPTOR`.",
+      "Can shoot through shields at high charge."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**31** (Primary) / **36** (Secondary Base)",
+      "Charge Max": "~125+ (Secondary)",
+      "Ammo Cost": "5 (Primary) / 6 (Secondary)",
+      "Force Drain (Close/Far)": "**26/14** (Primary)",
+      "Force Drain Blocking (Close/Far)": "**17/11** (Primary)"
+    },
+    "tags": [],
+    "description": "Illegal sniper rifle capable of disintegration.",
+    "category": "Snipers"
+  },
+  {
+    "id": "WP_FLECHETTE",
+    "name": "Flechette Launcher",
+    "overview": "Golan Arms Flechette Launcher.",
+    "tips": [
+      "Paired with `MB_ATT_FLECHETTE`."
+    ],
+    "levels": {},
+    "stats": {
+      "Primary": "Shotgun spread.",
+      "Secondary": "Explosive mines."
+    },
+    "tags": [],
+    "description": "Golan Arms Flechette Launcher.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_BOWCASTER",
+    "name": "Wookiee Bowcaster",
+    "overview": "Traditional Wookiee weapon firing explosive quarrels.",
+    "tips": [
+      "Paired with `MB_ATT_BOWCASTER`.",
+      "Shots bounce off walls."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**39** (Uncharged) / **100** (Charged Cap)",
+      "Velocity": "7625",
+      "Ammo Cost": "2",
+      "Force Drain (Close/Far)": "**12/9** (Primary)",
+      "Force Drain Blocking (Close/Far)": "**11/7** (Primary)",
+      "Charged FP Drain": "**30 + Multiplier**"
+    },
+    "tags": [],
+    "description": "Traditional Wookiee weapon firing explosive quarrels.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_CONCUSSION",
+    "name": "Concussion Rifle",
+    "overview": "Trandoshan Heavy Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_CONCUSSION`.",
+      "Primary fires a spread, secondary fires a beam."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Trandoshan Heavy Rifle.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_BLASTER",
+    "name": "E-11 Blaster Rifle",
+    "overview": "Standard Imperial issue rifle.",
+    "tips": [
+      "Paired with `MB_ATT_BLASTER`.",
+      "Versatile medium-range weapon."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**36** (Primary) / **31** (Secondary)",
+      "Fire Rate": "350ms (Primary) / 200ms (Secondary)",
+      "Velocity": "6325 (Primary) / 4600 (Secondary)",
+      "Ammo Cost": "2 (Primary) / 3 (Secondary)",
+      "Force Drain (Close/Far)": "**13/9** (Primary), **9/7** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**11/7** (Primary), **7/5** (Secondary)"
+    },
+    "tags": [],
+    "description": "Standard Imperial issue rifle.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_EE3",
+    "name": "EE-3 Carbine",
+    "overview": "Boba Fett's blaster.",
+    "tips": [
+      "Paired with `MB_ATT_EE3`.",
+      "High burst damage."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**33** (Primary & Secondary)",
+      "Velocity": "6750 (Primary) / 7000 (Secondary)",
+      "Fire Rate": "1100ms (Burst delay) / 275ms (Secondary)",
+      "Ammo Cost": "8 (Primary) / 2 (Secondary)",
+      "Force Drain (Close/Far)": "**10/9** (Primary), **13/8** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**10/7** (Primary), **12/6** (Secondary)"
+    },
+    "tags": [],
+    "description": "Boba Fett's blaster.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_A280",
+    "name": "A280 Rifle",
+    "overview": "Rebel Heavy Blaster Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_A280`.",
+      "Hard hitting, accurate."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**35**",
+      "Velocity": "8075",
+      "Ammo Cost": "2",
+      "Force Drain (Close/Far)": "**16/11** (Primary), **11/8** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**13/7** (Primary), **10/6** (Secondary)"
+    },
+    "tags": [],
+    "description": "Rebel Heavy Blaster Rifle.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_SHOTGUN",
+    "name": "Shotgun",
+    "overview": "Scattergun.",
+    "tips": [
+      "Paired with `MB_ATT_SHOTGUN`.",
+      "Close range devastation."
+    ],
+    "levels": {},
+    "stats": {
+      "Pellet Damage": "**23** (5 pellets = 115 total)",
+      "Velocity": "6325",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**32/22**",
+      "Force Drain Blocking (Close/Far)": "**15/22**"
+    },
+    "tags": [],
+    "description": "Scattergun.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_CRYO_NADE",
+    "name": "Cryo Grenade",
+    "overview": "Freezing Grenade.",
+    "tips": [
+      "Paired with `MB_ATT_CRYOBAN_GRENADES`."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Freezing Grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_BRYAR_PISTOL",
+    "name": "DL-44 Blaster Pistol",
+    "overview": "The standard sidearm for many classes.",
+    "tips": [
+      "Paired with `MB_ATT_PISTOL` levels.",
+      "Reliable accurate fire."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**34** (Standard) / **50** (Level 3)",
+      "Charge Damage": "Up to **62** (Standard) / **75** (Level 3)",
+      "Velocity": "6325",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**13/9** (Primary), **13/9** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**11/6** (Primary), **11/6** (Secondary)"
+    },
+    "tags": [],
+    "description": "The standard sidearm for many classes.",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_REAL_TD",
+    "name": "Real Thermal Detonator",
+    "overview": "Canon-accurate Thermal Detonator (Nuke).",
+    "tips": [
+      "Paired with `CFL_REALTD` usually? Or just `WP_REAL_TD` in weapon list.",
+      "Use with caution."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**Instakill**.",
+      "Radius": "Massive."
+    },
+    "tags": [],
+    "description": "Canon-accurate Thermal Detonator (Nuke).",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_TRIP_MINE",
+    "name": "Trip Mine",
+    "overview": "Laser-actuated mine.",
+    "tips": [
+      "Paired with `MB_ATT_TRIP_MINES`.",
+      "Sticks to walls."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Laser-actuated mine.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_E_22",
+    "name": "E-22",
+    "overview": "Imperial Heavy Blaster.",
+    "tips": [
+      "Paired with `MB_ATT_E_22`."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**33** (Primary) / **45** (Secondary)",
+      "Velocity": "8000 (Primary) / 6000 (Secondary)",
+      "Ammo Cost": "6 (Primary) / 8 (Secondary)",
+      "Force Drain (Close/Far)": "**13/9** (Primary), **14/11** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**11/7** (Primary), **13/9** (Secondary)"
+    },
+    "tags": [],
+    "description": "Imperial Heavy Blaster.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_TRAD_BOWCASTER",
+    "name": "Traditional Bowcaster",
+    "overview": "Solid projectile bowcaster.",
+    "tips": [
+      "Paired with `MB_ATT_TRAD_BOWCASTER`.",
+      "Does not fire spread shots like the standard Bowcaster."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**40** (Uncharged)",
+      "Charge Cap": "**100**",
+      "Velocity": "7000",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**12/9** (Primary), **25/14** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**11/7** (Primary), **20/12** (Secondary)"
+    },
+    "tags": [],
+    "description": "Solid projectile bowcaster.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_CLONE_PISTOL",
+    "name": "Clone Pistol",
+    "overview": "DC-17 Hand Blaster.",
+    "tips": [
+      "Paired with `MB_ATT_CLONE_PISTOL`.",
+      "Rapid fire secondary."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**36**",
+      "Velocity": "6325",
+      "Fire Rate": "500ms (Primary) / 900ms (Secondary)",
+      "Ammo Cost": "2 (Primary) / 3 (Secondary)",
+      "Force Drain (Close/Far)": "**13/9** (Primary)",
+      "Force Drain Blocking (Close/Far)": "**11/6** (Primary)"
+    },
+    "tags": [],
+    "description": "DC-17 Hand Blaster.",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_M5",
+    "name": "Westar M5",
+    "overview": "ARC Trooper Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_WESTARM5`.",
+      "Versatile modular weapon."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**30** (Primary) / **69** (Sniper)",
+      "Velocity": "4600 (Primary) / 9825 (Sniper)",
+      "Ammo Cost": "2 (Primary) / ~13 (Sniper)",
+      "Fire Rate": "200ms (Primary) / 650ms (Sniper)",
+      "Force Drain (Close/Far)": "**12/8** (Primary), **24/18** (Sniper)",
+      "Force Drain Blocking (Close/Far)": "**9/6** (Primary), **18/12** (Sniper)"
+    },
+    "tags": [],
+    "description": "ARC Trooper Rifle.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_SBD",
+    "name": "SBD Arm Blaster",
+    "overview": "Wrist-mounted blaster for Super Battle Droids.",
+    "tips": [
+      "Paired with `MB_ATT_FIREPOWER`.",
+      "Drains battery."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**34**",
+      "Velocity": "4600",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**9/6**",
+      "Force Drain Blocking (Close/Far)": "**8/5**"
+    },
+    "tags": [],
+    "description": "Wrist-mounted blaster for Super Battle Droids.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_EE4",
+    "name": "EE-4 Carbine",
+    "overview": "Short range burst blaster.",
+    "tips": [
+      "Paired with `MB_ATT_EE4`.",
+      "Can be toggled to Sniper mode at Level 3."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**36** (Primary) / **70** (Sniper)",
+      "Velocity": "6325 (Primary) / 9825 (Sniper)",
+      "Ammo Cost": "26 (Sniper)",
+      "Force Drain (Close/Far)": "**13/8** (Primary), **43/29** (Sniper)",
+      "Force Drain Blocking (Close/Far)": "**12/6** (Primary), **36/24** (Sniper)"
+    },
+    "tags": [],
+    "description": "Short range burst blaster.",
+    "category": "Snipers"
+  },
+  {
+    "id": "WP_REPEATER",
+    "name": "Heavy Repeater",
+    "overview": "Imperial Heavy Repeater.",
+    "tips": [
+      "Paired with `MB_ATT_REPEATER`.",
+      "Has a concussion grenade launcher alt-fire."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**26** (Primary)",
+      "Fire Rate": "Very Fast."
+    },
+    "tags": [],
+    "description": "Imperial Heavy Repeater.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_AMBAN",
+    "name": "Amban Sniper",
+    "overview": "Mandalorian Phase-Pulse Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_AMBAN`.",
+      "Disintegrates targets on kill with secondary fire."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**20** (Pulse) / **80-143** (Sniper Charge)",
+      "Velocity": "9825",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**40/30** (Base)",
+      "Force Drain Blocking (Close/Far)": "**30/24** (Base)"
+    },
+    "tags": [],
+    "description": "Mandalorian Phase-Pulse Rifle.",
+    "category": "Snipers"
+  },
+  {
+    "id": "WP_DLT20A",
+    "name": "DLT-20A",
+    "overview": "Long range blaster rifle.",
+    "tips": [
+      "Paired with `MB_ATT_DLT20A`.",
+      "Excellent range and velocity."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**31**",
+      "Velocity": "8075",
+      "Ammo Cost": "2",
+      "Force Drain (Close/Far)": "**16/11** (Primary), **11/8** (Secondary)",
+      "Force Drain Blocking (Close/Far)": "**13/7** (Primary), **10/6** (Secondary)"
+    },
+    "tags": [],
+    "description": "Long range blaster rifle.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_THERMAL",
+    "name": "Thermal Detonator",
+    "overview": "Standard Thermal Detonator grenade.",
+    "tips": [
+      "Paired with `MB_ATT_THERMALS`."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "High explosive.",
+      "Timer": "3 seconds."
+    },
+    "tags": [],
+    "description": "Standard Thermal Detonator grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_HEAVY_PISTOL",
+    "name": "Heavy Pistol",
+    "overview": "High caliber blaster pistol.",
+    "tips": [
+      "Paired with `MB_ATT_HEAVY_PISTOL`."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**55**",
+      "Velocity": "4000",
+      "Fire Rate": "500ms (Primary) / 900ms (Secondary)",
+      "Ammo Cost": "15? (Check ammo index).",
+      "Force Drain (Close/Far)": "**18/13** (Primary & Secondary)",
+      "Force Drain Blocking (Close/Far)": "**14/10** (Primary & Secondary)"
+    },
+    "tags": [],
+    "description": "High caliber blaster pistol.",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_STUN_BATON",
+    "name": "Stun Baton",
+    "overview": "A melee weapon that delivers an electric shock.\n> **Default:** None.",
+    "tips": [
+      "Often used as a \"Prison Guard\" or \"Riot Trooper\" weapon.",
+      "Can bypass some block mechanics? (Needs verification)."
+    ],
+    "levels": {
+      "1": {
+        "name": "Level 1",
+        "effect": "**\n**Damage**: 25.\n**Pulse**: No shock pulse.",
+        "fp_cost": 0
+      },
+      "2": {
+        "name": "Level 2",
+        "effect": "**\n**Damage**: 25.\n**Pulse**: Emits a shock pulse effect on hit.",
+        "fp_cost": 0
+      }
+    },
+    "stats": {
+      "Damage": "**25** (Standard)",
+      "Effect": "Mini-stun on hit.",
+      "Reach": "Short."
+    },
+    "tags": [],
+    "description": "A melee weapon that delivers an electric shock.",
+    "category": "Melee"
+  },
+  {
+    "id": "WP_ROCKET_LAUNCHER",
+    "name": "Rocket Launcher",
+    "overview": "PLX-1 Portable Missile System.\n\n**Characteristics**\n* **Primary**: Dumb-fire rocket. High explosive damage.\n* **Secondary**: Guided rocket (requires tracking/lock-on).\n\n**Use Cases**\n* Anti-vehicle, Anti-SBD, and crowd clearing.\n* Dangerous in close quarters.",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "PLX-1 Portable Missile System.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_MANDO_PISTOL",
+    "name": "Westar Pistol",
+    "overview": "Mandalorian Westar-34.",
+    "tips": [
+      "Paired with `MB_ATT_MANDO_PISTOL`.",
+      "Accurate and deadly."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**36**",
+      "Velocity": "6325",
+      "Fire Rate": "500ms (Primary) / 800ms (Secondary)",
+      "Ammo Cost": "2 (Primary) / 4 (Secondary)",
+      "Force Drain (Close/Far)": "**13/9** (Primary)",
+      "Force Drain Blocking (Close/Far)": "**11/6** (Primary)"
+    },
+    "tags": [],
+    "description": "Mandalorian Westar-34.",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_MINIGUN",
+    "name": "Minigun",
+    "overview": "Z-6 Rotary Blaster Cannon.",
+    "tips": [
+      "Paired with `MB_ATT_MINIGUN`.",
+      "Requires spin-up time."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Z-6 Rotary Blaster Cannon.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_PROJ",
+    "name": "Projectile Rifle",
+    "overview": "Slugthrower Sniper Rifle.",
+    "tips": [
+      "Paired with `MB_ATT_PROJECTILE_RIFLE`.",
+      "Effective against Jedi and Shielded opponents.",
+      "Bypasses shields (partially)."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "**160**",
+      "Velocity": "10500",
+      "Ammo Cost": "1",
+      "Force Drain (Close/Far)": "**50/40**",
+      "Force Drain Blocking (Close/Far)": "**40/30**"
+    },
+    "tags": [],
+    "description": "Slugthrower Sniper Rifle.",
+    "category": "Snipers"
+  },
+  {
+    "id": "WP_FIRE_NADE",
+    "name": "Fire Grenade",
+    "overview": "Incendiary Grenade.",
+    "tips": [
+      "Paired with `MB_ATT_FIRE_GRENADES`."
+    ],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Incendiary Grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_MELEE",
+    "name": "Melee",
+    "overview": "Hand-to-hand combat.\n\n**Characteristics**\n* **Punch**: Standard attack.\n* **Kick**: Alt-fire (if class allows).\n* **Wookiee**: With `MB_ATT_WOOKIE_STRENGTH`, this becomes a lethal weapon.\n\n**Use Cases**\n* Last resort for most classes.\n* Primary weapon for Wookiees and SBDs.",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Hand-to-hand combat.",
+    "category": "Melee"
+  },
+  {
+    "id": "WP_DC_CARBINE",
+    "name": "WP_DC_CARBINE",
+    "overview": "",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_THROWER",
+    "name": "WP_THROWER",
+    "overview": "",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_PLX1",
+    "name": "WP_PLX1",
+    "overview": "",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_CONC_NADE",
+    "name": "WP_CONC_NADE",
+    "overview": "",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "Concussion Grenade",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_BRYAR_OLD",
+    "name": "WP_BRYAR_OLD",
+    "overview": "",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [],
+    "description": "",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_UGL",
+    "name": "Universal Grenade Launcher",
+    "overview": "Universal grenade launcher firing high-explosive impact, timed, or burst rounds.",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [
+      "launcher",
+      "explosive"
+    ],
+    "description": "Universal Grenade Launcher (UGL)",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_MGL",
+    "name": "Micro Grenade Launcher",
+    "overview": "Micro grenade launcher firing sticky bombs for area denial and explosive breaching.",
+    "tips": [],
+    "levels": {},
+    "stats": {},
+    "tags": [
+      "launcher",
+      "explosive"
+    ],
+    "description": "Micro Grenade Launcher (MGL)",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_BACTA_BOMB",
+    "name": "Bacta Bomb",
+    "overview": "Deployed medical canister dispersing pressurized restorative bacta mist to heal allies in its blast radius.",
+    "tips": [
+      "Deploys an aerated cloud that rapidly restores friendly health.",
+      "Crucial utility for fireteam sustain during CQB pushes."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Tactical Support / Area Sustain",
+      "Effect": "Sustained health restoration for friendly fireteams"
+    },
+    "tags": [
+      "support",
+      "medical",
+      "utility"
+    ],
+    "description": "Deployed medical canister dispersing pressurized restorative bacta mist.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_CYCLER",
+    "name": "Tusken Cycler Rifle",
+    "overview": "Heavy, single-shot ballistic slugthrower favored by Tusken Raiders, firing solid kinetic slugs that bypass lightsaber deflection.",
+    "tips": [
+      "Fires solid physical slugs that cannot be deflected by lightsabers.",
+      "Secondary fire toggles an optical zoom scope for precision long-range sniping.",
+      "Paired with `MB_ATT_CYCLER`."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Kinetic Marksman / Anti-Saber Sniper",
+      "Projectile": "Solid ballistic slug (ignores lightsaber deflection)",
+      "Alt-Fire": "Optical zoom scope targeting",
+      "Ammunition": "Projectile ammunition pool"
+    },
+    "tags": [
+      "sniper",
+      "kinetic",
+      "tusken"
+    ],
+    "description": "Primitive projectile firearm firing solid kinetic slugs.",
+    "category": "Snipers"
+  },
+  {
+    "id": "WP_DLT19",
+    "name": "DLT-19 Heavy Blaster",
+    "overview": "Heavy repeating blaster rifle featuring high-velocity primary fire and a high-damage optical marksman alt-fire mode.",
+    "tips": [
+      "Pairs with `MB_ATT_DLT19`.",
+      "Primary fire offers steady suppression; secondary scoped fire delivers 35 damage at 9500 units/sec."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "26 (Primary) / 35 (Secondary)",
+      "Velocity": "4500 (Primary) / 9500 (Secondary)",
+      "Ammo Cost": "4 (Primary) / 10 (Secondary)",
+      "Fire Rate": "220ms (Primary) / 900ms (Secondary)"
+    },
+    "tags": [
+      "heavy",
+      "imperial",
+      "repeater"
+    ],
+    "description": "Heavy repeating blaster rifle with marksman optics.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_EMPLACED_GUN",
+    "name": "Emplaced Gun",
+    "overview": "Static map-mounted heavy blaster turret that players mount with +use to unleash a fixed 100ms firing cadence.",
+    "tips": [
+      "Entity-spawned map turret with dedicated ammunition pool.",
+      "Dismount with +use or by receiving sufficient incoming damage."
+    ],
+    "levels": {},
+    "stats": {
+      "Fire Rate": "100ms sustained",
+      "Mount": "+use key trigger",
+      "Attribute": "MB_ATT_INVALID (Map Geometry)"
+    },
+    "tags": [
+      "map-mounted",
+      "static",
+      "heavy"
+    ],
+    "description": "Static map-mounted heavy blaster turret.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_EQUALIZER",
+    "name": "Equalizer Rocket Launcher",
+    "overview": "Specialized heavy rocket ordnance launcher with modified ballistic trajectories and severe explosive contact force.",
+    "tips": [
+      "Paired with `MB_ATT_EQUALIZER` and `WP_EqualizerFlags`.",
+      "Engineered for high-damage anti-armor and breaching operations."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Heavy Ordnance / Anti-Armor",
+      "Asset Base": "WEAPONDATA_UI_ARCROCKET -> equalizer",
+      "Ordnance": "Modified trajectory ballistic rockets"
+    },
+    "tags": [
+      "explosive",
+      "heavy",
+      "ordnance"
+    ],
+    "description": "Specialized heavy rocket launcher with custom ballistic properties.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_FA3_FLECHETTE",
+    "name": "Golan Arms FA3 Flechette",
+    "overview": "Combat shotgun variant firing multi-pellet razor flechette spreads and explosive bouncing canister alternate fire.",
+    "tips": [
+      "Paired with `MB_ATT_FA3_FLECHETTE`.",
+      "Devastating in close-quarters corridor breaches against light shields.",
+      "Standard loadout for Clone Flechette Specialists and Imperial EVO Troopers."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Close-Quarters Breach / Shrapnel Spread",
+      "Primary Fire": "Dense multi-pellet flechette spread",
+      "Alt-Fire": "Bouncing canister anti-personnel explosive"
+    },
+    "tags": [
+      "shotgun",
+      "cqb",
+      "clone",
+      "imperial"
+    ],
+    "description": "Heavy anti-infantry flechette shotgun firing razor canisters.",
+    "category": "Rifles"
+  },
+  {
+    "id": "WP_FLASH_NADE",
+    "name": "Flash Grenade",
+    "overview": "Tactical disorientation grenade producing a violet concussive burst that blinds and disorients targets across a 200-unit AoE.",
+    "tips": [
+      "Tuned to 200/200 units AoE radius in R22.4.",
+      "Blinds both infantry and Force users upon detonation."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Tactical Breach / Crowd Disorientation",
+      "Blast Radius": "200 units AoE",
+      "Visual Effect": "Violet photonic flash"
+    },
+    "tags": [
+      "grenade",
+      "tactical",
+      "disorient"
+    ],
+    "description": "Tactical disorientation grenade with concussive blinding burst.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_GAS_NADE",
+    "name": "Dioxis Gas Grenade",
+    "overview": "Chemical warfare canister dispersing caustic dioxis vapor that bypasses shields to inflict damage over time on organic targets.",
+    "tips": [
+      "Bypasses conventional shields to directly damage organic vitality.",
+      "Ideal for denial of narrow doorways, elevators, and objective terminals."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Chemical Denial / Damage Over Time",
+      "Damage Type": "Shield-bypassing caustic vapor",
+      "Targeting": "Organic combatants"
+    },
+    "tags": [
+      "chemical",
+      "area-denial",
+      "dot"
+    ],
+    "description": "Chemical warfare canister dispersing caustic dioxis vapor.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_IMPACT_NADE",
+    "name": "Impact Grenade",
+    "overview": "Instant-detonation contact explosive grenade with zero fuse timer that explodes on contact with surfaces or enemies.",
+    "tips": [
+      "Zero cooking time required \u2014 detonates on contact.",
+      "Excellent counter against aggressive saberists and rushers."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Instant Ordnance / Anti-Rush",
+      "Detonation": "Instant surface contact (zero cook timer)",
+      "Model Base": "models/weapons2/oldfraggrenade/thermal_w.glm"
+    },
+    "tags": [
+      "grenade",
+      "explosive",
+      "impact"
+    ],
+    "description": "Instant-detonation contact explosive grenade.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_MIRV",
+    "name": "MIRV Rocket Launcher",
+    "overview": "Multi-warhead rocket system sharing ammunition with PLX-1, firing a cluster volley scaled by MB_ATT_MIRV rank.",
+    "tips": [
+      "Fires 1 + Rank rockets per volley (up to 4 rockets at Rank 3).",
+      "Shares ammo reserves with PLX-1 and Rocket Launcher."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Multi-Warhead Heavy Ordnance",
+      "Volley Scaling": "1 + MB_ATT_MIRV Level rockets",
+      "Ammo Pool": "Shared PLX-1 ammo",
+      "HUD Element": "HUD_PLX1ROCKETS"
+    },
+    "tags": [
+      "explosive",
+      "heavy",
+      "cluster"
+    ],
+    "description": "Multi-warhead portable rocket system sharing ammo with PLX-1.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_ROCK_NADE",
+    "name": "Rock Grenade",
+    "overview": "Primitive thrown stone dealing impact and splash damage; sits in the 4th Quick-Throw grenade queue slot.",
+    "tips": [
+      "Base damage: 2 damage, 2 unit splash radius.",
+      "Primary fire is an immediate impact detonation; secondary is a physics bounce.",
+      "Each rank of `MB_ATT_ROCK_NADE` grants +1 Rock."
+    ],
+    "levels": {},
+    "stats": {
+      "Damage": "2 base damage (2 unit splash)",
+      "Quick-Throw Slot": "4th position in queue",
+      "Primary Fire": "Direct impact detonation",
+      "Secondary Fire": "Physics bounce"
+    },
+    "tags": [
+      "grenade",
+      "explosive",
+      "template"
+    ],
+    "description": "Primitive thrown projectile and customizable grenade template.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_SMOKE_NADE",
+    "name": "Smoke Grenade",
+    "overview": "Tactical obscuration canister deploying dense thermal smoke to obscure sniper sightlines and disrupt automated turret locks.",
+    "tips": [
+      "Blocks thermal and optical line of sight for safe lane crossing.",
+      "Disables automatic turret targeting while inside the smoke cloud."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Tactical Obscuration / Visual Concealment",
+      "Turret Disruption": "Breaks automated lock-on",
+      "Effect": "Dense non-toxic smoke veil"
+    },
+    "tags": [
+      "tactical",
+      "smoke",
+      "obscuration"
+    ],
+    "description": "Tactical obscuration canister deploying dense thermal smoke.",
+    "category": "Nades"
+  },
+  {
+    "id": "WP_TURRET",
+    "name": "Turret Gun",
+    "overview": "Entity-spawned automated turret weapon driven by map AI or remote control triggers rather than player loadouts.",
+    "tips": [
+      "Entity-controlled firing rate without manual player reload.",
+      "Attribute is MB_ATT_INVALID; governed by g_turret.c entity code."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Automated Defensive Emplacement",
+      "Control": "AI / entity script driven",
+      "Attribute": "MB_ATT_INVALID"
+    },
+    "tags": [
+      "turret",
+      "entity",
+      "automated"
+    ],
+    "description": "Map-mounted automated turret weapon.",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_WELDER",
+    "name": "Welder / Fusioncutter",
+    "overview": "Versatile close-range repair and cutting tool with thermal cutting arc primary and armor/droid repair secondary fire.",
+    "tips": [
+      "Primary fire inflicts continuous thermal arc damage and ignites targets at Rank 2+.",
+      "Secondary fire restores ally armor and droid health.",
+      "Repair effectiveness is reduced against Beskar and SBD heavy plating."
+    ],
+    "levels": {},
+    "stats": {
+      "Role": "Utility / Support / Repair",
+      "Primary Fire": "Thermal cutting arc (burns at Rank 2+)",
+      "Secondary Fire": "Armor and droid HP restoration",
+      "Resistance Scaling": "Reduced effectiveness against Beskar/SBD plating"
+    },
+    "tags": [
+      "support",
+      "utility",
+      "repair"
+    ],
+    "description": "Short-range repair tool and cutting torch.",
+    "category": "Sidearms"
+  },
+  {
+    "id": "WP_WELD_PULSE",
+    "name": "Weld Pulse",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_WELD_BEAM",
+    "name": "Weld Beam",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_PROTON_NADE",
+    "name": "Proton Grenade",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_GLOP_NADE",
+    "name": "Glop Grenade",
+    "category": "Heavy"
+  },
+  {
+    "id": "WP_BLASTER_PISTOL",
+    "name": "DL-44 Blaster Pistol",
+    "category": "Sidearms",
+    "description": "Standard semi-automatic blaster pistol. High accuracy and moderate damage."
+  }
+]

@@ -27,32 +27,3 @@ public sealed class CorpusTheoryAttribute : TheoryAttribute
     }
 }
 
-/// <summary>Fact that is skipped when the sibling mbii-foundry checkout used
-/// for regeneration/idempotency checks is not present.</summary>
-public sealed class FoundryFactAttribute : FactAttribute
-{
-    public FoundryFactAttribute()
-    {
-        if (TestPaths.FoundryDirectory == null)
-        {
-            Skip = "Sibling mbii-foundry checkout is not present.";
-        }
-    }
-}
-
-/// <summary>Fact requiring both the mbii-foundry checkout and the ExampleFiles
-/// corpus (enum vendoring merges corpus-attested tokens).</summary>
-public sealed class VendorFactAttribute : FactAttribute
-{
-    public VendorFactAttribute()
-    {
-        if (TestPaths.FoundryDirectory == null)
-        {
-            Skip = "Sibling mbii-foundry checkout is not present.";
-        }
-        else if (!TestPaths.ExampleFilesAvailable)
-        {
-            Skip = "ExampleFiles corpus is not present (needed to reproduce corpus-attested enum tokens).";
-        }
-    }
-}

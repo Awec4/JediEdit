@@ -7,8 +7,8 @@ namespace JediEdit.Tests;
 
 /// <summary>
 /// mbch.json template generation (plan §M2). The committed
-/// Templates/formats/mbch.json is generated from mbii-foundry's
-/// schemas/mbch_schema.json; regenerate with JEDITEDIT_REGEN_MBCH=1.
+/// Templates/formats/mbch.json is generated from the vendored
+/// Vendor/mbii-foundry/schemas/mbch_schema.json; regenerate with JEDITEDIT_REGEN_MBCH=1.
 /// </summary>
 public class MbchTemplateTests
 {
@@ -156,15 +156,15 @@ public class MbchTemplateTests
                value.Length > 60 && value.Contains(' ');
     }
 
-    [FoundryFact]
+    [Fact]
     public void Regeneration_IsIdempotent()
     {
-        string foundry = TestPaths.FoundryDirectory!;
+        string vendor = TestPaths.VendorDirectory;
 
         string outputPath = Path.Combine(Path.GetTempPath(), "jediedit-tests", "mbch-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
-            MbchTemplateGenerator.Generate(foundry, outputPath);
+            MbchTemplateGenerator.Generate(vendor, outputPath);
             string regenerated = File.ReadAllText(outputPath);
             string committed = File.Exists(TemplatePath) ? File.ReadAllText(TemplatePath) : string.Empty;
 
@@ -193,9 +193,8 @@ public class MbchTemplateTests
             return;
         }
 
-        string? foundry = TestPaths.FoundryDirectory;
-        Assert.NotNull(foundry);
-        MbchTemplateGenerator.Generate(foundry!, TemplatePath);
+        string vendor = TestPaths.VendorDirectory;
+        MbchTemplateGenerator.Generate(vendor, TemplatePath);
     }
 
     private static string Normalized(string json) =>

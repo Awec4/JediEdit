@@ -5,7 +5,7 @@ using JediEdit.Services;
 namespace JediEdit.Tests.EnumVendoring;
 
 /// <summary>
-/// Generates Templates/formats/mbch.json from mbii-foundry's
+/// Generates Templates/formats/mbch.json from the vendored mbii-foundry
 /// schemas/mbch_schema.json (plan §M2 "comprehensive field list"). Field types
 /// come from rules plus explicit overrides; WeaponInfo/ForceInfo definitions
 /// become blockList templates. Run the vendor step (JEDITEDIT_REGEN_MBCH=1) to
@@ -20,7 +20,7 @@ public static class MbchTemplateGenerator
     };
 
     private const string SourceNote =
-        "Generated from mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). " +
+        "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). " +
         "Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs).";
 
     /// <summary>Multi-value (pipe-separated) fields: field name → (template type, enumRef, maxLevel).</summary>
@@ -245,9 +245,9 @@ public static class MbchTemplateGenerator
             or "soundRef" or "effectRef" or "fileRef"
         || QuotedStringFields.Contains(fieldName);
 
-    public static void Generate(string mbiiFoundryDir, string outputPath)
+    public static void Generate(string vendorDir, string outputPath)
     {
-        string schemaPath = Path.Combine(mbiiFoundryDir, "schemas", "mbch_schema.json");
+        string schemaPath = Path.Combine(vendorDir, "schemas", "mbch_schema.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(schemaPath));
         var definitions = doc.RootElement.GetProperty("definitions");
 

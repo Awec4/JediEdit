@@ -7,11 +7,22 @@ namespace JediEdit.Tests;
 
 /// <summary>
 /// Vendors mbii-foundry enum metadata into Templates/enums/*.json (plan §3.3).
-/// Regenerates the files when the reference repo has changed; skips when the
-/// sibling mbii-foundry checkout is absent.
+/// Uses the schema and data files vendored under Vendor/mbii-foundry, so no
+/// sibling repository checkout is required.
 /// </summary>
 public class EnumVendoringTests
 {
+    [Fact]
+    public void VendoredSources_ExistInRepo()
+    {
+        Assert.True(Directory.Exists(TestPaths.VendorDirectory), "Vendor/mbii-foundry is missing");
+        foreach (var source in EnumVendor.Sources)
+        {
+            string schemaPath = Path.Combine(TestPaths.VendorDirectory, "schemas", "enums", source.SchemaFile);
+            Assert.True(File.Exists(schemaPath), $"Missing vendored enum schema: {source.SchemaFile}");
+        }
+    }
+
     [Fact]
     public void VendoredFiles_ExistInRepo()
     {
@@ -53,15 +64,15 @@ public class EnumVendoringTests
         Assert.Contains("Shock Trooper", shock.Description);
     }
 
-    [VendorFact]
+    [CorpusFact]
     public void Regeneration_IsIdempotent()
     {
-        string foundry = TestPaths.FoundryDirectory!;
+        string vendor = TestPaths.VendorDirectory;
 
         string outputDir = Path.Combine(Path.GetTempPath(), "jediedit-tests", "vendor-" + Guid.NewGuid().ToString("N"));
         try
         {
-            EnumVendor.VendorAll(foundry, outputDir, corpusDir: TestPaths.ExampleFiles);
+            EnumVendor.VendorAll(vendor, outputDir, corpusDir: TestPaths.ExampleFiles);
 
             foreach (var source in EnumVendor.Sources)
             {
@@ -71,7 +82,7 @@ public class EnumVendoringTests
 
                 Assert.True(
                     Normalized(regenerated) == Normalized(committed),
-                    $"Templates/enums/{source.EnumId}.json is out of date with mbii-foundry; run the vendor step.");
+                    $"Templates/enums/{source.EnumId}.json is out of date with Vendored source metadata; run the vendor step.");
             }
         }
         finally
@@ -88,7 +99,7 @@ public class EnumVendoringTests
 
     /// <summary>
     /// Regeneration entry point: run with JEDITEDIT_REGEN_ENUMS=1 to rewrite the
-    /// committed Templates/enums/*.json from the sibling mbii-foundry checkout
+    /// committed Templates/enums/*.json from the vendored schema/data metadata
     /// (plan §3.3: "a small CLI/test regenerates them when the reference headers change").
     /// </summary>
     [Fact]
@@ -99,9 +110,8 @@ public class EnumVendoringTests
             return;
         }
 
-        string? foundry = TestPaths.FoundryDirectory;
-        Assert.NotNull(foundry);
-        EnumVendor.VendorAll(foundry!, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"), corpusDir: TestPaths.ExampleFiles);
+        string vendor = TestPaths.VendorDirectory;
+        EnumVendor.VendorAll(vendor, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"), corpusDir: TestPaths.ExampleFiles);
     }
 
     private static string Normalized(string json) =>
