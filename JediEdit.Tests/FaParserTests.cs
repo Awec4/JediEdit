@@ -164,6 +164,35 @@ public class FaParserTests
     }
 
     [Fact]
+    public void SetValue_MissingBlock_DoesNotWriteTopLevel()
+    {
+        var doc = FaParser.Parse("ClassInfo\r\n{\r\n\tmaxhealth\t\t115\r\n}\r\n");
+        string before = doc.Serialize();
+
+        bool updated = doc.SetValue("MissingBlock", "maxarmor", "50", quoted: false);
+
+        Assert.False(updated);
+        Assert.Equal(before, doc.Serialize());
+        Assert.Null(doc.Tokens.OfType<FaKeyValueToken>().FirstOrDefault(t => t.Key == "maxarmor"));
+    }
+
+    [Fact]
+    public void SetValue_TargetBlock_UpdatesThatInstanceOnly()
+    {
+        var doc = FaParser.Parse(
+            "WeaponInfo0\r\n{\r\n\tclipSize\t\t5\r\n}\r\n" +
+            "WeaponInfo0\r\n{\r\n\tclipSize\t\t9\r\n}\r\n");
+        var blocks = doc.FindBlocksByPrefix("WeaponInfo0");
+        Assert.Equal(2, blocks.Count);
+
+        bool updated = doc.SetValue("WeaponInfo0", "clipSize", "12", quoted: false, blocks[1]);
+
+        Assert.True(updated);
+        Assert.Equal("5", blocks[0].Children.OfType<FaKeyValueToken>().Single(t => t.Key == "clipSize").Value);
+        Assert.Equal("12", blocks[1].Children.OfType<FaKeyValueToken>().Single(t => t.Key == "clipSize").Value);
+    }
+
+    [Fact]
     public void FindBlock_IsCaseInsensitive()
     {
         var doc = FaParser.Parse("ClassInfo\r\n{\r\n}\r\n");

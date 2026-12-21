@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 
@@ -12,11 +13,15 @@ public sealed record ValidationIssue(string Field, string Message, bool IsError)
 /// <summary>
 /// Field validation for template-driven editing (plan §M2): allowed enum values,
 /// int/float ranges, per-token max levels, the FP_ALL force-power special case,
-/// and the 8192-character .mbch limit (mbii-foundry CLAUDE.md).
+/// and the 8192-byte .mbch limit (mbii-foundry CLAUDE.md).
 /// </summary>
 public static class MbchValidator
 {
     public const int MbchCharacterLimit = 8192;
+
+    /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
+    /// (character counts undercount multi-byte text).</summary>
+    public static int ByteCount(string text) => Encoding.UTF8.GetByteCount(text);
 
     public static IReadOnlyList<ValidationIssue> Validate(
         FaDocument document, FormatTemplate template, EnumDataService enums, string serialized)
@@ -59,17 +64,18 @@ public static class MbchValidator
             }
         }
 
-        // Character limit.
-        if (serialized.Length > MbchCharacterLimit)
+        // Byte-size limit (the game counts encoded bytes, not chars).
+        int byteCount = ByteCount(serialized);
+        if (byteCount > MbchCharacterLimit)
         {
             issues.Add(new ValidationIssue("(file)",
-                $"File is {serialized.Length} characters - over the {MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
+                $"File is {byteCount} bytes - over the {MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
                 IsError: true));
         }
-        else if (serialized.Length > MbchCharacterLimit - 512)
+        else if (byteCount > MbchCharacterLimit - 512)
         {
             issues.Add(new ValidationIssue("(file)",
-                $"File is {serialized.Length}/{MbchCharacterLimit} characters - approaching the game's MBCH limit.",
+                $"File is {byteCount}/{MbchCharacterLimit} bytes - approaching the game's MBCH limit.",
                 IsError: false));
         }
 
@@ -113,9 +119,10 @@ public static class MbchValidator
                 break;
 
             case "float":
-                if (!float.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                if (!float.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) ||
+                    float.IsNaN(number) || float.IsInfinity(number))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid number.", true));
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid finite number.", true));
                     break;
                 }
 
@@ -168,9 +175,30 @@ public static class MbchValidator
                     string id = (comma > 0 ? token[..comma] : token).Trim();
                     string levelPart = comma > 0 ? token[(comma + 1)..].Trim() : string.Empty;
 
+                    int? parsedLevel = null;
+                    if (levelPart.Length > 0)
+                    {
+                        if (!int.TryParse(levelPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
+                        {
+                            issues.Add(new ValidationIssue(fieldKey,
+                                $"'{id}' level '{levelPart}' is not a valid integer.", true));
+                            continue;
+                        }
+
+                        if (level < 1)
+                        {
+                            issues.Add(new ValidationIssue(fieldKey,
+                                $"'{id}' level {level} must be at least 1.", true));
+                            continue;
+                        }
+
+                        parsedLevel = level;
+                    }
+
                     if (id.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase))
                     {
-                        // Special case: FP_ALL grants all powers; no level required.
+                        // Special case: FP_ALL grants all powers; no level required
+                        // (but a supplied level must still be a valid positive integer).
                         continue;
                     }
 
@@ -183,12 +211,10 @@ public static class MbchValidator
                     }
 
                     int maxLevel = field.MaxLevel ?? enumValue.MaxRank ?? int.MaxValue;
-                    if (levelPart.Length > 0 &&
-                        int.TryParse(levelPart, out int level) &&
-                        level > maxLevel)
+                    if (parsedLevel.HasValue && parsedLevel.Value > maxLevel)
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{id}' level {level} exceeds maximum {maxLevel}.", true));
+                            $"'{id}' level {parsedLevel.Value} exceeds maximum {maxLevel}.", true));
                     }
                 }
 

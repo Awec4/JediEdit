@@ -157,7 +157,7 @@ public class BugFixPassTests : IDisposable
         nameField.Value = "a3a_alien_with_a_much_longer_name";
         form.Commit();
 
-        string expected = $"{profile.Files.Single().CurrentText.Length}/{MbchValidator.MbchCharacterLimit} characters";
+        string expected = $"{MbchValidator.ByteCount(profile.Files.Single().CurrentText)}/{MbchValidator.MbchCharacterLimit} bytes";
         Assert.NotEqual(before, form.CharacterCount);
         Assert.Equal(expected, form.CharacterCount);
     }

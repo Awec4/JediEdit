@@ -250,6 +250,49 @@ public class MbchFormIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void FormEdit_DuplicateBlockInstances_EditTheSelectedInstance()
+    {
+        string loosePath = Path.Combine(_dir, "duplicate_blocks.mbch");
+        File.WriteAllText(loosePath,
+            "ClassInfo\r\n" +
+            "{\r\n" +
+            "\tname\t\t\"duptest\"\r\n" +
+            "}\r\n" +
+            "WeaponInfo0\r\n" +
+            "{\r\n" +
+            "\tWeaponToReplace\t\tWP_MELEE\r\n" +
+            "\tclipSize\t\t5\r\n" +
+            "}\r\n" +
+            "WeaponInfo0\r\n" +
+            "{\r\n" +
+            "\tWeaponToReplace\t\tWP_SABER\r\n" +
+            "\tclipSize\t\t9\r\n" +
+            "}\r\n");
+
+        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+        var enums = new EnumDataService(enumsDir);
+        var templates = new TemplateService(formatsDir, enums);
+        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
+        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var file = profile.Files.Single();
+        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+
+        var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        Assert.Equal(2, weaponList.Instances.Count);
+        var secondClip = weaponList.Instances[1].Fields.Single(f => f.Key == "clipSize");
+        secondClip.Value = "12";
+        form.Commit();
+
+        var blocks = file.Document.FindBlocksByPrefix("WeaponInfo0");
+        Assert.Equal(2, blocks.Count);
+        Assert.Equal("5", blocks[0].Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("clipSize", StringComparison.OrdinalIgnoreCase)).Value);
+        Assert.Equal("12", blocks[1].Children.OfType<FaKeyValueToken>()
+            .Single(t => t.Key.Equals("clipSize", StringComparison.OrdinalIgnoreCase)).Value);
+    }
+
+    [Fact]
     public void FormEdit_NewStringWithWhitespace_IsQuoted()
     {
         string loosePath = Path.Combine(_dir, "new_string.mbch");

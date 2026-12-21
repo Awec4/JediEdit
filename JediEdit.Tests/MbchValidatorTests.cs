@@ -66,6 +66,55 @@ public class MbchValidatorTests
         Assert.DoesNotContain(issues, i => i.IsError && i.Field == "forcepowers");
     }
 
+    [Theory]
+    [InlineData("FP_LEVITATION,abc", "not a valid integer")]
+    [InlineData("FP_LEVITATION,1,2", "not a valid integer")]
+    [InlineData("FP_LEVITATION,0", "at least 1")]
+    [InlineData("FP_LEVITATION,-2", "at least 1")]
+    public void EnumLevels_InvalidLevelSyntax_IsError(string value, string expectedMessage)
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "forcepowers", value, quoted: false);
+
+        var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize());
+        Assert.Contains(issues, i => i.IsError && i.Field == "forcepowers" && i.Message.Contains(expectedMessage));
+    }
+
+    [Fact]
+    public void EnumLevels_FpAllWithInvalidLevel_IsError()
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "forcepowers", "FP_ALL,abc", quoted: false);
+
+        var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize());
+        Assert.Contains(issues, i => i.IsError && i.Field == "forcepowers" && i.Message.Contains("not a valid integer"));
+    }
+
+    [Theory]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("-Infinity")]
+    public void FloatField_NonFinite_IsError(string value)
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "speed", value, quoted: false);
+
+        var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize());
+        Assert.Contains(issues, i => i.IsError && i.Field == "speed" && i.Message.Contains("finite"));
+    }
+
+    [Fact]
+    public void EightKLimit_MultiByteText_UsesEncodedBytes()
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "name", new string('é', 5000), quoted: true);
+        string serialized = doc.Serialize();
+        Assert.True(serialized.Length < MbchValidator.MbchCharacterLimit);
+
+        var issues = MbchValidator.Validate(doc, template, enums, serialized);
+        Assert.Contains(issues, i => i.IsError && i.Message.Contains("8192") && i.Message.Contains("bytes"));
+    }
+
     [Fact]
     public void EnumFlags_UnknownToken_IsError()
     {

@@ -120,6 +120,26 @@ public class FileDiagnosticsTests
     }
 
     [Fact]
+    public void DuplicateBlock_FixTargetsTheReportedBlockInstance()
+    {
+        string text =
+            "ClassInfo\r\n{\r\n\tname\t\t\"dup\"\r\n}\r\n" +
+            "WeaponInfo0\r\n{\r\n\tWeaponToReplace\t\tWP_MELEE\r\n\tclipSiz\t\t1\r\n}\r\n" +
+            "WeaponInfo0\r\n{\r\n\tWeaponToReplace\t\tWP_SABER\r\n\tclipSiz\t\t2\r\n}\r\n";
+        var document = FaParser.Parse(text);
+        var issues = FileDiagnosticsService.Scan(document, MbchTemplate(), Enums);
+
+        var renameIssue = issues.Last(i => i.FixKind == DiagnosticFixKind.RenameKey && i.Key == "clipSiz");
+        Assert.Equal("clipSize", renameIssue.Suggestion);
+        Assert.True(FileDiagnosticsService.ApplyFix(document, renameIssue, null));
+
+        var blocks = document.FindBlocksByPrefix("WeaponInfo0");
+        Assert.Equal(2, blocks.Count);
+        Assert.Contains(blocks[0].Children.OfType<FaKeyValueToken>(), t => t.Key == "clipSiz");
+        Assert.Contains(blocks[1].Children.OfType<FaKeyValueToken>(), t => t.Key == "clipSize" && t.Value == "2");
+    }
+
+    [Fact]
     public void CleanCorpusFile_ProducesNoErrorIssues()
     {
         // A real shipped file must not raise hard diagnostics.

@@ -32,7 +32,8 @@ public sealed record DiagnosticIssue(
     DiagnosticFixKind FixKind,
     string? BlockKey,
     string? Key,
-    string? CanonicalValue);
+    string? CanonicalValue,
+    FaBlockToken? TargetBlock = null);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate
@@ -49,7 +50,7 @@ public static class FileDiagnosticsService
         if (header != null)
         {
             ScanScope(header.Children, template.Header?.Block, template.Header?.Block ?? "(header)",
-                template.Fields, template, enums, issues);
+                template.Fields, template, enums, issues, header);
         }
 
         foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
@@ -72,7 +73,7 @@ public static class FileDiagnosticsService
 
             foreach (var block in blocks)
             {
-                ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues);
+                ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues, block);
             }
         }
 
@@ -89,16 +90,16 @@ public static class FileDiagnosticsService
                 CanonicalValue: null));
         }
 
-        // Character limit (mbch-specific; surfaced again so the diagnostics
+        // Byte-size limit (mbch-specific; surfaced again so the diagnostics
         // panel shows the whole picture).
-        int length = document.Serialize().Length;
+        int byteCount = MbchValidator.ByteCount(document.Serialize());
         if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
-            length > MbchValidator.MbchCharacterLimit)
+            byteCount > MbchValidator.MbchCharacterLimit)
         {
             issues.Add(new DiagnosticIssue(
                 DiagnosticSeverity.Error,
                 "(file)",
-                $"File is {length} characters - over the {MbchValidator.MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
+                $"File is {byteCount} bytes - over the {MbchValidator.MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
                 null,
                 DiagnosticFixKind.None,
                 BlockKey: null,
@@ -112,7 +113,7 @@ public static class FileDiagnosticsService
     private static void ScanScope(
         List<FaToken> scope, string? blockKey, string blockLabel,
         List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
-        List<DiagnosticIssue> issues)
+        List<DiagnosticIssue> issues, FaBlockToken? targetBlock)
     {
         string candidateScope = blockKey ?? "(top level)";
 
@@ -129,7 +130,8 @@ public static class FileDiagnosticsService
                 DiagnosticFixKind.RemoveDuplicateKey,
                 BlockKey: blockKey,
                 Key: duplicate.Key,
-                CanonicalValue: null));
+                CanonicalValue: null,
+                TargetBlock: targetBlock));
         }
 
         var knownKeys = fields.Where(f => f.Type != "blockList").Select(f => f.Field).ToList();
@@ -154,7 +156,8 @@ public static class FileDiagnosticsService
                         DiagnosticFixKind.RenameKey,
                         BlockKey: blockKey,
                         Key: kv.Key,
-                        CanonicalValue: null));
+                        CanonicalValue: null,
+                        TargetBlock: targetBlock));
                 }
                 else
                 {
@@ -166,7 +169,8 @@ public static class FileDiagnosticsService
                         DiagnosticFixKind.RemoveKey,
                         BlockKey: blockKey,
                         Key: kv.Key,
-                        CanonicalValue: null));
+                        CanonicalValue: null,
+                        TargetBlock: targetBlock));
                 }
 
                 continue;
@@ -184,7 +188,8 @@ public static class FileDiagnosticsService
                     canonical != null ? DiagnosticFixKind.ApplyCanonicalValue : DiagnosticFixKind.None,
                     BlockKey: blockKey,
                     Key: kv.Key,
-                    CanonicalValue: canonical));
+                    CanonicalValue: canonical,
+                    TargetBlock: targetBlock));
             }
         }
     }
@@ -204,14 +209,14 @@ public static class FileDiagnosticsService
                     return false;
                 }
 
-                return document.RenameKey(issue.BlockKey, issue.Key!, target!) > 0;
+                return document.RenameKey(issue.BlockKey, issue.Key!, target!, issue.TargetBlock) > 0;
             }
 
             case DiagnosticFixKind.RemoveKey:
-                return document.RemoveValueAll(issue.BlockKey, issue.Key!) > 0;
+                return document.RemoveValueAll(issue.BlockKey, issue.Key!, issue.TargetBlock) > 0;
 
             case DiagnosticFixKind.RemoveDuplicateKey:
-                return document.RemoveDuplicateValues(issue.BlockKey, issue.Key!) > 0;
+                return document.RemoveDuplicateValues(issue.BlockKey, issue.Key!, issue.TargetBlock) > 0;
 
             case DiagnosticFixKind.RemoveDuplicateBlock:
             {
@@ -239,11 +244,26 @@ public static class FileDiagnosticsService
                     return false;
                 }
 
-                bool quoted = document.FindBlock(issue.BlockKey ?? string.Empty)?
-                    .Children.OfType<FaKeyValueToken>()
-                    .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase))?
-                    .IsValueQuoted ?? false;
-                return document.SetValue(issue.BlockKey, issue.Key, issue.CanonicalValue, quoted);
+                FaKeyValueToken? existing;
+                if (issue.TargetBlock != null)
+                {
+                    existing = issue.TargetBlock.Children.OfType<FaKeyValueToken>()
+                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
+                }
+                else if (issue.BlockKey == null)
+                {
+                    existing = document.Tokens.OfType<FaKeyValueToken>()
+                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
+                }
+                else
+                {
+                    existing = document.FindBlock(issue.BlockKey)?.Children.OfType<FaKeyValueToken>()
+                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
+                }
+
+                bool quoted = existing?.IsValueQuoted ?? false;
+                return document.SetValue(
+                    issue.BlockKey, issue.Key, issue.CanonicalValue, quoted, issue.TargetBlock);
             }
 
             default:

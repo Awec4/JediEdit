@@ -92,12 +92,34 @@ public sealed class FaDocument
             : "\t";
 
     /// <summary>Sets (or appends) a key/value pair inside the named block, or at
-    /// top level when <paramref name="blockKey"/> is null. Returns true when an
-    /// existing entry was updated in place.</summary>
-    public bool SetValue(string? blockKey, string key, string value, bool quoted)
+    /// top level when <paramref name="blockKey"/> is null. A non-null
+    /// <paramref name="targetBlock"/> targets that exact block instance (needed
+    /// when duplicate block names exist). Returns true when an existing entry was
+    /// updated in place; a missing named block is a no-op (never falls back to
+    /// top level).</summary>
+    public bool SetValue(
+        string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null)
     {
-        var scope = blockKey == null ? null : FindBlock(blockKey);
-        var tokens = scope?.Children ?? Tokens;
+        List<FaToken> tokens;
+        if (blockKey == null)
+        {
+            tokens = Tokens;
+        }
+        else if (targetBlock != null)
+        {
+            tokens = targetBlock.Children;
+        }
+        else
+        {
+            var scope = FindBlock(blockKey);
+            if (scope == null)
+            {
+                return false;
+            }
+
+            tokens = scope.Children;
+        }
+
         return SetValueInScope(tokens, key, value, quoted);
     }
 
@@ -143,15 +165,22 @@ public sealed class FaDocument
         };
     }
 
-    private List<FaToken> ScopeTokens(string? blockKey) =>
-        blockKey == null ? Tokens : FindBlock(blockKey)?.Children ?? new List<FaToken>();
+    private List<FaToken> ScopeTokens(string? blockKey, FaBlockToken? targetBlock = null)
+    {
+        if (blockKey == null)
+        {
+            return Tokens;
+        }
+
+        return targetBlock?.Children ?? FindBlock(blockKey)?.Children ?? new List<FaToken>();
+    }
 
     /// <summary>Removes every occurrence of a key inside a block scope (or top
     /// level when <paramref name="blockKey"/> is null), keeping the first.
     /// Used by the diagnostics duplicate-key fix. Returns the removal count.</summary>
-    public int RemoveDuplicateValues(string? blockKey, string key)
+    public int RemoveDuplicateValues(string? blockKey, string key, FaBlockToken? targetBlock = null)
     {
-        var scope = ScopeTokens(blockKey);
+        var scope = ScopeTokens(blockKey, targetBlock);
         int removed = 0;
         bool seenFirst = false;
         for (int i = scope.Count - 1; i >= 0; i--)
@@ -175,9 +204,9 @@ public sealed class FaDocument
 
     /// <summary>Removes every occurrence of a key inside a block scope (or top
     /// level when <paramref name="blockKey"/> is null). Returns the removal count.</summary>
-    public int RemoveValueAll(string? blockKey, string key)
+    public int RemoveValueAll(string? blockKey, string key, FaBlockToken? targetBlock = null)
     {
-        var scope = ScopeTokens(blockKey);
+        var scope = ScopeTokens(blockKey, targetBlock);
         int removed = 0;
         for (int i = scope.Count - 1; i >= 0; i--)
         {
@@ -194,10 +223,10 @@ public sealed class FaDocument
 
     /// <summary>Renames every occurrence of a key within a block scope (or top
     /// level when <paramref name="blockKey"/> is null). Returns the rename count.</summary>
-    public int RenameKey(string? blockKey, string oldKey, string newKey)
+    public int RenameKey(string? blockKey, string oldKey, string newKey, FaBlockToken? targetBlock = null)
     {
         int renamed = 0;
-        foreach (var kv in ScopeTokens(blockKey).OfType<FaKeyValueToken>())
+        foreach (var kv in ScopeTokens(blockKey, targetBlock).OfType<FaKeyValueToken>())
         {
             if (string.Equals(kv.Key, oldKey, StringComparison.OrdinalIgnoreCase))
             {

@@ -62,7 +62,7 @@ public sealed class EntryFormViewModel : ViewModelBase
     }
 
     public string CharacterCount =>
-        $"{_file.CurrentText.Length}/{MbchValidator.MbchCharacterLimit} characters";
+        $"{MbchValidator.ByteCount(_file.CurrentText)}/{MbchValidator.MbchCharacterLimit} bytes";
 
     private string _validationSummary = string.Empty;
 
@@ -95,7 +95,7 @@ public sealed class EntryFormViewModel : ViewModelBase
     public bool HasValidationIssuesWithoutErrors => ValidationSummary.Length > 0 && !ValidationHasErrors;
 
     /// <summary>Runs the template validator over the current document (mbch
-    /// templates only - the 8192-character check is mbch-specific).</summary>
+    /// templates only - the 8192-byte check is mbch-specific).</summary>
     private void RefreshValidation()
     {
         if (!_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
@@ -499,7 +499,8 @@ public abstract class FieldViewModel : ViewModelBase
     public abstract string EditorKind { get; }
 
     /// <summary>Applies the editor value; returns true when the document changed.</summary>
-    public virtual bool Commit(FaDocument document, string? blockKey, EnumDataService enums)
+    public virtual bool Commit(
+        FaDocument document, string? blockKey, EnumDataService enums, FaBlockToken? targetBlock = null)
     {
         if (!IsDirty)
         {
@@ -516,7 +517,7 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        var original = FindToken(document, Key, blockKey, IsTopLevel)?.Value;
+        var original = FindToken(document, Key, blockKey, IsTopLevel, targetBlock)?.Value;
         if (string.Equals(original, Value, StringComparison.Ordinal))
         {
             // The user typed and reverted; the document is already correct.
@@ -531,18 +532,23 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        SetValue(document, blockKey, Key, Value, ResolveQuotes(document, blockKey), IsTopLevel);
+        SetValue(document, blockKey, Key, Value, ResolveQuotes(document, blockKey, targetBlock), IsTopLevel, targetBlock);
         var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
         return true;
     }
 
-    private static FaKeyValueToken? FindToken(FaDocument document, string key, string? blockKey, bool isTopLevel)
+    private static FaKeyValueToken? FindToken(
+        FaDocument document, string key, string? blockKey, bool isTopLevel, FaBlockToken? targetBlock = null)
     {
         IEnumerable<FaToken>? tokens;
         if (isTopLevel)
         {
             tokens = document.Tokens;
+        }
+        else if (targetBlock != null)
+        {
+            tokens = targetBlock.Children;
         }
         else if (blockKey != null)
         {
@@ -562,9 +568,9 @@ public abstract class FieldViewModel : ViewModelBase
     /// quoting (e.g. WeaponName "Sharp Claws"), otherwise use the template hint
     /// or the field type's required quoting. New unquoted string values that
     /// contain whitespace/comment markers are quoted so they stay one token.</summary>
-    private bool ResolveQuotes(FaDocument document, string? blockKey)
+    private bool ResolveQuotes(FaDocument document, string? blockKey, FaBlockToken? targetBlock = null)
     {
-        var existing = FindToken(document, Key, blockKey, IsTopLevel);
+        var existing = FindToken(document, Key, blockKey, IsTopLevel, targetBlock);
         if (existing?.IsValueQuoted == true)
         {
             return true;
@@ -608,9 +614,11 @@ public abstract class FieldViewModel : ViewModelBase
         SetValue(document, blockKey, Key, value, ResolveQuotes(document, blockKey), IsTopLevel);
     }
 
-    protected static void SetValue(FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel)
+    protected static void SetValue(
+        FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel,
+        FaBlockToken? targetBlock = null)
     {
-        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted);
+        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted, targetBlock);
     }
 }
 
@@ -1096,7 +1104,7 @@ public sealed class FormBlockInstanceViewModel
         bool changed = false;
         foreach (var field in Fields)
         {
-            changed |= field.Commit(document, Block.Key, enums);
+            changed |= field.Commit(document, Block.Key, enums, Block);
         }
 
         return changed;
