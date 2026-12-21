@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -48,6 +49,35 @@ public class SaveServiceTests : IDisposable
         return path;
     }
 
+    private string[] TempArtifacts() =>
+        Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+    [Fact]
+    public void LoadPk3_OversizedTextEntry_IsRejected()
+    {
+        string path = Path.Combine(_dir, "huge.pk3");
+        using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            var entry = archive.CreateEntry("ext_data/MB2/character/huge.mbch");
+            using var stream = entry.Open();
+            byte[] chunk = new byte[64 * 1024];
+            long remaining = FileService.MaxTextEntryBytes + 1L;
+            while (remaining > 0)
+            {
+                int count = (int)Math.Min(chunk.Length, remaining);
+                stream.Write(chunk, 0, count);
+                remaining -= count;
+            }
+        }
+
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        var ex = Assert.Throws<InvalidDataException>(() => new FileService().LoadPk3(profile, path));
+        Assert.Contains("limit", ex.Message);
+        Assert.Empty(profile.Files);
+    }
+
     [Fact]
     public void SaveLooseAsCopy_WritesEditedBytes()
     {
@@ -61,6 +91,42 @@ public class SaveServiceTests : IDisposable
         new SaveService().SaveLooseAsCopy(file, target);
 
         Assert.Equal(file.ToBytes(), File.ReadAllBytes(target));
+        Assert.Empty(TempArtifacts());
+    }
+
+    [Fact]
+    public void OverwriteLoose_FailedReplace_KeepsDirtyAndLeavesNoTemp()
+    {
+        string targetDir = Path.Combine(_dir, "target_is_directory");
+        Directory.CreateDirectory(targetDir);
+        var file = new GameFile("old\r\n"u8.ToArray(), "target_is_directory", null, targetDir, 0);
+        file.ReplaceDocument(FaParser.Parse("new\r\n"));
+
+        Exception? error = Record.Exception(() => new SaveService().OverwriteLoose(file));
+
+        Assert.NotNull(error);
+        Assert.True(file.HasPendingEdits, "a failed save must not clear the dirty flag");
+        Assert.Empty(TempArtifacts());
+    }
+
+    [Fact]
+    public void SaveToNewPk3_DuplicateEditedEntries_DoesNotThrowAndLeavesNoTemp()
+    {
+        string source = CreateSourcePk3();
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadPk3(profile, source);
+        new FileService().LoadPk3(profile, source);
+        var mbchFiles = profile.Files
+            .Where(f => f.EntryPath == "ext_data/MB2/character/kyle.mbch")
+            .ToList();
+        Assert.Equal(2, mbchFiles.Count);
+        mbchFiles[1].ReplaceDocument(FaParser.Parse("ClassInfo\r\n{\r\n\tname \"vader\"\r\n}\r\n"));
+
+        string target = Path.Combine(_dir, "duplicates_out.pk3");
+        new SaveService().SaveToNewPk3(source, target, mbchFiles);
+
+        Assert.True(File.Exists(target));
+        Assert.Empty(TempArtifacts());
     }
 
     [Fact]
@@ -77,6 +143,7 @@ public class SaveServiceTests : IDisposable
         new SaveService().SaveToNewPk3(source, target, [mbch]);
 
         Assert.True(File.Exists(target));
+        Assert.Empty(TempArtifacts());
         using var saved = ZipFile.OpenRead(target);
         Assert.Equal(2, saved.Entries.Count(e => !e.FullName.EndsWith('/')));
 
@@ -116,5 +183,6 @@ public class SaveServiceTests : IDisposable
 
         Assert.Equal(file.ToBytes(), File.ReadAllBytes(loosePath));
         Assert.False(file.HasPendingEdits);
+        Assert.Empty(TempArtifacts());
     }
 }

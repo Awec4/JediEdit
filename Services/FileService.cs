@@ -16,6 +16,11 @@ public sealed record Pk3LoadResult(IReadOnlyList<GameFile> TextFiles, int TotalE
 /// </summary>
 public sealed class FileService
 {
+    /// <summary>Upper bound for a single text entry read from a pk3. Real
+    /// text assets are far smaller; this prevents a corrupt or hostile archive
+    /// from exhausting memory via an oversized/lying declared length.</summary>
+    public const int MaxTextEntryBytes = 16 * 1024 * 1024;
+
     /// <summary>
     /// Indexes a pk3: every recognized text entry becomes a GameFile (bytes only;
     /// parsing is lazy), every entry feeds the AssetIndex.
@@ -128,9 +133,32 @@ public sealed class FileService
 
     private static byte[] ReadEntryBytes(ZipArchiveEntry entry)
     {
+        if (entry.Length > MaxTextEntryBytes)
+        {
+            throw new InvalidDataException(
+                $"Entry '{entry.FullName}' is {entry.Length} bytes; exceeds the {MaxTextEntryBytes} byte text-entry limit.");
+        }
+
         using var stream = entry.Open();
-        using var buffer = new MemoryStream((int)Math.Min(entry.Length, int.MaxValue));
-        stream.CopyTo(buffer);
+        // Never size the buffer from the untrusted declared length alone;
+        // start small and enforce the cap while actually reading.
+        int capacity = (int)Math.Clamp(entry.Length, 0L, 64L * 1024);
+        using var buffer = new MemoryStream(capacity);
+        byte[] chunk = new byte[81920];
+        int total = 0;
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+        {
+            total += read;
+            if (total > MaxTextEntryBytes)
+            {
+                throw new InvalidDataException(
+                    $"Entry '{entry.FullName}' exceeds the {MaxTextEntryBytes} byte text-entry limit.");
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
         return buffer.ToArray();
     }
 }

@@ -158,9 +158,19 @@ public static class GameKindDetector
     private static IEnumerable<string> SafePk3Names(string directory) =>
         SafeFiles(directory, "*.pk3").Select(Path.GetFileName).OfType<string>();
 
-    private static IEnumerable<string> SafePk3NamesOfSubdirectories(string directory) =>
-        Directory.EnumerateDirectories(directory)
-            .SelectMany(sub => SafePk3Names(sub));
+    private static IEnumerable<string> SafePk3NamesOfSubdirectories(string directory)
+    {
+        try
+        {
+            return Directory.GetDirectories(directory)
+                .SelectMany(sub => SafePk3Names(sub))
+                .ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
 
     private static IEnumerable<string> SafeFiles(string directory, string pattern)
     {
