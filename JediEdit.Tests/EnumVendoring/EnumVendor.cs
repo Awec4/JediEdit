@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using JediEdit.Models.Game;
 using JediEdit.Services;
 
 namespace JediEdit.Tests.EnumVendoring;
@@ -125,12 +126,19 @@ public static class EnumVendor
 
         foreach (string file in Directory.EnumerateFiles(corpusDir, "*", SearchOption.AllDirectories))
         {
+            // Only real text formats feed the corpus merge; scanning binary
+            // assets produced garbage tokens such as WP_Y and SS_TT.
+            if (!KnownFormats.IsTextFormat(file))
+            {
+                continue;
+            }
+
             string content;
             try
             {
                 content = File.ReadAllText(file);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 continue; // unreadable corpus file: skip
             }
@@ -146,9 +154,11 @@ public static class EnumVendor
 
     /// <summary>
     /// Flattens the heterogeneous mbii-foundry enum schemas into ordered
-    /// (Value, Label, Description, MaxRank) lists. Handles both shapes:
-    ///   * attributes.json: &lt;root&gt;.&lt;CATEGORY&gt;.values[] = {id, name, maxRank, description}
-    ///   * all others:      &lt;root&gt;.&lt;TOKEN&gt; = {value?, description, ...}
+    /// (Value, Label, Description, MaxRank) lists. Handles all known shapes:
+    ///   * v2 enum catalogs: &lt;root&gt;.enumValues.&lt;TOKEN&gt; = number
+    ///     (attributes.json v2+)
+    ///   * attributes.json v1: &lt;root&gt;.&lt;CATEGORY&gt;.values[] = {id, name, maxRank, description}
+    ///   * all others (v1/v2): &lt;root&gt;.&lt;TOKEN&gt; = {value?, description, ...}
     /// </summary>
     private static List<EnumValue> ParseSchemaFile(string schemaPath, string rootKey)
     {
@@ -156,6 +166,25 @@ public static class EnumVendor
         var root = doc.RootElement;
 
         var values = new List<EnumValue>();
+
+        // mbii-foundry v2+ schema catalogs expose numeric enum values as an
+        // id→value map instead of per-category metadata arrays.
+        if (root.TryGetProperty("enumValues", out var enumValues) &&
+            enumValues.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var entry in enumValues.EnumerateObject())
+            {
+                string token = entry.Name;
+                if (token.StartsWith("_", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                values.Add(new EnumValue(token, PrettifyLabel(token, null)));
+            }
+
+            return values;
+        }
 
         if (!root.TryGetProperty(rootKey, out var section) || section.ValueKind != JsonValueKind.Object)
         {
@@ -260,6 +289,16 @@ public static class EnumVendor
 
             string? name = entry.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
             string? overview = entry.TryGetProperty("overview", out var overviewEl) ? overviewEl.GetString() : null;
+            if (string.IsNullOrWhiteSpace(overview) &&
+                entry.TryGetProperty("description", out var descriptionEl))
+            {
+                overview = descriptionEl.GetString();
+            }
+
+            int? maxLevel = entry.TryGetProperty("max_level", out var maxLevelEl) &&
+                            maxLevelEl.ValueKind == JsonValueKind.Number
+                ? maxLevelEl.GetInt32()
+                : null;
 
             var levels = new List<EnumLevelDoc>();
             if (entry.TryGetProperty("levels", out var levelsEl) && levelsEl.ValueKind == JsonValueKind.Object)
@@ -296,6 +335,11 @@ public static class EnumVendor
                 if (levels.Count > 0)
                 {
                     updated = updated with { Levels = levels };
+                }
+
+                if (maxLevel.HasValue)
+                {
+                    updated = updated with { MaxRank = maxLevel };
                 }
 
                 int index = values.IndexOf(match);

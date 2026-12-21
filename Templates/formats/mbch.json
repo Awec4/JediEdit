@@ -30,7 +30,7 @@
       "EnumRef": "classes",
       "Multi": false,
       "Quoted": false,
-      "Description": "Base class type - determines inherent abilities",
+      "Description": "Base class identifier in the recorded source-default enum; does not establish deployed availability or gameplay behavior.",
       "Fields": []
     },
     {
@@ -1542,7 +1542,7 @@
       "Type": "string",
       "Multi": false,
       "Quoted": false,
-      "Description": "Special ability slot 1",
+      "Description": "Special action bound to class special 1",
       "Fields": []
     },
     {
@@ -1551,7 +1551,7 @@
       "Type": "string",
       "Multi": false,
       "Quoted": false,
-      "Description": "Special ability slot 2",
+      "Description": "Special action bound to class special 2",
       "Fields": []
     },
     {
@@ -1560,7 +1560,7 @@
       "Type": "string",
       "Multi": false,
       "Quoted": false,
-      "Description": "Special ability slot 3",
+      "Description": "Special action bound to class special 3",
       "Fields": []
     },
     {
@@ -1569,7 +1569,7 @@
       "Type": "string",
       "Multi": false,
       "Quoted": false,
-      "Description": "Special ability slot 4",
+      "Description": "Special action bound to class special 4",
       "Fields": []
     },
     {
@@ -1916,7 +1916,9 @@
       "Type": "int",
       "Multi": false,
       "Quoted": false,
-      "Description": "Has custom specialization tabs (0/1)",
+      "Min": 0,
+      "Max": 3,
+      "Description": "Configured specialization layout selector/count",
       "Fields": []
     },
     {
@@ -1939,7 +1941,9 @@
       "Type": "int",
       "Multi": false,
       "Quoted": false,
-      "Description": "Default specialization (1-3)",
+      "Min": 0,
+      "Max": 3,
+      "Description": "Configured default specialization index",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
         "Equals": "1",

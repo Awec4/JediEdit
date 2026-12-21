@@ -3,123 +3,80 @@
   "Source": "mbii-foundry schemas/enums/holdables.json (bg_public.h HI_*); extended_abilities (EAS_*) excluded",
   "Values": [
     {
-      "Value": "HI_NONE",
-      "Label": "No holdable item",
-      "Description": "No holdable item"
-    },
-    {
-      "Value": "HI_SEEKER",
-      "Label": "Seeker drone",
-      "Description": "Seeker drone - autonomous attack droid"
-    },
-    {
-      "Value": "HI_SHIELD",
-      "Label": "Portable shield generator",
-      "Description": "Portable shield generator"
-    },
-    {
-      "Value": "HI_MEDPAC",
-      "Label": "Small medpac",
-      "Description": "Small medpac - heal self"
-    },
-    {
-      "Value": "HI_MEDPAC_BIG",
-      "Label": "Large bacta tank",
-      "Description": "Large bacta tank - full heal"
+      "Value": "HI_BASESEEKER",
+      "Label": "Baseseeker"
     },
     {
       "Value": "HI_BINOCULARS",
-      "Label": "Electrobinoculars",
-      "Description": "Electrobinoculars - zoom vision"
-    },
-    {
-      "Value": "HI_SENTRY_GUN",
-      "Label": "Deployable sentry turret",
-      "Description": "Deployable sentry turret"
-    },
-    {
-      "Value": "HI_JETPACK",
-      "Label": "Jetpack",
-      "Description": "Jetpack - flight capability"
-    },
-    {
-      "Value": "HI_EWEB",
-      "Label": "Eweb",
-      "Description": "E-Web heavy repeating blaster (deployable)"
+      "Label": "Binoculars"
     },
     {
       "Value": "HI_CLOAK",
-      "Label": "Cloaking device",
-      "Description": "Cloaking device - invisibility"
+      "Label": "Cloak"
+    },
+    {
+      "Value": "HI_EWEB",
+      "Label": "Eweb"
+    },
+    {
+      "Value": "HI_JETPACK",
+      "Label": "Jetpack"
+    },
+    {
+      "Value": "HI_MEDPAC",
+      "Label": "Medpac"
+    },
+    {
+      "Value": "HI_MEDPAC_BIG",
+      "Label": "Medpac Big"
+    },
+    {
+      "Value": "HI_NONE",
+      "Label": "None"
     },
     {
       "Value": "HI_NUM_HOLDABLE",
-      "Label": "Total holdable count marker",
-      "Description": "Total holdable count marker"
+      "Label": "Num Holdable"
     },
     {
-      "Value": "HI_2",
-      "Label": "2"
+      "Value": "HI_PSHIELD",
+      "Label": "Pshield"
     },
     {
-      "Value": "HI_9",
-      "Label": "9"
+      "Value": "HI_SEEKER",
+      "Label": "Seeker"
+    },
+    {
+      "Value": "HI_SENTRY_GUN",
+      "Label": "Sentry Gun"
+    },
+    {
+      "Value": "HI_SHIELD",
+      "Label": "Shield"
+    },
+    {
+      "Value": "HI_SHOCKFIELD",
+      "Label": "Shockfield"
+    },
+    {
+      "Value": "HI_SPAWNER",
+      "Label": "Spawner"
+    },
+    {
+      "Value": "HI_STIMPACK",
+      "Label": "Stimpack"
     },
     {
       "Value": "HI_AMMODISP",
       "Label": "Ammodisp"
     },
     {
-      "Value": "HI_BASESEEKER",
-      "Label": "Baseseeker"
-    },
-    {
-      "Value": "HI_D",
-      "Label": "D"
-    },
-    {
-      "Value": "HI_E",
-      "Label": "E"
-    },
-    {
       "Value": "HI_EXAMPLE",
       "Label": "Example"
     },
     {
-      "Value": "HI_FH",
-      "Label": "Fh"
-    },
-    {
-      "Value": "HI_GH",
-      "Label": "Gh"
-    },
-    {
       "Value": "HI_HEALTHDISP",
       "Label": "Healthdisp"
-    },
-    {
-      "Value": "HI_HJ",
-      "Label": "Hj"
-    },
-    {
-      "Value": "HI_IJ",
-      "Label": "Ij"
-    },
-    {
-      "Value": "HI_L",
-      "Label": "L"
-    },
-    {
-      "Value": "HI_R",
-      "Label": "R"
-    },
-    {
-      "Value": "HI_S",
-      "Label": "S"
-    },
-    {
-      "Value": "HI_STIMPACK",
-      "Label": "Stimpack"
     },
     {
       "Value": "HI_YSALIMIRI",

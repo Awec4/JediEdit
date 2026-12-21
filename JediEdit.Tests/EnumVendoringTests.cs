@@ -42,9 +42,21 @@ public class EnumVendoringTests
 
         var pistol = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_PISTOL");
         Assert.Equal("Pistol", pistol.Label);
-        Assert.Equal(5, pistol.MaxRank);
         Assert.NotNull(pistol.Levels);
         Assert.Equal(3, pistol.Levels!.Count);
+
+        // v2 foundry data carries max_level only on attributes that still
+        // declare one; it is no longer part of the attributes enum schema.
+        var ugl = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_UGL");
+        Assert.Equal(3, ugl.MaxRank);
+
+        var heal = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_FP_HEAL");
+        Assert.Equal("Force Heal", heal.Label);
+        Assert.Equal(3, heal.Levels!.Count);
+
+        // Data-only descriptions are used when the newer overview field is empty.
+        var shock = enums.GetEnum("classes")!.Values.First(v => v.Value == "MB_CLASS_SHOCKTROOPER");
+        Assert.Contains("Shock Trooper", shock.Description);
     }
 
     [Fact]

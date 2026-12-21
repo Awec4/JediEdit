@@ -3,9 +3,14 @@
   "Source": "mbii-foundry schemas/enums/saber_styles.json (bg_saber.h SS_*) \u002B data/saber_styles.json",
   "Values": [
     {
-      "Value": "SS_NONE",
-      "Label": "No saber style",
-      "Description": "No saber style"
+      "Value": "SS_DESANN",
+      "Label": "Desann Style",
+      "Description": "A heavy, brutish style modeled after Desann.\n\n**Characteristics**\n*   **Speed**: Moderate-Slow.\n*   **Damage**: High.\n*   **Range**: Long.\n*   **Special**: Unique animations with wide hitboxes. Often used for \u0022Tank\u0022 Sith.\n\n**Use Cases**\n*   Boss characters or heavy Sith."
+    },
+    {
+      "Value": "SS_DUAL",
+      "Label": "Dual Style",
+      "Description": "Dual-wielding lightsaber style (two sabers).\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Offense**: High damage output (two blades hitting).\n*   **Defense**: Smaller block box than Staff, but good against blasters.\n*   **Special**: Can throw one saber while keeping the other.\n\n**Use Cases**\n*   Overwhelming offense and versatility."
     },
     {
       "Value": "SS_FAST",
@@ -14,28 +19,19 @@
     },
     {
       "Value": "SS_MEDIUM",
-      "Label": "SS_MEDIUM",
-      "Description": "Yellow/Medium style - balanced attacks"
+      "Label": "SS_MEDIUM"
     },
     {
-      "Value": "SS_STRONG",
-      "Label": "Strong Style",
-      "Description": "A lightsaber style focused on raw power and breaking defenses.\n\n**Characteristics**\n*   **Speed**: Slow, telegraphed swings.\n*   **Damage**: High damage (can 1-hit kill).\n*   **Range**: Long range.\n*   **Defense**: High block drain (inefficient blocking).\n*   **Special**: Breaks through weak blocks.\n\n**Use Cases**\n*   Aggressive duelists.\n*   Crushing turtle players."
+      "Value": "SS_NONE",
+      "Label": "None"
     },
     {
-      "Value": "SS_DESANN",
-      "Label": "Desann Style",
-      "Description": "A heavy, brutish style modeled after Desann.\n\n**Characteristics**\n*   **Speed**: Moderate-Slow.\n*   **Damage**: High.\n*   **Range**: Long.\n*   **Special**: Unique animations with wide hitboxes. Often used for \u0022Tank\u0022 Sith.\n\n**Use Cases**\n*   Boss characters or heavy Sith."
+      "Value": "SS_NUM_SABER_STYLES",
+      "Label": "Num Saber Styles"
     },
     {
-      "Value": "SS_TAVION",
-      "Label": "Tavion Style",
-      "Description": "A fast, acrobatic style modeled after Tavion.\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Damage**: Moderate.\n*   **Range**: Short-Medium.\n*   **Special**: Includes unique flip attacks and backstabs.\n\n**Use Cases**\n*   Assassins and agile Sith."
-    },
-    {
-      "Value": "SS_DUAL",
-      "Label": "Dual Style",
-      "Description": "Dual-wielding lightsaber style (two sabers).\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Offense**: High damage output (two blades hitting).\n*   **Defense**: Smaller block box than Staff, but good against blasters.\n*   **Special**: Can throw one saber while keeping the other.\n\n**Use Cases**\n*   Overwhelming offense and versatility."
+      "Value": "SS_SINGLE",
+      "Label": "SS_SINGLE"
     },
     {
       "Value": "SS_STAFF",
@@ -43,394 +39,22 @@
       "Description": "Double-bladed lightsaber style (Darth Maul).\n\n**Characteristics**\n*   **Speed**: Very Fast.\n*   **Defense**: Excellent all-around defense (large block box).\n*   **Special**: Can perform the \u0022Staff Twirl\u0022 and unique kicks.\n*   **Weakness**: Lower damage per hit compared to Strong style.\n\n**Use Cases**\n*   Crowd control and high defense."
     },
     {
-      "Value": "SS_SINGLE",
-      "Label": "SS_SINGLE",
-      "Description": "Single saber (generic marker)"
+      "Value": "SS_STRONG",
+      "Label": "Strong Style",
+      "Description": "A lightsaber style focused on raw power and breaking defenses.\n\n**Characteristics**\n*   **Speed**: Slow, telegraphed swings.\n*   **Damage**: High damage (can 1-hit kill).\n*   **Range**: Long range.\n*   **Defense**: High block drain (inefficient blocking).\n*   **Special**: Breaks through weak blocks.\n\n**Use Cases**\n*   Aggressive duelists.\n*   Crushing turtle players."
     },
     {
-      "Value": "SS_NUM_SABER_STYLES",
-      "Label": "Total saber style count marker",
-      "Description": "Total saber style count marker"
-    },
-    {
-      "Value": "SS_006",
-      "Label": "006"
-    },
-    {
-      "Value": "SS_306",
-      "Label": "306"
-    },
-    {
-      "Value": "SS_4",
-      "Label": "4"
-    },
-    {
-      "Value": "SS_5",
-      "Label": "5"
-    },
-    {
-      "Value": "SS_55",
-      "Label": "55"
-    },
-    {
-      "Value": "SS_6",
-      "Label": "6"
-    },
-    {
-      "Value": "SS_66",
-      "Label": "66"
-    },
-    {
-      "Value": "SS_7",
-      "Label": "7"
-    },
-    {
-      "Value": "SS_88",
-      "Label": "88"
-    },
-    {
-      "Value": "SS_AAJ88",
-      "Label": "AAJ88"
-    },
-    {
-      "Value": "SS_BBK",
-      "Label": "Bbk"
+      "Value": "SS_TAVION",
+      "Label": "Tavion Style",
+      "Description": "A fast, acrobatic style modeled after Tavion.\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Damage**: Moderate.\n*   **Range**: Short-Medium.\n*   **Special**: Includes unique flip attacks and backstabs.\n\n**Use Cases**\n*   Assassins and agile Sith."
     },
     {
       "Value": "SS_BLUE",
       "Label": "Blue"
     },
     {
-      "Value": "SS_C",
-      "Label": "C"
-    },
-    {
-      "Value": "SS_CCMAAJAAJAAJAAJAAJAAJAAJAAJAAJAAJ",
-      "Label": "Ccmaajaajaajaajaajaajaajaajaajaaj"
-    },
-    {
-      "Value": "SS_DDMCDMCDMCDMCCMCCLCCLCDMDENFFOGGQIISKKVMNXPP",
-      "Label": "Ddmcdmcdmcdmccmcclcclcdmdenffoggqiiskkvmnxpp"
-    },
-    {
-      "Value": "SS_E",
-      "Label": "E"
-    },
-    {
-      "Value": "SS_EENIIS",
-      "Label": "Eeniis"
-    },
-    {
-      "Value": "SS_EEO",
-      "Label": "Eeo"
-    },
-    {
-      "Value": "SS_FFO7",
-      "Label": "FFO7"
-    },
-    {
-      "Value": "SS_J",
-      "Label": "J"
-    },
-    {
-      "Value": "SS_JJT",
-      "Label": "Jjt"
-    },
-    {
-      "Value": "SS_JJTJJUNNYRR",
-      "Label": "Jjtjjunnyrr"
-    },
-    {
-      "Value": "SS_KKU",
-      "Label": "Kku"
-    },
-    {
-      "Value": "SS_KKVCCM",
-      "Label": "Kkvccm"
-    },
-    {
-      "Value": "SS_L",
-      "Label": "L"
-    },
-    {
       "Value": "SS_LIGHT",
       "Label": "Light"
-    },
-    {
-      "Value": "SS_LLVBBK",
-      "Label": "Llvbbk"
-    },
-    {
-      "Value": "SS_L_",
-      "Label": "L"
-    },
-    {
-      "Value": "SS_M",
-      "Label": "M"
-    },
-    {
-      "Value": "SS_MMXAAJ44",
-      "Label": "MMXAAJ44"
-    },
-    {
-      "Value": "SS_MMXBBK88",
-      "Label": "MMXBBK88"
-    },
-    {
-      "Value": "SS_MMXDDM",
-      "Label": "Mmxddm"
-    },
-    {
-      "Value": "SS_MMXFGPDENDEN",
-      "Label": "Mmxfgpdenden"
-    },
-    {
-      "Value": "SS_MMXGGQLLVOOZ",
-      "Label": "Mmxggqllvooz"
-    },
-    {
-      "Value": "SS_MNYFGP",
-      "Label": "Mnyfgp"
-    },
-    {
-      "Value": "SS_NNXKKUIISGGQFFOEEN",
-      "Label": "Nnxkkuiisggqffoeen"
-    },
-    {
-      "Value": "SS_NNXRS",
-      "Label": "Nnxrs"
-    },
-    {
-      "Value": "SS_O",
-      "Label": "O"
-    },
-    {
-      "Value": "SS_OOZIISAAJ",
-      "Label": "Ooziisaaj"
-    },
-    {
-      "Value": "SS_OOZJJSDDM",
-      "Label": "Oozjjsddm"
-    },
-    {
-      "Value": "SS_OQ",
-      "Label": "Oq"
-    },
-    {
-      "Value": "SS_PP",
-      "Label": "Pp"
-    },
-    {
-      "Value": "SS_QQ",
-      "Label": "Qq"
-    },
-    {
-      "Value": "SS_QR",
-      "Label": "Qr"
-    },
-    {
-      "Value": "SS_QS_PS",
-      "Label": "Qs Ps"
-    },
-    {
-      "Value": "SS_RR",
-      "Label": "Rr"
-    },
-    {
-      "Value": "SS_RR_NNZGGR",
-      "Label": "Rr Nnzggr"
-    },
-    {
-      "Value": "SS_RR_RR",
-      "Label": "Rr Rr"
-    },
-    {
-      "Value": "SS_RS",
-      "Label": "Rs"
-    },
-    {
-      "Value": "SS_RS_RS",
-      "Label": "Rs Rs"
-    },
-    {
-      "Value": "SS_RS_RS_RS_RS_RS",
-      "Label": "Rs Rs Rs Rs Rs"
-    },
-    {
-      "Value": "SS_RS_ST",
-      "Label": "Rs St"
-    },
-    {
-      "Value": "SS_S",
-      "Label": "S"
-    },
-    {
-      "Value": "SS_SS",
-      "Label": "Ss"
-    },
-    {
-      "Value": "SS_SS_",
-      "Label": "Ss"
-    },
-    {
-      "Value": "SS_SS_OO",
-      "Label": "Ss Oo"
-    },
-    {
-      "Value": "SS_SS_OQ",
-      "Label": "Ss Oq"
-    },
-    {
-      "Value": "SS_SS_RR",
-      "Label": "Ss Rr"
-    },
-    {
-      "Value": "SS_SS_SS",
-      "Label": "Ss Ss"
-    },
-    {
-      "Value": "SS_SS_SS_",
-      "Label": "Ss Ss"
-    },
-    {
-      "Value": "SS_SS_SS_QQ",
-      "Label": "Ss Ss Qq"
-    },
-    {
-      "Value": "SS_SS_SS_RR",
-      "Label": "Ss Ss Rr"
-    },
-    {
-      "Value": "SS_SS_SS_SS",
-      "Label": "Ss Ss Ss"
-    },
-    {
-      "Value": "SS_SS_SS_SS_SS",
-      "Label": "Ss Ss Ss Ss"
-    },
-    {
-      "Value": "SS_SS_SS_SS_SS_SS",
-      "Label": "Ss Ss Ss Ss Ss"
-    },
-    {
-      "Value": "SS_SS_SS_TT",
-      "Label": "Ss Ss Tt"
-    },
-    {
-      "Value": "SS_SS_SS_TT_SS_SS",
-      "Label": "Ss Ss Tt Ss Ss"
-    },
-    {
-      "Value": "SS_SS_TT",
-      "Label": "Ss Tt"
-    },
-    {
-      "Value": "SS_SS_TT_SS_RR",
-      "Label": "Ss Tt Ss Rr"
-    },
-    {
-      "Value": "SS_SS_TT_TT_SS_SS",
-      "Label": "Ss Tt Tt Ss Ss"
-    },
-    {
-      "Value": "SS_SS_TT_UU",
-      "Label": "Ss Tt Uu"
-    },
-    {
-      "Value": "SS_SS_UU",
-      "Label": "Ss Uu"
-    },
-    {
-      "Value": "SS_ST",
-      "Label": "St"
-    },
-    {
-      "Value": "SS_ST_",
-      "Label": "St"
-    },
-    {
-      "Value": "SS_ST_QQ",
-      "Label": "St Qq"
-    },
-    {
-      "Value": "SS_ST_SS_QR",
-      "Label": "St Ss Qr"
-    },
-    {
-      "Value": "SS_ST_ST_TT",
-      "Label": "St St Tt"
-    },
-    {
-      "Value": "SS_ST_TT",
-      "Label": "St Tt"
-    },
-    {
-      "Value": "SS_ST_TU",
-      "Label": "St Tu"
-    },
-    {
-      "Value": "SS_TS",
-      "Label": "Ts"
-    },
-    {
-      "Value": "SS_TT",
-      "Label": "Tt"
-    },
-    {
-      "Value": "SS_TT_",
-      "Label": "Tt"
-    },
-    {
-      "Value": "SS_TT_QQ",
-      "Label": "Tt Qq"
-    },
-    {
-      "Value": "SS_TT_SS",
-      "Label": "Tt Ss"
-    },
-    {
-      "Value": "SS_TT_TT",
-      "Label": "Tt Tt"
-    },
-    {
-      "Value": "SS_TT_TT_SS",
-      "Label": "Tt Tt Ss"
-    },
-    {
-      "Value": "SS_TT_TT_SS_RR",
-      "Label": "Tt Tt Ss Rr"
-    },
-    {
-      "Value": "SS_TT_TT_TT",
-      "Label": "Tt Tt Tt"
-    },
-    {
-      "Value": "SS_TT_TT_TT_UU",
-      "Label": "Tt Tt Tt Uu"
-    },
-    {
-      "Value": "SS_TT_UU",
-      "Label": "Tt Uu"
-    },
-    {
-      "Value": "SS_TT_WW",
-      "Label": "Tt Ww"
-    },
-    {
-      "Value": "SS_TU",
-      "Label": "Tu"
-    },
-    {
-      "Value": "SS_UU",
-      "Label": "Uu"
-    },
-    {
-      "Value": "SS_Y",
-      "Label": "Y"
-    },
-    {
-      "Value": "SS__",
-      "Label": ""
     }
   ]
 }

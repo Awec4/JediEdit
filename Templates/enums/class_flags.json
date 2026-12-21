@@ -3,49 +3,9 @@
   "Source": "mbii-foundry schemas/enums/class_flags.json (bg_public.h CFL_*) \u002B data/class_flags.json",
   "Values": [
     {
-      "Value": "CFL_STRONGAGAINSTPHYSICAL",
-      "Label": "\uD83D\uDCAA Melee Resistance",
-      "Description": "Reduces damage taken from physical attacks.\n\n**\u2699\uFE0F Mechanics**\n*   **Effect:** **50% Damage Reduction** vs Melee (Punches, Kicks, Wookiee Slams).\n*   **Vulnerability:** Does **not** protect against Lightsabers or Blasters."
-    },
-    {
-      "Value": "CFL_STATVIEWER",
-      "Label": "\uD83D\uDCC8 Stat Viewer",
-      "Description": "Allows the player to see detailed stats of allies.\n\n**\u2699\uFE0F Mechanics**\n*   **HUD:** Displays Health and Shield bars above teammates\u0027 heads.\n*   **Wallhack:** Often allows seeing these bars through walls."
-    },
-    {
-      "Value": "CFL_HEAVYMELEE",
-      "Label": "\uD83E\uDD4A Heavy Melee",
-      "Description": "Transforms melee combat into a slow, devastating brawler style.\n\n**\u2699\uFE0F Mechanics**\n*   **Damage:** **\u002B100%** (Double Damage). Base Melee is ~15-20, so Heavy is ~30-40 per hit.\n*   **Animation:** Forces \u0022Heavy\u0022 animations (Haymakers).\n*   **Speed:** Attacks are slower and more telegraphed.\n*   **Knockback:** Increases force, sending enemies flying.\n\n**\uD83D\uDD04 Synergies**\n*   **Wookiee Strength:** Stacks damage modifiers.\n*   Str 1: \u002BDamage.\n*   Str 3: **Lethal**. Can hit for 80\u002B damage.\n*   **High Health:** Necessary to trade hits."
-    },
-    {
-      "Value": "CFL_REALTD",
-      "Label": "\u2622\uFE0F Real Thermal Detonator",
-      "Description": "Unleashes the true, canon-accurate power of a Thermal Detonator.\n\n**\u2699\uFE0F Mechanics**\n*   **Blast Radius:** **Massive** (Nuclear). Clears entire rooms.\n*   **Damage:** **Instakill**. Ignores almost all damage reduction.\n*   **Fuse:** Often has a longer fuse/distinct warning audio.\n*   **Replacement:** Replaces Frag Grenades (\u0060WP_FRAG_NADE\u0060) if \u0060WP_THERMAL\u0060 is not specified? (Check implementation). Usually applies to \u0060WP_REAL_TD\u0060.\n\n**\u26A0\uFE0F Warning**\n*   **Friendly Fire:** Will almost certainly kill the user if not thrown far enough.\n*   **Balance:** Extremely powerful; usually limited to 1 per life."
-    },
-    {
-      "Value": "CFL_HASQ3",
-      "Label": "Has Q3 movement mode available",
-      "Description": "Has Q3 movement mode available"
-    },
-    {
-      "Value": "CFL_FASTHACKING",
-      "Label": "\uD83D\uDCBB Fast Hacking",
-      "Description": "Master slicer proficiency.\n\n**\u2699\uFE0F Mechanics**\n*   **Speed:** Hacks usable objects (panels, consoles) **4x Faster**.\n*   **Objective:** Critical for Siege/Objective modes where time is key."
-    },
-    {
-      "Value": "CFL_NOPICKUPS",
-      "Label": "\u274C No Pickups",
-      "Description": "Prevents the character from picking up dropped weapons.\n\n**\u2699\uFE0F Mechanics**\n*   **Scavenging:** **Disabled**. You can only use what you spawn with."
-    },
-    {
-      "Value": "CFL_BPFREEJUMPS",
-      "Label": "\uD83C\uDD93 BP-Free Jumps",
-      "Description": "Jumping does not drain Block Points.\n\n**\u2699\uFE0F Mechanics**\n*   **Normal:** Jumping reduces your BP (makes you vulnerable to blaster fire).\n*   **Flagged:** Jumping costs 0 BP."
-    },
-    {
-      "Value": "CFL_SEEING_STEALTH",
-      "Label": "\uD83D\uDC41\uFE0F Seeing Stealth",
-      "Description": "Advanced optical sensors that bypass standard stealth methods.\n\n**\u2699\uFE0F Mechanics**\n*   **Detection:** Grants **Force Sense Immunity**. Wait, per wiki: \u0022Makes a class invisible to Force Seeing\u0022.\n*   **Correction:** The wiki says \u0060CFL_SEEING_STEALTH\u0060 makes the *user* invisible to Force Sense (Immunity).\n*   *Self-Correction*: The name implies \u0022Seeing Stealth\u0022, but the wiki description says \u0022Force Sense Immunity\u0022. Let\u0027s verify context. \u0022Seeing Stealth\u0022 usually implies *seeing* stealth. \u0022Force Sense Immunity\u0022 implies *being* immune.\n*   *Re-reading Wiki*: \u0022CFL_SEEING_STEALTH - Force Sense Immunity - Makes a class invisible to Force Seeing.\u0022 -\u003E Okay, the name is misleading in the code, but the function is **Immunity**.\n\n**\u2699\uFE0F Mechanics**\n*   **Stealth:** You **cannot be seen** by Force Sense (\u0060FP_SEE\u0060).\n*   **Radar:** You do not appear on Force Sight radar."
+      "Value": "CFL_ACIDBLOOD",
+      "Label": "\uD83E\uDE78 Acid Blood",
+      "Description": "The character\u0027s blood is highly corrosive.\n\n**\u2699\uFE0F Mechanics**\n*   **Trigger:** Taking damage from a close-range source (Melee/Saber).\n*   **Effect:** Sprays acid on the attacker.\n*   **Damage:** Poisons the attacker (Damage over Time).\n*   **Death:** Release a poison cloud upon death? (Wiki: \u0022If a player... dies, enemies nearby are briefly poisoned\u0022)."
     },
     {
       "Value": "CFL_AKIMBOPISTOL3",
@@ -53,49 +13,24 @@
       "Description": "Upgrades dual-wielded pistols (Clone/Westar) to Level 3 performance.\n\n**\u2699\uFE0F Mechanics**\n*   **Damage:** Applies Pistol 3 damage to *both* guns.\n*   **Ammo:** Drains ammo as if firing two level 3 pistols."
     },
     {
-      "Value": "CFL_THERMALROCKETS",
-      "Label": "\uD83D\uDE80 Thermal Rockets",
-      "Description": "Upgrades the Rocket Launcher to fire Thermal Detonators.\n\n**\u2699\uFE0F Mechanics**\n*   **Weapon:** \u0060WP_PLX1\u0060 / \u0060MB_ATT_PLX1\u0060.\n*   **Projectile:** Fires a Thermal Detonator instead of a standard rocket.\n*   **Damage:** **Massive** (Thermal Detonator damage scaling).\n*   **Arc:** Projectile may have a slight arc compared to straight rocket?"
-    },
-    {
-      "Value": "CFL_INSTAGIB",
-      "Label": "One-hit kill attacks",
-      "Description": "One-hit kill attacks"
-    },
-    {
-      "Value": "CFL_ACIDBLOOD",
-      "Label": "\uD83E\uDE78 Acid Blood",
-      "Description": "The character\u0027s blood is highly corrosive.\n\n**\u2699\uFE0F Mechanics**\n*   **Trigger:** Taking damage from a close-range source (Melee/Saber).\n*   **Effect:** Sprays acid on the attacker.\n*   **Damage:** Poisons the attacker (Damage over Time).\n*   **Death:** Release a poison cloud upon death? (Wiki: \u0022If a player... dies, enemies nearby are briefly poisoned\u0022)."
-    },
-    {
-      "Value": "CFL_DISMEMBERFRAGILE",
-      "Label": "More easily dismembered by saber attacks",
-      "Description": "More easily dismembered by saber attacks"
-    },
-    {
       "Value": "CFL_BLOODYMELEE",
-      "Label": "Bloodymelee",
-      "Description": "Melee attacks cause blood effects (GORECONFIG)"
+      "Label": "\uD83E\uDE78 Bloody Melee",
+      "Description": "Cosmetic blood effect on unarmed melee impacts.\n\n** Mechanics**\n* **Trigger:** Unarmed punch, kick, or strike hit.\n* **Visual:** Generates arterial blood spray on contact."
+    },
+    {
+      "Value": "CFL_BPFREEJUMPS",
+      "Label": "\uD83C\uDD93 BP-Free Jumps",
+      "Description": "Jumping does not drain Block Points.\n\n**\u2699\uFE0F Mechanics**\n*   **Normal:** Jumping reduces your BP (makes you vulnerable to blaster fire).\n*   **Flagged:** Jumping costs 0 BP."
     },
     {
       "Value": "CFL_BUBBLESHIELD",
-      "Label": "Has Galak Mech style bubble shield",
-      "Description": "Has Galak Mech style bubble shield"
+      "Label": "\u26A1 Bubble Shield (Shockfield)",
+      "Description": "Surrounds the player with an electrified energy barrier (similar to Galak in Jedi Outcast).\n\n** Mechanics**\n* **Contact:** Electrocutes and pushes away enemy players who make contact.\n* **Sustain:** Remains active as long as the user has Armor Points remaining."
     },
     {
-      "Value": "CFL_NO_FUEL_USE",
-      "Label": "Jetpack doesn\u0027t consume fuel",
-      "Description": "Jetpack doesn\u0027t consume fuel"
-    },
-    {
-      "Value": "CFL_NO_JETPACK_OVERHEAT",
-      "Label": "Jetpack never overheats",
-      "Description": "Jetpack never overheats"
-    },
-    {
-      "Value": "CFL_NO_JETPACK_COOLDOWN",
-      "Label": "No Jetpack Cooldown",
-      "Description": "Removes the delay between jetpack bursts.\n\n**Effects**\n*   **Mobility**: Allows for rapid tapping of the jetpack for \u0022skating\u0022 or unpredictable movement.\n*   **Flight**: Easier to maintain altitude.\n\n**Use Cases**\n*   Elite Mandalorians (e.g. Jango/Boba Fett) for superior aerial agility."
+      "Value": "CFL_DISMEMBERFRAGILE",
+      "Label": "\uD83E\uDDB4 Fragile Dismemberment",
+      "Description": "Forces full skeletal dismemberment on player death regardless of weapon type or damage source.\n\n** Mechanics**\n* **Trigger:** Player death from any damage.\n* **Effect:** Severe dismemberment physics applied to character limbs."
     },
     {
       "Value": "CFL_DISRUPTOR_WALLS",
@@ -103,9 +38,33 @@
       "Description": "High-power energy output for Disruptor Rifles.\n\n**\u2699\uFE0F Mechanics**\n*   **Penetration:** Fully charged Disruptor shots pass through **walls**, **doors**, and **multiple enemies**.\n*   **Requirement:** Must have \u0060MB_ATT_DISRUPTOR\u0060 (Level 2\u002B recommended for charge speed)."
     },
     {
+      "Value": "CFL_FASTHACKING",
+      "Label": "\uD83D\uDCBB Fast Hacking",
+      "Description": "Master slicer proficiency.\n\n**\u2699\uFE0F Mechanics**\n*   **Speed:** Hacks usable objects (panels, consoles) **4x Faster**.\n*   **Objective:** Critical for Siege/Objective modes where time is key."
+    },
+    {
+      "Value": "CFL_HASQ3",
+      "Label": "\u2694\uFE0F Quad 3 (Q3 Saber Deflect)",
+      "Description": "Historically known as Quad 3 in Open Mode. Allows a saber user to deflect and block incoming blaster projectiles while in active swing animations.\n\n** Mechanics**\n* **Condition:** Active attack swing animation.\n* **Resource:** Drains Block Points (BP) as normal.\n* **Benefit:** Eliminates vulnerability during offensive saber swings."
+    },
+    {
+      "Value": "CFL_HEAVYMELEE",
+      "Label": "\uD83E\uDD4A Heavy Melee",
+      "Description": "Transforms melee combat into a slow, devastating brawler style.\n\n**\u2699\uFE0F Mechanics**\n*   **Damage:** **\u002B100%** (Double Damage). Base Melee is ~15-20, so Heavy is ~30-40 per hit.\n*   **Animation:** Forces \u0022Heavy\u0022 animations (Haymakers).\n*   **Speed:** Attacks are slower and more telegraphed.\n*   **Knockback:** Increases force, sending enemies flying.\n\n**\uD83D\uDD04 Synergies**\n*   **Wookiee Strength:** Stacks damage modifiers.\n*   Str 1: \u002BDamage.\n*   Str 3: **Lethal**. Can hit for 80\u002B damage.\n*   **High Health:** Necessary to trade hits."
+    },
+    {
+      "Value": "CFL_INSTAGIB",
+      "Label": "\uD83C\uDFAF Instagib Disruptor",
+      "Description": "Converts the Tenloss Disruptor Rifle into an instant-kill sniper weapon.\n\n** Mechanics**\n* **Trigger:** Any landed shot with WP_DISRUPTOR.\n* **Effect:** Instantly eliminates the target on hit, disintegrating their body."
+    },
+    {
       "Value": "CFL_KILLTEAMONDEATH",
       "Label": "\uD83D\uDC80 Kill Team on Death (VIP)",
       "Description": "Designates the character as a VIP.\n\n**\u2699\uFE0F Mechanics**\n*   **Trigger:** When this character dies.\n*   **Effect:** **Team Wipe**. Every ally dies instantly."
+    },
+    {
+      "Value": "CFL_NODISMEMBER",
+      "Label": "Nodismember"
     },
     {
       "Value": "CFL_NOLOCATIONALDAMAGE",
@@ -113,22 +72,58 @@
       "Description": "Uniform damage reception across the entire hitbox.\n\n**\u2699\uFE0F Mechanics**\n*   **Headshots:** **0x Bonus** (Takes normal body damage).\n*   **Leg/Arm Shots:** **0x Reduction** (Takes normal body damage).\n*   **Consistency:** Makes the character feel \u0022tanky\u0022 and consistent."
     },
     {
+      "Value": "CFL_NOPICKUPS",
+      "Label": "\u274C No Pickups",
+      "Description": "Prevents the character from picking up dropped weapons.\n\n**\u2699\uFE0F Mechanics**\n*   **Scavenging:** **Disabled**. You can only use what you spawn with."
+    },
+    {
+      "Value": "CFL_NO_FUEL_USE",
+      "Label": "\uD83D\uDE80 Infinite Jetpack Fuel",
+      "Description": "Removes all fuel consumption from Jetpack flight.\n\n** Mechanics**\n* **Flight:** Continuous jetpack boost without depleting the fuel / resource pool.\n* **Requirement:** Character must have MB_ATT_JETPACK equipped."
+    },
+    {
+      "Value": "CFL_NO_JETPACK_COOLDOWN",
+      "Label": "No Jetpack Cooldown",
+      "Description": "Removes the delay between jetpack bursts.\n\n**Effects**\n*   **Mobility**: Allows for rapid tapping of the jetpack for \u0022skating\u0022 or unpredictable movement.\n*   **Flight**: Easier to maintain altitude.\n\n**Use Cases**\n*   Elite Mandalorians (e.g. Jango/Boba Fett) for superior aerial agility."
+    },
+    {
+      "Value": "CFL_NO_JETPACK_OVERHEAT",
+      "Label": "\u2744\uFE0F No Jetpack Overheat",
+      "Description": "Prevents the Jetpack thrusters from overheating during prolonged burns.\n\n** Mechanics**\n* **Thermals:** Disables thermal shutdown thresholds during sustained flight.\n* **Requirement:** Character must have MB_ATT_JETPACK equipped."
+    },
+    {
+      "Value": "CFL_REALTD",
+      "Label": "\u2622\uFE0F Real Thermal Detonator",
+      "Description": "Unleashes the true, canon-accurate power of a Thermal Detonator.\n\n**\u2699\uFE0F Mechanics**\n*   **Blast Radius:** **Massive** (Nuclear). Clears entire rooms.\n*   **Damage:** **Instakill**. Ignores almost all damage reduction.\n*   **Fuse:** Often has a longer fuse/distinct warning audio.\n*   **Replacement:** Replaces Frag Grenades (\u0060WP_FRAG_NADE\u0060) if \u0060WP_THERMAL\u0060 is not specified? (Check implementation). Usually applies to \u0060WP_REAL_TD\u0060.\n\n**\u26A0\uFE0F Warning**\n*   **Friendly Fire:** Will almost certainly kill the user if not thrown far enough.\n*   **Balance:** Extremely powerful; usually limited to 1 per life."
+    },
+    {
       "Value": "CFL_RUNFASTMELEE",
       "Label": "\uD83C\uDFC3 Run Fast Melee",
       "Description": "Increases movement speed while holding Melee.\n\n**\u2699\uFE0F Mechanics**\n*   **Speed:** **1.15x** (15% Faster).\n*   **Condition:** Active only when \u0060WP_MELEE\u0060 is held."
     },
     {
-      "Value": "CFL_NODISMEMBER",
-      "Label": "Cannot be dismembered",
-      "Description": "Cannot be dismembered"
+      "Value": "CFL_SEEING_STEALTH",
+      "Label": "\uD83D\uDC41\uFE0F Seeing Stealth",
+      "Description": "Advanced optical sensors that bypass standard stealth methods.\n\n**\u2699\uFE0F Mechanics**\n*   **Detection:** Grants **Force Sense Immunity**. Wait, per wiki: \u0022Makes a class invisible to Force Seeing\u0022.\n*   **Correction:** The wiki says \u0060CFL_SEEING_STEALTH\u0060 makes the *user* invisible to Force Sense (Immunity).\n*   *Self-Correction*: The name implies \u0022Seeing Stealth\u0022, but the wiki description says \u0022Force Sense Immunity\u0022. Let\u0027s verify context. \u0022Seeing Stealth\u0022 usually implies *seeing* stealth. \u0022Force Sense Immunity\u0022 implies *being* immune.\n*   *Re-reading Wiki*: \u0022CFL_SEEING_STEALTH - Force Sense Immunity - Makes a class invisible to Force Seeing.\u0022 -\u003E Okay, the name is misleading in the code, but the function is **Immunity**.\n\n**\u2699\uFE0F Mechanics**\n*   **Stealth:** You **cannot be seen** by Force Sense (\u0060FP_SEE\u0060).\n*   **Radar:** You do not appear on Force Sight radar."
+    },
+    {
+      "Value": "CFL_STATVIEWER",
+      "Label": "\uD83D\uDCC8 Stat Viewer",
+      "Description": "Allows the player to see detailed stats of allies.\n\n**\u2699\uFE0F Mechanics**\n*   **HUD:** Displays Health and Shield bars above teammates\u0027 heads.\n*   **Wallhack:** Often allows seeing these bars through walls."
+    },
+    {
+      "Value": "CFL_STRONGAGAINSTPHYSICAL",
+      "Label": "\uD83D\uDCAA Melee Resistance",
+      "Description": "Reduces damage taken from physical attacks.\n\n**\u2699\uFE0F Mechanics**\n*   **Effect:** **50% Damage Reduction** vs Melee (Punches, Kicks, Wookiee Slams).\n*   **Vulnerability:** Does **not** protect against Lightsabers or Blasters."
+    },
+    {
+      "Value": "CFL_THERMALROCKETS",
+      "Label": "\uD83D\uDE80 Thermal Rockets",
+      "Description": "Upgrades the Rocket Launcher to fire Thermal Detonators.\n\n**\u2699\uFE0F Mechanics**\n*   **Weapon:** \u0060WP_PLX1\u0060 / \u0060MB_ATT_PLX1\u0060.\n*   **Projectile:** Fires a Thermal Detonator instead of a standard rocket.\n*   **Damage:** **Massive** (Thermal Detonator damage scaling).\n*   **Arc:** Projectile may have a slight arc compared to straight rocket?"
     },
     {
       "Value": "CFL_CONCUSSIONRIFLE",
       "Label": "Concussionrifle"
-    },
-    {
-      "Value": "CFL_CUSTOMSKEL",
-      "Label": "Customskel"
     },
     {
       "Value": "CFL_DEADLYSIGHT",
@@ -153,10 +148,6 @@
     {
       "Value": "CFL_ICETHROWER",
       "Label": "Icethrower"
-    },
-    {
-      "Value": "CFL_MORESABERDMG",
-      "Label": "Moresaberdmg"
     },
     {
       "Value": "CFL_SHOTGUN",
