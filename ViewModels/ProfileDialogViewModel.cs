@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using JediEdit.Models.Game;
 using ReactiveUI;
 
@@ -100,11 +102,30 @@ public sealed class ProfileDialogViewModel : ViewModelBase
 
     public ProfileSettings BuildSettings()
     {
-        var settings = Existing ?? new ProfileSettings();
-        settings.Name = Name.Trim();
-        settings.GameDirectory = string.IsNullOrWhiteSpace(GameDirectory) ? null : GameDirectory.Trim();
-        settings.Kind = Kind;
-        return settings;
+        string name = Name.Trim();
+        string? gameDirectory = string.IsNullOrWhiteSpace(GameDirectory) ? null : GameDirectory.Trim();
+
+        if (Existing == null)
+        {
+            return new ProfileSettings
+            {
+                Name = name,
+                GameDirectory = gameDirectory,
+                Kind = Kind
+            };
+        }
+
+        // Build a detached copy so cancelling the dialog (or the parent
+        // settings dialog) never mutates the live profile object.
+        return new ProfileSettings
+        {
+            Id = Existing.Id,
+            Name = name,
+            GameDirectory = gameDirectory,
+            Kind = Kind,
+            Pk3Paths = Existing.Pk3Paths?.ToList() ?? new List<string>(),
+            LoosePaths = Existing.LoosePaths?.ToList() ?? new List<string>()
+        };
     }
 
     public bool IsValid => !string.IsNullOrWhiteSpace(Name);

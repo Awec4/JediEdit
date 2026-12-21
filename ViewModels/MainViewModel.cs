@@ -214,6 +214,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly FileService _fileService = new();
     private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
+    private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
 
     private GameProfile? _activeProfile;
     private List<EntryRowViewModel> _allRows = new();
@@ -224,12 +225,17 @@ public sealed class MainViewModel : ViewModelBase
     {
     }
 
-    public MainViewModel(string? templatesBaseDirectory, AppSettings? settings = null, IReadOnlyList<ProfileSettings>? profiles = null)
+    public MainViewModel(
+        string? templatesBaseDirectory,
+        AppSettings? settings = null,
+        IReadOnlyList<ProfileSettings>? profiles = null,
+        Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
+        _profileSaver = profileSaver ?? ProfileStore.Save;
 
         Settings = settings ?? SettingsStore.Load();
         NormalizePowerProfile();
@@ -521,12 +527,20 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         Profiles.Add(settings);
-        if (!ProfileStore.Save(Profiles))
-        {
-            ShowTransientStatus("Warning: could not save profiles.json - the profile is active for this session only.");
-        }
+        SaveProfiles();
 
         ActivateProfile(settings);
+    }
+
+    private bool SaveProfiles()
+    {
+        if (_profileSaver(Profiles.ToList()))
+        {
+            return true;
+        }
+
+        ShowTransientStatus("Warning: could not save profiles.json - profile changes last for this session only.");
+        return false;
     }
 
     private async Task OpenPk3sAsync()
@@ -643,17 +657,48 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        ApplySettings(result.Value.Settings, result.Value.ActiveProfile);
+        ApplySettings(result.Value.Settings, result.Value.ActiveProfile, result.Value.Profiles);
     }
 
-    /// <summary>Applies updated settings (theme, font, defaults, power profile)
-    /// and persists them.</summary>
-    public void ApplySettings(AppSettings updated, ProfileSettings? activeProfile)
+    /// <summary>Applies updated settings (theme, font, defaults, power profile,
+    /// profile list) and persists them. Passing <paramref name="profiles"/> makes
+    /// the profile list and its active selection authoritative (settings dialog);
+    /// omitting it keeps the legacy two-argument behavior for callers that only
+    /// update settings or switch to a non-null profile.</summary>
+    public void ApplySettings(
+        AppSettings updated,
+        ProfileSettings? activeProfile,
+        IReadOnlyList<ProfileSettings>? profiles = null)
     {
-        bool profileChanged = activeProfile != null && !ReferenceEquals(activeProfile, _activeProfile?.Settings);
+        bool profilesProvided = profiles != null;
+        if (profilesProvided)
+        {
+            Profiles.Clear();
+            foreach (var profile in profiles!)
+            {
+                Profiles.Add(profile);
+            }
+        }
+
+        bool sameActiveId = activeProfile != null &&
+                            _activeProfile != null &&
+                            activeProfile.Id == _activeProfile.Settings.Id;
+        bool profileChanged = profilesProvided
+            ? !sameActiveId
+            : activeProfile != null && !sameActiveId;
+
+        if (profilesProvided || activeProfile != null)
+        {
+            updated.LastProfileId = activeProfile?.Id;
+        }
+
         Settings = updated;
         NormalizePowerProfile();
         SaveSettings();
+        if (profilesProvided)
+        {
+            SaveProfiles();
+        }
 
         if (Application.Current != null)
         {
@@ -663,19 +708,37 @@ public sealed class MainViewModel : ViewModelBase
 
         if (profileChanged)
         {
-            ActivateProfile(activeProfile!);
-        }
-        else
-        {
-            // M11: the power profile may have changed without a profile switch;
-            // recompute the grid's Power column for every row (visible or not).
-            foreach (var row in _allRows)
+            if (activeProfile != null)
             {
-                row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+                ActivateProfile(activeProfile);
+            }
+            else
+            {
+                _activeProfile = null;
+                SelectedRow = null;
+                RebuildRows();
             }
 
-            UpdateStatus();
+            return;
         }
+
+        if (activeProfile != null &&
+            _activeProfile != null &&
+            !ReferenceEquals(activeProfile, _activeProfile.Settings))
+        {
+            // Same profile, edited metadata (name/kind/folder): keep its loaded
+            // files and pending edits, but point it at the updated settings.
+            _activeProfile.UpdateSettings(activeProfile);
+        }
+
+        // M11: the power profile may have changed without a profile switch;
+        // recompute the grid's Power column for every row (visible or not).
+        foreach (var row in _allRows)
+        {
+            row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+        }
+
+        UpdateStatus();
     }
 
     private void SaveSettings()

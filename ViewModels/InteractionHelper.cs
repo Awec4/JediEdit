@@ -100,10 +100,11 @@ public static class InteractionHelper
         return null;
     }
 
-    /// <summary>Shows the settings dialog; returns the edited settings plus the
-    /// newly selected active profile (null when cancelled). The selected entry's
-    /// document feeds the power editor's live preview (M11).</summary>
-    public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile)?> ShowSettingsDialogAsync(
+    /// <summary>Shows the settings dialog; returns the edited settings, the
+    /// updated profile list, and the selected active profile (null when
+    /// cancelled). The selected entry's document feeds the power editor's live
+    /// preview (M11).</summary>
+    public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile, IReadOnlyList<ProfileSettings> Profiles)?> ShowSettingsDialogAsync(
         AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile,
         Models.Fa.FaDocument? selectedEntry = null)
     {
@@ -121,8 +122,8 @@ public static class InteractionHelper
             return null;
         }
 
-        dialogViewModel.SyncProfileListToSettings();
-        return (dialogViewModel.BuildSettings(), dialogViewModel.SelectedActiveProfile);
+        var finalProfiles = dialogViewModel.BuildProfileList();
+        return (dialogViewModel.BuildSettings(), dialogViewModel.SelectedActiveProfile, finalProfiles);
     }
 
     public static async Task<bool> ConfirmAsync(string title, string message)

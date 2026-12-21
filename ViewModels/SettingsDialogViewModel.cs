@@ -20,7 +20,7 @@ public sealed class ProfileListItemViewModel : ViewModelBase
         _isActive = isActive;
     }
 
-    public ProfileSettings Settings { get; }
+    public ProfileSettings Settings { get; private set; }
 
     private string _name;
     public string Name
@@ -57,6 +57,15 @@ public sealed class ProfileListItemViewModel : ViewModelBase
         GameDirectory = Settings.GameDirectory ?? string.Empty;
         Kind = Settings.Kind;
         this.RaisePropertyChanged(string.Empty);
+    }
+
+    /// <summary>Replaces the row's settings with the detached copy returned by
+    /// the profile dialog (the original ProfileSettings stays untouched until
+    /// the settings dialog is confirmed).</summary>
+    public void ReplaceSettings(ProfileSettings settings)
+    {
+        Settings = settings;
+        ReloadFromSettings();
     }
 
     public void SyncToSettings()
@@ -193,6 +202,14 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(ActiveProfileName));
     }
 
+    /// <summary>Applies the profile dialog's detached result to the selected row.</summary>
+    public void ReplaceSelectedProfile(ProfileSettings settings)
+    {
+        SelectedProfile?.ReplaceSettings(settings);
+        this.RaisePropertyChanged(nameof(ActiveProfileName));
+        this.RaisePropertyChanged(nameof(SelectedActiveProfile));
+    }
+
     /// <summary>Copies list-row edits back into the ProfileSettings objects.</summary>
     public void SyncProfileListToSettings()
     {
@@ -200,6 +217,14 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         {
             item.SyncToSettings();
         }
+    }
+
+    /// <summary>Returns the final profile list after copying row edits into
+    /// each ProfileSettings object.</summary>
+    public IReadOnlyList<ProfileSettings> BuildProfileList()
+    {
+        SyncProfileListToSettings();
+        return Profiles.Select(p => p.Settings).ToList();
     }
 
     public ProfileSettings? SelectedActiveProfile =>

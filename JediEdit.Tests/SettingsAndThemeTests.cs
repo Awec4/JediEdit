@@ -192,6 +192,71 @@ public class SettingsAndThemeTests
     }
 
     [Fact]
+    public void ProfileDialog_BuildSettings_ClonesExistingWithoutMutating()
+    {
+        var existing = new ProfileSettings
+        {
+            Name = "old",
+            GameDirectory = @"C:\old",
+            Kind = GameKind.JA,
+            Pk3Paths = ["a.pk3"],
+            LoosePaths = ["loose.txt"]
+        };
+        var vm = new ProfileDialogViewModel(existing)
+        {
+            Name = " new ",
+            GameDirectory = @" C:\new ",
+            Kind = GameKind.MB2
+        };
+
+        var result = vm.BuildSettings();
+
+        Assert.NotSame(existing, result);
+        Assert.Equal(existing.Id, result.Id);
+        Assert.Equal("new", result.Name);
+        Assert.Equal(@"C:\new", result.GameDirectory);
+        Assert.Equal(GameKind.MB2, result.Kind);
+        Assert.Equal(new[] { "a.pk3" }, result.Pk3Paths);
+        Assert.Equal(new[] { "loose.txt" }, result.LoosePaths);
+        Assert.NotSame(existing.Pk3Paths, result.Pk3Paths);
+        Assert.NotSame(existing.LoosePaths, result.LoosePaths);
+
+        // The live profile must stay untouched until the dialog is confirmed.
+        Assert.Equal("old", existing.Name);
+        Assert.Equal(@"C:\old", existing.GameDirectory);
+        Assert.Equal(GameKind.JA, existing.Kind);
+    }
+
+    [Fact]
+    public void SettingsDialogViewModel_ReplaceSelectedProfile_OnlyUpdatesRowCopy()
+    {
+        var original = new ProfileSettings { Name = "original", GameDirectory = @"C:\old" };
+        var vm = new SettingsDialogViewModel(new AppSettings(), new[] { original }, activeProfile: original);
+        vm.SelectedProfile = vm.Profiles[0];
+
+        var edited = new ProfileSettings
+        {
+            Id = original.Id,
+            Name = "edited",
+            GameDirectory = @"C:\new",
+            Kind = GameKind.MB3
+        };
+        vm.ReplaceSelectedProfile(edited);
+
+        Assert.Equal("edited", vm.Profiles[0].Name);
+        Assert.Equal(@"C:\new", vm.Profiles[0].GameDirectory);
+        Assert.Equal(GameKind.MB3, vm.Profiles[0].Kind);
+        Assert.Same(edited, vm.SelectedActiveProfile);
+
+        // The live object is only updated when the dialog result is built.
+        Assert.Equal("original", original.Name);
+        var finalProfiles = vm.BuildProfileList();
+        Assert.Single(finalProfiles);
+        Assert.Same(edited, finalProfiles[0]);
+        Assert.Equal("edited", finalProfiles[0].Name);
+    }
+
+    [Fact]
     public void MainViewModel_ApplySettings_PersistsAndSwitchesProfile()
     {
         var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
@@ -204,5 +269,91 @@ public class SettingsAndThemeTests
         Assert.Same(updated, vm.Settings);
         Assert.Same(profile, vm.ActiveProfileSettings);
         Assert.Equal(profile.Id, vm.Settings.LastProfileId);
+    }
+
+    [Fact]
+    public void MainViewModel_ApplySettings_SyncsAndPersistsProfileList()
+    {
+        var first = new ProfileSettings { Name = "first" };
+        var editedFirst = new ProfileSettings { Id = first.Id, Name = "first-edited", Kind = GameKind.MB2 };
+        var added = new ProfileSettings { Name = "added" };
+        IReadOnlyList<ProfileSettings>? saved = null;
+
+        var vm = new MainViewModel(
+            TestPaths.RepoRoot,
+            new AppSettings { AutoLoadLastProfile = false },
+            [first],
+            profileSaver: profiles =>
+            {
+                saved = profiles.ToList();
+                return true;
+            });
+        vm.ActivateProfile(first);
+
+        var finalProfiles = new List<ProfileSettings> { editedFirst, added };
+        vm.ApplySettings(
+            new AppSettings { Theme = "light", LastProfileId = added.Id },
+            added,
+            finalProfiles);
+
+        Assert.Equal(finalProfiles, vm.Profiles);
+        Assert.Same(added, vm.ActiveProfileSettings);
+        Assert.Equal(added.Id, vm.Settings.LastProfileId);
+        Assert.NotNull(saved);
+        Assert.Equal(finalProfiles, saved!);
+    }
+
+    [Fact]
+    public void MainViewModel_ApplySettings_EditedActiveProfile_KeepsActiveAndUpdatesMetadata()
+    {
+        var original = new ProfileSettings { Name = "original" };
+        IReadOnlyList<ProfileSettings>? saved = null;
+
+        var vm = new MainViewModel(
+            TestPaths.RepoRoot,
+            new AppSettings { AutoLoadLastProfile = false },
+            [original],
+            profileSaver: profiles =>
+            {
+                saved = profiles.ToList();
+                return true;
+            });
+        vm.ActivateProfile(original);
+
+        var edited = new ProfileSettings { Id = original.Id, Name = "renamed", Kind = GameKind.MB3 };
+        vm.ApplySettings(new AppSettings(), edited, [edited]);
+
+        Assert.Same(edited, vm.ActiveProfileSettings);
+        Assert.Same(edited, vm.Profiles.Single());
+        Assert.Equal("renamed", vm.ActiveProfileSettings!.Name);
+        Assert.Equal(edited.Id, vm.Settings.LastProfileId);
+        Assert.NotNull(saved);
+        Assert.Same(edited, saved!.Single());
+    }
+
+    [Fact]
+    public void MainViewModel_ApplySettings_RemovedActiveProfile_ClearsActiveAndPersists()
+    {
+        var original = new ProfileSettings { Name = "original" };
+        IReadOnlyList<ProfileSettings>? saved = null;
+
+        var vm = new MainViewModel(
+            TestPaths.RepoRoot,
+            new AppSettings { AutoLoadLastProfile = false },
+            [original],
+            profileSaver: profiles =>
+            {
+                saved = profiles.ToList();
+                return true;
+            });
+        vm.ActivateProfile(original);
+
+        vm.ApplySettings(new AppSettings(), null, Array.Empty<ProfileSettings>());
+
+        Assert.Empty(vm.Profiles);
+        Assert.Null(vm.ActiveProfileSettings);
+        Assert.Null(vm.Settings.LastProfileId);
+        Assert.NotNull(saved);
+        Assert.Empty(saved!);
     }
 }

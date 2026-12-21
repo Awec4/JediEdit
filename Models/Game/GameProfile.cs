@@ -17,7 +17,13 @@ public sealed class GameProfile
         Settings = settings;
     }
 
-    public ProfileSettings Settings { get; }
+    public ProfileSettings Settings { get; private set; }
+
+    /// <summary>Updates profile metadata without discarding loaded files/assets.</summary>
+    public void UpdateSettings(ProfileSettings settings)
+    {
+        Settings = settings;
+    }
 
     public string Name => Settings.Name;
     public GameKind Kind => Settings.Kind;

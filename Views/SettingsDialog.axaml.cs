@@ -56,7 +56,7 @@ public partial class SettingsDialog : Window
         var result = await dialog.ShowDialog<ProfileSettings?>(this);
         if (result != null)
         {
-            item.ReloadFromSettings();
+            ViewModel.ReplaceSelectedProfile(result);
         }
     }
 
