@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
@@ -91,24 +93,36 @@ public sealed class ProfileListItemViewModel : ViewModelBase
 /// </summary>
 public sealed class SettingsDialogViewModel : ViewModelBase
 {
+    private readonly Action<string, double> _applyPreview;
+    private readonly string _originalThemeId;
+    private readonly double _originalFontSize;
+
     public SettingsDialogViewModel(
         AppSettings settings,
         IReadOnlyList<ProfileSettings> profiles,
         ProfileSettings? activeProfile,
-        Models.Fa.FaDocument? selectedEntry = null)
+        Models.Fa.FaDocument? selectedEntry = null,
+        Action<string, double>? applyPreview = null)
     {
-        ThemeId = settings.Theme;
+        _applyPreview = applyPreview ?? ApplyPreviewToApplication;
+        _originalThemeId = ThemeManager.Resolve(settings.Theme).Id;
+        _originalFontSize = Math.Clamp(settings.EditorFontSize, MinFontSize, MaxFontSize);
+        _themeId = _originalThemeId;
+        _editorFontSize = _originalFontSize;
         DefaultRootFolder = settings.DefaultRootFolder ?? string.Empty;
         SelectedDefaultKind = settings.ParsedDefaultGameKind;
         AutoLoadLastProfile = settings.AutoLoadLastProfile;
-        EditorFontSize = Math.Clamp(settings.EditorFontSize, MinFontSize, MaxFontSize);
         Profiles = new ObservableCollection<ProfileListItemViewModel>(
             profiles.Select(p => new ProfileListItemViewModel(p, ReferenceEquals(p, activeProfile))));
         Power = new PowerSettingsViewModel(settings.Power ?? new PowerProfile(), selectedEntry);
+        ResetToDefaultCommand = ReactiveCommand.Create(ResetToDefault);
     }
 
     public const double MinFontSize = 9;
     public const double MaxFontSize = 20;
+    public const double DefaultFontSize = 13;
+
+    public ReactiveCommand<RxVoid, RxVoid> ResetToDefaultCommand { get; }
 
     public IReadOnlyList<ThemeInfo> Themes => ThemeManager.All;
 
@@ -116,7 +130,17 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     public string ThemeId
     {
         get => _themeId;
-        set => this.RaiseAndSetIfChanged(ref _themeId, value);
+        set
+        {
+            if (_themeId == value)
+            {
+                return;
+            }
+
+            _themeId = value;
+            this.RaisePropertyChanged();
+            ApplyPreview();
+        }
     }
 
     private string _defaultRootFolder = string.Empty;
@@ -146,7 +170,48 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     public double EditorFontSize
     {
         get => _editorFontSize;
-        set => this.RaiseAndSetIfChanged(ref _editorFontSize, Math.Clamp(value, MinFontSize, MaxFontSize));
+        set
+        {
+            var clamped = Math.Clamp(value, MinFontSize, MaxFontSize);
+            if (_editorFontSize == clamped)
+            {
+                return;
+            }
+
+            _editorFontSize = clamped;
+            this.RaisePropertyChanged();
+            ApplyPreview();
+        }
+    }
+
+    private static void ApplyPreviewToApplication(string themeId, double fontSize)
+    {
+        if (Application.Current == null)
+        {
+            return;
+        }
+
+        ThemeManager.Apply(Application.Current, themeId);
+        Application.Current.Resources["EditorFontSize"] = fontSize;
+    }
+
+    private void ApplyPreview() =>
+        _applyPreview(ThemeManager.Resolve(ThemeId).Id, EditorFontSize);
+
+    /// <summary>Restores the theme and font size that were active when the dialog opened.</summary>
+    public void RevertPreview()
+    {
+        _themeId = _originalThemeId;
+        _editorFontSize = _originalFontSize;
+        this.RaisePropertyChanged(nameof(ThemeId));
+        this.RaisePropertyChanged(nameof(EditorFontSize));
+        _applyPreview(_originalThemeId, _originalFontSize);
+    }
+
+    private void ResetToDefault()
+    {
+        ThemeId = ThemeManager.DefaultThemeId;
+        EditorFontSize = DefaultFontSize;
     }
 
     public ObservableCollection<ProfileListItemViewModel> Profiles { get; }

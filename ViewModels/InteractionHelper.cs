@@ -119,6 +119,7 @@ public static class InteractionHelper
         bool confirmed = await dialog.ShowDialog<bool>(owner);
         if (!confirmed)
         {
+            dialogViewModel.RevertPreview();
             return null;
         }
 

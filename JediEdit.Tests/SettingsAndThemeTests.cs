@@ -6,6 +6,7 @@ using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
+using ReactiveUI.Primitives;
 using Xunit;
 
 namespace JediEdit.Tests;
@@ -185,6 +186,47 @@ public class SettingsAndThemeTests
         Assert.Equal("sith", built.Theme);
         Assert.Equal(20, built.EditorFontSize);
         Assert.Same(other, vm.SelectedActiveProfile);
+    }
+
+    [Fact]
+    public void SettingsDialogViewModel_PreviewsInstantlyAndRevertsOnCancel()
+    {
+        var previews = new List<(string Theme, double FontSize)>();
+        var vm = new SettingsDialogViewModel(
+            new AppSettings { Theme = "light", EditorFontSize = 11 },
+            [],
+            activeProfile: null,
+            selectedEntry: null,
+            applyPreview: (theme, size) => previews.Add((theme, size)));
+
+        Assert.Empty(previews);
+
+        vm.ThemeId = "sith";
+        vm.EditorFontSize = 16;
+        Assert.Equal(("sith", 16), previews[^1]);
+
+        vm.RevertPreview();
+        Assert.Equal("light", vm.ThemeId);
+        Assert.Equal(11, vm.EditorFontSize);
+        Assert.Equal(("light", 11), previews[^1]);
+    }
+
+    [Fact]
+    public void SettingsDialogViewModel_ResetToDefault_SetsDarkAnd13()
+    {
+        var previews = new List<(string Theme, double FontSize)>();
+        var vm = new SettingsDialogViewModel(
+            new AppSettings { Theme = "sith", EditorFontSize = 18 },
+            [],
+            activeProfile: null,
+            selectedEntry: null,
+            applyPreview: (theme, size) => previews.Add((theme, size)));
+
+        vm.ResetToDefaultCommand.Execute().Subscribe(_ => { });
+
+        Assert.Equal("dark", vm.ThemeId);
+        Assert.Equal(13, vm.EditorFontSize);
+        Assert.Equal(("dark", 13), previews[^1]);
     }
 
     [Fact]

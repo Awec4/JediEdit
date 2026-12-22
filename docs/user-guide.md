@@ -161,7 +161,9 @@ only** so you can find and save the changes.
 
 - **Appearance** — choose one of the built-in themes (Light, Dark, Star Wars,
   Datapad, Dwarf, Elf, Wizard, Jedi, Sith) and the editor font size, with a live
-  preview of the palette tokens.
+  preview of the palette tokens. Theme and font size apply instantly and revert
+  when the dialog is closed without OK. **Reset to Default** sets the Dark theme
+  and a 13 pt editor font.
 - **Defaults** — default root folder, default game kind for new profiles, and
   whether to re-open the last profile at startup.
 - **Balance** — tune the weights, caps, and default levels used by the power

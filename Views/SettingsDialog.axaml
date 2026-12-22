@@ -95,9 +95,12 @@
                   </StackPanel>
                 </StackPanel>
               </Border>
-              <TextBlock Text="Changes apply after you click OK." FontSize="11"
-                         Foreground="{DynamicResource FgSecondary}" />
+              <TextBlock Text="Theme and font size preview instantly. Click OK to keep them."
+                         FontSize="11" Foreground="{DynamicResource FgSecondary}" />
             </StackPanel>
+
+            <Button Content="Reset to Default" HorizontalAlignment="Right"
+                    Command="{Binding ResetToDefaultCommand}" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

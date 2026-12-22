@@ -159,7 +159,8 @@ Required states:
 ### Dialogs
 
 - **Settings** — tabbed with a section heading/hint on every tab: Appearance
-  (theme, editor font size, live theme preview card showing palette tokens),
+  (theme, editor font size, live theme preview card showing palette tokens,
+  `Reset to Default`),
   Defaults (default root folder + Browse…, default game kind, re-open last
   profile + hint), Balance (explanatory hint, editable component
   weight/cap/default-level table with live preview and `Reset to defaults`),

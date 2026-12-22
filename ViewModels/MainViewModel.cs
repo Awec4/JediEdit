@@ -1040,6 +1040,12 @@ public sealed class MainViewModel : ViewModelBase
         bool switchingProfile = result.Value.ActiveProfile?.Id != _activeProfile?.Settings.Id;
         if (switchingProfile && !await ConfirmProfileSwitchAsync())
         {
+            if (Application.Current != null)
+            {
+                ThemeManager.Apply(Application.Current, Settings.Theme);
+                Application.Current.Resources["EditorFontSize"] = Settings.EditorFontSize;
+            }
+
             ShowTransientStatus("Profile switch cancelled - settings changes were not applied.");
             return;
         }
