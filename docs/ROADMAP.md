@@ -4,9 +4,10 @@ This file consolidates the remaining work from the original project plan, the UX
 overhaul plan, the milestone notes, and the dependency upgrade plan. Completed
 milestones are not repeated here; see `CHANGELOG.md` for history.
 
-Status: core engine (M1), `.mbch` editing (M2), the UX overhaul (bug-fix passes,
-settings, themes, grid overhaul, diagnostics, conditional fields, power profile),
-and the Avalonia 12 / ReactiveUI 24 dependency upgrade are complete.
+Status: core engine (M1), `.mbch` editing (M2), the `.mbtc` team editor and
+map/team linkage (M3), the UX overhaul (bug-fix passes, settings, themes, grid
+overhaul, diagnostics, conditional fields, power profile), and the Avalonia 12 /
+ReactiveUI 24 dependency upgrade are complete.
 
 ## Near-term polish
 
@@ -44,24 +45,20 @@ and the Avalonia 12 / ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **`.mbtc`** — move/author `Templates/formats/mbtc.json` (the old sketch in
-   `Templates/mbtc.json` is not loaded), `fileRef` class slots to loaded `.mbch`
-   names, and map/team linkage: `.siege` `UseTeam` → `.mbtc`/`.team` → `.scl`/
-   `.mbch`, with "used by maps" shown in the form.
-2. **Remaining JA formats** — `.npc`, `.veh` (weapon blocks, vectors, refs),
+1. **Remaining JA formats** — `.npc`, `.veh` (weapon blocks, vectors, refs),
    `.sab` (multi-entry block rows), `.jkb` (sections and raw packed `forceinfo`),
    `.scl` (reuses `.mbch` class fields), `.team`, `.siege` (teams, objectives,
    `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry blocks, preserve comment
    headers, encoding fallback), and extras such as `.vwp`, `.itm`, `.ent`, `.weather`
    (load-only first).
-3. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
+2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
    list, refs from the asset index, and a damage/rate/clip power heuristic;
    integrate `.itm`/`.vwp`.
-4. **`.efx` and `.shader`** — load and edit through the generic parser plus
+3. **`.efx` and `.shader`** — load and edit through the generic parser plus
    templates; read-only texture/file views (no in-app rendering).
-5. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
+4. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
    data overviews, with an info panel for longer help.
-6. **`.menu` editing (parked)** — a script language, not key-value; preserved raw
+5. **`.menu` editing (parked)** — a script language, not key-value; preserved raw
    today, would need a dedicated parser/editor.
 
 `entryType: "block"` grid rows are not implemented yet; they are required for
@@ -79,6 +76,8 @@ multi-entry files such as `.sab` and `.dat`.
   flag mismatched image/sound files in the asset index with a warning badge.
 - **Map and linkage UI** — browse maps (`.bsp` + `.siege`) with linked
   `.team`/`.mbtc`/`.scl`/`.mbch` and a "show only classes used on this map" filter.
+  The `.siege` `UseTeam` → `.mbtc`/`.team` → `.scl`/`.mbch` graph and the form's
+  "Used by maps" line are in place (M3); map browsing and filtering remain.
 - **Advanced filters** — by class, model, origin pk3, format, and map link, in
   addition to the current extension/name/modified filters.
 - **Configurable grid** — column visibility and order in settings, saved per

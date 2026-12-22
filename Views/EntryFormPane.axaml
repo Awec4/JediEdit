@@ -84,6 +84,26 @@
            </ItemsControl>
          </StackPanel>
        </ScrollViewer>
+      </DataTemplate>
+     <DataTemplate DataType="{x:Type vm:FormBlockViewModel}">
+       <ScrollViewer>
+         <StackPanel>
+           <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4">
+             <ItemsControl.ItemTemplate>
+               <DataTemplate>
+                 <Grid ColumnDefinitions="190,*" Margin="0,2"
+                       Classes.dirty="{Binding IsDirty}"
+                       Classes.error="{Binding HasError}"
+                       IsVisible="{Binding IsVisible}">
+                   <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,5,8,0"
+                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                   <ContentControl Grid.Column="1" Content="{Binding}" />
+                 </Grid>
+               </DataTemplate>
+             </ItemsControl.ItemTemplate>
+           </ItemsControl>
+         </StackPanel>
+       </ScrollViewer>
      </DataTemplate>
      <DataTemplate DataType="{x:Type vm:FormBlockListViewModel}" x:CompileBindings="False">
       <ScrollViewer>
@@ -148,8 +168,11 @@
   <Grid RowDefinitions="Auto,*,Auto" Margin="4,0,0,0">
     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
       <TextBlock Text="{Binding FileName}" FontWeight="Bold" VerticalAlignment="Center" />
-      <Button Content="Regenerate description" x:Name="RegenerateButton" />
+      <Button Content="Regenerate description" x:Name="RegenerateButton"
+              IsVisible="{Binding ShowRegenerateDescription}" />
       <TextBlock Text="{Binding CharacterCount}" Opacity="0.7" VerticalAlignment="Center" Margin="8,0,0,0" />
+      <TextBlock Text="{Binding UsedByMapsText}" Opacity="0.75" VerticalAlignment="Center" Margin="8,0,0,0"
+                 IsVisible="{Binding HasUsedByMaps}" />
       <TextBlock Text="validation issues" Foreground="{DynamicResource Warning}" VerticalAlignment="Center"
                  IsVisible="{Binding HasValidationIssuesWithoutErrors}" />
       <TextBlock Text="validation ERRORS" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" VerticalAlignment="Center"

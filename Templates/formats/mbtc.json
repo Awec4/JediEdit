@@ -1,0 +1,477 @@
+{
+  "Format": "mbtc",
+  "Source": "Authored from the legacy Templates/mbtc.json sketch and MB2 .mbtc teamconfig files (top-level team definition with Classes and SubclassesForClassN blocks).",
+  "Games": [
+    "mb2",
+    "mb3"
+  ],
+  "Extensions": [
+    ".mbtc"
+  ],
+  "EntryType": "file",
+  "EntryNameField": "name",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Label": "Name",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "Name of the MB team; should match the filename",
+      "Fields": []
+    },
+    {
+      "Field": "ClassesAllowed",
+      "Label": "Classes Allowed",
+      "Type": "int",
+      "Multi": false,
+      "Quoted": false,
+      "Min": 0,
+      "Max": 255,
+      "Description": "Bitmask of classes allowed in Semi-Auth (1 Soldier, 2 Elite Trooper, 4 Jedi/Sith, 8 Hero/Bounty Hunter, 16 Wookiee/Droideka, 32 Clonetrooper/Mandalorian, 64 ARC Trooper/SBD; 0 = all classes).",
+      "Fields": []
+    },
+    {
+      "Field": "TimePeriod",
+      "Label": "Time Period",
+      "Type": "enum",
+      "EnumRef": "time_periods",
+      "Multi": false,
+      "Quoted": false,
+      "Description": "Time period for the map in Semi-Auth",
+      "Fields": []
+    },
+    {
+      "Field": "EUAllowed",
+      "Label": "EU Allowed",
+      "Type": "bool",
+      "Multi": false,
+      "Quoted": false,
+      "Description": "Allow Expanded Universe models from the selected time period in Semi-Auth (0/1)",
+      "Fields": []
+    },
+    {
+      "Field": "Classes",
+      "Label": "Classes",
+      "Type": "block",
+      "BlockName": "Classes",
+      "Multi": false,
+      "Quoted": false,
+      "Description": "Class slots for this team; each value names a loaded .mbch class",
+      "Fields": [
+        {
+          "Field": "class1",
+          "Label": "Class 1",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Description": "Default class; keep it unlimited so players can join when the team is full",
+          "Fields": []
+        },
+        {
+          "Field": "class2",
+          "Label": "Class 2",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class3",
+          "Label": "Class 3",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class4",
+          "Label": "Class 4",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class5",
+          "Label": "Class 5",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class6",
+          "Label": "Class 6",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class7",
+          "Label": "Class 7",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "class8",
+          "Label": "Class 8",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        }
+      ]
+    },
+    {
+      "Field": "SubclassesForClass",
+      "Label": "Subclasses",
+      "Type": "blockList",
+      "BlockName": "SubclassesForClass",
+      "Multi": false,
+      "Quoted": false,
+      "Description": "Subclass slots grouped by class number (SubclassesForClass1..N); each value names a loaded .mbch class",
+      "Fields": [
+        {
+          "Field": "Subclass1",
+          "Label": "Subclass 1",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass2",
+          "Label": "Subclass 2",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass3",
+          "Label": "Subclass 3",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass4",
+          "Label": "Subclass 4",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass5",
+          "Label": "Subclass 5",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass6",
+          "Label": "Subclass 6",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass7",
+          "Label": "Subclass 7",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass8",
+          "Label": "Subclass 8",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass9",
+          "Label": "Subclass 9",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass10",
+          "Label": "Subclass 10",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass11",
+          "Label": "Subclass 11",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass12",
+          "Label": "Subclass 12",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass13",
+          "Label": "Subclass 13",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass14",
+          "Label": "Subclass 14",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass15",
+          "Label": "Subclass 15",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass16",
+          "Label": "Subclass 16",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass17",
+          "Label": "Subclass 17",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass18",
+          "Label": "Subclass 18",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass19",
+          "Label": "Subclass 19",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass20",
+          "Label": "Subclass 20",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass21",
+          "Label": "Subclass 21",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass22",
+          "Label": "Subclass 22",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass23",
+          "Label": "Subclass 23",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass24",
+          "Label": "Subclass 24",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass25",
+          "Label": "Subclass 25",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass26",
+          "Label": "Subclass 26",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass27",
+          "Label": "Subclass 27",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass28",
+          "Label": "Subclass 28",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass29",
+          "Label": "Subclass 29",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass30",
+          "Label": "Subclass 30",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass31",
+          "Label": "Subclass 31",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass32",
+          "Label": "Subclass 32",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        }
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Team",
+        "Format": "plain"
+      },
+      {
+        "Field": "ClassesAllowed",
+        "Header": "Classes Allowed",
+        "Format": "number"
+      },
+      {
+        "Field": "TimePeriod",
+        "Header": "Time Period",
+        "Format": "enum"
+      },
+      {
+        "Field": "EUAllowed",
+        "Header": "EU Allowed",
+        "Format": "plain"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Team",
+      "Fields": [
+        "name",
+        "ClassesAllowed",
+        "TimePeriod",
+        "EUAllowed"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

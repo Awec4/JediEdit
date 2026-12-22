@@ -23,34 +23,55 @@ public sealed class EntryFormViewModel : ViewModelBase
     private readonly EnumDataService _enums;
     private readonly AssetIndex _assets;
     private readonly Action _changed;
+    private readonly MapLink? _mapLinks;
 
     public EntryFormViewModel(
         GameFile file,
         FormatTemplate template,
         EnumDataService enums,
         AssetIndex assets,
-        Action changed)
+        Action changed,
+        MapLink? mapLinks = null)
     {
         _file = file;
         _template = template;
         _enums = enums;
         _assets = assets;
         _changed = changed;
+        _mapLinks = mapLinks;
 
         FileName = file.FileName;
         AllTabs = [];
         Sections = [];
+        Blocks = [];
         BlockLists = [];
+
+        var maps = mapLinks?.MapsUsingFile(file, file.Document)
+                   ?? (IReadOnlyList<string>)Array.Empty<string>();
+        UsedByMaps = string.Join(", ", maps);
 
         RebuildFromDocument();
     }
 
     public string FileName { get; }
 
-    /// <summary>All form tabs: template sections followed by blockList instance lists.</summary>
+    /// <summary>Comma-separated maps whose .siege references this entry (directly
+    /// for .mbtc/.team, or through a team for .mbch/.scl).</summary>
+    public string UsedByMaps { get; }
+
+    public bool HasUsedByMaps => UsedByMaps.Length > 0;
+
+    public string UsedByMapsText => HasUsedByMaps ? $"Used by maps: {UsedByMaps}" : string.Empty;
+
+    public bool ShowRegenerateDescription =>
+        _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>All form tabs: template sections, single block fields, and blockList instance lists.</summary>
     public ObservableCollection<object> AllTabs { get; }
 
     public ObservableCollection<FormSectionViewModel> Sections { get; }
+
+    public ObservableCollection<FormBlockViewModel> Blocks { get; }
 
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
 
@@ -61,8 +82,16 @@ public sealed class EntryFormViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _error, value);
     }
 
-    public string CharacterCount =>
-        $"{MbchValidator.ByteCount(_file.CurrentText)}/{MbchValidator.MbchCharacterLimit} bytes";
+    public string CharacterCount
+    {
+        get
+        {
+            int bytes = MbchValidator.ByteCount(_file.CurrentText);
+            return _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
+                ? $"{bytes}/{MbchValidator.MbchCharacterLimit} bytes"
+                : $"{bytes} bytes";
+        }
+    }
 
     private string _validationSummary = string.Empty;
 
@@ -94,17 +123,9 @@ public sealed class EntryFormViewModel : ViewModelBase
     /// <summary>True when there are validation warnings but no hard errors.</summary>
     public bool HasValidationIssuesWithoutErrors => ValidationSummary.Length > 0 && !ValidationHasErrors;
 
-    /// <summary>Runs the template validator over the current document (mbch
-    /// templates only - the 8192-byte check is mbch-specific).</summary>
+    /// <summary>Runs the template validator over the current document.</summary>
     private void RefreshValidation()
     {
-        if (!_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
-        {
-            ValidationSummary = string.Empty;
-            ValidationHasErrors = false;
-            return;
-        }
-
         var issues = MbchValidator.Validate(_file.Document, _template, _enums, _file.Document.Serialize());
         var parts = issues
             .OrderByDescending(i => i.IsError)
@@ -118,7 +139,7 @@ public sealed class EntryFormViewModel : ViewModelBase
     public void Commit()
     {
         var document = _file.Document;
-        string? blockKey = _template.Header?.Block;
+        string? blockKey = _template.HeaderBlock;
         bool changed = false;
         string? firstError = null;
 
@@ -133,6 +154,18 @@ public sealed class EntryFormViewModel : ViewModelBase
                         if (firstError == null && field.Error.Length > 0)
                         {
                             firstError = $"{field.Label}: {field.Error}";
+                        }
+                    }
+
+                    break;
+
+                case FormBlockViewModel block:
+                    changed |= block.Commit(document, _enums);
+                    foreach (var field in block.Fields)
+                    {
+                        if (firstError == null && field.Error.Length > 0)
+                        {
+                            firstError = $"{block.Title} / {field.Label}: {field.Error}";
                         }
                     }
 
@@ -171,6 +204,11 @@ public sealed class EntryFormViewModel : ViewModelBase
     /// <summary>Re-applies the description generator (feature 15).</summary>
     public void RegenerateDescription()
     {
+        if (!ShowRegenerateDescription)
+        {
+            return;
+        }
+
         var document = _file.Document;
         string generated = DescriptionGenerator.Generate(document, _enums);
         document.SetValue(null, "description", generated, quoted: true);
@@ -183,9 +221,11 @@ public sealed class EntryFormViewModel : ViewModelBase
     public void RebuildFromDocument()
     {
         Sections.Clear();
+        Blocks.Clear();
         BlockLists.Clear();
         AllTabs.Clear();
         BuildSections(_file.Document);
+        BuildBlocks(_file.Document);
         BuildBlockLists(_file.Document);
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
@@ -215,6 +255,14 @@ public sealed class EntryFormViewModel : ViewModelBase
             {
                 case FormSectionViewModel section:
                     foreach (var field in section.Fields)
+                    {
+                        field.IsVisible = IsFieldVisible(field);
+                    }
+
+                    break;
+
+                case FormBlockViewModel block:
+                    foreach (var field in block.Fields)
                     {
                         field.IsVisible = IsFieldVisible(field);
                     }
@@ -307,28 +355,64 @@ public sealed class EntryFormViewModel : ViewModelBase
     {
         foreach (var tab in AllTabs)
         {
-            if (tab is FormSectionViewModel section)
+            switch (tab)
             {
-                var field = section.Fields.FirstOrDefault(f =>
-                    f.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
-                if (field != null)
+                case FormSectionViewModel section:
                 {
-                    return field.Value;
+                    var field = section.Fields.FirstOrDefault(f =>
+                        f.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
+                    if (field != null)
+                    {
+                        return field.Value;
+                    }
+
+                    break;
+                }
+
+                case FormBlockViewModel block:
+                {
+                    var field = block.Fields.FirstOrDefault(f =>
+                        f.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
+                    if (field != null)
+                    {
+                        return field.Value;
+                    }
+
+                    break;
+                }
+
+                case FormBlockListViewModel blockList:
+                {
+                    foreach (var instance in blockList.Instances)
+                    {
+                        var field = instance.Fields.FirstOrDefault(f =>
+                            f.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
+                        if (field != null)
+                        {
+                            return field.Value;
+                        }
+                    }
+
+                    break;
                 }
             }
         }
 
-        string? blockKey = _template.Header?.Block;
-        var kv = _file.Document.FindBlock(blockKey ?? "ClassInfo")?
-            .Children.OfType<JediEdit.Models.Fa.FaKeyValueToken>()
+        List<FaToken>? scope = _template.IsTopLevel
+            ? _file.Document.Tokens
+            : _file.Document.FindBlock(_template.HeaderBlock!)?.Children;
+        var kv = scope?
+            .OfType<JediEdit.Models.Fa.FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
         return kv?.Value;
     }
 
     private void BuildSections(FaDocument document)
     {
-        var classInfo = document.FindBlock(_template.Header?.Block ?? "ClassInfo");
-        if (classInfo == null)
+        List<FaToken>? headerScope = _template.IsTopLevel
+            ? document.Tokens
+            : document.FindBlock(_template.HeaderBlock!)?.Children;
+        if (headerScope == null)
         {
             return;
         }
@@ -339,25 +423,19 @@ public sealed class EntryFormViewModel : ViewModelBase
             foreach (string fieldName in sectionTemplate.Fields)
             {
                 var fieldTemplate = _template.Fields.FirstOrDefault(f =>
-                    f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) && f.Type != "blockList");
+                    f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) &&
+                    f.Type is not ("blockList" or "block"));
                 if (fieldTemplate == null)
                 {
                     continue;
                 }
 
-                string value = classInfo.Children
+                bool isTopLevel = _template.IsTopLevel || fieldTemplate.Type == "multilineString";
+                List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
+                string value = scope
                     .OfType<FaKeyValueToken>()
                     .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
                     ?.Value ?? fieldTemplate.Default ?? string.Empty;
-
-                bool isTopLevel = fieldTemplate.Type == "multilineString";
-                if (isTopLevel)
-                {
-                    value = document.Tokens
-                        .OfType<FaKeyValueToken>()
-                        .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
-                        ?.Value ?? string.Empty;
-                }
 
                 var created = FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed);
                 HookField(created);
@@ -369,6 +447,30 @@ public sealed class EntryFormViewModel : ViewModelBase
                 Sections.Add(section);
                 AllTabs.Add(section);
             }
+        }
+    }
+
+    private void BuildBlocks(FaDocument document)
+    {
+        foreach (var blockTemplate in _template.Fields.Where(f => f.Type == "block"))
+        {
+            string blockName = blockTemplate.BlockName ?? blockTemplate.Field;
+            var block = document.Tokens
+                .OfType<FaBlockToken>()
+                .FirstOrDefault(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase));
+            if (block == null)
+            {
+                continue;
+            }
+
+            var vm = new FormBlockViewModel(block, blockTemplate, _enums, _assets);
+            foreach (var field in vm.Fields)
+            {
+                HookField(field);
+            }
+
+            Blocks.Add(vm);
+            AllTabs.Add(vm);
         }
     }
 
@@ -982,6 +1084,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             "sound" => assets.GetNames(AssetKind.Sound),
             "effect" => assets.GetNames(AssetKind.Effect),
             "saber" => assets.GetNames(AssetKind.Saber),
+            "mbch" or "class" => assets.GetNames(AssetKind.Class),
             _ => Array.Empty<string>()
         };
 
@@ -991,6 +1094,43 @@ public sealed class RefFieldViewModel : FieldViewModel
     public IReadOnlyList<string> Suggestions { get; }
 
     public override string EditorKind => "ref";
+}
+
+/// <summary>Single named top-level block whose keys are edited in the form
+/// (for example .mbtc's Classes block).</summary>
+public sealed class FormBlockViewModel
+{
+    public FormBlockViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets)
+    {
+        Block = block;
+        Title = string.IsNullOrWhiteSpace(template.Label) ? block.Key : template.Label;
+        Fields = [];
+
+        foreach (var fieldTemplate in template.Fields)
+        {
+            string value = block.Children
+                .OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
+                ?.Value ?? string.Empty;
+
+            Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
+        }
+    }
+
+    public FaBlockToken Block { get; }
+    public string Title { get; }
+    public ObservableCollection<FieldViewModel> Fields { get; }
+
+    public bool Commit(FaDocument document, EnumDataService enums)
+    {
+        bool changed = false;
+        foreach (var field in Fields)
+        {
+            changed |= field.Commit(document, Block.Key, enums, Block);
+        }
+
+        return changed;
+    }
 }
 
 /// <summary>Instance list for a blockList template (WeaponInfo0..N, ForceInfo0..N).</summary>
@@ -1019,7 +1159,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public string BlockName { get; }
 
-    public string Title => BlockName;
+    public string Title => string.IsNullOrWhiteSpace(_template.Label) ? BlockName : _template.Label;
 
     public ObservableCollection<FormBlockInstanceViewModel> Instances { get; }
 

@@ -87,7 +87,13 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `enumFlags` | Checkbox list of pipe-separated tokens |
 | `enumLevels` | Checkbox list with an optional level number per token |
 | `multilineString` | Multiline text box |
-| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets |
+| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets (`.mbch` class names for `mbtc` class slots) |
+
+For `.mbtc` team files the form edits the top-level team fields (**Team** tab),
+the `Classes` block (class slots suggest loaded `.mbch` class names), and each
+`SubclassesForClassN` block as an instance. When `.siege` files are loaded, the
+form header shows **Used by maps** for the selected entry: directly for `.mbtc`
+and `.team` files, and through the team→class chain for `.mbch`/`.scl` files.
 
 - Edited fields are highlighted; validation errors mark the field and show a
   message below the form.
@@ -189,8 +195,6 @@ Balance**.
 
 ### Editing
 
-- `.mbtc` files are recognized but have no form template yet; edit them in the
-  raw tab.
 - Editing a flags or levels field rewrites that field's value and may normalize
   casing, spacing, token order, or omitted level suffixes. Untouched fields are
   never rewritten, and authored token order is used for existing entries where
@@ -210,5 +214,6 @@ Balance**.
   binding for `WP_*Flags` blocks is not implemented.
 - Grid filtering covers extension, name substring, and **Modified only**, plus
   column sorting; there are no advanced filter queries.
-- Map links parsed from `.siege` files are not displayed in the UI.
+- Map linkage is shown as **Used by maps** in the form; there is no map browser
+  or "show only classes used on this map" filter yet.
 

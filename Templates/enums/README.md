@@ -1,12 +1,13 @@
 # Enum data
 
 Enum JSON files in this directory are loaded by `EnumDataService` and referenced
-from format templates through `FieldTemplate.EnumRef`. They are vendored from the
-mbii-foundry metadata under `Vendor/mbii-foundry`; regenerate them after updating
-the vendored sources with `JEDITEDIT_REGEN_ENUMS=1`.
+from format templates through `FieldTemplate.EnumRef`. Most are vendored from the
+mbii-foundry metadata under `Vendor/mbii-foundry`; regenerate those after
+updating the vendored sources with `JEDITEDIT_REGEN_ENUMS=1`. `time_periods.json`
+is authored from the legacy `.mbtc` team sketch.
 
 Current enum ids: `attributes`, `classes`, `class_flags`, `force_powers`,
-`holdables`, `powerups`, `saber_styles`, `weapons`.
+`holdables`, `powerups`, `saber_styles`, `time_periods`, `weapons`.
 
 ## Shape
 

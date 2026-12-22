@@ -1391,7 +1391,8 @@ public sealed class MainViewModel : ViewModelBase
             template,
             _templateService.Enums,
             profile.Assets,
-            () => OnFormChanged(file));
+            () => OnFormChanged(file),
+            profile.MapLinks);
     }
 
     private void OnFormChanged(GameFile file)

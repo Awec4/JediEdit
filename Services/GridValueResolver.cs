@@ -18,13 +18,18 @@ public static class GridValueResolver
         FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power = null)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (template.Header?.Block == null)
+        List<FaToken>? scope = template.IsTopLevel ? document.Tokens : null;
+        if (!template.IsTopLevel)
         {
-            return result;
+            if (template.Header?.Block == null)
+            {
+                return result;
+            }
+
+            scope = document.FindBlock(template.Header.Block)?.Children;
         }
 
-        var block = document.FindBlock(template.Header.Block);
-        if (block == null)
+        if (scope == null)
         {
             return result;
         }
@@ -43,14 +48,14 @@ public static class GridValueResolver
 
                 case "count":
                 {
-                    string value = GetColumnValue(block, column.Field);
+                    string value = GetColumnValue(scope, column.Field);
                     result[column.Field] = CountLoadoutTokens(value).ToString();
                     break;
                 }
 
                 case "enum":
                 {
-                    string value = GetColumnValue(block, column.Field);
+                    string value = GetColumnValue(scope, column.Field);
                     var data = enums.GetEnum(FindEnumRef(template, column.Field));
                     var match = data?.Values.FirstOrDefault(v => v.Value.Equals(value, StringComparison.OrdinalIgnoreCase));
                     result[column.Field] = match?.Label ?? value;
@@ -58,7 +63,7 @@ public static class GridValueResolver
                 }
 
                 default:
-                    result[column.Field] = GetColumnValue(block, column.Field);
+                    result[column.Field] = GetColumnValue(scope, column.Field);
                     break;
             }
         }
@@ -69,13 +74,32 @@ public static class GridValueResolver
     /// <summary>Display name for an entry: template entryNameField value, else file name.</summary>
     public static string? ResolveEntryName(FaDocument document, FormatTemplate template)
     {
-        if (template.EntryNameField == null || template.Header?.Block == null)
+        if (template.EntryNameField == null)
         {
             return null;
         }
 
-        var block = document.FindBlock(template.Header.Block);
-        return block?.Children
+        List<FaToken>? scope;
+        if (template.IsTopLevel)
+        {
+            scope = document.Tokens;
+        }
+        else
+        {
+            if (template.Header?.Block == null)
+            {
+                return null;
+            }
+
+            scope = document.FindBlock(template.Header.Block)?.Children;
+        }
+
+        if (scope == null)
+        {
+            return null;
+        }
+
+        return scope
             .OfType<FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(template.EntryNameField, StringComparison.OrdinalIgnoreCase))
             ?.Value;
@@ -95,9 +119,9 @@ public static class GridValueResolver
             .ToString(CultureInfo.CurrentCulture);
     }
 
-    private static string GetColumnValue(FaBlockToken block, string field)
+    private static string GetColumnValue(IEnumerable<FaToken> scope, string field)
     {
-        var kv = block.Children.OfType<FaKeyValueToken>()
+        var kv = scope.OfType<FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase));
         return kv?.Value ?? string.Empty;
     }
@@ -114,7 +138,8 @@ public static class GridValueResolver
     private static string? FindEnumRef(FormatTemplate template, string field)
     {
         var fieldTemplate = template.Fields.FirstOrDefault(f =>
-            f.Field.Equals(field, StringComparison.OrdinalIgnoreCase) && f.EnumRef != null);
+            f.Field.Equals(field, StringComparison.OrdinalIgnoreCase) &&
+            f.Type is not ("block" or "blockList") && f.EnumRef != null);
         return fieldTemplate?.EnumRef;
     }
 }

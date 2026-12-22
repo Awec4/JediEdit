@@ -3,8 +3,9 @@
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
-`Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `.mbtc` files
-are recognized by the editor but do not have a form template yet.
+`Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`
+is the authored `.mbtc` team template (top-level fields, `Classes` block,
+`SubclassesForClassN` block list, and `.mbch` class refs).
 
 Malformed template JSON is skipped at load time; check that edited templates
 deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
@@ -36,7 +37,7 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Extensions` | Extensions matched case-insensitively to entries. |
 | `EntryType` | `file` (block entries are not implemented yet). |
 | `EntryNameField` | Key inside the header block used as the grid display name. |
-| `Header` | `Block` naming the main block (default `ClassInfo` if absent). |
+| `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`). |
 | `Fields` | Field definitions for the header block and block lists. |
 | `Grid` | `Columns` shown in the entry grid. |
 | `Sections` | Form tabs mapping `Title` to lists of field names. |
@@ -80,11 +81,11 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Min` / `Max` | Numeric validation bounds for `int` and `float`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
-| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`). |
-| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`). |
+| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` fields (e.g. `Classes`). |
+| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `mbch`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
-| `Fields` | Child field definitions, used when `Type` is `blockList`. |
+| `Fields` | Child field definitions, used when `Type` is `block` or `blockList`. |
 
 ### Field types
 
@@ -99,6 +100,7 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes |
+| `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
 
 Empty values are allowed and skip type validation. New values are written in the
@@ -125,7 +127,21 @@ unless edited.
 slot N is visible only while slot N-1 is non-empty (for example `model_1`,
 `model_2`).
 
-## Block lists
+## Block and block lists
+
+A `block` field edits a single named top-level block (`Classes` in `.mbtc`):
+
+```json
+{
+  "Field": "Classes",
+  "Label": "Classes",
+  "Type": "block",
+  "BlockName": "Classes",
+  "Fields": [
+    { "Field": "class1", "Label": "Class 1", "Type": "fileRef", "RefKind": "mbch", "Quoted": true }
+  ]
+}
+```
 
 A `blockList` field describes repeated top-level blocks:
 
@@ -142,10 +158,12 @@ A `blockList` field describes repeated top-level blocks:
 }
 ```
 
-Matching blocks use the `BlockName` prefix (`WeaponInfo0`, `WeaponInfo1`, ...).
-The form lists existing instances in authored order and provides add/remove
-actions. New instances are appended as the next numbered block, styled after the
-last existing sibling.
+Matching blocks use the `BlockName` prefix (`WeaponInfo0`, `WeaponInfo1`, ... or
+`SubclassesForClass1`, `SubclassesForClass2`, ...). The form lists existing
+instances in authored order and provides add/remove actions. New instances are
+appended as the next numbered block, styled after the last existing sibling.
+`RefKind: "mbch"` autocompletes class slots from the names of loaded `.mbch`
+files.
 
 ## Grid columns
 

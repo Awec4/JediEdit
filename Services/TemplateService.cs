@@ -24,11 +24,29 @@ public sealed class FormatTemplate
     public List<TemplateSection> Sections { get; set; } = new();
     public List<ComputedFieldTemplate> Computed { get; set; } = new();
     public List<DynamicFieldTemplate> DynamicFields { get; set; } = new();
+
+    /// <summary>True when the template describes keys at the file root instead
+    /// of inside a named header block (for example .mbtc team files).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsTopLevel => Header?.TopLevel == true;
+
+    /// <summary>Name of the block that owns the header fields, or null when the
+    /// template is top-level. Templates without an explicit Header default to
+    /// the historical ClassInfo block.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? HeaderBlock => IsTopLevel
+        ? null
+        : string.IsNullOrWhiteSpace(Header?.Block) ? "ClassInfo" : Header!.Block;
 }
 
 public sealed class TemplateHeaderRef
 {
     public string Block { get; set; } = string.Empty;
+
+    /// <summary>Marks a file whose scalar fields live at the document root.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TopLevel { get; set; }
 }
 
 public sealed class FieldTemplate

@@ -13,6 +13,10 @@ releases yet; changes are grouped under Unreleased.
 - Template-driven `.mbch` form editing with section tabs, typed field editors,
   conditional/variant fields, block-list instances, validation, and description
   regeneration.
+- `.mbtc` team editing: top-level template, `Classes` block, `SubclassesForClassN`
+  block list, `.mbch` class-name suggestions, `time_periods` enum, and grid columns.
+- `.siege`/`.mbtc`/`.team`/`.scl`/`.mbch` linkage graph with **Used by maps**
+  shown in the form header.
 - Raw-text editor tab synchronized with form edits.
 - Diagnostics pane with explicit fixes for duplicate keys and blocks, unknown keys,
   invalid values, and `.mbch` size limits.

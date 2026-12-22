@@ -46,11 +46,24 @@ public static class FileDiagnosticsService
     {
         var issues = new List<DiagnosticIssue>();
 
-        var header = document.FindBlock(template.Header?.Block ?? "ClassInfo");
-        if (header != null)
+        List<FaToken>? headerScope = template.IsTopLevel
+            ? document.Tokens
+            : document.FindBlock(template.HeaderBlock!)?.Children;
+        if (headerScope != null)
         {
-            ScanScope(header.Children, template.Header?.Block, template.Header?.Block ?? "(header)",
-                template.Fields, template, enums, issues, header);
+            string headerLabel = template.IsTopLevel ? "(top level)" : template.HeaderBlock!;
+            ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
+                template.Fields, template, enums, issues, null);
+        }
+
+        foreach (var blockField in template.Fields.Where(f => f.Type == "block"))
+        {
+            string blockName = blockField.BlockName ?? blockField.Field;
+            foreach (var block in document.Tokens.OfType<FaBlockToken>()
+                         .Where(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase)))
+            {
+                ScanScope(block.Children, block.Key, block.Key, blockField.Fields, template, enums, issues, block);
+            }
         }
 
         foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
@@ -134,14 +147,15 @@ public static class FileDiagnosticsService
                 TargetBlock: targetBlock));
         }
 
-        var knownKeys = fields.Where(f => f.Type != "blockList").Select(f => f.Field).ToList();
+        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block")
+            .Select(f => f.Field).ToList();
 
         foreach (var kv in scope.OfType<FaKeyValueToken>())
         {
             // Search the passed field list first (blockList scopes carry their
             // own child fields), then the template's named/dynamic fields.
             var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase) &&
-                                                   f.Type != "blockList")
+                                                   f.Type != "blockList" && f.Type != "block")
                         ?? (fields == template.Fields ? MbchValidator.FindField(template, kv.Key) : null);
             if (field == null)
             {

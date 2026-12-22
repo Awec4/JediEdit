@@ -56,9 +56,24 @@ public sealed class FileService
                 profile.MapLinks.AddFromSiegeDocument(file, file.Document);
             }
 
+            if (IsTeamFile(entry.FullName))
+            {
+                profile.MapLinks.AddFromTeamDocument(file, file.Document);
+            }
+
+            if (IsMbtcFile(entry.FullName))
+            {
+                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
+            }
+
             if (IsSaberFile(entry.FullName))
             {
                 IndexSaberNames(profile, file.Document);
+            }
+
+            if (IsMbchFile(entry.FullName))
+            {
+                IndexClassNames(profile, file);
             }
         }
 
@@ -87,9 +102,24 @@ public sealed class FileService
                 profile.MapLinks.AddFromSiegeDocument(file, file.Document);
             }
 
+            if (IsTeamFile(path))
+            {
+                profile.MapLinks.AddFromTeamDocument(file, file.Document);
+            }
+
+            if (IsMbtcFile(path))
+            {
+                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
+            }
+
             if (IsSaberFile(path))
             {
                 IndexSaberNames(profile, file.Document);
+            }
+
+            if (IsMbchFile(path))
+            {
+                IndexClassNames(profile, file);
             }
         }
 
@@ -98,6 +128,32 @@ public sealed class FileService
 
     private static bool IsSaberFile(string path) =>
         Path.GetExtension(path).Equals(".sab", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsMbchFile(string path) =>
+        Path.GetExtension(path).Equals(".mbch", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsTeamFile(string path) =>
+        Path.GetExtension(path).Equals(".team", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsMbtcFile(string path) =>
+        Path.GetExtension(path).Equals(".mbtc", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Indexes .mbch class names (internal name and file stem) so mbtc
+    /// class-slot fileRef pickers can suggest loaded classes (plan M3).</summary>
+    private static void IndexClassNames(GameProfile profile, GameFile file)
+    {
+        string stem = Path.GetFileNameWithoutExtension(file.FileName);
+        profile.Assets.Add(AssetKind.Class, stem);
+
+        string? name = file.Document.FindBlock("ClassInfo")?.Children
+            .OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals("name", StringComparison.OrdinalIgnoreCase))
+            ?.Value;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            profile.Assets.Add(AssetKind.Class, name.Trim());
+        }
+    }
 
     /// <summary>Indexes saber names (top-level block keys of .sab files) so
     /// fileRef pickers can offer loaded sabers (plan §M2).</summary>

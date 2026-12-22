@@ -13,6 +13,7 @@ public enum AssetKind
     Sound,
     Effect,
     Saber,
+    Class,
     Map,
     Other
 }

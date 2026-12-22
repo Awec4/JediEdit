@@ -19,11 +19,13 @@ keep edits byte-stable.
   - `EncodingDetector` detects BOM and encoding (UTF-8, UTF-16, Windows-1252).
 - **`Models/Game/` — profile and file model.**
   - `GameProfile` owns loaded `GameFile`s, the `AssetIndex`, and `MapLink`s.
+  - `MapLink` tracks `.siege` `UseTeam` → `.mbtc`/`.team` → `.mbch`/`.scl`
+    references and resolves the maps that use a selected entry.
   - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,
     and the dirty flag. `RevertToOriginal()` drops the document so the next access
     reparses the original bytes.
-  - `AssetIndex` indexes model, skin, shader, sound, effect, saber, map, and other
-    asset names from archives and loaded files for autocomplete.
+  - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, and
+    other asset names from archives and loaded files for autocomplete.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
   - `KnownFormats` lists editable text extensions and `GameKind`.
 - **`Services/` — stateless or file-backed logic.**
@@ -107,7 +109,10 @@ keep edits byte-stable.
 ## Templates and generated data
 
 - `Templates/formats/*.json` implement schema v1 (see
-  `Templates/formats/README.md`).
+  `Templates/formats/README.md`). Templates are block-scoped by default
+  (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc`.
+  `block` fields bind one named block and `blockList` fields bind numbered
+  families.
 - `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
   per-level data (see `Templates/enums/README.md`).
 - `mbch.json` and enum files are generated from the vendored metadata in

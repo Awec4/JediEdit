@@ -28,12 +28,14 @@ public static class MbchValidator
     {
         var issues = new List<ValidationIssue>();
 
-        var classInfo = document.FindBlock(template.Header?.Block ?? "ClassInfo");
-        var fields = template.Fields.Where(f => f.Type != "blockList").ToList();
+        List<FaToken>? headerScope = template.IsTopLevel
+            ? document.Tokens
+            : document.FindBlock(template.HeaderBlock!)?.Children;
+        var fields = template.Fields.Where(f => f.Type != "blockList" && f.Type != "block").ToList();
 
-        if (classInfo != null)
+        if (headerScope != null)
         {
-            foreach (var kv in classInfo.Children.OfType<FaKeyValueToken>())
+            foreach (var kv in headerScope.OfType<FaKeyValueToken>())
             {
                 var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
                             ?? FindDynamic(template, kv.Key);
@@ -46,40 +48,60 @@ public static class MbchValidator
             }
         }
 
-        // blockList blocks (WeaponInfoN, ForceInfoN).
+        foreach (var blockField in template.Fields.Where(f => f.Type == "block"))
+        {
+            string blockName = blockField.BlockName ?? blockField.Field;
+            foreach (var block in document.Tokens.OfType<FaBlockToken>()
+                         .Where(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase)))
+            {
+                ValidateBlockChildren(block, blockField.Fields, enums, issues, blockName);
+            }
+        }
+
+        // blockList blocks (WeaponInfoN, ForceInfoN, SubclassesForClass*).
         foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
         {
             foreach (var block in document.FindBlocksByPrefix(blockList.BlockName!))
             {
-                foreach (var kv in block.Children.OfType<FaKeyValueToken>())
-                {
-                    var field = blockList.Fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase));
-                    if (field == null)
-                    {
-                        continue;
-                    }
-
-                    ValidateValue($"{blockList.BlockName}:{kv.Key}", kv.Value, field, enums, issues);
-                }
+                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName!);
             }
         }
 
         // Byte-size limit (the game counts encoded bytes, not chars).
         int byteCount = ByteCount(serialized);
-        if (byteCount > MbchCharacterLimit)
+        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
         {
-            issues.Add(new ValidationIssue("(file)",
-                $"File is {byteCount} bytes - over the {MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
-                IsError: true));
-        }
-        else if (byteCount > MbchCharacterLimit - 512)
-        {
-            issues.Add(new ValidationIssue("(file)",
-                $"File is {byteCount}/{MbchCharacterLimit} bytes - approaching the game's MBCH limit.",
-                IsError: false));
+            if (byteCount > MbchCharacterLimit)
+            {
+                issues.Add(new ValidationIssue("(file)",
+                    $"File is {byteCount} bytes - over the {MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
+                    IsError: true));
+            }
+            else if (byteCount > MbchCharacterLimit - 512)
+            {
+                issues.Add(new ValidationIssue("(file)",
+                    $"File is {byteCount}/{MbchCharacterLimit} bytes - approaching the game's MBCH limit.",
+                    IsError: false));
+            }
         }
 
         return issues;
+    }
+
+    private static void ValidateBlockChildren(
+        FaBlockToken block, List<FieldTemplate> blockFields, EnumDataService enums,
+        List<ValidationIssue> issues, string blockName)
+    {
+        foreach (var kv in block.Children.OfType<FaKeyValueToken>())
+        {
+            var field = blockFields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase));
+            if (field == null)
+            {
+                continue;
+            }
+
+            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues);
+        }
     }
 
     /// <summary>Validates a single value against its template field.</summary>
@@ -257,7 +279,7 @@ public static class MbchValidator
     /// then dynamic patterns). Null when the key is not part of the template.</summary>
     public static FieldTemplate? FindField(FormatTemplate template, string key)
     {
-        return template.Fields.FirstOrDefault(f => f.Type != "blockList" &&
+        return template.Fields.FirstOrDefault(f => f.Type != "blockList" && f.Type != "block" &&
                         f.Field.Equals(key, StringComparison.OrdinalIgnoreCase))
                ?? FindDynamic(template, key);
     }

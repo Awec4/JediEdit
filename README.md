@@ -15,9 +15,11 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 - **Loose files and pk3 archives** loaded into one entry grid, with duplicate
   resolution ("winner" / "shadowed" labels) and a file-type filter.
 - **Template-driven forms** for formats with a template (`Templates/formats/mbch.json`
-  today): section tabs, typed field editors (enum, flags, levels, refs, block lists),
-  conditional and variant fields, computed values, and add/remove for weapon/force
-  blocks.
+  and `Templates/formats/mbtc.json` today): section tabs, typed field editors (enum,
+  flags, levels, refs, block lists), conditional and variant fields, computed values,
+  and add/remove for weapon/force and subclass blocks.
+- **Map/team linkage**: `.siege` `UseTeam` references resolve to `.mbtc`/`.team`
+  configs and their `.mbch`/`.scl` classes, with **Used by maps** shown in the form.
 - **Raw text tab** alongside the form, kept in sync with form edits.
 - **Byte-exact round-trip**: untouched files serialize identically to their original
   bytes (encoding and BOM preserved). Edits only rewrite the tokens they touch.
