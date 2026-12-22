@@ -10,10 +10,29 @@
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
+  <UserControl.Styles>
+    <Style Selector="GridSplitter.mainSplit">
+      <Setter Property="Width" Value="11" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent" Cursor="SizeWestEast">
+            <Border Name="HoverFill" Background="{DynamicResource FgPrimary}" Opacity="0" />
+            <Border Name="Divider" Width="1"
+                    Background="{DynamicResource BorderSubtle}"
+                    HorizontalAlignment="Center" VerticalAlignment="Stretch" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="GridSplitter.mainSplit:pointerover /template/ Border#HoverFill">
+      <Setter Property="Opacity" Value="0.1" />
+    </Style>
+  </UserControl.Styles>
   <Grid RowDefinitions="*,Auto">
     <Grid Grid.Row="0" ColumnDefinitions="6*,Auto,6*" IsEnabled="{Binding !IsBusy}">
       <views:EntryGrid Grid.Column="0" />
-      <GridSplitter Grid.Column="1" Width="4" Background="Transparent" />
+      <GridSplitter Grid.Column="1" Classes="mainSplit" />
       <TabControl Grid.Column="2" Name="EditorTabs">
         <TabItem Header="Form">
           <Panel>

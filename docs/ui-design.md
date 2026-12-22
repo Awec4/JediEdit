@@ -83,7 +83,9 @@ system.
 - Window/dialog padding: `12`–`18`; panel padding: `4`–`12`; section cards use
   `BgSurface`, `BorderSubtle`, `CornerRadius` `6`, and `Padding` `10`–`12`.
 - `StackPanel` spacing: `2`–`4` inside a field, `6`–`12` between groups.
-- Main split: grid `6*`, `Auto` splitter (4 px hit area), editor `6*`.
+- Main split: grid `6*`, `Auto` splitter (11 px hit area with a centered 1 px
+  `BorderSubtle` divider; hover fills the strip with `FgPrimary` at `0.1`
+  opacity like Fluent button hover, resize cursor), editor `6*`.
 - Form layout: fixed label column `180`, value column `*`; field row margin `0,2`;
   enum dropdown min width `260`; flags/levels lists scroll at max height `260`.
 - Form content sits in a `BgSurface` card (`Margin` `8,8,10,8`, `Padding` `12,8`).
