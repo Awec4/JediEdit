@@ -39,7 +39,7 @@ public sealed class FileService
             }
 
             total++;
-            profile.Assets.AddFromArchiveEntry(entry.FullName);
+            profile.Assets.AddFromArchiveEntry(entry.FullName, pk3Path);
 
             if (!KnownFormats.IsTextFormat(entry.FullName))
             {

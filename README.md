@@ -16,8 +16,9 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   resolution ("winner" / "shadowed" labels) and a file-type filter.
 - **Template-driven forms** for formats with a template (`Templates/formats/mbch.json`
   and `Templates/formats/mbtc.json` today): section tabs, typed field editors (enum,
-  flags, levels, refs, block lists), conditional and variant fields, computed values,
-  and add/remove for weapon/force and subclass blocks.
+  flags, levels, bitmasks, refs, block lists), conditional and variant fields,
+  computed values, add/remove for weapon/force and subclass blocks, and an mbtc
+  nested class list with drag-to-move subclasses plus an icon preview grid.
 - **Map/team linkage**: `.siege` `UseTeam` references resolve to `.mbtc`/`.team`
   configs and their `.mbch`/`.scl` classes, with **Used by maps** shown in the form.
 - **Raw text tab** alongside the form, kept in sync with form edits.

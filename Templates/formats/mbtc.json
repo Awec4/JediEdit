@@ -26,7 +26,8 @@
     {
       "Field": "ClassesAllowed",
       "Label": "Classes Allowed",
-      "Type": "int",
+      "Type": "bitmask",
+      "EnumRef": "classes_allowed",
       "Multi": false,
       "Quoted": false,
       "Min": 0,
@@ -56,8 +57,9 @@
     {
       "Field": "Classes",
       "Label": "Classes",
-      "Type": "block",
+      "Type": "classList",
       "BlockName": "Classes",
+      "SubclassesField": "SubclassesForClass",
       "Multi": false,
       "Quoted": false,
       "Description": "Class slots for this team; each value names a loaded .mbch class",
@@ -142,6 +144,7 @@
       "Label": "Subclasses",
       "Type": "blockList",
       "BlockName": "SubclassesForClass",
+      "HideInForm": true,
       "Multi": false,
       "Quoted": false,
       "Description": "Subclass slots grouped by class number (SubclassesForClass1..N); each value names a loaded .mbch class",

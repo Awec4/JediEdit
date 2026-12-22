@@ -111,8 +111,9 @@ keep edits byte-stable.
 - `Templates/formats/*.json` implement schema v1 (see
   `Templates/formats/README.md`). Templates are block-scoped by default
   (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc`.
-  `block` fields bind one named block and `blockList` fields bind numbered
-  families.
+  `block` fields bind one named block, `blockList` fields bind numbered
+  families, and `classList` fields own a nested class/subclass list plus its
+  icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
 - `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
   per-level data (see `Templates/enums/README.md`).
 - `mbch.json` and enum files are generated from the vendored metadata in

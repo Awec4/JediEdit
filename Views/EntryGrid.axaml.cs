@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Threading;
 using JediEdit.Services;
 using JediEdit.ViewModels;
 
@@ -28,15 +29,28 @@ public partial class EntryGrid : UserControl
         if (_vm != null)
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
+            _vm.ScrollToRowRequested -= OnScrollToRowRequested;
         }
 
         _vm = DataContext as MainViewModel;
         if (_vm != null)
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
+            _vm.ScrollToRowRequested += OnScrollToRowRequested;
         }
 
         RebuildColumns();
+    }
+
+    private void OnScrollToRowRequested(EntryRowViewModel row)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm?.Rows.Contains(row) == true)
+            {
+                EntriesGrid.ScrollIntoView(row, null);
+            }
+        }, DispatcherPriority.Background);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

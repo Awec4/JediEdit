@@ -65,6 +65,16 @@ public sealed class FieldTemplate
     public string? Description { get; set; }
     public string? BlockName { get; set; }
 
+    /// <summary>For <c>classList</c> fields: name of the hidden <c>blockList</c>
+    /// field that supplies subclass block/key configuration.</summary>
+    public string? SubclassesField { get; set; }
+
+    /// <summary>True when a field is edited inside another form editor (for
+    /// example subclasses under the mbtc class list) instead of its own tab.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideInForm { get; set; }
+
     /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh).</summary>
     public string? RefKind { get; set; }
 

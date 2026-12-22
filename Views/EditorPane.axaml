@@ -20,8 +20,8 @@
                TextWrapping="NoWrap"
                FontFamily="{DynamicResource EditorFontFamily}"
                FontSize="{DynamicResource EditorFontSize}" />
-      <TextBlock Text="{Binding EditorEmptyHint}"
-                 IsVisible="{Binding ShowEditorEmptyHint}"
+      <TextBlock Text="{Binding RawEditorEmptyHint}"
+                 IsVisible="{Binding ShowRawEditorEmptyHint}"
                  HorizontalAlignment="Center" VerticalAlignment="Center"
                  TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
                  Foreground="{DynamicResource FgSecondary}" />

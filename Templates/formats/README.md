@@ -4,8 +4,9 @@ One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
 `Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`
-is the authored `.mbtc` team template (top-level fields, `Classes` block,
-`SubclassesForClassN` block list, and `.mbch` class refs).
+is the authored `.mbtc` team template (top-level fields, bitmask class limits,
+nested `Classes` class list with `SubclassesForClassN` children, `.mbch` class
+refs, and an icon preview tab).
 
 Malformed template JSON is skipped at load time; check that edited templates
 deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
@@ -61,6 +62,8 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
   "Regex": null,
   "Description": "Maximum health",
   "BlockName": null,
+  "SubclassesField": null,
+  "HideInForm": false,
   "RefKind": null,
   "VisibleWhen": null,
   "VariantGroup": null,
@@ -78,14 +81,16 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
 | `Quoted` | New values are written quoted when the field is added. |
 | `Default` | Default value metadata for new entries. |
-| `Min` / `Max` | Numeric validation bounds for `int` and `float`. |
+| `Min` / `Max` | Numeric validation bounds for `int`, `float`, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
-| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` fields (e.g. `Classes`). |
+| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). |
+| `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
+| `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
 | `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `mbch`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
-| `Fields` | Child field definitions, used when `Type` is `block` or `blockList`. |
+| `Fields` | Child field definitions, used when `Type` is `block`, `blockList`, or `classList`. |
 
 ### Field types
 
@@ -98,10 +103,12 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `enum` | Dropdown | Value must be in `EnumRef` |
 | `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef` |
 | `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
+| `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
+| `classList` | Nested class/subclass list tab plus icon preview tab | Applies child `Fields` to existing keys and links `SubclassesField` blocks; existing keys only, with add/drag/remove actions |
 
 Empty values are allowed and skip type validation. New values are written in the
 form the template specifies (`Quoted`), while existing untouched tokens retain
@@ -129,19 +136,43 @@ slot N is visible only while slot N-1 is non-empty (for example `model_1`,
 
 ## Block and block lists
 
-A `block` field edits a single named top-level block (`Classes` in `.mbtc`):
+A `block` field edits a single named top-level block:
+
+```json
+{
+  "Field": "Info",
+  "Label": "Info",
+  "Type": "block",
+  "BlockName": "Info",
+  "Fields": [
+    { "Field": "title", "Label": "Title", "Type": "string", "Quoted": true }
+  ]
+}
+```
+
+A `classList` field edits a class block and its numbered subclass blocks as one
+nested list (`.mbtc` `Classes` / `SubclassesForClassN`):
 
 ```json
 {
   "Field": "Classes",
   "Label": "Classes",
-  "Type": "block",
+  "Type": "classList",
   "BlockName": "Classes",
+  "SubclassesField": "SubclassesForClass",
   "Fields": [
     { "Field": "class1", "Label": "Class 1", "Type": "fileRef", "RefKind": "mbch", "Quoted": true }
   ]
 }
 ```
+
+Only keys present in the file are listed, key numbers address fixed slots so
+missing classes/subclasses can be added, and subclasses can be moved between
+classes. The referenced `SubclassesForClass` field remains a normal
+`blockList` (for validation/diagnostics) with `"HideInForm": true` so it does not
+get its own tab. A `classList` also adds a **Preview** tab showing resolved
+icons for each class and subclass (`.mbch` `uishader` images from loaded pk3s or
+loose game folders; TGA icons are decoded for display).
 
 A `blockList` field describes repeated top-level blocks:
 

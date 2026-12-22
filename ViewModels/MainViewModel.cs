@@ -412,8 +412,7 @@ public sealed class MainViewModel : ViewModelBase
         ? "No profile loaded. Create a profile or open a pk3 archive to get started."
         : "No entries match the current filters.";
 
-    /// <summary>Guidance shown in the editor tabs when there is nothing to edit.</summary>
-    public string EditorEmptyHint
+    private string GeneralEditorEmptyHint
     {
         get
         {
@@ -432,18 +431,42 @@ public sealed class MainViewModel : ViewModelBase
                 return "Select an entry from the list to view and edit it.";
             }
 
+            return string.Empty;
+        }
+    }
+
+    private string FormEmptyHint
+    {
+        get
+        {
+            string hint = GeneralEditorEmptyHint;
+            if (hint.Length > 0 || IsBusy || IsFormLoading || _selectedRow == null)
+            {
+                return hint;
+            }
+
             return _form == null
                 ? $"No structured form is available for {_selectedRow.Extension} files. Use the Raw tab to edit the text."
                 : string.Empty;
         }
     }
 
+    /// <summary>Guidance shown in the editor tabs when there is nothing to edit.</summary>
+    public string EditorEmptyHint => FormEmptyHint;
+
     public bool ShowEditorEmptyHint => !IsBusy && EditorEmptyHint.Length > 0;
+
+    /// <summary>Guidance shown in the raw editor; omits the no-structured-form notice.</summary>
+    public string RawEditorEmptyHint => GeneralEditorEmptyHint;
+
+    public bool ShowRawEditorEmptyHint => !IsBusy && RawEditorEmptyHint.Length > 0;
 
     private void RaiseEditorState()
     {
         this.RaisePropertyChanged(nameof(EditorEmptyHint));
         this.RaisePropertyChanged(nameof(ShowEditorEmptyHint));
+        this.RaisePropertyChanged(nameof(RawEditorEmptyHint));
+        this.RaisePropertyChanged(nameof(ShowRawEditorEmptyHint));
     }
 
     public ObservableCollection<string> ExtensionFilters { get; } = new() { "All" };
@@ -1459,8 +1482,67 @@ public sealed class MainViewModel : ViewModelBase
             _templateService.Enums,
             profile.Assets,
             () => OnFormChanged(file),
-            profile.MapLinks);
+            profile.MapLinks,
+            profile,
+            OpenFileInFormAsync);
     }
+
+    /// <summary>Selects a loaded file's row and opens it in the form view,
+    /// clearing filters that would hide it. Used by preview and Identity links.</summary>
+    public async Task<bool> OpenFileInFormAsync(GameFile file)
+    {
+        var row = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file))
+                  ?? _allRows.FirstOrDefault(r =>
+                      r.Entry.File.NormalizedPath.Equals(file.NormalizedPath, StringComparison.OrdinalIgnoreCase));
+        if (row == null)
+        {
+            return false;
+        }
+
+        if (!Rows.Contains(row))
+        {
+            if (_filterText.Length > 0)
+            {
+                FilterText = string.Empty;
+            }
+
+            if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
+            {
+                ExtensionFilter = "All";
+            }
+
+            if (ChangedOnlyFilter)
+            {
+                ChangedOnlyFilter = false;
+            }
+
+            if (_selectedFileTypeTab is { Id: not "all" })
+            {
+                var targetTab = FileTypeTabs.FirstOrDefault(t =>
+                    t.Id.Equals(row.Extension, StringComparison.OrdinalIgnoreCase));
+                if (targetTab != null && !ReferenceEquals(targetTab, _selectedFileTypeTab))
+                {
+                    SelectedFileTypeTab = targetTab;
+                }
+            }
+
+            if (!Rows.Contains(row))
+            {
+                ApplyFilter();
+            }
+        }
+
+        bool selected = await TrySelectRowAsync(row);
+        if (selected)
+        {
+            ScrollToRowRequested?.Invoke(row);
+        }
+
+        return selected;
+    }
+
+    /// <summary>Raised when navigation should scroll the grid to a row.</summary>
+    public event Action<EntryRowViewModel>? ScrollToRowRequested;
 
     private void OnFormChanged(GameFile file)
     {

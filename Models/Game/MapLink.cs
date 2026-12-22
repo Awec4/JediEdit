@@ -244,7 +244,7 @@ public sealed class MapLink
 
     /// <summary>Names a team/class file is referenced by: the file stem and the
     /// internal `name` value (which can differ from the filename).</summary>
-    private static IReadOnlyList<string> FileAliases(GameFile file, FaDocument document)
+    public static IReadOnlyList<string> FileAliases(GameFile file, FaDocument document)
     {
         var aliases = new List<string>();
         string stem = Path.GetFileNameWithoutExtension(file.FileName);

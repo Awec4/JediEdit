@@ -18,6 +18,8 @@ public enum AssetKind
     Other
 }
 
+public sealed record ImageAssetSource(string EntryName, string? ArchivePath, string? LoosePath);
+
 /// <summary>
 /// Maps asset kinds to names discovered in loaded pk3s / loose folders
 /// (feature 9 groundwork; pickers are restricted from M6).
@@ -25,6 +27,7 @@ public enum AssetKind
 public sealed class AssetIndex
 {
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
+    private readonly Dictionary<string, ImageAssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private int _count;
 
@@ -73,7 +76,36 @@ public sealed class AssetIndex
         }
     }
 
-    public void AddFromArchiveEntry(string entryName)
+    /// <summary>Resolves an image path/shader name (with or without extension)
+    /// to the loaded pk3 entry that contains it.</summary>
+    public bool TryGetImageSource(string imagePath, out ImageAssetSource source)
+    {
+        lock (_gate)
+        {
+            if (_imageSources.TryGetValue(NormalizeImageKey(imagePath), out var found))
+            {
+                source = found;
+                return true;
+            }
+        }
+
+        source = default!;
+        return false;
+    }
+
+    internal static string NormalizeImageKey(string imagePath)
+    {
+        string path = imagePath.Replace('\\', '/').Trim().TrimStart('/').ToLowerInvariant();
+        string ext = System.IO.Path.GetExtension(path);
+        if (ext is ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx" or ".bmp")
+        {
+            path = path[..^ext.Length];
+        }
+
+        return path;
+    }
+
+    public void AddFromArchiveEntry(string entryName, string? sourcePk3Path = null)
     {
         string path = entryName.Replace('\\', '/').ToLowerInvariant();
         string lower = path.ToLowerInvariant();
@@ -112,8 +144,18 @@ public sealed class AssetIndex
             case ".bsp":
                 Add(AssetKind.Map, System.IO.Path.GetFileNameWithoutExtension(path));
                 break;
-            case ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx":
+            case ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx" or ".bmp":
                 Add(AssetKind.Image, path);
+                if (sourcePk3Path != null)
+                {
+                    string entryPath = entryName.Replace('\\', '/');
+                    lock (_gate)
+                    {
+                        _imageSources[NormalizeImageKey(path)] =
+                            new ImageAssetSource(entryPath, sourcePk3Path, null);
+                    }
+                }
+
                 break;
             case ".wav" or ".mp3":
                 Add(AssetKind.Sound, path);

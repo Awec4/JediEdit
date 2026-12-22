@@ -86,4 +86,30 @@ public class UiStateTests
         Assert.False(vm.HasVisibleRows);
         Assert.Contains("No entries match", vm.EmptyGridMessage);
     }
+
+    [Fact]
+    public async Task MainViewModel_RawEditor_HidesNoStructuredFormNotice()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"jediedit-{System.Guid.NewGuid():N}.txt");
+        File.WriteAllText(path, "hello");
+        try
+        {
+            var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
+            var profile = new GameProfile(new ProfileSettings { Name = "t" });
+            new FileService().LoadLooseFiles(profile, [path]);
+            vm.SetActiveProfile(profile);
+            vm.RebuildRows();
+
+            await vm.TrySelectRowAsync(vm.Rows.Single());
+
+            Assert.Contains("No structured form", vm.EditorEmptyHint);
+            Assert.True(vm.ShowEditorEmptyHint);
+            Assert.Equal(string.Empty, vm.RawEditorEmptyHint);
+            Assert.False(vm.ShowRawEditorEmptyHint);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

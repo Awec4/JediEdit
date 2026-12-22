@@ -182,7 +182,7 @@ Required states:
 
 - **Field state styling**: edited fields get `EditedTint` background and a
   `Warning` semi-bold label; fields with errors get a `Danger` border and label.
-  Both classes can apply at once. Styles cover TextBox, AutoCompleteBox, ComboBox,
+  Both classes can apply at once. Styles cover TextBox, FilterableDropdown (an AutoCompleteBox extension with a visible drop-down arrow), ComboBox,
   and CheckBox editors.
 - **Field labels**: fixed-width `180` px left label with ellipsis and the raw key
   as a tooltip; value control in the right column.

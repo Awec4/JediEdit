@@ -4,10 +4,11 @@ Enum JSON files in this directory are loaded by `EnumDataService` and referenced
 from format templates through `FieldTemplate.EnumRef`. Most are vendored from the
 mbii-foundry metadata under `Vendor/mbii-foundry`; regenerate those after
 updating the vendored sources with `JEDITEDIT_REGEN_ENUMS=1`. `time_periods.json`
-is authored from the legacy `.mbtc` team sketch.
+and `classes_allowed.json` are authored for the `.mbtc` team form.
 
-Current enum ids: `attributes`, `classes`, `class_flags`, `force_powers`,
-`holdables`, `powerups`, `saber_styles`, `time_periods`, `weapons`.
+Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`,
+`force_powers`, `holdables`, `powerups`, `saber_styles`, `time_periods`,
+`weapons`.
 
 ## Shape
 
@@ -52,6 +53,9 @@ Fields not present in the JSON stay null and are omitted when regenerated.
 - `enumFlags` fields split on `|` and validate every token.
 - `enumLevels` fields split on `|`, parse optional `,level` suffixes, and validate
   levels against `MaxLevel`, then `MaxRank`. `FP_ALL` is a validated special case.
+- `bitmask` fields treat numeric `Values` as powers-of-two bits (for example
+  `classes_allowed`: 1, 2, 4, ...) and render one checkbox per bit; unknown bits
+  in an authored value are preserved when known bits are toggled.
 - Forms show `Label` with `Description` as tooltip.
 - Grid columns with `Format: "enum"` resolve the stored value to its `Label`.
 - Description and power estimation use labels and level metadata.

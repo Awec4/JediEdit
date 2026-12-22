@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -24,6 +27,8 @@ public sealed class EntryFormViewModel : ViewModelBase
     private readonly AssetIndex _assets;
     private readonly Action _changed;
     private readonly MapLink? _mapLinks;
+    private readonly GameProfile? _profile;
+    private readonly Func<GameFile, Task>? _openFile;
 
     public EntryFormViewModel(
         GameFile file,
@@ -31,7 +36,9 @@ public sealed class EntryFormViewModel : ViewModelBase
         EnumDataService enums,
         AssetIndex assets,
         Action changed,
-        MapLink? mapLinks = null)
+        MapLink? mapLinks = null,
+        GameProfile? profile = null,
+        Func<GameFile, Task>? openFile = null)
     {
         _file = file;
         _template = template;
@@ -39,6 +46,8 @@ public sealed class EntryFormViewModel : ViewModelBase
         _assets = assets;
         _changed = changed;
         _mapLinks = mapLinks;
+        _profile = profile;
+        _openFile = openFile;
 
         FileName = file.FileName;
         AllTabs = [];
@@ -83,6 +92,12 @@ public sealed class EntryFormViewModel : ViewModelBase
     public ObservableCollection<FormBlockViewModel> Blocks { get; }
 
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
+
+    /// <summary>Nested class/subclass list editor for classList fields (.mbtc).</summary>
+    public FormClassListViewModel? ClassList { get; private set; }
+
+    /// <summary>Icon grid tab derived from <see cref="ClassList"/>.</summary>
+    public FormPreviewViewModel? Preview { get; private set; }
 
     private string _error = string.Empty;
     public string Error
@@ -202,6 +217,26 @@ public sealed class EntryFormViewModel : ViewModelBase
                     }
 
                     break;
+
+                case FormClassListViewModel classList:
+                    changed |= classList.Commit(document, _enums);
+                    foreach (var classItem in classList.Classes)
+                    {
+                        if (firstError == null && classItem.Error.Length > 0)
+                        {
+                            firstError = $"{classItem.Title}: {classItem.Error}";
+                        }
+
+                        foreach (var subclass in classItem.Subclasses)
+                        {
+                            if (firstError == null && subclass.Error.Length > 0)
+                            {
+                                firstError = $"{classItem.Title} / {subclass.Title}: {subclass.Error}";
+                            }
+                        }
+                    }
+
+                    break;
             }
         }
 
@@ -240,10 +275,14 @@ public sealed class EntryFormViewModel : ViewModelBase
         Sections.Clear();
         Blocks.Clear();
         BlockLists.Clear();
+        ClassList = null;
+        Preview = null;
         AllTabs.Clear();
         BuildSections(_file.Document);
         BuildBlocks(_file.Document);
+        BuildClassLists(_file.Document);
         BuildBlockLists(_file.Document);
+        BuildPreview();
         SelectedTab = AllTabs.FirstOrDefault();
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
@@ -442,7 +481,7 @@ public sealed class EntryFormViewModel : ViewModelBase
             {
                 var fieldTemplate = _template.Fields.FirstOrDefault(f =>
                     f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) &&
-                    f.Type is not ("blockList" or "block"));
+                    f.Type is not ("blockList" or "block" or "classList"));
                 if (fieldTemplate == null)
                 {
                     continue;
@@ -460,11 +499,183 @@ public sealed class EntryFormViewModel : ViewModelBase
                 section.Fields.Add(created);
             }
 
-            if (section.Fields.Count > 0)
+            if (_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
+                sectionTemplate.Title.Equals("Identity", StringComparison.OrdinalIgnoreCase))
+            {
+                PopulateRelatedMbtcFiles(section);
+                PopulateRelatedSiegeFiles(section);
+            }
+            else if (_template.Extensions.Contains(".mbtc", StringComparer.OrdinalIgnoreCase) &&
+                     sectionTemplate.Title.Equals("Team", StringComparison.OrdinalIgnoreCase))
+            {
+                PopulateRelatedSiegeFiles(section);
+            }
+
+            if (section.Fields.Count > 0 ||
+                section.RelatedFiles.Count > 0 ||
+                section.RelatedSiegeFiles.Count > 0)
             {
                 Sections.Add(section);
                 AllTabs.Add(section);
             }
+        }
+    }
+
+    private void PopulateRelatedMbtcFiles(FormSectionViewModel section)
+    {
+        if (_profile == null)
+        {
+            return;
+        }
+
+        foreach (var mbtcFile in FindMbtcFilesReferencing(_file))
+        {
+            var target = mbtcFile;
+            section.RelatedFiles.Add(new FormRelatedFileViewModel(
+                target,
+                () => _openFile != null ? _openFile(target) : Task.CompletedTask));
+        }
+    }
+
+    private void PopulateRelatedSiegeFiles(FormSectionViewModel section)
+    {
+        if (_profile == null)
+        {
+            return;
+        }
+
+        foreach (var siegeFile in FindSiegeFilesUsing(_file))
+        {
+            var target = siegeFile;
+            section.RelatedSiegeFiles.Add(new FormRelatedFileViewModel(
+                target,
+                () => _openFile != null ? _openFile(target) : Task.CompletedTask));
+        }
+    }
+
+    private List<GameFile> FindSiegeFilesUsing(GameFile targetFile)
+    {
+        if (_profile == null)
+        {
+            return [];
+        }
+
+        var links = _mapLinks ?? _profile.MapLinks;
+        var mapNames = links.MapsUsingFile(targetFile, targetFile.Document);
+        if (mapNames.Count == 0)
+        {
+            return [];
+        }
+
+        var wanted = new HashSet<string>(mapNames, StringComparer.OrdinalIgnoreCase);
+        var entries = _profile.BuildEntries();
+        return entries
+            .Where(e => e.Extension.Equals(".siege", StringComparison.OrdinalIgnoreCase) &&
+                        wanted.Contains(Path.GetFileNameWithoutExtension(e.File.EntryPath)))
+            .OrderBy(e => e.IsShadowed ? 1 : 0)
+            .ThenBy(e => e.File.FileName, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(e => e.File.NormalizedPath, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First().File)
+            .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private List<GameFile> FindMbtcFilesReferencing(GameFile classFile)
+    {
+        if (_profile == null)
+        {
+            return [];
+        }
+
+        var aliases = MapLink.FileAliases(classFile, classFile.Document);
+        if (aliases.Count == 0)
+        {
+            return [];
+        }
+
+        var entries = _profile.BuildEntries();
+        return entries
+            .Where(e => e.Extension.Equals(".mbtc", StringComparison.OrdinalIgnoreCase) &&
+                        MbtcReferencesClass(e.File.Document, aliases))
+            .OrderBy(e => e.IsShadowed ? 1 : 0)
+            .ThenBy(e => e.File.FileName, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(e => e.File.NormalizedPath, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First().File)
+            .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool MbtcReferencesClass(FaDocument document, IReadOnlyList<string> aliases)
+    {
+        static bool Matches(FaKeyValueToken token, IReadOnlyList<string> names)
+        {
+            string value = token.Value.Trim();
+            return value.Length > 0 &&
+                   names.Any(name => value.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var classes = document.Tokens.OfType<FaBlockToken>()
+            .FirstOrDefault(b => b.Key.Equals("Classes", StringComparison.OrdinalIgnoreCase));
+        if (classes != null &&
+            classes.Children.OfType<FaKeyValueToken>().Any(kv =>
+                kv.Key.StartsWith("class", StringComparison.OrdinalIgnoreCase) && Matches(kv, aliases)))
+        {
+            return true;
+        }
+
+        foreach (var block in document.Tokens.OfType<FaBlockToken>()
+                     .Where(b => b.Key.StartsWith("SubclassesForClass", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (block.Children.OfType<FaKeyValueToken>().Any(kv =>
+                    kv.Key.StartsWith("subclass", StringComparison.OrdinalIgnoreCase) && Matches(kv, aliases)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Opens a class .mbch file matching the given class name or alias.</summary>
+    public async Task<bool> OpenClassInFormAsync(string? className)
+    {
+        if (_profile == null || _openFile == null || string.IsNullOrWhiteSpace(className))
+        {
+            return false;
+        }
+
+        string target = className.Trim();
+        var match = _profile.BuildEntries()
+            .Where(e => e.Extension.Equals(".mbch", StringComparison.OrdinalIgnoreCase) &&
+                        ClassFileMatches(e.File, target))
+            .OrderBy(e => e.IsShadowed ? 1 : 0)
+            .Select(e => e.File)
+            .FirstOrDefault();
+        if (match == null)
+        {
+            return false;
+        }
+
+        await _openFile(match);
+        return true;
+    }
+
+    private static bool ClassFileMatches(GameFile file, string className)
+    {
+        string stem = Path.GetFileNameWithoutExtension(file.FileName);
+        if (stem.Equals(className, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        try
+        {
+            return MapLink.FileAliases(file, file.Document)
+                .Any(alias => alias.Equals(className, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
@@ -492,9 +703,40 @@ public sealed class EntryFormViewModel : ViewModelBase
         }
     }
 
+    private void BuildClassLists(FaDocument document)
+    {
+        foreach (var classTemplate in _template.Fields.Where(f => f.Type == "classList"))
+        {
+            var vm = new FormClassListViewModel(
+                _file, classTemplate, _template, _assets, _changed, OpenClassInFormAsync);
+            vm.DocumentChanged += OnClassListChanged;
+            ClassList = vm;
+            AllTabs.Add(vm);
+        }
+    }
+
+    private void OnClassListChanged()
+    {
+        this.RaisePropertyChanged(nameof(CharacterCount));
+        RefreshValidation();
+        Preview?.Refresh(ClassList);
+    }
+
+    private void BuildPreview()
+    {
+        if (ClassList == null)
+        {
+            return;
+        }
+
+        Preview = new FormPreviewViewModel(new ClassIconResolver(_profile), OpenClassInFormAsync);
+        Preview.Refresh(ClassList);
+        AllTabs.Add(Preview);
+    }
+
     private void BuildBlockLists(FaDocument document)
     {
-        foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList"))
+        foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
         {
             var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
             foreach (var instance in vm.Instances)
@@ -524,11 +766,42 @@ public sealed class FormSectionViewModel
     {
         Title = title;
         Fields = [];
+        RelatedFiles = [];
+        RelatedSiegeFiles = [];
     }
 
     public string Title { get; }
 
     public ObservableCollection<FieldViewModel> Fields { get; }
+
+    public ObservableCollection<FormRelatedFileViewModel> RelatedFiles { get; }
+
+    public bool HasRelatedFiles => RelatedFiles.Count > 0;
+
+    public ObservableCollection<FormRelatedFileViewModel> RelatedSiegeFiles { get; }
+
+    public bool HasRelatedSiegeFiles => RelatedSiegeFiles.Count > 0;
+}
+
+/// <summary>Clickable linked file shown in a form section (for example an .mbtc
+/// that references the current .mbch class).</summary>
+public sealed class FormRelatedFileViewModel : ViewModelBase
+{
+    private readonly Func<Task> _open;
+
+    public FormRelatedFileViewModel(GameFile file, Func<Task> open)
+    {
+        File = file;
+        Title = file.FileName;
+        _open = open;
+        OpenCommand = ReactiveCommand.CreateFromTask(OpenAsync);
+    }
+
+    public GameFile File { get; }
+    public string Title { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenCommand { get; }
+
+    public Task OpenAsync() => _open();
 }
 
 /// <summary>Base class for one field editor; commits through FaDocument.</summary>
@@ -757,6 +1030,7 @@ public static class FieldViewModelFactory
             "enum" => new EnumFieldViewModel(template, value, enums, isTopLevel, changed),
             "enumFlags" => new FlagsFieldViewModel(template, value, enums, isTopLevel, changed),
             "enumLevels" => new LevelsFieldViewModel(template, value, enums, isTopLevel, changed),
+            "bitmask" => new BitmaskFieldViewModel(template, value, enums, isTopLevel, changed),
             "multilineString" => new MultilineFieldViewModel(template, value, isTopLevel, changed),
             "modelRef" or "skinRef" or "shaderRef" or "soundRef" or "effectRef" or "fileRef" =>
                 new RefFieldViewModel(template, value, assets, isTopLevel, changed),
@@ -951,6 +1225,92 @@ public sealed class FlagItemViewModel : ViewModelBase
 
     public string Value { get; }
     public string Label { get; }
+
+    private bool _isChecked;
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set => this.RaiseAndSetIfChanged(ref _isChecked, value);
+    }
+}
+
+/// <summary>
+/// Numeric bitmask editor: each enum value is a bit (1, 2, 4, ...) rendered as
+/// a checkbox; the field value is the sum of the checked bits. Unknown bits set
+/// in the authored value are preserved when known bits are toggled.
+/// </summary>
+public sealed class BitmaskFieldViewModel : FieldViewModel
+{
+    private readonly int _unknownBits;
+
+    public BitmaskFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        Bits = [];
+        int raw = 0;
+        if (int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
+        {
+            raw = parsed;
+        }
+
+        var data = enums.GetEnum(template.EnumRef);
+        int knownMask = 0;
+        foreach (var enumValue in data?.Values ?? [])
+        {
+            if (!int.TryParse(enumValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int bit) ||
+                bit == 0 || (bit & (bit - 1)) != 0)
+            {
+                continue;
+            }
+
+            knownMask |= bit;
+            Bits.Add(new BitmaskBitViewModel(bit, enumValue.Label, enumValue.Description, (raw & bit) != 0));
+        }
+
+        _unknownBits = raw & ~knownMask;
+        EndInit();
+        foreach (var bit in Bits)
+        {
+            bit.PropertyChanged += (_, _) => OnBitsChanged();
+        }
+    }
+
+    public ObservableCollection<BitmaskBitViewModel> Bits { get; }
+
+    public string Description => FieldTemplate.Description ?? string.Empty;
+
+    public override string EditorKind => "bitmask";
+
+    private void OnBitsChanged()
+    {
+        int mask = _unknownBits;
+        foreach (var bit in Bits)
+        {
+            if (bit.IsChecked)
+            {
+                mask |= bit.BitValue;
+            }
+        }
+
+        Value = mask.ToString(CultureInfo.InvariantCulture);
+    }
+}
+
+public sealed class BitmaskBitViewModel : ViewModelBase
+{
+    public BitmaskBitViewModel(int bitValue, string label, string? description, bool isChecked)
+    {
+        BitValue = bitValue;
+        Value = bitValue.ToString(CultureInfo.InvariantCulture);
+        Label = label;
+        Description = description;
+        _isChecked = isChecked;
+    }
+
+    public int BitValue { get; }
+    public string Value { get; }
+    public string Label { get; }
+    public string? Description { get; }
 
     private bool _isChecked;
     public bool IsChecked

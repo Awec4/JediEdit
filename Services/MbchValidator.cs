@@ -31,7 +31,9 @@ public static class MbchValidator
         List<FaToken>? headerScope = template.IsTopLevel
             ? document.Tokens
             : document.FindBlock(template.HeaderBlock!)?.Children;
-        var fields = template.Fields.Where(f => f.Type != "blockList" && f.Type != "block").ToList();
+        var fields = template.Fields
+            .Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
+            .ToList();
 
         if (headerScope != null)
         {
@@ -48,7 +50,7 @@ public static class MbchValidator
             }
         }
 
-        foreach (var blockField in template.Fields.Where(f => f.Type == "block"))
+        foreach (var blockField in template.Fields.Where(f => f.Type is "block" or "classList"))
         {
             string blockName = blockField.BlockName ?? blockField.Field;
             foreach (var block in document.Tokens.OfType<FaBlockToken>()
@@ -134,6 +136,16 @@ public static class MbchValidator
                 if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 {
                     issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer.", true));
+                    break;
+                }
+
+                issues.AddRange(RangeCheck(fieldKey, trimmed, field));
+                break;
+
+            case "bitmask":
+                if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                {
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer bitmask.", true));
                     break;
                 }
 

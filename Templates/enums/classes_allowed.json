@@ -1,0 +1,34 @@
+{
+  "Id": "classes_allowed",
+  "Source": "Authored from the legacy Templates/mbtc.json sketch and MB2 .mbtc teamconfig bitmask (ClassesAllowed).",
+  "Values": [
+    {
+      "Value": "1",
+      "Label": "Soldier"
+    },
+    {
+      "Value": "2",
+      "Label": "Elite Trooper"
+    },
+    {
+      "Value": "4",
+      "Label": "Jedi/Sith"
+    },
+    {
+      "Value": "8",
+      "Label": "Hero/Bounty Hunter"
+    },
+    {
+      "Value": "16",
+      "Label": "Wookiee/Droideka"
+    },
+    {
+      "Value": "32",
+      "Label": "Clonetrooper/Mandalorian"
+    },
+    {
+      "Value": "64",
+      "Label": "ARC Trooper/SBD"
+    }
+  ]
+}

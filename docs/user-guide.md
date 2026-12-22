@@ -89,14 +89,25 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `enum` | Dropdown with labels and descriptions |
 | `enumFlags` | Checkbox list of pipe-separated tokens |
 | `enumLevels` | Checkbox list with an optional level number per token |
+| `bitmask` | Checkbox per bit in a numeric bitmask (`.mbtc` `ClassesAllowed`) |
 | `multilineString` | Multiline text box |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets (`.mbch` class names for `mbtc` class slots) |
 
-For `.mbtc` team files the form edits the top-level team fields (**Team** tab),
-the `Classes` block (class slots suggest loaded `.mbch` class names), and each
-`SubclassesForClassN` block as an instance. When `.siege` files are loaded, the
-form header shows **Used by maps** for the selected entry: directly for `.mbtc`
-and `.team` files, and through the team→class chain for `.mbch`/`.scl` files.
+For `.mbtc` team files the form edits the top-level team fields (**Team** tab,
+with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
+only the classes and subclasses present in the file under their parent class.
+Missing classes/subclasses can be added with the **Add class** / **Add subclass**
+buttons or the right-click context menu, subclasses can be dragged by their handle
+onto another class, and items can be removed from the context menu or the Remove
+button; class and subclass rows also have an **Open** button for the matching
+`.mbch`. A **Preview** tab shows the resolved icon and name for every class and
+subclass in a grid; clicking an icon opens the matching `.mbch` in the form view.
+The `.mbch` **Identity** tab lists every `.mbtc` that references that class and
+every `.siege` map that uses it (through its teams), with clickable entries that
+open those files in the form view; the `.mbtc` **Team** tab shows the same
+clickable `.siege` list. When `.siege` files are loaded, the form header shows
+**Used by maps** for the selected entry: directly for `.mbtc` and `.team` files,
+and through the team→class chain for `.mbch`/`.scl` files.
 
 - Edited fields are highlighted; validation errors mark the field and show a
   message below the form. The form header shows **Validation errors** or

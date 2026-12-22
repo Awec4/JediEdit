@@ -56,7 +56,7 @@ public static class FileDiagnosticsService
                 template.Fields, template, enums, issues, null);
         }
 
-        foreach (var blockField in template.Fields.Where(f => f.Type == "block"))
+        foreach (var blockField in template.Fields.Where(f => f.Type is "block" or "classList"))
         {
             string blockName = blockField.BlockName ?? blockField.Field;
             foreach (var block in document.Tokens.OfType<FaBlockToken>()
@@ -147,7 +147,7 @@ public static class FileDiagnosticsService
                 TargetBlock: targetBlock));
         }
 
-        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block")
+        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
             .Select(f => f.Field).ToList();
 
         foreach (var kv in scope.OfType<FaKeyValueToken>())
@@ -155,7 +155,7 @@ public static class FileDiagnosticsService
             // Search the passed field list first (blockList scopes carry their
             // own child fields), then the template's named/dynamic fields.
             var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase) &&
-                                                   f.Type != "blockList" && f.Type != "block")
+                                                   f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
                         ?? (fields == template.Fields ? MbchValidator.FindField(template, kv.Key) : null);
             if (field == null)
             {

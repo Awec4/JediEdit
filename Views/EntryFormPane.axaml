@@ -3,9 +3,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             xmlns:views="clr-namespace:JediEdit.Views"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="600"
              x:Class="JediEdit.Views.EntryFormPane"
              x:DataType="vm:EntryFormViewModel">
+  <UserControl.Resources>
+    <views:BytesToBitmapConverter x:Key="BytesToBitmapConverter" />
+  </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:TextFieldViewModel}">
       <TextBox Text="{Binding Value, Mode=TwoWay}" />
@@ -14,9 +18,8 @@
       <TextBox Text="{Binding Value, Mode=TwoWay}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
-      <AutoCompleteBox Text="{Binding Value, Mode=TwoWay}"
-                       ItemsSource="{Binding Suggestions}"
-                       FilterMode="ContainsOrdinal" />
+      <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}"
+                                ItemsSource="{Binding Suggestions}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BoolFieldViewModel}">
       <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" />
@@ -47,6 +50,18 @@
         </ItemsControl>
       </ScrollViewer>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:BitmaskFieldViewModel}">
+      <ItemsControl ItemsSource="{Binding Bits}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BitmaskBitViewModel">
+            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                      Content="{Binding Label}"
+                      ToolTip.Tip="{Binding Description}"
+                      Margin="0,0,0,2" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:LevelsFieldViewModel}">
       <ScrollViewer MaxHeight="260">
         <ItemsControl ItemsSource="{Binding Rows}">
@@ -62,26 +77,52 @@
       </ScrollViewer>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type vm:FormSectionViewModel}">
+    <DataTemplate DataType="{x:Type vm:FormSectionViewModel}" x:DataType="vm:FormSectionViewModel">
       <ScrollViewer>
         <Border Background="{DynamicResource BgSurface}"
                 BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
-          <ItemsControl ItemsSource="{Binding Fields}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="180,*" Margin="0,2"
-                      Classes.dirty="{Binding IsDirty}"
-                      Classes.error="{Binding HasError}"
-                      IsVisible="{Binding IsVisible}">
-                  <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                  <ContentControl Grid.Column="1" Content="{Binding}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <StackPanel Spacing="8">
+            <ItemsControl ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FieldViewModel">
+                  <Grid ColumnDefinitions="180,*" Margin="0,2"
+                        Classes.dirty="{Binding IsDirty}"
+                        Classes.error="{Binding HasError}"
+                        IsVisible="{Binding IsVisible}">
+                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                    <ContentControl Grid.Column="1" Content="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="4" IsVisible="{Binding HasRelatedFiles}">
+              <TextBlock Text="Referenced in .mbtc files" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding RelatedFiles}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FormRelatedFileViewModel">
+                    <Button Classes="linkButton"
+                            Command="{Binding OpenCommand}"
+                            Content="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding HasRelatedSiegeFiles}">
+              <TextBlock Text="Referenced in .siege files" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding RelatedSiegeFiles}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FormRelatedFileViewModel">
+                    <Button Classes="linkButton"
+                            Command="{Binding OpenCommand}"
+                            Content="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
         </Border>
       </ScrollViewer>
     </DataTemplate>
@@ -152,6 +193,148 @@
         </Border>
       </ScrollViewer>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:FormClassListViewModel}">
+      <ScrollViewer>
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <Border.ContextMenu>
+            <ContextMenu x:DataType="vm:FormClassListViewModel">
+              <MenuItem Header="Add class" Command="{Binding AddClassCommand}" />
+            </ContextMenu>
+          </Border.ContextMenu>
+          <StackPanel Spacing="8">
+            <Button Content="Add class"
+                    HorizontalAlignment="Right"
+                    Command="{Binding AddClassCommand}"
+                    IsEnabled="{Binding CanAddClass}" />
+            <ItemsControl ItemsSource="{Binding Classes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FormClassItemViewModel">
+                  <Border Background="{DynamicResource BgWindow}"
+                          BorderBrush="{DynamicResource BorderSubtle}"
+                          BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6"
+                          DragDrop.AllowDrop="True">
+                    <Border.ContextMenu>
+                      <ContextMenu x:DataType="vm:FormClassItemViewModel">
+                        <MenuItem Header="Add class" Command="{Binding AddClassCommand}" />
+                        <MenuItem Header="Add subclass" Command="{Binding AddSubclassCommand}" />
+                        <MenuItem Header="Remove class" Command="{Binding RemoveCommand}" />
+                      </ContextMenu>
+                    </Border.ContextMenu>
+                    <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="76,*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" ToolTip.Tip="{Binding Key}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <views:FilterableDropdown Grid.Column="1"
+                                                  Text="{Binding Value, Mode=TwoWay}"
+                                                  ItemsSource="{Binding Suggestions}"
+                                                  MaxDropDownHeight="240"
+                                                  PlaceholderText="Select .mbch" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
+                          <Button Content="Add subclass"
+                                  Command="{Binding AddSubclassCommand}"
+                                  IsEnabled="{Binding CanAddSubclass}" />
+                          <Button Content="Open"
+                                  Command="{Binding OpenCommand}"
+                                  ToolTip.Tip="Open .mbch in form view" />
+                          <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                        </StackPanel>
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Subclasses}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:FormSubclassItemViewModel">
+                            <Border Background="{DynamicResource BgSurface}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1" CornerRadius="3" Padding="4,2" Margin="0,2,0,0">
+                              <Border.ContextMenu>
+                                <ContextMenu x:DataType="vm:FormSubclassItemViewModel">
+                                  <MenuItem Header="Remove subclass" Command="{Binding RemoveCommand}" />
+                                </ContextMenu>
+                              </Border.ContextMenu>
+                              <Grid ColumnDefinitions="20,76,*,Auto">
+                                <Border Grid.Column="0" Classes="dragHandle" Background="Transparent"
+                                        Cursor="SizeAll" ToolTip.Tip="Drag to another class">
+                                  <TextBlock Text="&#x2261;" HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"
+                                             Foreground="{DynamicResource FgSecondary}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12"
+                                           Foreground="{DynamicResource FgSecondary}"
+                                           VerticalAlignment="Center" ToolTip.Tip="{Binding Key}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <views:FilterableDropdown Grid.Column="2"
+                                                          Text="{Binding Value, Mode=TwoWay}"
+                                                          ItemsSource="{Binding Suggestions}"
+                                                          MaxDropDownHeight="240"
+                                                          PlaceholderText="Select .mbch" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
+                                  <Button Content="Open"
+                                          Command="{Binding OpenCommand}"
+                                          ToolTip.Tip="Open .mbch in form view" />
+                                  <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:FormPreviewViewModel}">
+      <ScrollViewer>
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <StackPanel Spacing="8">
+            <TextBlock Text="No classes or subclasses to preview."
+                       IsVisible="{Binding IsEmpty}"
+                       Foreground="{DynamicResource FgSecondary}" />
+            <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FormPreviewItemViewModel">
+                  <Button Classes="previewCard"
+                          Command="{Binding OpenCommand}"
+                          ToolTip.Tip="{Binding Tooltip}">
+                    <StackPanel Spacing="3">
+                      <Border Width="112" Height="112" HorizontalAlignment="Center"
+                              Background="{DynamicResource BgSurface}" CornerRadius="3">
+                        <Grid>
+                          <Image Source="{Binding IconBytes, Converter={StaticResource BytesToBitmapConverter}}"
+                                 Stretch="Uniform" IsVisible="{Binding HasIcon}" />
+                          <TextBlock Text="{Binding PlaceholderText}"
+                                     IsVisible="{Binding HasNoIcon}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     TextAlignment="Center" TextWrapping="Wrap" FontSize="11"
+                                     Foreground="{DynamicResource FgSecondary}" />
+                        </Grid>
+                      </Border>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <UserControl.Styles>
@@ -173,7 +356,7 @@
     <Style Selector="Grid.dirty TextBox">
       <Setter Property="Background" Value="{DynamicResource EditedTint}" />
     </Style>
-    <Style Selector="Grid.dirty AutoCompleteBox">
+    <Style Selector="Grid.dirty views|FilterableDropdown">
       <Setter Property="Background" Value="{DynamicResource EditedTint}" />
     </Style>
     <Style Selector="Grid.dirty ComboBox">
@@ -189,7 +372,7 @@
     <Style Selector="Grid.error TextBox">
       <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
     </Style>
-    <Style Selector="Grid.error AutoCompleteBox">
+    <Style Selector="Grid.error views|FilterableDropdown">
       <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
     </Style>
     <Style Selector="Grid.error ComboBox">
@@ -200,6 +383,39 @@
     </Style>
     <Style Selector="Grid.error > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.previewCard">
+      <Setter Property="Background" Value="{DynamicResource BgWindow}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="Width" Value="148" />
+      <Setter Property="Height" Value="184" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.previewCard:pointerover">
+      <Setter Property="Background" Value="{DynamicResource BgSurface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.previewCard:pressed">
+      <Setter Property="Background" Value="{DynamicResource BgSurface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.linkButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="2,1" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.linkButton:pointerover">
+      <Setter Property="Background" Value="{DynamicResource BgSurface}" />
     </Style>
     <Style Selector="TextBlock.validationSummary">
       <Setter Property="Foreground" Value="{DynamicResource Warning}" />

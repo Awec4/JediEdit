@@ -73,6 +73,7 @@ public sealed class FaDocument
             Key = key,
             HeaderLineEnding = eol,
             BraceOnSameLine = false,
+            BraceLineEnding = eol,
             CloseLineEnding = eol
         };
 
