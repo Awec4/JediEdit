@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore JediEdit.sln
+
+      - name: Build
+        run: dotnet build JediEdit.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test JediEdit.sln --configuration Release --no-build --logger "console;verbosity=normal"
+
+      - name: Verify generated templates and enums
+        run: dotnet test JediEdit.sln --configuration Release --no-build --filter "FullyQualifiedName~Regeneration_IsIdempotent"
