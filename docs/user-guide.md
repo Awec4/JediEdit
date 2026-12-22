@@ -167,3 +167,48 @@ For classes using a custom skill build, the grid shows points spent out of the
 total budget (for example `42/45 pts`, or `OVER` when the budget is exceeded).
 For other classes it shows the tunable heuristic score from **Settings… →
 Balance**.
+
+## Known limitations
+
+### Parsing and formats
+
+- `.menu` files are not editable formats. The generic parser preserves them
+  verbatim through raw tokens, but they are not offered as text files to open.
+- `.c` and `.h` files are not editor formats.
+- A bare key directly before a `{` is parsed as a block header. In shader files,
+  stage directives like `q3map_onlyvertexlighting` may bind as block headers;
+  round-tripping remains byte-exact, but semantic shader editing is not supported.
+- `[ ... ]` lists (for example in `.efx` files) are preserved verbatim as
+  unrecognized raw token text and are not shown in a form.
+- In unquoted values, `//` preceded by whitespace starts a trailing comment;
+  `//` without preceding whitespace stays part of the value.
+- Quoted values do not support escape sequences, matching the game parsers. A
+  missing closing quote treats the rest of the file as part of the value.
+- Mid-line braces such as `} else {` in C-like content are preserved as raw text
+  and not semantically parsed.
+
+### Editing
+
+- `.mbtc` files are recognized but have no form template yet; edit them in the
+  raw tab.
+- Editing a flags or levels field rewrites that field's value and may normalize
+  casing, spacing, token order, or omitted level suffixes. Untouched fields are
+  never rewritten, and authored token order is used for existing entries where
+  possible.
+- Regenerating a description normalizes line endings inside the quoted description
+  value. Files that used mixed line endings keep them until the description is
+  regenerated.
+- **Add instance** on a block-list tab appends the new block at the end of the
+  file, after the description block; the game accepts blocks after `ClassInfo`.
+- Junk keys from broken files (prose leaks, stray tokens) are preserved raw and
+  not shown in the form.
+- Asset autocomplete is limited to names discovered from opened pk3 archives
+  (plus saber names); it is not a full model/skin/shader picker with previews.
+- The point-buy custom skill slots are edited through raw `c_att_*` form fields;
+  there is no dedicated slot editor or in-editor simulator.
+- `WP_*Flags` / `AB_*Flags` keys bind through dynamic fields; full block-list
+  binding for `WP_*Flags` blocks is not implemented.
+- Grid filtering covers extension, name substring, and **Modified only**, plus
+  column sorting; there are no advanced filter queries.
+- Map links parsed from `.siege` files are not displayed in the UI.
+

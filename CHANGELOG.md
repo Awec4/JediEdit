@@ -35,3 +35,30 @@ releases yet; changes are grouped under Unreleased.
 - Unsaved-changes dialogs and revert flows behave correctly on close and profile
   switch.
 - Unchecking boolean and filter toggles now applies both directions.
+
+## Milestone summaries
+
+### M1 — parser and file model
+
+- Adopted one generic FA parser for all block/key-value formats, with raw token
+  preservation so unrecognized text round-trips byte-identically (validated over
+  the corpus).
+- Added encoding/BOM detection, lazy document parsing, pk3 and loose-file loading,
+  duplicate resolution, asset indexing, map-link parsing, and template/enum
+  loading with a raw-text editor fallback.
+- Deferred `.menu` script parsing (not listed as an editable format; preserved raw),
+  excluded `.c`/`.h` reference code, and left form editing, grid template columns,
+  vendored enums, and map-link UI for later milestones.
+
+### M2 — templates, forms, and validation
+
+- Generated the full `.mbch` template from the vendored mbii-foundry schema,
+  including variant families (`_1.._20`), corpus-only fields, dynamic `WP_*Flags`
+  / `AB_*Flags` fields, block-list extras, and the description field.
+- Vendored enum metadata and added typed form editors, block-list instance lists,
+  template grid columns, field validation, diagnostics, description generation,
+  and both power-estimate modes (point-buy budget and tunable heuristic).
+- Fixed dirty tracking, raw/form synchronization, close-time unsaved dialogs,
+  revert flows, and the "Modified only" filter toggle.
+- Deferred the full point-buy slot editor, advanced grid filtering, image pickers,
+  and `WP_*Flags` block-list binding.
