@@ -51,10 +51,10 @@ dotnet run --project JediEdit.csproj
 dotnet test JediEdit.sln
 ```
 
-Tests that need the sample corpus under `ExampleFiles/` (gitignored) are reported as
-skipped when it is absent. Some regression tests also read files from `ExampleFiles/`
-directly without the skip attribute; a full checkout of the corpus is required for a
-fully green run.
+Tests that need the sample corpus under `ExampleFiles/` (gitignored) use
+`[CorpusFact]` / `[CorpusTheory]` and are reported as skipped when it is absent. A
+full checkout of the corpus is required for complete coverage. See
+[docs/testing.md](docs/testing.md).
 
 ### Regenerating templates and enums
 
@@ -84,9 +84,24 @@ The regenerated outputs land in `Templates/enums/*.json` and
 | `Vendor/mbii-foundry/` | Vendored mbii-foundry schemas, data, and license used by the generators |
 | `Themes/` | Application themes |
 | `JediEdit.Tests/` | xUnit test suite, including vendoring generators and golden round-trip tests |
+| `docs/` | User guide, architecture, and testing documentation |
 | `ExampleFiles/` | Local sample corpus (gitignored) |
+
+## Documentation
+
+- [User guide](docs/user-guide.md) — profiles, loading files, editing, diagnostics, saving, settings
+- [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
+- [Testing](docs/testing.md) — test corpus, regeneration, writing tests
+- [Contributing](CONTRIBUTING.md) — setup, conventions, adding templates
+- [Format template schema](Templates/formats/README.md)
+- [Enum data reference](Templates/enums/README.md)
+- [Changelog](CHANGELOG.md)
 
 ## Acknowledgements
 
 Enum and template schema metadata is vendored from
 [mbii-foundry](Vendor/mbii-foundry/README.md); see `Vendor/mbii-foundry/LICENSE`.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE).

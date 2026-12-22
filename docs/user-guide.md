@@ -1,0 +1,169 @@
+# JediEdit user guide
+
+JediEdit edits Jedi Academy and Movie Battles II/III text game files. It can open
+loose files and files inside `.pk3` archives, show a template-driven form when a
+format has a template, and save changes without rewriting untouched text.
+
+## First run and profiles
+
+A profile is a named unit of work for one game install or mod folder. It remembers
+its game kind (Jedi Academy base, MB2, MB3, or SWGL), its game directory, and the
+pk3 and loose files you opened.
+
+- On first launch, open or create a profile from the ribbon (**New Profile**, or
+  any of the **Open** buttons prompt for one).
+- Manage profiles in **Settings… → Profiles**: add, edit, make active, or remove.
+- Switching profiles while files have unsaved edits asks for confirmation before
+  discarding them.
+- Enable **Re-open the last used profile on startup** in **Settings… → Defaults**
+  to restore the previous profile automatically.
+
+If the profile has a game directory, its files are loaded when the profile becomes
+active. Additional files can be added at any time.
+
+## Opening files
+
+Use the ribbon buttons:
+
+- **Open pk3(s)** — add one or more `.pk3` archives. Every recognized text entry
+  becomes an editable row; all archive entries also feed the asset index for
+  autocomplete.
+- **Open File(s)…** — add loose text files.
+- **Open Folder…** — add the recognized text files in the chosen folder
+  (top level only, not recursive).
+
+Loaded files stay in memory with their edits until you save or discard them.
+Selecting another row never prompts and never discards pending edits.
+
+Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
+`.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.dat`,
+`.ent`, `.cfg`, `.txt`.
+
+## Entry grid
+
+The grid on the left lists every loaded entry.
+
+- **Name** comes from the template's entry-name field when available (for `.mbch`
+  this is `name`), otherwise from the file name.
+- Template columns follow the name (class, model, skin, health, armor, force pool,
+  weapons count, power estimate, and any other columns defined by the template).
+- Click a column header to sort; click again to reverse.
+- **Filter** controls: pick an extension in the dropdown, type in **Name…** for a
+  case-insensitive substring filter, or check **Modified only** to show only files
+  with unsaved edits.
+- A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
+  for warnings only.
+
+### Duplicates
+
+When the same normalized entry path is loaded from several sources, one copy wins
+and the others are shadowed:
+
+1. `dl_` pk3s win over other pk3s.
+2. Among pk3s, the name that sorts last (case-insensitive, OpenJK `FS_PathCmp`
+   order) wins.
+3. Loose files come after pk3s; later-loaded loose files win ties.
+
+The winner is labelled `(winner)` and shadowed copies `(shadowed)`. Hovering the
+duplicate cell explains which copy is used by the game. A status-bar warning
+appears when you select a shadowed copy. The game uses only the winning copy.
+
+## Editing an entry
+
+Selecting a row opens three tabs on the right: **Form**, **Raw**, and
+**Diagnostics**.
+
+### Form tab
+
+For formats with a template, the form is split into section tabs plus instance
+lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
+`ForceInfo0`, …). Field editors depend on the field type:
+
+| Field type | Editor |
+| --- | --- |
+| `string`, `int`, `float` | Text box with validation |
+| `bool` | Checkbox (`1` / `0`) |
+| `enum` | Dropdown with labels and descriptions |
+| `enumFlags` | Checkbox list of pipe-separated tokens |
+| `enumLevels` | Checkbox list with an optional level number per token |
+| `multilineString` | Multiline text box |
+| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets |
+
+- Edited fields are highlighted; validation errors mark the field and show a
+  message below the form.
+- **Regenerate description** rebuilds the `.mbch` description from the other
+  fields, preserving the existing lore text when present.
+- Conditional fields appear only when their rule holds; variant slots (for example
+  `model_2`) appear only after the previous slot is filled. Hidden fields are not
+  discarded and keep their values.
+- Block-list tabs have **Add instance** and **Remove** buttons for repeated blocks.
+
+Changing fields never rewrites tokens you did not edit. Authored casing, token
+order, spacing, and omitted level suffixes are preserved until you change that
+field.
+
+### Raw tab
+
+The raw tab shows the full file text. Edits apply when the text box loses focus
+and mark the file as modified. Form edits and raw edits stay synchronized:
+switching between tabs does not overwrite one with the other.
+
+### Diagnostics tab
+
+Diagnostics show per-file issues with severity, location, and a fix button when
+available:
+
+- duplicate keys inside a block or duplicate block instances,
+- unknown keys (with a "did you mean" suggestion when close to a template key),
+- invalid values (enum tokens, numeric ranges, duplicate quotes, levels above the
+  allowed maximum, invalid booleans),
+- the 8192-byte `.mbch` size limit (with a warning as the limit approaches),
+- unrecognized top-level text, which is preserved verbatim.
+
+Fixes operate on the parsed document and mark the file edited; nothing changes
+until you apply a fix or edit a field.
+
+## Unsaved changes and saving
+
+Edited files are tracked in memory. The status bar shows how many unsaved files
+exist, and **Modified only** filters the grid to them.
+
+- **Save** saves the selected entry:
+  - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
+    can choose any target path.
+  - **pk3-sourced file** — builds a new pk3 from the source archive with every
+    edited file from that archive replaced, suggesting `source_edited.pk3`. The
+    target must not already exist; saves never write into an existing pk3.
+  - If the file still has diagnostics errors, a confirmation warns you before
+    saving.
+- **Overwrite** writes a loose file back over its original path after explicit
+  confirmation. It is unavailable for pk3-sourced files.
+- Saves write atomically (temp file, then move).
+
+Closing the window with unsaved edits asks whether to discard them. **Yes**
+reverts all edits and closes; **No** cancels the close and turns on **Modified
+only** so you can find and save the changes.
+
+## Settings
+
+**Settings…** has four tabs:
+
+- **Appearance** — choose one of the built-in themes (Light, Dark, Star Wars,
+  Datapad, Dwarf, Elf, Wizard, Jedi, Sith) and the editor font size.
+- **Defaults** — default root folder, default game kind for new profiles, and
+  whether to re-open the last profile at startup.
+- **Balance** — tune the weights, caps, and default levels used by the power
+  estimate heuristic, with a live preview of the selected entry. **Reset to
+  defaults** restores the built-in values.
+- **Profiles** — add, edit, activate, or remove profiles.
+
+Settings are stored in `%AppData%/JediEdit/settings.json`. A missing or corrupt
+settings file falls back to defaults; the application reports when settings cannot
+be saved.
+
+## Power estimate
+
+For classes using a custom skill build, the grid shows points spent out of the
+total budget (for example `42/45 pts`, or `OVER` when the budget is exceeded).
+For other classes it shows the tunable heuristic score from **Settings… →
+Balance**.

@@ -1,4 +1,209 @@
-Format templates (schema v1, see Services/TemplateService.cs). One JSON file per
-format. `mbch.json` is generated from the vendored mbii-foundry schema in
+# Format templates
+
+One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
+Formats without a template still load in the raw editor and grid, but show no
+form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
 `Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `.mbtc` files
 are recognized by the editor but do not have a form template yet.
+
+Malformed template JSON is skipped at load time; check that edited templates
+deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
+
+## Top-level structure
+
+```json
+{
+  "Format": "mbch",
+  "Source": "Provenance note",
+  "Games": ["mb2", "mb3"],
+  "Extensions": [".mbch"],
+  "EntryType": "file",
+  "EntryNameField": "name",
+  "Header": { "Block": "ClassInfo" },
+  "Fields": [],
+  "Grid": { "Columns": [] },
+  "Sections": [],
+  "Computed": [],
+  "DynamicFields": []
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `Format` | Template identifier (file stem by convention). Required. |
+| `Source` | Free-form provenance or generation note. |
+| `Games` | Game ids the format applies to (`mb2`, `mb3`, etc.). |
+| `Extensions` | Extensions matched case-insensitively to entries. |
+| `EntryType` | `file` (block entries are not implemented yet). |
+| `EntryNameField` | Key inside the header block used as the grid display name. |
+| `Header` | `Block` naming the main block (default `ClassInfo` if absent). |
+| `Fields` | Field definitions for the header block and block lists. |
+| `Grid` | `Columns` shown in the entry grid. |
+| `Sections` | Form tabs mapping `Title` to lists of field names. |
+| `Computed` | Computed/read-only fields with a `Kind`. |
+| `DynamicFields` | Regex patterns binding author-invented keys to a field prototype. |
+
+## Field definition
+
+```json
+{
+  "Field": "maxhealth",
+  "Label": "Max Health",
+  "Type": "int",
+  "EnumRef": null,
+  "MaxLevel": null,
+  "Multi": false,
+  "Quoted": false,
+  "Default": null,
+  "Min": null,
+  "Max": null,
+  "Regex": null,
+  "Description": "Maximum health",
+  "BlockName": null,
+  "RefKind": null,
+  "VisibleWhen": null,
+  "VariantGroup": null,
+  "Fields": []
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `Field` | Key name in the FA document (matched case-insensitively). |
+| `Label` | Form label and grid header default. |
+| `Type` | Editor/validation type (see below). |
+| `EnumRef` | Id of an enum in `Templates/enums/` for enum-typed fields. |
+| `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
+| `Multi` | Marks a field as accepting multiple pipe-separated values. |
+| `Quoted` | New values are written quoted when the field is added. |
+| `Default` | Default value metadata for new entries. |
+| `Min` / `Max` | Numeric validation bounds for `int` and `float`. |
+| `Regex` | Optional value pattern metadata. |
+| `Description` | Tooltip/help text; copied from enum metadata where available. |
+| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`). |
+| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`). |
+| `VisibleWhen` | Conditional visibility rule for the form. |
+| `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
+| `Fields` | Child field definitions, used when `Type` is `blockList`. |
+
+### Field types
+
+| Type | Editor | Validation |
+| --- | --- | --- |
+| `string` | Text box | No double quotes |
+| `int` | Text box | Integer, `Min`/`Max` |
+| `float` | Text box | Finite float, `Min`/`Max` |
+| `bool` | Checkbox | `0`, `1`, `true`, `false` |
+| `enum` | Dropdown | Value must be in `EnumRef` |
+| `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef` |
+| `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
+| `multilineString` | Multiline text box | No double quotes |
+| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes |
+| `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
+
+Empty values are allowed and skip type validation. New values are written in the
+form the template specifies (`Quoted`), while existing untouched tokens retain
+their authored quoting and formatting.
+
+### Conditional visibility
+
+```json
+"VisibleWhen": { "Field": "MBClass", "OneOf": ["MB_CLASS_JEDI", "MB_CLASS_SITH"] }
+```
+
+`VisibleWhen` clauses all must hold when present:
+
+- `Field` — name of the field whose current value is tested.
+- `Equals` (JSON property `Equals`) — case-insensitive equality.
+- `OneOf` — case-insensitive match against any listed value.
+- `NotEmpty` — value must be non-blank after trimming.
+
+Hidden fields keep their document values and pending edits; they are not committed
+unless edited.
+
+`VariantGroup` chains numbered fields in one family: slot 1 is always visible, and
+slot N is visible only while slot N-1 is non-empty (for example `model_1`,
+`model_2`).
+
+## Block lists
+
+A `blockList` field describes repeated top-level blocks:
+
+```json
+{
+  "Field": "WeaponInfo",
+  "Label": "Weapons",
+  "Type": "blockList",
+  "BlockName": "WeaponInfo",
+  "Fields": [
+    { "Field": "WeaponToReplace", "Label": "Replace", "Type": "enum", "EnumRef": "weapons" },
+    { "Field": "WeaponName", "Label": "Name", "Type": "string", "Quoted": true }
+  ]
+}
+```
+
+Matching blocks use the `BlockName` prefix (`WeaponInfo0`, `WeaponInfo1`, ...).
+The form lists existing instances in authored order and provides add/remove
+actions. New instances are appended as the next numbered block, styled after the
+last existing sibling.
+
+## Grid columns
+
+`Grid.Columns` entries have `Field`, `Header`, and `Format`:
+
+| Format | Behaviour |
+| --- | --- |
+| `plain` | Raw document value from the header block |
+| `number` | Displays the value as written (used for numeric sorting) |
+| `enum` | Resolves the value to its enum `Label` |
+| `count` | Counts real pipe-separated loadout tokens (excludes empty, `0`, `WP_NONE`) |
+| `computed` | Runs the matching computed resolver (`powerEstimate` is supported) |
+
+## Computed fields
+
+`Computed` entries name a `Field`, a `Kind`, and a `Label`. The implemented kind is
+`mbchPower`, which resolves `powerEstimate` for the grid/forms from
+`PowerEstimate`.
+
+## Dynamic fields
+
+`DynamicFields` bind keys invented by real-world files to an editor prototype:
+
+```json
+{
+  "Pattern": "^WP_[A-Za-z0-9_]+Flags$",
+  "Field": {
+    "Field": "WP_*Flags",
+    "Label": "Custom weapon flags",
+    "Type": "string",
+    "Multi": false,
+    "Quoted": false
+  }
+}
+```
+
+Patterns are case-insensitive regular expressions. Matching fields show their
+prototype label, type, enum references, and description, while the raw token layer
+keeps the actual key and all untouched bytes intact.
+
+## Sections
+
+`Sections` orders the header-block fields into form tabs:
+
+```json
+{ "Title": "Stats & Balance", "Fields": ["maxhealth", "maxarmor", "forcepool"] }
+```
+
+Fields not listed in a section are not shown in the form but remain editable in
+the raw tab.
+
+## Adding or changing a template
+
+1. Add or edit the JSON file under `Templates/formats/`.
+2. Reuse `EnumRef` values from `Templates/enums/` instead of hard-coded lists.
+3. Keep field names matching the game's keys exactly; matching is
+   case-insensitive but diagnostics show authored keys.
+4. Run `dotnet test JediEdit.sln` and include a non-canonical round-trip test for
+   new field types.
+5. For generated templates, update the generator under
+   `JediEdit.Tests/EnumVendoring/` and regenerate instead of editing JSON by hand.

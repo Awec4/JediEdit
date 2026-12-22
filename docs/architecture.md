@@ -1,0 +1,129 @@
+# Architecture
+
+JediEdit is a single-process Avalonia desktop application using MVVM with
+ReactiveUI. This document describes the main layers, data flow, and the rules that
+keep edits byte-stable.
+
+## Layers
+
+- **`Models/Fa/` — generic text grammar.**
+  - `FaParser` tokenizes block/key-value text into `FaToken` instances.
+  - Token types (`FaBlockToken`, `FaKeyValueToken`, `FaUnknownToken`, raw tokens)
+    keep exact raw segments: leading whitespace, quoting, separators, and line
+    endings.
+  - `FaSerializer` writes tokens back verbatim. Untouched files are therefore
+    byte-identical after a parse/serialize cycle.
+  - `FaDocument` provides structural helpers (`FindBlock`, `FindBlocksByPrefix`,
+    `SetValue`, `AddBlock`, `RemoveBlock`, rename/remove operations used by
+    diagnostics).
+  - `EncodingDetector` detects BOM and encoding (UTF-8, UTF-16, Windows-1252).
+- **`Models/Game/` — profile and file model.**
+  - `GameProfile` owns loaded `GameFile`s, the `AssetIndex`, and `MapLink`s.
+  - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,
+    and the dirty flag. `RevertToOriginal()` drops the document so the next access
+    reparses the original bytes.
+  - `AssetIndex` indexes model, skin, shader, sound, effect, saber, map, and other
+    asset names from archives and loaded files for autocomplete.
+  - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
+  - `KnownFormats` lists editable text extensions and `GameKind`.
+- **`Services/` — stateless or file-backed logic.**
+  - `TemplateService` loads `Templates/formats/*.json` and resolves fields, enums,
+    and dynamic-field patterns.
+  - `EnumDataService` loads `Templates/enums/*.json`.
+  - `GridValueResolver` computes grid cell values and entry display names.
+  - `MbchValidator` validates field values and the 8192-byte `.mbch` limit.
+  - `FileDiagnosticsService` scans a document for structural and value issues and
+    applies explicit fixes.
+  - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`
+    holds the tunable component definitions and defaults.
+  - `DescriptionGenerator` builds `.mbch` descriptions.
+  - `FileService` loads pk3 entries and loose files into a profile.
+  - `SaveService` writes loose copies/overwrites atomically and builds new pk3s.
+  - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
+    persistence and presentation.
+- **`ViewModels/` — presentation state.**
+  - `MainViewModel` owns profiles, rows, filters, selection, editor tabs, status
+    messages, diagnostics, and save/close flows.
+  - `EntryFormViewModel` builds and commits typed field editors, block lists,
+    conditional visibility, validation summaries, and description regeneration.
+  - Dialog view models drive profile and settings dialogs.
+- **`Views/` — Avalonia XAML.** Views use compiled bindings and keep code-behind
+  limited to view concerns (dialog wiring, focus/lost-focus hooks, window closing).
+
+## Data flow
+
+1. **Load.** `FileService` reads bytes from a pk3 entry or loose file and creates a
+   `GameFile`. Parsing is lazy; archives also feed `AssetIndex`.
+2. **Build rows.** `GameProfile.BuildEntries()` resolves duplicates. For each row,
+   `EntryRowViewModel` resolves template grid columns through `GridValueResolver`
+   and scans diagnostics for the row badge.
+3. **Select.** Selecting a row loads `GameFile.Document` (parsing on first access),
+   fills the raw editor from `CurrentText`, builds the form, and refreshes
+   diagnostics.
+4. **Edit.**
+   - Form fields compare against their initial value and document value; a commit
+     only calls `FaDocument.SetValue` when the field was changed by the user and
+     differs ordinally from the stored value.
+   - Raw edits replace the `FaDocument` with a newly parsed one.
+   - Form commits push the serialized text back to the raw editor; raw edits
+     rebuild the form and refresh grid columns.
+5. **Save.** `GameFile.ToBytes()` serializes the document with its original
+   encoding and BOM. `SaveService` writes copies, overwrites loose files, or
+   rebuilds a new pk3 with all edited files from the source archive.
+
+## Invariants
+
+1. **Byte-exact round-trip.** Untouched files serialize to identical bytes,
+   including encoding, BOM, whitespace, and unknown tokens. Loading, browsing,
+   focus changes, and tab switches must never normalize anything.
+2. **Clean forms do not write.** Field commits are no-ops unless the field is dirty
+   and the new value differs from the document value. Flags and levels editors
+   preserve authored order, casing, spacing, and omitted level suffixes until the
+   user edits that field.
+3. **Raw text and form stay synchronized** to prevent stale edits from overwriting
+   newer ones.
+4. **Side effects are never gated on `RaiseAndSetIfChanged` return values.** Run
+   them unconditionally or compare old/new explicitly; the false direction would
+   otherwise be skipped.
+5. **One generic parser.** Per-format behavior belongs in templates and validation
+   hooks, not separate parsers.
+6. **Save policy.** Loose files default to "Save as copy"; overwrite needs explicit
+   confirmation. pk3 files always save into a new pk3; writing into an existing
+   pk3 is refused. All writes are atomic (temp file + move).
+7. **Duplicate policy.** Paths group by lowercase normalized path; priority is
+   `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
+
+## Diagnostics and validation
+
+- `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
+  flag tokens, level bounds, `bool` values, and the `FP_ALL` special case.
+- `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
+  block instances, unknown keys with closest-match suggestions, unrecognized
+  top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes
+  are explicit user actions and go through `FaDocument` so untouched bytes stay
+  stable.
+- Save warns when errors remain.
+
+## Templates and generated data
+
+- `Templates/formats/*.json` implement schema v1 (see
+  `Templates/formats/README.md`).
+- `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
+  per-level data (see `Templates/enums/README.md`).
+- `mbch.json` and enum files are generated from the vendored metadata in
+  `Vendor/mbii-foundry` by test-driven generators under `JediEdit.Tests/EnumVendoring/`.
+
+## UI patterns and pitfalls
+
+- Modal dialogs during window close: cancel the close event first, await the
+  dialog, then re-close with a force flag (`Views/MainWindow.axaml.cs`).
+- DataTemplates for view-model content live in `UserControl.DataTemplates`.
+- DataGrid sorting is tracked manually because Avalonia does not expose per-column
+  sort direction on the event args.
+- Register `CodePagesEncodingProvider` before using Windows-1252 encodings.
+
+## Testing
+
+The test suite covers the parser, golden round-trips over the corpus, form/edit
+dirty tracking, diagnostics, save flows, templates, enum vendoring, and settings.
+See `docs/testing.md`.

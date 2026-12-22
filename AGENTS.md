@@ -27,6 +27,9 @@ dotnet run --project JediEdit.csproj
   `Templates/enums/*.json` and `Templates/formats/mbch.json`. Run the `Regeneration_IsIdempotent`
   tests after changing either side.
 - Settings persist in `%AppData%/JediEdit/settings.json`.
+- Docs live in `README.md`, `docs/user-guide.md`, `docs/architecture.md`,
+  `docs/testing.md`, `CONTRIBUTING.md`, and the `Templates/*/README.md` schema
+  references. Keep them in sync with behavior changes.
 
 ## Architecture
 
