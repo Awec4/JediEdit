@@ -69,6 +69,15 @@ public sealed class EntryFormViewModel : ViewModelBase
     /// <summary>All form tabs: template sections, single block fields, and blockList instance lists.</summary>
     public ObservableCollection<object> AllTabs { get; }
 
+    private object? _selectedTab;
+
+    /// <summary>Currently displayed form tab (bound by the section strip).</summary>
+    public object? SelectedTab
+    {
+        get => _selectedTab;
+        set => this.RaiseAndSetIfChanged(ref _selectedTab, value);
+    }
+
     public ObservableCollection<FormSectionViewModel> Sections { get; }
 
     public ObservableCollection<FormBlockViewModel> Blocks { get; }
@@ -79,8 +88,15 @@ public sealed class EntryFormViewModel : ViewModelBase
     public string Error
     {
         get => _error;
-        private set => this.RaiseAndSetIfChanged(ref _error, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _error, value);
+            this.RaisePropertyChanged(nameof(HasFooterMessages));
+        }
     }
+
+    /// <summary>True when the footer has a field error or validation summary to show.</summary>
+    public bool HasFooterMessages => _error.Length > 0 || _validationSummary.Length > 0;
 
     public string CharacterCount
     {
@@ -104,6 +120,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         {
             bool changed = !string.Equals(_validationSummary, value, StringComparison.Ordinal);
             this.RaiseAndSetIfChanged(ref _validationSummary, value);
+            this.RaisePropertyChanged(nameof(HasFooterMessages));
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));
@@ -227,6 +244,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         BuildSections(_file.Document);
         BuildBlocks(_file.Document);
         BuildBlockLists(_file.Document);
+        SelectedTab = AllTabs.FirstOrDefault();
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
         EvaluateVisibility();

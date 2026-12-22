@@ -2,16 +2,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="150"
+        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="150"
         x:Class="JediEdit.Views.ConfirmDialog"
+        Icon="/Assets/jedi-logo.ico"
         Title="Confirm"
-        Width="380" SizeToContent="Height"
+        Width="400" SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="16" Spacing="12">
-    <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+  <StackPanel Margin="18" Spacing="16">
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="19" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="YesButton" Content="Yes" Width="88" IsDefault="True" />
+      <Button x:Name="YesButton" Content="Yes" Width="88" Classes="accent" IsDefault="True" />
       <Button x:Name="NoButton" Content="No" Width="88" IsCancel="True" />
     </StackPanel>
   </StackPanel>

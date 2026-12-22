@@ -33,8 +33,15 @@ public sealed class ProfileListItemViewModel : ViewModelBase
     public string GameDirectory
     {
         get => _gameDirectory;
-        set => this.RaiseAndSetIfChanged(ref _gameDirectory, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _gameDirectory, value);
+            this.RaisePropertyChanged(nameof(GameDirectoryDisplay));
+        }
     }
+
+    public string GameDirectoryDisplay =>
+        string.IsNullOrWhiteSpace(GameDirectory) ? "No game folder" : GameDirectory;
 
     private GameKind _kind;
     public GameKind Kind

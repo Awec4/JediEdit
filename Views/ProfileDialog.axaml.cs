@@ -27,8 +27,9 @@ public partial class ProfileDialog : Window
     {
         if (!ViewModel.IsValid)
         {
-            // Inline validation error is shown via the ValidationError binding;
-            // keep the dialog open.
+            // Inline validation error is shown via the VisibleValidationError
+            // binding; keep the dialog open.
+            ViewModel.MarkValidationAttempted();
             return;
         }
 

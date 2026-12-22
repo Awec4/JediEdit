@@ -7,7 +7,8 @@
         x:Class="JediEdit.Views.MainWindow"
         Icon="/Assets/jedi-logo.ico"
         Title="JediEdit"
-        Width="1000" Height="640">
+        Width="1000" Height="640"
+        MinWidth="840" MinHeight="540">
 	<Grid RowDefinitions="Auto,*">
 		<views:Ribbon Grid.Row="0" />
 		<views:MainView Grid.Row="1" />

@@ -34,6 +34,14 @@ public sealed class ProfileDialogViewModel : ViewModelBase
 
     public ProfileSettings? Existing { get; }
 
+    public string Header => Existing == null ? "New game profile" : "Edit game profile";
+
+    public string Description => Existing == null
+        ? "Profiles remember a game folder, loaded files, and map links."
+        : "Update this profile's name, game folder, or game kind.";
+
+    private bool _validationAttempted;
+
     private string _name;
     public string Name
     {
@@ -41,7 +49,8 @@ public sealed class ProfileDialogViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _name, value);
-            this.RaisePropertyChanged(nameof(ValidationError));
+            _validationAttempted = true;
+            RaiseValidationState();
         }
     }
 
@@ -131,4 +140,23 @@ public sealed class ProfileDialogViewModel : ViewModelBase
     public bool IsValid => !string.IsNullOrWhiteSpace(Name);
 
     public string ValidationError => IsValid ? string.Empty : "A profile name is required.";
+
+    /// <summary>Validation is hidden until the user edits the name or tries to submit.</summary>
+    public bool ShowValidationError => _validationAttempted && !IsValid;
+
+    public string VisibleValidationError => ShowValidationError ? ValidationError : string.Empty;
+
+    /// <summary>Reveals the required-name error after a failed OK attempt.</summary>
+    public void MarkValidationAttempted()
+    {
+        _validationAttempted = true;
+        RaiseValidationState();
+    }
+
+    private void RaiseValidationState()
+    {
+        this.RaisePropertyChanged(nameof(ValidationError));
+        this.RaisePropertyChanged(nameof(ShowValidationError));
+        this.RaisePropertyChanged(nameof(VisibleValidationError));
+    }
 }

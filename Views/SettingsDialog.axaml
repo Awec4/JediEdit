@@ -11,104 +11,237 @@
         CanResize="False"
         x:DataType="vm:SettingsDialogViewModel"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="12" RowDefinitions="*,Auto" ColumnDefinitions="*">
+  <Window.Styles>
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.sectionHint">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource FgSecondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="ListBox#ProfilesList ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="14" RowDefinitions="*,Auto" ColumnDefinitions="*">
     <TabControl Grid.Row="0" Grid.Column="0">
       <TabItem Header="Appearance">
-        <StackPanel Margin="12" Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Theme:" VerticalAlignment="Center" />
-            <ComboBox ItemsSource="{Binding Themes}"
-                      SelectedValue="{Binding ThemeId}"
-                      SelectedValueBinding="{Binding Id}"
-                      DisplayMemberBinding="{Binding DisplayName}"
-                      MinWidth="240" />
+        <ScrollViewer>
+          <StackPanel Margin="12,10" Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Appearance" Classes="sectionTitle" />
+              <TextBlock Text="Choose a color palette and the raw editor's text size." Classes="sectionHint" />
+            </StackPanel>
+
+            <Border Background="{DynamicResource BgSurface}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="6" Padding="12">
+              <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Theme" VerticalAlignment="Center" Margin="0,0,10,10" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Themes}"
+                          SelectedValue="{Binding ThemeId}"
+                          SelectedValueBinding="{Binding Id}"
+                          DisplayMemberBinding="{Binding DisplayName}"
+                          MinWidth="220" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Editor font size" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Slider Minimum="9" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                          Value="{Binding EditorFontSize}" MinWidth="200" />
+                  <TextBlock Text="{Binding EditorFontSize, StringFormat={}{0:0} pt}"
+                             VerticalAlignment="Center" MinWidth="34" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <StackPanel Spacing="6">
+              <TextBlock Text="Theme preview" FontSize="12" FontWeight="SemiBold" />
+              <Border Background="{DynamicResource BgPanel}"
+                      BorderBrush="{DynamicResource BorderSubtle}"
+                      BorderThickness="1" CornerRadius="6" Padding="12">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Width="18" Height="18" CornerRadius="9"
+                            Background="{DynamicResource Accent}" />
+                    <TextBlock Text="Primary text" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="Secondary text" VerticalAlignment="Center"
+                               Foreground="{DynamicResource FgSecondary}" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Background="{DynamicResource BgWindow}" BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1" CornerRadius="4" Padding="8,4">
+                      <TextBlock Text="Window" FontSize="12" />
+                    </Border>
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1" CornerRadius="4" Padding="8,4">
+                      <TextBlock Text="Surface" FontSize="12" />
+                    </Border>
+                    <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1" CornerRadius="4" Padding="8,4">
+                      <TextBlock Text="Field" FontSize="12" />
+                    </Border>
+                    <Border Background="{DynamicResource EditedTint}" BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1" CornerRadius="4" Padding="8,4">
+                      <TextBlock Text="Edited" FontSize="12" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Text="Error" FontSize="12" Foreground="{DynamicResource Danger}" />
+                    <TextBlock Text="Warning" FontSize="12" Foreground="{DynamicResource Warning}" />
+                    <TextBlock Text="Accent" FontSize="12" Foreground="{DynamicResource Accent}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="Changes apply after you click OK." FontSize="11"
+                         Foreground="{DynamicResource FgSecondary}" />
+            </StackPanel>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Editor font size:" VerticalAlignment="Center" />
-            <Slider Minimum="9" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
-                    Value="{Binding EditorFontSize}" MinWidth="220" />
-            <TextBlock Text="{Binding EditorFontSize, StringFormat={}{0:0} pt}" VerticalAlignment="Center" />
-          </StackPanel>
-        </StackPanel>
+        </ScrollViewer>
       </TabItem>
+
       <TabItem Header="Defaults">
-        <StackPanel Margin="12" Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Default root folder:" VerticalAlignment="Center" />
-            <TextBox Text="{Binding DefaultRootFolder}" MinWidth="280" x:Name="RootFolderBox" />
-            <Button Content="Browse…" x:Name="BrowseRootFolderButton" />
+        <ScrollViewer>
+          <StackPanel Margin="12,10" Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Defaults" Classes="sectionTitle" />
+              <TextBlock Text="Starting values for new profiles and startup behavior." Classes="sectionHint" />
+            </StackPanel>
+
+            <Border Background="{DynamicResource BgSurface}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="6" Padding="12">
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Default root folder" VerticalAlignment="Center"
+                           Margin="0,0,10,10" />
+                <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                  <TextBox Grid.Column="0" Text="{Binding DefaultRootFolder}" x:Name="RootFolderBox"
+                           PlaceholderText="Folder containing pk3 files" Margin="0,0,6,0" />
+                  <Button Grid.Column="1" Content="Browse…" x:Name="BrowseRootFolderButton" />
+                </Grid>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Default game kind" VerticalAlignment="Center"
+                           Margin="0,0,10,0" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GameKinds}"
+                          SelectedItem="{Binding SelectedDefaultKind}"
+                          MinWidth="180" HorizontalAlignment="Left" />
+              </Grid>
+            </Border>
+
+            <CheckBox Content="Re-open the last used profile on startup"
+                      IsChecked="{Binding AutoLoadLastProfile}" />
+            <TextBlock Text="When enabled, JediEdit restores the last active profile and its saved pk3 and loose-file paths."
+                       Classes="sectionHint" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Default game kind:" VerticalAlignment="Center" />
-            <ComboBox ItemsSource="{Binding GameKinds}" SelectedItem="{Binding SelectedDefaultKind}" MinWidth="180" />
-          </StackPanel>
-          <CheckBox Content="Re-open the last used profile on startup"
-                    IsChecked="{Binding AutoLoadLastProfile}" />
-        </StackPanel>
+        </ScrollViewer>
       </TabItem>
+
       <TabItem Header="Balance">
-        <DockPanel Margin="12">
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="180,110,110,90" Margin="0,0,0,4">
-            <TextBlock Text="Component" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="1" Text="Weight" FontWeight="SemiBold" Margin="4,0" />
-            <TextBlock Grid.Column="2" Text="Cap" FontWeight="SemiBold" Margin="4,0" />
-            <TextBlock Grid.Column="3" Text="Def. level" FontWeight="SemiBold" Margin="4,0" />
-          </Grid>
-          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-            <TextBlock Text="Selected entry:" VerticalAlignment="Center"
-                       Foreground="{DynamicResource FgSecondary}" />
-            <TextBlock Text="{Binding Power.Preview}" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Content="Reset to defaults"
-                    Command="{Binding Power.ResetToDefaultsCommand}"
-                    HorizontalAlignment="Right" Margin="24,0,0,0" />
+        <Grid Margin="12,10" RowDefinitions="Auto,*">
+          <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock Text="Power balance" Classes="sectionTitle" />
+            <TextBlock Text="Tune the heuristic used for the grid's Power column. Higher weight means a larger contribution."
+                       Classes="sectionHint" />
           </StackPanel>
-          <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Power.Components}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PowerComponentRowViewModel">
-                  <Grid ColumnDefinitions="180,110,110,90" Margin="0,2">
-                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" />
-                    <TextBox Grid.Column="1" Text="{Binding Weight}" Margin="4,0" />
-                    <TextBox Grid.Column="2" Text="{Binding Cap}" Margin="4,0" PlaceholderText="no cap" />
-                    <TextBox Grid.Column="3" Text="{Binding DefaultLevel}" Margin="4,0"
-                             IsEnabled="{Binding UsesLevels}" />
+
+          <Border Grid.Row="1" Background="{DynamicResource BgSurface}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,10,0,0">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="176,104,104,88" Margin="0,0,0,4">
+                <TextBlock Text="Component" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource FgSecondary}" />
+                <TextBlock Grid.Column="1" Text="Weight" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource FgSecondary}" Margin="4,0" />
+                <TextBlock Grid.Column="2" Text="Cap" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource FgSecondary}" Margin="4,0" />
+                <TextBlock Grid.Column="3" Text="Def. level" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource FgSecondary}" Margin="4,0" />
+              </Grid>
+              <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Text="Selected entry:" Foreground="{DynamicResource FgSecondary}" />
+                  <TextBlock Text="{Binding Power.Preview}" FontWeight="SemiBold" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Reset to defaults"
+                        Command="{Binding Power.ResetToDefaultsCommand}" />
+              </Grid>
+              <ScrollViewer Margin="0,0,-4,0">
+                <ItemsControl ItemsSource="{Binding Power.Components}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PowerComponentRowViewModel">
+                      <Grid ColumnDefinitions="176,104,104,88" Margin="0,2">
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" />
+                        <TextBox Grid.Column="1" Text="{Binding Weight}" Margin="4,0" MinHeight="28" />
+                        <TextBox Grid.Column="2" Text="{Binding Cap}" Margin="4,0" MinHeight="28"
+                                 PlaceholderText="no cap" />
+                        <TextBox Grid.Column="3" Text="{Binding DefaultLevel}" Margin="4,0" MinHeight="28"
+                                 IsEnabled="{Binding UsesLevels}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Profiles">
+        <Grid Margin="12,10" RowDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock Text="Profiles" Classes="sectionTitle" />
+            <TextBlock Text="A profile groups loaded files and map links for one game folder or mod." Classes="sectionHint" />
+          </StackPanel>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <ListBox Grid.Column="0" x:Name="ProfilesList" ItemsSource="{Binding Profiles}"
+                     SelectedItem="{Binding SelectedProfile}" MinHeight="230">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProfileListItemViewModel">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Width="8" Height="8"
+                            CornerRadius="4" Background="{DynamicResource Accent}"
+                            VerticalAlignment="Center" Margin="0,0,8,0"
+                            IsVisible="{Binding IsActive}" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Kind}" FontSize="11"
+                                 Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GameDirectoryDisplay}"
+                               FontSize="11" Foreground="{DynamicResource FgSecondary}"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GameDirectory}" />
                   </Grid>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </DockPanel>
-      </TabItem>
-      <TabItem Header="Profiles">
-        <Grid Margin="12" RowDefinitions="*,Auto" ColumnDefinitions="*,Auto">
-          <ListBox Grid.Row="0" Grid.Column="0" ItemsSource="{Binding Profiles}"
-                   SelectedItem="{Binding SelectedProfile}" MinHeight="220">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ProfileListItemViewModel">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="●" IsVisible="{Binding IsActive}" Foreground="{DynamicResource Accent}" />
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource FgSecondary}" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,0" Spacing="6" VerticalAlignment="Top">
-            <Button Content="Add…" x:Name="AddProfileButton" HorizontalAlignment="Stretch" />
-            <Button Content="Edit…" x:Name="EditProfileButton" HorizontalAlignment="Stretch" />
-            <Button Content="Make active" x:Name="MakeActiveButton" HorizontalAlignment="Stretch" />
-            <Button Content="Remove" x:Name="RemoveProfileButton" HorizontalAlignment="Stretch" />
-          </StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-            <TextBlock Text="Active: " Foreground="{DynamicResource FgSecondary}" />
-            <TextBlock Text="{Binding ActiveProfileName}" Foreground="{DynamicResource Accent}" />
-          </StackPanel>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" Spacing="6" VerticalAlignment="Top">
+              <Button Content="Add…" x:Name="AddProfileButton" HorizontalAlignment="Stretch" MinWidth="96" />
+              <Button Content="Edit…" x:Name="EditProfileButton" HorizontalAlignment="Stretch" />
+              <Button Content="Make active" x:Name="MakeActiveButton" HorizontalAlignment="Stretch" />
+              <Button Content="Remove" x:Name="RemoveProfileButton" HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+
+          <Border Grid.Row="2" Background="{DynamicResource BgSurface}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,8,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="Active profile:" Foreground="{DynamicResource FgSecondary}" />
+              <TextBlock Text="{Binding ActiveProfileName}" Foreground="{DynamicResource Accent}"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+          </Border>
         </Grid>
       </TabItem>
     </TabControl>
-    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
-      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" IsDefault="True" />
+
+    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right"
+                Spacing="8" Margin="0,10,0,0">
+      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" Classes="accent" IsDefault="True" />
       <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Width="88" IsCancel="True" />
     </StackPanel>
   </Grid>

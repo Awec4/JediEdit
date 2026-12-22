@@ -28,8 +28,13 @@ project.
 ### Application shell
 
 - Desktop Avalonia 12 app using `FluentTheme` plus the DataGrid Fluent styles.
-- Default window: `1000 × 640` (`Views/MainWindow.axaml`), minimum target layout
-  width around `900` px.
+- Default window: `1000 × 640` (`Views/MainWindow.axaml`), minimum size
+  `840 × 540` so the ribbon, split panes, and form header stay usable.
+- Window text defaults to `13` px; `TabItem` headers are compact (`13` px,
+  `MinHeight` `30`, `Padding` `10,5`) so a single tab strip does not consume the
+  content area.
+- Ribbon commands sit on one wrapping row with `Settings…` pinned right; the
+  ribbon disables while `IsBusy`.
 - Compiled bindings are on; every view declares `x:DataType`.
 - Native OS file pickers and save dialogs stay native; do not design custom file
   browsers unless a feature explicitly needs an in-app picker (asset picker, etc.).
@@ -65,21 +70,30 @@ system.
 - Raw editor and multiline field values use `EditorFontFamily`
   (`Consolas, Courier New, monospace`), size `EditorFontSize` (default `13`,
   user-adjustable `9`–`20` in Settings).
-- Secondary text uses `FgSecondary` or `Opacity` `0.6`–`0.7` (existing convention
-  for hints and labels). Validation summary text uses `FontSize` `11`.
-- Emphasize with `FontWeight="SemiBold"` or `Bold` rather than color alone.
+- Secondary text uses `FgSecondary`, `FontSize` `11`–`12`, or `Opacity` `0.6`–`0.7`
+  for hints, metadata, and counts. Validation summary text uses `FontSize` `12`.
+- Section and file-type tab strips use compact 12 px `ListBoxItem` chips
+  (`Padding` `4,3`–`6,3`, `CornerRadius` `4`, selected `Accent`). They wrap rather
+  than hiding tabs off-screen.
+- Section headings use `FontSize` `15`/`16` and `FontWeight="SemiBold"`; emphasis
+  uses `FontWeight` rather than color alone.
 
 ### Spacing and sizing
 
-- Window/dialog padding: `12`–`16`; panel padding: `4`–`8`.
+- Window/dialog padding: `12`–`18`; panel padding: `4`–`12`; section cards use
+  `BgSurface`, `BorderSubtle`, `CornerRadius` `6`, and `Padding` `10`–`12`.
 - `StackPanel` spacing: `2`–`4` inside a field, `6`–`12` between groups.
-- Main split: grid `2*`, `Auto` splitter (4 px hit area), editor `3*`.
-- Form layout: fixed label column `190`, value column `*`; field row margin `0,2`;
+- Main split: grid `6*`, `Auto` splitter (4 px hit area), editor `6*`.
+- Form layout: fixed label column `180`, value column `*`; field row margin `0,2`;
   enum dropdown min width `260`; flags/levels lists scroll at max height `260`.
-- Dialog sizes: Settings `560 × 560`; Game profile `440 × 230`; Confirm
-  `380` wide with `SizeToContent="Height"`.
-- Dialog buttons: `88` px wide, `8` px spacing, right-aligned; OK is `IsDefault`,
-  Cancel is `IsCancel`; errors show inline above the buttons.
+- Form content sits in a `BgSurface` card (`Margin` `8,8,10,8`, `Padding` `12,8`).
+  The header wraps file name and validation badges so they never collide with
+  `Regenerate description` at narrow widths.
+- Dialog sizes: Settings `560 × 560`; Game profile `460` wide with
+  `SizeToContent="Height"`; Confirm `400` wide with `SizeToContent="Height"`.
+- Dialog buttons: `84`–`88` px wide, `8` px spacing, right-aligned; OK/Yes is
+  `IsDefault` with the Fluent `accent` class, Cancel/No is `IsCancel`; errors show
+  inline above the buttons. All custom dialogs use `/Assets/jedi-logo.ico`.
 
 ## Screen inventory
 
@@ -88,23 +102,27 @@ system.
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │ Ribbon: New Profile | Open pk3(s) | Open File(s)… | …       │
-│         Save | Overwrite | Settings…   Filter: [ext] [name] │
+│         Save | Overwrite                         Settings…  │
 ├──────────────────────────┬──────────────────────────────────┤
 │ File-type tabs w/ counts │ Form | Raw | Diagnostics         │
-│ Filter by name…          │                                  │
-│ Entry grid (sortable)    │ selected tab content             │
+│ Filter by name… ☐ Modified│ form header / badges             │
+│ Entry grid (sortable)    │ section tabs (wrapped)           │
+│                          │ selected tab content             │
 ├──────────────────────────┴──────────────────────────────────┤
-│ Status bar: Working…  Unsaved files: N  StatusText          │
+│ Status bar: StatusText                    Unsaved indicator │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 Required states:
 
-- **No profile / no files** — grid empty; ribbon remains the entry point.
+- **No profile / no files** — grid and editor show centered guidance
+  (`EmptyGridMessage`, `EditorEmptyHint`); ribbon remains the entry point.
 - **Busy** — ribbon and main split disabled via `IsBusy`; status bar shows
   `Working…`; form pane shows `Loading form…` while a form is parsed.
-- **Loaded, nothing selected** — grid populated, editor tabs empty or disabled.
-- **Selected entry** — form sections or raw/diagnostics content for that row.
+- **Loaded, nothing selected** — grid populated, editor tabs show
+  `Select an entry from the list to view and edit it.`
+- **Selected entry** — form sections or raw/diagnostics content for that row;
+  formats without a template show a hint to use the Raw tab.
 - **Unsaved changes** — bold `Danger` unsaved-files indicator in the status bar;
   `Modified only` toggles the filtered view.
 - **Duplicate** — winner labeled `(winner)`, shadow copies `(shadowed)` with an
@@ -113,35 +131,46 @@ Required states:
 
 ### Entry grid
 
-- File-type tab strip with per-type counts, name filter, sortable read-only
-  DataGrid.
+- File-type tab strip with per-type counts (`WrapPanel`, compact chips), name
+  filter, `Modified only` checkbox, sortable read-only DataGrid.
 - Columns start with Name, then template columns (class, model, skin, stats,
-  power estimate, etc.). No sort glyph is currently available in the DataGrid API.
+  power estimate, etc.), then Type, Origin, Duplicates, and Issues. The
+  infrastructure Name column replaces a duplicate template `name` column.
+- Column pixel widths are measured from the header and visible row text and
+  locked as `MinWidth`/`MaxWidth`, so Avalonia's DataGrid scrolls horizontally
+  instead of clipping cell values. No sort glyph is currently available in the
+  DataGrid API.
 - Power estimate cells can read `N/M pts`, `OVER`, or a heuristic score.
+- The grid shows `EmptyGridMessage` centered when no rows match.
 
 ### Editor tabs
 
-- **Form** — header row (file name, `Regenerate description`, character count,
-  validation warning/error labels); section tabs; optional block-list tabs with
-  `Add instance` / per-instance `Remove`; error and validation summary at the
-  bottom.
-- **Raw** — heading, monospace editor with no wrapping, hint that edits apply on
-  focus loss.
+- **Form** — panel header with file name, `Validation errors`/`Warnings` badges,
+  byte/limit count, optional `Used by maps`, and `Regenerate description`;
+  wrapping compact section tabs; section fields in a card; optional block-list
+  tabs with `Add instance` / per-instance `Remove`; footer panel with field error
+  and validation summary (scrolls at max height `68`).
+- **Raw** — heading, monospace editor with no wrapping, empty-state guidance over
+  a disabled editor, hint that edits apply on focus loss.
 - **Diagnostics** — issue count, rows with severity label, location, message,
   and an optional fix button plus suggestion. Severity colors: `Danger` for
   errors, `Warning` for warnings, `FgSecondary` for info.
 
 ### Dialogs
 
-- **Settings** — tabbed: Appearance (theme, editor font size), Defaults (default
-  root folder + Browse…, default game kind, re-open last profile), Balance
-  (editable component weight/cap/default-level table with live preview and
-  `Reset to defaults`), Profiles (list with active marker, Add/Edit/Make
-  active/Remove buttons, active-profile footer).
-- **Game profile** — Name, Game folder + Browse…, Kind dropdown, inline
-  validation error, OK/Cancel.
-- **Confirm** — single wrapped message with Yes/No (used for destructive or
-  save-overwrite confirmations).
+- **Settings** — tabbed with a section heading/hint on every tab: Appearance
+  (theme, editor font size, live theme preview card showing palette tokens),
+  Defaults (default root folder + Browse…, default game kind, re-open last
+  profile + hint), Balance (explanatory hint, editable component
+  weight/cap/default-level table with live preview and `Reset to defaults`),
+  Profiles (list with active marker, name/kind and game-folder subtitle,
+  Add/Edit/Make active/Remove buttons, active-profile footer).
+- **Game profile** — heading + description, Name, Game folder + Browse…, Kind
+  dropdown, inline validation error with `Danger` border on the Name field,
+  footer hint, OK/Cancel. Validation is hidden until the user edits the name or
+  attempts to submit.
+- **Confirm** — app icon, single wrapped message, accent Yes and normal No
+  (used for destructive or save-overwrite confirmations).
 - **Save / Open pickers and close-with-unsaved flow** — native dialogs plus the
   Confirm dialog. The close prompt must cancel the close, await the dialog, then
   close with a force flag (`Views/MainWindow.axaml.cs`).
@@ -150,19 +179,19 @@ Required states:
 
 - **Field state styling**: edited fields get `EditedTint` background and a
   `Warning` semi-bold label; fields with errors get a `Danger` border and label.
-  Both classes can apply at once. Styles must cover every editor type, not just
-  TextBox/ComboBox (checkboxes and lists currently fall through).
-- **Field labels**: fixed-width left label with ellipsis and the raw key as a
-  tooltip; value control in the right column.
+  Both classes can apply at once. Styles cover TextBox, AutoCompleteBox, ComboBox,
+  and CheckBox editors.
+- **Field labels**: fixed-width `180` px left label with ellipsis and the raw key
+  as a tooltip; value control in the right column.
 - **Field editors by type**: text box (`string`, `int`, `float`), checkbox
   (`bool`), dropdown with label/description items (`enum`), checkbox list
   (flags/levels, optional level box), multiline monospace box, autocomplete box
   for asset refs.
-- **Validation messaging**: inline label at the bottom of the form, plus a
-  header flag (`validation issues` in `Warning`, `validation ERRORS` in bold
-  `Danger`). Do not rely on color alone — keep the text.
-- **Block lists**: bordered cards with a bold title, Remove button, and nested
-  field rows using the same 190-px label grid.
+- **Validation messaging**: inline footer panel at the bottom of the form, plus a
+  header flag (`Warnings` in `Warning`, `Validation errors` in `Danger`). Do not
+  rely on color alone — keep the text.
+- **Block lists**: `BgSurface` cards with a bordered inner instance card, a bold
+  title, Remove button, and nested field rows using the same 180-px label grid.
 - **Diagnostics rows**: divider-separated entries with severity, location,
   wrapped message, and fix action.
 

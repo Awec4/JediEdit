@@ -33,10 +33,8 @@
       </ComboBox>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:MultilineFieldViewModel}">
-      <StackPanel Spacing="4">
-        <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True" MinHeight="150"
-                 TextWrapping="Wrap"              FontFamily="{DynamicResource EditorFontFamily}" />
-      </StackPanel>
+      <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True" MinHeight="150"
+               TextWrapping="Wrap" FontFamily="{DynamicResource EditorFontFamily}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:FlagsFieldViewModel}">
       <ScrollViewer MaxHeight="260">
@@ -64,94 +62,125 @@
       </ScrollViewer>
     </DataTemplate>
 
-    <!-- Tab content templates -->
     <DataTemplate DataType="{x:Type vm:FormSectionViewModel}">
       <ScrollViewer>
-        <StackPanel>
-          <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4">
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <ItemsControl ItemsSource="{Binding Fields}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                 <Grid ColumnDefinitions="190,*" Margin="0,2"
-                       Classes.dirty="{Binding IsDirty}"
-                       Classes.error="{Binding HasError}"
-                       IsVisible="{Binding IsVisible}">
-                   <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,5,8,0"
-                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                   <ContentControl Grid.Column="1" Content="{Binding}" />
-                 </Grid>
-               </DataTemplate>
-             </ItemsControl.ItemTemplate>
-           </ItemsControl>
-         </StackPanel>
-       </ScrollViewer>
-      </DataTemplate>
-     <DataTemplate DataType="{x:Type vm:FormBlockViewModel}">
-       <ScrollViewer>
-         <StackPanel>
-           <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4">
-             <ItemsControl.ItemTemplate>
-               <DataTemplate>
-                 <Grid ColumnDefinitions="190,*" Margin="0,2"
-                       Classes.dirty="{Binding IsDirty}"
-                       Classes.error="{Binding HasError}"
-                       IsVisible="{Binding IsVisible}">
-                   <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,5,8,0"
-                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                   <ContentControl Grid.Column="1" Content="{Binding}" />
-                 </Grid>
-               </DataTemplate>
-             </ItemsControl.ItemTemplate>
-           </ItemsControl>
-         </StackPanel>
-       </ScrollViewer>
-     </DataTemplate>
-     <DataTemplate DataType="{x:Type vm:FormBlockListViewModel}" x:CompileBindings="False">
-      <ScrollViewer>
-        <StackPanel Spacing="6" Margin="0,4">
-          <Button Content="Add instance" Command="{Binding AddInstanceCommand}" HorizontalAlignment="Left" />
-          <ItemsControl ItemsSource="{Binding Instances}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,2">
-                  <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="Bold" VerticalAlignment="Center" />
-                      <Button Grid.Column="1" Content="Remove"
-                              Command="{Binding $parent[ItemsControl].DataContext.RemoveInstanceCommand}"
-                              CommandParameter="{Binding}" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Grid ColumnDefinitions="190,*" Margin="0,2"
-                                Classes.dirty="{Binding IsDirty}"
-                                Classes.error="{Binding HasError}"
-                                IsVisible="{Binding IsVisible}">
-                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,5,8,0"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                            <ContentControl Grid.Column="1" Content="{Binding}" />
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Border>
+                <Grid ColumnDefinitions="180,*" Margin="0,2"
+                      Classes.dirty="{Binding IsDirty}"
+                      Classes.error="{Binding HasError}"
+                      IsVisible="{Binding IsVisible}">
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                  <ContentControl Grid.Column="1" Content="{Binding}" />
+                </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </StackPanel>
+        </Border>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:FormBlockViewModel}">
+      <ScrollViewer>
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <ItemsControl ItemsSource="{Binding Fields}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="180,*" Margin="0,2"
+                      Classes.dirty="{Binding IsDirty}"
+                      Classes.error="{Binding HasError}"
+                      IsVisible="{Binding IsVisible}">
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                  <ContentControl Grid.Column="1" Content="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:FormBlockListViewModel}" x:CompileBindings="False">
+      <ScrollViewer>
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <StackPanel Spacing="6">
+            <Button Content="Add instance" Command="{Binding AddInstanceCommand}" HorizontalAlignment="Left" />
+            <ItemsControl ItemsSource="{Binding Instances}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource BgWindow}"
+                          BorderBrush="{DynamicResource BorderSubtle}"
+                          BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,2">
+                    <StackPanel>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Remove"
+                                Command="{Binding $parent[ItemsControl].DataContext.RemoveInstanceCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="180,*" Margin="0,2"
+                                  Classes.dirty="{Binding IsDirty}"
+                                  Classes.error="{Binding HasError}"
+                                  IsVisible="{Binding IsVisible}">
+                              <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                              <ContentControl Grid.Column="1" Content="{Binding}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
       </ScrollViewer>
     </DataTemplate>
   </UserControl.DataTemplates>
 
   <UserControl.Styles>
-    <!-- M8 field state colors: edited fields get the edited tint + a warning
-         label, fields with validation errors get a danger border + label. -->
+    <Style Selector="ListBox#SectionTabs">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,4,4,2" />
+    </Style>
+    <Style Selector="ListBox#SectionTabs ListBoxItem">
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!-- M8 field state colors: edited fields get the edited tint, fields with
+         validation errors get a danger border/label. -->
     <Style Selector="Grid.dirty TextBox">
+      <Setter Property="Background" Value="{DynamicResource EditedTint}" />
+    </Style>
+    <Style Selector="Grid.dirty AutoCompleteBox">
       <Setter Property="Background" Value="{DynamicResource EditedTint}" />
     </Style>
     <Style Selector="Grid.dirty ComboBox">
       <Setter Property="Background" Value="{DynamicResource EditedTint}" />
+    </Style>
+    <Style Selector="Grid.dirty CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
     </Style>
     <Style Selector="Grid.dirty > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Warning}" />
@@ -160,40 +189,104 @@
     <Style Selector="Grid.error TextBox">
       <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
     </Style>
+    <Style Selector="Grid.error AutoCompleteBox">
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Grid.error ComboBox">
+      <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Grid.error CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
     <Style Selector="Grid.error > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="TextBlock.validationSummary">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.validationSummary.error">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto" Margin="4,0,0,0">
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-      <TextBlock Text="{Binding FileName}" FontWeight="Bold" VerticalAlignment="Center" />
-      <Button Content="Regenerate description" x:Name="RegenerateButton"
-              IsVisible="{Binding ShowRegenerateDescription}" />
-      <TextBlock Text="{Binding CharacterCount}" Opacity="0.7" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <TextBlock Text="{Binding UsedByMapsText}" Opacity="0.75" VerticalAlignment="Center" Margin="8,0,0,0"
-                 IsVisible="{Binding HasUsedByMaps}" />
-      <TextBlock Text="validation issues" Foreground="{DynamicResource Warning}" VerticalAlignment="Center"
-                 IsVisible="{Binding HasValidationIssuesWithoutErrors}" />
-      <TextBlock Text="validation ERRORS" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" VerticalAlignment="Center"
-                 IsVisible="{Binding ValidationHasErrors}" />
-    </StackPanel>
-    <TabControl Grid.Row="1" Name="SectionTabs" ItemsSource="{Binding AllTabs}" x:CompileBindings="False">
-      <TabControl.ItemTemplate>
-        <DataTemplate x:CompileBindings="False">
-          <TextBlock Text="{Binding Title}" />
-        </DataTemplate>
-      </TabControl.ItemTemplate>
-      <TabControl.ContentTemplate>
-        <DataTemplate x:CompileBindings="False">
-          <ContentControl Content="{Binding}" />
-        </DataTemplate>
-      </TabControl.ContentTemplate>
-    </TabControl>
-    <StackPanel Grid.Row="2" Spacing="2">
-      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding ValidationSummary}" TextWrapping="Wrap" FontSize="11"
-                 Foreground="{DynamicResource Warning}" />
-    </StackPanel>
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource BgPanel}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="0,0,0,1"
+            Padding="10,8">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <WrapPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="14"
+                       VerticalAlignment="Center" Margin="0,0,8,2" />
+            <Border IsVisible="{Binding ValidationHasErrors}"
+                    Background="{DynamicResource Danger}" CornerRadius="3" Padding="6,1"
+                    VerticalAlignment="Center" Margin="0,0,6,2">
+              <TextBlock Text="Validation errors" FontSize="11" FontWeight="SemiBold"
+                         Foreground="{DynamicResource AccentForeground}" />
+            </Border>
+            <Border IsVisible="{Binding HasValidationIssuesWithoutErrors}"
+                    Background="{DynamicResource Warning}" CornerRadius="3" Padding="6,1"
+                    VerticalAlignment="Center" Margin="0,0,6,2">
+              <TextBlock Text="Warnings" FontSize="11" FontWeight="SemiBold"
+                         Foreground="{DynamicResource AccentForeground}" />
+            </Border>
+          </WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding CharacterCount}" FontSize="11"
+                       Foreground="{DynamicResource FgSecondary}" />
+            <TextBlock Text="{Binding UsedByMapsText}" FontSize="11" MaxWidth="280"
+                       Foreground="{DynamicResource FgSecondary}"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UsedByMapsText}"
+                       IsVisible="{Binding HasUsedByMaps}" />
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="1" Content="Regenerate description" x:Name="RegenerateButton"
+                IsVisible="{Binding ShowRegenerateDescription}"
+                VerticalAlignment="Center" Margin="8,0,0,0"
+                MinHeight="28" Padding="10,4" />
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Background="{DynamicResource BgSurface}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="0,0,0,1">
+      <ListBox Name="SectionTabs"
+               ItemsSource="{Binding AllTabs}"
+               SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+               x:CompileBindings="False"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:CompileBindings="False">
+            <TextBlock Text="{Binding Title}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <ContentControl Grid.Row="2" Content="{Binding SelectedTab}" x:CompileBindings="False" />
+
+    <Border Grid.Row="3" Background="{DynamicResource BgPanel}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="0,1,0,0"
+            Padding="10,5"
+            IsVisible="{Binding HasFooterMessages}">
+      <ScrollViewer MaxHeight="68" ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}"
+                     FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ValidationSummary}" Classes="validationSummary"
+                     Classes.error="{Binding ValidationHasErrors}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
   </Grid>
 </UserControl>

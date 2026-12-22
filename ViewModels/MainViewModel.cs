@@ -404,6 +404,48 @@ public sealed class MainViewModel : ViewModelBase
 
     public ObservableCollection<EntryRowViewModel> Rows { get; } = new();
 
+    /// <summary>True when the grid has at least one visible row (empty-state binding).</summary>
+    public bool HasVisibleRows => Rows.Count > 0;
+
+    /// <summary>Message shown over the grid when no rows are visible.</summary>
+    public string EmptyGridMessage => _activeProfile == null
+        ? "No profile loaded. Create a profile or open a pk3 archive to get started."
+        : "No entries match the current filters.";
+
+    /// <summary>Guidance shown in the editor tabs when there is nothing to edit.</summary>
+    public string EditorEmptyHint
+    {
+        get
+        {
+            if (IsBusy || IsFormLoading)
+            {
+                return string.Empty;
+            }
+
+            if (_activeProfile == null)
+            {
+                return "Create a profile or open a pk3 archive to get started.";
+            }
+
+            if (_selectedRow == null)
+            {
+                return "Select an entry from the list to view and edit it.";
+            }
+
+            return _form == null
+                ? $"No structured form is available for {_selectedRow.Extension} files. Use the Raw tab to edit the text."
+                : string.Empty;
+        }
+    }
+
+    public bool ShowEditorEmptyHint => !IsBusy && EditorEmptyHint.Length > 0;
+
+    private void RaiseEditorState()
+    {
+        this.RaisePropertyChanged(nameof(EditorEmptyHint));
+        this.RaisePropertyChanged(nameof(ShowEditorEmptyHint));
+    }
+
     public ObservableCollection<string> ExtensionFilters { get; } = new() { "All" };
 
     public string? ExtensionFilter
@@ -419,21 +461,33 @@ public sealed class MainViewModel : ViewModelBase
     public EntryRowViewModel? SelectedRow
     {
         get => _selectedRow;
-        private set => this.RaiseAndSetIfChanged(ref _selectedRow, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedRow, value);
+            RaiseEditorState();
+        }
     }
 
     private bool _isBusy;
     public bool IsBusy
     {
         get => _isBusy;
-        private set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isBusy, value);
+            RaiseEditorState();
+        }
     }
 
     private bool _isFormLoading;
     public bool IsFormLoading
     {
         get => _isFormLoading;
-        private set => this.RaiseAndSetIfChanged(ref _isFormLoading, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isFormLoading, value);
+            RaiseEditorState();
+        }
     }
 
     private string _statusText = "No profile loaded";
@@ -1254,6 +1308,8 @@ public sealed class MainViewModel : ViewModelBase
             }
         }
 
+        this.RaisePropertyChanged(nameof(HasVisibleRows));
+        this.RaisePropertyChanged(nameof(EmptyGridMessage));
         UpdateStatus();
     }
 
@@ -1272,8 +1328,13 @@ public sealed class MainViewModel : ViewModelBase
         int entries = _allRows.Count;
         int duplicates = _allRows.Count(r => r.Entry.DuplicateCount > 1);
         int modified = _allRows.Count(r => r.IsModified);
-        string profile = _activeProfile != null ? $"{_activeProfile.Name} ({_activeProfile.Kind.DisplayName()})" : "none";
-        string summary = $"Profile: {profile} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
+        string kindName = _activeProfile?.Kind.DisplayName() ?? string.Empty;
+        string profileLabel = _activeProfile == null
+            ? "none"
+            : string.Equals(_activeProfile.Name, kindName, StringComparison.OrdinalIgnoreCase)
+                ? _activeProfile.Name
+                : $"{_activeProfile.Name} ({kindName})";
+        string summary = $"Profile: {profileLabel} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
 
         // A fresh transient message (save confirmation, warning) wins over the
         // summary until it is replaced or expires.
@@ -1423,7 +1484,11 @@ public sealed class MainViewModel : ViewModelBase
     public EntryFormViewModel? Form
     {
         get => _form;
-        private set => this.RaiseAndSetIfChanged(ref _form, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _form, value);
+            RaiseEditorState();
+        }
     }
 
     private string _filterText = string.Empty;

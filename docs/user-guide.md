@@ -47,10 +47,13 @@ The grid on the left lists every loaded entry.
   this is `name`), otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
-- Click a column header to sort; click again to reverse.
-- **Filter** controls: pick an extension in the dropdown, type in **Name…** for a
-  case-insensitive substring filter, or check **Modified only** to show only files
-  with unsaved edits.
+- Click a column header to sort; click again to reverse. The grid scrolls
+  horizontally when a template defines more columns than fit in the pane.
+- **Filter** controls: pick a file type from the tab strip above the grid, type in
+  **Filter by name…** for a case-insensitive substring filter, or check
+  **Modified only** to show only files with unsaved edits.
+- An empty grid shows a hint when no profile is loaded or when no rows match the
+  current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
   for warnings only.
 
@@ -96,7 +99,9 @@ form header shows **Used by maps** for the selected entry: directly for `.mbtc`
 and `.team` files, and through the team→class chain for `.mbch`/`.scl` files.
 
 - Edited fields are highlighted; validation errors mark the field and show a
-  message below the form.
+  message below the form. The form header shows **Validation errors** or
+  **Warnings** badges, the byte count, and the active section tabs wrap so every
+  section remains visible.
 - **Regenerate description** rebuilds the `.mbch` description from the other
   fields, preserving the existing lore text when present.
 - Conditional fields appear only when their rule holds; variant slots (for example
@@ -155,13 +160,17 @@ only** so you can find and save the changes.
 **Settings…** has four tabs:
 
 - **Appearance** — choose one of the built-in themes (Light, Dark, Star Wars,
-  Datapad, Dwarf, Elf, Wizard, Jedi, Sith) and the editor font size.
+  Datapad, Dwarf, Elf, Wizard, Jedi, Sith) and the editor font size, with a live
+  preview of the palette tokens.
 - **Defaults** — default root folder, default game kind for new profiles, and
   whether to re-open the last profile at startup.
 - **Balance** — tune the weights, caps, and default levels used by the power
   estimate heuristic, with a live preview of the selected entry. **Reset to
   defaults** restores the built-in values.
-- **Profiles** — add, edit, activate, or remove profiles.
+- **Profiles** — add, edit, activate, or remove profiles; each row shows the game
+  kind and game-folder path, and the active profile is marked and summarized in
+  the footer. The profile editor only shows the required-name error after you
+  edit the name or attempt to save.
 
 Settings are stored in `%AppData%/JediEdit/settings.json`. A missing or corrupt
 settings file falls back to defaults; the application reports when settings cannot

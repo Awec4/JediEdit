@@ -9,16 +9,24 @@
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
-  <Grid RowDefinitions="Auto,*,Auto" Margin="4,0,0,0">
-    <TextBlock Grid.Row="0" Text="Raw text" Opacity="0.7" Margin="0,0,0,4" />
-    <TextBox Grid.Row="1"
-             Name="EditorBox"
-             Text="{Binding Editor.Text, Mode=TwoWay}"
-             IsEnabled="{Binding Editor.IsEnabled}"
-             AcceptsReturn="True"
-             TextWrapping="NoWrap"
-             FontFamily="{DynamicResource EditorFontFamily}"
-             FontSize="{DynamicResource EditorFontSize}" />
-    <TextBlock Grid.Row="2" Text="Edits apply on focus loss and mark the file as modified." Opacity="0.6" Margin="0,4,0,0" />
+  <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,8">
+    <TextBlock Grid.Row="0" Text="Raw text" FontSize="12" FontWeight="SemiBold"
+               Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,6" />
+    <Panel Grid.Row="1">
+      <TextBox Name="EditorBox"
+               Text="{Binding Editor.Text, Mode=TwoWay}"
+               IsEnabled="{Binding Editor.IsEnabled}"
+               AcceptsReturn="True"
+               TextWrapping="NoWrap"
+               FontFamily="{DynamicResource EditorFontFamily}"
+               FontSize="{DynamicResource EditorFontSize}" />
+      <TextBlock Text="{Binding EditorEmptyHint}"
+                 IsVisible="{Binding ShowEditorEmptyHint}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
+                 Foreground="{DynamicResource FgSecondary}" />
+    </Panel>
+    <TextBlock Grid.Row="2" Text="Edits apply on focus loss and mark the file as modified."
+               FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,6,0,0" />
   </Grid>
 </UserControl>

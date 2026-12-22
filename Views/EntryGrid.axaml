@@ -9,33 +9,73 @@
   <Design.DataContext>
     <vm:MainViewModel />
   </Design.DataContext>
+  <UserControl.Styles>
+    <Style Selector="ListBox#FileTypeTabs">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox#FileTypeTabs ListBoxItem">
+      <Setter Property="Padding" Value="4,3" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="ListBox#FileTypeTabs TextBlock.count">
+      <Setter Property="Opacity" Value="0.65" />
+    </Style>
+    <Style Selector="ListBox#FileTypeTabs ListBoxItem:selected TextBlock.count">
+      <Setter Property="Opacity" Value="0.9" />
+    </Style>
+  </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
     <ListBox Grid.Row="0" Name="FileTypeTabs"
              ItemsSource="{Binding FileTypeTabs}"
-             SelectedItem="{Binding SelectedFileTypeTab, Mode=TwoWay}">
+             SelectedItem="{Binding SelectedFileTypeTab, Mode=TwoWay}"
+             Margin="4,4,4,0"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             ScrollViewer.VerticalScrollBarVisibility="Disabled">
       <ListBox.ItemsPanel>
         <ItemsPanelTemplate>
-          <StackPanel Orientation="Horizontal" />
+          <WrapPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
       </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:FileTypeTab">
-          <StackPanel Orientation="Horizontal" Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="4">
             <TextBlock Text="{Binding Label}" />
-            <TextBlock Text="{Binding Count, StringFormat=({0})}" Foreground="{DynamicResource FgSecondary}" />
+            <TextBlock Text="{Binding Count, StringFormat=({0})}" Classes="count" />
           </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <TextBox Grid.Row="1" PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" Margin="0,4,0,4" />
-    <DataGrid Grid.Row="2" Name="EntriesGrid"
-              ItemsSource="{Binding Rows}"
-              SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-              AutoGenerateColumns="False"
-              CanUserSortColumns="True"
-              Sorting="OnSorting"
-              IsReadOnly="True"
-              GridLinesVisibility="Horizontal"
-              HeadersVisibility="Column" />
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="4,6,4,4">
+      <TextBox Grid.Column="0" PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
+      <CheckBox Grid.Column="1" Content="Modified only" IsChecked="{Binding ChangedOnlyFilter, Mode=TwoWay}"
+                Margin="8,0,0,0" VerticalAlignment="Center" />
+    </Grid>
+    <Panel Grid.Row="2">
+      <DataGrid Name="EntriesGrid"
+                ItemsSource="{Binding Rows}"
+                SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                AutoGenerateColumns="False"
+                CanUserSortColumns="True"
+                CanUserResizeColumns="True"
+                Sorting="OnSorting"
+                IsReadOnly="True"
+                GridLinesVisibility="Horizontal"
+                HeadersVisibility="Column"
+                RowHeight="32"
+                ColumnHeaderHeight="32"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                ScrollViewer.VerticalScrollBarVisibility="Auto" />
+      <TextBlock Text="{Binding EmptyGridMessage}"
+                 IsVisible="{Binding !HasVisibleRows}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 TextAlignment="Center" TextWrapping="Wrap" MaxWidth="280"
+                 Margin="16,24,16,16"
+                 Foreground="{DynamicResource FgSecondary}" />
+    </Panel>
   </Grid>
 </UserControl>

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using JediEdit.Services;
@@ -40,8 +42,11 @@ public partial class EntryGrid : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         // The column set changes when the active profile or the selected
-        // filetype tab changes (both surface through ActiveGridColumns).
-        if (e.PropertyName == nameof(MainViewModel.ActiveGridColumns))
+        // filetype tab changes (both surface through ActiveGridColumns). Row
+        // text is not available yet when the view first hooks the view model,
+        // so rebuild once rows arrive to size columns from their content.
+        if (e.PropertyName == nameof(MainViewModel.ActiveGridColumns) ||
+            (e.PropertyName == nameof(MainViewModel.HasVisibleRows) && _vm?.Rows.Count > 0))
         {
             RebuildColumns();
         }
@@ -59,43 +64,116 @@ public partial class EntryGrid : UserControl
         {
             Header = "Name",
             Binding = new Binding(nameof(EntryRowViewModel.DisplayName)),
-            Width = new DataGridLength(2, DataGridLengthUnitType.Star)
+            Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
+            MinWidth = 140
         });
 
+        string? activeExtension = _vm?.SelectedFileTypeTab?.Id;
         foreach (var column in _vm?.ActiveGridColumns ?? [])
         {
+            string header = string.IsNullOrEmpty(column.Header) ? column.Field : column.Header;
+
+            // The infrastructure Name column already shows the entry name.
+            if (string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            double width = Math.Clamp(MeasureTextWidth(header) + 44, 68, 300);
+            if (_vm != null)
+            {
+                foreach (var row in _vm.Rows)
+                {
+                    if (activeExtension != null && activeExtension != "all" &&
+                        !string.Equals(row.Extension, activeExtension, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    width = Math.Max(width, MeasureTextWidth(row.GridValues[column.Field]) + 38);
+                }
+            }
+
+            width = Math.Ceiling(Math.Clamp(width, 68, 300));
+
             EntriesGrid.Columns.Add(new DataGridTextColumn
             {
-                Header = string.IsNullOrEmpty(column.Header) ? column.Field : column.Header,
+                Header = header,
                 Binding = new Binding($"GridValues[{column.Field}]"),
-                Width = new DataGridLength(1, DataGridLengthUnitType.SizeToHeader)
+                Width = new DataGridLength(width),
+                MinWidth = width,
+                MaxWidth = width
             });
         }
 
+        AddMeasuredColumn("Type", nameof(EntryRowViewModel.Extension), r => r.Extension, 52, 120);
+        AddMeasuredColumn("Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
+        AddMeasuredColumn("Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 180);
+        AddMeasuredColumn("Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
+    }
+
+    private void AddMeasuredColumn(
+        string header,
+        string property,
+        Func<EntryRowViewModel, string> selector,
+        double min,
+        double max)
+    {
+        double width = MeasureColumnWidth(header, selector, min, max);
         EntriesGrid.Columns.Add(new DataGridTextColumn
         {
-            Header = "Type",
-            Binding = new Binding(nameof(EntryRowViewModel.Extension)),
-            Width = new DataGridLength(0, DataGridLengthUnitType.SizeToHeader)
+            Header = header,
+            Binding = new Binding(property),
+            Width = new DataGridLength(width),
+            MinWidth = width,
+            MaxWidth = width
         });
-        EntriesGrid.Columns.Add(new DataGridTextColumn
+    }
+
+    private static readonly TextBlock MeasureProbe = new() { FontSize = 14 };
+    private static readonly Dictionary<string, double> TextWidthCache = new(StringComparer.Ordinal);
+
+    private static double MeasureTextWidth(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
         {
-            Header = "Origin",
-            Binding = new Binding(nameof(EntryRowViewModel.Origin)),
-            Width = new DataGridLength(1.5, DataGridLengthUnitType.Star)
-        });
-        EntriesGrid.Columns.Add(new DataGridTextColumn
+            return 0;
+        }
+
+        if (TextWidthCache.TryGetValue(text, out double cached))
         {
-            Header = "Duplicates",
-            Binding = new Binding(nameof(EntryRowViewModel.DuplicateDisplay)),
-            Width = new DataGridLength(0, DataGridLengthUnitType.SizeToHeader)
-        });
-        EntriesGrid.Columns.Add(new DataGridTextColumn
+            return cached;
+        }
+
+        MeasureProbe.Text = text;
+        MeasureProbe.Measure(Size.Infinity);
+        double width = MeasureProbe.DesiredSize.Width;
+        TextWidthCache[text] = width;
+        return width;
+    }
+
+    /// <summary>
+    /// Avalonia's DataGrid shrinks pixel columns into the viewport down to
+    /// MinWidth, so measure the actual text (with room for cell padding) and
+    /// lock both Width and MinWidth to that value. The grid then scrolls
+    /// horizontally instead of clipping values.
+    /// </summary>
+    private double MeasureColumnWidth(
+        string header,
+        Func<EntryRowViewModel, string> selector,
+        double min,
+        double max)
+    {
+        double width = Math.Clamp(MeasureTextWidth(header) + 44, min, max);
+        if (_vm != null)
         {
-            Header = "Issues",
-            Binding = new Binding(nameof(EntryRowViewModel.DiagnosticsBadge)),
-            Width = new DataGridLength(0, DataGridLengthUnitType.SizeToHeader)
-        });
+            foreach (var row in _vm.Rows)
+            {
+                width = Math.Max(width, Math.Clamp(MeasureTextWidth(selector(row)) + 38, min, max));
+            }
+        }
+
+        return Math.Ceiling(width);
     }
 
     private async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -131,8 +209,11 @@ public partial class EntryGrid : UserControl
         string header = e.Column.Header?.ToString() ?? string.Empty;
 
         // Template columns sort by their resolved field value; numeric formats
-        // (number/count) compare numerically, everything else ordinally.
-        var templateColumn = vm.ActiveGridColumns.FirstOrDefault(c => c.Header == header);
+        // (number/count) compare numerically, everything else ordinally. The
+        // infrastructure Name column wins over a template field also called name.
+        var templateColumn = string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : vm.ActiveGridColumns.FirstOrDefault(c => c.Header == header);
         string property;
         string sortKey;
         if (templateColumn != null)
