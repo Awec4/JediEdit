@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Repository guidance for coding agents working on JediEdit.
+
+## Project
+
+JediEdit is a cross-platform Avalonia desktop app (C# / .NET 8 / ReactiveUI / xUnit)
+for editing Jedi Academy and Movie Battles text assets. It targets `net8.0` with
+nullable reference types and compiled bindings enabled.
+
+## Build, test, run
+
+```powershell
+dotnet build JediEdit.sln
+dotnet test JediEdit.sln
+dotnet run --project JediEdit.csproj
+```
+
+- The test project (`JediEdit.Tests/`) references the app project directly; the app
+  project excludes `JediEdit.Tests/**` from its own compilation.
+- Tests requiring `ExampleFiles/` use `[CorpusFact]` / `[CorpusTheory]`, which skip
+  when the gitignored corpus is absent. Some tests still read `ExampleFiles/` directly;
+  do not assume a clean run without the corpus.
+- Template/enum regeneration is driven by tests via `JEDITEDIT_REGEN_ENUMS=1` and
+  `JEDITEDIT_REGEN_MBCH=1` (`JediEdit.Tests/EnumVendoring/`, `EnumVendoringTests.cs`,
+  `MbchTemplateTests.cs`). Sources live in `Vendor/mbii-foundry/`; outputs are
+  `Templates/enums/*.json` and `Templates/formats/mbch.json`. Run the `Regeneration_IsIdempotent`
+  tests after changing either side.
+- Settings persist in `%AppData%/JediEdit/settings.json`.
+
+## Architecture
+
+- `Models/Fa/`: one generic parser/serializer for all formats. `FaToken` keeps exact raw
+  segments (whitespace, line endings, quoting); unknown constructs are preserved.
+  `FaDocument` offers `FindBlock`, `FindBlocksByPrefix`, `SetValue`, `AddBlock`,
+  `RemoveBlock`.
+- `Models/Game/`: `GameProfile` owns `GameFile`s, `AssetIndex`, `MapLink`s and builds
+  deduplicated `GameEntry` rows. `GameFile` holds original bytes, detected encoding/BOM,
+  lazy `FaDocument`, and `HasPendingEdits`.
+- `Services/`: `TemplateService` (format schema v1), `EnumDataService`,
+  `GridValueResolver`, `FileDiagnosticsService`, `MbchValidator`, `PowerEstimate`,
+  `PowerProfile`, `DescriptionGenerator`, `FileService`, `SaveService`, `AppSettings`,
+  `ThemeManager`.
+- `ViewModels/`: `MainViewModel` (selection, filters, rows, status, save/close flows),
+  `EntryFormViewModel` (typed field editors, dirty tracking, block lists), dialogs.
+- `Views/`: Avalonia XAML with code-behind limited to view concerns.
+
+Avalonia/XAML views bind via compiled bindings; keep `x:DataType` valid when adding
+views or DataTemplates. DataTemplates for VM-typed content go in
+`UserControl.DataTemplates`.
+
+## Invariants (do not break)
+
+1. **Byte-exact round-trip.** Untouched files must serialize to identical bytes,
+   including encoding, BOM, whitespace, and unknown tokens. Never normalize on load,
+   browse, focus change, or tab switch.
+2. **Clean forms never write.** Field commits must be no-ops unless the user changed
+   the value (`IsDirty`) *and* the new value differs ordinally from the document value.
+   `FlagsFieldViewModel` / `LevelsFieldViewModel` must not rewrite authored order,
+   casing, spacing, or omitted levels unless the user edits that field.
+3. **Keep raw text and form in sync.** Form commits update `Editor.Text`; raw edits
+   rebuild the form and refresh grid columns.
+4. **Never gate side effects on `RaiseAndSetIfChanged`'s return value.** Unconditional
+   side effects or explicit old/new comparison only; the false direction gets skipped
+   otherwise (this caused real uncheck bugs).
+5. **Single generic FA parser.** Do not add per-format parsers; extend the token model
+   and templates instead.
+6. **Save policy.** Loose files save as copies by default; overwrite requires explicit
+   confirmation. pk3-sourced files save into a new pk3 built from the source archive;
+   never write into an existing pk3. Writes are atomic via temp file + move.
+7. **Duplicate resolution.** A winning duplicate and shadowed copies are labeled; loose
+   file tie-breaks use load order (`AddOrder`).
+8. **Modal dialogs during close.** Cancel the close event first, await the dialog
+   async, then re-close with a force flag (see `Views/MainWindow.axaml.cs`).
+9. **Encoding.** Register `CodePagesEncodingProvider` before using Windows-1252 and do
+   not rely on static initialization order for it.
+
+## Testing guidance
+
+- Add regression tests for every bug fix and behavior change; use non-canonical inputs
+  (lowercase tokens, spaced flags, omitted level suffixes) in dirty-tracking and
+  round-trip tests, because real corpus files are often canonical and hide normalization
+  bugs.
+- On Windows with the `ExampleFiles/` corpus present, corpus-backed golden tests cover
+  round-tripping.
+- Test-only helpers live in `JediEdit.Tests/EnumVendoring/` and `TestAttributes.cs`.
+- `MainViewModel` accepts a templates base directory in its constructor for tests.
+
+## Conventions
+
+- Follow existing C# style: file-scoped namespaces, `sealed` classes where used, nullable
+  enabled, concise XML doc comments only where they explain invariants or non-obvious
+  behavior. Do not add unnecessary comments.
+- Keep comments and identifiers in English.
+- Templates are JSON with `Format`, `Extensions`, `Fields`, `Grid`, `Sections`,
+  `Computed`, `DynamicFields`; enum JSON holds `Id` and `Values` with `Value`, `Label`,
+  `Description`, and optional `Lengths`/rank data.
+- New format support should be added through a template file in `Templates/formats/`
+  and diagnostics/validation hooks, not hard-coded UI.
+- Do not commit secrets or machine-specific paths; `ExampleFiles/`, `bin/`, `obj/`,
+  `.vs/`, and `.kilo/` are gitignored.

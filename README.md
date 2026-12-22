@@ -1,0 +1,92 @@
+# JediEdit
+
+JediEdit is a desktop editor for Jedi Academy and Movie Battles II/III text game files
+(`.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.siege`, shaders, configs, and more). It
+opens loose files and `.pk3` archives, offers template-driven forms plus a raw-text
+view, validates across loaded files, and saves edits back as copies or new pk3s.
+
+Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
+
+## Features
+
+- **Profiles** per game install or mod folder (Jedi Academy base, MB2, MB3, SWGL),
+  persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic
+  weights.
+- **Loose files and pk3 archives** loaded into one entry grid, with duplicate
+  resolution ("winner" / "shadowed" labels) and a file-type filter.
+- **Template-driven forms** for formats with a template (`Templates/formats/mbch.json`
+  today): section tabs, typed field editors (enum, flags, levels, refs, block lists),
+  conditional and variant fields, computed values, and add/remove for weapon/force
+  blocks.
+- **Raw text tab** alongside the form, kept in sync with form edits.
+- **Byte-exact round-trip**: untouched files serialize identically to their original
+  bytes (encoding and BOM preserved). Edits only rewrite the tokens they touch.
+- **Per-field dirty tracking**: focusing or switching tabs never marks a file edited;
+  typed-then-reverted values are no-ops.
+- **Validation and diagnostics** with per-row badges, a diagnostics pane, and a
+  description generator.
+- **Power estimate** for MB2/MB3 classes using the point-buy budget plus a
+  configurable heuristic profile for non-custom classes.
+- **Save flows**: loose files save as copies by default (overwrite requires explicit
+  confirmation); files loaded from pk3s are written into a new pk3, never into the
+  source archive.
+- **Unsaved-changes visibility**: status-bar indicator, "Modified only" filter, and a
+  close-time dialog.
+
+## Requirements
+
+- .NET 8 SDK (or newer SDK targeting `net8.0`)
+- Windows (Avalonia desktop app; the manifest and pk3 workflows target Windows)
+
+## Build and run
+
+```powershell
+dotnet build JediEdit.sln
+dotnet run --project JediEdit.csproj
+```
+
+## Tests
+
+```powershell
+dotnet test JediEdit.sln
+```
+
+Tests that need the sample corpus under `ExampleFiles/` (gitignored) are reported as
+skipped when it is absent. Some regression tests also read files from `ExampleFiles/`
+directly without the skip attribute; a full checkout of the corpus is required for a
+fully green run.
+
+### Regenerating templates and enums
+
+The `.mbch` form template and enum JSON files are generated from the schema metadata
+vendored under `Vendor/mbii-foundry`:
+
+```powershell
+$env:JEDITEDIT_REGEN_ENUMS = "1"
+$env:JEDITEDIT_REGEN_MBCH = "1"
+dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumVendoringTests|FullyQualifiedName~MbchTemplateTests"
+Remove-Item Env:JEDITEDIT_REGEN_ENUMS, Env:JEDITEDIT_REGEN_MBCH
+```
+
+The regenerated outputs land in `Templates/enums/*.json` and
+`Templates/formats/mbch.json`; commit them with the change.
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `Models/Fa/` | Generic FA/block-key-value parser, token model, serializer, encoding detection |
+| `Models/Game/` | Profiles, files, entries, asset index, duplicate resolution, known formats |
+| `Services/` | Templates, enums, diagnostics, validation, power estimate, save/load, settings, themes |
+| `ViewModels/` | Main window state, entry form editors, dialogs, grid helpers |
+| `Views/` | Avalonia views (main window, ribbon, entry grid/form, editor, diagnostics, dialogs) |
+| `Templates/` | Generated form templates (`formats/`) and enum metadata (`enums/`) |
+| `Vendor/mbii-foundry/` | Vendored mbii-foundry schemas, data, and license used by the generators |
+| `Themes/` | Application themes |
+| `JediEdit.Tests/` | xUnit test suite, including vendoring generators and golden round-trip tests |
+| `ExampleFiles/` | Local sample corpus (gitignored) |
+
+## Acknowledgements
+
+Enum and template schema metadata is vendored from
+[mbii-foundry](Vendor/mbii-foundry/README.md); see `Vendor/mbii-foundry/LICENSE`.
