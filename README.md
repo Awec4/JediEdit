@@ -92,6 +92,7 @@ The regenerated outputs land in `Templates/enums/*.json` and
 - [User guide](docs/user-guide.md) — profiles, loading files, editing, diagnostics, saving, settings
 - [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
 - [Testing](docs/testing.md) — test corpus, regeneration, writing tests
+- [Roadmap](docs/ROADMAP.md) — remaining formats, features, and platform work
 - [Contributing](CONTRIBUTING.md) — setup, conventions, adding templates
 - [Format template schema](Templates/formats/README.md)
 - [Enum data reference](Templates/enums/README.md)
