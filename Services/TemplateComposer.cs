@@ -12,6 +12,8 @@ namespace JediEdit.Services;
 /// <summary>Expand authoring directives before binding to the existing runtime schema.</summary>
 internal sealed class TemplateComposer(string root)
 {
+    private static readonly string[] TextKeys = ["Field", "Label", "Description"];
+    private static readonly Regex Placeholder = new(@"\{([A-Za-z_][A-Za-z_0-9]*)\}");
     private readonly Dictionary<string, JsonArray> _parts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _activeBlocks = new(StringComparer.OrdinalIgnoreCase);
 
@@ -30,6 +32,8 @@ internal sealed class TemplateComposer(string root)
                     throw new JsonException("Expected a section object.");
                 if (obj["FieldsRef"] is JsonNode reference)
                     composer.AddSection(obj, ReadString(reference), fields);
+                else if (obj.ContainsKey("Parameters"))
+                    throw new JsonException("Section parameters require FieldsRef.");
             }
         }
 
@@ -61,34 +65,75 @@ internal sealed class TemplateComposer(string root)
         return ReadObject(path);
     }
 
+    private static Dictionary<string, string> ReadParameters(JsonObject section)
+    {
+        var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!section.ContainsKey("Parameters"))
+            return parameters;
+        if (section["Parameters"] is not JsonObject args)
+            throw new JsonException("Expected a section parameter object.");
+        foreach (var (key, value) in args)
+        {
+            if (key == "i" || value == null || !Regex.IsMatch(key, @"\A[A-Za-z_][A-Za-z_0-9]*\z"))
+                throw new JsonException($"Invalid section parameter: {key}");
+            string text = ReadString(value);
+            if (text.Length == 0 || text.Contains('{') || text.Contains('}'))
+                throw new JsonException($"Invalid section parameter value: {key}");
+            parameters.Add(key, text);
+        }
+        section.Remove("Parameters");
+        return parameters;
+    }
+
     private void AddSection(JsonObject section, string id, JsonArray fields)
     {
         if (section.ContainsKey("Fields"))
             throw new JsonException("Choose either Fields or FieldsRef.");
         var fragment = ReadFragment("sections", id);
+        var parameters = ReadParameters(section);
+
+        string Substitute(string text, bool repeating = false) => Placeholder.Replace(text, match =>
+        {
+            string key = match.Groups[1].Value;
+            if (key == "i" && repeating)
+                return match.Value;
+            return parameters.TryGetValue(key, out var value) ? value
+                : throw new JsonException($"Missing parameter {key} in {id}.");
+        });
+
         var names = new JsonArray();
         section.Remove("FieldsRef");
         section["Fields"] = names;
+
+        void ExpandSection(JsonArray part)
+        {
+            foreach (var item in part.OfType<JsonObject>())
+            {
+                foreach (string key in TextKeys)
+                {
+                    if (item[key] is JsonValue node && node.TryGetValue<string>(out var text) && text.Contains('{'))
+                        item[key] = Substitute(text, item.ContainsKey("Repeat"));
+                }
+            }
+            Expand(part);
+            foreach (var field in part)
+                names.Add(field!["Field"]!.GetValue<string>());
+        }
 
         if (fragment["Groups"] is JsonObject groups && !fragment.ContainsKey("Fields"))
         {
             foreach (var (key, group) in groups)
             {
-                if (group is not JsonArray part || !_parts.TryAdd($"{id}#{key}", part))
+                if (group is not JsonArray part || !_parts.TryAdd($"{id}#{Substitute(key)}", part))
                     throw new JsonException($"Invalid group: {id}#{key}");
-                Expand(part);
-                foreach (var field in part)
-                    names.Add(field!["Field"]!.GetValue<string>());
+                ExpandSection(part);
             }
         }
         else if (fragment["Fields"] is JsonArray simple && !fragment.ContainsKey("Groups"))
         {
-            Expand(simple);
+            ExpandSection(simple);
             foreach (var field in TakeFields(simple))
-            {
-                names.Add(field["Field"]!.GetValue<string>());
                 fields.Add(field);
-            }
         }
         else
             throw new JsonException($"Expected Fields or Groups in {id}.");
@@ -148,6 +193,8 @@ internal sealed class TemplateComposer(string root)
                 continue;
             }
 
+            if (field["VisibleWhen"] is JsonObject rule && rule.ContainsKey("OneOfRange"))
+                throw new JsonException("OneOfRange requires Repeat.");
             Add(field);
         }
     }
@@ -163,16 +210,38 @@ internal sealed class TemplateComposer(string root)
             field["Type"] is JsonNode type && !FieldTemplate.IsScalarType(ReadString(type)))
             throw new JsonException("Repeat requires a scalar field with {i} in its name.");
 
+        int? visibilityEnd = null;
+        if (field["VisibleWhen"] is JsonObject rule && rule.ContainsKey("OneOfRange"))
+        {
+            if (rule.ContainsKey("OneOf") || rule["OneOfRange"] is not JsonObject bounds ||
+                bounds["From"] is not JsonValue lower || ReadString(lower) != "{i}" ||
+                bounds["To"] is not JsonValue upper || !upper.TryGetValue<int>(out int limit) || limit < to)
+                throw new JsonException("Expected OneOfRange from {i} through at least the last slot.");
+
+            // Bound the total generated choices, since each slot gets its own shrinking list.
+            long count = to - from + 1;
+            if (count * (limit - (long)from + 1) - count * (count - 1) / 2 > 10000)
+                throw new JsonException("Too many generated visibility choices.");
+            visibilityEnd = limit;
+            rule.Remove("OneOfRange");
+        }
+
         field.Remove("Repeat");
-        string[] keys = ["Field", "Label", "Description"];
         for (long i = from; i <= to; i++)
         {
             var copy = field.DeepClone().AsObject();
             string index = i.ToString(CultureInfo.InvariantCulture);
-            foreach (string key in keys)
+            foreach (string key in TextKeys)
             {
                 if (copy[key] is JsonNode text)
                     copy[key] = ReadString(text).Replace("{i}", index);
+            }
+            if (visibilityEnd is int last)
+            {
+                var choices = new JsonArray();
+                for (long value = i; value <= last; value++)
+                    choices.Add(value.ToString(CultureInfo.InvariantCulture));
+                copy["VisibleWhen"]!["OneOf"] = choices;
             }
             yield return copy;
         }

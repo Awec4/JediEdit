@@ -88,10 +88,42 @@ to `Templates/blocks/`, including nested references.
 
 `Repeat` expands in place in ascending order, inclusive of both nonnegative
 integer bounds, with at most 10,000 slots per range. Use `{i}` in `Field`
-(required), `Label` and `Description`. Other metadata is copied unchanged.
+(required), `Label` and `Description`. Metadata is copied unchanged except for
+the optional visibility range below.
 Split ranges where labels, descriptions or other metadata differ. The resolved
 fields exist even when the game file omits them. `Repeated` controls multiple
 authored occurrences of one key and is independent of `Repeat`.
+
+In [mbtc.json](mbtc.json), `class1` has a unique description. The remaining
+classes and all 41 subclasses use ranges inside their respective parent fields.
+[NPC weapons](../sections/npc/weapons.json) uses six ranges for saber slots.
+
+### Visibility for numbered fields
+
+On a repeated scalar, use `VisibleWhen.OneOfRange` to generate a different
+list of allowed strings for each slot. For example, [SAB blades](../sections/sab/blades.json)
+uses the following pattern.
+
+```json
+{
+  "Field": "saberLength{i}",
+  "Label": "Saber Length {i}",
+  "Type": "float",
+  "Min": 0,
+  "Repeat": { "From": 2, "To": 7 },
+  "VisibleWhen": {
+    "Field": "numBlades",
+    "OneOfRange": { "From": "{i}", "To": 8 }
+  }
+}
+```
+
+For slot 5 this produces `"OneOf": ["5", "6", "7", "8"]`. The lower bound
+must be `"{i}"`. The inclusive upper bound must be an integer at least as
+large as the final slot. Use either `OneOfRange` or `OneOf`. A single repeated
+definition can generate at most 10,000 choices across all its slots.
+SAB keeps the MB2-only eighth blade fields explicit. RGB slots retain their
+SWGL restriction.
 
 ### Section fields
 
@@ -116,6 +148,8 @@ For example, a section fragment at `sections/example/stats.json` may contain
 Reference `example/stats` in the section and place each group exactly once in
 the format's top-level `Fields` array. Group declaration order determines tab
 order within the section. Placement determines global field order.
+See [NPC force powers](../sections/npc/forcepowers.json) for an example
+where these orders differ.
 
 ```json
 [
@@ -131,6 +165,32 @@ cycles, unplaced groups, invalid ranges and duplicate field names within one
 scope (case-insensitive) cause the affected format to be skipped. Other
 formats still load. Omit empty child arrays and false defaults such as
 `Multi`, `Quoted` and `VisibleWhen.NotEmpty` where convenient.
+
+### Parameterized sections
+
+Two tabs can reuse a fragment with different string parameters. For example,
+[veh.json](veh.json) references [turret.json](../sections/veh/turret.json)
+twice in `Sections`.
+
+```json
+[
+  { "Title": "Turret 1", "FieldsRef": "veh/turret", "Parameters": { "slot": "1" } },
+  { "Title": "Turret 2", "FieldsRef": "veh/turret", "Parameters": { "slot": "2" } }
+]
+```
+
+The group key `turret{slot}` becomes `turret1` or `turret2`. Place the groups
+with `{"SectionPart":"veh/turret#turret1"}` and
+`{"SectionPart":"veh/turret#turret2"}` in the format's `Fields` array.
+The field `turret{slot}Weap` becomes `turret1Weap` or `turret2Weap`. Both
+remain scalar keys in the vehicle entry.
+
+Substitution applies to group keys and the direct fields' `Field`, `Label`
+and `Description` strings before `Repeat` expansion. Parameter names are
+case-sensitive ASCII identifiers starting with a letter or underscore and
+continuing with letters, digits or underscores. The name `i` is reserved for
+`Repeat`. Supply nonempty strings without braces. Missing parameters and
+duplicate expanded names cause the affected format to be skipped.
 
 ## Field definition
 

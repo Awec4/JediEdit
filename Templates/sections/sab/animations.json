@@ -1,0 +1,105 @@
+{
+  "Groups": {
+    "readyAnim": [
+      {
+        "Field": "readyAnim",
+        "Label": "Ready Animation",
+        "Type": "string",
+        "Description": "Ready stance animation."
+      },
+      {
+        "Field": "drawAnim",
+        "Label": "Draw Animation",
+        "Type": "string",
+        "Description": "Draw animation."
+      },
+      {
+        "Field": "flourishAnim",
+        "Label": "Flourish Animation",
+        "Type": "string",
+        "Description": "Flourish animation."
+      },
+      {
+        "Field": "gloatAnim",
+        "Label": "Gloat Animation",
+        "Type": "string",
+        "Description": "Victory/gloat animation."
+      },
+      {
+        "Field": "tauntAnim",
+        "Label": "Taunt Animation",
+        "Type": "string",
+        "Description": "Taunt animation."
+      },
+      {
+        "Field": "bowAnim",
+        "Label": "Bow Animation",
+        "Type": "string",
+        "Description": "Bow animation."
+      },
+      {
+        "Field": "putawayAnim",
+        "Label": "Put Away Animation",
+        "Type": "string",
+        "Description": "Put away animation."
+      },
+      {
+        "Field": "slapanim",
+        "Label": "Slap Animation",
+        "Type": "string",
+        "Description": "Slap/kick finisher animation.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "meditateAnim",
+        "Label": "Meditate Animation",
+        "Type": "string",
+        "Description": "Meditation animation."
+      },
+      {
+        "Field": "jumpAtkFwdMove",
+        "Label": "Jump Attack Forward Move",
+        "Type": "string",
+        "Description": "Forward aerial attack move."
+      },
+      {
+        "Field": "jumpAtkLeftMove",
+        "Label": "Jump Attack Left Move",
+        "Type": "string",
+        "Description": "Left aerial attack move."
+      },
+      {
+        "Field": "jumpAtkRightMove",
+        "Label": "Jump Attack Right Move",
+        "Type": "string",
+        "Description": "Right aerial attack move."
+      },
+      {
+        "Field": "jumpAtkUpMove",
+        "Label": "Jump Attack Up Move",
+        "Type": "string",
+        "Description": "Upward aerial attack move."
+      },
+      {
+        "Field": "jumpAtkBackMove",
+        "Label": "Jump Attack Back Move",
+        "Type": "string",
+        "Description": "Backward aerial attack move."
+      },
+      {
+        "Field": "lungeAtkMove",
+        "Label": "Lunge Attack Move",
+        "Type": "string",
+        "Description": "Lunge attack move."
+      },
+      {
+        "Field": "kataMove",
+        "Label": "Kata Move",
+        "Type": "string",
+        "Description": "Special kata move."
+      }
+    ]
+  }
+}

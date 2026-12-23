@@ -1,0 +1,392 @@
+{
+  "Groups": {
+    "lightningColor": [
+      {
+        "Field": "lightningColor",
+        "Label": "Lightning Color",
+        "Games": [
+          "swgl"
+        ],
+        "Type": "enum",
+        "EnumRef": "swgl_lightning_colors",
+        "Description": "SWGL singleplayer lightning color."
+      },
+      {
+        "Field": "FP_HEAL",
+        "Label": "Force Heal",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_LEVITATION",
+        "Label": "Force Jump",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_SPEED",
+        "Label": "Force Speed",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_PUSH",
+        "Label": "Force Push",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_PULL",
+        "Label": "Force Pull",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_TELEPATHY",
+        "Label": "Force Mind Trick",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_GRIP",
+        "Label": "Force Grip",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_LIGHTNING",
+        "Label": "Force Lightning",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_RAGE",
+        "Label": "Force Rage",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_PROTECT",
+        "Label": "Force Protect",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_ABSORB",
+        "Label": "Force Absorb",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_DRAIN",
+        "Label": "Force Drain",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_SEE",
+        "Label": "Force Sight",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_SABERTHROW",
+        "Label": "Force Saber Throw",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_SABER_DEFENSE",
+        "Label": "Saber Defense",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "FP_SABER_OFFENSE",
+        "Label": "Saber Offense",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      }
+    ],
+    "FP_BATTLEMED": [
+      {
+        "Field": "FP_BATTLEMED",
+        "Label": "Battle Meditation",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_BLAST",
+        "Label": "Blast",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl"
+        ],
+        "Description": "SWGL singleplayer only."
+      },
+      {
+        "Field": "FP_BLIND",
+        "Label": "Blind",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_DARKRAGE",
+        "Label": "Dark Rage",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_DEADLYSIGHT",
+        "Label": "Deadly Sight",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_DESTRUCTION",
+        "Label": "Destruction",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl",
+          "mb2"
+        ],
+        "Description": "SWGL singleplayer and MB2."
+      },
+      {
+        "Field": "FP_DOMINATION",
+        "Label": "Domination",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_FEAR",
+        "Label": "Fear",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl"
+        ],
+        "Description": "SWGL singleplayer only."
+      },
+      {
+        "Field": "FP_GRASP",
+        "Label": "Grasp",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl"
+        ],
+        "Description": "SWGL singleplayer only."
+      },
+      {
+        "Field": "FP_LIGHTNING_STRIKE",
+        "Label": "Lightning Strike",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl"
+        ],
+        "Description": "SWGL singleplayer only."
+      },
+      {
+        "Field": "FP_PROJECTION",
+        "Label": "Projection",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_STASIS",
+        "Label": "Stasis",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "swgl",
+          "mb2"
+        ],
+        "Description": "SWGL singleplayer and MB2."
+      },
+      {
+        "Field": "FP_SUMMON",
+        "Label": "Summon",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FP_TEAM_FORCE",
+        "Label": "Team Force",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Description": "OpenJK and SWGL multiplayer, and MB2."
+      },
+      {
+        "Field": "FP_TEAM_HEAL",
+        "Label": "Team Heal",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5,
+        "Description": "OpenJK and SWGL multiplayer, and MB2."
+      },
+      {
+        "Field": "forcePowerMax",
+        "Label": "Force Power Max",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Maximum force pool."
+      },
+      {
+        "Field": "forceRegenRate",
+        "Label": "Force Regen Rate",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Force regeneration rate; the game parses this with atoi (fractional values are truncated)."
+      },
+      {
+        "Field": "forceRegenAmount",
+        "Label": "Force Regen Amount",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Force regenerated per tick."
+      },
+      {
+        "Field": "RESOURCE_FORCE",
+        "Label": "Resource Force",
+        "Type": "int",
+        "Min": 0,
+        "Description": "MBII force resource amount.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_BATTERY",
+        "Label": "Resource Battery",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Battery as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_DEKASHIELD",
+        "Label": "Resource Deka Shield",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Deka Shield as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_ENERGY",
+        "Label": "Resource Energy",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Energy as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_FUEL",
+        "Label": "Resource Fuel",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Fuel as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_RAGE",
+        "Label": "Resource Rage",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Rage as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_STAMINA",
+        "Label": "Resource Stamina",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Stamina as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "RESOURCE_SUPPLY",
+        "Label": "Resource Supply",
+        "Type": "int",
+        "Min": 0,
+        "Max": 1,
+        "Description": "Set to 1 to use Supply as this NPC's Movie Battles II resource.",
+        "Games": [
+          "mb2"
+        ]
+      }
+    ]
+  }
+}

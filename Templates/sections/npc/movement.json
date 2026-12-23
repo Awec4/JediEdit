@@ -1,0 +1,103 @@
+{
+  "Groups": {
+    "scale": [
+      {
+        "Field": "scale",
+        "Label": "Scale",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Model scale percentage."
+      },
+      {
+        "Field": "scalex",
+        "Label": "Scale X",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Horizontal X scale percentage."
+      },
+      {
+        "Field": "scaley",
+        "Label": "Scale Y",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Horizontal Y scale percentage."
+      },
+      {
+        "Field": "scaleZ",
+        "Label": "Vertical Z Scale",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Vertical Z scale percentage."
+      },
+      {
+        "Field": "height",
+        "Label": "Height",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Standing height in game units."
+      },
+      {
+        "Field": "crouchheight",
+        "Label": "Crouch Height",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Crouched height in game units."
+      },
+      {
+        "Field": "width",
+        "Label": "Width",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Collision width in game units."
+      },
+      {
+        "Field": "headYawRangeLeft",
+        "Label": "Head Yaw Left",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "headYawRangeRight",
+        "Label": "Head Yaw Right",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "headPitchRangeUp",
+        "Label": "Head Pitch Up",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "headPitchRangeDown",
+        "Label": "Head Pitch Down",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "torsoYawRangeLeft",
+        "Label": "Torso Yaw Left",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "torsoYawRangeRight",
+        "Label": "Torso Yaw Right",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "torsoPitchRangeUp",
+        "Label": "Torso Pitch Up",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "torsoPitchRangeDown",
+        "Label": "Torso Pitch Down",
+        "Type": "int",
+        "Min": 0
+      }
+    ]
+  }
+}

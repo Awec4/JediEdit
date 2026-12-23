@@ -1,0 +1,162 @@
+{
+  "Groups": {
+    "weapon": [
+      {
+        "Field": "weapon",
+        "Label": "Weapons",
+        "Type": "enumFlags",
+        "EnumRef": "weapons",
+        "Multi": true,
+        "Repeated": true,
+        "Description": "Weapons carried by the NPC; authored as repeated weapon lines."
+      },
+      {
+        "Field": "altFire",
+        "Label": "Alt Fire",
+        "Type": "bool",
+        "Description": "Enable alternate fire for the NPC's weapon."
+      },
+      {
+        "Field": "saber",
+        "Label": "Saber",
+        "Type": "fileRef",
+        "RefKind": "saber",
+        "Description": "Primary lightsaber hilt model or .sab entry."
+      },
+      {
+        "Field": "saber2",
+        "Label": "Saber 2",
+        "Type": "fileRef",
+        "RefKind": "saber",
+        "Description": "Secondary lightsaber hilt for dual sabers."
+      }
+    ],
+    "saberStyle": [
+      {
+        "Field": "saberStyle",
+        "Label": "Saber Styles",
+        "Type": "enumFlags",
+        "EnumRef": "npc_saber_styles",
+        "Multi": true,
+        "Repeated": true,
+        "Description": "Allowed saber styles; authored as repeated saberStyle lines."
+      }
+    ],
+    "saberColor": [
+      {
+        "Field": "saberColor",
+        "Label": "Saber Color",
+        "Type": "enum",
+        "EnumRef": "npc_saber_colors",
+        "Description": "Primary blade color."
+      }
+    ],
+    "saberColor2": [
+      {
+        "Field": "saberColor{i}",
+        "Label": "Saber Color {i}",
+        "Type": "enum",
+        "EnumRef": "npc_saber_colors",
+        "Description": "Additional saber color slot.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      }
+    ],
+    "saber2Color": [
+      {
+        "Field": "saber2Color",
+        "Label": "Saber 2 Color",
+        "Type": "enum",
+        "EnumRef": "npc_saber_colors",
+        "Description": "Secondary blade color."
+      },
+      {
+        "Field": "saber2Color{i}",
+        "Label": "Saber 2 Color {i}",
+        "Type": "enum",
+        "EnumRef": "npc_saber_colors",
+        "Description": "Second saber blade color slot {i}.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      }
+    ],
+    "saberLength": [
+      {
+        "Field": "saberLength",
+        "Label": "Saber Length",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber Length in game units."
+      },
+      {
+        "Field": "saberLength{i}",
+        "Label": "Saber Length {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber Length for slot {i} in game units.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      },
+      {
+        "Field": "saberRadius",
+        "Label": "Saber Radius",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber Radius in game units."
+      },
+      {
+        "Field": "saberRadius{i}",
+        "Label": "Saber Radius {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber Radius for slot {i}.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      },
+      {
+        "Field": "saber2Length",
+        "Label": "Saber 2 Length",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber 2 Length in game units."
+      },
+      {
+        "Field": "saber2Length{i}",
+        "Label": "Saber 2 Length {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber 2 Length for slot {i} in game units.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      },
+      {
+        "Field": "saber2Radius",
+        "Label": "Saber 2 Radius",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber 2 Radius in game units."
+      },
+      {
+        "Field": "saber2Radius{i}",
+        "Label": "Saber 2 Radius {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Saber 2 Radius for slot {i}.",
+        "Repeat": {
+          "From": 2,
+          "To": 8
+        }
+      }
+    ]
+  }
+}

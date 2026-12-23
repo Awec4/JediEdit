@@ -1,0 +1,258 @@
+{
+  "Groups": {
+    "onInWater": [
+      {
+        "Field": "onInWater",
+        "Label": "On In Water",
+        "Type": "bool",
+        "Description": "Active in water."
+      },
+      {
+        "Field": "noManualDeactivate",
+        "Label": "No Manual Deactivate",
+        "Type": "bool",
+        "Description": "Prevents manually deactivating the first blade."
+      },
+      {
+        "Field": "noManualDeactivate2",
+        "Label": "No Manual Deactivate 2",
+        "Type": "bool",
+        "Description": "Prevents manually deactivating the second blade."
+      },
+      {
+        "Field": "noIdleEffect",
+        "Label": "No Idle Effect",
+        "Type": "bool",
+        "Description": "Disable the idle blade effect."
+      },
+      {
+        "Field": "noIdleEffect2",
+        "Label": "No Idle Effect 2",
+        "Type": "bool",
+        "Description": "Disable the second blade's idle effect."
+      },
+      {
+        "Field": "noWallMarks",
+        "Label": "No Wall Marks",
+        "Type": "bool",
+        "Description": "Disable wall marks."
+      },
+      {
+        "Field": "noWallMarks2",
+        "Label": "No Wall Marks 2",
+        "Type": "bool",
+        "Description": "Disable wall marks for the second blade."
+      },
+      {
+        "Field": "noClashFlare",
+        "Label": "No Clash Flare",
+        "Type": "bool",
+        "Description": "Disable clash flare effects."
+      },
+      {
+        "Field": "noClashFlare2",
+        "Label": "No Clash Flare 2",
+        "Type": "bool",
+        "Description": "Disable clash flare effects for the second blade."
+      },
+      {
+        "Field": "noDlight",
+        "Label": "No Dynamic Light",
+        "Type": "bool",
+        "Description": "Disable dynamic light."
+      },
+      {
+        "Field": "noDlight2",
+        "Label": "No Dynamic Light 2",
+        "Type": "bool",
+        "Description": "Disable dynamic light for the second blade."
+      },
+      {
+        "Field": "noBladeEffects",
+        "Label": "No Blade Effects",
+        "Type": "bool",
+        "Description": "Disable blade effects.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "noBladeEffects2",
+        "Label": "No Blade Effects 2",
+        "Type": "bool",
+        "Description": "Disable blade effects for the second blade.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "noDismemberment",
+        "Label": "No Dismemberment",
+        "Type": "bool",
+        "Description": "Disable dismemberment."
+      },
+      {
+        "Field": "noDismemberment2",
+        "Label": "No Dismemberment 2",
+        "Type": "bool",
+        "Description": "Disable dismemberment for the second blade."
+      },
+      {
+        "Field": "noG2Marks",
+        "Label": "No G2 Marks",
+        "Type": "bool",
+        "Description": "Disable Ghoul2 marks.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "noG2Marks2",
+        "Label": "No G2 Marks 2",
+        "Type": "bool",
+        "Description": "Disable Ghoul2 marks for the second blade.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "useGoreConfig",
+        "Label": "Use Gore Config",
+        "Type": "bool",
+        "Description": "Use the game's gore configuration.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "useGoreConfig2",
+        "Label": "Use Gore Config 2",
+        "Type": "bool",
+        "Description": "Use the game's gore configuration for the second blade.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "bounceOnWalls",
+        "Label": "Bounce On Walls",
+        "Type": "bool",
+        "Description": "Bounce off walls when thrown."
+      },
+      {
+        "Field": "noCartwheels",
+        "Label": "No Cartwheels",
+        "Type": "bool",
+        "Description": "Disable cartwheel moves."
+      },
+      {
+        "Field": "noFlips",
+        "Label": "No Flips",
+        "Type": "bool",
+        "Description": "Disable flip moves."
+      },
+      {
+        "Field": "noRollStab",
+        "Label": "No Roll Stab",
+        "Type": "bool",
+        "Description": "Disable roll stabs."
+      },
+      {
+        "Field": "noStabDown",
+        "Label": "No Stab Down",
+        "Type": "bool",
+        "Description": "Disable downward stabs."
+      },
+      {
+        "Field": "noWallFlips",
+        "Label": "No Wall Flips",
+        "Type": "bool",
+        "Description": "Disable wall flips."
+      },
+      {
+        "Field": "noWallRuns",
+        "Label": "No Wall Runs",
+        "Type": "bool",
+        "Description": "Disable wall runs."
+      },
+      {
+        "Field": "noWallGrab",
+        "Label": "No Wall Grab",
+        "Type": "bool",
+        "Description": "Disable wall grabs."
+      },
+      {
+        "Field": "noRolls",
+        "Label": "No Rolls",
+        "Type": "bool",
+        "Description": "Disable rolls."
+      },
+      {
+        "Field": "noKicks",
+        "Label": "No Kicks",
+        "Type": "bool",
+        "Description": "Disable kick moves."
+      },
+      {
+        "Field": "noMirrorAttacks",
+        "Label": "No Mirror Attacks",
+        "Type": "bool",
+        "Description": "Disable mirrored attack animations."
+      },
+      {
+        "Field": "noBackAttack",
+        "Label": "No Back Attack",
+        "Type": "bool",
+        "Description": "Disable back attacks."
+      },
+      {
+        "Field": "noPullAttack",
+        "Label": "No Pull Attack",
+        "Type": "bool",
+        "Description": "Disable pull attacks."
+      },
+      {
+        "Field": "noBladeCortosisReaction",
+        "Label": "No Blade Cortosis Reaction",
+        "Type": "bool",
+        "Description": "Disable cortosis blade reactions.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "noBladeCortosisReaction2",
+        "Label": "No Blade Cortosis Reaction 2",
+        "Type": "bool",
+        "Description": "Disable cortosis blade reactions for the second blade.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "notInMP",
+        "Label": "Not In Multiplayer",
+        "Type": "bool",
+        "Description": "Exclude the saber from multiplayer."
+      },
+      {
+        "Field": "isOpenMode",
+        "Label": "Is Open Mode",
+        "Type": "bool",
+        "Description": "Presence marks this saber as usable in Movie Battles II open mode (the value is ignored).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "readyAnimOnlyTorso",
+        "Label": "Ready Anim Torso Only",
+        "Type": "bool",
+        "Description": "Play the ready animation on the torso only.",
+        "Games": [
+          "mb2"
+        ]
+      }
+    ]
+  }
+}

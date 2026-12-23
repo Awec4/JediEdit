@@ -1,0 +1,105 @@
+{
+  "Groups": {
+    "soundOn": [
+      {
+        "Field": "soundOn",
+        "Label": "Mount Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when getting on the vehicle."
+      },
+      {
+        "Field": "soundOff",
+        "Label": "Dismount Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when getting off the vehicle."
+      },
+      {
+        "Field": "soundLoop",
+        "Label": "Loop Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound looped while riding."
+      },
+      {
+        "Field": "soundTakeOff",
+        "Label": "Takeoff Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when the ship takes off."
+      },
+      {
+        "Field": "soundEngineStart",
+        "Label": "Engine Start Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when the thrusters first activate."
+      },
+      {
+        "Field": "soundSpin",
+        "Label": "Spin Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound looped while spiraling out of control."
+      },
+      {
+        "Field": "soundTurbo",
+        "Label": "Turbo Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when turbo engages."
+      },
+      {
+        "Field": "soundHyper",
+        "Label": "Hyperspace Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when entering hyperspace."
+      },
+      {
+        "Field": "soundLand",
+        "Label": "Landing Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when the ship lands."
+      },
+      {
+        "Field": "soundFlyBy",
+        "Label": "Fly-By Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when the vehicle buzzes the player."
+      },
+      {
+        "Field": "soundFlyBy2",
+        "Label": "Alternate Fly-By Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Alternate sound played when the vehicle buzzes the player."
+      },
+      {
+        "Field": "soundShift{i}",
+        "Label": "Shift {i} Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when accelerating.",
+        "Repeat": {
+          "From": 1,
+          "To": 2
+        }
+      },
+      {
+        "Field": "soundShift{i}",
+        "Label": "Shift {i} Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Sound played when decelerating.",
+        "Repeat": {
+          "From": 3,
+          "To": 4
+        }
+      }
+    ]
+  }
+}

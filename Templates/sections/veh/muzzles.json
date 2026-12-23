@@ -1,0 +1,17 @@
+{
+  "Groups": {
+    "weapMuzzle1": [
+      {
+        "Field": "weapMuzzle{i}",
+        "Label": "Muzzle {i}",
+        "Type": "fileRef",
+        "RefKind": "vwp",
+        "Description": "Weapon fired from muzzle {i} (must be one of the vehicle's weapons).",
+        "Repeat": {
+          "From": 1,
+          "To": 10
+        }
+      }
+    ]
+  }
+}

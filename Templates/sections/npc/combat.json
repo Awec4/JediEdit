@@ -1,0 +1,319 @@
+{
+  "Groups": {
+    "health": [
+      {
+        "Field": "health",
+        "Label": "Health",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Maximum health."
+      },
+      {
+        "Field": "armor",
+        "Label": "Armor",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Armor points.",
+        "Games": [
+          "mb2"
+        ]
+      }
+    ],
+    "reactions": [
+      {
+        "Field": "reactions",
+        "Label": "Reactions",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "aim",
+        "Label": "Aim",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "move",
+        "Label": "Move",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "acceleration",
+        "Label": "Acceleration",
+        "Type": "int",
+        "Min": 0,
+        "Description": "NPC movement acceleration."
+      },
+      {
+        "Field": "aggression",
+        "Label": "Aggression",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "shootDistance",
+        "Label": "Shoot Distance",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Maximum distance at which the NPC will shoot."
+      },
+      {
+        "Field": "behavior",
+        "Label": "Behavior",
+        "Type": "int",
+        "Min": 0,
+        "Max": 10,
+        "Description": "Default behavior state (bState_t: 0 default, 1 advance/fight, ... 10 flee)."
+      },
+      {
+        "Field": "evasion",
+        "Label": "Evasion",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "intelligence",
+        "Label": "Intelligence",
+        "Type": "int",
+        "Min": 0,
+        "Max": 5
+      },
+      {
+        "Field": "hfov",
+        "Label": "HFOV",
+        "Type": "int",
+        "Min": 1,
+        "Max": 360
+      },
+      {
+        "Field": "vfov",
+        "Label": "VFOV",
+        "Type": "int",
+        "Min": 1,
+        "Max": 360
+      },
+      {
+        "Field": "yawSpeed",
+        "Label": "Yaw Speed",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "walkSpeed",
+        "Label": "Walk Speed",
+        "Type": "int",
+        "Min": 0
+      },
+      {
+        "Field": "runSpeed",
+        "Label": "Run Speed",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Run speed; the game parses this with atoi (fractional values are truncated)."
+      },
+      {
+        "Field": "EarShot",
+        "Label": "Ear Shot",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Hearing range."
+      },
+      {
+        "Field": "VisRange",
+        "Label": "Vision Range",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Sight range."
+      },
+      {
+        "Field": "Vigilance",
+        "Label": "Vigilance",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Alertness multiplier."
+      },
+      {
+        "Field": "moveType",
+        "Label": "Move Type",
+        "Type": "enum",
+        "EnumRef": "npc_move_types",
+        "Description": "Multiplayer only acts on flyswim. Singleplayer also applies the other movement modes."
+      },
+      {
+        "Field": "noLocationalDamage",
+        "Label": "No Locational Damage",
+        "Type": "bool",
+        "Description": "Disable head/torso/limb damage zones.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FL_NO_KNOCKBACK",
+        "Label": "No Knockback",
+        "Type": "bool",
+        "Description": "Prevent knockback.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "FL_SHIELDED",
+        "Label": "Shielded Flag",
+        "Type": "bool",
+        "Description": "Set the FL_SHIELDED entity flag (value must be 1).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "Pbchance",
+        "Label": "Power Battle Chance",
+        "Type": "int",
+        "Min": 0,
+        "Max": 100,
+        "Description": "Movie Battles II power-battle behavior chance.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "MBchance",
+        "Label": "MB Chance",
+        "Type": "int",
+        "Min": 0,
+        "Max": 100,
+        "Description": "MBII behavior chance.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "SBchance",
+        "Label": "Saber Battle Chance",
+        "Type": "int",
+        "Min": 0,
+        "Max": 100,
+        "Description": "MBII saber-battle behavior chance.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "APmultiplier",
+        "Label": "AP Multiplier",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Movie Battles II AP multiplier (default 1.0).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "ASmultiplier",
+        "Label": "AS Multiplier",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Movie Battles II AS multiplier (default 1.0).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "BPmultiplier",
+        "Label": "BP Multiplier",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Movie Battles II BP multiplier (default 1.0).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "CSmultiplier",
+        "Label": "CS Multiplier",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Movie Battles II CS multiplier (default 1.0).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "blockRegenAmount",
+        "Label": "Block Regen Amount",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Movie Battles II saber block regeneration amount.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "blockRegenCap",
+        "Label": "Block Regen Cap",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Movie Battles II saber block regeneration cap.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "blockRegenRate",
+        "Label": "Block Regen Rate",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Movie Battles II saber block regeneration rate.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "forceImmunity",
+        "Label": "Force Immunity",
+        "Type": "int",
+        "Min": 0,
+        "Max": 2,
+        "Description": "Movie Battles II force immunity level (0-2).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "NPCAI_SHOCK_FIELD",
+        "Label": "Shock Field AI",
+        "Type": "bool",
+        "Description": "Movie Battles II shock-field AI flag.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "UnlimitedBP",
+        "Label": "Unlimited BP",
+        "Type": "bool",
+        "Description": "Movie Battles II unlimited block points flag.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "VIPhackTime",
+        "Label": "VIP Hack Time",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Time required to hack this NPC (0 = not hackable; CLASS_DROID_VIP only).",
+        "Games": [
+          "mb2"
+        ]
+      }
+    ]
+  }
+}

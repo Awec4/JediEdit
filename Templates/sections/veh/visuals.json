@@ -1,0 +1,200 @@
+{
+  "Groups": {
+    "radarIcon": [
+      {
+        "Field": "radarIcon",
+        "Label": "Radar Icon",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Icon shown on the radar in multiplayer."
+      },
+      {
+        "Field": "dmgIndicFrame",
+        "Label": "Damage Indicator Frame",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the frame of the damage indicator."
+      },
+      {
+        "Field": "dmgIndicShield",
+        "Label": "Damage Indicator Shield",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the shield of the damage indicator."
+      },
+      {
+        "Field": "dmgIndicBackground",
+        "Label": "Damage Indicator Background",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the background of the damage indicator."
+      },
+      {
+        "Field": "icon_front",
+        "Label": "Front Icon",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the front of the ship on the damage indicator."
+      },
+      {
+        "Field": "icon_back",
+        "Label": "Back Icon",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the back of the ship on the damage indicator."
+      },
+      {
+        "Field": "icon_right",
+        "Label": "Right Icon",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the right of the ship on the damage indicator."
+      },
+      {
+        "Field": "icon_left",
+        "Label": "Left Icon",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used for the left of the ship on the damage indicator."
+      },
+      {
+        "Field": "crosshairShader",
+        "Label": "Crosshair Shader",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Image used as the vehicle crosshair."
+      },
+      {
+        "Field": "shieldShader",
+        "Label": "Shield Shader",
+        "Type": "shaderRef",
+        "RefKind": "shader",
+        "Description": "Shader drawn for the shield shell."
+      },
+      {
+        "Field": "exhaustFX",
+        "Label": "Exhaust Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Exhaust effect played from *exhaust bolts."
+      },
+      {
+        "Field": "turboFX",
+        "Label": "Turbo Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Exhaust effect played while boosting."
+      },
+      {
+        "Field": "turboStartFX",
+        "Label": "Turbo Start Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when boosting starts."
+      },
+      {
+        "Field": "trailFX",
+        "Label": "Trail Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Trail effect played from *trail bolts."
+      },
+      {
+        "Field": "impactFX",
+        "Label": "Impact Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when bumping into something."
+      },
+      {
+        "Field": "explodeFX",
+        "Label": "Explosion Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when the vehicle explodes."
+      },
+      {
+        "Field": "wakeFX",
+        "Label": "Wake Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when crossing water."
+      },
+      {
+        "Field": "dmgFX",
+        "Label": "Heavy Damage Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when taking heavy damage."
+      },
+      {
+        "Field": "injureFX",
+        "Label": "Light Damage Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect played when a surface is partially damaged."
+      },
+      {
+        "Field": "noseFX",
+        "Label": "Nose Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect for the nose piece flying off."
+      },
+      {
+        "Field": "lwingFX",
+        "Label": "Left Wing Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect for the left wing piece flying off."
+      },
+      {
+        "Field": "rwingFX",
+        "Label": "Right Wing Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Effect for the right wing piece flying off."
+      },
+      {
+        "Field": "armorLowFX",
+        "Label": "Low Armor Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Jedi Academy single-player effect played when armor is low (not read by Movie Battles II)."
+      },
+      {
+        "Field": "armorGoneFX",
+        "Label": "Armor Gone Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Description": "Jedi Academy single-player effect played when armor is gone (not read by Movie Battles II)."
+      }
+    ],
+    "VehicleScale": [
+      {
+        "Field": "VehicleScale",
+        "Label": "Vehicle Scale",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Movie Battles II vehicle scale percentage (default 100).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "lExhaustTag",
+        "Label": "Left Exhaust Tag",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Left exhaust tag (Jedi Academy single-player only)."
+      },
+      {
+        "Field": "rExhaustTag",
+        "Label": "Right Exhaust Tag",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Right exhaust tag (Jedi Academy single-player only)."
+      }
+    ]
+  }
+}

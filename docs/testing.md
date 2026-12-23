@@ -32,12 +32,16 @@ corpus) runs the same suite; corpus tests report as skipped there.
 
 `MbchTemplateTests` checks the committed MBCH fields, types, sections, and
 grid columns. With the corpus available it also checks field coverage.
-`ResolvedTemplate_MatchesOriginalInlineSchema` fingerprints the complete
-serialized runtime template from before extraction. Reformatting or moving
+`MbchTemplateTests.ResolvedTemplate_MatchesOriginalInlineSchema` and
+`ResolvedTemplateTests.MatchesOriginalInlineSchema` fingerprint the complete
+serialized runtime templates for all eight formats from before extraction.
+These checks include game restrictions, nested fields, visibility conditions,
+field order and tab order. They run without the corpus. Reformatting or moving
 definitions should leave this unchanged. For intentional schema or serializer
 changes, review the resolved differences and update the expected fingerprint
 alongside the relevant field assertions. `TemplateServiceTests` covers fragment
-resolution, ordering, repeat boundaries, invalid input and indexed lookup.
+resolution, independent parameterized sections, ordering, repeat boundaries,
+generated visibility choices, invalid input and indexed lookup.
 `EnumTemplateTests` checks enum values, rank metadata, and game-specific lists.
 When the game parser changes, edit the JSON in `Templates/` directly and
 update the corresponding assertions.

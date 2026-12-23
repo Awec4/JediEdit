@@ -1,0 +1,326 @@
+{
+  "Groups": {
+    "DamageScale": [
+      {
+        "Field": "DamageScale",
+        "Label": "Damage Scale",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Damage multiplier for the primary blade style."
+      },
+      {
+        "Field": "damageScale2",
+        "Label": "Damage Scale 2",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Damage multiplier for the secondary blade style (blades at or after bladeStyle2Start).",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "AnimSpeedScale",
+        "Label": "Animation Speed Scale",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Attack animation speed multiplier."
+      },
+      {
+        "Field": "KnockBackScale",
+        "Label": "Knockback Scale",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Knockback multiplier on hits."
+      },
+      {
+        "Field": "knockbackScale2",
+        "Label": "Knockback Scale 2",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Knockback multiplier for the second blade style.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "moveSpeedScale",
+        "Label": "Move Speed Scale",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Movement speed multiplier while held."
+      },
+      {
+        "Field": "transitionDamage",
+        "Label": "Transition Damage",
+        "Type": "bool",
+        "Description": "Enable transition-damage behavior while changing blade styles."
+      },
+      {
+        "Field": "transitionDamage2",
+        "Label": "Transition Damage 2",
+        "Type": "bool",
+        "Description": "Enable transition-damage behavior for the second blade style.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "returnDamage",
+        "Label": "Return Damage",
+        "Type": "bool",
+        "Description": "Returning saber throw continues to deal damage."
+      },
+      {
+        "Field": "SplashRadius",
+        "Label": "Splash Radius",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Radius of splash damage."
+      },
+      {
+        "Field": "SplashDamage",
+        "Label": "Splash Damage",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Splash damage dealt on hit (parsed as an integer by the game)."
+      },
+      {
+        "Field": "SplashKnockback",
+        "Label": "Splash Knockback",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Splash knockback on hit."
+      },
+      {
+        "Field": "splashRadius2",
+        "Label": "Splash Radius 2",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Splash radius for the second blade style.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "splashDamage2",
+        "Label": "Splash Damage 2",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Splash damage for the second blade style.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "splashKnockback2",
+        "Label": "Splash Knockback 2",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Splash knockback for the second blade style.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "maxChain",
+        "Label": "Max Chain",
+        "Type": "int",
+        "Description": "How many moves can be chained in a row (-1 infinite, 0 default)."
+      },
+      {
+        "Field": "forceRestrict",
+        "Label": "Force Restrict",
+        "Type": "enumFlags",
+        "Multi": true,
+        "Repeated": true,
+        "EnumRef": "force_powers",
+        "Description": "Force power restricted while this saber is used (for example FP_LEVITATION)."
+      },
+      {
+        "Field": "lockBonus",
+        "Label": "Lock Bonus",
+        "Type": "int",
+        "Description": "Saber lock strength modifier."
+      },
+      {
+        "Field": "parryBonus",
+        "Label": "Parry Bonus",
+        "Type": "int",
+        "Description": "Parry strength modifier."
+      },
+      {
+        "Field": "breakParryBonus",
+        "Label": "Break Parry Bonus",
+        "Type": "int",
+        "Description": "Ability to break an opponent's parry."
+      },
+      {
+        "Field": "breakParryBonus2",
+        "Label": "Break Parry Bonus 2",
+        "Type": "int",
+        "Description": "Ability to break an opponent's parry with the second blade style."
+      },
+      {
+        "Field": "disarmBonus",
+        "Label": "Disarm Bonus",
+        "Type": "int",
+        "Description": "Disarm chance modifier."
+      },
+      {
+        "Field": "disarmBonus2",
+        "Label": "Disarm Bonus 2",
+        "Type": "int",
+        "Description": "Disarm chance modifier for the second blade style."
+      },
+      {
+        "Field": "forceBlocking",
+        "Label": "Force Blocking",
+        "Type": "bool",
+        "Description": "Force blocking behavior flag.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "twoHanded",
+        "Label": "Two Handed",
+        "Type": "bool",
+        "Description": "Requires two hands; restricts force powers and improves locks/parries."
+      },
+      {
+        "Field": "noDeflect",
+        "Label": "No Deflect",
+        "Games": [
+          "swgl"
+        ],
+        "Type": "bool",
+        "Description": "Disable deflection in SWGL singleplayer."
+      },
+      {
+        "Field": "blocking",
+        "Label": "Blocking",
+        "Type": "bool",
+        "Description": "Whether the user tries to block incoming shots with this saber."
+      },
+      {
+        "Field": "alwaysBlock",
+        "Label": "Always Block",
+        "Type": "bool",
+        "Description": "Always block incoming attacks."
+      },
+      {
+        "Field": "alwaysBlock2",
+        "Label": "Always Block 2",
+        "Type": "bool",
+        "Description": "Always block incoming attacks with the second blade style."
+      },
+      {
+        "Field": "blasterBlocking",
+        "Label": "Blaster Blocking",
+        "Type": "bool",
+        "Description": "Allows deflecting blaster bolts.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "boltToWrist",
+        "Label": "Bolt To Wrist",
+        "Type": "bool",
+        "Description": "Attach the hilt to the wrist."
+      },
+      {
+        "Field": "lockable",
+        "Label": "Lockable",
+        "Type": "bool",
+        "Description": "Can be locked in a saber lock."
+      },
+      {
+        "Field": "throwable",
+        "Label": "Throwable",
+        "Type": "bool",
+        "Description": "Can be thrown in saber throw."
+      },
+      {
+        "Field": "disarmable",
+        "Label": "Disarmable",
+        "Type": "bool",
+        "Description": "Can be disarmed (dropped)."
+      },
+      {
+        "Field": "singleBladeThrowable",
+        "Label": "Single Blade Throwable",
+        "Type": "bool",
+        "Description": "Can be thrown when only the first blade is active."
+      },
+      {
+        "Field": "brokenSaber1",
+        "Label": "Broken Saber 1",
+        "Type": "fileRef",
+        "RefKind": "saber",
+        "Description": "Saber entry used in the right hand when this saber breaks."
+      },
+      {
+        "Field": "brokenSaber2",
+        "Label": "Broken Saber 2",
+        "Type": "fileRef",
+        "RefKind": "saber",
+        "Description": "Saber entry used in the left hand when this saber breaks."
+      }
+    ]
+  }
+}

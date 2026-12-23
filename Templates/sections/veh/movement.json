@@ -1,0 +1,241 @@
+{
+  "Groups": {
+    "lookPitch": [
+      {
+        "Field": "lookPitch",
+        "Label": "Look Pitch",
+        "Type": "float",
+        "Description": "How far the rider can look up and down off the vehicle's forward."
+      },
+      {
+        "Field": "lookYaw",
+        "Label": "Look Yaw",
+        "Type": "float",
+        "Description": "How far the rider can look left and right off the vehicle's forward."
+      },
+      {
+        "Field": "length",
+        "Label": "Length",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Body length used for movement traces."
+      },
+      {
+        "Field": "width",
+        "Label": "Width",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Body width used for movement traces."
+      },
+      {
+        "Field": "height",
+        "Label": "Height",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Body height used for movement traces."
+      },
+      {
+        "Field": "centerOfGravity",
+        "Label": "Center Of Gravity",
+        "Type": "vector3",
+        "Min": -1,
+        "Max": 1,
+        "Quoted": true,
+        "Description": "Offset from origin as forward/right/up modifiers (-1 all the way back, 1 all the way forward)."
+      },
+      {
+        "Field": "speedMax",
+        "Label": "Max Speed",
+        "Type": "float",
+        "Description": "Top speed."
+      },
+      {
+        "Field": "turboSpeed",
+        "Label": "Turbo Speed",
+        "Type": "float",
+        "Description": "Turbo/boost speed."
+      },
+      {
+        "Field": "speedMin",
+        "Label": "Min Speed",
+        "Type": "float",
+        "Description": "If below zero, the vehicle can reverse."
+      },
+      {
+        "Field": "speedIdle",
+        "Label": "Idle Speed",
+        "Type": "float",
+        "Description": "Speed the vehicle drifts toward with no input."
+      },
+      {
+        "Field": "accelIdle",
+        "Label": "Idle Acceleration",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How quickly speed rises toward speedIdle."
+      },
+      {
+        "Field": "acceleration",
+        "Label": "Acceleration",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Acceleration while pressing the accelerator."
+      },
+      {
+        "Field": "decelIdle",
+        "Label": "Idle Deceleration",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How quickly speed drops toward speedIdle with no input."
+      },
+      {
+        "Field": "throttleSticks",
+        "Label": "Throttle Sticks",
+        "Type": "bool",
+        "Description": "Keep the current speed unless turbo or brake is used."
+      },
+      {
+        "Field": "strafePerc",
+        "Label": "Strafe Percent",
+        "Type": "float",
+        "Description": "Multiplier on current speed for strafing."
+      },
+      {
+        "Field": "bankingSpeed",
+        "Label": "Banking Speed",
+        "Type": "float",
+        "Description": "How quickly the vehicle pitches and rolls automatically."
+      },
+      {
+        "Field": "rollLimit",
+        "Label": "Roll Limit",
+        "Type": "float",
+        "Description": "How far the vehicle may roll to either side."
+      },
+      {
+        "Field": "pitchLimit",
+        "Label": "Pitch Limit",
+        "Type": "float",
+        "Description": "How far the vehicle may pitch forward or backward."
+      },
+      {
+        "Field": "braking",
+        "Label": "Braking",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Deceleration while pressing the decelerator."
+      },
+      {
+        "Field": "mouseYaw",
+        "Label": "Mouse Yaw",
+        "Type": "float",
+        "Description": "Mouse yaw sensitivity override."
+      },
+      {
+        "Field": "mousePitch",
+        "Label": "Mouse Pitch",
+        "Type": "float",
+        "Description": "Mouse pitch sensitivity override."
+      },
+      {
+        "Field": "turningSpeed",
+        "Label": "Turning Speed",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How quickly the vehicle turns."
+      },
+      {
+        "Field": "turnWhenStopped",
+        "Label": "Turn When Stopped",
+        "Type": "bool",
+        "Description": "Whether the vehicle can turn while not moving."
+      },
+      {
+        "Field": "traction",
+        "Label": "Traction",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How much command input affects velocity."
+      },
+      {
+        "Field": "friction",
+        "Label": "Friction",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How much velocity is lost on its own."
+      },
+      {
+        "Field": "maxSlope",
+        "Label": "Max Slope",
+        "Type": "float",
+        "Description": "Maximum slope the vehicle can climb under control."
+      },
+      {
+        "Field": "speedDependantTurning",
+        "Label": "Speed Dependant Turning",
+        "Type": "bool",
+        "Description": "Vehicle turns faster the faster it is moving."
+      },
+      {
+        "Field": "turboDuration",
+        "Label": "Turbo Duration",
+        "Type": "int",
+        "Min": 0,
+        "Description": "How long turbo lasts."
+      },
+      {
+        "Field": "turboRecharge",
+        "Label": "Turbo Recharge",
+        "Type": "int",
+        "Min": 0,
+        "Description": "How long turbo takes to recharge."
+      },
+      {
+        "Field": "landingHeight",
+        "Label": "Landing Height",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Maximum height before the ship starts auto-landing."
+      },
+      {
+        "Field": "hoverHeight",
+        "Label": "Hover Height",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Hover height; 0 means a ground vehicle."
+      },
+      {
+        "Field": "hoverStrength",
+        "Label": "Hover Strength",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How hard the vehicle pushes off the ground below hover height."
+      },
+      {
+        "Field": "waterProof",
+        "Label": "Waterproof",
+        "Type": "bool",
+        "Description": "Can drive underwater."
+      },
+      {
+        "Field": "bouyancy",
+        "Label": "Buoyancy",
+        "Type": "float",
+        "Description": "How high the vehicle floats in water (1 is neutral buoyancy)."
+      },
+      {
+        "Field": "gravity",
+        "Label": "Gravity",
+        "Type": "int",
+        "Description": "Gravity applied to the vehicle (normal is 800)."
+      },
+      {
+        "Field": "mass",
+        "Label": "Mass",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Mass for momentum and impact force (player mass is 10)."
+      }
+    ]
+  }
+}

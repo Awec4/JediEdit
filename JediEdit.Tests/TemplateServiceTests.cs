@@ -134,6 +134,65 @@ public class TemplateServiceTests : IDisposable
     }
 
     [Fact]
+    public void SectionParameters_AreIndependentAndPreserveBothOrders()
+    {
+        WriteTemplate("formats/example.json", """
+            {
+              "Fields":[{"SectionPart":"bank#b2"},{"SectionPart":"bank#b1"}],
+              "Sections":[
+                {"FieldsRef":"bank","Parameters":{"slot":"1"}},
+                {"FieldsRef":"bank","Parameters":{"slot":"2"}}
+              ]
+            }
+            """);
+        WriteTemplate("sections/bank.json", """
+            {"Groups":{"b{slot}":[
+              {"Field":"bank{slot}Item{i}","Label":"Bank {slot}","Description":"Item {i} in {slot}",
+               "Repeat":{"From":2,"To":3},
+               "VisibleWhen":{"Field":"count","OneOfRange":{"From":"{i}","To":3}}}
+            ]}}
+            """);
+
+        var template = Assert.Single(LoadTemplates().Templates);
+        Assert.Equal(["bank2Item2", "bank2Item3", "bank1Item2", "bank1Item3"],
+            template.Fields.Select(f => f.Field));
+        Assert.Equal(["bank1Item2", "bank1Item3"], template.Sections[0].Fields);
+        Assert.Equal(["bank2Item2", "bank2Item3"], template.Sections[1].Fields);
+        Assert.Equal("Bank 2", template.Fields[0].Label);
+        Assert.Equal("Item 3 in 1", template.Fields[3].Description);
+        Assert.Equal(["2", "3"], template.Fields[0].VisibleWhen!.OneOf!);
+        Assert.Equal(["3"], template.Fields[1].VisibleWhen!.OneOf!);
+        Assert.NotSame(template.Fields[0].VisibleWhen, template.Fields[2].VisibleWhen);
+    }
+
+    [Theory]
+    [InlineData("""{"FieldsRef":"bank"}""")]
+    [InlineData("""{"FieldsRef":"bank","Parameters":{"slot":1}}""")]
+    [InlineData("""{"FieldsRef":"bank","Parameters":{"slot":"{missing}"}}""")]
+    [InlineData("""{"FieldsRef":"bank","Parameters":{"slot":"1","i":"2"}}""")]
+    [InlineData("""{"FieldsRef":"bank","Parameters":{"slot":"A"}},{"FieldsRef":"bank","Parameters":{"slot":"a"}}""")]
+    public void InvalidParametersOrDuplicateExpandedFields_RejectFormat(string sections)
+    {
+        WriteTemplate("formats/example.json", $$"""{"Sections":[{{sections}}]}""");
+        WriteTemplate("sections/bank.json", """{"Fields":[{"Field":"bank{slot}"}]}""");
+        Assert.Empty(LoadTemplates().Templates);
+    }
+
+    [Theory]
+    [InlineData("""{"From":"{i}","To":2}""")]
+    [InlineData("""{"From":1,"To":3}""")]
+    [InlineData("""{"From":"{i}","To":"3"}""")]
+    [InlineData("""{"From":"{i}","To":10000}""")]
+    public void InvalidVisibilityRange_RejectsFormat(string range)
+    {
+        WriteTemplate("formats/example.json", $$$"""
+            {"Fields":[{"Field":"x{i}","Repeat":{"From":2,"To":3},
+                        "VisibleWhen":{"Field":"count","OneOfRange":{{{range}}} }}]}
+            """);
+        Assert.Empty(LoadTemplates().Templates);
+    }
+
+    [Fact]
     public void MissingGroupPlacement_DoesNotPublishPartialTemplate()
     {
         WriteTemplate("sections/tab.json", """
@@ -150,6 +209,8 @@ public class TemplateServiceTests : IDisposable
     [InlineData("""{"Field":"bad","FieldsRef":"../sections/valid"}""")]
     [InlineData("""{"Field":"bad","FieldsRef":"loop"}""")]
     [InlineData("""{"Field":"bad","FieldsRef":42}""")]
+    [InlineData("""{"Field":"x","VisibleWhen":{"OneOfRange":{"From":"{i}","To":3}}}""")]
+    [InlineData("""{"Field":"x{i}","Repeat":{"From":1,"To":2},"VisibleWhen":{"OneOf":[],"OneOfRange":{"From":"{i}","To":2}}}""")]
     [InlineData("""{"Field":"a","field":"b"}""")]
     [InlineData("""{"Field":"bad{i}","Type":"blockList","Repeat":{"From":0,"To":1}}""")]
     [InlineData("""{"SectionPart":"missing#group"}""")]

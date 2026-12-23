@@ -72,8 +72,8 @@ full checkout of the corpus is required for complete coverage. See
 Edit the [format templates](Templates/formats/README.md) and
 [enum lists](Templates/enums/README.md) directly. Check changes against the
 game parser and run `dotnet test JediEdit.sln`. MBCH keeps its block definitions
-in [blocks/mbch](Templates/blocks/mbch/) and its five largest tabs in
-[sections/mbch](Templates/sections/mbch/).
+in [blocks/mbch](Templates/blocks/mbch/). Larger tabs for MBCH, NPC, SAB and
+VEH live in [sections](Templates/sections/), grouped by format.
 
 ## Project layout
 

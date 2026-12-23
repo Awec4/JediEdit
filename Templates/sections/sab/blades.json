@@ -1,0 +1,252 @@
+{
+  "Groups": {
+    "numBlades": [
+      {
+        "Field": "numBlades",
+        "Label": "Number of Blades",
+        "Type": "int",
+        "Min": 1,
+        "Max": 8,
+        "Description": "How many blades the hilt has (1-8)."
+      },
+      {
+        "Field": "saberLength",
+        "Label": "Saber Length",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Length of the first blade in game units."
+      },
+      {
+        "Field": "saberLength{i}",
+        "Label": "Saber Length {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Length of blade {i} in game units.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOfRange": {
+            "From": "{i}",
+            "To": 8
+          }
+        },
+        "Repeat": {
+          "From": 2,
+          "To": 7
+        }
+      },
+      {
+        "Field": "saberLength8",
+        "Label": "Saber Length 8",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Length of blade 8 in game units. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+        "Games": [
+          "mb2"
+        ],
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "saberRadius",
+        "Label": "Saber Radius",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Width of the first blade."
+      },
+      {
+        "Field": "saberRadius{i}",
+        "Label": "Saber Radius {i}",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Width of blade {i}.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOfRange": {
+            "From": "{i}",
+            "To": 8
+          }
+        },
+        "Repeat": {
+          "From": 2,
+          "To": 7
+        }
+      },
+      {
+        "Field": "saberRadius8",
+        "Label": "Saber Radius 8",
+        "Type": "float",
+        "Min": 0,
+        "Description": "Width of blade 8. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+        "Games": [
+          "mb2"
+        ],
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "saberColor",
+        "Label": "Saber Color",
+        "Type": "enum",
+        "EnumRef": "sab_saber_colors",
+        "Description": "Color of the first blade."
+      },
+      {
+        "Field": "saberColor{i}",
+        "Label": "Saber Color {i}",
+        "Type": "enum",
+        "EnumRef": "sab_saber_colors",
+        "Description": "Color of blade {i}.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOfRange": {
+            "From": "{i}",
+            "To": 8
+          }
+        },
+        "Repeat": {
+          "From": 2,
+          "To": 7
+        }
+      },
+      {
+        "Field": "saberColor8",
+        "Label": "Saber Color 8",
+        "Type": "enum",
+        "EnumRef": "sab_saber_colors",
+        "Description": "Color of blade 8. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+        "Games": [
+          "mb2"
+        ],
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOf": [
+            "8"
+          ]
+        }
+      },
+      {
+        "Field": "saberColorRGB",
+        "Label": "Saber RGB Color",
+        "Type": "enum",
+        "EnumRef": "sab_saber_colors",
+        "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+        "Games": [
+          "swgl"
+        ]
+      },
+      {
+        "Field": "saberColorRGB{i}",
+        "Label": "Saber RGB Color {i}",
+        "Type": "enum",
+        "EnumRef": "sab_saber_colors",
+        "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+        "VisibleWhen": {
+          "Field": "numBlades",
+          "OneOfRange": {
+            "From": "{i}",
+            "To": 8
+          }
+        },
+        "Games": [
+          "swgl"
+        ],
+        "Repeat": {
+          "From": 2,
+          "To": 7
+        }
+      },
+      {
+        "Field": "bladeEffect",
+        "Label": "Blade Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Quoted": true,
+        "Description": "Effect played along the first blade."
+      },
+      {
+        "Field": "bladeEffect2",
+        "Label": "Blade 2 Effect",
+        "Type": "effectRef",
+        "RefKind": "effect",
+        "Quoted": true,
+        "Description": "Effect played along the second blade."
+      },
+      {
+        "Field": "trailStyle",
+        "Label": "Trail Style",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Blade trail style (0-2)."
+      },
+      {
+        "Field": "trailStyle2",
+        "Label": "Trail Style 2",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Trail style for the second blade."
+      },
+      {
+        "Field": "bladeStyle2Start",
+        "Label": "Blade Style 2 Start",
+        "Type": "bool",
+        "Description": "Start in the second blade style (dual/staff sabers)."
+      },
+      {
+        "Field": "darksaber",
+        "Label": "Darksaber",
+        "Type": "bool",
+        "Description": "Use Darksaber blade behavior.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "unstable",
+        "Label": "Unstable Blade",
+        "Type": "bool",
+        "Description": "Use unstable blade visual behavior.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "noBlade",
+        "Label": "No Blade",
+        "Type": "bool",
+        "Description": "Hide the first blade."
+      },
+      {
+        "Field": "noBlade2",
+        "Label": "No Blade 2",
+        "Type": "bool",
+        "Description": "Hide the second blade."
+      },
+      {
+        "Field": "disabledBladeIsHot",
+        "Label": "Disabled Blade Is Hot",
+        "Type": "bool",
+        "Description": "Movie Battles II: a disabled blade still glows hot.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "disabledBladeIsHot2",
+        "Label": "Disabled Blade Is Hot 2",
+        "Type": "bool",
+        "Description": "Movie Battles II: a disabled second blade still glows hot.",
+        "Games": [
+          "mb2"
+        ]
+      }
+    ]
+  }
+}

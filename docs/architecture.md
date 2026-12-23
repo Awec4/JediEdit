@@ -303,7 +303,12 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   families, and `classList` fields own a nested class/subclass list plus its
   icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
 - `TemplateComposer` resolves block and section fragments and expands numbered
-  fields during format loading. The resulting `FormatTemplate` contains ordinary
+  fields during format loading. It substitutes section parameters before
+  expanding repeated fields. Each instance of the VEH turret section owns its
+  field definitions. SAB blade visibility ranges expand into ordinary `OneOf`
+  lists for the existing visibility evaluator. Section group declaration order
+  determines the order of controls within each tab, while `SectionPart` placement
+  preserves the global field order. The resulting `FormatTemplate` contains ordinary
   ordered field definitions and tab names. Consumers treat it as immutable.
   `EntryFormViewModel` reuses its lazy, case-insensitive scalar index for section
   binding. Block children remain scoped to their parent. Composition has no

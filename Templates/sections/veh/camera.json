@@ -1,0 +1,123 @@
+{
+  "Groups": {
+    "cameraOverride": [
+      {
+        "Field": "cameraOverride",
+        "Label": "Camera Override",
+        "Type": "bool",
+        "Description": "Use the third-person camera override values below."
+      },
+      {
+        "Field": "cameraRange",
+        "Label": "Camera Range",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How far back the camera sits (normal is 80)."
+      },
+      {
+        "Field": "cameraVertOffset",
+        "Label": "Camera Vertical Offset",
+        "Type": "float",
+        "Description": "How high above the vehicle origin the camera sits (normal is 16)."
+      },
+      {
+        "Field": "cameraHorzOffset",
+        "Label": "Camera Horizontal Offset",
+        "Type": "float",
+        "Description": "How far left/right of the vehicle origin the camera sits (normal is 0)."
+      },
+      {
+        "Field": "cameraPitchOffset",
+        "Label": "Camera Pitch Offset",
+        "Type": "float",
+        "Description": "Modifier on the camera pitch (up/down angle)."
+      },
+      {
+        "Field": "cameraFOV",
+        "Label": "Camera FOV",
+        "Type": "float",
+        "Description": "Third-person camera field of view (default is 80)."
+      },
+      {
+        "Field": "cameraAlpha",
+        "Label": "Camera Alpha",
+        "Type": "float",
+        "Description": "Fade the vehicle to this alpha when it blocks the crosshair."
+      },
+      {
+        "Field": "cameraPitchDependantVertOffset",
+        "Label": "Pitch Dependant Vertical Offset",
+        "Type": "bool",
+        "Description": "Use the pitch-dependent vertical camera offset."
+      },
+      {
+        "Field": "firstPersonCameraMode",
+        "Label": "First Person Camera Mode",
+        "Type": "int",
+        "Description": "Movie Battles II first-person camera mode (0 off, 1 eyeview, 2 offset).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonCameraRange",
+        "Label": "First Person Camera Range",
+        "Type": "float",
+        "Description": "MBII first-person camera range.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonCameraVertOffset",
+        "Label": "First Person Camera Vertical Offset",
+        "Type": "float",
+        "Description": "MBII first-person camera vertical offset.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonCameraHorzOffset",
+        "Label": "First Person Camera Horizontal Offset",
+        "Type": "float",
+        "Description": "Movie Battles II first-person camera horizontal offset (normal is 0).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonCameraPitchOffset",
+        "Label": "First Person Camera Pitch Offset",
+        "Type": "float",
+        "Description": "Movie Battles II first-person camera pitch modifier.",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonCameraFOV",
+        "Label": "First Person Camera FOV",
+        "Type": "float",
+        "Description": "Movie Battles II first-person camera field of view (default is 80).",
+        "Games": [
+          "mb2"
+        ]
+      },
+      {
+        "Field": "firstPersonHideBone{i}",
+        "Label": "First Person Hide Bone {i}",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Bone hidden in Movie Battles II first-person view.",
+        "Games": [
+          "mb2"
+        ],
+        "Repeat": {
+          "From": 1,
+          "To": 4
+        }
+      }
+    ]
+  }
+}

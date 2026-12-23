@@ -1,0 +1,134 @@
+{
+  "Groups": {
+    "soundOn": [
+      {
+        "Field": "soundOn",
+        "Label": "Sound On",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Sound played when activating the saber."
+      },
+      {
+        "Field": "soundLoop",
+        "Label": "Sound Loop",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Loop sound played while the saber is active."
+      },
+      {
+        "Field": "soundOff",
+        "Label": "Sound Off",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Sound played when deactivating the saber."
+      },
+      {
+        "Field": "hitSound{i}",
+        "Label": "Hit Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Hit sound {i}.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "hit2Sound{i}",
+        "Label": "Hit 2 Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Hit sound {i} for the second blade.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "swingSound{i}",
+        "Label": "Swing Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Swing sound {i}.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "Spinsound",
+        "Label": "Spin Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Sound played while spinning."
+      },
+      {
+        "Field": "blockSound{i}",
+        "Label": "Block Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Block sound {i}.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "block2Sound{i}",
+        "Label": "Block 2 Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Block sound {i} for the second blade.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "bounceSound{i}",
+        "Label": "Bounce Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Bounce sound {i}.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "bounce2Sound{i}",
+        "Label": "Bounce Sound {i} (Blade 2)",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Bounce sound {i} for the second blade.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "fallSound{i}",
+        "Label": "Fall Sound {i}",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Quoted": true,
+        "Description": "Fall sound {i}.",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      }
+    ]
+  }
+}

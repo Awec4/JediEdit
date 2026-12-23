@@ -1,0 +1,138 @@
+{
+  "Groups": {
+    "turret{slot}": [
+      {
+        "Field": "turret{slot}Weap",
+        "Label": "Weapon",
+        "Type": "fileRef",
+        "RefKind": "vwp",
+        "Description": "Vehicle weapon (.vwp) used by turret {slot}."
+      },
+      {
+        "Field": "turret{slot}Delay",
+        "Label": "Fire Delay",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Delay between turret {slot} shots."
+      },
+      {
+        "Field": "turret{slot}AmmoMax",
+        "Label": "Max Ammo",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Maximum turret {slot} ammo."
+      },
+      {
+        "Field": "turret{slot}AmmoRechargeMS",
+        "Label": "Ammo Recharge (ms)",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Milliseconds per unit of turret {slot} ammo recharged."
+      },
+      {
+        "Field": "turret{slot}YawBone",
+        "Label": "Yaw Bone",
+        "Type": "string",
+        "Description": "Model bone used for turret {slot} yaw."
+      },
+      {
+        "Field": "turret{slot}PitchBone",
+        "Label": "Pitch Bone",
+        "Type": "string",
+        "Description": "Model bone used for turret {slot} pitch."
+      },
+      {
+        "Field": "turret{slot}YawAxis",
+        "Label": "Yaw Axis",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Axis on the yaw bone the yaw angles apply to."
+      },
+      {
+        "Field": "turret{slot}PitchAxis",
+        "Label": "Pitch Axis",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Axis on the pitch bone the pitch angles apply to."
+      },
+      {
+        "Field": "turret{slot}ClampYawL",
+        "Label": "Clamp Yaw Left",
+        "Type": "float",
+        "Description": "How far turret {slot} may turn left."
+      },
+      {
+        "Field": "turret{slot}ClampYawR",
+        "Label": "Clamp Yaw Right",
+        "Type": "float",
+        "Description": "How far turret {slot} may turn right."
+      },
+      {
+        "Field": "turret{slot}ClampPitchU",
+        "Label": "Clamp Pitch Up",
+        "Type": "float",
+        "Description": "How far turret {slot} may tilt up."
+      },
+      {
+        "Field": "turret{slot}ClampPitchD",
+        "Label": "Clamp Pitch Down",
+        "Type": "float",
+        "Description": "How far turret {slot} may tilt down."
+      },
+      {
+        "Field": "turret{slot}Muzzle1",
+        "Label": "Muzzle 1",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Ship muzzle index used for turret {slot}'s first shot."
+      },
+      {
+        "Field": "turret{slot}Muzzle2",
+        "Label": "Muzzle 2",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Ship muzzle index used for turret {slot}'s second shot."
+      },
+      {
+        "Field": "turret{slot}TurnSpeed",
+        "Label": "Turn Speed",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How quickly turret {slot} can turn."
+      },
+      {
+        "Field": "turret{slot}AI",
+        "Label": "Auto-Target",
+        "Type": "bool",
+        "Description": "Turret {slot} auto-targets enemies when unmanned."
+      },
+      {
+        "Field": "turret{slot}AILead",
+        "Label": "AI Lead",
+        "Type": "bool",
+        "Description": "Turret {slot} AI leads moving targets."
+      },
+      {
+        "Field": "turret{slot}AIRange",
+        "Label": "AI Range",
+        "Type": "float",
+        "Min": 0,
+        "Description": "How far turret {slot} AI looks for enemies."
+      },
+      {
+        "Field": "turret{slot}PassengerNum",
+        "Label": "Passenger Number",
+        "Type": "int",
+        "Min": 0,
+        "Description": "Passenger that controls turret {slot} (overrides AI)."
+      },
+      {
+        "Field": "turret{slot}GunnerViewTag",
+        "Label": "Gunner View Tag",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Model tag used for the turret {slot} gunner view origin."
+      }
+    ]
+  }
+}
