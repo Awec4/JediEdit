@@ -39,6 +39,12 @@ public static class GridValueResolver
 
                 case "count":
                 {
+                    if (template.Fields.Any(f => f.Type == "anonymousBlocks" && f.Field == column.Field))
+                    {
+                        result[column.Field] = scope.OfType<FaBlockToken>().Count(b => b.IsAnonymous)
+                            .ToString(CultureInfo.InvariantCulture);
+                        break;
+                    }
                     string value = GetColumnValue(scope, column.Field, template);
                     result[column.Field] = CountLoadoutTokens(value).ToString();
                     break;

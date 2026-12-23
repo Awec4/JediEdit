@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2, S1 and S2 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, add the shader template and material editing controls in S2.
+Next, index shader materials and resolve overrides and image references in S3.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -186,8 +186,10 @@ end with looping disabled. Reuse the timeline for S6, 08 and P1.
 ## Shader editing and preview
 
 S1 provides [anonymous stage and occurrence bindings](../Templates/formats/README.md#anonymous-stages-and-ordered-directives).
-The tests use an in-memory template. The shipping shader template belongs
-to S2 and editable Rend2 file registration belongs to R3.
+S2 uses [shader.json](../Templates/formats/shader.json) for material rows,
+global properties and ordered stage tabs. [Shader editor tests](../JediEdit.Tests/ShaderEditorTests.cs)
+cover stage operations and reopening loose and PK3 saves. Editable Rend2
+file registration belongs to R3.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

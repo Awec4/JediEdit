@@ -167,6 +167,14 @@ Views/
 
 ### Document ownership
 
+The shader template maps each named material to a grid row. Its General
+section binds to the material and each stage tab binds to an anonymous child.
+`EntryFormViewModel.Stages.cs` commits pending edits before changing the child
+list, then rebuilds tabs and selects the affected stage. Moves swap only the
+two stage tokens. Duplication reparses the selected token's raw text through
+`FaParser` so the copy owns independent tokens. Form and raw edits refresh
+all rows backed by the same file.
+
 S1 uses `GameFile.ParseText` for initial loading and raw edits. For
 `.shader` and `.mtr` it enables anonymous nested blocks in the shared
 `FaParser`. Only root lines introduce named blocks in this mode. Thus

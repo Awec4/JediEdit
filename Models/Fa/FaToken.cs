@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace JediEdit.Models.Fa;
@@ -100,6 +101,33 @@ public sealed class FaBlockToken : FaToken
     public List<FaToken> Children { get; } = new List<FaToken>();
 
     public bool IsAnonymous => Key.Length == 0 && !IsKeyQuoted;
+
+    internal string PreferredLineEnding => BraceLineEnding.Length > 0 ? BraceLineEnding :
+        HeaderLineEnding.Length > 0 ? HeaderLineEnding :
+        CloseLineEnding.Length > 0 ? CloseLineEnding : "\n";
+
+    internal string ChildIndent => Children.OfType<FaKeyValueToken>().FirstOrDefault()?.LeadingWhitespace
+        ?? Children.OfType<FaBlockToken>().FirstOrDefault()?.LeadingWhitespace
+        ?? LeadingWhitespace + "\t";
+
+    internal FaKeyValueToken InsertDirective(string key, string value)
+    {
+        int index = Children.FindIndex(t => t is FaBlockToken { IsAnonymous: true });
+        if (index < 0) index = Children.Count;
+        var token = new FaKeyValueToken
+        {
+            Key = key,
+            Value = value,
+            KeySeparator = value.Length == 0 ? "" : " ",
+            LeadingWhitespace = ChildIndent,
+            LineEnding = PreferredLineEnding
+        };
+        // An inline block can end directly after an existing argument.
+        if (index > 0 && Children[index - 1] is FaKeyValueToken { LineEnding.Length: 0 })
+            token.LeadingWhitespace = PreferredLineEnding + token.LeadingWhitespace;
+        Children.Insert(index, token);
+        return token;
+    }
 
     public string CloseLeadingWhitespace { get; set; } = string.Empty;
     public string CloseTrailing { get; set; } = string.Empty;

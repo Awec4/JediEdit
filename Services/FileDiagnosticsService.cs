@@ -49,7 +49,7 @@ public static class FileDiagnosticsService
 
         if (template.IsBlockEntries)
         {
-            var blocks = document.Tokens.OfType<FaBlockToken>()
+            var blocks = targetBlock != null ? [targetBlock] : document.Tokens.OfType<FaBlockToken>()
                 .Where(b => b.Key.Length > 0)
                 .ToList();
             if (targetBlock == null)
@@ -69,8 +69,7 @@ public static class FileDiagnosticsService
                 }
             }
 
-            var scoped = targetBlock != null ? [targetBlock] : blocks;
-            foreach (var block in scoped)
+            foreach (var block in blocks)
             {
                 ScanScope(block.Children, block.Key, block.Key, template.Fields, template, enums,
                     issues, block, scopeIsEntryFields: true);
@@ -138,9 +137,9 @@ public static class FileDiagnosticsService
 
         // Byte-size limit (mbch-specific; surfaced again so the diagnostics
         // panel shows the whole picture).
-        int byteCount = MbchValidator.ByteCount(document.Serialize());
-        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
-            byteCount > MbchValidator.MbchCharacterLimit)
+        int byteCount = template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
+            ? MbchValidator.ByteCount(document.Serialize()) : 0;
+        if (byteCount > MbchValidator.MbchCharacterLimit)
         {
             issues.Add(new DiagnosticIssue(
                 DiagnosticSeverity.Error,
@@ -185,7 +184,8 @@ public static class FileDiagnosticsService
                      .Where(g => g.Count() > 1))
         {
             var repeatedField = ResolveField(duplicate.Key);
-            if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true)
+            if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true ||
+                (repeatedField == null && template.Fields.Any(f => f.Type == "anonymousBlocks")))
             {
                 continue;
             }
@@ -212,6 +212,13 @@ public static class FileDiagnosticsService
             var field = ResolveField(kv.Key);
             if (field == null)
             {
+                if (template.Fields.Any(f => f.Type == "anonymousBlocks"))
+                {
+                    issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
+                        $"Unrecognized directive '{kv.Key}' is preserved. Edit it in Raw.",
+                        null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
+                    continue;
+                }
                 string? suggestion = FindClosest(kv.Key, knownKeys);
                 if (suggestion != null)
                 {

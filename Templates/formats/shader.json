@@ -1,0 +1,75 @@
+{
+  "Format": "shader",
+  "Games": [
+    "ja",
+    "mb2"
+  ],
+  "Extensions": [
+    ".shader"
+  ],
+  "EntryType": "block",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    { "Field": "cull", "Label": "Culling", "Type": "directive" },
+    { "Field": "sort", "Label": "Sort", "Type": "directive" },
+    { "Field": "surfaceparm", "Label": "Surface parameter", "Type": "directive", "PerOccurrence": true },
+    { "Field": "deformVertexes", "Label": "Vertex deformation", "Type": "directive", "PerOccurrence": true },
+    { "Field": "polygonOffset", "Label": "Polygon offset", "Type": "presence" },
+    { "Field": "nomipmaps", "Label": "Disable mipmaps", "Type": "presence" },
+    { "Field": "nopicmip", "Label": "Ignore picmip", "Type": "presence" },
+    { "Field": "entityMergable", "Label": "Merge entities", "Type": "presence" },
+    { "Field": "qer_editorimage", "Label": "Editor image", "Type": "directive" },
+    { "Field": "q3map_material", "Label": "Surface material", "Type": "directive" },
+    { "Field": "skyparms", "Label": "Sky parameters", "Type": "directive" },
+    { "Field": "fogparms", "Label": "Fog parameters", "Type": "directive" },
+    {
+      "Field": "Stages",
+      "Label": "Stage",
+      "Type": "anonymousBlocks",
+      "Default": "map $whiteimage",
+      "Fields": [
+        { "Field": "map", "Label": "Texture map", "Type": "directive" },
+        { "Field": "clampMap", "Label": "Clamped map", "Type": "directive" },
+        { "Field": "animMap", "Label": "Animated map", "Type": "directive" },
+        { "Field": "blendFunc", "Label": "Blend function", "Type": "directive" },
+        { "Field": "rgbGen", "Label": "RGB generation", "Type": "directive" },
+        { "Field": "alphaGen", "Label": "Alpha generation", "Type": "directive" },
+        { "Field": "alphaFunc", "Label": "Alpha test", "Type": "directive" },
+        { "Field": "tcGen", "Label": "Texture coordinates", "Type": "directive" },
+        { "Field": "tcMod", "Label": "Texture modifier", "Type": "directive", "PerOccurrence": true },
+        { "Field": "depthFunc", "Label": "Depth function", "Type": "directive" },
+        { "Field": "depthWrite", "Label": "Write depth", "Type": "presence" },
+        { "Field": "glow", "Label": "Glow", "Type": "presence" },
+        { "Field": "detail", "Label": "Detail", "Type": "presence" }
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      { "Field": "Stages", "Header": "Stages", "Format": "count" },
+      { "Field": "cull", "Header": "Culling", "Format": "plain" },
+      { "Field": "sort", "Header": "Sort", "Format": "plain" }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "General",
+      "Fields": [
+        "cull",
+        "sort",
+        "surfaceparm",
+        "deformVertexes",
+        "polygonOffset",
+        "nomipmaps",
+        "nopicmip",
+        "entityMergable",
+        "qer_editorimage",
+        "q3map_material",
+        "skyparms",
+        "fogparms"
+      ]
+    }
+  ]
+}

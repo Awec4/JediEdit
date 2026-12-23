@@ -584,23 +584,34 @@
     <Border Grid.Row="1" Background="{DynamicResource BgSurface}"
             BorderBrush="{DynamicResource BorderSubtle}"
             BorderThickness="0,0,0,1">
-      <ListBox Name="SectionTabs"
-               ItemsSource="{Binding AllTabs}"
-               SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
-               x:CompileBindings="False"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               ScrollViewer.VerticalScrollBarVisibility="Disabled">
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel Orientation="Horizontal" />
-          </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
-          <DataTemplate x:CompileBindings="False">
-            <TextBlock Text="{Binding Title}" />
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+      <StackPanel>
+        <TextBlock Text="{Binding BlockPath}" IsVisible="{Binding ShowStages}" Margin="10,4"
+                   FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ListBox Name="SectionTabs"
+                 ItemsSource="{Binding AllTabs}"
+                 SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                 x:CompileBindings="False"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:CompileBindings="False">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowStages}">
+          <Button Content="Add stage" Command="{Binding AddStage}" Margin="2" />
+          <Button Content="Duplicate" Command="{Binding DuplicateStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
+          <Button Content="Move up" Command="{Binding MoveStageUp}" IsEnabled="{Binding CanMoveStageUp}" Margin="2" />
+          <Button Content="Move down" Command="{Binding MoveStageDown}" IsEnabled="{Binding CanMoveStageDown}" Margin="2" />
+          <Button Content="Remove" Command="{Binding RemoveStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
+        </WrapPanel>
+      </StackPanel>
     </Border>
 
     <ContentControl Grid.Row="2" Content="{Binding SelectedTab}" x:CompileBindings="False" />

@@ -64,6 +64,10 @@ public sealed class GameProfile
                     .OfType<JediEdit.Models.Fa.FaBlockToken>()
                     .Where(b => b.Key.Length > 0)
                     .ToList();
+                if (blocks.Count == 0 && template.Fields.Any(f => f.Type == "anonymousBlocks"))
+                {
+                    entries.Add(new GameEntry(file));
+                }
                 for (int i = 0; i < blocks.Count; i++)
                 {
                     entries.Add(new GameEntry(file)

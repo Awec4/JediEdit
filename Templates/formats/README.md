@@ -114,6 +114,8 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |
+| `directive` | Single-line argument text | Preserves existing quoting, writes new arguments unquoted and removes the line when cleared |
+| `presence` | Checkbox | Checked writes a bare key, unchecked removes it |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `anonymousBlocks` | One numbered tab per anonymous child in document order | Applies child `Fields` within the selected entry or header scope |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
@@ -135,17 +137,21 @@ root `Fields` list. Existing stages become Stage 1, Stage 2 and so on.
   "Field": "Stages",
   "Label": "Stage",
   "Type": "anonymousBlocks",
+  "Default": "map $whiteimage",
   "Fields": [
-    { "Field": "map", "Type": "string" },
-    { "Field": "tcMod", "Label": "Modifier", "Type": "string", "PerOccurrence": true }
+    { "Field": "map", "Type": "directive" },
+    { "Field": "tcMod", "Label": "Modifier", "Type": "directive", "PerOccurrence": true }
   ]
 }
 ```
 
 Each stage numbers its own modifiers from one. Matching ignores key case.
 Editing Modifier 2 keeps the first modifier, intervening lines, comments
-and original key spelling intact. Absent per-occurrence fields produce no
-editors. Adding and reordering stages are separate structural operations.
+and original key spelling intact. A `directive` with `PerOccurrence` adds a
+trailing empty editor for appending another occurrence. Other per-occurrence
+fields only show existing values. The optional `anonymousBlocks` default
+initializes a newly added stage with one directive. Duplicating a stage
+copies its actual contents.
 
 ### Conditional visibility
 

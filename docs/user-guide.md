@@ -133,6 +133,17 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `rawBlockList` | Raw multiline editors for free-form blocks (`.jkb` emotional attachments and chat groups) |
 | `forceInfo` | Interactive `.jkb` force-power editor: rank, Light/Dark side, 18 power-level selectors, cost/budget and side-mismatch warnings, packed value preview |
 
+For `.shader` files, select a material in the grid. **General** edits global
+properties such as culling and surface parameters. Each numbered **Stage**
+tab edits one pass. Enter just the arguments in a text field, for example
+`scroll 1 0` for a texture modifier. Use the last empty field to add another
+occurrence or clear an existing field to remove that directive.
+
+**Add stage** appends a pass with `map $whiteimage`. Select a stage to
+**Duplicate** it immediately after the original, **Move up**, **Move down**
+or **Remove** it. Duplicates include comments and unknown directives inside
+the stage. **Raw** edits the entire file, including other materials.
+
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
 checkbox lists and are committed back as separate lines. `.veh` files use the same

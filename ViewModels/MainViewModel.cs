@@ -1652,7 +1652,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Raised when navigation should scroll the grid to a row.</summary>
     public event Action<EntryRowViewModel>? ScrollToRowRequested;
 
-    private void OnFormChanged(GameFile file)
+    private void RefreshFileRows(GameFile file)
     {
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
@@ -1662,7 +1662,11 @@ public sealed class MainViewModel : ViewModelBase
             row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
             row.Refresh();
         }
+    }
 
+    private void OnFormChanged(GameFile file)
+    {
+        RefreshFileRows(file);
         RefreshDiagnostics();
 
         // Keep the raw editor in sync: a later Raw->Form tab switch would
@@ -1715,11 +1719,10 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         file.ReplaceDocument(file.ParseText(text));
-        row!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
-        row.Refresh();
+        RefreshFileRows(file);
         _formGeneration++;
         IsFormLoading = false;
-        Form = BuildFormCore(row.Entry, _activeProfile);
+        Form = BuildFormCore(row!.Entry, _activeProfile);
         Editor.IsEnabled = IsRawEditableFor(row);
         RefreshDiagnostics();
         if (row.Entry.IsShadowed)

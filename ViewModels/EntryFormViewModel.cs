@@ -19,7 +19,7 @@ namespace JediEdit.ViewModels;
 /// instance lists. All edits commit through FaDocument so untouched tokens
 /// round-trip byte-exactly. The raw-text editor stays available as a second tab.
 /// </summary>
-public sealed class EntryFormViewModel : ViewModelBase
+public sealed partial class EntryFormViewModel : ViewModelBase
 {
     private readonly GameFile _file;
     private readonly FormatTemplate _template;
@@ -130,7 +130,13 @@ public sealed class EntryFormViewModel : ViewModelBase
     public object? SelectedTab
     {
         get => _selectedTab;
-        set => this.RaiseAndSetIfChanged(ref _selectedTab, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedTab, value);
+            this.RaisePropertyChanged(nameof(HasSelectedStage));
+            this.RaisePropertyChanged(nameof(CanMoveStageUp));
+            this.RaisePropertyChanged(nameof(CanMoveStageDown));
+        }
     }
 
     public ObservableCollection<FormSectionViewModel> Sections { get; }
@@ -355,12 +361,24 @@ public sealed class EntryFormViewModel : ViewModelBase
 
     // ---- Conditional visibility (M10) -----------------------------------------
 
-    private void HookField(FieldViewModel field)
+    private void HookField(FieldViewModel field, ObservableCollection<FieldViewModel>? siblings = null)
     {
         field.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FieldViewModel.Value))
             {
+                if (siblings != null && field.FieldTemplate is { Type: "directive", PerOccurrence: true }
+                    && !string.IsNullOrWhiteSpace(field.Value))
+                {
+                    var matching = siblings.Where(f => f.FieldTemplate == field.FieldTemplate).ToList();
+                    if (matching.LastOrDefault() == field)
+                    {
+                        var next = new TextFieldViewModel(field.FieldTemplate, "", field.IsTopLevel, _changed);
+                        next.BindOccurrence(null, matching.Count + 1);
+                        HookField(next, siblings);
+                        siblings.Insert(siblings.IndexOf(field) + 1, next);
+                    }
+                }
                 EvaluateVisibility();
             }
         };
@@ -564,7 +582,7 @@ public sealed class EntryFormViewModel : ViewModelBase
                 List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
                 foreach (var created in FormFieldBinding.CreateFields(scope, fieldTemplate, _enums, _assets, isTopLevel, _changed))
                 {
-                    HookField(created);
+                    HookField(created, section.Fields);
                     section.Fields.Add(created);
                 }
             }
@@ -779,7 +797,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         {
             foreach (var field in vm.Fields)
             {
-                HookField(field);
+                HookField(field, vm.Fields);
             }
 
             Blocks.Add(vm);
@@ -925,6 +943,12 @@ internal static class FormFieldBinding
             editor.BindOccurrence(token, ++occurrence);
             yield return editor;
         }
+        if (field.Type == "directive")
+        {
+            var next = new TextFieldViewModel(field, "", isTopLevel, changed);
+            next.BindOccurrence(null, ++occurrence);
+            yield return next;
+        }
     }
 
     public static string ReadValue(IEnumerable<FaToken> scope, FieldTemplate field)
@@ -933,6 +957,7 @@ internal static class FormFieldBinding
             .OfType<FaKeyValueToken>()
             .Where(t => t.Key.Equals(field.Field, StringComparison.OrdinalIgnoreCase))
             .ToList();
+        if (field.Type == "presence") return tokens.Count > 0 ? "1" : "0";
         if (field.Repeated)
         {
             return string.Join("|", tokens.Select(t => t.Value));
@@ -962,7 +987,7 @@ public abstract class FieldViewModel : ViewModelBase
     public string Label { get; private set; }
     private FaKeyValueToken? _occurrence;
 
-    internal void BindOccurrence(FaKeyValueToken token, int number)
+    internal void BindOccurrence(FaKeyValueToken? token, int number)
     {
         _occurrence = token;
         Label = $"{Label} {number}";
@@ -1055,6 +1080,11 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
+        if (FieldTemplate.Type is "directive" or "presence" && targetBlock != null)
+        {
+            return CommitDirective(targetBlock);
+        }
+
         if (_occurrence != null)
         {
             if (ScopeTokens(document, blockKey, targetBlock)?.Contains(_occurrence) != true)
@@ -1093,6 +1123,43 @@ public abstract class FieldViewModel : ViewModelBase
         SetValue(document, blockKey, Key, Value, ResolveQuotes(document, blockKey, targetBlock), IsTopLevel, targetBlock);
         var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
+        return true;
+    }
+
+    private bool CommitDirective(FaBlockToken block)
+    {
+        Error = string.Empty;
+        var token = FieldTemplate.PerOccurrence ? _occurrence : block.Children.OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals(Key, StringComparison.OrdinalIgnoreCase));
+        if (token != null && !block.Children.Contains(token)) return false;
+        bool flag = FieldTemplate.Type == "presence";
+        if (flag ? Value != "1" : string.IsNullOrWhiteSpace(Value))
+        {
+            if (token == null) return false;
+            if (token.TrailingComment.Length > 0)
+            {
+                block.Children[block.Children.IndexOf(token)] = new FaCommentToken
+                {
+                    Text = token.LeadingWhitespace + token.TrailingComment, LineEnding = token.LineEnding
+                };
+            }
+            else block.Children.Remove(token);
+            _occurrence = null;
+            // A later focus change must not remove another line with the same key.
+            IsDirty = false;
+            return true;
+        }
+
+        if (token != null && (flag || token.Value == Value)) return false;
+        if (!flag && (Value.IndexOfAny(['{', '}', '\r', '\n']) >= 0 || Value.Contains("//")))
+        {
+            Error = "Enter one directive value without braces or comments.";
+            return false;
+        }
+        if (token == null)
+            _occurrence = block.InsertDirective(Key, flag ? "" : Value);
+        else
+            token.SetValue(Value, token.IsValueQuoted);
         return true;
     }
 
@@ -1275,7 +1342,7 @@ public static class FieldViewModelFactory
     {
         return template.Type switch
         {
-            "bool" => new BoolFieldViewModel(template, value, isTopLevel, changed),
+            "bool" or "presence" => new BoolFieldViewModel(template, value, isTopLevel, changed),
             "enum" => new EnumFieldViewModel(template, value, enums, isTopLevel, changed),
             "enumFlags" => new FlagsFieldViewModel(template, value, enums, isTopLevel, changed),
             "enumLevels" => new LevelsFieldViewModel(template, value, enums, isTopLevel, changed),
