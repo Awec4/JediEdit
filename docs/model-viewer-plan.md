@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02 and R1 implemented. Remaining items are proposed.
+Status — 01, 02, R1 and the R2 prototype selector are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, build the renderer selector in R2 alongside shared textures and playback.
+Next, build shared textures and playback.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -94,8 +94,31 @@ matrix and material settings. Tests cover unavailable devices, draw failure,
 context loss, retry and cleanup. Windows ANGLE matched the 02 framebuffer
 colour counts at both sizes with 16 depth bits after resize and reopen.
 
+**R2 results** — the Windows ANGLE test switched Classic → Rend2 → Vulkan
+without changing the OpenGL ES backend or crystal colour counts. Tests cover
+camera and mesh retention, material identity and device recovery. Repeat
+with paused animation, effect seed, compiled passes and document state as
+those integrations land. The prototype has no game material passes yet.
+
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.
+
+### OpenJK and Moviebattles-III comparison
+
+Keep one Rend2 target for the local OpenJK `1a6a6434` and Moviebattles-III
+`3c48e1f` revisions. Both mark the MP build experimental and enable it by
+default. Both use the file replacement and texture lookup rules below.
+Compare OpenJK `codemp/rd-rend2/` with MBIII `shared/rd-rend2/` for the
+following cases before claiming visual equivalence.
+
+| Fixture | Source difference | Review |
+|---|---|---|
+| Glowing cutout | OpenJK selects glow and alpha-test shader variants in `CollapseStagesToLightall`. MBIII uses runtime controls in `glsl/lightall.glsl`, including `u_EnableTextures.x` for glow. | S7 should check edge discard and glow separately. Both paths support alpha testing. |
+| Multiply pass and transparent foreground | MBIII adds blend checks when selecting diffuse stages in `CollapseStagesToGLSL` and skips the simple depth shortcut for a blended first active stage in `FinishShader`. | S5 should compare pass ordering and occlusion against both builds. |
+| HDR fog | MBIII converts fog colours from sRGB when HDR lighting is active in `tr_shader.cpp` near line 2771. | Flag scene fog as approximate unless tested under matching HDR settings. |
+
+These are source differences. Verify visible effects with matched captures
+before adding fork-specific overrides.
 
 ### Moviebattles-III lookup rules
 

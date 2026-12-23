@@ -27,6 +27,52 @@ public sealed class PreviewSessionTests
     }
 
     [Fact]
+    public void TargetSwitchChangesMaterialOnlyAndKeepsBackendIdentity()
+    {
+        var session = new PreviewSession(PrototypeMesh.Create());
+        var backend = new RecordingBackend();
+        string? status = null;
+        session.StatusChanged += message => status = message;
+        session.Camera.Orbit(31, 7);
+        session.Camera.Pan(10, -12, 480);
+        session.Camera.Zoom(2);
+        session.Open(backend);
+        session.Render(640, 480);
+        var original = Assert.Single(backend.Frames);
+        Assert.Equal(GameRenderer.Classic, original.Material.Target);
+        session.TargetChanged += () => session.Render(640, 480);
+
+        foreach (var target in new[] { GameRenderer.Rend2, GameRenderer.Vulkan, GameRenderer.Classic })
+        {
+            session.SelectTarget(target);
+            session.SelectTarget(target);
+            var frame = backend.Frames[^1];
+            Assert.Equal(original with { Material = original.Material with { Target = target } }, frame);
+            Assert.Equal(PreviewSupport.Unsupported, frame.Material.GameShading);
+            Assert.Equal("Backend  Recording   ·   640 × 480 px", status);
+        }
+
+        Assert.Equal(4, backend.Frames.Count);
+        Assert.Equal(0, backend.Releases);
+        session.Close();
+    }
+
+    [Fact]
+    public void TargetSurvivesDeviceLossAndCannotBeSetToUnknownValue()
+    {
+        var session = new PreviewSession(PrototypeMesh.Create());
+        session.Open(new RecordingBackend());
+        session.SelectTarget(GameRenderer.Rend2);
+        session.DeviceLost();
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.SelectTarget((GameRenderer)100));
+        var replacement = new RecordingBackend();
+        session.Open(replacement);
+        session.Render(640, 480);
+        Assert.Equal(GameRenderer.Rend2, Assert.Single(replacement.Frames).Material.Target);
+        session.Close();
+    }
+
+    [Fact]
     public void RecordsCrystalSceneAndCameraSnapshotsAcrossResize()
     {
         var mesh = PrototypeMesh.Create();

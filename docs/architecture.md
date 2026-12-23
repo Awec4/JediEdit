@@ -98,6 +98,11 @@ dispose resources while the context is current. Context loss drops handles
 without calling the destroyed device. Reopening preserves scene and camera.
 The recording backend in `PreviewSessionTests` exercises this contract without a GPU.
 
+R2 stores the game target in the preview session. Changing it requests a
+frame and changes the material key while retaining the mesh and camera.
+The window reports the backend name from the active device separately from
+the target's shading support. The crystal scene has no game shader to verify.
+
 The [renderer plan](model-viewer-plan.md#game-renderer-compatibility) separates
 the game target (Classic, Rend2 or Vulkan) from the editor graphics backend.
 The target controls material selection, including Rend2 `.mtr` definitions,

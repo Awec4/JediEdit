@@ -5,13 +5,16 @@
         Title="JediEdit · 3D viewport prototype" Width="760" Height="580"
         MinWidth="430" MinHeight="360" WindowStartupLocation="CenterOwner">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
-    <Grid ColumnDefinitions="*,Auto" Margin="16,10">
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="Crystal study" FontWeight="SemiBold" FontSize="16" />
-        <TextBlock x:Name="Status" Text="Starting OpenGL…" TextWrapping="Wrap" />
-      </StackPanel>
-      <Button Grid.Column="1" Content="Reset camera" Click="Reset" VerticalAlignment="Center" />
-    </Grid>
+    <StackPanel Margin="16,10" Spacing="5">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <ComboBox Grid.Column="1" x:Name="RendererSelector" MinWidth="110"
+                  AutomationProperties.Name="Game renderer" />
+        <Button Grid.Column="3" Content="Reset camera" Click="Reset" VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock x:Name="Status" Text="Starting OpenGL…" TextWrapping="Wrap" />
+      <TextBlock x:Name="TargetInfo" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+    </StackPanel>
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
                            AutomationProperties.Name="3D crystal preview" />
     <TextBlock Grid.Row="2" Margin="16,10" TextWrapping="Wrap"

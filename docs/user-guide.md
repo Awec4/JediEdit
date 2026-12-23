@@ -17,7 +17,13 @@ models are not loaded yet.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
-The header shows the graphics version and viewport size in pixels.
+**Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
+Switching preserves the camera and leaves game settings and files untouched.
+New windows start on Classic. The crystals use vertex colours only, so all
+three targets look alike and report game shading as unsupported for this scene.
+
+**Backend** shows the actual graphics API, driver version and viewport size
+in pixels. Selecting Vulkan as the game target still uses the OpenGL backend.
 If OpenGL is unavailable, close the preview and continue editing.
 
 ## First run and profiles

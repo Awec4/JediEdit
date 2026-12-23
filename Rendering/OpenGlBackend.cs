@@ -16,7 +16,9 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 
     public void Initialize()
     {
-        Name = gl.GetString(GL_VERSION) ?? "OpenGL";
+        string? driver = gl.GetString(GL_VERSION);
+        Name = driver is null ? "OpenGL" : driver.StartsWith("OpenGL", StringComparison.OrdinalIgnoreCase)
+            ? driver : $"OpenGL {driver}";
         bool es = version.Type == GlProfileType.OpenGLES;
         bool modern = !es && version.Major >= 3;
         string header = es ? "#version 100\nprecision mediump float;\n"

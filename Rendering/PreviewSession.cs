@@ -5,7 +5,25 @@ namespace JediEdit.Rendering;
 
 public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color);
 
-public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces);
+public enum GameRenderer
+{
+    Classic,
+    Rend2,
+    Vulkan
+}
+
+public enum PreviewSupport
+{
+    Unsupported,
+    Approximate,
+    Verified
+}
+
+public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces, GameRenderer Target)
+{
+    // The crystal mesh supplies vertex colours only. Later passes report their own fidelity.
+    public PreviewSupport GameShading => PreviewSupport.Unsupported;
+}
 
 /// <summary>Triangle list with System.Numerics clip depth [0,w]. Sizes are physical pixels.</summary>
 public readonly record struct PreviewFrame(
@@ -28,7 +46,18 @@ public sealed class PreviewSession
     public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
 
     public OrbitCamera Camera { get; } = new();
+    public GameRenderer Target { get; private set; } = GameRenderer.Classic;
+    public PreviewMaterial Material => new(true, true, Target);
+    public event Action? TargetChanged;
     public event Action<string>? StatusChanged;
+
+    public void SelectTarget(GameRenderer target)
+    {
+        if (!Enum.IsDefined(target)) throw new ArgumentOutOfRangeException(nameof(target));
+        if (Target == target) return;
+        Target = target;
+        TargetChanged?.Invoke();
+    }
 
     public void Open(IGraphicsBackend backend)
     {
@@ -49,7 +78,7 @@ public sealed class PreviewSession
         if (_backend == null || width < 1 || height < 1) return;
 
         var frame = new PreviewFrame(width, height, Camera.ViewProjection((float)width / height),
-            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, new PreviewMaterial(true, true));
+            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material);
         try
         {
             _backend.Draw(frame);
@@ -60,7 +89,7 @@ public sealed class PreviewSession
             return;
         }
 
-        StatusChanged?.Invoke($"{_backend.Name}   ·   {width} × {height} px");
+        StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px");
     }
 
     private void Fail(Exception ex)

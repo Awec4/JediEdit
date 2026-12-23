@@ -20,7 +20,16 @@ public sealed class PreviewViewport : Border
         Background = Brushes.Transparent;
         Child = surface;
         _requestFrame = surface.RequestNextFrameRendering;
+        _session.TargetChanged += _requestFrame;
     }
+
+    public GameRenderer Target
+    {
+        get => _session.Target;
+        set => _session.SelectTarget(value);
+    }
+
+    public PreviewSupport GameShading => _session.Material.GameShading;
 
     public event Action<string>? StatusChanged
     {
