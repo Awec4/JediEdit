@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
@@ -64,6 +65,11 @@ public sealed class FieldTemplate
     public string Label { get; set; } = string.Empty;
     public string Type { get; set; } = "string";
     public string? EnumRef { get; set; }
+    public List<EnumValue>? StandaloneValues { get; set; }
+
+    public bool IsStandalone(string token) =>
+        StandaloneValues?.Any(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)) == true;
+
     public int? MaxLevel { get; set; }
     public bool Multi { get; set; }
     public bool Quoted { get; set; }
@@ -83,6 +89,12 @@ public sealed class FieldTemplate
     public double? Max { get; set; }
     public string? Regex { get; set; }
     public string? Description { get; set; }
+
+    /// <summary>Optional game ids (for example <c>mb2</c>) that restrict the field
+    /// to matching profiles; absent or empty means the field applies to all games
+    /// supported by the format.</summary>
+    public List<string>? Games { get; set; }
+
     public string? BlockName { get; set; }
 
     /// <summary>For <c>rawBlockList</c> fields: top-level key/block name whose
@@ -171,19 +183,31 @@ public sealed record EnumValue(
     string Label,
     string? Description = null,
     int? MaxRank = null,
-    IReadOnlyList<EnumLevelDoc>? Levels = null);
+    IReadOnlyList<EnumLevelDoc>? Levels = null,
+    IReadOnlyList<string>? Games = null,
+    string? Mode = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DisplayLabel => Mode switch
+    {
+        "sp" => $"{Label} (SP only)",
+        "mp" => $"{Label} (MP only)",
+        _ => Label
+    };
+}
 
 public sealed class EnumData
 {
     public string Id { get; set; } = string.Empty;
     public string? Source { get; set; }
+    public List<string>? Games { get; set; }
     public List<EnumValue> Values { get; set; } = new();
 }
 
 // ---------------------------------------------------------------------------
 
 /// <summary>
-/// Loads Templates/enums/*.json (vendored mbii-foundry metadata lands in M2).
+/// Loads shared enums and game-specific replacements once per template directory.
 /// </summary>
 public sealed class EnumDataService
 {
@@ -191,21 +215,37 @@ public sealed class EnumDataService
 
     private readonly Dictionary<string, EnumData> _enums = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<GameKind, EnumDataService> _profiles;
+
+    private EnumDataService(Dictionary<GameKind, EnumDataService> profiles) => _profiles = profiles;
+
+    public EnumDataService ForGame(GameKind game) => _profiles[game];
+
     public EnumDataService(string directory)
     {
+        _profiles = new();
+        foreach (var game in Enum.GetValues<GameKind>())
+        {
+            _profiles.Add(game, new EnumDataService(_profiles));
+        }
+
+        var overrides = new List<EnumData>();
         if (!Directory.Exists(directory))
         {
             return;
         }
 
-        foreach (string path in Directory.EnumerateFiles(directory, "*.json"))
+        foreach (string path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
         {
             try
             {
                 var data = JsonSerializer.Deserialize<EnumData>(File.ReadAllText(path), JsonOptions);
                 if (data?.Id != null)
                 {
-                    _enums[data.Id] = data;
+                    if (data.Games is { Count: > 0 })
+                        overrides.Add(data);
+                    else
+                        _enums[data.Id] = data;
                 }
             }
             catch (JsonException)
@@ -214,6 +254,46 @@ public sealed class EnumDataService
                 // simply get no options.
             }
         }
+
+        foreach (var (game, profile) in _profiles)
+        {
+            string id = game.TemplateId();
+            foreach (var data in _enums.Values.Concat(overrides))
+            {
+                if (data.Games is { Count: > 0 } && !data.Games.Contains(id, StringComparer.OrdinalIgnoreCase))
+                    continue;
+
+                profile._enums[data.Id] = new EnumData
+                {
+                    Id = data.Id,
+                    Source = data.Source,
+                    Values = data.Values.Where(v => v.Games is not { Count: > 0 } ||
+                        v.Games.Contains(id, StringComparer.OrdinalIgnoreCase))
+                        // SP/MP differences describe the two OpenJK loaders. MB2 has its own MP loader.
+                        .Select(v => game == GameKind.MB2 && v.Mode != null ? v with { Mode = null } : v)
+                        .ToList()
+                };
+            }
+        }
+
+        // Without a profile, preserve the union for mixed-game imports and inspection.
+        foreach (var data in overrides)
+        {
+            if (!_enums.TryGetValue(data.Id, out var combined))
+            {
+                combined = new EnumData { Id = data.Id, Source = data.Source };
+                _enums.Add(data.Id, combined);
+            }
+
+            combined.Values = combined.Values.Concat(data.Values)
+                .DistinctBy(v => v.Value, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
+    public IReadOnlyList<EnumValue> GetFieldValues(FieldTemplate field)
+    {
+        var values = GetEnum(field.EnumRef)?.Values ?? [];
+        return field.StandaloneValues is { Count: > 0 } extra ? [.. extra, .. values] : values;
     }
 
     public EnumData? GetEnum(string? id) =>
@@ -284,9 +364,11 @@ public sealed class TemplateService
                     Label = PrettifyKey(key),
                     Type = dynamic.Field.Type,
                     EnumRef = dynamic.Field.EnumRef,
+                    StandaloneValues = dynamic.Field.StandaloneValues,
                     RefKind = dynamic.Field.RefKind,
                     Multi = dynamic.Field.Multi,
                     Description = dynamic.Field.Description,
+                    Games = dynamic.Field.Games,
                     VisibleWhen = dynamic.Field.VisibleWhen,
                     VariantGroup = dynamic.Field.VariantGroup
                 };
@@ -308,11 +390,11 @@ public sealed class TemplateService
 
     public FieldOptions GetFieldOptions(FieldTemplate field)
     {
-        var data = _enums.GetEnum(field.EnumRef);
+        var values = _enums.GetFieldValues(field);
         return new FieldOptions(
-            data?.Values.Select(v => v.Value).ToList() ?? new List<string>(),
-            data?.Values.Select(v => v.Label).ToList() ?? new List<string>(),
-            data?.Values.Select(v => (int?)v.MaxRank).ToList() ?? new List<int?>(),
+            values.Select(v => v.Value).ToList(),
+            values.Select(v => v.DisplayLabel).ToList(),
+            values.Select(v => v.MaxRank).ToList(),
             field.MaxLevel,
             field.Min,
             field.Max);

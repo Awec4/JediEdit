@@ -23,6 +23,15 @@ public static class GameKindExtensions
         GameKind.SWGL => "SWGL",
         _ => kind.ToString()
     };
+
+    /// <summary>Game id used by template <c>Games</c> lists.</summary>
+    public static string TemplateId(this GameKind kind) => kind switch
+    {
+        GameKind.JA => "ja",
+        GameKind.MB2 => "mb2",
+        GameKind.SWGL => "swgl",
+        _ => kind.ToString().ToLowerInvariant()
+    };
 }
 
 /// <summary>Extensions the editor loads as editable text entries.</summary>

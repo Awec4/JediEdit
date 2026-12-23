@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JediEdit.Models.Game;
 using JediEdit.Services;
 
 namespace JediEdit.Tests.EnumVendoring;
@@ -39,30 +38,30 @@ public static class EnumVendor
         new("saber_styles", "saber_styles.json", "saber_styles.json", "saber_styles",
             "mbii-foundry schemas/enums/saber_styles.json (bg_saber.h SS_*) + data/saber_styles.json"),
         new("force_powers", "force_powers.json", null, "force_powers",
-            "mbii-foundry schemas/enums/force_powers.json (bg_public.h FP_*); FP_ALL is a bg_saga.c special case added by the vendor step"),
+            "mbii-foundry schemas/enums/force_powers.json and OpenJK / SWGL FPTable"),
         new("holdables", "holdables.json", null, "holdables",
             "mbii-foundry schemas/enums/holdables.json (bg_public.h HI_*); extended_abilities (EAS_*) excluded"),
         new("powerups", "powerups.json", null, "powerups",
             "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*)")
     ];
 
-    public static void VendorAll(string vendorDir, string outputDir, string? corpusDir = null)
+    public static void VendorAll(string vendorDir, string outputDir)
     {
         Directory.CreateDirectory(outputDir);
-
-        var corpusTokens = corpusDir != null ? ScanCorpusTokens(corpusDir) : null;
 
         foreach (var source in Sources)
         {
             string schemaPath = Path.Combine(vendorDir, "schemas", "enums", source.SchemaFile);
             var values = ParseSchemaFile(schemaPath, source.RootKey);
 
-            if (source.EnumId == "force_powers" && values.All(v => v.Value != "FP_ALL"))
+            values.RemoveAll(v => NonAuthorable.Contains(v.Value));
+            if (ReleaseTokens.TryGetValue(source.EnumId, out var tokens))
             {
-                values.Add(new EnumValue(
-                    "FP_ALL",
-                    "All Force Powers",
-                    "Special case: grants every force power (bg_saga.c FP_ALL handling)."));
+                foreach (string token in tokens)
+                {
+                    if (values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
+                        values.Add(new EnumValue(token, PrettifyLabel(token, null)));
+                }
             }
 
             if (source.DataFile != null)
@@ -71,26 +70,17 @@ public static class EnumVendor
                 MergeDataDocs(values, dataPath);
             }
 
-            // Merge corpus-attested tokens (M9): shipped game files use real
-            // attribute/weapon ids the reference schema does not list. Without
-            // this merge the validator would flag valid shipped files.
-            if (corpusTokens != null && TokenPrefixes.TryGetValue(source.EnumId, out var pattern))
-            {
-                foreach (var token in corpusTokens
-                             .Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, pattern))
-                             .OrderBy(t => t, StringComparer.Ordinal))
-                {
-                    if (values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        values.Add(new EnumValue(token, PrettifyLabel(token, null)));
-                    }
-                }
-            }
+            if (source.EnumId == "force_powers")
+                ApplyForceProfiles(values);
+
+            if (source.EnumId == "classes")
+                values.Sort((a, b) => StringComparer.Ordinal.Compare(a.Value, b.Value));
 
             var enumData = new EnumData
             {
                 Id = source.EnumId,
-                Source = source.SourceNote,
+                Games = source.EnumId == "weapons" ? ["mb2"] : null,
+                Source = source.SourceNote + "; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
                 Values = values
             };
 
@@ -99,58 +89,73 @@ public static class EnumVendor
         }
     }
 
-    /// <summary>Token regex per enum id; the corpus merge only adds tokens that
-    /// match the enum's id convention.</summary>
-    private static readonly Dictionary<string, string> TokenPrefixes =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["attributes"] = @"^MB_ATT_[A-Z_0-9]+$",
-            ["weapons"] = @"^WP_[A-Z_0-9]+$",
-            ["classes"] = @"^MB_CLASS_[A-Z_0-9]+$",
-            ["class_flags"] = @"^CFL_[A-Z_0-9]+$",
-            ["saber_styles"] = @"^SS_[A-Z_0-9]+$",
-            ["force_powers"] = @"^FP_[A-Z_0-9]+$",
-            ["holdables"] = @"^HI_[A-Z_0-9]+$",
-            ["powerups"] = @"^PW_[A-Z_0-9]+$",
-        };
-
-    /// <summary>Scans the game-file corpus for enum tokens (text formats only,
-    /// matching known id prefixes).</summary>
-    private static SortedSet<string> ScanCorpusTokens(string corpusDir)
+    // OpenJK NPC_stats.cpp and SWGL NPC_spawn.cpp define SP powers.
+    // Both MP loaders use bg_saga.c. The vendored schema supplies the MB2 set.
+    private static void ApplyForceProfiles(List<EnumValue> values)
     {
-        var tokens = new SortedSet<string>(StringComparer.Ordinal);
-        if (!Directory.Exists(corpusDir))
+        values.RemoveAll(v => v.Value == "FP_ALL");
+        foreach (string id in new[] { "FP_BLAST", "FP_FEAR", "FP_GRASP", "FP_LIGHTNING_STRIKE" })
+            values.Add(new EnumValue(id, PrettifyLabel(id, null), Games: ["swgl"], Mode: "sp"));
+
+        for (int i = 0; i < values.Count; i++)
         {
-            return tokens;
+            var power = values[i];
+            string label = power.Value switch
+            {
+                "FP_BATTLEMED" => "Battle Meditation",
+                "FP_DARKRAGE" => "Dark Rage",
+                "FP_DEADLYSIGHT" => "Deadly Sight",
+                "FP_SABERTHROW" => "Saber Throw",
+                _ => power.Label
+            };
+            values[i] = power.Value switch
+            {
+                "FP_TEAM_FORCE" or "FP_TEAM_HEAL" => power with { Mode = "mp" },
+                "FP_DESTRUCTION" or "FP_STASIS" => power with { Games = ["swgl", "mb2"], Mode = "sp" },
+                "FP_BATTLEMED" or "FP_BLIND" or "FP_DARKRAGE" or "FP_DEADLYSIGHT" or "FP_DOMINATION"
+                    or "FP_PROJECTION" or "FP_SUMMON" => power with { Label = label, Games = ["mb2"] },
+                _ => power with { Label = label }
+            };
         }
-
-        foreach (string file in Directory.EnumerateFiles(corpusDir, "*", SearchOption.AllDirectories))
-        {
-            // Only real text formats feed the corpus merge; scanning binary
-            // assets produced garbage tokens such as WP_Y and SS_TT.
-            if (!KnownFormats.IsTextFormat(file))
-            {
-                continue;
-            }
-
-            string content;
-            try
-            {
-                content = File.ReadAllText(file);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                continue; // unreadable corpus file: skip
-            }
-
-            foreach (var match in System.Text.RegularExpressions.Regex.Matches(content, @"\b[A-Z][A-Z_0-9]{2,}\b"))
-            {
-                tokens.Add(((System.Text.RegularExpressions.Match)match).Value);
-            }
-        }
-
-        return tokens;
+        values.Sort((a, b) => StringComparer.Ordinal.Compare(a.Value, b.Value));
     }
+
+    // Header sentinels, non-stance values and SP-only additions absent from MB2 WPTable.
+    private static readonly HashSet<string> NonAuthorable = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "MB_ATT_INVALID", "NO_OF_MB_ATTRIBUTES", "NO_OF_CLASSES", "FP_INVALID", "FP_FIRST",
+        "NUM_FORCE_POWERS", "HI_NUM_HOLDABLE", "PW_NUM_POWERUPS", "SS_NUM_SABER_STYLES",
+        "SS_SINGLE", "WP_NUM_WEAPONS", "WP_ATST_MAIN", "WP_ATST_SIDE", "WP_BOT_LASER",
+        "WP_TIE_FIGHTER", "WP_RAPID_FIRE_CONC", "WP_JAWA", "WP_TUSKEN_RIFLE",
+        "WP_TUSKEN_STAFF", "WP_SCEPTER", "WP_NOGHRI_STICK"
+    };
+
+    // The reference checkout predates the public FA changes. Keep these independent
+    // of the local corpus, which also contains other games and misspellings.
+    private static readonly Dictionary<string, string[]> ReleaseTokens = new()
+    {
+        ["attributes"] =
+        [
+            // R22.0 and R22.2
+            "MB_ATT_SPEEDLUNGE", "MB_ATT_BARGE", "MB_ATT_SPRINT", "MB_ATT_SABER",
+            "MB_ATT_PETCONTROL", "MB_ATT_SELFEXPLODE", "MB_ATT_ENEMYSCANNER",
+            "MB_ATT_FLECHETTE_ALT_NUM", "MB_ATT_DEMP2_BLASTS", "MB_ATT_PSHIELD", "MB_ATT_SLAVE",
+            // R22.3
+            "MB_ATT_FP_SUMMON", "MB_ATT_MIRV", "MB_ATT_ROCK_NADE", "MB_ATT_WELDER", "MB_ATT_FAKE_WOOKIEE",
+            // R22.5
+            "MB_ATT_DLT19", "MB_ATT_FA3_FLECHETTE", "MB_ATT_CYCLER", "MB_ATT_EQUALIZER",
+            "MB_ATT_IMPACT_NADE", "MB_ATT_SMOKE_NADE", "MB_ATT_FLASH_NADE", "MB_ATT_GAS_NADE",
+            "MB_ATT_BACTA_BOMB", "MB_ATT_TEMP_CLOAK", "MB_ATT_TEMP_PSHIELD", "MB_ATT_TEMP_GRAP_HOOKS",
+            "MB_ATT_CYBERNETICS"
+        ],
+        ["weapons"] =
+        [
+            "NULL", "WP_MIRV", "WP_ROCK_NADE", "WP_WELDER", "WP_FA3_FLECHETTE", "WP_CYCLER",
+            "WP_EQUALIZER", "WP_IMPACT_NADE", "WP_SMOKE_NADE", "WP_FLASH_NADE", "WP_GAS_NADE", "WP_BACTA_BOMB"
+        ],
+        ["classes"] = ["MB_CLASS_OPERATIVE", "MB_CLASS_SHOCKTROOPER"],
+        ["force_powers"] = ["FP_DARKRAGE", "FP_SUMMON"]
+    };
 
     /// <summary>
     /// Flattens the heterogeneous mbii-foundry enum schemas into ordered

@@ -1,6 +1,6 @@
 {
   "Id": "saber_styles",
-  "Source": "mbii-foundry schemas/enums/saber_styles.json (bg_saber.h SS_*) \u002B data/saber_styles.json",
+  "Source": "mbii-foundry schemas/enums/saber_styles.json (bg_saber.h SS_*) \u002B data/saber_styles.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "SS_DESANN",
@@ -19,19 +19,12 @@
     },
     {
       "Value": "SS_MEDIUM",
-      "Label": "SS_MEDIUM"
+      "Label": "Medium Style",
+      "Description": "Standard balanced lightsaber style."
     },
     {
       "Value": "SS_NONE",
       "Label": "None"
-    },
-    {
-      "Value": "SS_NUM_SABER_STYLES",
-      "Label": "Num Saber Styles"
-    },
-    {
-      "Value": "SS_SINGLE",
-      "Label": "SS_SINGLE"
     },
     {
       "Value": "SS_STAFF",
@@ -47,14 +40,6 @@
       "Value": "SS_TAVION",
       "Label": "Tavion Style",
       "Description": "A fast, acrobatic style modeled after Tavion.\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Damage**: Moderate.\n*   **Range**: Short-Medium.\n*   **Special**: Includes unique flip attacks and backstabs.\n\n**Use Cases**\n*   Assassins and agile Sith."
-    },
-    {
-      "Value": "SS_BLUE",
-      "Label": "Blue"
-    },
-    {
-      "Value": "SS_LIGHT",
-      "Label": "Light"
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "Id": "npc_sexes",
-  "Source": "Jedi Academy NPC sex tokens.",
+  "Source": "Jedi Academy / OpenJK NPC sexType_t tokens (male, female, neutral, shemale).",
   "Values": [
     { "Value": "male", "Label": "Male" },
     { "Value": "female", "Label": "Female" },
-    { "Value": "neuter", "Label": "Neuter" },
-    { "Value": "random", "Label": "Random" }
+    { "Value": "neutral", "Label": "Neutral" },
+    { "Value": "shemale", "Label": "Shemale" }
   ]
 }

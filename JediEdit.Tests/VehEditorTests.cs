@@ -89,6 +89,10 @@ public class VehEditorTests : IDisposable
         Assert.Contains(template.Fields, f => f.Field == "turret1Weap" && f.RefKind == "vwp");
         Assert.Contains(template.Fields, f => f.Field == "soundOn" && f.RefKind == "sound");
         Assert.Contains(template.Fields, f => f.Field == "model" && f.RefKind == "model");
+        Assert.Contains(template.Fields, f => f.Field == "gunswivelBone" && f.Type == "string");
+        Assert.Contains(template.Fields, f => f.Field == "firstPersonCameraHorzOffset" && f.Games!.Contains("mb2"));
+        Assert.Contains(template.Fields, f => f.Field == "MBFstopprimaryfiring" && f.Type == "int" && f.Games!.Contains("mb2"));
+        Assert.DoesNotContain(template.Fields, f => f.Field == "modelscale");
         Assert.Contains(template.Sections, s => s.Title == "Weapon 1");
         Assert.Contains(template.Sections, s => s.Title == "Turret 1");
         Assert.Contains(template.Sections, s => s.Title == "Turret 2");
@@ -268,6 +272,16 @@ public class VehEditorTests : IDisposable
             var document = FaParser.Parse(File.ReadAllText(path));
             foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
             {
+                // Modded .veh files carry scale/model-scale/buoyancy keys that
+                // the vehicle loader does not read.
+                if (issue.Key != null &&
+                    System.Text.RegularExpressions.Regex.IsMatch(
+                        issue.Key, @"^(modelscale|scale|buoyancy)$",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
                 if (issue.Severity == DiagnosticSeverity.Error ||
                     issue.FixKind == DiagnosticFixKind.RenameKey ||
                     (issue.FixKind == DiagnosticFixKind.RemoveKey && issue.Message.Contains("Unknown key")))

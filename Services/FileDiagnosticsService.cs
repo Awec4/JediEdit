@@ -135,21 +135,14 @@ public static class FileDiagnosticsService
                 CanonicalValue: null));
         }
 
-        // Byte-size limit (mbch-specific; surfaced again so the diagnostics
-        // panel shows the whole picture).
-        int byteCount = template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
-            ? MbchValidator.ByteCount(document.Serialize()) : 0;
-        if (byteCount > MbchValidator.MbchCharacterLimit)
+        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
         {
-            issues.Add(new DiagnosticIssue(
-                DiagnosticSeverity.Error,
-                "(file)",
-                $"File is {byteCount} bytes - over the {MbchValidator.MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
-                null,
-                DiagnosticFixKind.None,
-                BlockKey: null,
-                Key: null,
-                CanonicalValue: null));
+            foreach (var issue in MbchValidator.CheckSizes(document, document.Serialize()))
+            {
+                issues.Add(new DiagnosticIssue(
+                    issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
+                    issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null));
+            }
         }
 
         return issues;
@@ -377,8 +370,8 @@ public static class FileDiagnosticsService
             return null;
         }
 
-        var data = enums.GetEnum(field.EnumRef);
-        if (data == null || data.Values.Count == 0)
+        var values = enums.GetFieldValues(field);
+        if (values.Count == 0)
         {
             return null;
         }
@@ -392,7 +385,7 @@ public static class FileDiagnosticsService
             string id = comma > 0 ? rawToken[..comma].Trim() : rawToken.Trim();
             string suffix = comma > 0 ? rawToken[comma..] : string.Empty;
 
-            var exact = data.Values.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var exact = values.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
             string replacement;
             if (exact != null)
             {
@@ -407,7 +400,7 @@ public static class FileDiagnosticsService
             else
             {
                 int threshold = id.Length >= 8 ? 3 : 2;
-                var closest = data.Values
+                var closest = values
                     .Select(v => (Value: v.Value, Distance: Levenshtein(id, v.Value)))
                     .Where(x => x.Distance > 0 && x.Distance <= threshold)
                     .OrderBy(x => x.Distance)
@@ -428,7 +421,13 @@ public static class FileDiagnosticsService
             corrected.Add(replacement);
         }
 
-        return changed ? string.Join("|", corrected) : null;
+        if (!changed)
+            return null;
+
+        string candidate = string.Join("|", corrected);
+        return field.StandaloneValues is { Count: > 0 } &&
+               MbchValidator.ValidateValue(field.Field, candidate, field, enums) != null
+            ? null : candidate;
     }
 
     public static int Levenshtein(string a, string b)

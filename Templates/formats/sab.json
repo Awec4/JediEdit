@@ -1,8 +1,9 @@
 {
   "Format": "sab",
-  "Source": "Authored from Jedi Academy / Movie Battles II .sab lightsaber configuration files (ExampleFiles/ext_data/sabers/*.sab and the field notes in sabers.sab). Each top-level named block is one saber entry.",
+  "Source": "Authored from Jedi OpenJK (code/game/wp_saberLoad.cpp, codemp/game/bg_saberLoad.c) and Movie Battles III (source/game/bg_saberLoad.c) .sab loading tables, cross-checked against ExampleFiles/ext_data/sabers/*.sab. Each top-level named block is one saber entry. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
+    "swgl",
     "mb2"
   ],
   "Extensions": [
@@ -61,9 +62,20 @@
     {
       "Field": "saberStyleLearned",
       "Label": "Saber Style Learned",
-      "Type": "enum",
+      "Type": "enumFlags",
+      "Multi": true,
+      "Repeated": true,
       "EnumRef": "sab_saber_styles",
       "Description": "Style learned when this saber is equipped."
+    },
+    {
+      "Field": "saberStyleForbidden",
+      "Label": "Forbidden Saber Style",
+      "Type": "enumFlags",
+      "Multi": true,
+      "Repeated": true,
+      "EnumRef": "sab_saber_styles",
+      "Description": "Saber style that cannot be used with this hilt."
     },
     {
       "Field": "numBlades",
@@ -184,7 +196,10 @@
       "Label": "Saber Length 8",
       "Type": "float",
       "Min": 0,
-      "Description": "Length of blade 8 in game units.",
+      "Description": "Length of blade 8 in game units. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+      "Games": [
+        "mb2"
+      ],
       "VisibleWhen": {
         "Field": "numBlades",
         "OneOf": [
@@ -303,20 +318,16 @@
       "Label": "Saber Radius 8",
       "Type": "float",
       "Min": 0,
-      "Description": "Width of blade 8.",
+      "Description": "Width of blade 8. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+      "Games": [
+        "mb2"
+      ],
       "VisibleWhen": {
         "Field": "numBlades",
         "OneOf": [
           "8"
         ]
       }
-    },
-    {
-      "Field": "saberWidth",
-      "Label": "Saber Width",
-      "Type": "float",
-      "Min": 0,
-      "Description": "Blade width override."
     },
     {
       "Field": "saberColor",
@@ -429,13 +440,143 @@
       "Label": "Saber Color 8",
       "Type": "enum",
       "EnumRef": "sab_saber_colors",
-      "Description": "Color of blade 8.",
+      "Description": "Color of blade 8. Movie Battles II supports an eighth blade slot; OpenJK stops at seven.",
+      "Games": [
+        "mb2"
+      ],
       "VisibleWhen": {
         "Field": "numBlades",
         "OneOf": [
           "8"
         ]
       }
+    },
+    {
+      "Field": "saberColorRGB",
+      "Label": "Saber RGB Color",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB2",
+      "Label": "Saber RGB Color 2",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB3",
+      "Label": "Saber RGB Color 3",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB4",
+      "Label": "Saber RGB Color 4",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB5",
+      "Label": "Saber RGB Color 5",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB6",
+      "Label": "Saber RGB Color 6",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
+    },
+    {
+      "Field": "saberColorRGB7",
+      "Label": "Saber RGB Color 7",
+      "Type": "enum",
+      "EnumRef": "sab_saber_colors",
+      "Description": "SWGL singleplayer reads a named saber color and forces RGB coloring.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "7",
+          "8"
+        ]
+      },
+      "Games": [
+        "swgl"
+      ]
     },
     {
       "Field": "bladeEffect",
@@ -446,7 +587,7 @@
       "Description": "Effect played along the first blade."
     },
     {
-      "Field": "blade2Effect",
+      "Field": "bladeEffect2",
       "Label": "Blade 2 Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -468,13 +609,6 @@
       "Description": "Trail style for the second blade."
     },
     {
-      "Field": "trailStyle3",
-      "Label": "Trail Style 3",
-      "Type": "int",
-      "Min": 0,
-      "Description": "Trail style for the third blade."
-    },
-    {
       "Field": "bladeStyle2Start",
       "Label": "Blade Style 2 Start",
       "Type": "bool",
@@ -484,13 +618,19 @@
       "Field": "darksaber",
       "Label": "Darksaber",
       "Type": "bool",
-      "Description": "Use Darksaber blade behavior."
+      "Description": "Use Darksaber blade behavior.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "unstable",
       "Label": "Unstable Blade",
       "Type": "bool",
-      "Description": "Use unstable blade visual behavior."
+      "Description": "Use unstable blade visual behavior.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "noBlade",
@@ -503,6 +643,24 @@
       "Label": "No Blade 2",
       "Type": "bool",
       "Description": "Hide the second blade."
+    },
+    {
+      "Field": "disabledBladeIsHot",
+      "Label": "Disabled Blade Is Hot",
+      "Type": "bool",
+      "Description": "Movie Battles II: a disabled blade still glows hot.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "disabledBladeIsHot2",
+      "Label": "Disabled Blade Is Hot 2",
+      "Type": "bool",
+      "Description": "Movie Battles II: a disabled second blade still glows hot.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "DamageScale",
@@ -545,6 +703,25 @@
       "Description": "Knockback multiplier on hits."
     },
     {
+      "Field": "knockbackScale2",
+      "Label": "Knockback Scale 2",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Knockback multiplier for the second blade style.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      }
+    },
+    {
       "Field": "moveSpeedScale",
       "Label": "Move Speed Scale",
       "Type": "float",
@@ -554,16 +731,32 @@
     {
       "Field": "transitionDamage",
       "Label": "Transition Damage",
-      "Type": "float",
-      "Min": 0,
-      "Description": "Damage dealt while transitioning between blade states."
+      "Type": "bool",
+      "Description": "Enable transition-damage behavior while changing blade styles."
+    },
+    {
+      "Field": "transitionDamage2",
+      "Label": "Transition Damage 2",
+      "Type": "bool",
+      "Description": "Enable transition-damage behavior for the second blade style.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      }
     },
     {
       "Field": "returnDamage",
       "Label": "Return Damage",
-      "Type": "float",
-      "Min": 0,
-      "Description": "Whether a returning saber throw keeps damaging."
+      "Type": "bool",
+      "Description": "Returning saber throw continues to deal damage."
     },
     {
       "Field": "SplashRadius",
@@ -575,9 +768,9 @@
     {
       "Field": "SplashDamage",
       "Label": "Splash Damage",
-      "Type": "float",
+      "Type": "int",
       "Min": 0,
-      "Description": "Splash damage dealt on hit."
+      "Description": "Splash damage dealt on hit (parsed as an integer by the game)."
     },
     {
       "Field": "SplashKnockback",
@@ -585,6 +778,63 @@
       "Type": "float",
       "Min": 0,
       "Description": "Splash knockback on hit."
+    },
+    {
+      "Field": "splashRadius2",
+      "Label": "Splash Radius 2",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Splash radius for the second blade style.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      }
+    },
+    {
+      "Field": "splashDamage2",
+      "Label": "Splash Damage 2",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Splash damage for the second blade style.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      }
+    },
+    {
+      "Field": "splashKnockback2",
+      "Label": "Splash Knockback 2",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Splash knockback for the second blade style.",
+      "VisibleWhen": {
+        "Field": "numBlades",
+        "OneOf": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      }
     },
     {
       "Field": "maxChain",
@@ -595,7 +845,10 @@
     {
       "Field": "forceRestrict",
       "Label": "Force Restrict",
-      "Type": "string",
+      "Type": "enumFlags",
+      "Multi": true,
+      "Repeated": true,
+      "EnumRef": "force_powers",
       "Description": "Force power restricted while this saber is used (for example FP_LEVITATION)."
     },
     {
@@ -617,22 +870,46 @@
       "Description": "Ability to break an opponent's parry."
     },
     {
+      "Field": "breakParryBonus2",
+      "Label": "Break Parry Bonus 2",
+      "Type": "int",
+      "Description": "Ability to break an opponent's parry with the second blade style."
+    },
+    {
       "Field": "disarmBonus",
       "Label": "Disarm Bonus",
       "Type": "int",
       "Description": "Disarm chance modifier."
     },
     {
+      "Field": "disarmBonus2",
+      "Label": "Disarm Bonus 2",
+      "Type": "int",
+      "Description": "Disarm chance modifier for the second blade style."
+    },
+    {
       "Field": "forceBlocking",
       "Label": "Force Blocking",
       "Type": "bool",
-      "Description": "Force blocking behavior flag."
+      "Description": "Force blocking behavior flag.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "twoHanded",
       "Label": "Two Handed",
       "Type": "bool",
       "Description": "Requires two hands; restricts force powers and improves locks/parries."
+    },
+    {
+      "Field": "noDeflect",
+      "Label": "No Deflect",
+      "Games": [
+        "swgl"
+      ],
+      "Type": "bool",
+      "Description": "Disable deflection in SWGL singleplayer."
     },
     {
       "Field": "blocking",
@@ -647,10 +924,19 @@
       "Description": "Always block incoming attacks."
     },
     {
+      "Field": "alwaysBlock2",
+      "Label": "Always Block 2",
+      "Type": "bool",
+      "Description": "Always block incoming attacks with the second blade style."
+    },
+    {
       "Field": "blasterBlocking",
       "Label": "Blaster Blocking",
       "Type": "bool",
-      "Description": "Allows deflecting blaster bolts."
+      "Description": "Allows deflecting blaster bolts.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "boltToWrist",
@@ -681,24 +967,6 @@
       "Label": "Single Blade Throwable",
       "Type": "bool",
       "Description": "Can be thrown when only the first blade is active."
-    },
-    {
-      "Field": "idleInBack",
-      "Label": "Idle In Back",
-      "Type": "bool",
-      "Description": "Idle the hilt on the back."
-    },
-    {
-      "Field": "hitDeflect",
-      "Label": "Hit Deflect",
-      "Type": "bool",
-      "Description": "Custom hit deflection behavior."
-    },
-    {
-      "Field": "hitDeflect2",
-      "Label": "Hit Deflect 2",
-      "Type": "bool",
-      "Description": "Custom hit deflection behavior for the second blade."
     },
     {
       "Field": "brokenSaber1",
@@ -763,6 +1031,12 @@
       "Description": "Disable clash flare effects."
     },
     {
+      "Field": "noClashFlare2",
+      "Label": "No Clash Flare 2",
+      "Type": "bool",
+      "Description": "Disable clash flare effects for the second blade."
+    },
+    {
       "Field": "noDlight",
       "Label": "No Dynamic Light",
       "Type": "bool",
@@ -778,13 +1052,19 @@
       "Field": "noBladeEffects",
       "Label": "No Blade Effects",
       "Type": "bool",
-      "Description": "Disable blade effects."
+      "Description": "Disable blade effects.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "noBladeEffects2",
       "Label": "No Blade Effects 2",
       "Type": "bool",
-      "Description": "Disable blade effects for the second blade."
+      "Description": "Disable blade effects for the second blade.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "noDismemberment",
@@ -802,25 +1082,37 @@
       "Field": "noG2Marks",
       "Label": "No G2 Marks",
       "Type": "bool",
-      "Description": "Disable Ghoul2 marks."
+      "Description": "Disable Ghoul2 marks.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "noG2Marks2",
       "Label": "No G2 Marks 2",
       "Type": "bool",
-      "Description": "Disable Ghoul2 marks for the second blade."
+      "Description": "Disable Ghoul2 marks for the second blade.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "useGoreConfig",
       "Label": "Use Gore Config",
       "Type": "bool",
-      "Description": "Use the game's gore configuration."
+      "Description": "Use the game's gore configuration.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "useGoreConfig2",
       "Label": "Use Gore Config 2",
       "Type": "bool",
-      "Description": "Use the game's gore configuration for the second blade."
+      "Description": "Use the game's gore configuration for the second blade.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "bounceOnWalls",
@@ -865,12 +1157,6 @@
       "Description": "Disable wall runs."
     },
     {
-      "Field": "noWallRun",
-      "Label": "No Wall Run",
-      "Type": "bool",
-      "Description": "Disable wall running."
-    },
-    {
       "Field": "noWallGrab",
       "Label": "No Wall Grab",
       "Type": "bool",
@@ -889,6 +1175,12 @@
       "Description": "Disable kick moves."
     },
     {
+      "Field": "noMirrorAttacks",
+      "Label": "No Mirror Attacks",
+      "Type": "bool",
+      "Description": "Disable mirrored attack animations."
+    },
+    {
       "Field": "noBackAttack",
       "Label": "No Back Attack",
       "Type": "bool",
@@ -904,13 +1196,19 @@
       "Field": "noBladeCortosisReaction",
       "Label": "No Blade Cortosis Reaction",
       "Type": "bool",
-      "Description": "Disable cortosis blade reactions."
+      "Description": "Disable cortosis blade reactions.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "noBladeCortosisReaction2",
       "Label": "No Blade Cortosis Reaction 2",
       "Type": "bool",
-      "Description": "Disable cortosis blade reactions for the second blade."
+      "Description": "Disable cortosis blade reactions for the second blade.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "notInMP",
@@ -919,16 +1217,22 @@
       "Description": "Exclude the saber from multiplayer."
     },
     {
-      "Field": "notInOpen",
-      "Label": "Not In Open",
+      "Field": "isOpenMode",
+      "Label": "Is Open Mode",
       "Type": "bool",
-      "Description": "Exclude the saber from Open mode."
+      "Description": "Presence marks this saber as usable in Movie Battles II open mode (the value is ignored).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "readyAnimOnlyTorso",
       "Label": "Ready Anim Torso Only",
       "Type": "bool",
-      "Description": "Play the ready animation on the torso only."
+      "Description": "Play the ready animation on the torso only.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "readyAnim",
@@ -976,31 +1280,16 @@
       "Field": "slapanim",
       "Label": "Slap Animation",
       "Type": "string",
-      "Description": "Slap/kick finisher animation."
+      "Description": "Slap/kick finisher animation.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "meditateAnim",
       "Label": "Meditate Animation",
       "Type": "string",
       "Description": "Meditation animation."
-    },
-    {
-      "Field": "walkForward",
-      "Label": "Walk Forward Animation",
-      "Type": "string",
-      "Description": "Walk forward animation."
-    },
-    {
-      "Field": "jumpAnim",
-      "Label": "Jump Animation",
-      "Type": "string",
-      "Description": "Special jump animation."
-    },
-    {
-      "Field": "saberStanceAnim",
-      "Label": "Saber Stance Animation",
-      "Type": "string",
-      "Description": "Stance animation."
     },
     {
       "Field": "jumpAtkFwdMove",
@@ -1053,12 +1342,28 @@
       "Description": "Shader for the Ghoul2 mark left on hit targets."
     },
     {
+      "Field": "g2MarksShader2",
+      "Label": "G2 Marks Shader 2",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Shader for the Ghoul2 mark left by the second blade."
+    },
+    {
       "Field": "g2WeaponMarkShader",
       "Label": "G2 Weapon Mark Shader",
       "Type": "shaderRef",
       "RefKind": "shader",
       "Quoted": true,
       "Description": "Shader for the Ghoul2 mark left by the weapon."
+    },
+    {
+      "Field": "g2WeaponMarkShader2",
+      "Label": "G2 Weapon Mark Shader 2",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Shader for the Ghoul2 weapon mark left by the second blade."
     },
     {
       "Field": "hitPersonEffect",
@@ -1157,14 +1462,6 @@
       "Description": "Hit sound 3."
     },
     {
-      "Field": "hitSound4",
-      "Label": "Hit Sound 4",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Quoted": true,
-      "Description": "Hit sound 4."
-    },
-    {
       "Field": "hit2Sound1",
       "Label": "Hit 2 Sound 1",
       "Type": "soundRef",
@@ -1211,14 +1508,6 @@
       "RefKind": "sound",
       "Quoted": true,
       "Description": "Swing sound 3."
-    },
-    {
-      "Field": "swingSound4",
-      "Label": "Swing Sound 4",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Quoted": true,
-      "Description": "Swing sound 4."
     },
     {
       "Field": "Spinsound",
@@ -1301,6 +1590,30 @@
       "Description": "Bounce sound 3."
     },
     {
+      "Field": "bounce2Sound1",
+      "Label": "Bounce Sound 1 (Blade 2)",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Quoted": true,
+      "Description": "Bounce sound 1 for the second blade."
+    },
+    {
+      "Field": "bounce2Sound2",
+      "Label": "Bounce Sound 2 (Blade 2)",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Quoted": true,
+      "Description": "Bounce sound 2 for the second blade."
+    },
+    {
+      "Field": "bounce2Sound3",
+      "Label": "Bounce Sound 3 (Blade 2)",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Quoted": true,
+      "Description": "Bounce sound 3 for the second blade."
+    },
+    {
       "Field": "fallSound1",
       "Label": "Fall Sound 1",
       "Type": "soundRef",
@@ -1374,7 +1687,8 @@
         "customSkin",
         "saberStyle",
         "singleBladeStyle",
-        "saberStyleLearned"
+        "saberStyleLearned",
+        "saberStyleForbidden"
       ]
     },
     {
@@ -1397,7 +1711,6 @@
         "saberRadius6",
         "saberRadius7",
         "saberRadius8",
-        "saberWidth",
         "saberColor",
         "saberColor2",
         "saberColor3",
@@ -1406,16 +1719,24 @@
         "saberColor6",
         "saberColor7",
         "saberColor8",
+        "saberColorRGB",
+        "saberColorRGB2",
+        "saberColorRGB3",
+        "saberColorRGB4",
+        "saberColorRGB5",
+        "saberColorRGB6",
+        "saberColorRGB7",
         "bladeEffect",
-        "blade2Effect",
+        "bladeEffect2",
         "trailStyle",
         "trailStyle2",
-        "trailStyle3",
         "bladeStyle2Start",
         "darksaber",
         "unstable",
         "noBlade",
-        "noBlade2"
+        "noBlade2",
+        "disabledBladeIsHot",
+        "disabledBladeIsHot2"
       ]
     },
     {
@@ -1425,31 +1746,37 @@
         "damageScale2",
         "AnimSpeedScale",
         "KnockBackScale",
+        "knockbackScale2",
         "moveSpeedScale",
         "transitionDamage",
+        "transitionDamage2",
         "returnDamage",
         "SplashRadius",
         "SplashDamage",
         "SplashKnockback",
+        "splashRadius2",
+        "splashDamage2",
+        "splashKnockback2",
         "maxChain",
         "forceRestrict",
         "lockBonus",
         "parryBonus",
         "breakParryBonus",
+        "breakParryBonus2",
         "disarmBonus",
+        "disarmBonus2",
         "forceBlocking",
         "twoHanded",
+        "noDeflect",
         "blocking",
         "alwaysBlock",
+        "alwaysBlock2",
         "blasterBlocking",
         "boltToWrist",
         "lockable",
         "throwable",
         "disarmable",
         "singleBladeThrowable",
-        "idleInBack",
-        "hitDeflect",
-        "hitDeflect2",
         "brokenSaber1",
         "brokenSaber2"
       ]
@@ -1465,6 +1792,7 @@
         "noWallMarks",
         "noWallMarks2",
         "noClashFlare",
+        "noClashFlare2",
         "noDlight",
         "noDlight2",
         "noBladeEffects",
@@ -1482,16 +1810,16 @@
         "noStabDown",
         "noWallFlips",
         "noWallRuns",
-        "noWallRun",
         "noWallGrab",
         "noRolls",
         "noKicks",
+        "noMirrorAttacks",
         "noBackAttack",
         "noPullAttack",
         "noBladeCortosisReaction",
         "noBladeCortosisReaction2",
         "notInMP",
-        "notInOpen",
+        "isOpenMode",
         "readyAnimOnlyTorso"
       ]
     },
@@ -1507,9 +1835,6 @@
         "putawayAnim",
         "slapanim",
         "meditateAnim",
-        "walkForward",
-        "jumpAnim",
-        "saberStanceAnim",
         "jumpAtkFwdMove",
         "jumpAtkLeftMove",
         "jumpAtkRightMove",
@@ -1523,7 +1848,9 @@
       "Title": "Visuals & Effects",
       "Fields": [
         "g2MarksShader",
+        "g2MarksShader2",
         "g2WeaponMarkShader",
+        "g2WeaponMarkShader2",
         "hitPersonEffect",
         "hitPersonEffect2",
         "hitOtherEffect",
@@ -1541,14 +1868,12 @@
         "hitSound1",
         "hitSound2",
         "hitSound3",
-        "hitSound4",
         "hit2Sound1",
         "hit2Sound2",
         "hit2Sound3",
         "swingSound1",
         "swingSound2",
         "swingSound3",
-        "swingSound4",
         "Spinsound",
         "blockSound1",
         "blockSound2",
@@ -1559,6 +1884,9 @@
         "bounceSound1",
         "bounceSound2",
         "bounceSound3",
+        "bounce2Sound1",
+        "bounce2Sound2",
+        "bounce2Sound3",
         "fallSound1",
         "fallSound2",
         "fallSound3"

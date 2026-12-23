@@ -48,11 +48,29 @@ public class MbchTemplateTests
         var weaponInfo = template.Fields.Single(f => f.Field == "WeaponInfo");
         Assert.Equal("blockList", weaponInfo.Type);
         Assert.Equal("WeaponInfo", weaponInfo.BlockName);
-        Assert.Contains(weaponInfo.Fields, f => f.Field == "WeaponToReplace");
+        Assert.Contains(weaponInfo.Fields, f => f.Field == "WeaponToReplace" && f.EnumRef == "weapons");
         Assert.True(weaponInfo.Fields.Single(f => f.Field == "WeaponName").Quoted);
+        Assert.DoesNotContain(weaponInfo.Fields, f => f.Field == "firingAnim");
         Assert.False(template.Fields.Single(f => f.Field == "special1").Quoted);
         var forceInfo = template.Fields.Single(f => f.Field == "ForceInfo");
         Assert.Equal("blockList", forceInfo.Type);
+        Assert.Contains(forceInfo.Fields, f => f.Field == "ForceToReplace" && f.EnumRef == "force_powers");
+        Assert.DoesNotContain(forceInfo.Fields, f => f.Field == "FlashSound0");
+
+        // Code-verified types and ranges from Movie Battles III bg_saga.c.
+        Assert.Contains(template.Fields, f => f.Field == "rankModelScale" && f.Type == "string");
+        Assert.Contains(template.Fields, f => f.Field == "sabercolor" && f.Type == "float");
+        Assert.Contains(template.Fields, f => f.Field == "saberstyle_1" && f.Type == "enumFlags");
+        Assert.Contains(template.Fields, f => f.Field == "saber1_20" && f.Type == "fileRef");
+        Assert.Contains(template.Fields, f => f.Field == "userRGB_3" && f.Type == "int");
+        Assert.Contains(template.Fields, f => f.Field == "c_att_skill_44" && f.Type == "string");
+        Assert.Contains(template.Fields, f => f.Field == "spinEnabled" && f.Type == "bool");
+        Assert.Contains(template.Fields, f => f.Field == "petCamShader" && f.Type == "shaderRef");
+        Assert.Contains(template.Fields, f => f.Field == "WP_FA3Flags");
+        Assert.Contains(template.Fields, f => f.Field == "SS_FastPerks");
+        Assert.Contains(template.Fields, f => f.Field == "c_att_21" && f.Quoted && f.VisibleWhen?.Field == "isCustomBuild");
+        Assert.Contains(template.Fields, f => f.Field == "c_att_exclusive");
+        Assert.DoesNotContain(template.Fields, f => f.Field is "forceblocking" or "APmodifier" or "modelscale_1");
     }
 
     [CorpusFact]
@@ -85,10 +103,11 @@ public class MbchTemplateTests
 
             foreach (var token in classInfo.Children.OfType<JediEdit.Models.Fa.FaKeyValueToken>())
             {
-                if (!IsValidFaIdentifier(token.Key) || IsDescriptionLeak(token) || JunkKeys.Contains(token.Key))
+                if (!IsValidFaIdentifier(token.Key) || IsDescriptionLeak(token) || IsCorpusOnlyKey(token.Key))
                 {
-                    // Junk from broken multiline descriptions / author typos;
-                    // the raw token layer preserves them byte-exactly.
+                    // Junk from broken multiline descriptions / keys the MB2
+                    // class parser never reads; the raw token layer preserves
+                    // them byte-exactly.
                     continue;
                 }
 
@@ -110,7 +129,7 @@ public class MbchTemplateTests
 
                 foreach (var token in block.Children.OfType<JediEdit.Models.Fa.FaKeyValueToken>())
                 {
-                    if (!IsValidFaIdentifier(token.Key))
+                    if (!IsValidFaIdentifier(token.Key) || IsCorpusOnlyKey(token.Key))
                     {
                         continue;
                     }
@@ -140,8 +159,24 @@ public class MbchTemplateTests
     private static readonly HashSet<string> JunkKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "model1", "skin1", "uishader1", "saber_1",
-        "MB_CLASS_HERO" // stray token from a broken MBClass line
+        "MB_CLASS_HERO", // stray token from a broken MBClass line
+        // Corpus-only keys the Movie Battles III parser does not read.
+        "forceblocking", "APmodifier", "BPmodifier", "FPMult", "health",
+        "classlimit", "idleAnim", "resourceCap",
+        "IsDroid",
+        // Inside WeaponInfo blocks (not read by ParseWeaponOverrides).
+        "firingAnim", "MissileModel2", "MissileLoop0", "MissileHitDroid",
+        "OverchargeEffect", "AltChargeEffect", "AltFlashSound", "ProjSpeedModifier",
+        "DroidImpact", "FleshImpact", "WallImpact", "WallImpactEnhanced",
+        "WallImpactEnhanced2",
+        // Valid in WeaponInfo but sometimes misplaced in ForceInfo blocks.
+        "FlashSound0", "SelectSound"
     };
+
+    private static bool IsCorpusOnlyKey(string key) =>
+        JunkKeys.Contains(key) ||
+        System.Text.RegularExpressions.Regex.IsMatch(
+            key, @"^modelscale_\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Files with unbalanced description quotes leak prose lines into ClassInfo

@@ -1,14 +1,15 @@
 {
   "Id": "npc_saber_styles",
-  "Source": "Jedi Academy NPC numeric saberStyle slots (1-7), matching the game's SS_* order.",
+  "Source": "NPC_stats saberStyle bounds and saber_styles_t. OpenJK SP accepts 1-7, MP 0-5 and Movie Battles III 1-8.",
   "Values": [
-    { "Value": "0", "Label": "None" },
+    { "Value": "0", "Label": "None", "Games": ["ja", "swgl"], "Mode": "mp" },
     { "Value": "1", "Label": "Fast Style" },
     { "Value": "2", "Label": "Medium Style" },
     { "Value": "3", "Label": "Strong Style" },
-    { "Value": "4", "Label": "Tavion Style" },
-    { "Value": "5", "Label": "Desann Style" },
-    { "Value": "6", "Label": "Dual Style" },
-    { "Value": "7", "Label": "Staff Style" }
+    { "Value": "4", "Label": "Desann Style" },
+    { "Value": "5", "Label": "Tavion Style" },
+    { "Value": "6", "Label": "Dual Style", "Mode": "sp" },
+    { "Value": "7", "Label": "Staff Style", "Mode": "sp" },
+    { "Value": "8", "Label": "Single Style", "Games": ["mb2"] }
   ]
 }

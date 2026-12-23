@@ -1,14 +1,10 @@
 {
   "Id": "npc_move_types",
-  "Source": "Jedi Academy NPC moveType tokens.",
+  "Source": "Jedi Academy OpenJK MoveTypeNameToEnum tokens (runjump, walk, flyswim, static).",
   "Values": [
-    { "Value": "WALK", "Label": "Walk" },
-    { "Value": "RUN", "Label": "Run" },
-    { "Value": "FLYSWIM", "Label": "Fly / Swim" },
-    { "Value": "SWIM", "Label": "Swim" },
-    { "Value": "FLY", "Label": "Fly" },
-    { "Value": "JUMP", "Label": "Jump" },
-    { "Value": "CROUCH", "Label": "Crouch" },
-    { "Value": "CLIMB", "Label": "Climb" }
+    { "Value": "runjump", "Mode": "sp", "Games": ["ja", "swgl"], "Label": "Run / Jump", "Description": "MoveTypeNameToEnum token (MT_RUNJUMP)." },
+    { "Value": "walk", "Mode": "sp", "Games": ["ja", "swgl"], "Label": "Walk", "Description": "MoveTypeNameToEnum token (MT_WALK)." },
+    { "Value": "flyswim", "Label": "Fly / Swim", "Description": "MoveTypeNameToEnum token (MT_FLYSWIM)." },
+    { "Value": "static", "Mode": "sp", "Games": ["ja", "swgl"], "Label": "Static", "Description": "MoveTypeNameToEnum token (MT_STATIC)." }
   ]
 }

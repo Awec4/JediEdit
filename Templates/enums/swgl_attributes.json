@@ -1,0 +1,20 @@
+{
+  "Id": "swgl_attributes",
+  "Games": ["swgl"],
+  "Source": "SWGL singleplayer NPC_stats.cpp attrTable.",
+  "Values": [
+    { "Value": "ATTR_AQUATIC", "Label": "Aquatic", "Mode": "sp" },
+    { "Value": "ATTR_BERSERKER", "Label": "Berserker", "Mode": "sp" },
+    { "Value": "ATTR_BRAWLER", "Label": "Brawler", "Mode": "sp" },
+    { "Value": "ATTR_CASUAL_WALK", "Label": "Casual Walk", "Mode": "sp" },
+    { "Value": "ATTR_COMMANDO", "Label": "Commando", "Mode": "sp" },
+    { "Value": "ATTR_DROID", "Label": "Droid", "Mode": "sp" },
+    { "Value": "ATTR_HELD_BY_HATRED", "Label": "Held By Hatred", "Mode": "sp" },
+    { "Value": "ATTR_HERO", "Label": "Hero", "Mode": "sp" },
+    { "Value": "ATTR_INQUISITOR", "Label": "Inquisitor", "Mode": "sp" },
+    { "Value": "ATTR_NO_TWIRL", "Label": "No Twirl", "Mode": "sp" },
+    { "Value": "ATTR_PRECISE_LIGHTNING", "Label": "Precise Lightning", "Mode": "sp" },
+    { "Value": "ATTR_SADISTIC", "Label": "Sadistic", "Mode": "sp" },
+    { "Value": "ATTR_UNCIVILIZED", "Label": "Uncivilized", "Mode": "sp" }
+  ]
+}

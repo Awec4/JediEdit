@@ -96,10 +96,16 @@ public class MbtcEditorTests : IDisposable
         Assert.Equal("time_periods", timePeriod.EnumRef);
         Assert.NotNull(Templates().Enums.GetEnum("time_periods"));
 
+        var friendlyShader = template.Fields.Single(f => f.Field == "FriendlyShader");
+        Assert.Equal("shaderRef", friendlyShader.Type);
+        Assert.Equal("shader", friendlyShader.RefKind);
+        Assert.True(friendlyShader.Quoted);
+
         var classes = template.Fields.Single(f => f.Field == "Classes");
         Assert.Equal("classList", classes.Type);
         Assert.Equal("Classes", classes.BlockName);
         Assert.Equal("SubclassesForClass", classes.SubclassesField);
+        Assert.Equal(6, classes.Fields.Count);
         var class1 = classes.Fields.Single(f => f.Field == "class1");
         Assert.Equal("fileRef", class1.Type);
         Assert.Equal("mbch", class1.RefKind);
@@ -109,6 +115,7 @@ public class MbtcEditorTests : IDisposable
         Assert.Equal("blockList", subclasses.Type);
         Assert.Equal("SubclassesForClass", subclasses.BlockName);
         Assert.True(subclasses.HideInForm);
+        Assert.Equal(41, subclasses.Fields.Count);
         Assert.Equal("fileRef", subclasses.Fields.Single(f => f.Field == "Subclass1").Type);
         Assert.Equal("mbch", subclasses.Fields.Single(f => f.Field == "Subclass1").RefKind);
     }
@@ -526,6 +533,29 @@ public class MbtcEditorTests : IDisposable
         Assert.Equal("Subclass1", class2Subclass.Key);
         Assert.Contains("SubclassesForClass2", file.CurrentText);
         Assert.Contains("Subclass1 \"\"", file.CurrentText);
+    }
+
+    [Fact]
+    public void MbtcForm_AdditionsRespectParserLimitsAndRetainLegacySlots()
+    {
+        string source = "Classes\r\n{\r\n" +
+            string.Concat(Enumerable.Range(1, 7).Select(i => $"\tclass{i} \"c{i}\"\r\n")) +
+            "}\r\nSubclassesForClass1\r\n{\r\n" +
+            string.Concat(Enumerable.Range(1, 41).Select(i => $"\tSubclass{i} \"s{i}\"\r\n")) +
+            "}\r\n";
+        var profile = new GameProfile(new ProfileSettings { Name = "test", Kind = GameKind.MB2 });
+        new FileService().LoadLooseFiles(profile, [Write("full.mbtc", source)]);
+        var file = profile.Files.Single();
+        var form = BuildForm(profile, file);
+        var list = form.ClassList!;
+
+        Assert.False(list.CanAddClass);
+        Assert.Null(list.AddClass());
+        Assert.Null(list.AddSubclass(list.Classes.Single(c => c.Slot == 1)));
+        Assert.False(list.CanAddSubclass(list.Classes.Single(c => c.Slot == 7)));
+        form.Commit();
+        Assert.Equal(source, file.Document.Serialize());
+        Assert.False(file.HasPendingEdits);
     }
 
     [Fact]
@@ -1012,14 +1042,21 @@ public class MbtcEditorTests : IDisposable
         {
             var document = FaParser.Parse(File.ReadAllText(path));
             var issues = FileDiagnosticsService.Scan(document, template, templates.Enums);
+            // A shipped file has class7, but the MB2 team parser only reads
+            // class1..class6 (MAX_SIEGE_CLASSES_PER_TEAM=6).
+            bool IsUnparsedKey(string key) =>
+                key.Equals("Arena_Fisto", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("class7", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("class8", StringComparison.OrdinalIgnoreCase);
             Assert.True(
-                !issues.Any(i => i.Severity == DiagnosticSeverity.Error),
+                !issues.Any(i => i.Severity == DiagnosticSeverity.Error &&
+                                 !(i.Key != null && IsUnparsedKey(i.Key))),
                 $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Severity == DiagnosticSeverity.Error).Select(i => i.Message))}");
 
             // Every real key in the corpus must be covered by the template.
             Assert.True(
                 !issues.Any(i => i.Key != null && i.Message.StartsWith("Unknown key", StringComparison.Ordinal) &&
-                                 !i.Key.Equals("Arena_Fisto", StringComparison.OrdinalIgnoreCase)),
+                                 !IsUnparsedKey(i.Key)),
                 $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Key != null).Select(i => $"{i.Key}: {i.Message}"))}");
         }
     }

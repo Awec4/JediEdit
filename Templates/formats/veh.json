@@ -1,8 +1,9 @@
 {
   "Format": "veh",
-  "Source": "Authored from Jedi Academy / Movie Battles II .veh files (ExampleFiles/ext_data/vehicles/*.veh) and the vehicleFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs.",
+  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, code/game/g_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and Movie Battles III (source/game/bg_vehicleLoad.c) vehicleFields tables, cross-checked against ExampleFiles/ext_data/vehicles/*.veh. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
+    "swgl",
     "mb2"
   ],
   "Extensions": [
@@ -56,6 +57,27 @@
       "Type": "enum",
       "EnumRef": "veh_rider_anims",
       "Description": "Animation the rider plays while mounted (animTable token)."
+    },
+    {
+      "Field": "gunswivelBone",
+      "Label": "Gun Swivel Bone",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Gun swivel bone (Jedi Academy single-player only)."
+    },
+    {
+      "Field": "lFinBone",
+      "Label": "Left Fin Bone",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Left fin bone (Jedi Academy single-player only)."
+    },
+    {
+      "Field": "rFinBone",
+      "Label": "Right Fin Bone",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Right fin bone (Jedi Academy single-player only)."
     },
     {
       "Field": "droidNPC",
@@ -314,12 +336,6 @@
       "Description": "How high the vehicle floats in water (1 is neutral buoyancy)."
     },
     {
-      "Field": "buoyancy",
-      "Label": "Buoyancy (Alternate Spelling)",
-      "Type": "float",
-      "Description": "Alternate spelling of bouyancy used by some shipped vehicle files."
-    },
-    {
       "Field": "gravity",
       "Label": "Gravity",
       "Type": "int",
@@ -428,6 +444,24 @@
       "Label": "Flammable",
       "Type": "bool",
       "Description": "Whether the vehicle catches fire before exploding."
+    },
+    {
+      "Field": "noFireball",
+      "Label": "No Fireball",
+      "Type": "bool",
+      "Description": "Movie Battles II: disable the death fireball effect.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "NoDamageWalls",
+      "Label": "No Damage Walls",
+      "Type": "bool",
+      "Description": "Movie Battles II: colliding with walls does no damage.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "weap1",
@@ -1018,14 +1052,14 @@
       "Label": "Low Armor Effect",
       "Type": "effectRef",
       "RefKind": "effect",
-      "Description": "MBII effect played when armor is low."
+      "Description": "Jedi Academy single-player effect played when armor is low (not read by Movie Battles II)."
     },
     {
       "Field": "armorGoneFX",
       "Label": "Armor Gone Effect",
       "Type": "effectRef",
       "RefKind": "effect",
-      "Description": "MBII effect played when armor is depleted."
+      "Description": "Jedi Academy single-player effect played when armor is gone (not read by Movie Battles II)."
     },
     {
       "Field": "soundOn",
@@ -1105,13 +1139,6 @@
       "Description": "Alternate sound played when the vehicle buzzes the player."
     },
     {
-      "Field": "soundShift",
-      "Label": "Shift Sound",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "Sound played when changing speeds."
-    },
-    {
       "Field": "soundShift1",
       "Label": "Shift 1 Sound",
       "Type": "soundRef",
@@ -1138,34 +1165,6 @@
       "Type": "soundRef",
       "RefKind": "sound",
       "Description": "Sound played when decelerating."
-    },
-    {
-      "Field": "soundFire1",
-      "Label": "Fire Sound 1",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "MBII sound played when a vehicle weapon fires."
-    },
-    {
-      "Field": "soundFire2",
-      "Label": "Fire Sound 2",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "MBII sound played when a vehicle weapon fires."
-    },
-    {
-      "Field": "soundFire3",
-      "Label": "Fire Sound 3",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "MBII sound played when a vehicle weapon fires."
-    },
-    {
-      "Field": "soundImpact",
-      "Label": "Impact Sound",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "MBII sound played when a vehicle weapon impacts."
     },
     {
       "Field": "cameraOverride",
@@ -1220,103 +1219,231 @@
       "Field": "firstPersonCameraMode",
       "Label": "First Person Camera Mode",
       "Type": "int",
-      "Description": "MBII first-person camera mode for this vehicle."
+      "Description": "Movie Battles II first-person camera mode (0 off, 1 eyeview, 2 offset).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "firstPersonCameraRange",
       "Label": "First Person Camera Range",
       "Type": "float",
-      "Description": "MBII first-person camera range."
+      "Description": "MBII first-person camera range.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "firstPersonCameraVertOffset",
       "Label": "First Person Camera Vertical Offset",
       "Type": "float",
-      "Description": "MBII first-person camera vertical offset."
+      "Description": "MBII first-person camera vertical offset.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
-      "Field": "modelscale",
-      "Label": "Model Scale",
+      "Field": "firstPersonCameraHorzOffset",
+      "Label": "First Person Camera Horizontal Offset",
       "Type": "float",
-      "Min": 0,
-      "Description": "MBII model scale multiplier."
+      "Description": "Movie Battles II first-person camera horizontal offset (normal is 0).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
-      "Field": "scale",
-      "Label": "Scale",
+      "Field": "firstPersonCameraPitchOffset",
+      "Label": "First Person Camera Pitch Offset",
       "Type": "float",
-      "Min": 0,
-      "Description": "MBII vehicle scale multiplier."
+      "Description": "Movie Battles II first-person camera pitch modifier.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "firstPersonCameraFOV",
+      "Label": "First Person Camera FOV",
+      "Type": "float",
+      "Description": "Movie Battles II first-person camera field of view (default is 80).",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "firstPersonHideBone1",
+      "Label": "First Person Hide Bone 1",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Bone hidden in Movie Battles II first-person view.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "firstPersonHideBone2",
+      "Label": "First Person Hide Bone 2",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Bone hidden in Movie Battles II first-person view.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "firstPersonHideBone3",
+      "Label": "First Person Hide Bone 3",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Bone hidden in Movie Battles II first-person view.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "firstPersonHideBone4",
+      "Label": "First Person Hide Bone 4",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Bone hidden in Movie Battles II first-person view.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "VehicleScale",
       "Label": "Vehicle Scale",
-      "Type": "float",
+      "Type": "int",
       "Min": 0,
-      "Description": "MBII vehicle scale percentage."
+      "Description": "Movie Battles II vehicle scale percentage (default 100).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "lExhaustTag",
       "Label": "Left Exhaust Tag",
       "Type": "string",
       "Quoted": true,
-      "Description": "Left exhaust tag override."
+      "Description": "Left exhaust tag (Jedi Academy single-player only)."
     },
     {
       "Field": "rExhaustTag",
       "Label": "Right Exhaust Tag",
       "Type": "string",
       "Quoted": true,
-      "Description": "Right exhaust tag override."
+      "Description": "Right exhaust tag (Jedi Academy single-player only)."
     },
     {
       "Field": "AllWeaponsDoDamageToArmor",
       "Label": "All Weapons Damage Armor",
       "Type": "bool",
-      "Description": "MBII: all weapons damage vehicle armor directly."
+      "Description": "MBII: all weapons damage vehicle armor directly.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "AllWeaponsDoDamageToShields",
       "Label": "All Weapons Damage Shields",
       "Type": "bool",
-      "Description": "MBII: all weapons damage vehicle shields."
+      "Description": "MBII: all weapons damage vehicle shields.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "CantKnockoutShields",
       "Label": "Cannot Knockout Shields",
       "Type": "bool",
-      "Description": "MBII: shields cannot be knocked out."
+      "Description": "MBII: shields cannot be knocked out.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "MBFstopaltfiring",
       "Label": "Stop Alt Firing",
-      "Type": "bool",
-      "Description": "MBII: disable alt-fire for this vehicle."
+      "Type": "int",
+      "Description": "Movie Battles II vehicleMode_t bitfield where alt-fire is disabled.",
+      "Min": 0,
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "PlayerAsVehicleEject",
       "Label": "Player As Vehicle Eject",
       "Type": "bool",
-      "Description": "MBII: eject the player as a vehicle on exit."
+      "Description": "Movie Battles II: allows ejecting from custom FA vehicles players auto-board at spawn (unless VH_DEKA).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "ResistsMarking",
       "Label": "Resists Marking",
       "Type": "bool",
-      "Description": "MBII: vehicle cannot be marked."
+      "Description": "MBII: vehicle cannot be marked.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "RamDamage",
       "Label": "Ram Damage",
       "Type": "int",
       "Min": 0,
-      "Description": "MBII damage dealt by ramming."
+      "Description": "MBII damage dealt by ramming.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "SpeedMultiplierForRamDamage",
       "Label": "Ram Damage Speed Multiplier",
       "Type": "float",
-      "Description": "MBII speed multiplier applied to ram damage."
+      "Description": "MBII speed multiplier applied to ram damage.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "MBFstopprimaryfiring",
+      "Label": "Stop Primary Firing",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Movie Battles II vehicleMode_t bitfield where primary firing is disabled.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "MBFdisableshields",
+      "Label": "Disable Shields",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Movie Battles II vehicleMode_t bitfield where shields are disabled.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "HanHack",
+      "Label": "Han Hack",
+      "Type": "bool",
+      "Description": "Movie Battles II Han hack flag.",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "GroundTrace",
+      "Label": "Ground Trace",
+      "Type": "int",
+      "Description": "Movie Battles II: used by droidekas and allows swoops/fighters to keep their base ground physics.",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "fuelMax",
@@ -1396,6 +1523,9 @@
         "model",
         "skin",
         "riderAnim",
+        "gunswivelBone",
+        "lFinBone",
+        "rFinBone",
         "droidNPC",
         "g2radius",
         "maxPassengers",
@@ -1440,7 +1570,6 @@
         "hoverStrength",
         "waterProof",
         "bouyancy",
-        "buoyancy",
         "gravity",
         "mass"
       ]
@@ -1580,8 +1709,6 @@
         "rwingFX",
         "armorLowFX",
         "armorGoneFX",
-        "modelscale",
-        "scale",
         "VehicleScale",
         "lExhaustTag",
         "rExhaustTag"
@@ -1601,15 +1728,10 @@
         "soundLand",
         "soundFlyBy",
         "soundFlyBy2",
-        "soundShift",
         "soundShift1",
         "soundShift2",
         "soundShift3",
-        "soundShift4",
-        "soundFire1",
-        "soundFire2",
-        "soundFire3",
-        "soundImpact"
+        "soundShift4"
       ]
     },
     {
@@ -1625,7 +1747,14 @@
         "cameraPitchDependantVertOffset",
         "firstPersonCameraMode",
         "firstPersonCameraRange",
-        "firstPersonCameraVertOffset"
+        "firstPersonCameraVertOffset",
+        "firstPersonCameraHorzOffset",
+        "firstPersonCameraPitchOffset",
+        "firstPersonCameraFOV",
+        "firstPersonHideBone1",
+        "firstPersonHideBone2",
+        "firstPersonHideBone3",
+        "firstPersonHideBone4"
       ]
     },
     {
@@ -1634,11 +1763,17 @@
         "AllWeaponsDoDamageToArmor",
         "AllWeaponsDoDamageToShields",
         "CantKnockoutShields",
+        "MBFstopprimaryfiring",
         "MBFstopaltfiring",
+        "MBFdisableshields",
         "PlayerAsVehicleEject",
         "ResistsMarking",
         "RamDamage",
         "SpeedMultiplierForRamDamage",
+        "HanHack",
+        "GroundTrace",
+        "NoDamageWalls",
+        "noFireball",
         "fuelMax",
         "fuelRate",
         "visibility",

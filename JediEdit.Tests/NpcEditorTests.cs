@@ -81,9 +81,15 @@ public class NpcEditorTests : IDisposable
         Assert.NotNull(template);
         Assert.Equal("block", template!.EntryType);
         Assert.True(template.IsBlockEntries);
+        Assert.Contains(template.Fields, f => f.Field == "FP_HEAL" && f.Max == 5);
+        Assert.Contains(template.Fields, f => f.Field == "FP_FEAR" && f.Games!.SequenceEqual(new[] { "swgl" }));
         Assert.Contains(template.Fields, f => f.Field == "weapon" && f.Repeated);
         Assert.Contains(template.Fields, f => f.Field == "saberStyle" && f.Repeated);
         Assert.Contains(template.Fields, f => f.Field == "MBClass");
+        Assert.Contains(template.Fields, f => f.Field == "MBClass" && f.Games!.Contains("mb2"));
+        Assert.Null(template.Fields.Single(f => f.Field == "health").Games);
+        Assert.DoesNotContain(template.Fields, f => f.Field == "displayName");
+        Assert.DoesNotContain(template.Fields, f => f.Field == "saberDamage");
     }
 
     [Fact]
@@ -152,6 +158,46 @@ public class NpcEditorTests : IDisposable
         Assert.StartsWith("// header comment\r\n", serialized);
     }
 
+    [Theory]
+    [InlineData(GameKind.JA, "WP_ATST_MAIN", "WP_MIRV", "SP only")]
+    [InlineData(GameKind.SWGL, "WP_CLONERIFLE", "WP_CLONE_RIFLE", "SP only")]
+    [InlineData(GameKind.MB2, "WP_MIRV", "WP_CLONERIFLE", "MIRV")]
+    public async Task Profile_ScopesWeaponsAndPreservesUnknownAuthoredTokens(
+        GameKind game, string allowed, string excluded, string label)
+    {
+        const string source = "test\r\n{\r\n\tweapon wp_saber\r\n\tweapon WP_CUSTOM\r\n\tclass CLASS_CUSTOM\r\n}\r\n";
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "test", Kind = game });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [WriteNpc("test.npc", source)]);
+        await vm.RebuildRowsAsync();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        var fields = vm.Form!.Sections.SelectMany(s => s.Fields);
+        var attributes = Assert.IsType<FlagsFieldViewModel>(fields.Single(f => f.Key == "attribute"));
+        Assert.Equal(game == GameKind.SWGL, attributes.IsVisible);
+        if (game == GameKind.SWGL)
+        {
+            Assert.Contains(attributes.FlagItems, i => i.Value == "ATTR_INQUISITOR");
+            var colors = Assert.IsType<EnumFieldViewModel>(fields.Single(f => f.Key == "lightningColor"));
+            Assert.Contains(colors.Options, i => i.Value == "white" && i.Label.Contains("SP only"));
+        }
+
+        var weapons = Assert.IsType<FlagsFieldViewModel>(fields.Single(f => f.Key == "weapon"));
+        Assert.Contains(weapons.FlagItems, f => f.Value == allowed && f.Label.Contains(label));
+        Assert.DoesNotContain(weapons.FlagItems, f => f.Value == excluded);
+        var templates = Templates();
+        var doc = FaParser.Parse($"test\n{{\nweapon {allowed}\nweapon {excluded}\n}}\n");
+        var issues = FileDiagnosticsService.Scan(doc, templates.FindForExtension(".npc")!, templates.Enums.ForGame(game));
+        Assert.Contains(issues, i => i.Message.Contains(excluded));
+        Assert.DoesNotContain(issues, i => i.Message.Contains(allowed));
+        Assert.Contains(weapons.FlagItems, f => f.Value == "WP_CUSTOM" && f.IsChecked);
+        Assert.Equal("CLASS_CUSTOM", Assert.IsType<EnumFieldViewModel>(fields.Single(f => f.Key == "class")).Selected?.Value);
+        vm.Form.Commit();
+        Assert.Equal(source, profile.Files.Single().Document.Serialize());
+        Assert.False(profile.Files.Single().HasPendingEdits);
+    }
+
     [Fact]
     public async Task Form_RepeatedWeaponKeys_CommitAsSeparateLines()
     {
@@ -214,6 +260,27 @@ public class NpcEditorTests : IDisposable
             var document = FaParser.Parse(File.ReadAllText(path));
             foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
             {
+                // Some modded files carry keys the .npc loader never reads.
+                if (issue.Key != null &&
+                    System.Text.RegularExpressions.Regex.IsMatch(
+                        issue.Key, @"^(displayName|special[0-9]+|saberDamage|mass|gravity|script)$",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
+                // Shipped modded NPCs use legacy class/weapon tokens the
+                // OpenJK / Movie Battles III lookup tables do not define.
+                if (issue.Message.Contains("'CLASS_GALAK_MECH'") ||
+                    issue.Message.Contains("'CLASS_MONMOTHMA'") ||
+                    issue.Message.Contains("'CLASS_MORGAN'") ||
+                    issue.Message.Contains("'kyle'") ||
+                    issue.Message.Contains("'stormtrooper'") ||
+                    issue.Message.Contains("'WP_BLASTER_RIFLE'"))
+                {
+                    continue;
+                }
+
                 if (issue.Severity == DiagnosticSeverity.Error ||
                     issue.FixKind == DiagnosticFixKind.RenameKey)
                 {

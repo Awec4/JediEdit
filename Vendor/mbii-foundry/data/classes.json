@@ -196,5 +196,15 @@
     "id": "MB_CLASS_OBSERVER",
     "name": "Observer",
     "description": "Observer class."
+  },
+  {
+    "id": "MB_CLASS_IMPMEDIC",
+    "name": "Imperial Medic",
+    "description": "Imperial Medic class."
+  },
+  {
+    "id": "MB_CLASS_REBMEDIC",
+    "name": "Rebel Medic",
+    "description": "Rebel Medic class."
   }
 ]

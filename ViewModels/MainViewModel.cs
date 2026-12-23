@@ -241,6 +241,9 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly FileService _fileService = new();
     private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
+    private EnumDataService ActiveEnums => _activeProfile is { } profile
+        ? _templateService.Enums.ForGame(profile.Kind)
+        : _templateService.Enums;
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
     private readonly Func<AppSettings, bool> _settingsSaver;
     private readonly Func<string, string, Task<bool>> _confirm;
@@ -366,7 +369,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         var issues = row.ScanDiagnostics(
-            template, _templateService.Enums,
+            template, ActiveEnums,
             template.IsBlockEntries ? row.Entry.ResolveBlock() : null);
         DiagnosticIssues = issues;
         DiagnosticRows.Clear();
@@ -1255,7 +1258,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // recompute the grid's Power column for every row (visible or not).
         foreach (var row in _allRows)
         {
-            row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power);
         }
 
         UpdateStatus();
@@ -1327,7 +1330,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
     {
         return profile?.BuildEntries(_templateService)
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, power, profile.Textures))
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums.ForGame(profile.Kind), power, profile.Textures))
             .ToList() ?? new List<EntryRowViewModel>();
     }
 
@@ -1651,7 +1654,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
                 !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup))) continue;
             if (ReferenceEquals(row.Entry.File, file))
-                row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power);
             row.Refresh();
         }
         RefreshDuplicateDetails();

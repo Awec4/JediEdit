@@ -1,6 +1,6 @@
 {
   "Id": "powerups",
-  "Source": "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*)",
+  "Source": "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*); MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "PW_BATTLESUIT",
@@ -51,16 +51,8 @@
       "Label": "None"
     },
     {
-      "Value": "PW_NUM_POWERUPS",
-      "Label": "Num Powerups"
-    },
-    {
       "Value": "PW_POISON",
       "Label": "Poison"
-    },
-    {
-      "Value": "PW_PSHIELD",
-      "Label": "Pshield"
     },
     {
       "Value": "PW_PULL",

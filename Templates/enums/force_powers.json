@@ -1,6 +1,6 @@
 {
   "Id": "force_powers",
-  "Source": "mbii-foundry schemas/enums/force_powers.json (bg_public.h FP_*); FP_ALL is a bg_saga.c special case added by the vendor step",
+  "Source": "mbii-foundry schemas/enums/force_powers.json and OpenJK / SWGL FPTable; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "FP_ABSORB",
@@ -8,35 +8,75 @@
     },
     {
       "Value": "FP_BATTLEMED",
-      "Label": "Battlemed"
+      "Label": "Battle Meditation",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Value": "FP_BLAST",
+      "Label": "Blast",
+      "Games": [
+        "swgl"
+      ],
+      "Mode": "sp"
     },
     {
       "Value": "FP_BLIND",
-      "Label": "Blind"
+      "Label": "Blind",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_DARKRAGE",
-      "Label": "Darkrage"
+      "Label": "Dark Rage",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_DEADLYSIGHT",
-      "Label": "Deadlysight"
+      "Label": "Deadly Sight",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_DESTRUCTION",
-      "Label": "Destruction"
+      "Label": "Destruction",
+      "Games": [
+        "swgl",
+        "mb2"
+      ],
+      "Mode": "sp"
     },
     {
       "Value": "FP_DOMINATION",
-      "Label": "Domination"
+      "Label": "Domination",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_DRAIN",
       "Label": "Drain"
     },
     {
-      "Value": "FP_FIRST",
-      "Label": "First"
+      "Value": "FP_FEAR",
+      "Label": "Fear",
+      "Games": [
+        "swgl"
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_GRASP",
+      "Label": "Grasp",
+      "Games": [
+        "swgl"
+      ],
+      "Mode": "sp"
     },
     {
       "Value": "FP_GRIP",
@@ -47,16 +87,27 @@
       "Label": "Heal"
     },
     {
-      "Value": "FP_INVALID",
-      "Label": "Invalid"
-    },
-    {
       "Value": "FP_LEVITATION",
       "Label": "Levitation"
     },
     {
       "Value": "FP_LIGHTNING",
       "Label": "Lightning"
+    },
+    {
+      "Value": "FP_LIGHTNING_STRIKE",
+      "Label": "Lightning Strike",
+      "Games": [
+        "swgl"
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_PROJECTION",
+      "Label": "Projection",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_PROTECT",
@@ -76,7 +127,7 @@
     },
     {
       "Value": "FP_SABERTHROW",
-      "Label": "Saberthrow"
+      "Label": "Saber Throw"
     },
     {
       "Value": "FP_SABER_DEFENSE",
@@ -96,40 +147,33 @@
     },
     {
       "Value": "FP_STASIS",
-      "Label": "Stasis"
+      "Label": "Stasis",
+      "Games": [
+        "swgl",
+        "mb2"
+      ],
+      "Mode": "sp"
     },
     {
       "Value": "FP_SUMMON",
-      "Label": "Summon"
+      "Label": "Summon",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Value": "FP_TEAM_FORCE",
-      "Label": "Team Force"
+      "Label": "Team Force",
+      "Mode": "mp"
     },
     {
       "Value": "FP_TEAM_HEAL",
-      "Label": "Team Heal"
+      "Label": "Team Heal",
+      "Mode": "mp"
     },
     {
       "Value": "FP_TELEPATHY",
       "Label": "Telepathy"
-    },
-    {
-      "Value": "NUM_FORCE_POWERS",
-      "Label": "Num Force Powers"
-    },
-    {
-      "Value": "FP_ALL",
-      "Label": "All Force Powers",
-      "Description": "Special case: grants every force power (bg_saga.c FP_ALL handling)."
-    },
-    {
-      "Value": "FP_ATTUNEMENT",
-      "Label": "Attunement"
-    },
-    {
-      "Value": "FP_LIGHTNGING",
-      "Label": "Lightnging"
     }
   ]
 }

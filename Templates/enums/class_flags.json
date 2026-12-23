@@ -1,6 +1,6 @@
 {
   "Id": "class_flags",
-  "Source": "mbii-foundry schemas/enums/class_flags.json (bg_public.h CFL_*) \u002B data/class_flags.json",
+  "Source": "mbii-foundry schemas/enums/class_flags.json (bg_public.h CFL_*) \u002B data/class_flags.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "CFL_ACIDBLOOD",
@@ -120,54 +120,6 @@
       "Value": "CFL_THERMALROCKETS",
       "Label": "\uD83D\uDE80 Thermal Rockets",
       "Description": "Upgrades the Rocket Launcher to fire Thermal Detonators.\n\n**\u2699\uFE0F Mechanics**\n*   **Weapon:** \u0060WP_PLX1\u0060 / \u0060MB_ATT_PLX1\u0060.\n*   **Projectile:** Fires a Thermal Detonator instead of a standard rocket.\n*   **Damage:** **Massive** (Thermal Detonator damage scaling).\n*   **Arc:** Projectile may have a slight arc compared to straight rocket?"
-    },
-    {
-      "Value": "CFL_CONCUSSIONRIFLE",
-      "Label": "Concussionrifle"
-    },
-    {
-      "Value": "CFL_DEADLYSIGHT",
-      "Label": "Deadlysight"
-    },
-    {
-      "Value": "CFL_EXTRAFLAMEDAMAGE",
-      "Label": "Extraflamedamage"
-    },
-    {
-      "Value": "CFL_EXTRA_AMMO",
-      "Label": "Extra Ammo"
-    },
-    {
-      "Value": "CFL_FASTFORCEREGEN",
-      "Label": "Fastforceregen"
-    },
-    {
-      "Value": "CFL_FUEL_REGENERATION",
-      "Label": "Fuel Regeneration"
-    },
-    {
-      "Value": "CFL_ICETHROWER",
-      "Label": "Icethrower"
-    },
-    {
-      "Value": "CFL_SHOTGUN",
-      "Label": "Shotgun"
-    },
-    {
-      "Value": "CFL_SINGLE_ROCKET",
-      "Label": "Single Rocket"
-    },
-    {
-      "Value": "CFL_SPEED_75",
-      "Label": "Speed 75"
-    },
-    {
-      "Value": "CFL_STRONGBLOBS",
-      "Label": "Strongblobs"
-    },
-    {
-      "Value": "CFL_WFLAMETHROWER",
-      "Label": "Wflamethrower"
     }
   ]
 }

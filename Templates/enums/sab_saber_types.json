@@ -1,31 +1,19 @@
 {
   "Id": "sab_saber_types",
-  "Source": "Jedi Academy .sab saberType tokens (bg_saber.h saberType_t).",
+  "Source": "Saber type parser bounds in OpenJK and SWGL wp_saberLoad.cpp / bg_saberLoad.c and Movie Battles III bg_saberLoad.c (single or staff).",
   "Values": [
-    {
-      "Value": "SABER_NONE",
-      "Label": "None",
-      "Description": "No blade."
-    },
-    {
-      "Value": "SABER_SINGLE",
-      "Label": "Single",
-      "Description": "Single-bladed lightsaber."
-    },
-    {
-      "Value": "SABER_STAFF",
-      "Label": "Staff",
-      "Description": "Double-bladed staff lightsaber."
-    },
-    {
-      "Value": "SABER_DUAL",
-      "Label": "Dual",
-      "Description": "Dual-wielded lightsabers."
-    },
-    {
-      "Value": "SABER_SITH_SWORD",
-      "Label": "Sith Sword",
-      "Description": "Sith sword weapon type."
-    }
+    { "Value": "SABER_SINGLE", "Label": "Single", "Description": "Single-bladed lightsaber." },
+    { "Value": "SABER_STAFF", "Label": "Staff", "Description": "Double-bladed staff lightsaber." },
+    { "Value": "SABER_BROAD", "Label": "Broad", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_PRONG", "Label": "Prong", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_DAGGER", "Label": "Dagger", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_ARC", "Label": "Arc", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_SAI", "Label": "Sai", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_CLAW", "Label": "Claw", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_LANCE", "Label": "Lance", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_STAR", "Label": "Star", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_TRIDENT", "Label": "Trident", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_SITH_SWORD", "Label": "Sith Sword", "Description": "Sith sword weapon type.", "Games": ["ja", "swgl"] },
+    { "Value": "SABER_INQUISITOR", "Label": "Inquisitor", "Games": ["swgl"], "Mode": "sp" }
   ]
 }

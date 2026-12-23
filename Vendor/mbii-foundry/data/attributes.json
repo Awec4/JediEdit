@@ -6050,5 +6050,29 @@
     "id": "EAS_HI_TEMP_GRAPPLEHOOK",
     "name": "EAS_HI_TEMP_GRAPPLEHOOK",
     "category": "Special Actions"
+  },
+  {
+    "id": "MB_ATT_FP_PROJECTION",
+    "name": "Force Projection",
+    "overview": "Force Projection ability.",
+    "description": "Force Projection ability."
+  },
+  {
+    "id": "MB_ATT_IMP_PISTOL",
+    "name": "Imperial Pistol",
+    "overview": "Imperial Pistol.",
+    "description": "Imperial Pistol."
+  },
+  {
+    "id": "MB_ATT_LASERCOVER",
+    "name": "Laser Cover",
+    "overview": "Laser Cover.",
+    "description": "Laser Cover."
+  },
+  {
+    "id": "MB_ATT_SPY_PISTOL",
+    "name": "Spy Pistol",
+    "overview": "Spy Pistol.",
+    "description": "Spy Pistol."
   }
 ]

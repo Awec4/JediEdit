@@ -1,8 +1,9 @@
 {
   "Format": "vwp",
-  "Source": "Authored from Jedi Academy / Movie Battles II .vwp vehicle weapon files (ExampleFiles/ext_data/vehicles/weapons/*.vwp), the template in template.vwp, and the vehWeaponFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .vwp file defines one top-level named weapon block.",
+  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and Movie Battles III (source/game/bg_vehicleLoad.c) vehWeaponFields tables, cross-checked against ExampleFiles/ext_data/vehicles/weapons/*.vwp. Each .vwp file defines one top-level named weapon block. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
+    "swgl",
     "mb2"
   ],
   "Extensions": [
@@ -48,8 +49,12 @@
     {
       "Field": "MBSpecialWeapon",
       "Label": "MB Special Weapon",
-      "Type": "bool",
-      "Description": "Movie Battles II special weapon flag (for example the Droideka discharge)."
+      "Type": "int",
+      "Description": "Movie Battles II special code-defined weapon behavior (1 = droideka shield discharge).",
+      "Min": 0,
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "model",
@@ -89,7 +94,10 @@
       "Type": "effectRef",
       "RefKind": "effect",
       "Quoted": true,
-      "Description": "Enhanced impact effect used by Movie Battles II, starting from effects/."
+      "Description": "Movie Battles II enhanced impact effect (cgame only).",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "g2MarkShader",
@@ -148,7 +156,7 @@
       "Label": "Damage",
       "Type": "float",
       "Min": 0,
-      "Description": "Damage dealt on a direct traceline hit or projectile collision; Movie Battles files may use fractional values."
+      "Description": "Damage dealt by the weapon. The loader uses atoi (fractional values in shipped files are truncated), but the editor accepts decimals to preserve authored values."
     },
     {
       "Field": "splashDamage",

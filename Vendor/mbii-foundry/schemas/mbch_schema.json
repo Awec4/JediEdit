@@ -260,12 +260,6 @@
           "description": "Per-style saber damage overrides (consumed by BG_TranslateSaberDamageStyles)",
           "dev": true
         },
-        "forceblocking": {
-          "type": "integer",
-          "description": "Force-blocking attribute (parsed in bg_saberLoad.c)",
-          "default": 0,
-          "dev": true
-        },
         "_section_saber_variants": {
           "type": "null",
           "description": "=== SABER VARIANTS ==="

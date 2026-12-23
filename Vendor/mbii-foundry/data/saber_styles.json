@@ -61,24 +61,26 @@
   },
   {
     "id": "SS_MEDIUM",
-    "name": "SS_MEDIUM",
-    "overview": "",
+    "name": "Medium Style",
+    "overview": "Standard balanced lightsaber style.",
     "tips": [],
     "levels": {},
     "stats": {},
     "tags": [
       "stub"
-    ]
+    ],
+    "description": "Standard balanced lightsaber style."
   },
   {
     "id": "SS_SINGLE",
-    "name": "SS_SINGLE",
-    "overview": "",
+    "name": "Single Style",
+    "overview": "Single-blade style used when a staff/dual saber has only one active blade.",
     "tips": [],
     "levels": {},
     "stats": {},
     "tags": [
       "stub"
-    ]
+    ],
+    "description": "Single-blade style used when a staff/dual saber has only one active blade."
   }
 ]

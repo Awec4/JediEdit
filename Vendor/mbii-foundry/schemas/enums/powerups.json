@@ -79,10 +79,6 @@
       "value": 16,
       "evidence_status": "SourceDefaultsVerified"
     },
-    "PW_PSHIELD": {
-      "value": 22,
-      "evidence_status": "SourceDefaultsVerified"
-    },
     "PW_PULL": {
       "value": 3,
       "evidence_status": "SourceDefaultsVerified"

@@ -1,6 +1,9 @@
 {
   "Id": "weapons",
-  "Source": "mbii-foundry schemas/enums/weapons.json (bg_weapons.h WP_*) \u002B data/weapons.json",
+  "Source": "mbii-foundry schemas/enums/weapons.json (bg_weapons.h WP_*) \u002B data/weapons.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Games": [
+    "mb2"
+  ],
   "Values": [
     {
       "Value": "WP_A280",
@@ -204,10 +207,6 @@
       "Label": "None"
     },
     {
-      "Value": "WP_NUM_WEAPONS",
-      "Label": "Num Weapons"
-    },
-    {
       "Value": "WP_PLX1",
       "Label": "WP_PLX1"
     },
@@ -337,128 +336,13 @@
       "Label": "Weld Pulse"
     },
     {
-      "Value": "WP_ATST_MAIN",
-      "Label": "Atst Main"
-    },
-    {
-      "Value": "WP_ATST_SIDE",
-      "Label": "Atst Side"
-    },
-    {
-      "Value": "WP_BATTLEDROID",
-      "Label": "Battledroid"
-    },
-    {
       "Value": "WP_BLASTER_PISTOL",
-      "Label": "Blaster Pistol"
+      "Label": "DL-44 Blaster Pistol",
+      "Description": "Standard semi-automatic blaster pistol. High accuracy and moderate damage."
     },
     {
-      "Value": "WP_BLASTER_RIFLE",
-      "Label": "Blaster Rifle"
-    },
-    {
-      "Value": "WP_BOBA",
-      "Label": "Boba"
-    },
-    {
-      "Value": "WP_BOT_LASER",
-      "Label": "Bot Laser"
-    },
-    {
-      "Value": "WP_CIS_SNIPER",
-      "Label": "Cis Sniper"
-    },
-    {
-      "Value": "WP_CLONECARBINE",
-      "Label": "Clonecarbine"
-    },
-    {
-      "Value": "WP_CLONECOMMANDO",
-      "Label": "Clonecommando"
-    },
-    {
-      "Value": "WP_CLONEPISTOL",
-      "Label": "Clonepistol"
-    },
-    {
-      "Value": "WP_CLONERIFLE",
-      "Label": "Clonerifle"
-    },
-    {
-      "Value": "WP_CONCUSSION_RIFLE",
-      "Label": "Concussion Rifle"
-    },
-    {
-      "Value": "WP_DROIDEKA",
-      "Label": "Droideka"
-    },
-    {
-      "Value": "WP_JANGO",
-      "Label": "Jango"
-    },
-    {
-      "Value": "WP_JAWA",
-      "Label": "Jawa"
-    },
-    {
-      "Value": "WP_NOGHRI",
-      "Label": "Noghri"
-    },
-    {
-      "Value": "WP_NOGHRI_STICK",
-      "Label": "Noghri Stick"
-    },
-    {
-      "Value": "WP_NULL",
+      "Value": "NULL",
       "Label": "Null"
-    },
-    {
-      "Value": "WP_PISTOL",
-      "Label": "Pistol"
-    },
-    {
-      "Value": "WP_PLX1FLAGS",
-      "Label": "Plx1flags"
-    },
-    {
-      "Value": "WP_RAPID_FIRE_CONC",
-      "Label": "Rapid Fire Conc"
-    },
-    {
-      "Value": "WP_REBELBLASTER",
-      "Label": "Rebelblaster"
-    },
-    {
-      "Value": "WP_REBELRIFLE",
-      "Label": "Rebelrifle"
-    },
-    {
-      "Value": "WP_REY",
-      "Label": "Rey"
-    },
-    {
-      "Value": "WP_SCEPTER",
-      "Label": "Scepter"
-    },
-    {
-      "Value": "WP_THEFIRSTORDER",
-      "Label": "Thefirstorder"
-    },
-    {
-      "Value": "WP_TIE_FIGHTER",
-      "Label": "Tie Fighter"
-    },
-    {
-      "Value": "WP_TUSKEN_RIFLE",
-      "Label": "Tusken Rifle"
-    },
-    {
-      "Value": "WP_TUSKEN_STAFF",
-      "Label": "Tusken Staff"
-    },
-    {
-      "Value": "WP_XXXXX",
-      "Label": "Xxxxx"
     }
   ]
 }

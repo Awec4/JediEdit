@@ -20,8 +20,10 @@ public static class MbchTemplateGenerator
     };
 
     private const string SourceNote =
-        "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). " +
-        "Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs).";
+        "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 and code-checked against " +
+        "Movie Battles III source/game/bg_saga.c (BG_SiegeParseClassFile, ParseWeaponOverrides, " +
+        "ParseForceOverrides, BG_SiegeParseTeamFile). Regenerate with JEDITEDIT_REGEN_MBCH=1 " +
+        "(tests/EnumVendoring/MbchTemplateGenerator.cs).";
 
     /// <summary>Multi-value (pipe-separated) fields: field name → (template type, enumRef, maxLevel).</summary>
     private static readonly Dictionary<string, (string Type, string EnumRef, int? MaxLevel)> MultiValueFields =
@@ -53,12 +55,10 @@ public static class MbchTemplateGenerator
     private static readonly Dictionary<string, string> TypeOverrides = new(StringComparer.OrdinalIgnoreCase)
     {
         ["description"] = "multilineString",
-        ["sabercolor"] = "int",
-        ["saber2color"] = "int",
-        ["sabercolor_1"] = "int",
-        ["saber2color_1"] = "int",
-        ["sabercolor_2"] = "int",
-        ["saber2color_2"] = "int",
+        ["rankModelScale"] = "string",
+        ["customSpecIcon_1"] = "shaderRef",
+        ["customSpecIcon_2"] = "shaderRef",
+        ["customSpecIcon_3"] = "shaderRef",
         ["customveh"] = "fileRef",
         ["spawnerNPC"] = "fileRef",
         ["roundNPC"] = "fileRef",
@@ -113,8 +113,8 @@ public static class MbchTemplateGenerator
             f is "uiglobal" or "soundset" or "headSwapModel" or "headSwapSkin"
                 or "humanoidSkeleton" or "customveh" or "modelscale"),
         ("Saber", f =>
-            f.StartsWith("saber", StringComparison.OrdinalIgnoreCase) || f is "forceblocking"),
-        ("Weapons", f => f is "weapons" or "holdables" or "powerups"),
+            f.StartsWith("saber", StringComparison.OrdinalIgnoreCase) || f == "SS_FastPerks"),
+        ("Weapons", f => f is "weapons" or "holdables" or "powerups" || f.StartsWith("WP_", StringComparison.OrdinalIgnoreCase)),
         ("Force Powers", f => f is "forcepowers" or "forcepool" or "forceregen"),
         ("Attributes", f => f is "attributes" or "resource"
                             || f.StartsWith("AB_", StringComparison.OrdinalIgnoreCase)),
@@ -176,56 +176,39 @@ public static class MbchTemplateGenerator
         ("customred", "float", null, 20),
         ("customgreen", "float", null, 20),
         ("customblue", "float", null, 20),
-        ("userRGB", "bool", null, 20),
-        ("modelscale", "float", null, 20),
-        ("saber1", "fileRef", "saber", 9),
-        ("saber2", "fileRef", "saber", 9),
-        ("sabercolor", "int", null, 9),
-        ("saber2color", "int", null, 9),
-        ("saberstyle", "enumFlags", "saber_styles", 9)
+        ("userRGB", "int", null, 20),
+        ("saber1", "fileRef", "saber", 20),
+        ("saber2", "fileRef", "saber", 20),
+        ("sabercolor", "float", null, 20),
+        ("saber2color", "float", null, 20),
+        ("saberstyle", "enumFlags", "saber_styles", 20)
     ];
 
-    /// <summary>Corpus-driven extra ClassInfo fields missing from the schema.</summary>
+    // Public MB2 FA additions since the reference checkout (R22.0 through R22.7).
     private static readonly (string Field, string Type)[] ExtraClassInfoFields =
     [
-        ("APmodifier", "float"),
-        ("BPmodifier", "float"),
-        ("FPMult", "float"),
-        ("health", "int"),
-        ("classlimit", "int"),
-        ("bargeAnim", "string"),
-        ("idleAnim", "string"),
-        ("resourceCap", "int"),
-        ("spinEnabled", "bool"),
-        ("IsDroid", "bool"),
-        ("petCamTint", "string")
+        ("spinEnabled", "bool"), ("bargeAnim", "string"), ("petCamShader", "shaderRef"),
+        ("petCamTint", "string"), ("AB_GHookFlags", "string"), ("AB_FRepulseFlags", "string"),
+        ("WP_MIRVFlags", "string"), ("WP_RockNadeFlags", "string"), ("WP_WelderFlags", "string"),
+        ("WP_DLT19Flags", "string"), ("WP_FA3Flags", "string"), ("WP_CyclerFlags", "string"),
+        ("WP_EqualizerFlags", "string"), ("WP_ImpactNadeFlags", "string"), ("WP_SmokeNadeFlags", "string"),
+        ("WP_FlashNadeFlags", "string"), ("WP_GasNadeFlags", "string"), ("WP_BactaBombFlags", "string"),
+        ("SS_FastPerks", "string"), ("c_att_exclusive", "string")
     ];
 
-    /// <summary>Corpus-driven extra fields inside WeaponInfo blocks.</summary>
-    private static readonly (string Field, string Type)[] ExtraWeaponInfoFields =
-    [
-        ("firingAnim", "string"),
-        ("idleAnim", "string"),
-        ("MissileModel2", "modelRef"),
-        ("MissileLoop0", "soundRef"),
-        ("MissileHitDroid", "effectRef"),
-        ("OverchargeEffect", "effectRef"),
-        ("AltChargeEffect", "effectRef"),
-        ("AltFlashSound", "soundRef"),
-        ("ProjSpeedModifier", "float"),
-        ("DroidImpact", "effectRef"),
-        ("FleshImpact", "effectRef"),
-        ("WallImpact", "effectRef"),
-        ("WallImpactEnhanced", "effectRef"),
-        ("WallImpactEnhanced2", "effectRef")
-    ];
+    /// <summary>
+    /// Extra fields inside WeaponInfo blocks that the Movie Battles III
+    /// parser does not read. Kept empty so the template only advertises fields
+    /// consumed by ParseWeaponOverrides.
+    /// </summary>
+    private static readonly (string Field, string Type)[] ExtraWeaponInfoFields = [];
 
-    /// <summary>Corpus-driven extra fields inside ForceInfo blocks.</summary>
-    private static readonly (string Field, string Type)[] ExtraForceInfoFields =
-    [
-        ("FlashSound0", "soundRef"),
-        ("SelectSound", "soundRef")
-    ];
+    /// <summary>
+    /// Extra fields inside ForceInfo blocks that the Movie Battles III parser
+    /// does not read. Kept empty so the template only advertises fields
+    /// consumed by ParseForceOverrides.
+    /// </summary>
+    private static readonly (string Field, string Type)[] ExtraForceInfoFields = [];
 
     /// <summary>String-typed fields that real .mbch files quote (display names
     /// and paths); the schema does not carry quote metadata, so the quote
@@ -243,7 +226,11 @@ public static class MbchTemplateGenerator
     private static bool ShouldQuote(string fieldName, string type) =>
         type is "multilineString" or "modelRef" or "skinRef" or "shaderRef"
             or "soundRef" or "effectRef" or "fileRef"
-        || QuotedStringFields.Contains(fieldName);
+        || QuotedStringFields.Contains(fieldName)
+        || System.Text.RegularExpressions.Regex.IsMatch(
+            fieldName,
+            @"^(c_att_names_|c_att_descs_|customSpecName_|customSpecDesc_)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     public static void Generate(string vendorDir, string outputPath)
     {
@@ -286,6 +273,34 @@ public static class MbchTemplateGenerator
             }
         }
 
+        // Custom-build skill slots: bg_saga.c loops NUM_FA_SKILLS (45) slots
+        // (0..44) under GCJ_FA_TRI_TREES.
+        foreach (string baseName in new[] { "c_att_skill", "c_att_names", "c_att_ranks", "c_att_descs" })
+        {
+            var existing = fields.FirstOrDefault(f => f.Field.Equals($"{baseName}_0", StringComparison.OrdinalIgnoreCase));
+            if (existing == null)
+            {
+                continue;
+            }
+
+            for (int i = 0; i <= 44; i++)
+            {
+                string name = $"{baseName}_{i}";
+                if (fields.Any(f => f.Field.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                fields.Add(new FieldTemplate
+                {
+                    Field = name,
+                    Label = PrettifyFieldLabel(name),
+                    Type = existing.Type,
+                    Quoted = existing.Quoted
+                });
+            }
+        }
+
         // Schema-adjacent extra fields observed in the corpus.
         foreach (var (fieldName, type) in ExtraClassInfoFields)
         {
@@ -299,6 +314,18 @@ public static class MbchTemplateGenerator
                     Quoted = ShouldQuote(fieldName, type)
                 });
             }
+        }
+
+        for (int i = 0; i < 45; i++)
+        {
+            fields.Add(new FieldTemplate
+            {
+                Field = $"c_att_{i}",
+                Label = $"Combined skill {i}",
+                Type = "string",
+                Quoted = true,
+                Description = "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level."
+            });
         }
 
         ApplyVisibilityRules(fields);
@@ -387,7 +414,7 @@ public static class MbchTemplateGenerator
         var template = new FormatTemplate
         {
             Format = "mbch",
-            Source = SourceNote,
+            Source = SourceNote + " Includes MB2 FA release notes through R22.7.00.",
             Games = ["mb2"],
             Extensions = [".mbch"],
             EntryType = "file",
@@ -460,10 +487,34 @@ public static class MbchTemplateGenerator
 
         string type;
         string? enumRef = null;
+        string? refKind = null;
         bool multi = false;
         int? maxLevel = null;
 
-        if (MultiValueFields.TryGetValue(name, out var multiField))
+        if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^saberstyle(_\d+)?$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            type = "enumFlags";
+            enumRef = "saber_styles";
+            multi = true;
+        }
+        else if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^saber[12](_\d+)?$",
+                     System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            type = "fileRef";
+            refKind = "saber";
+        }
+        else if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^saber2?color(_\d+)?$",
+                     System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            type = "float";
+        }
+        else if (name is "WeaponToReplace" or "ForceToReplace")
+        {
+            type = "enum";
+            enumRef = name == "WeaponToReplace" ? "weapons" : "force_powers";
+        }
+        else if (MultiValueFields.TryGetValue(name, out var multiField))
         {
             type = multiField.Type;
             enumRef = multiField.EnumRef;
@@ -498,6 +549,10 @@ public static class MbchTemplateGenerator
             Label = LabelOverrides.TryGetValue(name, out var label) ? label : PrettifyFieldLabel(name),
             Type = type,
             EnumRef = enumRef,
+            StandaloneValues = name.Equals("forcepowers", StringComparison.OrdinalIgnoreCase)
+                ? [new EnumValue("FP_ALL", "All Force Powers", "Grants all Force powers at level 3.")]
+                : null,
+            RefKind = refKind,
             MaxLevel = maxLevel,
             Multi = multi,
             Quoted = ShouldQuote(name, type),

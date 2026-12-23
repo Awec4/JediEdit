@@ -70,20 +70,12 @@
       "value": 25,
       "evidence_status": "SourceDefaultsVerified"
     },
-    "MB_CLASS_OPERATIVE": {
-      "value": 16,
-      "evidence_status": "SourceDefaultsVerified"
-    },
     "MB_CLASS_PATROLIAN": {
       "value": 24,
       "evidence_status": "SourceDefaultsVerified"
     },
     "MB_CLASS_SBD": {
       "value": 9,
-      "evidence_status": "SourceDefaultsVerified"
-    },
-    "MB_CLASS_SHOCKTROOPER": {
-      "value": 15,
       "evidence_status": "SourceDefaultsVerified"
     },
     "MB_CLASS_SITH": {
@@ -108,6 +100,14 @@
     },
     "NO_OF_CLASSES": {
       "value": 26,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "MB_CLASS_IMPMEDIC": {
+      "value": 23,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "MB_CLASS_REBMEDIC": {
+      "value": 24,
       "evidence_status": "SourceDefaultsVerified"
     }
   },

@@ -102,7 +102,7 @@ public static class DescriptionGenerator
             string id = (comma > 0 ? token[..comma] : token).Trim();
             string level = comma > 0 ? token[(comma + 1)..].Trim() : string.Empty;
 
-            if (id.Length == 0 || id.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase))
+            if (id.Length == 0 || (enumId == "force_powers" && id.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }

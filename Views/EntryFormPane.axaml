@@ -75,8 +75,8 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Grid ColumnDefinitions="*,80" Margin="0,1">
-                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" Content="{Binding Label}" />
-                <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" />
+                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}" />
+                <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

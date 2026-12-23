@@ -1,14 +1,14 @@
 {
   "Id": "npc_ranks",
-  "Source": "Jedi Academy NPC rank tokens attested in shipped NPC files.",
+  "Source": "Jedi Academy OpenJK TranslateRankName tokens (civilian through captain).",
   "Values": [
+    { "Value": "civilian", "Label": "Civilian" },
     { "Value": "crewman", "Label": "Crewman" },
     { "Value": "ensign", "Label": "Ensign" },
     { "Value": "ltjg", "Label": "Lieutenant Junior Grade" },
     { "Value": "lt", "Label": "Lieutenant" },
     { "Value": "ltcomm", "Label": "Lieutenant Commander" },
-    { "Value": "captain", "Label": "Captain" },
     { "Value": "commander", "Label": "Commander" },
-    { "Value": "admiral", "Label": "Admiral" }
+    { "Value": "captain", "Label": "Captain" }
   ]
 }

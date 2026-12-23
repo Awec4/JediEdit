@@ -12,12 +12,12 @@ public sealed record ValidationIssue(string Field, string Message, bool IsError)
 
 /// <summary>
 /// Field validation for template-driven editing (plan §M2): allowed enum values,
-/// int/float ranges, per-token max levels, the FP_ALL force-power special case,
-/// and the 8192-byte .mbch limit (mbii-foundry CLAUDE.md).
+/// int/float ranges, per-token max levels, standalone field values,
+/// and the MB2 R22.0 file, block and parsed value limits.
 /// </summary>
 public static class MbchValidator
 {
-    public const int MbchCharacterLimit = 8192;
+    public const int MbchCharacterLimit = 16384;
 
     /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
     /// (character counts undercount multi-byte text).</summary>
@@ -83,25 +83,40 @@ public static class MbchValidator
             }
         }
 
-        // Byte-size limit (the game counts encoded bytes, not chars).
-        int byteCount = ByteCount(serialized);
         if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
-        {
-            if (byteCount > MbchCharacterLimit)
-            {
-                issues.Add(new ValidationIssue("(file)",
-                    $"File is {byteCount} bytes - over the {MbchCharacterLimit} byte MBCH limit and will be rejected by the game.",
-                    IsError: true));
-            }
-            else if (byteCount > MbchCharacterLimit - 512)
-            {
-                issues.Add(new ValidationIssue("(file)",
-                    $"File is {byteCount}/{MbchCharacterLimit} bytes - approaching the game's MBCH limit.",
-                    IsError: false));
-            }
-        }
+            issues.AddRange(CheckSizes(document, serialized));
 
         return issues;
+    }
+
+    internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, string serialized)
+    {
+        int bytes = ByteCount(serialized);
+        if (bytes > MbchCharacterLimit)
+            yield return new("(file)", $"File is {bytes} bytes, over the {MbchCharacterLimit} byte MBCH limit.", true);
+        else if (bytes > MbchCharacterLimit - 512)
+            yield return new("(file)", $"File is {bytes}/{MbchCharacterLimit} bytes, approaching the MBCH limit.", false);
+
+        foreach (var block in document.Tokens.OfType<FaBlockToken>())
+        {
+            int limit = block.Key.Equals("ClassInfo", StringComparison.OrdinalIgnoreCase) ? 8192
+                : block.Key.StartsWith("WeaponInfo", StringComparison.OrdinalIgnoreCase) ? 4096
+                : block.Key.StartsWith("ForceInfo", StringComparison.OrdinalIgnoreCase) ? 2048 : 0;
+            if (limit == 0)
+                continue;
+
+            int size = block.Children.Sum(child => ByteCount(child.RawText));
+            if (size >= limit)
+                yield return new(block.Key, $"{block.Key} contains {size} bytes and must be under {limit} bytes.", true);
+            else if (size > limit - 256)
+                yield return new(block.Key, $"{block.Key} is approaching its {limit} byte limit.", false);
+
+            foreach (var field in block.Children.OfType<FaKeyValueToken>())
+            {
+                if (ByteCount(field.Value) >= 2048)
+                    yield return new(field.Key, $"{block.Key}.{field.Key} must be under 2048 bytes.", true);
+            }
+        }
     }
 
     private static void ValidateBlockChildren(
@@ -294,10 +309,10 @@ public static class MbchValidator
                         parsedLevel = level;
                     }
 
-                    if (id.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase))
+                    if (field.IsStandalone(id))
                     {
-                        // Special case: FP_ALL grants all powers; no level required
-                        // (but a supplied level must still be a valid positive integer).
+                        if (!trimmed.Equals(id, StringComparison.OrdinalIgnoreCase))
+                            issues.Add(new ValidationIssue(fieldKey, $"'{id}' must appear alone without a level.", true));
                         continue;
                     }
 

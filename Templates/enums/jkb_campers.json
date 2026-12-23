@@ -1,6 +1,6 @@
 {
   "Id": "jkb_campers",
-  "Source": "Jedi Academy .jkb camper values (OpenJK ai_util.c BotUtilizePersonality, ai_main.c isCamper checks).",
+  "Source": "Jedi Academy .jkb camper values parsed from the camper key (OpenJK codemp/game/ai_util.c, ai_main.c isCamper checks).",
   "Values": [
     {
       "Value": "0",

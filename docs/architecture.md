@@ -31,9 +31,11 @@ keep edits byte-stable.
 - **`Services/` — stateless or file-backed logic.**
   - `TemplateService` loads `Templates/formats/*.json` and resolves fields, enums,
     and dynamic-field patterns.
-  - `EnumDataService` loads `Templates/enums/*.json`.
+  - `EnumDataService` loads `Templates/enums/*.json`. `ForGame` returns a cached view for
+    the profile so background row builds and forms share the same choices without
+    changing another profile's lookups.
   - `GridValueResolver` computes grid cell values and entry display names.
-  - `MbchValidator` validates field values and the 8192-byte `.mbch` limit.
+  - `MbchValidator` validates field values and the 16384-byte `.mbch` limit.
   - `FileDiagnosticsService` scans a document for structural and value issues and
     applies explicit fixes.
   - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`
@@ -284,7 +286,7 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 ## Diagnostics and validation
 
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
-  flag tokens, level bounds, `bool`/numeric qboolean values, `vector3` components, and the `FP_ALL` special case.
+  flag tokens, level bounds, `bool`/numeric qboolean values, `vector3` components, and field-specific `StandaloneValues` such as `FP_ALL`.
 - `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
   block instances, unknown keys with closest-match suggestions, unrecognized
   top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes

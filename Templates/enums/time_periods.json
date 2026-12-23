@@ -1,46 +1,16 @@
 {
   "Id": "time_periods",
-  "Source": "Authored from the legacy Templates/mbtc.json sketch (MB2 semi-auth team time periods).",
+  "Source": "Movie Battles II .mbtc TimePeriod index values (1-10) mapped through GetTimePeriodFromIndex() to TA_TimePeriod_t bitmask values in source/game/bg_public.h.",
   "Values": [
-    {
-      "Value": "1",
-      "Label": "Ancient Times"
-    },
-    {
-      "Value": "2",
-      "Label": "Pre-Prequel"
-    },
-    {
-      "Value": "3",
-      "Label": "The Phantom Menace (Ep.I)"
-    },
-    {
-      "Value": "4",
-      "Label": "Attack of The Clones (EP.II)"
-    },
-    {
-      "Value": "5",
-      "Label": "Revenge Of The Sith (EP.III)"
-    },
-    {
-      "Value": "6",
-      "Label": "A New Hope (Ep.IV)"
-    },
-    {
-      "Value": "7",
-      "Label": "The Empire Strikes Back (EP.V)"
-    },
-    {
-      "Value": "8",
-      "Label": "Han-Frozen (for CC map)"
-    },
-    {
-      "Value": "9",
-      "Label": "Return Of The Jedi (EP.VI)"
-    },
-    {
-      "Value": "10",
-      "Label": "Post-Original Trilogy"
-    }
+    { "Value": "1", "Label": "Ancient Times" },
+    { "Value": "2", "Label": "Pre-Prequel" },
+    { "Value": "3", "Label": "The Phantom Menace (Ep.I)" },
+    { "Value": "4", "Label": "Attack of The Clones (EP.II)" },
+    { "Value": "5", "Label": "Revenge Of The Sith (EP.III)" },
+    { "Value": "6", "Label": "A New Hope (Ep.IV)" },
+    { "Value": "7", "Label": "The Empire Strikes Back (EP.V)" },
+    { "Value": "8", "Label": "Han-Frozen (for CC map)" },
+    { "Value": "9", "Label": "Return Of The Jedi (EP.VI)" },
+    { "Value": "10", "Label": "Post-Original Trilogy" }
   ]
 }

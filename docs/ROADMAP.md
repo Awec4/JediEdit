@@ -153,7 +153,7 @@ for shaders, effects, models, animation, saber blades and audio playback.
   selector, in-editor simulation); `c_att_*` and `mbPoints` fields are editable
   through the form today.
 - `WP_*Flags` block-list binding (currently only key-value dynamic fields).
-- `.jkb` 131072-byte size limit surfacing (the `.mbch` 8192-byte limit is already
+- `.jkb` 131072-byte size limit surfacing (the `.mbch` 16384-byte limit is already
   surfaced).
 - Per-file encoding override for unusual `.dat` files (detection exists; an explicit
   override is not implemented).

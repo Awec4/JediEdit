@@ -73,7 +73,7 @@ public class SabEditorTests : IDisposable
         "second_saber\r\n" +
         "{\r\n" +
         "\tname\tsecond\r\n" +
-        "\tsaberType\tSABER_DUAL\r\n" +
+        "\tsaberType\tSABER_DAGGER\r\n" +
         "\tsaberColor\tred\r\n" +
         "\tnumBlades\t2\r\n" +
         "\tsaberLength\t32\r\n" +
@@ -94,6 +94,8 @@ public class SabEditorTests : IDisposable
         Assert.Contains(template.Fields, f => f.Field == "saberModel" && f.RefKind == "model");
         Assert.Contains(template.Fields, f => f.Field == "saberColor" && f.EnumRef == "sab_saber_colors");
         Assert.Contains(template.Fields, f => f.Field == "saberStyle" && f.EnumRef == "sab_saber_styles");
+        Assert.Contains(template.Fields, f => f.Field == "forceRestrict" && f.Repeated && f.EnumRef == "force_powers");
+        Assert.Contains(template.Fields, f => f.Field == "saberStyleLearned" && f.Repeated);
         Assert.Contains(template.Fields, f => f.Field == "throwable" && f.Type == "bool");
         Assert.Contains(template.Fields, f => f.Field == "saberLength" && f.Type == "float");
         Assert.Contains(template.Fields, f => f.Field == "numBlades" && f.Min == 1 && f.Max == 8);
@@ -101,6 +103,12 @@ public class SabEditorTests : IDisposable
         Assert.Contains(template.Fields, f => f.Field == "hitPersonEffect" && f.RefKind == "effect");
         Assert.Contains(template.Fields, f => f.Field == "g2MarksShader" && f.RefKind == "shader");
         Assert.Contains(template.Fields, f => f.Field == "brokenSaber1" && f.RefKind == "saber");
+        Assert.Contains(template.Fields, f => f.Field == "bladeEffect2" && f.RefKind == "effect");
+        Assert.DoesNotContain(template.Fields, f => f.Field == "blade2Effect");
+        Assert.Contains(template.Fields, f => f.Field == "saberColorRGB7" && f.Games!.Contains("swgl") && f.VisibleWhen != null);
+        Assert.Contains(template.Fields, f => f.Field == "noDeflect" && f.Games!.Contains("swgl") && f.Type == "bool");
+        Assert.Contains(template.Fields, f => f.Field == "darksaber" && f.Games!.Contains("mb2"));
+        Assert.Contains(template.Fields, f => f.Field == "alwaysBlock2" && f.Type == "bool");
         Assert.Contains(template.Sections, s => s.Title == "Blades & Colors");
         Assert.Contains(template.Sections, s => s.Title == "Combat");
         Assert.Contains(template.Sections, s => s.Title == "Sounds");
@@ -138,7 +146,7 @@ public class SabEditorTests : IDisposable
         var first = vm.Rows.Single(r => r.DisplayName == "test_saber");
         var second = vm.Rows.Single(r => r.DisplayName == "second_saber");
         Assert.Equal("Single", first.GridValues["saberType"]);
-        Assert.Equal("Dual", second.GridValues["saberType"]);
+        Assert.Equal("Dagger", second.GridValues["saberType"]);
         Assert.Equal("Blue", first.GridValues["saberColor"]);
         Assert.Equal("Red", second.GridValues["saberColor"]);
         Assert.Equal("40", first.GridValues["saberLength"]);
@@ -304,7 +312,8 @@ public class SabEditorTests : IDisposable
         Assert.NotNull(MbchValidator.ValidateValue("numBlades", "9", bladesField, templates.Enums));
 
         var typeField = template.Fields.Single(f => f.Field == "saberType");
-        Assert.Null(MbchValidator.ValidateValue("saberType", "SABER_DUAL", typeField, templates.Enums));
+        Assert.Null(MbchValidator.ValidateValue("saberType", "SABER_DAGGER", typeField, templates.Enums));
+        Assert.NotNull(MbchValidator.ValidateValue("saberType", "SABER_DUAL", typeField, templates.Enums));
         Assert.NotNull(MbchValidator.ValidateValue("saberType", "SABER_TWICE", typeField, templates.Enums));
     }
 
@@ -347,11 +356,16 @@ public class SabEditorTests : IDisposable
             var document = FaParser.Parse(File.ReadAllText(path));
             foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
             {
-                // Two modded corpus files carry damageScale3..8, which neither
-                // OpenJK nor MBII parses; they are intentionally not template fields.
+                // Modded corpus files carry keys neither OpenJK nor MBII parses
+                // (damageScale3..8, legends-only flags, and the blade2Effect typo);
+                // they are intentionally not template fields.
                 if (issue.Key != null &&
                     System.Text.RegularExpressions.Regex.IsMatch(
-                        issue.Key, @"^damageScale[3-8]$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        issue.Key,
+                        @"^(damageScale[3-8]|idleInBack|hitDeflect2?|noWallRun|saberWidth|trailStyle3|hitSound4|swingSound4|walkForward|jumpAnim|saberStanceAnim|blade2Effect|notInOpen)$",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                    (issue.Key != null && issue.Key.Equals("saberType", System.StringComparison.OrdinalIgnoreCase) &&
+                     issue.Message.Contains("'SABER_DUAL'")))
                 {
                     continue;
                 }

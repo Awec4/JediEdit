@@ -455,10 +455,6 @@
       "value": 15,
       "evidence_status": "SourceDefaultsVerified"
     },
-    "HI_PSHIELD": {
-      "value": 12,
-      "evidence_status": "SourceDefaultsVerified"
-    },
     "HI_SEEKER": {
       "value": 1,
       "evidence_status": "SourceDefaultsVerified"

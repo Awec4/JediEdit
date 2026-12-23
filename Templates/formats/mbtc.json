@@ -1,6 +1,6 @@
 {
   "Format": "mbtc",
-  "Source": "Authored from the legacy Templates/mbtc.json sketch and MB2 .mbtc teamconfig files (top-level team definition with Classes and SubclassesForClassN blocks).",
+  "Source": "Authored from the legacy Templates/mbtc.json sketch and checked against Movie Battles III source/game/bg_saga.c BG_SiegeParseTeamFile (top-level team definition, Classes block limited to MAX_SIEGE_CLASSES_PER_TEAM=6, SubclassesForClass blocks with Subclass1..41, and FriendlyShader under CGAME). ClassesAllowed is retained for shipped files but is not read by the current MB2 team parser.",
   "Games": [
     "mb2"
   ],
@@ -31,7 +31,7 @@
       "Quoted": false,
       "Min": 0,
       "Max": 255,
-      "Description": "Bitmask of classes allowed in Semi-Auth (1 Soldier, 2 Elite Trooper, 4 Jedi/Sith, 8 Hero/Bounty Hunter, 16 Wookiee/Droideka, 32 Clonetrooper/Mandalorian, 64 ARC Trooper/SBD; 0 = all classes).",
+      "Description": "Legacy class-limitation bitmask present in shipped .mbtc files; the current Movie Battles III team parser does not read it (use the Classes and SubclassesForClass blocks instead).",
       "Fields": []
     },
     {
@@ -54,6 +54,15 @@
       "Fields": []
     },
     {
+      "Field": "FriendlyShader",
+      "Label": "Friendly Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "Friendly-team shader shown by the team parser under CGAME."
+    },
+    {
       "Field": "Classes",
       "Label": "Classes",
       "Type": "classList",
@@ -61,7 +70,7 @@
       "SubclassesField": "SubclassesForClass",
       "Multi": false,
       "Quoted": false,
-      "Description": "Class slots for this team; each value names a loaded .mbch class",
+      "Description": "Class slots 1-6 for this team (MAX_SIEGE_CLASSES_PER_TEAM=6); each value names a loaded .mbch class",
       "Fields": [
         {
           "Field": "class1",
@@ -117,24 +126,6 @@
           "Multi": false,
           "Quoted": true,
           "Fields": []
-        },
-        {
-          "Field": "class7",
-          "Label": "Class 7",
-          "Type": "fileRef",
-          "RefKind": "mbch",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "class8",
-          "Label": "Class 8",
-          "Type": "fileRef",
-          "RefKind": "mbch",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
         }
       ]
     },
@@ -146,7 +137,7 @@
       "HideInForm": true,
       "Multi": false,
       "Quoted": false,
-      "Description": "Subclass slots grouped by class number (SubclassesForClass1..N); each value names a loaded .mbch class",
+      "Description": "Subclass slots grouped by class number (SubclassesForClass1..N); the parser reads Subclass1..41 (MAX_SIEGE_SUBCLASSES=42) and each value names a loaded .mbch class",
       "Fields": [
         {
           "Field": "Subclass1",
@@ -435,6 +426,87 @@
           "Multi": false,
           "Quoted": true,
           "Fields": []
+        },
+        {
+          "Field": "Subclass33",
+          "Label": "Subclass 33",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass34",
+          "Label": "Subclass 34",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass35",
+          "Label": "Subclass 35",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass36",
+          "Label": "Subclass 36",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass37",
+          "Label": "Subclass 37",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass38",
+          "Label": "Subclass 38",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass39",
+          "Label": "Subclass 39",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass40",
+          "Label": "Subclass 40",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
+        },
+        {
+          "Field": "Subclass41",
+          "Label": "Subclass 41",
+          "Type": "fileRef",
+          "RefKind": "mbch",
+          "Multi": false,
+          "Quoted": true,
+          "Fields": []
         }
       ]
     }
@@ -470,7 +542,8 @@
         "name",
         "ClassesAllowed",
         "TimePeriod",
-        "EUAllowed"
+        "EUAllowed",
+        "FriendlyShader"
       ]
     }
   ],

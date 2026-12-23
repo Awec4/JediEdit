@@ -1,6 +1,6 @@
 {
   "Id": "holdables",
-  "Source": "mbii-foundry schemas/enums/holdables.json (bg_public.h HI_*); extended_abilities (EAS_*) excluded",
+  "Source": "mbii-foundry schemas/enums/holdables.json (bg_public.h HI_*); extended_abilities (EAS_*) excluded; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "HI_BASESEEKER",
@@ -35,10 +35,6 @@
       "Label": "None"
     },
     {
-      "Value": "HI_NUM_HOLDABLE",
-      "Label": "Num Holdable"
-    },
-    {
       "Value": "HI_PSHIELD",
       "Label": "Pshield"
     },
@@ -69,10 +65,6 @@
     {
       "Value": "HI_AMMODISP",
       "Label": "Ammodisp"
-    },
-    {
-      "Value": "HI_EXAMPLE",
-      "Label": "Example"
     },
     {
       "Value": "HI_HEALTHDISP",

@@ -1,13 +1,16 @@
 {
   "Id": "npc_teams",
-  "Source": "Jedi Academy NPC playerTeam/enemyTeam tokens plus legacy lowercase aliases found in shipped NPC files.",
+  "Source": "NPC_stats TeamTable. Multiplayer prepends NPC to the authored TEAM_* before lookup. Singleplayer also accepts short names. SWGL SP adds solo.",
   "Values": [
     { "Value": "TEAM_PLAYER", "Label": "Player" },
     { "Value": "TEAM_ENEMY", "Label": "Enemy" },
     { "Value": "TEAM_NEUTRAL", "Label": "Neutral" },
     { "Value": "TEAM_FREE", "Label": "Free" },
-    { "Value": "player", "Label": "Player (lowercase alias)", "Description": "Legacy lowercase token found in shipped NPC files; prefer TEAM_PLAYER." },
-    { "Value": "enemy", "Label": "Enemy (lowercase alias)", "Description": "Legacy lowercase token found in shipped NPC files; prefer TEAM_ENEMY." },
-    { "Value": "neutral", "Label": "Neutral (lowercase alias)", "Description": "Legacy lowercase token found in shipped NPC files; prefer TEAM_NEUTRAL." }
+    { "Value": "player", "Label": "Player (lowercase alias)", "Description": "Lowercase token accepted by the OpenJK single-player TeamTable; prefer TEAM_PLAYER.", "Games": ["ja", "swgl"], "Mode": "sp" },
+    { "Value": "enemy", "Label": "Enemy (lowercase alias)", "Description": "Lowercase token accepted by the OpenJK single-player TeamTable; prefer TEAM_ENEMY.", "Games": ["ja", "swgl"], "Mode": "sp" },
+    { "Value": "neutral", "Label": "Neutral (lowercase alias)", "Description": "Lowercase token accepted by the OpenJK single-player TeamTable; prefer TEAM_NEUTRAL.", "Games": ["ja", "swgl"], "Mode": "sp" },
+    { "Value": "free", "Label": "Free (lowercase alias)", "Description": "Lowercase token accepted by the OpenJK single-player TeamTable; prefer TEAM_FREE.", "Games": ["ja", "swgl"], "Mode": "sp" },
+    { "Value": "TEAM_SOLO", "Label": "Solo", "Games": ["swgl"], "Mode": "sp" },
+    { "Value": "solo", "Label": "Solo (alias)", "Games": ["swgl"], "Mode": "sp" }
   ]
 }

@@ -101,7 +101,9 @@ public class VwpEditorTests : IDisposable
         Assert.Contains(template.Fields, f => f.Field == "muzzleFX" && f.RefKind == "effect");
         Assert.Contains(template.Fields, f => f.Field == "g2MarkShader" && f.RefKind == "shader");
         Assert.Contains(template.Fields, f => f.Field == "loopSound" && f.RefKind == "sound");
-        Assert.Contains(template.Fields, f => f.Field == "MBSpecialWeapon" && f.Type == "bool");
+        Assert.Contains(template.Fields, f => f.Field == "MBSpecialWeapon" && f.Type == "int");
+        Assert.Contains(template.Fields, f => f.Field == "MBSpecialWeapon" && f.Games!.Contains("mb2"));
+        Assert.Contains(template.Fields, f => f.Field == "impactFXEnhanced" && f.Games!.Contains("mb2"));
         Assert.Contains(template.Sections, s => s.Title == "Flight & Targeting");
         Assert.Contains(template.Sections, s => s.Title == "Visuals & Effects");
     }

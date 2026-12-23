@@ -200,14 +200,42 @@ public class ConditionalFieldTests
         Assert.Null(template.Fields.Single(f => f.Field == "name").VisibleWhen);
     }
 
-    private static (EntryFormViewModel Form, GameFile File) BuildFormWith(string classInfoBody, FormatTemplate? template = null)
+    [Fact]
+    public void Games_RestrictsFieldVisibilityToMatchingProfile()
+    {
+        var template = new FormatTemplate
+        {
+            Header = new TemplateHeaderRef { Block = "ClassInfo" },
+            Sections = [new TemplateSection { Title = "Custom", Fields = ["name", "mb2Field"] }],
+            Fields =
+            [
+                new FieldTemplate { Field = "name", Label = "Name", Type = "string" },
+                new FieldTemplate
+                {
+                    Field = "mb2Field",
+                    Label = "MB2 Field",
+                    Type = "int",
+                    Games = ["mb2"]
+                }
+            ]
+        };
+
+        var (jaForm, _) = BuildFormWith("\tname\t\t\"cond\"\r\n\tmb2Field\t\t1\r\n", template, GameKind.JA);
+        Assert.False(jaForm.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "mb2Field").IsVisible);
+
+        var (mb2Form, _) = BuildFormWith("\tname\t\t\"cond\"\r\n\tmb2Field\t\t1\r\n", template, GameKind.MB2);
+        Assert.True(mb2Form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "mb2Field").IsVisible);
+    }
+
+    private static (EntryFormViewModel Form, GameFile File) BuildFormWith(
+        string classInfoBody, FormatTemplate? template = null, GameKind kind = GameKind.JA)
     {
         string text = "//t\r\nClassInfo\r\n{\r\n" + classInfoBody + "}\r\n";
         string path = System.IO.Path.Combine(TempRoot, Guid.NewGuid().ToString("N") + ".mbch");
         System.IO.Directory.CreateDirectory(TempRoot);
         System.IO.File.WriteAllText(path, text);
 
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        var profile = new GameProfile(new ProfileSettings { Name = "t", Kind = kind });
         var file = new GameFile(
             System.Text.Encoding.UTF8.GetBytes(text), "cond.mbch", null, path, 0);
         profile.AddFile(file);
@@ -217,7 +245,8 @@ public class ConditionalFieldTests
             template ?? throw new ArgumentNullException(nameof(template)),
             new EnumDataService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "enums")),
             profile.Assets,
-            () => { });
+            () => { },
+            profile: profile);
         return (form, file);
     }
 }

@@ -64,6 +64,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
   "Max": null,
   "Regex": null,
   "Description": "Maximum health",
+  "Games": null,
   "BlockName": null,
   "Marker": null,
   "SubclassesField": null,
@@ -80,6 +81,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Field` | Key name in the FA document (matched case-insensitively). |
 | `Label` | Form label and grid header default. |
 | `Type` | Editor/validation type (see below). |
+| `StandaloneValues` | Optional array of enum values for an `enumLevels` field. Each replaces the entire list and takes no level. Only MBCH `forcepowers` declares `FP_ALL`. |
 | `EnumRef` | Id of an enum in `Templates/enums/` for enum-typed fields. |
 | `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
@@ -90,6 +92,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
+| `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
@@ -110,7 +113,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `bool` | Checkbox | `0`, `1`, `true`, `false`, or any finite numeric qboolean token |
 | `enum` | Dropdown | Value must be in `EnumRef` |
 | `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef` |
-| `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
+| `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank` or one standalone value |
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |

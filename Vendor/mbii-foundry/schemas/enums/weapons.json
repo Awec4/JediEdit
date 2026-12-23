@@ -288,6 +288,50 @@
     "WP_WELD_PULSE": {
       "value": 49,
       "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BLASTER_PISTOL": {
+      "value": 66,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_ATST_MAIN": {
+      "value": 67,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_ATST_SIDE": {
+      "value": 68,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_BOT_LASER": {
+      "value": 69,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TIE_FIGHTER": {
+      "value": 70,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_RAPID_FIRE_CONC": {
+      "value": 71,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_JAWA": {
+      "value": 72,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TUSKEN_RIFLE": {
+      "value": 73,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_TUSKEN_STAFF": {
+      "value": 74,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_SCEPTER": {
+      "value": 75,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "WP_NOGHRI_STICK": {
+      "value": 76,
+      "evidence_status": "SourceDefaultsVerified"
     }
   }
 }

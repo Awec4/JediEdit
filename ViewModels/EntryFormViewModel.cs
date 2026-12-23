@@ -46,7 +46,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     {
         _file = file;
         _template = template;
-        _enums = enums;
+        _enums = profile == null ? enums : enums.ForGame(profile.Kind);
         _assets = assets;
         _changed = changed;
         _mapLinks = mapLinks;
@@ -424,6 +424,15 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
     private bool IsFieldVisible(FieldViewModel field)
     {
+        if (field.FieldTemplate.Games is { Count: > 0 } games)
+        {
+            string? gameId = _profile?.Kind.TemplateId();
+            if (gameId == null || games.All(g => !g.Equals(gameId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+        }
+
         if (field.FieldTemplate.VisibleWhen != null && !IsConditionMet(field.FieldTemplate.VisibleWhen))
         {
             return false;
@@ -1529,11 +1538,16 @@ public sealed class EnumFieldViewModel : FieldViewModel
         {
             foreach (var enumValue in data.Values)
             {
-                Options.Add(new EnumOptionViewModel(enumValue.Value, enumValue.Label, enumValue.Description));
+                Options.Add(new EnumOptionViewModel(enumValue.Value, enumValue.DisplayLabel, enumValue.Description));
             }
         }
 
         _selected = Options.FirstOrDefault(o => o.Value.Equals(Value.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (_selected == null && !string.IsNullOrWhiteSpace(Value))
+        {
+            _selected = new EnumOptionViewModel(Value, Value + " (unlisted)", null);
+            Options.Add(_selected);
+        }
         EndInit();
     }
 
@@ -1586,7 +1600,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
         foreach (string token in authored)
         {
             var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
-            var item = new FlagItemViewModel(match?.Value ?? token, match?.Label ?? PrettifyToken(token), true);
+            var item = new FlagItemViewModel(match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
@@ -1598,7 +1612,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
                 continue;
             }
 
-            var item = new FlagItemViewModel(enumValue.Value, enumValue.Label, false);
+            var item = new FlagItemViewModel(enumValue.Value, enumValue.DisplayLabel, false);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
@@ -1681,7 +1695,7 @@ public sealed class BitmaskFieldViewModel : FieldViewModel
             }
 
             knownMask |= bit;
-            Bits.Add(new BitmaskBitViewModel(bit, enumValue.Label, enumValue.Description, (raw & bit) != 0));
+            Bits.Add(new BitmaskBitViewModel(bit, enumValue.DisplayLabel, enumValue.Description, (raw & bit) != 0));
         }
 
         _unknownBits = raw & ~knownMask;
@@ -1744,12 +1758,10 @@ public sealed class BitmaskBitViewModel : ViewModelBase
 /// </summary>
 public sealed class LevelsFieldViewModel : FieldViewModel
 {
-    private readonly EnumData? _enumData;
-
     public LevelsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
         : base(template, value, isTopLevel, changed)
     {
-        _enumData = enums.GetEnum(template.EnumRef);
+        var options = enums.GetFieldValues(template);
         Rows = [];
 
         // Authored tokens in file order, deduplicated case-insensitively, with
@@ -1776,25 +1788,49 @@ public sealed class LevelsFieldViewModel : FieldViewModel
         foreach (string id in authoredOrder)
         {
             var (level, hasExplicitLevel) = authored[id];
-            var match = _enumData?.Values.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
-            var row = new LevelRowViewModel(match?.Value ?? id, match?.Label ?? id, true, level, hasExplicitLevel);
-            row.PropertyChanged += (_, _) => OnLevelsChanged();
+            var match = options.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var row = new LevelRowViewModel(match?.Value ?? id, match?.DisplayLabel ?? id, true, level, hasExplicitLevel);
             Rows.Add(row);
         }
 
-        foreach (var enumValue in _enumData?.Values ?? [])
+        foreach (var enumValue in options)
         {
             if (authored.ContainsKey(enumValue.Value))
             {
                 continue;
             }
 
-            var row = new LevelRowViewModel(enumValue.Value, enumValue.Label, false, "1", hasExplicitLevel: false);
-            row.PropertyChanged += (_, _) => OnLevelsChanged();
+            var row = new LevelRowViewModel(enumValue.Value, enumValue.DisplayLabel, false, "1", hasExplicitLevel: false);
             Rows.Add(row);
         }
 
+        foreach (var row in Rows)
+        {
+            row.IsStandalone = template.IsStandalone(row.Token);
+            row.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LevelRowViewModel.Enabled))
+                    RefreshChoices();
+                if (args.PropertyName is nameof(LevelRowViewModel.Enabled) or nameof(LevelRowViewModel.Level))
+                    OnLevelsChanged();
+            };
+        }
+        RefreshChoices();
         EndInit();
+    }
+
+    private void RefreshChoices()
+    {
+        if (FieldTemplate.StandaloneValues is not { Count: > 0 })
+            return;
+
+        bool standalone = Rows.Any(r => r.Enabled && r.IsStandalone);
+        bool individual = Rows.Any(r => r.Enabled && !r.IsStandalone);
+        foreach (var row in Rows)
+        {
+            // Authored conflicts can always be unchecked without discarding other choices.
+            row.CanToggle = row.Enabled || (!standalone && (!row.IsStandalone || !individual));
+        }
     }
 
     public ObservableCollection<LevelRowViewModel> Rows { get; }
@@ -1807,7 +1843,7 @@ public sealed class LevelsFieldViewModel : FieldViewModel
         // their level; explicit TOKEN,level forms are preserved as authored.
         Value = string.Join("|", Rows
             .Where(r => r.Enabled)
-            .Select(r => r.HasExplicitLevel || r.LevelEdited
+            .Select(r => !r.IsStandalone && (r.HasExplicitLevel || r.LevelEdited)
                 ? r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)
                 : r.Token));
     }
@@ -1826,6 +1862,14 @@ public sealed class LevelRowViewModel : ViewModelBase
 
     public string Token { get; }
     public string Label { get; }
+    public bool IsStandalone { get; internal set; }
+
+    private bool _canToggle = true;
+    public bool CanToggle
+    {
+        get => _canToggle;
+        internal set => this.RaiseAndSetIfChanged(ref _canToggle, value);
+    }
 
     private bool _enabled;
     public bool Enabled
@@ -1854,8 +1898,8 @@ public sealed class LevelRowViewModel : ViewModelBase
                 return;
             }
 
-            this.RaiseAndSetIfChanged(ref _level, value);
             LevelEdited = true;
+            this.RaiseAndSetIfChanged(ref _level, value);
         }
     }
 }

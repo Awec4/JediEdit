@@ -65,9 +65,9 @@ public sealed class FormClassListViewModel : ViewModelBase
                  (f.BlockName ?? string.Empty).Equals(template.SubclassesField, StringComparison.OrdinalIgnoreCase)));
 
         (_classPrefix, _maxClassSlot, _classSlotTemplates) =
-            ParseNumberedFields(template.Fields, "class", 8);
+            ParseNumberedFields(template.Fields, "class", 6);
         (_subclassPrefix, _maxSubclassSlot, _subclassSlotTemplates) = ParseNumberedFields(
-            _subclassTemplate?.Fields ?? [], "Subclass", 32);
+            _subclassTemplate?.Fields ?? [], "Subclass", 41);
 
         _subclassBlockPrefix = _subclassTemplate?.BlockName ?? "SubclassesForClass";
         if (string.IsNullOrWhiteSpace(_subclassBlockPrefix))
@@ -144,7 +144,7 @@ public sealed class FormClassListViewModel : ViewModelBase
             maxSlot = Math.Max(maxSlot, slot);
         }
 
-        return (prefix, Math.Max(maxSlot, fallbackMaxSlot), slots);
+        return (prefix, maxSlot > 0 ? maxSlot : fallbackMaxSlot, slots);
     }
 
     private static bool TryParseNumberedKey(string key, string prefix, out int slot)
@@ -288,6 +288,11 @@ public sealed class FormClassListViewModel : ViewModelBase
 
     private int? FindFirstMissingSubclassSlot(int classSlot)
     {
+        if (classSlot > _maxClassSlot)
+        {
+            return null;
+        }
+
         var block = FindSubclassBlock(_file.Document, classSlot);
         var used = new HashSet<int>();
         if (block != null)

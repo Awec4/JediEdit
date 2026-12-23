@@ -35,10 +35,6 @@
       "value": 18,
       "evidence_status": "SourceDefaultsVerified"
     },
-    "FP_DARKRAGE": {
-      "value": 25,
-      "evidence_status": "SourceDefaultsVerified"
-    },
     "FP_DEADLYSIGHT": {
       "value": 21,
       "evidence_status": "SourceDefaultsVerified"
@@ -119,10 +115,6 @@
       "value": 22,
       "evidence_status": "SourceDefaultsVerified"
     },
-    "FP_SUMMON": {
-      "value": 20,
-      "evidence_status": "SourceDefaultsVerified"
-    },
     "FP_TEAM_FORCE": {
       "value": 12,
       "evidence_status": "SourceDefaultsVerified"
@@ -137,6 +129,14 @@
     },
     "NUM_FORCE_POWERS": {
       "value": 26,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "FP_PROJECTION": {
+      "value": 20,
+      "evidence_status": "SourceDefaultsVerified"
+    },
+    "FP_ALL": {
+      "value": 27,
       "evidence_status": "SourceDefaultsVerified"
     }
   },

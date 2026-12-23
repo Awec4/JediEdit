@@ -1,0 +1,15 @@
+{
+  "Id": "swgl_lightning_colors",
+  "Games": ["swgl"],
+  "Source": "SWGL singleplayer NPC_stats.cpp TranslateLightningColor.",
+  "Values": [
+    { "Value": "red", "Label": "Red", "Mode": "sp" },
+    { "Value": "orange", "Label": "Orange", "Mode": "sp" },
+    { "Value": "yellow", "Label": "Yellow", "Mode": "sp" },
+    { "Value": "green", "Label": "Green", "Mode": "sp" },
+    { "Value": "blue", "Label": "Blue", "Mode": "sp" },
+    { "Value": "purple", "Label": "Purple", "Mode": "sp" },
+    { "Value": "white", "Label": "White", "Mode": "sp" },
+    { "Value": "black", "Label": "Black", "Mode": "sp" }
+  ]
+}

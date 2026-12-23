@@ -1,6 +1,6 @@
 {
   "Id": "attributes",
-  "Source": "mbii-foundry schemas/enums/attributes.json (bg_public.h MB_ATT_*) \u002B data/attributes.json",
+  "Source": "mbii-foundry schemas/enums/attributes.json (bg_public.h MB_ATT_*) \u002B data/attributes.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "MB_ATT_A280",
@@ -210,10 +210,6 @@
       "Value": "MB_ATT_BACTA_BOMB",
       "Label": "Bacta Bomb",
       "MaxRank": 0
-    },
-    {
-      "Value": "MB_ATT_BARGE",
-      "Label": "MB_ATT_BARGE"
     },
     {
       "Value": "MB_ATT_BASESEEKER",
@@ -520,23 +516,6 @@
       "Description": "Multiplies the speed at which saber combos can be chained.\n\u003E **Default:** 1.0\n\n** Mechanics**\n* **1.0:** Normal chain speed.\n* **1.1:** \u002B10% Faster chain speed.\n* **0.9:** -10% Slower chain speed."
     },
     {
-      "Value": "MB_ATT_CYBERNETICS",
-      "Label": "Cybernetics",
-      "Description": "Shock Trooper attribute used by the Overclock special action.",
-      "MaxRank": 0
-    },
-    {
-      "Value": "MB_ATT_CYCLER",
-      "Label": "Tusken Cycler Tuning",
-      "Description": "Controls damage, ammunition capacity, and optical scoping accuracy for the Tusken Cycler rifle (WP_CYCLER).\n\n** Mechanics**\n* **Rank 1:** Standard kinetic slugthrower rifle with optical zoom targeting scope.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "Standard kinetic slugthrower rifle with optical zoom targeting scope."
-        }
-      ]
-    },
-    {
       "Value": "MB_ATT_DASH",
       "Label": "Dash",
       "Description": "A quick, evasive burst of movement.\n\u003E **Default:** Disabled.",
@@ -682,12 +661,6 @@
     {
       "Value": "MB_ATT_DEMP2",
       "Label": "MB_ATT_DEMP2"
-    },
-    {
-      "Value": "MB_ATT_DEMP2_BLASTS",
-      "Label": "DEMP2 Ion Blasts",
-      "Description": "Separate ammo pool for DEMP2 alt-fire ion blasts (2/level).",
-      "MaxRank": 3
     },
     {
       "Value": "MB_ATT_DET_PACK",
@@ -950,19 +923,8 @@
       "Label": "MB_ATT_ELECTRO_STAFF"
     },
     {
-      "Value": "MB_ATT_ENEMYSCANNER",
-      "Label": "Enemy Scanner",
-      "MaxRank": 0
-    },
-    {
       "Value": "MB_ATT_ENV_PROT",
       "Label": "MB_ATT_ENV_PROT"
-    },
-    {
-      "Value": "MB_ATT_EQUALIZER",
-      "Label": "Equalizer",
-      "Description": "Equalizer Ion Launcher.",
-      "MaxRank": 0
     },
     {
       "Value": "MB_ATT_ET_CCTRAINING",
@@ -994,36 +956,6 @@
           "Name": "Level 3",
           "Effect": "**Recoil**: Reduced.\n**Accuracy**: Improved while moving.",
           "FpCost": 0
-        }
-      ]
-    },
-    {
-      "Value": "MB_ATT_FA3_FLECHETTE",
-      "Label": "FA3 Flechette Mastery",
-      "Description": "Controls pellet density, alternate fire explosive canister capacity, and cycling speed for WP_FA3_FLECHETTE.\n\n** Mechanics**\n* **Rank 1:** Base shotgun issue with standard flechette spread.\n* **Rank 2:** Tightened choke with increased reserve ammunition.\n* **Rank 3:** Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "Base shotgun issue with standard flechette spread."
-        },
-        {
-          "Level": 2,
-          "Effect": "Tightened choke with increased reserve ammunition."
-        },
-        {
-          "Level": 3,
-          "Effect": "Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling."
-        }
-      ]
-    },
-    {
-      "Value": "MB_ATT_FAKE_WOOKIEE",
-      "Label": "Wookalike (Fake Wookiee)",
-      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\n** Mechanics**\n* **Skeleton:** Wookiee animation skeleton and stances.\n* **Melee:** Wookiee Slap secondary melee attack.\n* **Fury:** Enables Wookiee Fury mechanics on non-Wookiee classes.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "Inherit Wookiee animation skeleton, slap attack, and fury mechanics."
         }
       ]
     },
@@ -1127,12 +1059,6 @@
           "FpCost": 0
         }
       ]
-    },
-    {
-      "Value": "MB_ATT_FLECHETTE_ALT_NUM",
-      "Label": "Flechette Alt Count",
-      "Description": "Number of grenades fired by Flechette alt-fire (default 2, max 5).",
-      "MaxRank": 5
     },
     {
       "Value": "MB_ATT_FLECHETTE_NADES",
@@ -1260,11 +1186,6 @@
     {
       "Value": "MB_ATT_FP_BLIND",
       "Label": "MB_ATT_FP_BLIND"
-    },
-    {
-      "Value": "MB_ATT_FP_DARKRAGE",
-      "Label": "Dark Rage",
-      "MaxRank": 0
     },
     {
       "Value": "MB_ATT_FP_DEADLYSIGHT",
@@ -1671,11 +1592,6 @@
       "Label": "MB_ATT_FP_STASIS"
     },
     {
-      "Value": "MB_ATT_FP_SUMMON",
-      "Label": "Force Summon",
-      "MaxRank": 0
-    },
-    {
       "Value": "MB_ATT_FP_TEAM_FORCE",
       "Label": "Team Energize",
       "Description": "Restores the Force Points / Energy of nearby allies.\n\u003E **Class Specific:** Jedi (Light Side).",
@@ -2050,10 +1966,6 @@
       "Description": "Aerial Force Regen\nAllows Force Points to regen while in the air."
     },
     {
-      "Value": "MB_ATT_INVALID",
-      "Label": "Invalid"
-    },
-    {
       "Value": "MB_ATT_IONRIFLE",
       "Label": "Ion Rifle",
       "Description": "Specialized weapon designed to disable droids and disrupt energy shields.\n\u003E **Default:** None.",
@@ -2202,33 +2114,8 @@
       ]
     },
     {
-      "Value": "MB_ATT_MIRV",
-      "Label": "MIRV Cluster Volley",
-      "Description": "Increases the number of rockets fired in a single volley from the MIRV launcher: 1 \u002B Rank.\n\n** Mechanics**\n* **Rank 1:** 2 rockets per volley.\n* **Rank 2:** 3 rockets per volley.\n* **Rank 3:** 4 rockets per volley.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "2 rockets per volley."
-        },
-        {
-          "Level": 2,
-          "Effect": "3 rockets per volley."
-        },
-        {
-          "Level": 3,
-          "Effect": "4 rockets per volley."
-        }
-      ]
-    },
-    {
       "Value": "MB_ATT_MODELSCALE_MULTIPLIER",
       "Label": "MB_ATT_MODELSCALE_MULTIPLIER"
-    },
-    {
-      "Value": "MB_ATT_PETCONTROL",
-      "Label": "Pet Control",
-      "Description": "Lets the class control NPCs spawned via MB_ATT_SPAWNER.",
-      "MaxRank": 1
     },
     {
       "Value": "MB_ATT_PISTOL",
@@ -2317,12 +2204,6 @@
       "Value": "MB_ATT_PROTON_NADE",
       "Label": "Proton Grenade",
       "MaxRank": 0
-    },
-    {
-      "Value": "MB_ATT_PSHIELD",
-      "Label": "Personal Energy Shield",
-      "Description": "Activates a 20-second 50% damage-reduction shield.",
-      "MaxRank": 1
     },
     {
       "Value": "MB_ATT_PULSE_GRENADES",
@@ -2515,25 +2396,6 @@
       ]
     },
     {
-      "Value": "MB_ATT_ROCK_NADE",
-      "Label": "Rock Ammo Capacity",
-      "Description": "Ammo capacity and grant count for WP_ROCK_NADE thrown stone projectiles.\n\n** Mechanics**\n* **Per Rank:** Grants \u002B1 Rock projectile to the user\u0027s reserve pool.\n* **Slot:** Placed in the 4th Quick-Throw queue slot.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "1 Rock projectile."
-        },
-        {
-          "Level": 2,
-          "Effect": "2 Rock projectiles."
-        },
-        {
-          "Level": 3,
-          "Effect": "3 Rock projectiles."
-        }
-      ]
-    },
-    {
       "Value": "MB_ATT_ROF_MELEE_MULTIPLIER",
       "Label": "MB_ATT_ROF_MELEE_MULTIPLIER"
     },
@@ -2550,10 +2412,6 @@
     {
       "Value": "MB_ATT_ROUNDSPAWNER",
       "Label": "MB_ATT_ROUNDSPAWNER"
-    },
-    {
-      "Value": "MB_ATT_SABER",
-      "Label": "MB_ATT_SABER"
     },
     {
       "Value": "MB_ATT_SABERSPECIAL_DAMAGE",
@@ -2688,11 +2546,6 @@
       "MaxRank": 0
     },
     {
-      "Value": "MB_ATT_SELFEXPLODE",
-      "Label": "Self Explode",
-      "MaxRank": 0
-    },
-    {
       "Value": "MB_ATT_SENTRY",
       "Label": "MB_ATT_SENTRY"
     },
@@ -2757,12 +2610,6 @@
       ]
     },
     {
-      "Value": "MB_ATT_SLAVE",
-      "Label": "Pet Control Target",
-      "Description": "Attribute for controlling NPC pets.",
-      "MaxRank": 0
-    },
-    {
       "Value": "MB_ATT_SMOKE_NADE",
       "Label": "Smoke Grenade",
       "MaxRank": 0
@@ -2775,15 +2622,6 @@
       "Value": "MB_ATT_SPAWNER",
       "Label": "MB_ATT_SPAWNER",
       "Description": "MB_ATT_SPAWNER\n(name of spawn)\nEAS_HI_SPAWNER\n1:\n2:\n3:\nOn activation, spawns an allied NPC based on MBClass and ATT rank.\nUse in conjuction with HI_SPAWNER\n}"
-    },
-    {
-      "Value": "MB_ATT_SPEEDLUNGE",
-      "Label": "MB_ATT_SPEEDLUNGE"
-    },
-    {
-      "Value": "MB_ATT_SPRINT",
-      "Label": "Sprint",
-      "MaxRank": 0
     },
     {
       "Value": "MB_ATT_SPY_DISGUISE",
@@ -2945,24 +2783,6 @@
           "FpCost": 0
         }
       ]
-    },
-    {
-      "Value": "MB_ATT_TEMP_CLOAK",
-      "Label": "Single-use Cloaking Devices",
-      "Description": "Number of single-use cloaking devices.",
-      "MaxRank": 0
-    },
-    {
-      "Value": "MB_ATT_TEMP_GRAP_HOOKS",
-      "Label": "Single-use Grappling Hooks",
-      "Description": "Number of single-use grappling hooks.",
-      "MaxRank": 0
-    },
-    {
-      "Value": "MB_ATT_TEMP_PSHIELD",
-      "Label": "Single-use Personal Shields",
-      "Description": "Number of single-use personal shields.",
-      "MaxRank": 0
     },
     {
       "Value": "MB_ATT_THERMALS",
@@ -3140,25 +2960,6 @@
       "MaxRank": 0
     },
     {
-      "Value": "MB_ATT_WELDER",
-      "Label": "Welder / Repair Tool",
-      "Description": "Controls damage, burn effects, and armor/droid repair efficiency for WP_WELDER.\n\n** Mechanics**\n* **Rank 1:** Base cutting damage; secondary fire repairs ally armor and droid health.\n* **Rank 2:** High thermal output; primary fire lights victims on fire.\n* **Rank 3:** Maximum cutting speed and highest repair transfer rate.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "Base cutting damage; secondary fire repairs ally armor and droid health."
-        },
-        {
-          "Level": 2,
-          "Effect": "High thermal output; primary fire ignites targets on fire."
-        },
-        {
-          "Level": 3,
-          "Effect": "Maximum cutting speed and highest armor/health repair transfer rate."
-        }
-      ]
-    },
-    {
       "Value": "MB_ATT_WELDING_LASER",
       "Label": "Welding Laser",
       "MaxRank": 0
@@ -3294,64 +3095,218 @@
       "Label": "Mb Res Rage"
     },
     {
-      "Value": "MB_RES_STABILITY",
-      "Label": "Mb Res Stability"
-    },
-    {
       "Value": "MB_RES_STAMINA",
       "Label": "Mb Res Stamina"
     },
     {
-      "Value": "NO_OF_MB_ATTRIBUTES",
-      "Label": "No Of Mb Attributes"
+      "Value": "MB_ATT_FP_PROJECTION",
+      "Label": "Force Projection",
+      "Description": "Force Projection ability."
     },
     {
-      "Value": "MB_ATT_BLAST_ARMOR",
-      "Label": "Blast Armor"
+      "Value": "MB_ATT_LASERCOVER",
+      "Label": "Laser Cover",
+      "Description": "Laser Cover."
     },
     {
-      "Value": "MB_ATT_BRYAR_PISTOL",
-      "Label": "Bryar Pistol"
+      "Value": "MB_ATT_SPY_PISTOL",
+      "Label": "Spy Pistol",
+      "Description": "Spy Pistol."
     },
     {
-      "Value": "MB_ATT_CRYO_GRENADES",
-      "Label": "Cryo Grenades"
+      "Value": "MB_ATT_IMP_PISTOL",
+      "Label": "Imperial Pistol",
+      "Description": "Imperial Pistol."
     },
     {
-      "Value": "MB_ATT_HEAL",
-      "Label": "Heal"
+      "Value": "MB_ATT_SPEEDLUNGE",
+      "Label": "MB_ATT_SPEEDLUNGE"
     },
     {
-      "Value": "MB_ATT_LOGIC",
-      "Label": "Logic"
+      "Value": "MB_ATT_BARGE",
+      "Label": "MB_ATT_BARGE"
     },
     {
-      "Value": "MB_ATT_MAGNETIC_SPEC",
-      "Label": "Magnetic Spec"
+      "Value": "MB_ATT_SPRINT",
+      "Label": "Sprint",
+      "MaxRank": 0
     },
     {
-      "Value": "MB_ATT_PLX",
-      "Label": "Plx"
+      "Value": "MB_ATT_SABER",
+      "Label": "MB_ATT_SABER"
     },
     {
-      "Value": "MB_ATT_QUICKTOSS",
-      "Label": "Quicktoss"
+      "Value": "MB_ATT_PETCONTROL",
+      "Label": "Pet Control",
+      "Description": "Lets the class control NPCs spawned via MB_ATT_SPAWNER.",
+      "MaxRank": 1
     },
     {
-      "Value": "MB_ATT_SOLDIER_TDS",
-      "Label": "Soldier Tds"
+      "Value": "MB_ATT_SELFEXPLODE",
+      "Label": "Self Explode",
+      "MaxRank": 0
     },
     {
-      "Value": "MB_ATT_TEAM_HEAL",
-      "Label": "Team Heal"
+      "Value": "MB_ATT_ENEMYSCANNER",
+      "Label": "Enemy Scanner",
+      "MaxRank": 0
     },
     {
-      "Value": "MB_ATT_WATERBREATHING",
-      "Label": "Waterbreathing"
+      "Value": "MB_ATT_FLECHETTE_ALT_NUM",
+      "Label": "Flechette Alt Count",
+      "Description": "Number of grenades fired by Flechette alt-fire (default 2, max 5).",
+      "MaxRank": 5
     },
     {
-      "Value": "MB_ATT_WOOKIE_STRENGTH_2",
-      "Label": "Wookie Strength 2"
+      "Value": "MB_ATT_DEMP2_BLASTS",
+      "Label": "DEMP2 Ion Blasts",
+      "Description": "Separate ammo pool for DEMP2 alt-fire ion blasts (2/level).",
+      "MaxRank": 3
+    },
+    {
+      "Value": "MB_ATT_PSHIELD",
+      "Label": "Personal Energy Shield",
+      "Description": "Activates a 20-second 50% damage-reduction shield.",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SLAVE",
+      "Label": "Pet Control Target",
+      "Description": "Attribute for controlling NPC pets.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_FP_SUMMON",
+      "Label": "Force Summon",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_MIRV",
+      "Label": "MIRV Cluster Volley",
+      "Description": "Increases the number of rockets fired in a single volley from the MIRV launcher: 1 \u002B Rank.\n\n** Mechanics**\n* **Rank 1:** 2 rockets per volley.\n* **Rank 2:** 3 rockets per volley.\n* **Rank 3:** 4 rockets per volley.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "2 rockets per volley."
+        },
+        {
+          "Level": 2,
+          "Effect": "3 rockets per volley."
+        },
+        {
+          "Level": 3,
+          "Effect": "4 rockets per volley."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_ROCK_NADE",
+      "Label": "Rock Ammo Capacity",
+      "Description": "Ammo capacity and grant count for WP_ROCK_NADE thrown stone projectiles.\n\n** Mechanics**\n* **Per Rank:** Grants \u002B1 Rock projectile to the user\u0027s reserve pool.\n* **Slot:** Placed in the 4th Quick-Throw queue slot.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "1 Rock projectile."
+        },
+        {
+          "Level": 2,
+          "Effect": "2 Rock projectiles."
+        },
+        {
+          "Level": 3,
+          "Effect": "3 Rock projectiles."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_WELDER",
+      "Label": "Welder / Repair Tool",
+      "Description": "Controls damage, burn effects, and armor/droid repair efficiency for WP_WELDER.\n\n** Mechanics**\n* **Rank 1:** Base cutting damage; secondary fire repairs ally armor and droid health.\n* **Rank 2:** High thermal output; primary fire lights victims on fire.\n* **Rank 3:** Maximum cutting speed and highest repair transfer rate.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "Base cutting damage; secondary fire repairs ally armor and droid health."
+        },
+        {
+          "Level": 2,
+          "Effect": "High thermal output; primary fire ignites targets on fire."
+        },
+        {
+          "Level": 3,
+          "Effect": "Maximum cutting speed and highest armor/health repair transfer rate."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FAKE_WOOKIEE",
+      "Label": "Wookalike (Fake Wookiee)",
+      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\n** Mechanics**\n* **Skeleton:** Wookiee animation skeleton and stances.\n* **Melee:** Wookiee Slap secondary melee attack.\n* **Fury:** Enables Wookiee Fury mechanics on non-Wookiee classes.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "Inherit Wookiee animation skeleton, slap attack, and fury mechanics."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FA3_FLECHETTE",
+      "Label": "FA3 Flechette Mastery",
+      "Description": "Controls pellet density, alternate fire explosive canister capacity, and cycling speed for WP_FA3_FLECHETTE.\n\n** Mechanics**\n* **Rank 1:** Base shotgun issue with standard flechette spread.\n* **Rank 2:** Tightened choke with increased reserve ammunition.\n* **Rank 3:** Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "Base shotgun issue with standard flechette spread."
+        },
+        {
+          "Level": 2,
+          "Effect": "Tightened choke with increased reserve ammunition."
+        },
+        {
+          "Level": 3,
+          "Effect": "Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_CYCLER",
+      "Label": "Tusken Cycler Tuning",
+      "Description": "Controls damage, ammunition capacity, and optical scoping accuracy for the Tusken Cycler rifle (WP_CYCLER).\n\n** Mechanics**\n* **Rank 1:** Standard kinetic slugthrower rifle with optical zoom targeting scope.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "Standard kinetic slugthrower rifle with optical zoom targeting scope."
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_EQUALIZER",
+      "Label": "Equalizer",
+      "Description": "Equalizer Ion Launcher.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_TEMP_CLOAK",
+      "Label": "Single-use Cloaking Devices",
+      "Description": "Number of single-use cloaking devices.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_TEMP_PSHIELD",
+      "Label": "Single-use Personal Shields",
+      "Description": "Number of single-use personal shields.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_TEMP_GRAP_HOOKS",
+      "Label": "Single-use Grappling Hooks",
+      "Description": "Number of single-use grappling hooks.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_CYBERNETICS",
+      "Label": "Cybernetics",
+      "Description": "Shock Trooper attribute used by the Overclock special action.",
+      "MaxRank": 0
     }
   ]
 }

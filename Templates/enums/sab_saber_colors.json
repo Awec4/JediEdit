@@ -1,50 +1,19 @@
 {
   "Id": "sab_saber_colors",
-  "Source": "Jedi Academy / Movie Battles II .sab saberColor tokens.",
+  "Source": "TranslateSaberColor in OpenJK, SWGL SP NPC_stats.cpp and Movie Battles III.",
   "Values": [
-    {
-      "Value": "random",
-      "Label": "Random"
-    },
-    {
-      "Value": "red",
-      "Label": "Red"
-    },
-    {
-      "Value": "orange",
-      "Label": "Orange"
-    },
-    {
-      "Value": "yellow",
-      "Label": "Yellow"
-    },
-    {
-      "Value": "green",
-      "Label": "Green"
-    },
-    {
-      "Value": "blue",
-      "Label": "Blue"
-    },
-    {
-      "Value": "purple",
-      "Label": "Purple"
-    },
-    {
-      "Value": "cyan",
-      "Label": "Cyan"
-    },
-    {
-      "Value": "magenta",
-      "Label": "Magenta"
-    },
-    {
-      "Value": "white",
-      "Label": "White"
-    },
-    {
-      "Value": "silver",
-      "Label": "Silver"
-    }
+    { "Value": "random", "Label": "Random" },
+    { "Value": "red", "Label": "Red" },
+    { "Value": "orange", "Label": "Orange" },
+    { "Value": "yellow", "Label": "Yellow" },
+    { "Value": "green", "Label": "Green" },
+    { "Value": "blue", "Label": "Blue" },
+    { "Value": "purple", "Label": "Purple" },
+    { "Value": "silver", "Label": "Silver", "Description": "Movie Battles II adds silver to TranslateSaberColor.", "Games": ["mb2"] },
+    { "Value": "unstable_red", "Label": "Unstable Red", "Games": ["swgl"], "Mode": "sp" },
+    { "Value": "black", "Label": "Black", "Games": ["swgl"], "Mode": "sp" },
+    { "Value": "darksaber", "Label": "Darksaber", "Games": ["swgl"], "Mode": "sp" },
+    { "Value": "prequel_random", "Label": "Prequel Random", "Games": ["swgl"], "Mode": "sp" },
+    { "Value": "swtor_sith_random", "Label": "Swtor Sith Random", "Games": ["swgl"], "Mode": "sp" }
   ]
 }

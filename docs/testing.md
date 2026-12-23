@@ -43,13 +43,14 @@ Remove-Item Env:JEDITEDIT_REGEN_ENUMS, Env:JEDITEDIT_REGEN_MBCH
   `JEDITEDIT_REGEN_ENUMS=1`.
 - `MbchTemplateTests` rewrites `Templates/formats/mbch.json` when
   `JEDITEDIT_REGEN_MBCH=1`.
-- `Regeneration_IsIdempotent` tests (corpus-gated) verify that regenerating from
+- `Regeneration_IsIdempotent` tests verify that regenerating from
   the vendored sources matches the committed JSON. Run them after changing either
   the vendored metadata or the generators.
 
-The enum vendor step can also merge corpus-attested tokens for known enum prefixes
-when the corpus is present; keep the corpus available when regenerating so shipped
-game tokens are retained.
+Regeneration is independent of the local corpus. Update the release additions
+in `EnumVendor` and `MbchTemplateGenerator` when MB2 changes its FA parser.
+The NPC corpus intentionally mixes games. Test profile-specific acceptance
+with `EnumDataService.ForGame`.
 
 ## Writing tests
 

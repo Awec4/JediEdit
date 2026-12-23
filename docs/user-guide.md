@@ -266,6 +266,17 @@ the game directory before editing a path. These checks look for a matching
 source and do not validate the image contents. Built-in references such as
 `$whiteimage` and `$lightmap` do not need image files.
 
+The active profile selects the weapon, Force, NPC, saber and vehicle choices.
+**SP only** and **MP only** mark differences between the singleplayer and
+multiplayer loaders in Jedi Academy and SWGL. Both sets remain selectable.
+An existing value outside the profile's list remains visible. Switching profiles
+or opening the form leaves its spelling and spacing intact.
+
+In the `.mbch` **Force Powers** section, clear individual powers to select
+**All Force Powers** (`FP_ALL`). This grants every power at level 3. Clear it
+to choose individual powers again. Saber restrictions and Force overrides
+always use individual powers.
+
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
 checkbox lists and are committed back as separate lines. `.veh` files use the same
@@ -279,7 +290,7 @@ refs, fractional damage values, and `homingFOV` range validation. `.sab` lightsa
 files also use block-entry rows and form tabs: each saber block has **Identity**,
 **Blades & Colors**, **Combat**, **Behavior Flags**, **Animations**,
 **Visuals & Effects**, and **Sounds** tabs, with enum choices for saber
-type/color/style, indexed blade length/radius/color slots 2–8, secondary
+type/color/style, repeated Force restrictions and styles, indexed blade length/radius/color slots 2–8, secondary
 `damageScale2`, effect/sound fields,
 and model/skin/shader/effect/sound/saber refs that autocomplete from loaded
 assets. Indexed blade fields for blades 2–8 stay hidden until `numBlades` covers
@@ -305,7 +316,8 @@ For `.mbtc` team files
 the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.
-Missing classes/subclasses can be added with the **Add class** / **Add subclass**
+New entries use class slots 1 through 6 and subclass slots 1 through 41.
+Existing higher slots remain in the file. Missing classes/subclasses can be added with the **Add class** / **Add subclass**
 buttons or the right-click context menu, subclasses can be dragged by their handle
 onto another class, and items can be removed from the context menu or the Remove
 button; class and subclass rows also have an **Open** button for the matching
@@ -353,7 +365,9 @@ available. The tab is hidden while the selected file has no issues:
 - unknown keys (with a "did you mean" suggestion when close to a template key),
 - invalid values (enum tokens, numeric ranges, duplicate quotes, levels above the
   allowed maximum, invalid booleans),
-- the 8192-byte `.mbch` size limit (with a warning as the limit approaches),
+- the 16,384-byte `.mbch` file limit and separate limits for `ClassInfo`
+  (under 8,192 bytes), each `WeaponInfo` (under 4,096), each `ForceInfo`
+  (under 2,048) and individual parsed values (under 2,048),
 - unrecognized top-level text, which is preserved verbatim.
 
 Fixes operate on the parsed document and mark the file edited; nothing changes

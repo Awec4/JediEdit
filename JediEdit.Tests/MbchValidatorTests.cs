@@ -1,5 +1,7 @@
 using JediEdit.Models.Fa;
 using JediEdit.Services;
+using JediEdit.Models.Game;
+using JediEdit.ViewModels;
 using Xunit;
 
 namespace JediEdit.Tests;
@@ -67,6 +69,63 @@ public class MbchValidatorTests
     }
 
     [Theory]
+    [InlineData("FP_ALL|FP_HEAL")]
+    [InlineData("fp_all,2")]
+    public void FpAll_RequiresAStandaloneValue(string value)
+    {
+        var (_, template, enums) = Setup();
+        var powers = template.Fields.Single(f => f.Field == "forcepowers");
+        Assert.True(MbchValidator.ValidateValue("forcepowers", value, powers, enums)?.IsError);
+    }
+
+    [Theory]
+    [InlineData("FP_AL", "FP_ALL")]
+    [InlineData("FP_AL|FP_HEAL", null)]
+    [InlineData("fp_all,2", null)]
+    public void FpAll_SuggestionsRespectStandaloneSyntax(string value, string? expected)
+    {
+        var (doc, template, enums) = Setup();
+        doc.SetValue("ClassInfo", "forcepowers", value, quoted: false);
+        var issue = FileDiagnosticsService.Scan(doc, template, enums).Single(i => i.Key == "forcepowers");
+        Assert.Equal(expected, issue.CanonicalValue);
+    }
+
+    [Fact]
+    public void FpAll_OnlyAppearsOnTheClassForcePowersField()
+    {
+        var (_, template, all) = Setup();
+        var enums = all.ForGame(GameKind.MB2);
+        var service = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), enums);
+        var powers = template.Fields.Single(f => f.Field == "forcepowers");
+        var replace = template.Fields.Single(f => f.Field == "ForceInfo").Fields.Single(f => f.Field == "ForceToReplace");
+        var restrict = service.FindForExtension(".sab")!.Fields.Single(f => f.Field == "forceRestrict");
+        var attributes = template.Fields.Single(f => f.Field == "attributes");
+        Assert.Contains("FP_ALL", service.GetFieldOptions(powers).Values);
+        foreach (var field in new[] { replace, restrict, attributes })
+        {
+            Assert.DoesNotContain("FP_ALL", service.GetFieldOptions(field).Values);
+            Assert.True(MbchValidator.ValidateValue(field.Field, "fp_all", field, enums)?.IsError);
+        }
+
+        var editor = new LevelsFieldViewModel(powers, "fp_all", enums, false, () => { });
+        var allPowers = editor.Rows.Single(r => r.Token == "FP_ALL");
+        var heal = editor.Rows.Single(r => r.Token == "FP_HEAL");
+        Assert.True(allPowers.IsStandalone);
+        Assert.False(editor.IsDirty);
+        Assert.Equal("fp_all", editor.Value);
+        Assert.False(heal.CanToggle);
+        allPowers.Enabled = false;
+        Assert.True(heal.CanToggle);
+        heal.Enabled = true;
+        heal.Level = "2";
+        Assert.Equal("FP_HEAL,2", editor.Value);
+        Assert.False(allPowers.CanToggle);
+        heal.Enabled = false;
+        allPowers.Enabled = true;
+        Assert.Equal("FP_ALL", editor.Value);
+    }
+
+    [Theory]
     [InlineData("FP_LEVITATION,abc", "not a valid integer")]
     [InlineData("FP_LEVITATION,1,2", "not a valid integer")]
     [InlineData("FP_LEVITATION,0", "at least 1")]
@@ -104,7 +163,7 @@ public class MbchValidatorTests
     }
 
     [Fact]
-    public void EightKLimit_MultiByteText_UsesEncodedBytes()
+    public void ClassInfoLimit_MultiByteText_UsesEncodedBytes()
     {
         var (doc, template, enums) = Setup();
         doc.SetValue("ClassInfo", "name", new string('é', 5000), quoted: true);
@@ -136,7 +195,7 @@ public class MbchValidatorTests
     }
 
     [Fact]
-    public void EightKLimit_OverLimit_IsError()
+    public void ClassInfoLimit_OverLimit_IsError()
     {
         var (doc, template, enums) = Setup();
         var longText = new string('a', 9000);
@@ -146,11 +205,35 @@ public class MbchValidatorTests
         Assert.Contains(issues, i => i.IsError && i.Message.Contains("8192"));
     }
 
+    [Theory]
+    [InlineData("ClassInfo", 8192)]
+    [InlineData("WeaponInfo1", 4096)]
+    [InlineData("ForceInfo1", 2048)]
+    public void BlockLimit_IsExclusive(string key, int limit)
+    {
+        var (_, template, enums) = Setup();
+        var doc = FaParser.Parse($"{key}\n{{\n//{new string('a', limit - 3)}\n}}\n");
+        Assert.Contains(MbchValidator.Validate(doc, template, enums, doc.Serialize()), i => i.IsError && i.Field == key);
+        Assert.Contains(FileDiagnosticsService.Scan(doc, template, enums), i => i.Severity == DiagnosticSeverity.Error && i.Location == key);
+    }
+
     [Fact]
-    public void EightKLimit_NearLimit_IsWarning()
+    public void FileLimit_IsIndependentOfParsedValueLimit()
     {
         var (doc, template, enums) = Setup();
-        var filler = new string('a', 7900);
+        doc.SetValue("ClassInfo", "name", new string('a', 2048), quoted: true);
+        var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize() + "//" + new string('a', 9000));
+        Assert.Contains(issues, i => i.IsError && i.Field == "name" && i.Message.Contains("2048"));
+        Assert.DoesNotContain(issues, i => i.Field == "(file)");
+        Assert.Contains(MbchValidator.Validate(doc, template, enums, new string('a', 16385)),
+            i => i.Field == "(file)" && i.IsError);
+    }
+
+    [Fact]
+    public void ClassInfoLimit_NearLimit_IsWarning()
+    {
+        var (doc, template, enums) = Setup();
+        var filler = new string('a', 8000);
         doc.SetValue("ClassInfo", "name", filler, quoted: true);
 
         var issues = MbchValidator.Validate(doc, template, enums, doc.Serialize());

@@ -1,6 +1,6 @@
 {
   "Id": "classes",
-  "Source": "mbii-foundry schemas/enums/classes.json (bg_public.h MB_CLASS_*) \u002B data/classes.json",
+  "Source": "mbii-foundry schemas/enums/classes.json (bg_public.h MB_CLASS_*) \u002B data/classes.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "MB_CLASS_ARCTROOPER",
@@ -62,6 +62,11 @@
       "Description": "Hero"
     },
     {
+      "Value": "MB_CLASS_IMPMEDIC",
+      "Label": "Imperial Medic",
+      "Description": "Imperial Medic class."
+    },
+    {
       "Value": "MB_CLASS_JEDI",
       "Label": "MB_CLASS_JEDI",
       "Description": "Jedi / Sith\n10% universal damage reduction"
@@ -96,6 +101,11 @@
       "Description": "Patrolian class."
     },
     {
+      "Value": "MB_CLASS_REBMEDIC",
+      "Label": "Rebel Medic",
+      "Description": "Rebel Medic class."
+    },
+    {
       "Value": "MB_CLASS_SBD",
       "Label": "MB_CLASS_SBD",
       "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery"
@@ -127,10 +137,6 @@
       "Value": "MB_CLASS_WOOKIE",
       "Label": "MB_CLASS_WOOKIE",
       "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge"
-    },
-    {
-      "Value": "NO_OF_CLASSES",
-      "Label": "No Of Classes"
     }
   ]
 }

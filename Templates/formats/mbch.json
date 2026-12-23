@@ -1,6 +1,6 @@
 {
   "Format": "mbch",
-  "Source": "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs).",
+  "Source": "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 and code-checked against Movie Battles III source/game/bg_saga.c (BG_SiegeParseClassFile, ParseWeaponOverrides, ParseForceOverrides, BG_SiegeParseTeamFile). Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs). Includes MB2 FA release notes through R22.7.00.",
   "Games": [
     "mb2"
   ],
@@ -331,25 +331,27 @@
     {
       "Field": "saber1",
       "Label": "Saber1",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Primary saber hilt name",
+      "RefKind": "saber",
       "Fields": []
     },
     {
       "Field": "saber2",
       "Label": "Saber2",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Secondary saber hilt (dual wield)",
+      "RefKind": "saber",
       "Fields": []
     },
     {
       "Field": "sabercolor",
       "Label": "Sabercolor",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Primary saber color (0-8 or HSL decimal)",
@@ -358,7 +360,7 @@
     {
       "Field": "saber2color",
       "Label": "Saber2color",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Secondary saber color",
@@ -420,58 +422,53 @@
       "Fields": []
     },
     {
-      "Field": "forceblocking",
-      "Label": "Forceblocking",
-      "Type": "int",
-      "Multi": false,
-      "Quoted": false,
-      "Description": "Force-blocking attribute (parsed in bg_saberLoad.c)",
-      "Fields": []
-    },
-    {
       "Field": "saber1_1",
       "Label": "Saber1 1",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Saber1 variant 1",
+      "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
     },
     {
       "Field": "saber1_2",
       "Label": "Saber1 2",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Saber1 variant 2",
+      "RefKind": "saber",
       "VariantGroup": "saber1",
       "Fields": []
     },
     {
       "Field": "saber2_1",
       "Label": "Saber2 1",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Saber2 variant 1",
+      "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
     },
     {
       "Field": "saber2_2",
       "Label": "Saber2 2",
-      "Type": "string",
+      "Type": "fileRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Saber2 variant 2",
+      "RefKind": "saber",
       "VariantGroup": "saber2",
       "Fields": []
     },
     {
       "Field": "sabercolor_1",
       "Label": "Sabercolor 1",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Saber color variant 1",
@@ -481,7 +478,7 @@
     {
       "Field": "sabercolor_2",
       "Label": "Sabercolor 2",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Saber color variant 2",
@@ -491,7 +488,7 @@
     {
       "Field": "saber2color_1",
       "Label": "Saber2color 1",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Saber2 color variant 1",
@@ -501,7 +498,7 @@
     {
       "Field": "saber2color_2",
       "Label": "Saber2color 2",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "Description": "Saber2 color variant 2",
@@ -511,8 +508,9 @@
     {
       "Field": "saberstyle_1",
       "Label": "Saberstyle 1",
-      "Type": "string",
-      "Multi": false,
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
       "Description": "Saber style variant 1",
       "VariantGroup": "saberstyle",
@@ -521,8 +519,9 @@
     {
       "Field": "saberstyle_2",
       "Label": "Saberstyle 2",
-      "Type": "string",
-      "Multi": false,
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
       "Description": "Saber style variant 2",
       "VariantGroup": "saberstyle",
@@ -563,6 +562,13 @@
       "Label": "Force Powers",
       "Type": "enumLevels",
       "EnumRef": "force_powers",
+      "StandaloneValues": [
+        {
+          "Value": "FP_ALL",
+          "Label": "All Force Powers",
+          "Description": "Grants all Force powers at level 3."
+        }
+      ],
       "MaxLevel": 3,
       "Multi": true,
       "Quoted": false,
@@ -1124,9 +1130,9 @@
     {
       "Field": "rankModelScale",
       "Label": "Rank Model Scale",
-      "Type": "modelRef",
+      "Type": "string",
       "Multi": false,
-      "Quoted": true,
+      "Quoted": false,
       "Description": "Model scale per rank",
       "Fields": []
     },
@@ -1955,7 +1961,7 @@
       "Label": "Custom Spec Name 1",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Name for spec tab 1",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -1969,7 +1975,7 @@
       "Label": "Custom Spec Name 2",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Name for spec tab 2",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -1983,7 +1989,7 @@
       "Label": "Custom Spec Name 3",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Name for spec tab 3",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -1995,9 +2001,9 @@
     {
       "Field": "customSpecIcon_1",
       "Label": "Custom Spec Icon 1",
-      "Type": "string",
+      "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Icon shader for spec 1",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2009,9 +2015,9 @@
     {
       "Field": "customSpecIcon_2",
       "Label": "Custom Spec Icon 2",
-      "Type": "string",
+      "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Icon shader for spec 2",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2023,9 +2029,9 @@
     {
       "Field": "customSpecIcon_3",
       "Label": "Custom Spec Icon 3",
-      "Type": "string",
+      "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Icon shader for spec 3",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2039,7 +2045,7 @@
       "Label": "Custom Spec Desc 1",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Description for spec 1",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2053,7 +2059,7 @@
       "Label": "Custom Spec Desc 2",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Description for spec 2",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2067,7 +2073,7 @@
       "Label": "Custom Spec Desc 3",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Description": "Description for spec 3",
       "VisibleWhen": {
         "Field": "hasCustomSpec",
@@ -2317,7 +2323,7 @@
       "Label": "C Att Names 3",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2330,7 +2336,7 @@
       "Label": "C Att Names 4",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2343,7 +2349,7 @@
       "Label": "C Att Names 5",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2356,7 +2362,7 @@
       "Label": "C Att Names 6",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2369,7 +2375,7 @@
       "Label": "C Att Names 7",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2382,7 +2388,7 @@
       "Label": "C Att Names 8",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2395,7 +2401,7 @@
       "Label": "C Att Names 9",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2408,7 +2414,7 @@
       "Label": "C Att Names 10",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2421,7 +2427,7 @@
       "Label": "C Att Names 11",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2434,7 +2440,7 @@
       "Label": "C Att Names 12",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2447,7 +2453,7 @@
       "Label": "C Att Names 13",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2460,7 +2466,7 @@
       "Label": "C Att Names 14",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2696,7 +2702,7 @@
       "Label": "C Att Descs 2",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2709,7 +2715,7 @@
       "Label": "C Att Descs 3",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2722,7 +2728,7 @@
       "Label": "C Att Descs 4",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2735,7 +2741,7 @@
       "Label": "C Att Descs 5",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2748,7 +2754,7 @@
       "Label": "C Att Descs 6",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2761,7 +2767,7 @@
       "Label": "C Att Descs 7",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2774,7 +2780,7 @@
       "Label": "C Att Descs 8",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2787,7 +2793,7 @@
       "Label": "C Att Descs 9",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2800,7 +2806,7 @@
       "Label": "C Att Descs 10",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2813,7 +2819,7 @@
       "Label": "C Att Descs 11",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2826,7 +2832,7 @@
       "Label": "C Att Descs 12",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2839,7 +2845,7 @@
       "Label": "C Att Descs 13",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -2852,7 +2858,7 @@
       "Label": "C Att Descs 14",
       "Type": "string",
       "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "VisibleWhen": {
         "Field": "isCustomBuild",
         "Equals": "1",
@@ -3859,7 +3865,7 @@
     {
       "Field": "userRGB_3",
       "Label": "User R G B 3",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3868,7 +3874,7 @@
     {
       "Field": "userRGB_4",
       "Label": "User R G B 4",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3877,7 +3883,7 @@
     {
       "Field": "userRGB_5",
       "Label": "User R G B 5",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3886,7 +3892,7 @@
     {
       "Field": "userRGB_6",
       "Label": "User R G B 6",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3895,7 +3901,7 @@
     {
       "Field": "userRGB_7",
       "Label": "User R G B 7",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3904,7 +3910,7 @@
     {
       "Field": "userRGB_8",
       "Label": "User R G B 8",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3913,7 +3919,7 @@
     {
       "Field": "userRGB_9",
       "Label": "User R G B 9",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3922,7 +3928,7 @@
     {
       "Field": "userRGB_10",
       "Label": "User R G B 10",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3931,7 +3937,7 @@
     {
       "Field": "userRGB_11",
       "Label": "User R G B 11",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3940,7 +3946,7 @@
     {
       "Field": "userRGB_12",
       "Label": "User R G B 12",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3949,7 +3955,7 @@
     {
       "Field": "userRGB_13",
       "Label": "User R G B 13",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3958,7 +3964,7 @@
     {
       "Field": "userRGB_14",
       "Label": "User R G B 14",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3967,7 +3973,7 @@
     {
       "Field": "userRGB_15",
       "Label": "User R G B 15",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3976,7 +3982,7 @@
     {
       "Field": "userRGB_16",
       "Label": "User R G B 16",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3985,7 +3991,7 @@
     {
       "Field": "userRGB_17",
       "Label": "User R G B 17",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -3994,7 +4000,7 @@
     {
       "Field": "userRGB_18",
       "Label": "User R G B 18",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -4003,7 +4009,7 @@
     {
       "Field": "userRGB_19",
       "Label": "User R G B 19",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
@@ -4012,190 +4018,10 @@
     {
       "Field": "userRGB_20",
       "Label": "User R G B 20",
-      "Type": "bool",
+      "Type": "int",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "userRGB",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_1",
-      "Label": "Modelscale 1",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_2",
-      "Label": "Modelscale 2",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_3",
-      "Label": "Modelscale 3",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_4",
-      "Label": "Modelscale 4",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_5",
-      "Label": "Modelscale 5",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_6",
-      "Label": "Modelscale 6",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_7",
-      "Label": "Modelscale 7",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_8",
-      "Label": "Modelscale 8",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_9",
-      "Label": "Modelscale 9",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_10",
-      "Label": "Modelscale 10",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_11",
-      "Label": "Modelscale 11",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_12",
-      "Label": "Modelscale 12",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_13",
-      "Label": "Modelscale 13",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_14",
-      "Label": "Modelscale 14",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_15",
-      "Label": "Modelscale 15",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_16",
-      "Label": "Modelscale 16",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_17",
-      "Label": "Modelscale 17",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_18",
-      "Label": "Modelscale 18",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_19",
-      "Label": "Modelscale 19",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
-      "Fields": []
-    },
-    {
-      "Field": "modelscale_20",
-      "Label": "Modelscale 20",
-      "Type": "float",
-      "Multi": false,
-      "Quoted": false,
-      "VariantGroup": "modelscale",
       "Fields": []
     },
     {
@@ -4261,6 +4087,116 @@
     {
       "Field": "saber1_9",
       "Label": "Saber1 9",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_10",
+      "Label": "Saber1 10",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_11",
+      "Label": "Saber1 11",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_12",
+      "Label": "Saber1 12",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_13",
+      "Label": "Saber1 13",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_14",
+      "Label": "Saber1 14",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_15",
+      "Label": "Saber1 15",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_16",
+      "Label": "Saber1 16",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_17",
+      "Label": "Saber1 17",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_18",
+      "Label": "Saber1 18",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_19",
+      "Label": "Saber1 19",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Fields": []
+    },
+    {
+      "Field": "saber1_20",
+      "Label": "Saber1 20",
       "Type": "fileRef",
       "Multi": false,
       "Quoted": true,
@@ -4339,9 +4275,119 @@
       "Fields": []
     },
     {
+      "Field": "saber2_10",
+      "Label": "Saber2 10",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_11",
+      "Label": "Saber2 11",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_12",
+      "Label": "Saber2 12",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_13",
+      "Label": "Saber2 13",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_14",
+      "Label": "Saber2 14",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_15",
+      "Label": "Saber2 15",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_16",
+      "Label": "Saber2 16",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_17",
+      "Label": "Saber2 17",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_18",
+      "Label": "Saber2 18",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_19",
+      "Label": "Saber2 19",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
+      "Field": "saber2_20",
+      "Label": "Saber2 20",
+      "Type": "fileRef",
+      "Multi": false,
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Fields": []
+    },
+    {
       "Field": "sabercolor_3",
       "Label": "Sabercolor 3",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4350,7 +4396,7 @@
     {
       "Field": "sabercolor_4",
       "Label": "Sabercolor 4",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4359,7 +4405,7 @@
     {
       "Field": "sabercolor_5",
       "Label": "Sabercolor 5",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4368,7 +4414,7 @@
     {
       "Field": "sabercolor_6",
       "Label": "Sabercolor 6",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4377,7 +4423,7 @@
     {
       "Field": "sabercolor_7",
       "Label": "Sabercolor 7",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4386,7 +4432,7 @@
     {
       "Field": "sabercolor_8",
       "Label": "Sabercolor 8",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4395,7 +4441,106 @@
     {
       "Field": "sabercolor_9",
       "Label": "Sabercolor 9",
-      "Type": "int",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_10",
+      "Label": "Sabercolor 10",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_11",
+      "Label": "Sabercolor 11",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_12",
+      "Label": "Sabercolor 12",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_13",
+      "Label": "Sabercolor 13",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_14",
+      "Label": "Sabercolor 14",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_15",
+      "Label": "Sabercolor 15",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_16",
+      "Label": "Sabercolor 16",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_17",
+      "Label": "Sabercolor 17",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_18",
+      "Label": "Sabercolor 18",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_19",
+      "Label": "Sabercolor 19",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "sabercolor",
+      "Fields": []
+    },
+    {
+      "Field": "sabercolor_20",
+      "Label": "Sabercolor 20",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "sabercolor",
@@ -4404,7 +4549,7 @@
     {
       "Field": "saber2color_3",
       "Label": "Saber2color 3",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4413,7 +4558,7 @@
     {
       "Field": "saber2color_4",
       "Label": "Saber2color 4",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4422,7 +4567,7 @@
     {
       "Field": "saber2color_5",
       "Label": "Saber2color 5",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4431,7 +4576,7 @@
     {
       "Field": "saber2color_6",
       "Label": "Saber2color 6",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4440,7 +4585,7 @@
     {
       "Field": "saber2color_7",
       "Label": "Saber2color 7",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4449,7 +4594,7 @@
     {
       "Field": "saber2color_8",
       "Label": "Saber2color 8",
-      "Type": "int",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4458,7 +4603,106 @@
     {
       "Field": "saber2color_9",
       "Label": "Saber2color 9",
-      "Type": "int",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_10",
+      "Label": "Saber2color 10",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_11",
+      "Label": "Saber2color 11",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_12",
+      "Label": "Saber2color 12",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_13",
+      "Label": "Saber2color 13",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_14",
+      "Label": "Saber2color 14",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_15",
+      "Label": "Saber2color 15",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_16",
+      "Label": "Saber2color 16",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_17",
+      "Label": "Saber2color 17",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_18",
+      "Label": "Saber2color 18",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_19",
+      "Label": "Saber2color 19",
+      "Type": "float",
+      "Multi": false,
+      "Quoted": false,
+      "VariantGroup": "saber2color",
+      "Fields": []
+    },
+    {
+      "Field": "saber2color_20",
+      "Label": "Saber2color 20",
+      "Type": "float",
       "Multi": false,
       "Quoted": false,
       "VariantGroup": "saber2color",
@@ -4542,41 +4786,1690 @@
       "Fields": []
     },
     {
-      "Field": "APmodifier",
-      "Label": "A Pmodifier",
-      "Type": "float",
-      "Multi": false,
+      "Field": "saberstyle_10",
+      "Label": "Saberstyle 10",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
       "Fields": []
     },
     {
-      "Field": "BPmodifier",
-      "Label": "B Pmodifier",
-      "Type": "float",
-      "Multi": false,
+      "Field": "saberstyle_11",
+      "Label": "Saberstyle 11",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
       "Fields": []
     },
     {
-      "Field": "FPMult",
-      "Label": "F P Mult",
-      "Type": "float",
-      "Multi": false,
+      "Field": "saberstyle_12",
+      "Label": "Saberstyle 12",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
       "Fields": []
     },
     {
-      "Field": "health",
-      "Label": "Health",
-      "Type": "int",
-      "Multi": false,
+      "Field": "saberstyle_13",
+      "Label": "Saberstyle 13",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
       "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
       "Fields": []
     },
     {
-      "Field": "classlimit",
-      "Label": "Classlimit",
-      "Type": "int",
+      "Field": "saberstyle_14",
+      "Label": "Saberstyle 14",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_15",
+      "Label": "Saberstyle 15",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_16",
+      "Label": "Saberstyle 16",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_17",
+      "Label": "Saberstyle 17",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_18",
+      "Label": "Saberstyle 18",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_19",
+      "Label": "Saberstyle 19",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "saberstyle_20",
+      "Label": "Saberstyle 20",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Quoted": false,
+      "RefKind": "saber_styles",
+      "VariantGroup": "saberstyle",
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_15",
+      "Label": "C Att Skill 15",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_16",
+      "Label": "C Att Skill 16",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_17",
+      "Label": "C Att Skill 17",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_18",
+      "Label": "C Att Skill 18",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_19",
+      "Label": "C Att Skill 19",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_20",
+      "Label": "C Att Skill 20",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_21",
+      "Label": "C Att Skill 21",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_22",
+      "Label": "C Att Skill 22",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_23",
+      "Label": "C Att Skill 23",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_24",
+      "Label": "C Att Skill 24",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_25",
+      "Label": "C Att Skill 25",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_26",
+      "Label": "C Att Skill 26",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_27",
+      "Label": "C Att Skill 27",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_28",
+      "Label": "C Att Skill 28",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_29",
+      "Label": "C Att Skill 29",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_30",
+      "Label": "C Att Skill 30",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_31",
+      "Label": "C Att Skill 31",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_32",
+      "Label": "C Att Skill 32",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_33",
+      "Label": "C Att Skill 33",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_34",
+      "Label": "C Att Skill 34",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_35",
+      "Label": "C Att Skill 35",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_36",
+      "Label": "C Att Skill 36",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_37",
+      "Label": "C Att Skill 37",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_38",
+      "Label": "C Att Skill 38",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_39",
+      "Label": "C Att Skill 39",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_40",
+      "Label": "C Att Skill 40",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_41",
+      "Label": "C Att Skill 41",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_42",
+      "Label": "C Att Skill 42",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_43",
+      "Label": "C Att Skill 43",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_skill_44",
+      "Label": "C Att Skill 44",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_15",
+      "Label": "C Att Names 15",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_16",
+      "Label": "C Att Names 16",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_17",
+      "Label": "C Att Names 17",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_18",
+      "Label": "C Att Names 18",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_19",
+      "Label": "C Att Names 19",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_20",
+      "Label": "C Att Names 20",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_21",
+      "Label": "C Att Names 21",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_22",
+      "Label": "C Att Names 22",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_23",
+      "Label": "C Att Names 23",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_24",
+      "Label": "C Att Names 24",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_25",
+      "Label": "C Att Names 25",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_26",
+      "Label": "C Att Names 26",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_27",
+      "Label": "C Att Names 27",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_28",
+      "Label": "C Att Names 28",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_29",
+      "Label": "C Att Names 29",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_30",
+      "Label": "C Att Names 30",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_31",
+      "Label": "C Att Names 31",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_32",
+      "Label": "C Att Names 32",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_33",
+      "Label": "C Att Names 33",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_34",
+      "Label": "C Att Names 34",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_35",
+      "Label": "C Att Names 35",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_36",
+      "Label": "C Att Names 36",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_37",
+      "Label": "C Att Names 37",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_38",
+      "Label": "C Att Names 38",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_39",
+      "Label": "C Att Names 39",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_40",
+      "Label": "C Att Names 40",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_41",
+      "Label": "C Att Names 41",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_42",
+      "Label": "C Att Names 42",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_43",
+      "Label": "C Att Names 43",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_names_44",
+      "Label": "C Att Names 44",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_15",
+      "Label": "C Att Ranks 15",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_16",
+      "Label": "C Att Ranks 16",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_17",
+      "Label": "C Att Ranks 17",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_18",
+      "Label": "C Att Ranks 18",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_19",
+      "Label": "C Att Ranks 19",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_20",
+      "Label": "C Att Ranks 20",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_21",
+      "Label": "C Att Ranks 21",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_22",
+      "Label": "C Att Ranks 22",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_23",
+      "Label": "C Att Ranks 23",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_24",
+      "Label": "C Att Ranks 24",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_25",
+      "Label": "C Att Ranks 25",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_26",
+      "Label": "C Att Ranks 26",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_27",
+      "Label": "C Att Ranks 27",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_28",
+      "Label": "C Att Ranks 28",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_29",
+      "Label": "C Att Ranks 29",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_30",
+      "Label": "C Att Ranks 30",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_31",
+      "Label": "C Att Ranks 31",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_32",
+      "Label": "C Att Ranks 32",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_33",
+      "Label": "C Att Ranks 33",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_34",
+      "Label": "C Att Ranks 34",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_35",
+      "Label": "C Att Ranks 35",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_36",
+      "Label": "C Att Ranks 36",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_37",
+      "Label": "C Att Ranks 37",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_38",
+      "Label": "C Att Ranks 38",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_39",
+      "Label": "C Att Ranks 39",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_40",
+      "Label": "C Att Ranks 40",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_41",
+      "Label": "C Att Ranks 41",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_42",
+      "Label": "C Att Ranks 42",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_43",
+      "Label": "C Att Ranks 43",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_ranks_44",
+      "Label": "C Att Ranks 44",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_15",
+      "Label": "C Att Descs 15",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_16",
+      "Label": "C Att Descs 16",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_17",
+      "Label": "C Att Descs 17",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_18",
+      "Label": "C Att Descs 18",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_19",
+      "Label": "C Att Descs 19",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_20",
+      "Label": "C Att Descs 20",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_21",
+      "Label": "C Att Descs 21",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_22",
+      "Label": "C Att Descs 22",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_23",
+      "Label": "C Att Descs 23",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_24",
+      "Label": "C Att Descs 24",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_25",
+      "Label": "C Att Descs 25",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_26",
+      "Label": "C Att Descs 26",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_27",
+      "Label": "C Att Descs 27",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_28",
+      "Label": "C Att Descs 28",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_29",
+      "Label": "C Att Descs 29",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_30",
+      "Label": "C Att Descs 30",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_31",
+      "Label": "C Att Descs 31",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_32",
+      "Label": "C Att Descs 32",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_33",
+      "Label": "C Att Descs 33",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_34",
+      "Label": "C Att Descs 34",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_35",
+      "Label": "C Att Descs 35",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_36",
+      "Label": "C Att Descs 36",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_37",
+      "Label": "C Att Descs 37",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_38",
+      "Label": "C Att Descs 38",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_39",
+      "Label": "C Att Descs 39",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_40",
+      "Label": "C Att Descs 40",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_41",
+      "Label": "C Att Descs 41",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_42",
+      "Label": "C Att Descs 42",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_43",
+      "Label": "C Att Descs 43",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_descs_44",
+      "Label": "C Att Descs 44",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "spinEnabled",
+      "Label": "Spin Enabled",
+      "Type": "bool",
       "Multi": false,
       "Quoted": false,
       "Fields": []
@@ -4590,35 +6483,11 @@
       "Fields": []
     },
     {
-      "Field": "idleAnim",
-      "Label": "Idle Anim",
-      "Type": "string",
+      "Field": "petCamShader",
+      "Label": "Pet Cam Shader",
+      "Type": "shaderRef",
       "Multi": false,
-      "Quoted": false,
-      "Fields": []
-    },
-    {
-      "Field": "resourceCap",
-      "Label": "Resource Cap",
-      "Type": "int",
-      "Multi": false,
-      "Quoted": false,
-      "Fields": []
-    },
-    {
-      "Field": "spinEnabled",
-      "Label": "Spin Enabled",
-      "Type": "bool",
-      "Multi": false,
-      "Quoted": false,
-      "Fields": []
-    },
-    {
-      "Field": "IsDroid",
-      "Label": "Is Droid",
-      "Type": "bool",
-      "Multi": false,
-      "Quoted": false,
+      "Quoted": true,
       "Fields": []
     },
     {
@@ -4627,6 +6496,769 @@
       "Type": "string",
       "Multi": false,
       "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "AB_GHookFlags",
+      "Label": "A B G Hook Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "AB_FRepulseFlags",
+      "Label": "A B F Repulse Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_MIRVFlags",
+      "Label": "W P M I R V Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_RockNadeFlags",
+      "Label": "W P Rock Nade Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_WelderFlags",
+      "Label": "W P Welder Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_DLT19Flags",
+      "Label": "W P D L T19 Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_FA3Flags",
+      "Label": "W P F A3 Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_CyclerFlags",
+      "Label": "W P Cycler Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_EqualizerFlags",
+      "Label": "W P Equalizer Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_ImpactNadeFlags",
+      "Label": "W P Impact Nade Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_SmokeNadeFlags",
+      "Label": "W P Smoke Nade Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_FlashNadeFlags",
+      "Label": "W P Flash Nade Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_GasNadeFlags",
+      "Label": "W P Gas Nade Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "WP_BactaBombFlags",
+      "Label": "W P Bacta Bomb Flags",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "SS_FastPerks",
+      "Label": "S S Fast Perks",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "Fields": []
+    },
+    {
+      "Field": "c_att_exclusive",
+      "Label": "C Att Exclusive",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": false,
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_0",
+      "Label": "Combined skill 0",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_1",
+      "Label": "Combined skill 1",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_2",
+      "Label": "Combined skill 2",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_3",
+      "Label": "Combined skill 3",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_4",
+      "Label": "Combined skill 4",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_5",
+      "Label": "Combined skill 5",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_6",
+      "Label": "Combined skill 6",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_7",
+      "Label": "Combined skill 7",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_8",
+      "Label": "Combined skill 8",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_9",
+      "Label": "Combined skill 9",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_10",
+      "Label": "Combined skill 10",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_11",
+      "Label": "Combined skill 11",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_12",
+      "Label": "Combined skill 12",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_13",
+      "Label": "Combined skill 13",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_14",
+      "Label": "Combined skill 14",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_15",
+      "Label": "Combined skill 15",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_16",
+      "Label": "Combined skill 16",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_17",
+      "Label": "Combined skill 17",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_18",
+      "Label": "Combined skill 18",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_19",
+      "Label": "Combined skill 19",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_20",
+      "Label": "Combined skill 20",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_21",
+      "Label": "Combined skill 21",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_22",
+      "Label": "Combined skill 22",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_23",
+      "Label": "Combined skill 23",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_24",
+      "Label": "Combined skill 24",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_25",
+      "Label": "Combined skill 25",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_26",
+      "Label": "Combined skill 26",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_27",
+      "Label": "Combined skill 27",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_28",
+      "Label": "Combined skill 28",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_29",
+      "Label": "Combined skill 29",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_30",
+      "Label": "Combined skill 30",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_31",
+      "Label": "Combined skill 31",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_32",
+      "Label": "Combined skill 32",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_33",
+      "Label": "Combined skill 33",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_34",
+      "Label": "Combined skill 34",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_35",
+      "Label": "Combined skill 35",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_36",
+      "Label": "Combined skill 36",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_37",
+      "Label": "Combined skill 37",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_38",
+      "Label": "Combined skill 38",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_39",
+      "Label": "Combined skill 39",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_40",
+      "Label": "Combined skill 40",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_41",
+      "Label": "Combined skill 41",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_42",
+      "Label": "Combined skill 42",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_43",
+      "Label": "Combined skill 43",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
+      "Fields": []
+    },
+    {
+      "Field": "c_att_44",
+      "Label": "Combined skill 44",
+      "Type": "string",
+      "Multi": false,
+      "Quoted": true,
+      "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
+      "VisibleWhen": {
+        "Field": "isCustomBuild",
+        "Equals": "1",
+        "NotEmpty": false
+      },
       "Fields": []
     },
     {
@@ -4649,7 +7281,8 @@
         {
           "Field": "WeaponToReplace",
           "Label": "Weapon To Replace",
-          "Type": "string",
+          "Type": "enum",
+          "EnumRef": "weapons",
           "Multi": false,
           "Quoted": false,
           "Description": "REQUIRED: Weapon type to replace (WP_*)",
@@ -5410,118 +8043,6 @@
           "Quoted": false,
           "Description": "Walk attack left (dual)",
           "Fields": []
-        },
-        {
-          "Field": "firingAnim",
-          "Label": "Firing Anim",
-          "Type": "string",
-          "Multi": false,
-          "Quoted": false,
-          "Fields": []
-        },
-        {
-          "Field": "idleAnim",
-          "Label": "Idle Anim",
-          "Type": "string",
-          "Multi": false,
-          "Quoted": false,
-          "Fields": []
-        },
-        {
-          "Field": "MissileModel2",
-          "Label": "Missile Model2",
-          "Type": "modelRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "MissileLoop0",
-          "Label": "Missile Loop0",
-          "Type": "soundRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "MissileHitDroid",
-          "Label": "Missile Hit Droid",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "OverchargeEffect",
-          "Label": "Overcharge Effect",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "AltChargeEffect",
-          "Label": "Alt Charge Effect",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "AltFlashSound",
-          "Label": "Alt Flash Sound",
-          "Type": "soundRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "ProjSpeedModifier",
-          "Label": "Proj Speed Modifier",
-          "Type": "float",
-          "Multi": false,
-          "Quoted": false,
-          "Fields": []
-        },
-        {
-          "Field": "DroidImpact",
-          "Label": "Droid Impact",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "FleshImpact",
-          "Label": "Flesh Impact",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "WallImpact",
-          "Label": "Wall Impact",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "WallImpactEnhanced",
-          "Label": "Wall Impact Enhanced",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "WallImpactEnhanced2",
-          "Label": "Wall Impact Enhanced2",
-          "Type": "effectRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
         }
       ]
     },
@@ -5536,7 +8057,8 @@
         {
           "Field": "ForceToReplace",
           "Label": "Force To Replace",
-          "Type": "string",
+          "Type": "enum",
+          "EnumRef": "force_powers",
           "Multi": false,
           "Quoted": false,
           "Description": "REQUIRED: Force power to replace (FP_*)",
@@ -5675,22 +8197,6 @@
           "Multi": false,
           "Quoted": false,
           "Description": "Grip-style force damage override (-1000 = use base power)",
-          "Fields": []
-        },
-        {
-          "Field": "FlashSound0",
-          "Label": "Flash Sound0",
-          "Type": "soundRef",
-          "Multi": false,
-          "Quoted": true,
-          "Fields": []
-        },
-        {
-          "Field": "SelectSound",
-          "Label": "Select Sound",
-          "Type": "soundRef",
-          "Multi": false,
-          "Quoted": true,
           "Fields": []
         }
       ]
@@ -5913,27 +8419,7 @@
         "userRGB_17",
         "userRGB_18",
         "userRGB_19",
-        "userRGB_20",
-        "modelscale_1",
-        "modelscale_2",
-        "modelscale_3",
-        "modelscale_4",
-        "modelscale_5",
-        "modelscale_6",
-        "modelscale_7",
-        "modelscale_8",
-        "modelscale_9",
-        "modelscale_10",
-        "modelscale_11",
-        "modelscale_12",
-        "modelscale_13",
-        "modelscale_14",
-        "modelscale_15",
-        "modelscale_16",
-        "modelscale_17",
-        "modelscale_18",
-        "modelscale_19",
-        "modelscale_20"
+        "userRGB_20"
       ]
     },
     {
@@ -5949,7 +8435,6 @@
         "saberMaxChain",
         "saberSpecialDamage",
         "saberDamageStyle",
-        "forceblocking",
         "saber1_1",
         "saber1_2",
         "saber2_1",
@@ -5968,6 +8453,17 @@
         "saber1_7",
         "saber1_8",
         "saber1_9",
+        "saber1_10",
+        "saber1_11",
+        "saber1_12",
+        "saber1_13",
+        "saber1_14",
+        "saber1_15",
+        "saber1_16",
+        "saber1_17",
+        "saber1_18",
+        "saber1_19",
+        "saber1_20",
         "saber2_3",
         "saber2_4",
         "saber2_5",
@@ -5975,6 +8471,17 @@
         "saber2_7",
         "saber2_8",
         "saber2_9",
+        "saber2_10",
+        "saber2_11",
+        "saber2_12",
+        "saber2_13",
+        "saber2_14",
+        "saber2_15",
+        "saber2_16",
+        "saber2_17",
+        "saber2_18",
+        "saber2_19",
+        "saber2_20",
         "sabercolor_3",
         "sabercolor_4",
         "sabercolor_5",
@@ -5982,6 +8489,17 @@
         "sabercolor_7",
         "sabercolor_8",
         "sabercolor_9",
+        "sabercolor_10",
+        "sabercolor_11",
+        "sabercolor_12",
+        "sabercolor_13",
+        "sabercolor_14",
+        "sabercolor_15",
+        "sabercolor_16",
+        "sabercolor_17",
+        "sabercolor_18",
+        "sabercolor_19",
+        "sabercolor_20",
         "saber2color_3",
         "saber2color_4",
         "saber2color_5",
@@ -5989,13 +8507,36 @@
         "saber2color_7",
         "saber2color_8",
         "saber2color_9",
+        "saber2color_10",
+        "saber2color_11",
+        "saber2color_12",
+        "saber2color_13",
+        "saber2color_14",
+        "saber2color_15",
+        "saber2color_16",
+        "saber2color_17",
+        "saber2color_18",
+        "saber2color_19",
+        "saber2color_20",
         "saberstyle_3",
         "saberstyle_4",
         "saberstyle_5",
         "saberstyle_6",
         "saberstyle_7",
         "saberstyle_8",
-        "saberstyle_9"
+        "saberstyle_9",
+        "saberstyle_10",
+        "saberstyle_11",
+        "saberstyle_12",
+        "saberstyle_13",
+        "saberstyle_14",
+        "saberstyle_15",
+        "saberstyle_16",
+        "saberstyle_17",
+        "saberstyle_18",
+        "saberstyle_19",
+        "saberstyle_20",
+        "SS_FastPerks"
       ]
     },
     {
@@ -6003,7 +8544,19 @@
       "Fields": [
         "weapons",
         "holdables",
-        "powerups"
+        "powerups",
+        "WP_MIRVFlags",
+        "WP_RockNadeFlags",
+        "WP_WelderFlags",
+        "WP_DLT19Flags",
+        "WP_FA3Flags",
+        "WP_CyclerFlags",
+        "WP_EqualizerFlags",
+        "WP_ImpactNadeFlags",
+        "WP_SmokeNadeFlags",
+        "WP_FlashNadeFlags",
+        "WP_GasNadeFlags",
+        "WP_BactaBombFlags"
       ]
     },
     {
@@ -6024,7 +8577,9 @@
         "AB_TDartFlags",
         "AB_PDartFlags",
         "AB_FLightningFlags",
-        "resource"
+        "resource",
+        "AB_GHookFlags",
+        "AB_FRepulseFlags"
       ]
     },
     {
@@ -6193,7 +8748,173 @@
         "c_att_descs_11",
         "c_att_descs_12",
         "c_att_descs_13",
-        "c_att_descs_14"
+        "c_att_descs_14",
+        "c_att_skill_15",
+        "c_att_skill_16",
+        "c_att_skill_17",
+        "c_att_skill_18",
+        "c_att_skill_19",
+        "c_att_skill_20",
+        "c_att_skill_21",
+        "c_att_skill_22",
+        "c_att_skill_23",
+        "c_att_skill_24",
+        "c_att_skill_25",
+        "c_att_skill_26",
+        "c_att_skill_27",
+        "c_att_skill_28",
+        "c_att_skill_29",
+        "c_att_skill_30",
+        "c_att_skill_31",
+        "c_att_skill_32",
+        "c_att_skill_33",
+        "c_att_skill_34",
+        "c_att_skill_35",
+        "c_att_skill_36",
+        "c_att_skill_37",
+        "c_att_skill_38",
+        "c_att_skill_39",
+        "c_att_skill_40",
+        "c_att_skill_41",
+        "c_att_skill_42",
+        "c_att_skill_43",
+        "c_att_skill_44",
+        "c_att_names_15",
+        "c_att_names_16",
+        "c_att_names_17",
+        "c_att_names_18",
+        "c_att_names_19",
+        "c_att_names_20",
+        "c_att_names_21",
+        "c_att_names_22",
+        "c_att_names_23",
+        "c_att_names_24",
+        "c_att_names_25",
+        "c_att_names_26",
+        "c_att_names_27",
+        "c_att_names_28",
+        "c_att_names_29",
+        "c_att_names_30",
+        "c_att_names_31",
+        "c_att_names_32",
+        "c_att_names_33",
+        "c_att_names_34",
+        "c_att_names_35",
+        "c_att_names_36",
+        "c_att_names_37",
+        "c_att_names_38",
+        "c_att_names_39",
+        "c_att_names_40",
+        "c_att_names_41",
+        "c_att_names_42",
+        "c_att_names_43",
+        "c_att_names_44",
+        "c_att_ranks_15",
+        "c_att_ranks_16",
+        "c_att_ranks_17",
+        "c_att_ranks_18",
+        "c_att_ranks_19",
+        "c_att_ranks_20",
+        "c_att_ranks_21",
+        "c_att_ranks_22",
+        "c_att_ranks_23",
+        "c_att_ranks_24",
+        "c_att_ranks_25",
+        "c_att_ranks_26",
+        "c_att_ranks_27",
+        "c_att_ranks_28",
+        "c_att_ranks_29",
+        "c_att_ranks_30",
+        "c_att_ranks_31",
+        "c_att_ranks_32",
+        "c_att_ranks_33",
+        "c_att_ranks_34",
+        "c_att_ranks_35",
+        "c_att_ranks_36",
+        "c_att_ranks_37",
+        "c_att_ranks_38",
+        "c_att_ranks_39",
+        "c_att_ranks_40",
+        "c_att_ranks_41",
+        "c_att_ranks_42",
+        "c_att_ranks_43",
+        "c_att_ranks_44",
+        "c_att_descs_15",
+        "c_att_descs_16",
+        "c_att_descs_17",
+        "c_att_descs_18",
+        "c_att_descs_19",
+        "c_att_descs_20",
+        "c_att_descs_21",
+        "c_att_descs_22",
+        "c_att_descs_23",
+        "c_att_descs_24",
+        "c_att_descs_25",
+        "c_att_descs_26",
+        "c_att_descs_27",
+        "c_att_descs_28",
+        "c_att_descs_29",
+        "c_att_descs_30",
+        "c_att_descs_31",
+        "c_att_descs_32",
+        "c_att_descs_33",
+        "c_att_descs_34",
+        "c_att_descs_35",
+        "c_att_descs_36",
+        "c_att_descs_37",
+        "c_att_descs_38",
+        "c_att_descs_39",
+        "c_att_descs_40",
+        "c_att_descs_41",
+        "c_att_descs_42",
+        "c_att_descs_43",
+        "c_att_descs_44",
+        "c_att_exclusive",
+        "c_att_0",
+        "c_att_1",
+        "c_att_2",
+        "c_att_3",
+        "c_att_4",
+        "c_att_5",
+        "c_att_6",
+        "c_att_7",
+        "c_att_8",
+        "c_att_9",
+        "c_att_10",
+        "c_att_11",
+        "c_att_12",
+        "c_att_13",
+        "c_att_14",
+        "c_att_15",
+        "c_att_16",
+        "c_att_17",
+        "c_att_18",
+        "c_att_19",
+        "c_att_20",
+        "c_att_21",
+        "c_att_22",
+        "c_att_23",
+        "c_att_24",
+        "c_att_25",
+        "c_att_26",
+        "c_att_27",
+        "c_att_28",
+        "c_att_29",
+        "c_att_30",
+        "c_att_31",
+        "c_att_32",
+        "c_att_33",
+        "c_att_34",
+        "c_att_35",
+        "c_att_36",
+        "c_att_37",
+        "c_att_38",
+        "c_att_39",
+        "c_att_40",
+        "c_att_41",
+        "c_att_42",
+        "c_att_43",
+        "c_att_44"
       ]
     },
     {
@@ -6242,8 +8963,7 @@
         "jetpackJet2Offset",
         "jetpackJetAngles",
         "jetpackJet2Angles",
-        "bargeAnim",
-        "idleAnim"
+        "bargeAnim"
       ]
     },
     {
@@ -6268,14 +8988,8 @@
       "Fields": [
         "baseSpeed",
         "disableGunBash",
-        "APmodifier",
-        "BPmodifier",
-        "FPMult",
-        "health",
-        "classlimit",
-        "resourceCap",
         "spinEnabled",
-        "IsDroid",
+        "petCamShader",
         "petCamTint"
       ]
     }
