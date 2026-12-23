@@ -219,6 +219,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
+    private readonly Func<AppSettings, bool> _settingsSaver;
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly TimeSpan _transientStatusLifetime;
 
@@ -239,13 +240,15 @@ public sealed class MainViewModel : ViewModelBase
         IReadOnlyList<ProfileSettings>? profiles = null,
         Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null,
         Func<string, string, Task<bool>>? confirm = null,
-        TimeSpan? transientStatusLifetime = null)
+        TimeSpan? transientStatusLifetime = null,
+        Func<AppSettings, bool>? settingsSaver = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
         _profileSaver = profileSaver ?? ProfileStore.Save;
+        _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
@@ -258,11 +261,12 @@ public sealed class MainViewModel : ViewModelBase
 
         // Re-open the last profile shell immediately; saved file paths are
         // loaded asynchronously by InitializeAsync once the window is open.
-        if (Settings.AutoLoadLastProfile && Settings.LastProfileId is Guid lastId)
+        if (Settings.AutoLoadLastProfile)
         {
-            var last = Profiles.FirstOrDefault(p => p.Id == lastId);
+            var last = ResolveStartupProfile();
             if (last != null)
             {
+                Settings.LastProfileId = last.Id;
                 _activeProfile = new GameProfile(last);
                 SelectedRow = null;
                 RebuildRows();
@@ -899,6 +903,46 @@ public sealed class MainViewModel : ViewModelBase
         RebuildRows();
     }
 
+    /// <summary>Picks the profile to restore at startup: the remembered
+    /// LastProfileId when it still exists, otherwise the most recently
+    /// activated profile, otherwise the last stored profile so a previous run
+    /// always re-opens even if settings.json lost its pointer.</summary>
+    private ProfileSettings? ResolveStartupProfile()
+    {
+        if (Settings.LastProfileId is Guid lastId)
+        {
+            var remembered = Profiles.FirstOrDefault(p => p.Id == lastId);
+            if (remembered != null)
+            {
+                return remembered;
+            }
+        }
+
+        var mostRecent = Profiles
+            .Where(p => p.LastUsedUtc.HasValue)
+            .OrderByDescending(p => p.LastUsedUtc!.Value)
+            .FirstOrDefault();
+        if (mostRecent != null)
+        {
+            return mostRecent;
+        }
+
+        return Profiles.Count > 0 ? Profiles[^1] : null;
+    }
+
+    private void RememberActiveProfile(ProfileSettings settings)
+    {
+        settings.LastUsedUtc = DateTime.UtcNow;
+        if (Settings.LastProfileId == settings.Id)
+        {
+            return;
+        }
+
+        Settings.LastProfileId = settings.Id;
+        SaveSettings();
+        SaveProfiles();
+    }
+
     /// <summary>Makes a stored profile active, loads its saved pk3/loose paths,
     /// and remembers it (M5). Synchronous helper used by tests and callers that
     /// already have an empty profile; UI flows use ActivateProfileAsync.</summary>
@@ -907,11 +951,7 @@ public sealed class MainViewModel : ViewModelBase
         var profile = new GameProfile(settings);
         var failures = LoadProfileFiles(profile);
         SetActiveProfile(profile);
-        if (Settings.LastProfileId != settings.Id)
-        {
-            Settings.LastProfileId = settings.Id;
-            SaveSettings();
-        }
+        RememberActiveProfile(settings);
 
         if (failures.Count > 0)
         {
@@ -933,11 +973,7 @@ public sealed class MainViewModel : ViewModelBase
             // Show the new profile shell immediately and drop the previous
             // profile's grid (its unsaved state was confirmed by the caller).
             RebuildRows();
-            if (Settings.LastProfileId != settings.Id)
-            {
-                Settings.LastProfileId = settings.Id;
-                SaveSettings();
-            }
+            RememberActiveProfile(settings);
 
             var failures = await Task.Run(() => LoadProfileFiles(profile));
             if (!ReferenceEquals(profile, _activeProfile))
@@ -1156,6 +1192,10 @@ public sealed class MainViewModel : ViewModelBase
         if (profilesProvided || activeProfile != null)
         {
             updated.LastProfileId = activeProfile?.Id;
+            if (activeProfile != null)
+            {
+                activeProfile.LastUsedUtc = DateTime.UtcNow;
+            }
         }
 
         Settings = updated;
@@ -1208,7 +1248,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void SaveSettings()
     {
-        if (!SettingsStore.Save(Settings))
+        if (!_settingsSaver(Settings))
         {
             ShowTransientStatus("Warning: could not save settings.json - settings last for this session only.");
         }

@@ -386,7 +386,7 @@ public class PowerProfileTests : IDisposable
     public void GridPowerColumn_RecomputesOnProfileChange()
     {
         string path = WriteFile("a.mbch", Wrap("name\t\t\"powergrid\"\r\nmaxhealth\t\t500\r\nmaxarmor\t\t400\r\n"));
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], settingsSaver: _ => true);
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);

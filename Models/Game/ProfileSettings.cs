@@ -16,6 +16,10 @@ public sealed class ProfileSettings
     public string? GameDirectory { get; set; }
     public List<string> Pk3Paths { get; set; } = new();
     public List<string> LoosePaths { get; set; } = new();
+
+    /// <summary>UTC time this profile was last activated, used to restore the
+    /// last-used profile even when settings.json lost LastProfileId.</summary>
+    public DateTime? LastUsedUtc { get; set; }
 }
 
 public static class ProfileStore

@@ -313,7 +313,7 @@ public class SettingsAndThemeTests
     [Fact]
     public void MainViewModel_ApplySettings_PersistsAndSwitchesProfile()
     {
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], settingsSaver: _ => true);
         var profile = new ProfileSettings { Name = "applied" };
         vm.Profiles.Add(profile);
 
@@ -341,7 +341,8 @@ public class SettingsAndThemeTests
             {
                 saved = profiles.ToList();
                 return true;
-            });
+            },
+            settingsSaver: _ => true);
         vm.ActivateProfile(first);
 
         var finalProfiles = new List<ProfileSettings> { editedFirst, added };
@@ -371,7 +372,8 @@ public class SettingsAndThemeTests
             {
                 saved = profiles.ToList();
                 return true;
-            });
+            },
+            settingsSaver: _ => true);
         vm.ActivateProfile(original);
 
         var edited = new ProfileSettings { Id = original.Id, Name = "renamed", Kind = GameKind.MB3 };
@@ -415,7 +417,8 @@ public class SettingsAndThemeTests
                 TestPaths.RepoRoot,
                 new AppSettings { AutoLoadLastProfile = false },
                 [profile],
-                profileSaver: _ => true);
+                profileSaver: _ => true,
+                settingsSaver: _ => true);
 
             vm.ActivateProfile(profile);
 
@@ -467,6 +470,85 @@ public class SettingsAndThemeTests
     }
 
     [Fact]
+    public async Task InitializeAsync_RestoresMostRecentlyUsedProfile_WhenLastProfileIdMissing()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string loosePath = Path.Combine(dir, "recent.mbch");
+            File.WriteAllText(loosePath, SimpleMbch);
+            var older = new ProfileSettings
+            {
+                Name = "older",
+                LastUsedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+            var recent = new ProfileSettings
+            {
+                Name = "recent",
+                LoosePaths = [loosePath],
+                LastUsedUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)
+            };
+            var vm = new MainViewModel(
+                TestPaths.RepoRoot,
+                new AppSettings { AutoLoadLastProfile = true, LastProfileId = null },
+                [recent, older], // newer entry first: selection must use LastUsedUtc, not list order
+                profileSaver: _ => true);
+
+            Assert.Same(recent, vm.ActiveProfileSettings);
+            Assert.Equal(recent.Id, vm.Settings.LastProfileId);
+
+            await vm.InitializeAsync();
+
+            Assert.Single(vm.Rows);
+            Assert.Same(recent, vm.ActiveProfileSettings);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Startup_FallsBackToLastStoredProfile_WhenPointerIsUnknownAndNoHistory()
+    {
+        var first = new ProfileSettings { Name = "first" };
+        var second = new ProfileSettings { Name = "second" };
+        var vm = new MainViewModel(
+            TestPaths.RepoRoot,
+            new AppSettings { AutoLoadLastProfile = true, LastProfileId = Guid.NewGuid() },
+            [first, second],
+            profileSaver: _ => true);
+
+        Assert.Same(second, vm.ActiveProfileSettings);
+        Assert.Equal(second.Id, vm.Settings.LastProfileId);
+    }
+
+    [Fact]
+    public void ActivateProfile_RecordsLastUsedAndPersistsSelection()
+    {
+        var profile = new ProfileSettings { Name = "used" };
+        IReadOnlyList<ProfileSettings>? saved = null;
+        var vm = new MainViewModel(
+            TestPaths.RepoRoot,
+            new AppSettings { AutoLoadLastProfile = false },
+            [profile],
+            profileSaver: profiles =>
+            {
+                saved = profiles.ToList();
+                return true;
+            },
+            settingsSaver: _ => true);
+
+        vm.ActivateProfile(profile);
+
+        Assert.NotNull(profile.LastUsedUtc);
+        Assert.Equal(profile.Id, vm.Settings.LastProfileId);
+        Assert.NotNull(saved);
+        Assert.Contains(saved!, p => p.Id == profile.Id && p.LastUsedUtc != null);
+    }
+
+    [Fact]
     public async Task ActivateProfileAsync_LoadsSavedPathsOffTheUiThread()
     {
         string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
@@ -480,7 +562,8 @@ public class SettingsAndThemeTests
                 TestPaths.RepoRoot,
                 new AppSettings { AutoLoadLastProfile = false },
                 [profile],
-                profileSaver: _ => true);
+                profileSaver: _ => true,
+                settingsSaver: _ => true);
 
             await vm.ActivateProfileAsync(profile);
 
@@ -507,7 +590,8 @@ public class SettingsAndThemeTests
             {
                 saved = profiles.ToList();
                 return true;
-            });
+            },
+            settingsSaver: _ => true);
         vm.ActivateProfile(original);
 
         vm.ApplySettings(new AppSettings(), null, Array.Empty<ProfileSettings>());

@@ -15,8 +15,10 @@ pk3 and loose files you opened.
 - Manage profiles in **Settings… → Profiles**: add, edit, make active, or remove.
 - Switching profiles while files have unsaved edits asks for confirmation before
   discarding them.
-- Enable **Re-open the last used profile on startup** in **Settings… → Defaults**
-  to restore the previous profile automatically.
+- The last active profile is re-opened automatically on startup (disable
+  **Re-open the last used profile on startup** in **Settings… → Defaults** to
+  start with no profile). If the saved selection is missing, the most recently
+  used profile is restored instead.
 
 If the profile has a game directory, its files are loaded when the profile becomes
 active. Additional files can be added at any time.
@@ -186,7 +188,7 @@ only** so you can find and save the changes.
   when the dialog is closed without OK. **Reset to Default** sets the Dark theme
   and a 13 pt editor font.
 - **Defaults** — default root folder, default game kind for new profiles, and
-  whether to re-open the last profile at startup.
+  whether to re-open the last used profile at startup (enabled by default).
 - **Balance** — tune the weights, caps, and default levels used by the power
   estimate heuristic, with a live preview of the selected entry. **Reset to
   defaults** restores the built-in values.
