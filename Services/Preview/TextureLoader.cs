@@ -60,12 +60,10 @@ public sealed class TextureLoader
         AssetSource? source = null;
         try
         {
-            string path = AssetIndex.GamePath(gamePath)
-                ?? throw new ArgumentException("Expected a relative game path.", nameof(gamePath));
             lock (_gate)
             {
-                source = Resolve(path);
-                if (source == null) return new(Missing, usage, null, $"Texture not found: {path}");
+                source = Resolve(gamePath);
+                if (source == null) return new(Missing, usage, null, $"Texture not found: {gamePath}");
                 return new(GetImage(source), usage, source, null);
             }
         }
@@ -75,8 +73,11 @@ public sealed class TextureLoader
         }
     }
 
-    private AssetSource? Resolve(string path)
+    /// <summary>Probe the same candidates as Load without reading or decoding image bytes.</summary>
+    public AssetSource? Resolve(string path)
     {
+        path = AssetIndex.GamePath(path)
+            ?? throw new ArgumentException("Expected a relative game path.", nameof(path));
         string ext = Path.GetExtension(path);
         if (ext.Length != 0)
         {

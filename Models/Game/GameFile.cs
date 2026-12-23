@@ -40,6 +40,7 @@ public sealed class GameFile
     public Encoding Encoding { get; }
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
+    internal event Action? DocumentReplaced;
 
     /// <summary>Lazy text sanity check; false for binary/non-text payloads.</summary>
     public bool IsTextContent =>
@@ -69,6 +70,7 @@ public sealed class GameFile
     {
         _document = document;
         MarkEdited();
+        DocumentReplaced?.Invoke();
     }
 
     private string DecodedText => Encoding.GetString(RawBytes, BomLength, RawBytes.Length - BomLength);
@@ -85,6 +87,7 @@ public sealed class GameFile
     {
         _document = null;
         HasPendingEdits = false;
+        DocumentReplaced?.Invoke();
     }
 
     /// <summary>Current text (edited document if any edits were made, else raw).</summary>

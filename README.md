@@ -14,6 +14,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid, with duplicate
   resolution ("winner" / "shadowed" labels) and a file-type filter.
+- **Shader materials** with stage editing, profile-wide name lookup, override
+  diagnostics and missing image warnings for individual stages and animation frames.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for

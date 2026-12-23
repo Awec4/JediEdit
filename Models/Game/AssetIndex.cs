@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using JediEdit.Services;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Models.Game;
 
@@ -31,6 +32,8 @@ public sealed record AssetSource(string EntryName, string? ArchivePath, string? 
 /// </summary>
 public sealed class AssetIndex
 {
+    public ShaderResolver Shaders { get; } = new();
+
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
     private readonly Dictionary<string, AssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetSource> _archiveSources = new(StringComparer.OrdinalIgnoreCase);

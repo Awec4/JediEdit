@@ -250,6 +250,8 @@ public static class FileDiagnosticsService
                 continue;
             }
 
+            // An argument list can contain individually quoted paths, e.g. animMap frames.
+            if (field.Type == "directive" && !kv.IsValueQuoted) continue;
             var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {

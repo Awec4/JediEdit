@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
+using JediEdit.Services.Preview;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 
@@ -18,13 +19,16 @@ namespace JediEdit.ViewModels;
 /// <summary>One grid row (M1: entries are whole files; M2 adds template columns).</summary>
 public sealed class EntryRowViewModel : ViewModelBase
 {
-    private EntryRowViewModel(GameEntry entry, string displayName)
+    private readonly TextureLoader? _textures;
+
+    private EntryRowViewModel(GameEntry entry, TextureLoader? textures)
     {
         Entry = entry;
+        _textures = textures;
         // _baseDisplayName holds the un-suffixed name; template entry names set it
         // later, and Refresh() must keep it instead of snapping back to the file name.
-        _baseDisplayName = displayName;
-        _displayName = displayName;
+        _baseDisplayName = entry.DisplayName;
+        _displayName = ComposeDisplayName(_baseDisplayName, entry);
         _extension = entry.Extension;
         _origin = entry.Origin;
         _duplicateDisplay = DuplicateLabel(entry);
@@ -98,9 +102,10 @@ public sealed class EntryRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
     }
 
-    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums, PowerProfile? power = null)
+    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
+        PowerProfile? power = null, TextureLoader? textures = null)
     {
-        var row = new EntryRowViewModel(entry, DisplayNameFor(entry));
+        var row = new EntryRowViewModel(entry, textures);
 
         var template = templates.FindForExtension(entry.Extension);
         if (template != null)
@@ -143,7 +148,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     private void RefreshDiagnosticsBadge(
         FormatTemplate template, EnumDataService enums, JediEdit.Models.Fa.FaBlockToken? block = null)
     {
-        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums, block);
+        var issues = ScanDiagnostics(template, enums, block);
         int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
         DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
     }
@@ -157,9 +162,12 @@ public sealed class EntryRowViewModel : ViewModelBase
         }
     }
 
-    private static string DisplayNameFor(GameEntry entry)
+    internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
+        FaBlockToken? block)
     {
-        return ComposeDisplayName(entry.DisplayName, entry);
+        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums, block);
+        if (Entry.Extension != ".shader" || _textures == null) return issues;
+        return issues.Concat(ShaderDiagnostics.Scan(Entry, block, _textures)).ToList();
     }
 
     private static string ComposeDisplayName(string baseName, GameEntry entry)
@@ -342,8 +350,8 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        var issues = FileDiagnosticsService.Scan(
-            row.Entry.File.Document, template, _templateService.Enums,
+        var issues = row.ScanDiagnostics(
+            template, _templateService.Enums,
             template.IsBlockEntries ? row.Entry.ResolveBlock() : null);
         DiagnosticIssues = issues;
         DiagnosticRows.Clear();
@@ -1366,7 +1374,7 @@ public sealed class MainViewModel : ViewModelBase
     private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
     {
         return profile?.BuildEntries(_templateService)
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, power))
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, power, profile.Textures))
             .ToList() ?? new List<EntryRowViewModel>();
     }
 
@@ -1421,7 +1429,13 @@ public sealed class MainViewModel : ViewModelBase
         // the grid instead of showing a file that is no longer selected.
         if (_selectedRow != null && !Rows.Contains(_selectedRow))
         {
-            var sameFile = Rows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, _selectedRow.Entry.File));
+            var candidates = Rows.Where(r => ReferenceEquals(r.Entry.File, _selectedRow.Entry.File)).ToList();
+            var previous = _selectedRow.Entry;
+            var sameFile = candidates.FirstOrDefault(r => r.Entry.BlockIndex == previous.BlockIndex &&
+                    r.Entry.BlockPath == previous.BlockPath)
+                ?? (previous.DuplicateCount == 1 ? candidates.FirstOrDefault(r => r.Entry.BlockPath == previous.BlockPath) : null)
+                ?? candidates.FirstOrDefault(r => r.Entry.BlockIndex == previous.BlockIndex)
+                ?? candidates.FirstOrDefault();
             if (sameFile != null)
             {
                 SelectedRow = sameFile;
@@ -1718,7 +1732,15 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        file.ReplaceDocument(file.ParseText(text));
+        var document = file.ParseText(text);
+        bool materialsChanged = file.Extension == ".shader" &&
+            !MaterialNames(file.Document).SequenceEqual(MaterialNames(document));
+        file.ReplaceDocument(document);
+        if (materialsChanged)
+        {
+            RebuildRows();
+            return;
+        }
         RefreshFileRows(file);
         _formGeneration++;
         IsFormLoading = false;
@@ -1732,6 +1754,9 @@ public sealed class MainViewModel : ViewModelBase
 
         UpdateStatus();
     }
+
+    private static IEnumerable<string> MaterialNames(FaDocument document) =>
+        document.Tokens.OfType<FaBlockToken>().Where(b => b.Key.Length > 0).Select(b => b.Key);
 
     private async Task SaveSelectedAsync()
     {

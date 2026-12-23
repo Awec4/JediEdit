@@ -1875,7 +1875,8 @@ public sealed class RefFieldViewModel : FieldViewModel
         {
             "model" => assets.GetNames(AssetKind.PlayerModel),
             "skin" => assets.GetNames(AssetKind.Skin),
-            "shader" => assets.GetNames(AssetKind.Image),
+            "shader" => assets.Shaders.Names.Union(assets.GetNames(AssetKind.Image), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray(),
             "sound" => assets.GetNames(AssetKind.Sound),
             "effect" => assets.GetNames(AssetKind.Effect),
             "saber" => assets.GetNames(AssetKind.Saber),

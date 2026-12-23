@@ -105,6 +105,13 @@ public sealed class FileService
 
             byte[] bytes = File.ReadAllBytes(path);
             string entryName = Path.GetFileName(path);
+            // Keep the virtual shader directory so a PK3 can replace the entire loose file.
+            if (entryName.EndsWith(".shader", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))), "shaders",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                entryName = "shaders/" + entryName;
+            }
             var file = new GameFile(bytes, entryName, null, path, 0);
             if (ShouldSkipUnsupportedDat(file))
             {

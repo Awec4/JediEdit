@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2, S1 and S2 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S3 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, index shader materials and resolve overrides and image references in S3.
+Next, compile map and clampMap passes for primitive previews in S4.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -190,6 +190,12 @@ S2 uses [shader.json](../Templates/formats/shader.json) for material rows,
 global properties and ordered stage tabs. [Shader editor tests](../JediEdit.Tests/ShaderEditorTests.cs)
 cover stage operations and reopening loose and PK3 saves. Editable Rend2
 file registration belongs to R3.
+
+S3 adds [ShaderResolver](../Services/Preview/ShaderResolver.cs) to each profile.
+It resolves whole-file replacements before comparing material names. The grid
+and shader reference suggestions use the same index. [Resolver tests](../JediEdit.Tests/ShaderResolverTests.cs)
+cover competing sources, omitted definitions, raw edits, reverts and image
+warnings. S3 checks texture sources without decoding pixels.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

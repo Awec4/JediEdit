@@ -25,6 +25,16 @@ public sealed class GameEntry
 
     public string DisplayName => BlockPath ?? File.FileName;
 
+    internal static List<GameEntry> ForBlocks(GameFile file, bool includeEmpty)
+    {
+        var entries = file.Document.Tokens.OfType<JediEdit.Models.Fa.FaBlockToken>()
+            .Where(b => b.Key.Length > 0)
+            .Select((b, i) => new GameEntry(file) { BlockPath = b.Key, BlockIndex = i })
+            .ToList();
+        if (includeEmpty && entries.Count == 0) entries.Add(new GameEntry(file));
+        return entries;
+    }
+
     /// <summary>Resolves the top-level block this entry represents, if any.</summary>
     public JediEdit.Models.Fa.FaBlockToken? ResolveBlock()
     {
@@ -50,16 +60,16 @@ public sealed class GameEntry
 
     public string Origin => File.OriginDescription;
 
-    /// <summary>True when another copy of the same path wins the game's priority order.</summary>
+    /// <summary>True when another file or material definition takes priority.</summary>
     public bool IsShadowed { get; internal set; }
 
     /// <summary>True when this copy wins the priority order among duplicates.</summary>
     public bool IsDuplicateWinner { get; internal set; }
 
-    /// <summary>How many copies of this path were loaded (1 = unique).</summary>
+    /// <summary>Competing file copies or active material definitions (1 = unique).</summary>
     public int DuplicateCount { get; internal set; } = 1;
 
-    /// <summary>Origins of every copy, winner first.</summary>
+    /// <summary>Source of the winning file or definition.</summary>
     public string DuplicateSummary { get; internal set; } = string.Empty;
 }
 
@@ -76,10 +86,7 @@ public static class DuplicateResolver
         foreach (var group in entries.GroupBy(e => e.File.NormalizedPath))
         {
             var files = group.Select(e => e.File).Distinct().ToList();
-            var ordered = files
-                .OrderByDescending(e => Rank(e))
-                .ThenByDescending(e => e, Comparer<GameFile>.Create(CompareWithinRank))
-                .ToList();
+            var ordered = ByPriority(files).ToList();
             var entriesByFile = group.GroupBy(e => e.File).ToDictionary(
                 g => g.Key, g => g.ToList());
 
@@ -117,6 +124,10 @@ public static class DuplicateResolver
             }
         }
     }
+
+    internal static IOrderedEnumerable<GameFile> ByPriority(IEnumerable<GameFile> files) =>
+        files.OrderByDescending(Rank)
+            .ThenByDescending(e => e, Comparer<GameFile>.Create(CompareWithinRank));
 
     private static int Rank(GameFile file) => file.SourcePk3Path != null
         ? (IsDownloadPak(file.SourcePk3Path) ? 2 : 1)

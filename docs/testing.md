@@ -58,6 +58,12 @@ and stale form commits. Its corpus test reads loose and archived `.shader`
 and `.mtr` files through `GameFile` and verifies byte equality and reparse
 stability with anonymous nested blocks enabled.
 
+`ShaderResolverTests` checks whole-file replacements, material precedence,
+shader suggestions, selection after raw edits, reverts and image warnings.
+Its corpus test compares effective material rows with the profile index and
+checks byte equality after diagnostics. Run the focused tests with
+`dotnet test JediEdit.sln --filter FullyQualifiedName~ShaderResolverTests`.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

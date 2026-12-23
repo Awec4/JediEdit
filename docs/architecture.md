@@ -150,7 +150,8 @@ Services/Preview/
   AssetResolver.cs       TextureLoader.cs       ModelCache.cs
   ModelLoader.cs         Md3Reader.cs           GlmReader.cs
   GlaReader.cs           SkinResolver.cs        AnimationPlayer.cs
-  ShaderResolver.cs      MaterialCompiler.cs    PlaybackClock.cs
+  ShaderResolver.cs      ShaderDiagnostics.cs   MaterialCompiler.cs
+  PlaybackClock.cs
   EffectResolver.cs      EffectSimulator.cs
 Rendering/
   PreviewRenderer.cs     OrbitCamera.cs         TextureCache.cs
@@ -174,6 +175,18 @@ list, then rebuilds tabs and selects the affected stage. Moves swap only the
 two stage tokens. Duplication reparses the selected token's raw text through
 `FaParser` so the copy owns independent tokens. Form and raw edits refresh
 all rows backed by the same file.
+
+`GameProfile.Shaders` exposes the profile's `AssetIndex.Shaders` resolver.
+It builds a lazy index from loaded shader documents. `DuplicateResolver`
+first ranks file paths, including empty replacements. Only surviving
+definitions compete by case-insensitive material name with normalized slashes.
+Each result is a `GameEntry` with the owning file and exact named block index.
+Loading a shader, replacing its document or reverting it invalidates the index.
+Stage edits stay visible through `GameEntry.ResolveBlock()`.
+
+`ShaderDiagnostics` uses `TextureLoader.Resolve` to probe image sources with
+the same extension fallback as preview loading. The grid badge and diagnostics
+pane share this scan. It never requests image bytes or allocates GPU resources.
 
 S1 uses `GameFile.ParseText` for initial loading and raw edits. For
 `.shader` and `.mtr` it enables anonymous nested blocks in the shared

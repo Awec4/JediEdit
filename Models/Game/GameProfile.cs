@@ -35,6 +35,7 @@ public sealed class GameProfile
 
     public AssetIndex Assets { get; } = new();
     public TextureLoader Textures { get; }
+    public ShaderResolver Shaders => Assets.Shaders;
 
     public MapLink MapLinks { get; } = new();
 
@@ -50,32 +51,26 @@ public sealed class GameProfile
             Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
         Files.Add(file);
+        if (file.Extension == ".shader")
+        {
+            Shaders.Register(file);
+        }
     }
 
     public IEnumerable<GameEntry> BuildEntries(JediEdit.Services.TemplateService? templates = null)
     {
         var entries = new List<GameEntry>();
+        bool materialRows = templates?.FindForExtension(".shader")?.IsBlockEntries == true;
         foreach (var file in Files)
         {
             var template = templates?.FindForExtension(file.Extension);
-            if (template?.IsBlockEntries == true)
+            if (file.Extension == ".shader" && materialRows)
             {
-                var blocks = file.Document.Tokens
-                    .OfType<JediEdit.Models.Fa.FaBlockToken>()
-                    .Where(b => b.Key.Length > 0)
-                    .ToList();
-                if (blocks.Count == 0 && template.Fields.Any(f => f.Type == "anonymousBlocks"))
-                {
-                    entries.Add(new GameEntry(file));
-                }
-                for (int i = 0; i < blocks.Count; i++)
-                {
-                    entries.Add(new GameEntry(file)
-                    {
-                        BlockPath = blocks[i].Key,
-                        BlockIndex = i
-                    });
-                }
+                entries.AddRange(Shaders.EntriesFor(file));
+            }
+            else if (template?.IsBlockEntries == true)
+            {
+                entries.AddRange(GameEntry.ForBlocks(file, template.Fields.Any(f => f.Type == "anonymousBlocks")));
             }
             else
             {
@@ -83,7 +78,8 @@ public sealed class GameProfile
             }
         }
 
-        DuplicateResolver.Resolve(entries);
+        // Shader rows have already been ranked by both file path and material name.
+        DuplicateResolver.Resolve(entries.Where(e => !materialRows || e.Extension != ".shader"));
         return entries;
     }
 }

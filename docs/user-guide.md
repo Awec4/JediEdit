@@ -144,6 +144,20 @@ occurrence or clear an existing field to remove that directive.
 or **Remove** it. Duplicates include comments and unknown directives inside
 the stage. **Raw** edits the entire file, including other materials.
 
+JediEdit looks up materials by the names inside loaded shader files. A
+higher-priority file at the same path replaces the entire lower-priority file,
+even if it omits some materials. When different files define the same name,
+the [duplicate priority rules](#duplicates) apply again. For ties within one
+archive or file, JediEdit uses the first definition encountered. Shader reference
+fields suggest winning material names and direct image paths.
+
+Select a **shadowed** row and open **Diagnostics** to see which source won.
+Missing image warnings identify the directive and, where applicable, the
+stage and animation frame. Load the archive containing the image or check
+the game directory before editing a path. These checks look for a matching
+source and do not validate the image contents. Built-in references such as
+`$whiteimage` and `$lightmap` do not need image files.
+
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
 checkbox lists and are committed back as separate lines. `.veh` files use the same
