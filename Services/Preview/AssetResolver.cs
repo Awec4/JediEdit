@@ -66,6 +66,11 @@ public sealed class AssetResolver(GameProfile profile)
         ArgumentOutOfRangeException.ThrowIfNegative(limit);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, MaxAssetBytes);
         var source = Resolve(gamePath) ?? throw new FileNotFoundException("Asset not found.", gamePath);
+        return ReadSource(source, limit);
+    }
+
+    internal static byte[] ReadSource(AssetSource source, int limit)
+    {
         if (source.ArchivePath != null)
         {
             using var archive = ZipFile.OpenRead(source.ArchivePath);
@@ -77,9 +82,9 @@ public sealed class AssetResolver(GameProfile profile)
         using var stream = File.OpenRead(source.LoosePath!);
         if (stream.Length > limit)
         {
-            throw new InvalidDataException($"Asset '{gamePath}' exceeds the {limit} byte limit.");
+            throw new InvalidDataException($"Asset '{source.EntryName}' exceeds the {limit} byte limit.");
         }
 
-        return FileService.ReadBounded(stream, gamePath, limit);
+        return FileService.ReadBounded(stream, source.EntryName, limit);
     }
 }

@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1 and the R2 prototype selector are implemented.
+Status — 01, 02, R1, the R2 prototype selector and F1 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, build shared textures and playback.
+Next, build the shared playback clock in F2.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -169,6 +169,9 @@ Extend GameImageDecoder for bounded TGA, JPG and PNG loading. Track colour
 versus linear data usage so normal maps avoid colour correction. Cache decoded
 images by resolved source and revision. Keep GPU uploads in the viewport.
 Test alpha, orientation, oversized images, fallback and profile changes.
+
+Implemented through `GameProfile.Textures`. F1 supplies CPU pixels. S4 will
+bind textures to the viewport and choose sampling based on texture usage.
 
 ### F2. Shared playback (02)
 

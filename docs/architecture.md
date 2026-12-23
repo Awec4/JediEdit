@@ -84,6 +84,23 @@ ReadBytes opens the winning source per request with a 64 MiB maximum and
 an optional lower caller limit. It reads disk bytes only. Use GameFile for
 unsaved editable text.
 
+F1 exposes a shared `TextureLoader` through `GameProfile.Textures`. Call
+`Load` on a worker. It tries an explicit supported extension first, then
+TGA, JPG, JPEG and PNG. A missing or invalid image returns a diagnostic
+and a checkerboard. Unsafe paths are rejected. Failures are never cached.
+
+`GameImageDecoder` decodes TGA directly and uses SkiaSharp for PNG and JPEG.
+Textures are limited to 64 MiB of input and 4096 pixels per axis. Output is
+top-left, straight-alpha RGBA8. Colour and linear data share the original
+samples. Use `TextureUsage` when creating GPU views to avoid sRGB conversion
+for normal maps and masks. GPU handles stay with the viewport backend.
+
+The profile cache serializes loads and evicts least recently used images
+above 128 MiB of pixel data or 1024 entries. A hit requires the same resolved
+source, file length and UTC modification time (of the archive for PK3s).
+Updating profile settings clears it. Call `Textures.Clear()` after external
+replacements that preserve both file size and timestamp.
+
 Steps 02 and R1 add a non-modal `ViewportWindow` owned by the main window.
 `PreviewViewport` handles input and requests frames on demand. Its child
 `OpenGlPreviewSurface` owns the Avalonia callbacks, physical pixel sizing

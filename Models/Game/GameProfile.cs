@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Models.Game;
 
@@ -15,6 +16,7 @@ public sealed class GameProfile
     public GameProfile(ProfileSettings settings)
     {
         Settings = settings;
+        Textures = new TextureLoader(this);
     }
 
     public ProfileSettings Settings { get; private set; }
@@ -23,6 +25,7 @@ public sealed class GameProfile
     public void UpdateSettings(ProfileSettings settings)
     {
         Settings = settings;
+        Textures.Clear();
     }
 
     public string Name => Settings.Name;
@@ -31,6 +34,7 @@ public sealed class GameProfile
     public List<GameFile> Files { get; } = new();
 
     public AssetIndex Assets { get; } = new();
+    public TextureLoader Textures { get; }
 
     public MapLink MapLinks { get; } = new();
 

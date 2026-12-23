@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using SkiaSharp;
 
 namespace JediEdit.Services;
 
@@ -15,6 +16,43 @@ public static class GameImageDecoder
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private const int MaxDimension = 2048;
     private const long MaxPixelCount = 2L * 1024 * 1024;
+    public const int MaxTextureDimension = 4096;
+    public const int MaxTextureBytes = 64 * 1024 * 1024;
+
+    /// <summary>Raw, straight-alpha RGBA8 in top-left scanline order. Colour interpretation is deferred to sampling.</summary>
+    public static bool DecodeTexture(byte[] raw, string extension, out int width, out int height, out byte[] rgba)
+    {
+        width = height = 0;
+        rgba = [];
+        if (raw.Length is 0 or > MaxTextureBytes) return false;
+
+        string ext = extension.ToLowerInvariant();
+        if (ext == ".tga")
+        {
+            return DecodeTga(raw, MaxTextureDimension, MaxTextureBytes / 4, out width, out height, out rgba);
+        }
+
+        if (ext is not (".png" or ".jpg" or ".jpeg")) return false;
+        using var stream = new MemoryStream(raw, writable: false);
+        using var codec = SKCodec.Create(stream);
+        if (codec == null || codec.EncodedFormat != (ext == ".png" ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg))
+        {
+            return false;
+        }
+
+        var info = codec.Info;
+        if (info.Width is <= 0 or > MaxTextureDimension || info.Height is <= 0 or > MaxTextureDimension)
+        {
+            return false;
+        }
+
+        var output = new SKImageInfo(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        if (codec.GetPixels(output, out byte[] pixels) != SKCodecResult.Success) return false;
+        width = info.Width;
+        height = info.Height;
+        rgba = pixels;
+        return true;
+    }
 
     public static bool IsSupportedExtension(string? extension) =>
         extension?.ToLowerInvariant() is ".tga" or ".png" or ".jpg" or ".jpeg" or ".bmp";
@@ -43,7 +81,11 @@ public static class GameImageDecoder
     }
 
     /// <summary>Decodes a TGA image into top-left-origin RGBA bytes.</summary>
-    public static bool DecodeTga(byte[] data, out int width, out int height, out byte[] rgba)
+    public static bool DecodeTga(byte[] data, out int width, out int height, out byte[] rgba) =>
+        DecodeTga(data, MaxDimension, MaxPixelCount, out width, out height, out rgba);
+
+    private static bool DecodeTga(byte[] data, int maxDimension, long maxPixels,
+        out int width, out int height, out byte[] rgba)
     {
         width = 0;
         height = 0;
@@ -64,7 +106,7 @@ public static class GameImageDecoder
         int pixelDepth = data[16];
         int descriptor = data[17];
 
-        if (width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
+        if (width <= 0 || height <= 0 || width > maxDimension || height > maxDimension)
         {
             return false;
         }
@@ -95,7 +137,7 @@ public static class GameImageDecoder
         }
 
         long pixelCountLong = (long)width * height;
-        if (pixelCountLong > MaxPixelCount)
+        if (pixelCountLong > maxPixels)
         {
             return false;
         }
@@ -127,7 +169,7 @@ public static class GameImageDecoder
                 int count = (header & 0x7F) + 1;
                 if (count > pixelCount - written)
                 {
-                    count = pixelCount - written;
+                    return false;
                 }
 
                 if ((header & 0x80) != 0)
