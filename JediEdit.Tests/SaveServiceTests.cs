@@ -114,9 +114,10 @@ public class SaveServiceTests : IDisposable
     {
         string source = CreateSourcePk3();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        new FileService().LoadPk3(profile, source);
-        new FileService().LoadPk3(profile, source);
-        var mbchFiles = profile.Files
+        var loader = new FileService();
+        var first = loader.LoadPk3(profile, source);
+        var refreshed = loader.LoadPk3(profile, source);
+        var mbchFiles = first.TextFiles.Concat(refreshed.TextFiles)
             .Where(f => f.EntryPath == "ext_data/MB2/character/kyle.mbch")
             .ToList();
         Assert.Equal(2, mbchFiles.Count);

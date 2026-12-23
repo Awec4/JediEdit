@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JediEdit.Services;
 using JediEdit.Services.Preview;
 
 namespace JediEdit.Models.Game;
@@ -15,6 +16,7 @@ public sealed class GameProfile
 
     public GameProfile(ProfileSettings settings)
     {
+        settings.NormalizePaths();
         Settings = settings;
         Textures = new TextureLoader(this);
     }
@@ -24,6 +26,7 @@ public sealed class GameProfile
     /// <summary>Updates profile metadata without discarding loaded files/assets.</summary>
     public void UpdateSettings(ProfileSettings settings)
     {
+        settings.NormalizePaths();
         Settings = settings;
         Textures.Clear();
     }
@@ -33,28 +36,113 @@ public sealed class GameProfile
 
     public List<GameFile> Files { get; } = new();
 
-    public AssetIndex Assets { get; } = new();
+    public AssetIndex Assets { get; private set; } = new();
     public TextureLoader Textures { get; }
     public ShaderResolver Shaders => Assets.Shaders;
 
-    public MapLink MapLinks { get; } = new();
+    public MapLink MapLinks { get; private set; } = new();
 
-    internal void RegisterLooseAsset(string path) => Assets.RegisterLooseFile(path, _addOrderCounter++);
+    // Keep archive inventories so a refresh can remove stale names without
+    // reopening other sources or losing their in-memory edits.
+    private readonly Dictionary<string, List<string>> _archives = new(ProfileSettings.PathComparer);
+    private readonly Dictionary<string, int> _looseSources = new(ProfileSettings.PathComparer);
+
+    internal void RegisterLooseAsset(string path)
+    {
+        if (_looseSources.TryAdd(path, _addOrderCounter))
+        {
+            Assets.RegisterLooseFile(path, _addOrderCounter++);
+        }
+        else
+        {
+            Textures.Clear();
+        }
+    }
 
     public void AddFile(GameFile file)
     {
-        // Assign the load order here (the old code passed 0 for every file, so
-        // the duplicate resolver's loose-file tie-break never saw a real order).
         file.SetAddOrder(_addOrderCounter++);
         if (file.LoosePath != null)
         {
+            _looseSources[file.LoosePath] = file.AddOrder;
             Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
         Files.Add(file);
-        if (file.Extension == ".shader")
+        if (file.Extension == ".shader") Shaders.Register(file);
+    }
+
+    internal void InstallArchive(string path, List<string> entries, List<GameFile> files)
+    {
+        if (_archives.TryAdd(path, entries))
         {
-            Shaders.Register(file);
+            foreach (string entry in entries) Assets.AddFromArchiveEntry(entry, path);
+            foreach (var file in files) AddIndexedFile(file);
+            return;
         }
+
+        _archives[path] = entries;
+        bool Matches(GameFile file) => ProfileSettings.PathComparer.Equals(file.SourcePk3Path, path);
+        int index = Files.FindIndex(Matches);
+        Files.RemoveAll(Matches);
+        foreach (var file in files) file.SetAddOrder(_addOrderCounter++);
+        Files.InsertRange(index < 0 ? Files.Count : index, files);
+        RebuildIndexes();
+    }
+
+    internal void InstallLooseFiles(List<GameFile> files, HashSet<string> readPaths)
+    {
+        if (!readPaths.Any(_looseSources.ContainsKey))
+        {
+            foreach (var file in files) AddIndexedFile(file);
+            return;
+        }
+
+        var replacements = files.ToDictionary(f => f.LoosePath!, ProfileSettings.PathComparer);
+        for (int i = Files.Count - 1; i >= 0; i--)
+        {
+            if (Files[i].LoosePath is not string path || !readPaths.Contains(path)) continue;
+            if (replacements.Remove(path, out var replacement))
+            {
+                replacement.SetAddOrder(Files[i].AddOrder);
+                Files[i] = replacement;
+            }
+            else
+            {
+                // A previously editable .dat can become binary.
+                Files.RemoveAt(i);
+                _looseSources.Remove(path);
+            }
+        }
+
+        foreach (var file in replacements.Values) AddFile(file);
+        RebuildIndexes();
+    }
+
+    private void AddIndexedFile(GameFile file)
+    {
+        AddFile(file);
+        FileService.IndexTextFile(this, file);
+    }
+
+    private void RebuildIndexes()
+    {
+        Shaders.Clear();
+        Assets = new();
+        MapLinks = new();
+        foreach (var (path, entries) in _archives)
+        {
+            foreach (string entry in entries) Assets.AddFromArchiveEntry(entry, path);
+        }
+        foreach (var (path, order) in _looseSources.OrderBy(pair => pair.Value))
+        {
+            Assets.RegisterLooseFile(path, order);
+        }
+        foreach (var file in Files)
+        {
+            if (file.Extension == ".shader") Shaders.Register(file);
+            FileService.IndexTextFile(this, file);
+        }
+        Textures.Clear();
     }
 
     public IEnumerable<GameEntry> BuildEntries(JediEdit.Services.TemplateService? templates = null)

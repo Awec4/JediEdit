@@ -26,6 +26,16 @@ public sealed class ShaderResolver
         }
     }
 
+    internal void Clear()
+    {
+        lock (_gate)
+        {
+            foreach (var file in _files) file.DocumentReplaced -= Invalidate;
+            _files.Clear();
+            _index = null;
+        }
+    }
+
     private void Invalidate()
     {
         lock (_gate) _index = null;

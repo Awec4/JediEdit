@@ -62,7 +62,14 @@ Use the ribbon buttons:
 - **Open Folder…** — add the recognized text files in the chosen folder
   (top level only, not recursive).
 
-Loaded files stay in memory with their edits until you save or discard them.
+Opening the same path again refreshes it from disk. For a pk3, this includes
+new, changed, and removed entries. If any files being refreshed have unsaved
+edits, JediEdit asks before discarding them. Declining cancels the entire open
+operation. Edits in other sources stay in memory.
+
+Profiles remember each path once. Reopening a loose file keeps its original
+load order, so it cannot take priority over a later copy in another folder.
+
 Selecting another row never prompts and never discards pending edits.
 
 Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,

@@ -55,7 +55,11 @@ keep edits byte-stable.
 ## Data flow
 
 1. **Load.** `FileService` reads bytes from a pk3 entry or loose file and creates a
-   `GameFile`. Parsing is lazy; archives also feed `AssetIndex`.
+   `GameFile`. The open commands commit pending editor changes and confirm
+   replacement of dirty sources before loading. Profiles identify sources by
+   full path. `FileService` stages archive reads before installation, and
+   `GameProfile` retains archive entry names to rebuild indexes on refresh
+   without rereading unrelated files.
 2. **Build rows.** `GameProfile.BuildEntries()` resolves duplicates. For each row,
    `EntryRowViewModel` resolves template grid columns through `GridValueResolver`
    and scans diagnostics for the row badge.

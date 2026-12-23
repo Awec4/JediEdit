@@ -28,7 +28,7 @@ public sealed class FileService
     public Pk3LoadResult LoadPk3(GameProfile profile, string pk3Path)
     {
         var textFiles = new List<GameFile>();
-        int total = 0;
+        var entries = new List<string>();
 
         pk3Path = Path.GetFullPath(pk3Path);
         using var archive = ZipFile.OpenRead(pk3Path);
@@ -39,8 +39,7 @@ public sealed class FileService
                 continue;
             }
 
-            total++;
-            profile.Assets.AddFromArchiveEntry(entry.FullName, pk3Path);
+            entries.Add(entry.FullName);
 
             if (!KnownFormats.IsTextFormat(entry.FullName))
             {
@@ -54,43 +53,19 @@ public sealed class FileService
                 continue;
             }
 
-            profile.AddFile(file);
             textFiles.Add(file);
-
-            if (IsSiegeFile(entry.FullName))
-            {
-                profile.MapLinks.AddFromSiegeDocument(file, file.Document);
-            }
-
-            if (IsTeamFile(entry.FullName))
-            {
-                profile.MapLinks.AddFromTeamDocument(file, file.Document);
-            }
-
-            if (IsMbtcFile(entry.FullName))
-            {
-                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
-            }
-
-            if (IsSaberFile(entry.FullName))
-            {
-                IndexSaberNames(profile, file.Document);
-            }
-
-            if (IsMbchFile(entry.FullName))
-            {
-                IndexClassNames(profile, file);
-            }
         }
 
-        return new Pk3LoadResult(textFiles, total);
+        profile.InstallArchive(pk3Path, entries, textFiles);
+        return new Pk3LoadResult(textFiles, entries.Count);
     }
 
     /// <summary>Loads editable text and records other assets without reading their contents.</summary>
     public IReadOnlyList<GameFile> LoadLooseFiles(GameProfile profile, IEnumerable<string> filePaths)
     {
         var loaded = new List<GameFile>();
-        foreach (string path in filePaths)
+        var readPaths = new HashSet<string>(ProfileSettings.PathComparer);
+        foreach (string path in ProfileSettings.UniquePaths(filePaths))
         {
             if (!File.Exists(path))
             {
@@ -104,6 +79,7 @@ public sealed class FileService
             }
 
             byte[] bytes = File.ReadAllBytes(path);
+            readPaths.Add(path);
             string entryName = Path.GetFileName(path);
             // Model folders routinely contain separate files named modeldata.cfg.
             string fullPath = Path.GetFullPath(path).Replace('\\', '/');
@@ -129,38 +105,25 @@ public sealed class FileService
                 continue;
             }
 
-            profile.AddFile(file);
             loaded.Add(file);
-
-            if (IsSiegeFile(path))
-            {
-                profile.MapLinks.AddFromSiegeDocument(file, file.Document);
-            }
-
-            if (IsTeamFile(path))
-            {
-                profile.MapLinks.AddFromTeamDocument(file, file.Document);
-            }
-
-            if (IsMbtcFile(path))
-            {
-                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
-            }
-
-            if (IsSaberFile(path))
-            {
-                IndexSaberNames(profile, file.Document);
-            }
-
-            if (IsMbchFile(path))
-            {
-                IndexClassNames(profile, file);
-            }
-
-            IndexLooseAssetName(profile, file);
         }
 
+        profile.InstallLooseFiles(loaded, readPaths);
         return loaded;
+    }
+
+    internal static void IndexTextFile(GameProfile profile, GameFile file)
+    {
+        switch (file.Extension)
+        {
+            case ".siege": profile.MapLinks.AddFromSiegeDocument(file, file.Document); break;
+            case ".team": profile.MapLinks.AddFromTeamDocument(file, file.Document); break;
+            case ".mbtc": profile.MapLinks.AddFromMbtcDocument(file, file.Document); break;
+            case ".sab": IndexSaberNames(profile, file.Document); break;
+            case ".mbch": IndexClassNames(profile, file); break;
+        }
+
+        if (file.LoosePath != null) IndexLooseAssetName(profile, file);
     }
 
     /// <summary>Non-text .dat payloads are binary data: they cannot be edited as
@@ -198,18 +161,6 @@ public sealed class FileService
         }
     }
 
-    private static bool IsSaberFile(string path) =>
-        Path.GetExtension(path).Equals(".sab", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsMbchFile(string path) =>
-        Path.GetExtension(path).Equals(".mbch", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsTeamFile(string path) =>
-        Path.GetExtension(path).Equals(".team", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsMbtcFile(string path) =>
-        Path.GetExtension(path).Equals(".mbtc", StringComparison.OrdinalIgnoreCase);
-
     /// <summary>Indexes .mbch class names (internal name and file stem) so mbtc
     /// class-slot fileRef pickers can suggest loaded classes (plan M3).</summary>
     private static void IndexClassNames(GameProfile profile, GameFile file)
@@ -239,9 +190,6 @@ public sealed class FileService
             }
         }
     }
-
-    private static bool IsSiegeFile(string path) =>
-        Path.GetExtension(path).Equals(".siege", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Lists loose text files in a folder (non-recursive), for folder loading.</summary>
     public static IReadOnlyList<string> EnumerateLooseTextFiles(string folder)

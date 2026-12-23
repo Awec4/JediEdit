@@ -17,6 +17,18 @@ public sealed class ProfileSettings
     public List<string> Pk3Paths { get; set; } = new();
     public List<string> LoosePaths { get; set; } = new();
 
+    internal static StringComparer PathComparer { get; } = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    internal static IEnumerable<string> UniquePaths(IEnumerable<string> paths) =>
+        paths.Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Path.GetFullPath(path)).Distinct(PathComparer);
+
+    internal void NormalizePaths()
+    {
+        Pk3Paths = UniquePaths(Pk3Paths ?? []).ToList();
+        LoosePaths = UniquePaths(LoosePaths ?? []).ToList();
+    }
+
     /// <summary>UTC time this profile was last activated, used to restore the
     /// last-used profile even when settings.json lost LastProfileId.</summary>
     public DateTime? LastUsedUtc { get; set; }
@@ -40,7 +52,9 @@ public static class ProfileStore
                 return [];
             }
 
-            return JsonSerializer.Deserialize<List<ProfileSettings>>(File.ReadAllText(StorePath)) ?? [];
+            var profiles = JsonSerializer.Deserialize<List<ProfileSettings>>(File.ReadAllText(StorePath)) ?? [];
+            foreach (var profile in profiles) profile.NormalizePaths();
+            return profiles;
         }
         catch (Exception)
         {
@@ -54,6 +68,7 @@ public static class ProfileStore
     {
         try
         {
+            foreach (var profile in profiles) profile.NormalizePaths();
             Directory.CreateDirectory(StoreDirectory);
             File.WriteAllText(StorePath, JsonSerializer.Serialize(profiles, JsonOptions));
             return true;

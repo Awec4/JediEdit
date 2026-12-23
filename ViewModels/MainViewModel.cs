@@ -794,173 +794,99 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private async Task OpenPk3sAsync()
     {
-        if (!await EnsureProfileAsync())
+        if (IsBusy || !await EnsureProfileAsync()) return;
+        if (await InteractionHelper.OpenPk3FilesAsync() is { } paths)
         {
-            return;
+            await OpenPathsAsync(paths, []);
+        }
+    }
+
+    private async Task OpenFilesAsync()
+    {
+        if (IsBusy || !await EnsureProfileAsync()) return;
+        if (await InteractionHelper.OpenTextFilesAsync() is { } paths)
+        {
+            await OpenPathsAsync([], paths);
+        }
+    }
+
+    private async Task OpenFolderAsync()
+    {
+        if (IsBusy || !await EnsureProfileAsync()) return;
+        string? folder = await InteractionHelper.PickFolderAsync("Open folder of text files");
+        if (folder == null) return;
+
+        var profile = _activeProfile;
+        IsBusy = true;
+        IReadOnlyList<string> paths;
+        try
+        {
+            paths = await Task.Run(() => FileService.EnumerateLooseTextFiles(folder));
+        }
+        finally
+        {
+            IsBusy = false;
         }
 
-        if (IsBusy)
+        if (!ReferenceEquals(profile, _activeProfile)) return;
+        if (paths.Count == 0)
         {
+            StatusText = $"No text files found in {folder}";
             return;
         }
+        await OpenPathsAsync([], paths);
+    }
 
-        var paths = await InteractionHelper.OpenPk3FilesAsync();
-        if (paths == null)
-        {
-            return;
-        }
+    public async Task OpenPathsAsync(IEnumerable<string> archives, IEnumerable<string> looseFiles)
+    {
+        if (IsBusy || _activeProfile is not { } profile) return;
 
-        var profile = _activeProfile!;
+        var pk3Paths = ProfileSettings.UniquePaths(archives).ToList();
+        var loosePaths = ProfileSettings.UniquePaths(looseFiles).ToList();
+        var sources = pk3Paths.Concat(loosePaths).ToHashSet(ProfileSettings.PathComparer);
+        if (sources.Count == 0) return;
+
+        CommitPendingEditorEdits();
         IsBusy = true;
         try
         {
-            var (failures, loadedPaths) = await Task.Run(() =>
+            var dirty = profile.Files.Where(file => file.HasPendingEdits &&
+                (file.SourcePk3Path ?? file.LoosePath) is string path && sources.Contains(path)).ToList();
+            if (dirty.Count > 0)
             {
-                var failed = new List<string>();
-                var loaded = new List<string>();
-                foreach (string path in paths)
+                string names = string.Join("\n", dirty.Take(5).Select(file => file.SourceLocation));
+                if (dirty.Count > 5) names += $"\n... and {dirty.Count - 5} more";
+                if (!await _confirm("Unsaved changes",
+                    $"Reloading will discard unsaved changes in {dirty.Count} file{(dirty.Count == 1 ? "" : "s")}:\n{names}\n\nDiscard changes and reload?") ||
+                    !ReferenceEquals(profile, _activeProfile))
                 {
-                    try
-                    {
-                        _fileService.LoadPk3(profile, path);
-                        loaded.Add(path);
-                    }
-                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-                    {
-                        // A corrupt or locked pk3 must not abort the other loads (or crash).
-                        failed.Add($"{Path.GetFileName(path)}: {ex.Message}");
-                    }
+                    return;
                 }
-
-                return (failed, loaded);
-            });
-
-            if (!ReferenceEquals(profile, _activeProfile))
-            {
-                return;
             }
 
-            foreach (string path in loadedPaths)
-            {
-                AddUniquePath(profile.Settings.Pk3Paths, path);
-            }
+            var loadedArchives = new List<string>();
+            var loadedLoose = new List<string>();
+            var failures = await Task.Run(() =>
+                LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
+            if (!ReferenceEquals(profile, _activeProfile)) return;
 
-            if (loadedPaths.Count > 0)
+            if (loadedArchives.Count > 0 || loadedLoose.Count > 0)
             {
+                profile.Settings.Pk3Paths.AddRange(loadedArchives);
+                profile.Settings.LoosePaths.AddRange(loadedLoose);
+                profile.Settings.NormalizePaths();
                 SaveProfiles();
             }
 
             await RebuildRowsAsync();
             if (failures.Count > 0)
             {
-                ShowTransientStatus($"Failed to open {failures.Count} pk3(s): {string.Join("; ", failures)}");
+                ShowTransientStatus($"Failed to open {failures.Count} source(s): {string.Join("; ", failures)}");
             }
         }
         finally
         {
             IsBusy = false;
-        }
-    }
-
-    private async Task OpenFilesAsync()
-    {
-        if (IsBusy || !await EnsureProfileAsync())
-        {
-            return;
-        }
-
-        var paths = await InteractionHelper.OpenTextFilesAsync();
-        if (paths == null)
-        {
-            return;
-        }
-
-        var profile = _activeProfile!;
-        IsBusy = true;
-        try
-        {
-            var loaded = await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
-            if (!ReferenceEquals(profile, _activeProfile))
-            {
-                return;
-            }
-
-            foreach (var file in loaded)
-            {
-                AddUniquePath(profile.Settings.LoosePaths, file.LoosePath);
-            }
-
-            if (loaded.Count > 0)
-            {
-                SaveProfiles();
-            }
-
-            await RebuildRowsAsync();
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private async Task OpenFolderAsync()
-    {
-        if (IsBusy || !await EnsureProfileAsync())
-        {
-            return;
-        }
-
-        string? folder = await InteractionHelper.PickFolderAsync("Open folder of text files");
-        if (folder == null)
-        {
-            return;
-        }
-
-        var profile = _activeProfile!;
-        IsBusy = true;
-        try
-        {
-            var paths = await Task.Run(() => FileService.EnumerateLooseTextFiles(folder));
-            if (paths.Count == 0)
-            {
-                StatusText = $"No text files found in {folder}";
-                return;
-            }
-
-            var loaded = await Task.Run(() => _fileService.LoadLooseFiles(profile, paths));
-            if (!ReferenceEquals(profile, _activeProfile))
-            {
-                return;
-            }
-
-            foreach (var file in loaded)
-            {
-                AddUniquePath(profile.Settings.LoosePaths, file.LoosePath);
-            }
-
-            if (loaded.Count > 0)
-            {
-                SaveProfiles();
-            }
-
-            await RebuildRowsAsync();
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private static void AddUniquePath(List<string>? paths, string? path)
-    {
-        if (paths == null || string.IsNullOrWhiteSpace(path))
-        {
-            return;
-        }
-
-        if (!paths.Any(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)))
-        {
-            paths.Add(path);
         }
     }
 
@@ -1042,6 +968,12 @@ public sealed partial class MainViewModel : ViewModelBase
     /// and the form asynchronously.</summary>
     public async Task ActivateProfileAsync(ProfileSettings settings)
     {
+        if (ReferenceEquals(settings, _activeProfile?.Settings) && _activeProfile.Files.Count > 0)
+        {
+            await OpenPathsAsync(settings.Pk3Paths, settings.LoosePaths);
+            return;
+        }
+
         var profile = new GameProfile(settings);
         _activeProfile = profile;
         SelectedRow = null;
@@ -1125,16 +1057,19 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    private List<string> LoadProfileFiles(GameProfile profile)
+    private List<string> LoadProfileFiles(GameProfile profile) =>
+        LoadPaths(profile, profile.Settings.Pk3Paths, profile.Settings.LoosePaths);
+
+    private List<string> LoadPaths(GameProfile profile, IEnumerable<string> archives,
+        IEnumerable<string> looseFiles, List<string>? loadedArchives = null, List<string>? loadedLoose = null)
     {
         var failures = new List<string>();
-        var settings = profile.Settings;
-
-        foreach (string path in settings.Pk3Paths.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string path in archives)
         {
             try
             {
                 _fileService.LoadPk3(profile, path);
+                loadedArchives?.Add(path);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -1143,7 +1078,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         var loosePaths = new List<string>();
-        foreach (string path in settings.LoosePaths.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string path in looseFiles)
         {
             if (!File.Exists(path))
             {
@@ -1158,7 +1093,8 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             try
             {
-                _fileService.LoadLooseFiles(profile, loosePaths);
+                var loaded = _fileService.LoadLooseFiles(profile, loosePaths);
+                loadedLoose?.AddRange(loaded.Select(file => file.LoosePath!));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -1451,8 +1387,14 @@ public sealed partial class MainViewModel : ViewModelBase
         // the grid instead of showing a file that is no longer selected.
         if (_selectedRow != null && !Rows.Contains(_selectedRow))
         {
-            var candidates = Rows.Where(r => ReferenceEquals(r.Entry.File, _selectedRow.Entry.File)).ToList();
             var previous = _selectedRow.Entry;
+            var candidates = Rows.Where(r => ReferenceEquals(r.Entry.File, previous.File)).ToList();
+            // A refresh replaces the GameFile instance, even when its entry survives.
+            if (candidates.Count == 0 && (previous.File.SourcePk3Path ?? previous.File.LoosePath) is string source)
+            {
+                candidates = Rows.Where(r => r.Entry.File.NormalizedPath == previous.File.NormalizedPath &&
+                    ProfileSettings.PathComparer.Equals(source, r.Entry.File.SourcePk3Path ?? r.Entry.File.LoosePath)).ToList();
+            }
             var sameFile = candidates.FirstOrDefault(r => r.Entry.BlockIndex == previous.BlockIndex &&
                     r.Entry.BlockPath == previous.BlockPath)
                 ?? (previous.DuplicateCount == 1 ? candidates.FirstOrDefault(r => r.Entry.BlockPath == previous.BlockPath) : null)
