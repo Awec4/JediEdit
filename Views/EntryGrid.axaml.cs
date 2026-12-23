@@ -60,6 +60,7 @@ public partial class EntryGrid : UserControl
         // text is not available yet when the view first hooks the view model,
         // so rebuild once rows arrive to size columns from their content.
         if (e.PropertyName == nameof(MainViewModel.ActiveGridColumns) ||
+            e.PropertyName == nameof(MainViewModel.ShowTypeColumn) ||
             (e.PropertyName == nameof(MainViewModel.HasVisibleRows) && _vm?.Rows.Count > 0))
         {
             RebuildColumns();
@@ -120,7 +121,11 @@ public partial class EntryGrid : UserControl
             });
         }
 
-        AddMeasuredColumn("Type", nameof(EntryRowViewModel.Extension), r => r.Extension, 52, 120);
+        if (_vm?.ShowTypeColumn != false)
+        {
+            AddMeasuredColumn("Type", nameof(EntryRowViewModel.Extension), r => r.Extension, 52, 120);
+        }
+
         AddMeasuredColumn("Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
         AddMeasuredColumn("Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 180);
         AddMeasuredColumn("Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);

@@ -305,11 +305,18 @@ public sealed class MainViewModel : ViewModelBase
             _diagnosticIssues = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(DiagnosticsCount));
+            this.RaisePropertyChanged(nameof(HasDiagnostics));
+            this.RaisePropertyChanged(nameof(ShowDiagnosticsTab));
         }
     }
 
     public string DiagnosticsCount =>
         _diagnosticIssues.Count == 0 ? string.Empty : $"{_diagnosticIssues.Count} issue(s)";
+
+    /// <summary>Diagnostics tab is only useful when there is something to show.</summary>
+    public bool HasDiagnostics => _diagnosticIssues.Count > 0;
+
+    public bool ShowDiagnosticsTab => HasDiagnostics;
 
     /// <summary>Presentational rows for the diagnostics pane.</summary>
     public ObservableCollection<DiagnosticIssueProxy> DiagnosticRows { get; } = new();
@@ -365,8 +372,8 @@ public sealed class MainViewModel : ViewModelBase
         _formGeneration++;
         IsFormLoading = false;
         Form = BuildFormCore(row.Entry, _activeProfile);
-        Editor.IsEnabled = true;
-        Editor.Text = row.Entry.File.CurrentText;
+        Editor.IsEnabled = IsRawEditableFor(row);
+        Editor.Text = row.Entry.File.RawDisplayText;
         RefreshDiagnostics();
         UpdateStatus();
     }
@@ -439,6 +446,11 @@ public sealed class MainViewModel : ViewModelBase
                 return "Select an entry from the list to view and edit it.";
             }
 
+            if (!_selectedRow.Entry.File.IsTextContent)
+            {
+                return "This file contains binary data and cannot be displayed as text.";
+            }
+
             return string.Empty;
         }
     }
@@ -453,9 +465,14 @@ public sealed class MainViewModel : ViewModelBase
                 return hint;
             }
 
-            return _form == null
+            if (_form != null)
+            {
+                return string.Empty;
+            }
+
+            return KnownFormats.AllowsRawEditing(_selectedRow.Entry.File.EntryPath)
                 ? $"No structured form is available for {_selectedRow.Extension} files. Use the Raw tab to edit the text."
-                : string.Empty;
+                : $"No structured form is available for {_selectedRow.Extension} files. The Raw tab shows the text read-only.";
         }
     }
 
@@ -469,12 +486,33 @@ public sealed class MainViewModel : ViewModelBase
 
     public bool ShowRawEditorEmptyHint => !IsBusy && RawEditorEmptyHint.Length > 0;
 
+    /// <summary>Form tab is hidden for formats that never expose a form (.txt/.dat).</summary>
+    public bool ShowFormTab => _selectedRow == null ||
+        KnownFormats.HasForm(_selectedRow.Entry.File.EntryPath);
+
+    /// <summary>True when the selected entry's raw text may be edited by hand.</summary>
+    public bool IsRawEditable => IsRawEditableFor(_selectedRow);
+
+    public string RawEditorHelpText => _selectedRow != null && !IsRawEditable
+        ? "This file is read-only; raw text editing is disabled."
+        : "Edits apply on focus loss and mark the file as modified.";
+
+    private static bool IsRawEditableFor(EntryRowViewModel? row)
+    {
+        return row != null &&
+               row.Entry.File.IsTextContent &&
+               KnownFormats.AllowsRawEditing(row.Entry.File.EntryPath);
+    }
+
     private void RaiseEditorState()
     {
         this.RaisePropertyChanged(nameof(EditorEmptyHint));
         this.RaisePropertyChanged(nameof(ShowEditorEmptyHint));
         this.RaisePropertyChanged(nameof(RawEditorEmptyHint));
         this.RaisePropertyChanged(nameof(ShowRawEditorEmptyHint));
+        this.RaisePropertyChanged(nameof(ShowFormTab));
+        this.RaisePropertyChanged(nameof(IsRawEditable));
+        this.RaisePropertyChanged(nameof(RawEditorHelpText));
     }
 
     public ObservableCollection<string> ExtensionFilters { get; } = new() { "All" };
@@ -485,6 +523,7 @@ public sealed class MainViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _extensionFilter, value);
+            this.RaisePropertyChanged(nameof(ShowTypeColumn));
             ApplyFilter();
         }
     }
@@ -613,7 +652,21 @@ public sealed class MainViewModel : ViewModelBase
             _selectedFileTypeTab = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(ActiveGridColumns));
+            this.RaisePropertyChanged(nameof(ShowTypeColumn));
             ApplyFilter();
+        }
+    }
+
+    /// <summary>The Type column is redundant once a single filetype is selected.</summary>
+    public bool ShowTypeColumn
+    {
+        get
+        {
+            bool tabSelected = _selectedFileTypeTab != null &&
+                               !string.Equals(_selectedFileTypeTab.Id, "all", StringComparison.OrdinalIgnoreCase);
+            bool extensionSelected = !string.IsNullOrEmpty(_extensionFilter) &&
+                                     !string.Equals(_extensionFilter, "All", StringComparison.OrdinalIgnoreCase);
+            return !tabSelected && !extensionSelected;
         }
     }
 
@@ -635,6 +688,7 @@ public sealed class MainViewModel : ViewModelBase
         _selectedFileTypeTab = FileTypeTabs.FirstOrDefault(t => t.Id == selectedId) ?? FileTypeTabs[0];
         this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
         this.RaisePropertyChanged(nameof(ActiveGridColumns));
+        this.RaisePropertyChanged(nameof(ShowTypeColumn));
     }
 
     /// <summary>Template grid columns for the filetype selected in the tab strip
@@ -1305,7 +1359,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         Form = form;
-        Editor.IsEnabled = true;
+        Editor.IsEnabled = IsRawEditableFor(row);
         IsFormLoading = false;
     }
 
@@ -1329,8 +1383,8 @@ public sealed class MainViewModel : ViewModelBase
 
         RebuildFileTypeTabs();
         ApplyFilter();
-        Editor.Text = _selectedRow?.Entry.File.CurrentText;
-        Editor.IsEnabled = _selectedRow != null;
+        Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
+        Editor.IsEnabled = IsRawEditableFor(_selectedRow);
         RefreshDiagnostics();
     }
 
@@ -1440,7 +1494,7 @@ public sealed class MainViewModel : ViewModelBase
 
         int selection = ++_formGeneration;
         SelectedRow = row;
-        Editor.Text = row?.Entry.File.CurrentText;
+        Editor.Text = row?.Entry.File.RawDisplayText;
         Editor.IsEnabled = false;
         RefreshDiagnostics();
         UpdateStatus();
@@ -1456,7 +1510,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             IsFormLoading = false;
             Form = null;
-            Editor.IsEnabled = true;
+            Editor.IsEnabled = IsRawEditableFor(row);
             return Task.FromResult(true);
         }
 
@@ -1482,7 +1536,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         Form = form;
-        Editor.IsEnabled = true;
+        Editor.IsEnabled = IsRawEditableFor(row);
         IsFormLoading = false;
         return true;
     }
@@ -1615,7 +1669,7 @@ public sealed class MainViewModel : ViewModelBase
         // otherwise apply the stale editor text over these edits.
         if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
         {
-            Editor.Text = file.CurrentText;
+            Editor.Text = file.RawDisplayText;
         }
 
         UpdateStatus();
@@ -1648,23 +1702,29 @@ public sealed class MainViewModel : ViewModelBase
     /// Rebuilds the form afterwards so its editors cannot overwrite this raw edit.</summary>
     public void ApplyEditorText(string? text)
     {
-        var file = SelectedRow?.Entry.File;
-        if (file == null || text == null || text == file.CurrentText)
+        var row = SelectedRow;
+        var file = row?.Entry.File;
+        if (file == null || text == null || !IsRawEditableFor(row))
+        {
+            return;
+        }
+
+        if (text == file.CurrentText)
         {
             return;
         }
 
         file.ReplaceDocument(FaParser.Parse(text));
-        SelectedRow!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
-        SelectedRow!.Refresh();
+        row!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+        row.Refresh();
         _formGeneration++;
         IsFormLoading = false;
-        Form = BuildFormCore(SelectedRow.Entry, _activeProfile);
-        Editor.IsEnabled = true;
+        Form = BuildFormCore(row.Entry, _activeProfile);
+        Editor.IsEnabled = IsRawEditableFor(row);
         RefreshDiagnostics();
-        if (SelectedRow.Entry.IsShadowed)
+        if (row.Entry.IsShadowed)
         {
-            ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({SelectedRow.Entry.DuplicateSummary})");
+            ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({row.Entry.DuplicateSummary})");
         }
 
         UpdateStatus();

@@ -11,8 +11,11 @@ namespace JediEdit.Models.Fa;
 /// </summary>
 public sealed class FaParser
 {
+    private const int MaxBlockDepth = 256;
+
     private readonly string _s;
     private int _pos;
+    private int _depth;
 
     private FaParser(string text)
     {
@@ -23,8 +26,23 @@ public sealed class FaParser
     {
         var parser = new FaParser(text);
         var document = new FaDocument();
-        parser.ParseScope(document.Tokens, endChar: null);
+        try
+        {
+            parser.ParseScope(document.Tokens, endChar: null);
+        }
+        catch (NestingTooDeepException)
+        {
+            // Pathologically nested input must never overflow the stack. Keep the
+            // whole file as one opaque token so it still round-trips byte-exactly.
+            document.Tokens.Clear();
+            document.Tokens.Add(new FaUnknownToken { Raw = text });
+        }
+
         return document;
+    }
+
+    private sealed class NestingTooDeepException : System.Exception
+    {
     }
 
     private void ParseScope(List<FaToken> tokens, char? endChar)
@@ -315,6 +333,24 @@ public sealed class FaParser
     }
 
     private void ParseBlockChildren(FaBlockToken block)
+    {
+        if (_depth >= MaxBlockDepth)
+        {
+            throw new NestingTooDeepException();
+        }
+
+        _depth++;
+        try
+        {
+            ParseBlockChildrenCore(block);
+        }
+        finally
+        {
+            _depth--;
+        }
+    }
+
+    private void ParseBlockChildrenCore(FaBlockToken block)
     {
         _pos++; // consume '{'
         string trailing = ReadWhitespaceRun();

@@ -34,7 +34,7 @@
       <views:EntryGrid Grid.Column="0" />
       <GridSplitter Grid.Column="1" Classes="mainSplit" />
       <TabControl Grid.Column="2" Name="EditorTabs">
-        <TabItem Header="Form">
+        <TabItem Name="FormTab" Header="Form" IsVisible="{Binding ShowFormTab}">
           <Panel>
             <Panel IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
               <views:EntryFormPane DataContext="{Binding Form}" />
@@ -49,10 +49,11 @@
                        Foreground="{DynamicResource FgSecondary}" />
           </Panel>
         </TabItem>
-        <TabItem Header="Raw">
+        <TabItem Name="RawTab" Header="Raw">
           <views:EditorPane />
         </TabItem>
-        <TabItem Header="Diagnostics">
+        <TabItem Name="DiagnosticsTab" Header="Diagnostics"
+                 IsVisible="{Binding ShowDiagnosticsTab}">
           <views:DiagnosticsPane />
         </TabItem>
       </TabControl>

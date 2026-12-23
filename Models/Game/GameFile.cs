@@ -12,6 +12,7 @@ namespace JediEdit.Models.Game;
 public sealed class GameFile
 {
     private FaDocument? _document;
+    private bool? _isTextContent;
 
     public GameFile(
         byte[] rawBytes,
@@ -39,6 +40,10 @@ public sealed class GameFile
     public Encoding Encoding { get; }
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
+
+    /// <summary>Lazy text sanity check; false for binary/non-text payloads.</summary>
+    public bool IsTextContent =>
+        _isTextContent ??= EncodingDetector.IsTextContent(Encoding, BomLength, RawBytes);
 
     /// <summary>Load sequence within the profile, assigned by GameProfile.AddFile.
     /// Breaks duplicate ties within a rank (loose files: later-loaded wins).</summary>
@@ -81,6 +86,10 @@ public sealed class GameFile
 
     /// <summary>Current text (edited document if any edits were made, else raw).</summary>
     public string CurrentText => HasPendingEdits || _document != null ? Document.Serialize() : DecodedText;
+
+    /// <summary>Safe text for the raw editor: binary payloads are never decoded
+    /// into the editor (and never parsed).</summary>
+    public string RawDisplayText => IsTextContent ? CurrentText : string.Empty;
 
     /// <summary>Encodes the current document back to bytes (BOM restored when present).</summary>
     public byte[] ToBytes()

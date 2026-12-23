@@ -46,6 +46,12 @@ releases yet; changes are grouped under Unreleased.
 - Unsaved-changes dialogs and revert flows behave correctly on close and profile
   switch.
 - Unchecking boolean and filter toggles now applies both directions.
+- The Diagnostics tab is hidden when there are no issues to show, the Form tab is
+  hidden for `.txt` and `.dat` files, and the redundant Type column is hidden while
+  a file type tab is selected.
+- `.dat` raw text is read-only, binary `.dat` files are not loaded as text entries,
+  and deeply nested malformed input falls back to a round-tripping raw token instead
+  of overflowing the parser stack.
 
 ## Milestone summaries
 

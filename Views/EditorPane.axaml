@@ -26,7 +26,7 @@
                  TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
                  Foreground="{DynamicResource FgSecondary}" />
     </Panel>
-    <TextBlock Grid.Row="2" Text="Edits apply on focus loss and mark the file as modified."
+    <TextBlock Grid.Row="2" Text="{Binding RawEditorHelpText}"
                FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,6,0,0" />
   </Grid>
 </UserControl>

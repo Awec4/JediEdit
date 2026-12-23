@@ -48,6 +48,11 @@ public sealed class FileService
 
             byte[] bytes = ReadEntryBytes(entry);
             var file = new GameFile(bytes, entry.FullName, pk3Path, null, 0);
+            if (ShouldSkipUnsupportedDat(file))
+            {
+                continue;
+            }
+
             profile.AddFile(file);
             textFiles.Add(file);
 
@@ -94,6 +99,11 @@ public sealed class FileService
             byte[] bytes = File.ReadAllBytes(path);
             string entryName = Path.GetFileName(path);
             var file = new GameFile(bytes, entryName, null, path, 0);
+            if (ShouldSkipUnsupportedDat(file))
+            {
+                continue;
+            }
+
             profile.AddFile(file);
             loaded.Add(file);
 
@@ -126,6 +136,14 @@ public sealed class FileService
         }
 
         return loaded;
+    }
+
+    /// <summary>Non-text .dat payloads are binary data: they cannot be edited as
+    /// text and parsing/displaying them can produce garbage, so they are not
+    /// loaded as entries.</summary>
+    private static bool ShouldSkipUnsupportedDat(GameFile file)
+    {
+        return KnownFormats.IsDatFormat(file.EntryPath) && !file.IsTextContent;
     }
 
     private static void IndexLooseAssetName(GameProfile profile, GameFile file)

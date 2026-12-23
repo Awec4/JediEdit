@@ -56,7 +56,8 @@ The grid on the left lists every loaded entry.
   horizontally when a template defines more columns than fit in the pane.
 - **Filter** controls: pick a file type from the tab strip above the grid, type in
   **Filter by name…** for a case-insensitive substring filter, or check
-  **Modified only** to show only files with unsaved edits.
+  **Modified only** to show only files with unsaved edits. The **Type** column is
+  hidden while a single file type is selected because the tab already identifies it.
 - An empty grid shows a hint when no profile is loaded or when no rows match the
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
@@ -78,8 +79,10 @@ appears when you select a shadowed copy. The game uses only the winning copy.
 
 ## Editing an entry
 
-Selecting a row opens three tabs on the right: **Form**, **Raw**, and
-**Diagnostics**.
+Selecting a row opens up to three tabs on the right: **Form**, **Raw**, and
+**Diagnostics**. Tabs with nothing to show are hidden: the **Form** tab is hidden
+for `.txt` and `.dat` files, and **Diagnostics** only appears when the selected
+file has errors or warnings.
 
 ### Form tab
 
@@ -146,10 +149,15 @@ The raw tab shows the full file text. Edits apply when the text box loses focus
 and mark the file as modified. Form edits and raw edits stay synchronized:
 switching between tabs does not overwrite one with the other.
 
+For `.dat` files the raw tab is read-only so text edits cannot corrupt a format
+that is not edited as text. Non-text `.dat` files (binary payloads) are not loaded
+as editable entries, and malformed deeply nested input is preserved verbatim
+instead of being parsed into a broken tree.
+
 ### Diagnostics tab
 
 Diagnostics show per-file issues with severity, location, and a fix button when
-available:
+available. The tab is hidden while the selected file has no issues:
 
 - duplicate keys inside a block or duplicate block instances,
 - unknown keys (with a "did you mean" suggestion when close to a template key),

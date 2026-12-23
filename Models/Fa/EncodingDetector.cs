@@ -50,6 +50,28 @@ public static class EncodingDetector
         return new DetectedEncoding(Windows1252, 0);
     }
 
+    /// <summary>Heuristic text check: rejects NUL bytes and control characters
+    /// other than tab/newline/carriage return. Used to keep binary data (for
+    /// example non-text .dat files) out of the text parser and raw editor.</summary>
+    public static bool IsTextContent(Encoding encoding, int bomLength, byte[] bytes)
+    {
+        string text = encoding.GetString(bytes, bomLength, bytes.Length - bomLength);
+        foreach (char c in text)
+        {
+            if (c == '\0')
+            {
+                return false;
+            }
+
+            if (char.IsControl(c) && c != '\t' && c != '\r' && c != '\n')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static bool IsValidUtf8(byte[] bytes)
     {
         try

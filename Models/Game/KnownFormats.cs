@@ -40,4 +40,25 @@ public static class KnownFormats
     {
         return TextExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>Extensions that never expose a structured form in the editor.</summary>
+    public static readonly string[] FormlessExtensions = [".txt", ".dat"];
+
+    /// <summary>Extensions whose raw text is intentionally read-only.</summary>
+    public static readonly string[] ReadOnlyRawExtensions = [".dat"];
+
+    public static bool HasForm(string entryName)
+    {
+        return !FormlessExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static bool AllowsRawEditing(string entryName)
+    {
+        return !ReadOnlyRawExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static bool IsDatFormat(string entryName)
+    {
+        return Path.GetExtension(entryName).Equals(".dat", StringComparison.OrdinalIgnoreCase);
+    }
 }
