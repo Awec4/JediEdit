@@ -163,7 +163,7 @@ public static class DuplicateResolver
                 int count = matches.Count();
                 if (count < 2) continue;
                 string summary = $"Identical files ({count})\n" +
-                    string.Join("\n", matches.Select(group => Location(group.Key)));
+                    string.Join("\n", matches.Select(group => group.Key.SourceLocation));
                 foreach (var group in matches)
                 {
                     foreach (var entry in group)
@@ -189,10 +189,6 @@ public static class DuplicateResolver
 
         public int GetHashCode(GameFile file) => file.ContentHash;
     }
-
-    private static string Location(GameFile file) => file.SourcePk3Path is { } archive
-        ? $"{archive} → {file.EntryPath}"
-        : file.LoosePath ?? file.EntryPath;
 
     private static void ResolvePath(IEnumerable<GameEntry> group)
     {

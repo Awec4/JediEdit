@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -32,15 +33,26 @@ public partial class ComparisonDialog : Window
     {
         LeftLocation.Text = DuplicateItem.Describe(left);
         RightLocation.Text = DuplicateItem.Describe(right);
-        Opened += async (_, _) => await CompareAsync(left, right);
+        Opened += async (_, _) => await CompareAsync(token => FileComparison.Create(left, right, token));
     }
 
-    private async Task CompareAsync(GameEntry left, GameEntry right)
+    public ComparisonDialog(GameFile file) : this()
+    {
+        Title = "Compare changes · Read only";
+        string location = file.SourceLocation;
+        LeftLocation.Text = $"Original (as loaded)\n{location}";
+        RightLocation.Text = $"Current edits\n{location}";
+        AutomationProperties.SetName(LeftLines, "Original as loaded");
+        AutomationProperties.SetName(RightLines, "Current edits");
+        Opened += async (_, _) => await CompareAsync(token => FileComparison.CompareOriginal(file, token));
+    }
+
+    private async Task CompareAsync(Func<CancellationToken, FileComparison> compare)
     {
         var token = _closing.Token;
         try
         {
-            var result = await Task.Run(() => FileComparison.Create(left, right, token), token);
+            var result = await Task.Run(() => compare(token), token);
             if (token.IsCancellationRequested) return;
             DataContext = result;
             Summary.Text = result.Summary;

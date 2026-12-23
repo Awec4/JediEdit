@@ -14,8 +14,9 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid. Click a duplicate
   badge to see exact copies and competing overrides across folders and archives.
-- **Side-by-side comparison** from the Duplicates tab, with full locations,
-  synchronized scrolling and navigation between changes.
+- **Side-by-side comparison** of current edits against the original file or
+  related files from the Duplicates tab, with synchronized scrolling and
+  navigation between changes.
 - **Shader materials** with stage editing, profile-wide name lookup, override
   diagnostics and missing image warnings for individual stages and animation frames.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`

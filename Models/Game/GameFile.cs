@@ -59,6 +59,10 @@ public sealed class GameFile
 
     public string FileName => System.IO.Path.GetFileName(EntryPath);
 
+    public string SourceLocation => SourcePk3Path != null
+        ? $"{SourcePk3Path} → {EntryPath}"
+        : LoosePath ?? EntryPath;
+
     public string OriginDescription => SourcePk3Path != null
         ? $"pk3: {System.IO.Path.GetFileName(SourcePk3Path)}"
         : $"loose: {System.IO.Path.GetFileName(LoosePath ?? EntryPath)}";

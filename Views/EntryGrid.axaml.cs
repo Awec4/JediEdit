@@ -96,10 +96,24 @@ public partial class EntryGrid : UserControl
         var gridRow = source as DataGridRow ?? source?.FindAncestorOfType<DataGridRow>();
         var row = gridRow?.DataContext as EntryRowViewModel;
         if (row == null && !e.TryGetPosition(EntriesGrid, out _)) row = _vm?.SelectedRow;
-        if (row?.HasDuplicates != true) return;
-        var item = new MenuItem { Header = "Show related files" };
-        item.Click += async (_, _) => await ShowRelatedAsync(row);
-        var menu = new ContextMenu { Items = { item } };
+        if (row == null || (!row.HasDuplicates && !row.IsModified)) return;
+        var menu = new ContextMenu();
+        if (row.HasDuplicates)
+        {
+            var related = new MenuItem { Header = "Show related files" };
+            related.Click += async (_, _) => await ShowRelatedAsync(row);
+            menu.Items.Add(related);
+        }
+        if (row.IsModified && TopLevel.GetTopLevel(this) is Window owner)
+        {
+            var compare = new MenuItem { Header = "Compare changes" };
+            compare.Click += async (_, _) =>
+            {
+                if (_vm?.SelectedRow == row) _vm.CommitPendingEditorEdits();
+                await new ComparisonDialog(row.Entry.File).ShowDialog(owner);
+            };
+            menu.Items.Add(compare);
+        }
         menu.Open(gridRow ?? (Control)EntriesGrid);
         e.Handled = true;
     }

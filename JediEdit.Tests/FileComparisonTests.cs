@@ -59,6 +59,47 @@ public sealed class FileComparisonTests
     }
 
     [Fact]
+    public async Task CompareOriginal_IncludesPendingRawEditsOnUniqueFiles()
+    {
+        var profile = new GameProfile(new ProfileSettings());
+        var file = FileOf("\uFEFF// old\r\n// keep\r\n");
+        var loaded = file.RawBytes.ToArray();
+        profile.AddFile(file);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        vm.SetActiveProfile(profile);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        Assert.False(vm.ShowDuplicatesTab);
+        vm.Editor.Text = "// new\r\n// keep\r\n";
+        vm.CommitPendingEditorEdits();
+        var result = FileComparison.CompareOriginal(file);
+        Assert.Equal("// old", result.Left.Lines[0].Text);
+        Assert.Equal("// new", result.Right.Lines[0].Text);
+        Assert.Contains("· BOM ·", result.Left.Metadata);
+        Assert.Equal(0, Assert.Single(result.Changes));
+        Assert.True(file.HasPendingEdits);
+        Assert.Equal(loaded, file.RawBytes);
+        vm.RevertAllUnsavedChanges();
+        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
+        Assert.False(file.HasPendingEdits);
+    }
+
+    [Fact]
+    public void CompareOriginal_UsesWholeFileAndRetainsLoadedBaselineAcrossEdits()
+    {
+        var file = FileOf("one { }\ntwo { }\n", "a.shader");
+        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
+        Assert.False(file.HasPendingEdits);
+        file.ReplaceDocument(file.ParseText("one { }\nsecond { }\n"));
+        Assert.Equal("second { }", FileComparison.CompareOriginal(file).Right.Lines[1].Text);
+        file.ClearDirty();
+        file.ReplaceDocument(file.ParseText("first { }\nsecond { }\n"));
+        var diff = FileComparison.CompareOriginal(file);
+        Assert.Equal(new[] { "one { }", "two { }" }, diff.Left.Lines.Select(l => l.Text));
+        Assert.Equal(new[] { "first { }", "second { }" }, diff.Right.Lines.Select(l => l.Text));
+        Assert.True(file.HasPendingEdits);
+    }
+
+    [Fact]
     public void LargeRewriteKeepsBothSequencesAndSupportsCancellation()
     {
         var lines = Enumerable.Range(0, 3000).Select(i => $"line {i}").ToArray();

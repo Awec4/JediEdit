@@ -14,10 +14,7 @@ public sealed record DuplicateItem(EntryRowViewModel Row, string Relationship)
 
     public static string Describe(GameEntry entry)
     {
-        var file = entry.File;
-        string source = file.SourcePk3Path != null
-            ? $"{file.SourcePk3Path} → {file.EntryPath}"
-            : file.LoosePath ?? file.EntryPath;
+        string source = entry.File.SourceLocation;
         return entry.BlockIndex < 0 ? source : $"{source} · block {entry.BlockIndex + 1}";
     }
 }

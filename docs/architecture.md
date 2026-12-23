@@ -251,6 +251,8 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
    dialog runs `FileComparison` on demand on a worker thread. It trims matching
    prefixes and suffixes, uses longest common subsequences for small spans,
    and switches to forward matching to bound memory for large rewrites.
+   `CompareOriginal` uses the loaded `RawBytes` as the baseline for the entire
+   file, independently of duplicate resolution and pending-save status.
    Priority applies only within each lowercase normalized path and is
    `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
 

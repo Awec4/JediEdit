@@ -139,11 +139,23 @@ Selecting a row opens up to four tabs on the right. **Raw** is always present.
 **Form** is hidden for `.txt` and `.dat` files. **Diagnostics** appears for
 errors or warnings and **Duplicates** appears for flagged entries.
 
+### Review your changes
+
+Select a file and click **Compare changes** beside **Save**, or right-click a
+modified grid row and choose **Compare changes**. Use **Changed only** to
+find edited files. This works even when the file has no duplicates.
+
+The left pane shows the original bytes as loaded. The right pane shows the
+current file including pending edits. Selecting a block compares the whole
+file. Saving or overwriting does not replace the loaded baseline. Reload the
+file to start from a new baseline. Comparing does not save or discard edits.
+
 ### Inspect and compare duplicates
 
 Select a flagged row and open **Duplicates** to see related locations without
 changing your grid filters. Each entry shows its source, whether its contents
-match the selected file, its override status and any unsaved edits. **Go to file**
+match the selected file, its override status and any unsaved edits. You can
+copy the location text. Use the buttons on each card to act on it. **Go to file**
 selects that entry and clears filters that hide it. **Show in grid** opens
 the temporary related-files view.
 

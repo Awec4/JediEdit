@@ -23,8 +23,26 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
         token.ThrowIfCancellationRequested();
         var a = left.File;
         var b = right.File;
-        var leftBytes = a.ComparisonBytes;
-        var rightBytes = b.ComparisonBytes;
+        if (a == b && a.IsTextContent && left.ResolveBlock() is { } first && right.ResolveBlock() is { } second)
+        {
+            string leftText = first.RawText;
+            string rightText = second.RawText;
+            return CompareText(leftText, rightText, leftText == rightText,
+                $"Definition {left.BlockIndex + 1} · {a.Encoding.WebName}",
+                $"Definition {right.BlockIndex + 1} · {b.Encoding.WebName}", token);
+        }
+        return CompareBytes(a, a.ComparisonBytes, b, b.ComparisonBytes, token);
+    }
+
+    public static FileComparison CompareOriginal(GameFile file, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        return CompareBytes(file, file.RawBytes, file, file.ComparisonBytes, token);
+    }
+
+    private static FileComparison CompareBytes(GameFile a, byte[] leftBytes, GameFile b, byte[] rightBytes,
+        CancellationToken token)
+    {
         bool identical = leftBytes.AsSpan().SequenceEqual(rightBytes);
         string leftInfo = Metadata(a, leftBytes);
         string rightInfo = Metadata(b, rightBytes);
@@ -34,22 +52,15 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
             return new(new(leftInfo, []), new(rightInfo, []), $"{status} · Binary content cannot be displayed as text.", []);
         }
 
-        string leftText, rightText;
-        if (a == b && left.ResolveBlock() is { } first && right.ResolveBlock() is { } second)
-        {
-            leftText = first.RawText;
-            rightText = second.RawText;
-            identical = leftText == rightText;
-            leftInfo = $"Definition {left.BlockIndex + 1} · {a.Encoding.WebName}";
-            rightInfo = $"Definition {right.BlockIndex + 1} · {b.Encoding.WebName}";
-        }
-        else
-        {
-            leftText = a.Encoding.GetString(leftBytes, a.BomLength, leftBytes.Length - a.BomLength);
-            rightText = identical ? leftText :
-                b.Encoding.GetString(rightBytes, b.BomLength, rightBytes.Length - b.BomLength);
-        }
+        string leftText = a.Encoding.GetString(leftBytes, a.BomLength, leftBytes.Length - a.BomLength);
+        string rightText = identical ? leftText :
+            b.Encoding.GetString(rightBytes, b.BomLength, rightBytes.Length - b.BomLength);
+        return CompareText(leftText, rightText, identical, leftInfo, rightInfo, token);
+    }
 
+    private static FileComparison CompareText(string leftText, string rightText, bool identical,
+        string leftInfo, string rightInfo, CancellationToken token)
+    {
         var x = Split(leftText, token);
         var l = new List<ComparisonLine>(x.Count);
         if (identical)
