@@ -34,11 +34,17 @@ public sealed class GameProfile
 
     public MapLink MapLinks { get; } = new();
 
+    internal void RegisterLooseAsset(string path) => Assets.RegisterLooseFile(path, _addOrderCounter++);
+
     public void AddFile(GameFile file)
     {
         // Assign the load order here (the old code passed 0 for every file, so
         // the duplicate resolver's loose-file tie-break never saw a real order).
         file.SetAddOrder(_addOrderCounter++);
+        if (file.LoosePath != null)
+        {
+            Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
+        }
         Files.Add(file);
     }
 

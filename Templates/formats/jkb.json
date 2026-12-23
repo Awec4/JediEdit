@@ -3,8 +3,7 @@
   "Source": "Authored from Jedi Academy .jkb bot personality files (ExampleFiles/botfiles/*.jkb) and OpenJK BotUtilizePersonality / BG_LegalizedForcePowers (codemp/game/ai_util.c, bg_misc.c, w_force.c). Each file is one bot personality.",
   "Games": [
     "ja",
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".jkb"

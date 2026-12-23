@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using JediEdit.Services;
 
 namespace JediEdit.Models.Game;
 
@@ -21,7 +23,7 @@ public enum AssetKind
     Other
 }
 
-public sealed record ImageAssetSource(string EntryName, string? ArchivePath, string? LoosePath);
+public sealed record AssetSource(string EntryName, string? ArchivePath, string? LoosePath);
 
 /// <summary>
 /// Maps asset kinds to names discovered in loaded pk3s / loose folders
@@ -30,7 +32,10 @@ public sealed record ImageAssetSource(string EntryName, string? ArchivePath, str
 public sealed class AssetIndex
 {
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
-    private readonly Dictionary<string, ImageAssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AssetSource> _archiveSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _looseRoots = new();
+    private readonly Dictionary<string, string> _looseFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private int _count;
 
@@ -81,7 +86,7 @@ public sealed class AssetIndex
 
     /// <summary>Resolves an image path/shader name (with or without extension)
     /// to the loaded pk3 entry that contains it.</summary>
-    public bool TryGetImageSource(string imagePath, out ImageAssetSource source)
+    public bool TryGetImageSource(string imagePath, out AssetSource source)
     {
         lock (_gate)
         {
@@ -108,12 +113,80 @@ public sealed class AssetIndex
         return path;
     }
 
+    internal static string? GamePath(string name)
+    {
+        string path = name.Replace('\\', '/');
+        if (path.Contains(':') || path.Contains('\0') ||
+            path.Split('/').Any(part => part is "" or "." or ".." || part.EndsWith(' ') || part.EndsWith('.')))
+        {
+            return null;
+        }
+
+        return path;
+    }
+
+    internal void RegisterLooseFile(string path, int addOrder)
+    {
+        string fullPath = Path.GetFullPath(path);
+        lock (_gate)
+        {
+            _looseFiles[Path.GetFileName(fullPath)] = fullPath;
+            _looseRoots[Path.GetDirectoryName(fullPath)!] = addOrder;
+        }
+    }
+
+    internal string[] LooseRoots()
+    {
+        lock (_gate)
+        {
+            return _looseRoots.OrderByDescending(pair => pair.Value).Select(pair => pair.Key).ToArray();
+        }
+    }
+
+    internal AssetSource? FindLoadedSource(string path)
+    {
+        lock (_gate)
+        {
+            if (_archiveSources.TryGetValue(path, out var archive))
+            {
+                return archive;
+            }
+
+            return _looseFiles.TryGetValue(path, out var file)
+                ? new AssetSource(Path.GetFileName(file), null, file)
+                : null;
+        }
+    }
+
+    private void IndexSource(Dictionary<string, AssetSource> index, string key, AssetSource source)
+    {
+        lock (_gate)
+        {
+            if (!index.TryGetValue(key, out var current) ||
+                Pk3Ordering.Compare(Path.GetFileName(source.ArchivePath), Path.GetFileName(current.ArchivePath)) > 0)
+            {
+                index[key] = source;
+            }
+        }
+    }
+
     public void AddFromArchiveEntry(string entryName, string? sourcePk3Path = null)
     {
-        string path = entryName.Replace('\\', '/').ToLowerInvariant();
-        string lower = path.ToLowerInvariant();
+        if (GamePath(entryName) is not { } normalized)
+        {
+            return;
+        }
 
-        if (lower.StartsWith("models/players/") && lower.EndsWith(".glm"))
+        string path = normalized.ToLowerInvariant();
+
+        AssetSource? source = null;
+        if (sourcePk3Path != null)
+        {
+            source = new AssetSource(entryName, sourcePk3Path, null);
+            IndexSource(_archiveSources, path, source);
+        }
+
+        if (path.StartsWith("models/players/") && path.EndsWith(".glm"))
         {
             // models/players/<model>/<file>.glm
             var parts = path.Split('/');
@@ -127,7 +200,7 @@ public sealed class AssetIndex
             // it can still be indexed as a generic model.
         }
 
-        if (lower.StartsWith("models/players/") && lower.EndsWith(".skin"))
+        if (path.StartsWith("models/players/") && path.EndsWith(".skin"))
         {
             var parts = path.Split('/');
             if (parts.Length >= 4)
@@ -138,7 +211,7 @@ public sealed class AssetIndex
             return;
         }
 
-        string ext = System.IO.Path.GetExtension(lower);
+        string ext = System.IO.Path.GetExtension(path);
         switch (ext)
         {
             case ".md3" or ".glm":
@@ -149,14 +222,9 @@ public sealed class AssetIndex
                 break;
             case ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx" or ".bmp":
                 Add(AssetKind.Image, path);
-                if (sourcePk3Path != null)
+                if (source != null)
                 {
-                    string entryPath = entryName.Replace('\\', '/');
-                    lock (_gate)
-                    {
-                        _imageSources[NormalizeImageKey(path)] =
-                            new ImageAssetSource(entryPath, sourcePk3Path, null);
-                    }
+                    IndexSource(_imageSources, NormalizeImageKey(path), source);
                 }
 
                 break;

@@ -30,6 +30,7 @@ public sealed class FileService
         var textFiles = new List<GameFile>();
         int total = 0;
 
+        pk3Path = Path.GetFullPath(pk3Path);
         using var archive = ZipFile.OpenRead(pk3Path);
         foreach (var entry in archive.Entries)
         {
@@ -46,7 +47,7 @@ public sealed class FileService
                 continue;
             }
 
-            byte[] bytes = ReadEntryBytes(entry);
+            byte[] bytes = ReadEntryBytes(entry, MaxTextEntryBytes);
             var file = new GameFile(bytes, entry.FullName, pk3Path, null, 0);
             if (ShouldSkipUnsupportedDat(file))
             {
@@ -85,7 +86,7 @@ public sealed class FileService
         return new Pk3LoadResult(textFiles, total);
     }
 
-    /// <summary>Loads loose text files into the profile and indexes their names.</summary>
+    /// <summary>Loads editable text and records other assets without reading their contents.</summary>
     public IReadOnlyList<GameFile> LoadLooseFiles(GameProfile profile, IEnumerable<string> filePaths)
     {
         var loaded = new List<GameFile>();
@@ -93,6 +94,12 @@ public sealed class FileService
         {
             if (!File.Exists(path))
             {
+                continue;
+            }
+
+            if (!KnownFormats.IsTextFormat(path))
+            {
+                profile.RegisterLooseAsset(path);
                 continue;
             }
 
@@ -234,29 +241,27 @@ public sealed class FileService
         }
     }
 
-    private static byte[] ReadEntryBytes(ZipArchiveEntry entry)
+    internal static byte[] ReadEntryBytes(ZipArchiveEntry entry, int limit)
     {
-        if (entry.Length > MaxTextEntryBytes)
+        if (entry.Length > limit)
         {
-            throw new InvalidDataException(
-                $"Entry '{entry.FullName}' is {entry.Length} bytes; exceeds the {MaxTextEntryBytes} byte text-entry limit.");
+            throw new InvalidDataException($"Entry '{entry.FullName}' exceeds the {limit} byte limit.");
         }
 
         using var stream = entry.Open();
-        // Never size the buffer from the untrusted declared length alone;
-        // start small and enforce the cap while actually reading.
-        int capacity = (int)Math.Clamp(entry.Length, 0L, 64L * 1024);
-        using var buffer = new MemoryStream(capacity);
+        return ReadBounded(stream, entry.FullName, limit);
+    }
+
+    internal static byte[] ReadBounded(Stream stream, string name, int limit)
+    {
+        using var buffer = new MemoryStream();
         byte[] chunk = new byte[81920];
-        int total = 0;
         int read;
-        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+        while ((read = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, limit - buffer.Length + 1))) > 0)
         {
-            total += read;
-            if (total > MaxTextEntryBytes)
+            if (buffer.Length + read > limit)
             {
-                throw new InvalidDataException(
-                    $"Entry '{entry.FullName}' exceeds the {MaxTextEntryBytes} byte text-entry limit.");
+                throw new InvalidDataException($"Asset '{name}' exceeds the {limit} byte limit.");
             }
 
             buffer.Write(chunk, 0, read);

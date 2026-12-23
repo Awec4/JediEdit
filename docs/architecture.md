@@ -75,8 +75,18 @@ keep edits byte-stable.
 
 ## Planned preview architecture
 
+Step 01 is implemented in `Services/Preview/AssetResolver.cs`. Resolve paths
+relative to the game using either slash and case-insensitive matching. PK3
+priority follows Pk3Ordering. Explicit loose files match by basename in load
+order, newest first. For other paths, search loaded loose directories newest
+first, then the profile game directory. Skip links below these roots.
+ReadBytes opens the winning source per request with a 64 MiB maximum and
+an optional lower caller limit. It reads disk bytes only. Use GameFile for
+unsaved editable text.
+
 The [implementation plan](model-viewer-plan.md) introduces one viewport for
-models, materials and effects. The following paths are proposed additions.
+models, materials and effects. The following layout includes the resolver
+and proposed additions.
 See the [screen layouts](ui-design.md#planned-preview-workspace).
 
 ```text

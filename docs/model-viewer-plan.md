@@ -1,11 +1,11 @@
 # Model viewer, shader editor and effect editor
 
-Status — proposed. Each ID represents one reviewable pull request. Keep the
+Status — 01 implemented. Remaining items are proposed. Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Start with 01 and 02, then build the shared texture and playback services.
+Next, prototype the viewport in 02 and build the shared texture and playback services.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
