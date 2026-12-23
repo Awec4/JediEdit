@@ -1,0 +1,10 @@
+{
+  "Id": "npc_sexes",
+  "Source": "Jedi Academy NPC sex tokens.",
+  "Values": [
+    { "Value": "male", "Label": "Male" },
+    { "Value": "female", "Label": "Female" },
+    { "Value": "neuter", "Label": "Neuter" },
+    { "Value": "random", "Label": "Random" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "Id": "npc_move_types",
+  "Source": "Jedi Academy NPC moveType tokens.",
+  "Values": [
+    { "Value": "WALK", "Label": "Walk" },
+    { "Value": "RUN", "Label": "Run" },
+    { "Value": "FLYSWIM", "Label": "Fly / Swim" },
+    { "Value": "SWIM", "Label": "Swim" },
+    { "Value": "FLY", "Label": "Fly" },
+    { "Value": "JUMP", "Label": "Jump" },
+    { "Value": "CROUCH", "Label": "Crouch" },
+    { "Value": "CLIMB", "Label": "Climb" }
+  ]
+}

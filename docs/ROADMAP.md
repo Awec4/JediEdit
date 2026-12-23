@@ -45,8 +45,8 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — `.npc`, `.veh` (weapon blocks, vectors, refs),
-   `.sab` (multi-entry block rows), `.jkb` (sections and raw packed `forceinfo`),
+1. **Remaining JA formats** — `.veh` (weapon blocks, vectors, refs),
+   `.sab` (multi-entry block rows, reusing block entries), `.jkb` (sections and raw packed `forceinfo`),
    `.scl` (reuses `.mbch` class fields), `.team`, `.siege` (teams, objectives,
    `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry blocks, preserve comment
    headers, encoding fallback), and extras such as `.vwp`, `.itm`, `.ent`, `.weather`
@@ -61,8 +61,8 @@ and relevant grid/section definitions.
 5. **`.menu` editing (parked)** — a script language, not key-value; preserved raw
    today, would need a dedicated parser/editor.
 
-`entryType: "block"` grid rows are not implemented yet; they are required for
-multi-entry files such as `.sab` and `.dat`.
+`entryType: "block"` grid rows are implemented and used by `.npc`; multi-entry
+formats such as `.sab` and `.dat` can reuse the same template mechanism.
 
 ## Assets, filters, and previews
 

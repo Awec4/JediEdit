@@ -1,0 +1,16 @@
+{
+  "Id": "npc_saber_colors",
+  "Source": "Jedi Academy NPC saberColor tokens.",
+  "Values": [
+    { "Value": "red", "Label": "Red" },
+    { "Value": "orange", "Label": "Orange" },
+    { "Value": "yellow", "Label": "Yellow" },
+    { "Value": "green", "Label": "Green" },
+    { "Value": "blue", "Label": "Blue" },
+    { "Value": "purple", "Label": "Purple" },
+    { "Value": "cyan", "Label": "Cyan" },
+    { "Value": "magenta", "Label": "Magenta" },
+    { "Value": "white", "Label": "White" },
+    { "Value": "random", "Label": "Random" }
+  ]
+}

@@ -114,7 +114,8 @@ public sealed class EntryRowViewModel : ViewModelBase
     private void ApplyTemplateColumns(
         JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power)
     {
-        var values = GridValueResolver.Resolve(document, template, enums, power);
+        var block = template.IsBlockEntries ? Entry.ResolveBlock() : null;
+        var values = GridValueResolver.Resolve(document, template, enums, power, block);
         // Keep the well-known properties in sync (sorting/tests) AND publish
         // every template column through the dynamic value bag.
         ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
@@ -126,11 +127,11 @@ public sealed class EntryRowViewModel : ViewModelBase
         WeaponsCount = values.GetValueOrDefault("weapons", string.Empty);
         PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
         GridValues.Replace(values);
-        RefreshDiagnosticsBadge(template, enums);
+        RefreshDiagnosticsBadge(template, enums, block);
 
         if (template.EntryNameField != null)
         {
-            string? entryName = GridValueResolver.ResolveEntryName(document, template);
+            string? entryName = GridValueResolver.ResolveEntryName(document, template, block);
             if (!string.IsNullOrWhiteSpace(entryName))
             {
                 _baseDisplayName = entryName;
@@ -139,9 +140,10 @@ public sealed class EntryRowViewModel : ViewModelBase
         }
     }
 
-    private void RefreshDiagnosticsBadge(FormatTemplate template, EnumDataService enums)
+    private void RefreshDiagnosticsBadge(
+        FormatTemplate template, EnumDataService enums, JediEdit.Models.Fa.FaBlockToken? block = null)
     {
-        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums);
+        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums, block);
         int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
         DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
     }
@@ -329,7 +331,9 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        var issues = FileDiagnosticsService.Scan(row.Entry.File.Document, template, _templateService.Enums);
+        var issues = FileDiagnosticsService.Scan(
+            row.Entry.File.Document, template, _templateService.Enums,
+            template.IsBlockEntries ? row.Entry.ResolveBlock() : null);
         DiagnosticIssues = issues;
         DiagnosticRows.Clear();
         foreach (var proxy in issues.Select(i => new DiagnosticIssueProxy(i)))
@@ -356,7 +360,7 @@ public sealed class MainViewModel : ViewModelBase
         row.Refresh();
         _formGeneration++;
         IsFormLoading = false;
-        Form = BuildFormCore(row.Entry.File, _activeProfile);
+        Form = BuildFormCore(row.Entry, _activeProfile);
         Editor.IsEnabled = true;
         Editor.Text = row.Entry.File.CurrentText;
         RefreshDiagnostics();
@@ -1217,7 +1221,7 @@ public sealed class MainViewModel : ViewModelBase
         var rows = CreateRowViewModels(_activeProfile, Power);
         InstallRows(rows);
         IsFormLoading = false;
-        Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry.File, _activeProfile);
+        Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry, _activeProfile);
     }
 
     /// <summary>Background version of <see cref="RebuildRows"/> used after
@@ -1245,11 +1249,12 @@ public sealed class MainViewModel : ViewModelBase
 
         var row = _selectedRow;
         var file = row.Entry.File;
+        var entry = row.Entry;
         int formGeneration = ++_formGeneration;
         IsFormLoading = true;
         Form = null;
         Editor.IsEnabled = false;
-        var form = await Task.Run(() => BuildFormCore(file, profile));
+        var form = await Task.Run(() => BuildFormCore(entry, profile));
         if (formGeneration != _formGeneration ||
             rowGeneration != _rowGeneration ||
             !ReferenceEquals(_selectedRow, row) ||
@@ -1266,7 +1271,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
     {
-        return profile?.BuildEntries()
+        return profile?.BuildEntries(_templateService)
             .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums, power))
             .ToList() ?? new List<EntryRowViewModel>();
     }
@@ -1426,7 +1431,8 @@ public sealed class MainViewModel : ViewModelBase
     {
         // Heavy form construction (hundreds of fields, enum/flag/level rows)
         // happens off the UI thread so selection stays responsive.
-        var form = await Task.Run(() => BuildFormCore(file, profile));
+        var entry = row.Entry;
+        var form = await Task.Run(() => BuildFormCore(entry, profile));
         if (selection != _formGeneration ||
             !ReferenceEquals(_selectedRow, row) ||
             !ReferenceEquals(row.Entry.File, file) ||
@@ -1468,7 +1474,12 @@ public sealed class MainViewModel : ViewModelBase
 
     public EntryFormViewModel? BuildForm(GameFile file) => BuildFormCore(file, _activeProfile);
 
-    private EntryFormViewModel? BuildFormCore(GameFile file, GameProfile? profile)
+    private EntryFormViewModel? BuildFormCore(GameEntry entry, GameProfile? profile) =>
+        BuildFormCore(entry.File, profile, entry.ResolveBlock(), entry.BlockPath, entry.BlockIndex);
+
+    private EntryFormViewModel? BuildFormCore(
+        GameFile file, GameProfile? profile, FaBlockToken? targetBlock = null,
+        string? blockPath = null, int blockIndex = -1)
     {
         var template = _templateService.FindForExtension(file.Extension);
         if (template == null || profile == null)
@@ -1484,7 +1495,10 @@ public sealed class MainViewModel : ViewModelBase
             () => OnFormChanged(file),
             profile.MapLinks,
             profile,
-            OpenFileInFormAsync);
+            OpenFileInFormAsync,
+            targetBlock,
+            blockPath,
+            blockIndex);
     }
 
     /// <summary>Selects a loaded file's row and opens it in the form view,
@@ -1605,7 +1619,7 @@ public sealed class MainViewModel : ViewModelBase
         SelectedRow!.Refresh();
         _formGeneration++;
         IsFormLoading = false;
-        Form = BuildFormCore(file, _activeProfile);
+        Form = BuildFormCore(SelectedRow.Entry, _activeProfile);
         Editor.IsEnabled = true;
         RefreshDiagnostics();
         if (SelectedRow.Entry.IsShadowed)

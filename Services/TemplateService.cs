@@ -26,9 +26,15 @@ public sealed class FormatTemplate
     public List<DynamicFieldTemplate> DynamicFields { get; set; } = new();
 
     /// <summary>True when the template describes keys at the file root instead
-    /// of inside a named header block (for example .mbtc team files).</summary>
+    /// of inside a named header block (for example .mbtc team files). For block
+    /// entry templates this marks fields at the root of each top-level block.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsTopLevel => Header?.TopLevel == true;
+
+    /// <summary>True when every top-level named block in one file is its own
+    /// entry row (for example .npc files).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBlockEntries => EntryType.Equals("block", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Name of the block that owns the header fields, or null when the
     /// template is top-level. Templates without an explicit Header default to
@@ -58,6 +64,13 @@ public sealed class FieldTemplate
     public int? MaxLevel { get; set; }
     public bool Multi { get; set; }
     public bool Quoted { get; set; }
+
+    /// <summary>True when the key may be authored as several separate lines in
+    /// one block (for example .npc `weapon` / `saberStyle`). Form editors bind
+    /// the occurrences as a pipe-separated list and commit them back as lines.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Repeated { get; set; }
     public string? Default { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }

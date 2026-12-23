@@ -15,20 +15,11 @@ namespace JediEdit.Services;
 public static class GridValueResolver
 {
     public static IReadOnlyDictionary<string, string> Resolve(
-        FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power = null)
+        FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power = null,
+        FaBlockToken? targetBlock = null)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        List<FaToken>? scope = template.IsTopLevel ? document.Tokens : null;
-        if (!template.IsTopLevel)
-        {
-            if (template.Header?.Block == null)
-            {
-                return result;
-            }
-
-            scope = document.FindBlock(template.Header.Block)?.Children;
-        }
-
+        List<FaToken>? scope = ResolveScope(document, template, targetBlock);
         if (scope == null)
         {
             return result;
@@ -48,14 +39,14 @@ public static class GridValueResolver
 
                 case "count":
                 {
-                    string value = GetColumnValue(scope, column.Field);
+                    string value = GetColumnValue(scope, column.Field, template);
                     result[column.Field] = CountLoadoutTokens(value).ToString();
                     break;
                 }
 
                 case "enum":
                 {
-                    string value = GetColumnValue(scope, column.Field);
+                    string value = GetColumnValue(scope, column.Field, template);
                     var data = enums.GetEnum(FindEnumRef(template, column.Field));
                     var match = data?.Values.FirstOrDefault(v => v.Value.Equals(value, StringComparison.OrdinalIgnoreCase));
                     result[column.Field] = match?.Label ?? value;
@@ -63,7 +54,7 @@ public static class GridValueResolver
                 }
 
                 default:
-                    result[column.Field] = GetColumnValue(scope, column.Field);
+                    result[column.Field] = GetColumnValue(scope, column.Field, template);
                     break;
             }
         }
@@ -71,9 +62,56 @@ public static class GridValueResolver
         return result;
     }
 
-    /// <summary>Display name for an entry: template entryNameField value, else file name.</summary>
-    public static string? ResolveEntryName(FaDocument document, FormatTemplate template)
+    private static List<FaToken>? ResolveScope(
+        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock)
     {
+        if (template.IsBlockEntries)
+        {
+            var block = targetBlock ?? document.Tokens
+                .OfType<FaBlockToken>()
+                .FirstOrDefault(b => b.Key.Length > 0);
+            return block?.Children;
+        }
+
+        if (template.IsTopLevel)
+        {
+            return document.Tokens;
+        }
+
+        if (template.Header?.Block == null)
+        {
+            return null;
+        }
+
+        return document.FindBlock(template.Header.Block)?.Children;
+    }
+
+    /// <summary>Display name for an entry: template entryNameField value, the
+    /// block key for block-entry templates, else null (the grid uses the file name).</summary>
+    public static string? ResolveEntryName(
+        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock = null)
+    {
+        if (template.IsBlockEntries)
+        {
+            var block = targetBlock ?? document.Tokens
+                .OfType<FaBlockToken>()
+                .FirstOrDefault(b => b.Key.Length > 0);
+            if (block == null)
+            {
+                return null;
+            }
+
+            if (template.EntryNameField == null)
+            {
+                return block.Key;
+            }
+
+            return block.Children
+                .OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(template.EntryNameField, StringComparison.OrdinalIgnoreCase))
+                ?.Value ?? block.Key;
+        }
+
         if (template.EntryNameField == null)
         {
             return null;
@@ -119,11 +157,20 @@ public static class GridValueResolver
             .ToString(CultureInfo.CurrentCulture);
     }
 
-    private static string GetColumnValue(IEnumerable<FaToken> scope, string field)
+    private static string GetColumnValue(
+        IEnumerable<FaToken> scope, string field, FormatTemplate? template = null)
     {
-        var kv = scope.OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase));
-        return kv?.Value ?? string.Empty;
+        var tokens = scope.OfType<FaKeyValueToken>()
+            .Where(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var fieldTemplate = template?.Fields.FirstOrDefault(f =>
+            f.Field.Equals(field, StringComparison.OrdinalIgnoreCase));
+        if (fieldTemplate?.Repeated == true)
+        {
+            return string.Join("|", tokens.Select(t => t.Value));
+        }
+
+        return tokens.FirstOrDefault()?.Value ?? string.Empty;
     }
 
     /// <summary>Counts real loadout tokens: excludes empties, "0" and WP_NONE so

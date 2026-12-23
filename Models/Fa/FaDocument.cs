@@ -86,6 +86,36 @@ public sealed class FaDocument
         Tokens.Remove(block);
     }
 
+    /// <summary>Appends a key/value pair to a block scope (or top level when
+    /// <paramref name="blockKey"/> is null), styled after existing siblings.
+    /// Used when a repeated-key field gains another occurrence.</summary>
+    public FaKeyValueToken AddValue(
+        string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null)
+    {
+        var tokens = ScopeTokens(blockKey, targetBlock);
+        var token = CreateStyledKeyValue(tokens, key, value, quoted, key);
+        int lastSameKey = tokens.FindLastIndex(t => t is FaKeyValueToken kv &&
+                                                   kv.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (lastSameKey >= 0)
+        {
+            tokens.Insert(lastSameKey + 1, token);
+        }
+        else
+        {
+            tokens.Add(token);
+        }
+
+        return token;
+    }
+
+    /// <summary>Removes one exact key/value token from a block scope (or top
+    /// level when <paramref name="blockKey"/> is null).</summary>
+    public bool RemoveToken(string? blockKey, FaKeyValueToken token, FaBlockToken? targetBlock = null)
+    {
+        var tokens = ScopeTokens(blockKey, targetBlock);
+        return tokens.Remove(token);
+    }
+
     /// <summary>Default indent for children appended to this block (used by the form editor).</summary>
     public string DefaultChildIndent(FaBlockToken block) =>
         block.Children.OfType<FaKeyValueToken>().LastOrDefault()?.LeadingWhitespace is { Length: > 0 } ws
@@ -140,20 +170,31 @@ public sealed class FaDocument
         return false;
     }
 
-    private static FaKeyValueToken CreateStyledKeyValue(List<FaToken> tokens, string key, string value, bool quoted)
+    private static FaKeyValueToken CreateStyledKeyValue(
+        List<FaToken> tokens, string key, string value, bool quoted, string? styleKey = null)
     {
         var existing = tokens.OfType<FaKeyValueToken>().ToList();
+        var styled = styleKey == null
+            ? existing
+            : existing.Where(t => t.Key.Equals(styleKey, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (styled.Count == 0)
+        {
+            styled = existing;
+        }
 
-        string indent = existing.LastOrDefault(t => t.LeadingWhitespace.Length > 0)?.LeadingWhitespace
+        string indent = styled.LastOrDefault(t => t.LeadingWhitespace.Length > 0)?.LeadingWhitespace
+                        ?? existing.LastOrDefault(t => t.LeadingWhitespace.Length > 0)?.LeadingWhitespace
                         ?? existing.FirstOrDefault()?.LeadingWhitespace
                         ?? "\t";
 
         string separator =
-            existing.Select(t => t.KeySeparator).Where(s => s.Length > 0)
+            styled.Select(t => t.KeySeparator).Where(s => s.Length > 0)
                 .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault()
             ?? " ";
 
-        string lineEnding = existing.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding ?? "\r\n";
+        string lineEnding = styled.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding
+                            ?? existing.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding
+                            ?? "\r\n";
 
         return new FaKeyValueToken
         {

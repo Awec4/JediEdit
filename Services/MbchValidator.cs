@@ -24,18 +24,21 @@ public static class MbchValidator
     public static int ByteCount(string text) => Encoding.UTF8.GetByteCount(text);
 
     public static IReadOnlyList<ValidationIssue> Validate(
-        FaDocument document, FormatTemplate template, EnumDataService enums, string serialized)
+        FaDocument document, FormatTemplate template, EnumDataService enums, string serialized,
+        FaBlockToken? targetBlock = null)
     {
         var issues = new List<ValidationIssue>();
 
-        List<FaToken>? headerScope = template.IsTopLevel
-            ? document.Tokens
-            : document.FindBlock(template.HeaderBlock!)?.Children;
+        List<FaToken>? headerScope = template.IsBlockEntries
+            ? (targetBlock ?? document.Tokens.OfType<FaBlockToken>().FirstOrDefault(b => b.Key.Length > 0))?.Children
+            : template.IsTopLevel
+                ? document.Tokens
+                : document.FindBlock(template.HeaderBlock!)?.Children;
         var fields = template.Fields
             .Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
             .ToList();
 
-        if (headerScope != null)
+        if (!template.IsBlockEntries && headerScope != null)
         {
             foreach (var kv in headerScope.OfType<FaKeyValueToken>())
             {
@@ -47,6 +50,17 @@ public static class MbchValidator
                 }
 
                 ValidateValue(kv.Key, kv.Value, field, enums, issues);
+            }
+        }
+
+        if (template.IsBlockEntries)
+        {
+            // Block-entry templates validate one block per row; callers that
+            // scan a whole file get every top-level block checked.
+            foreach (var block in document.Tokens.OfType<FaBlockToken>()
+                         .Where(b => b.Key.Length > 0 && (targetBlock == null || ReferenceEquals(b, targetBlock))))
+            {
+                ValidateBlockChildren(block, template.Fields, enums, issues, block.Key, template);
             }
         }
 
@@ -92,11 +106,14 @@ public static class MbchValidator
 
     private static void ValidateBlockChildren(
         FaBlockToken block, List<FieldTemplate> blockFields, EnumDataService enums,
-        List<ValidationIssue> issues, string blockName)
+        List<ValidationIssue> issues, string blockName, FormatTemplate? template = null)
     {
         foreach (var kv in block.Children.OfType<FaKeyValueToken>())
         {
-            var field = blockFields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase));
+            var field = blockFields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
+                        ?? (template != null && ReferenceEquals(blockFields, template.Fields)
+                            ? FindDynamic(template, kv.Key)
+                            : null);
             if (field == null)
             {
                 continue;
@@ -133,7 +150,7 @@ public static class MbchValidator
         switch (field.Type)
         {
             case "int":
-                if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 {
                     issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer.", true));
                     break;

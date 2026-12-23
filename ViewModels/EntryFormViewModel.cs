@@ -29,6 +29,7 @@ public sealed class EntryFormViewModel : ViewModelBase
     private readonly MapLink? _mapLinks;
     private readonly GameProfile? _profile;
     private readonly Func<GameFile, Task>? _openFile;
+    private readonly FaBlockToken? _targetBlock;
 
     public EntryFormViewModel(
         GameFile file,
@@ -38,7 +39,10 @@ public sealed class EntryFormViewModel : ViewModelBase
         Action changed,
         MapLink? mapLinks = null,
         GameProfile? profile = null,
-        Func<GameFile, Task>? openFile = null)
+        Func<GameFile, Task>? openFile = null,
+        FaBlockToken? targetBlock = null,
+        string? blockPath = null,
+        int blockIndex = -1)
     {
         _file = file;
         _template = template;
@@ -48,6 +52,13 @@ public sealed class EntryFormViewModel : ViewModelBase
         _mapLinks = mapLinks;
         _profile = profile;
         _openFile = openFile;
+        if (targetBlock == null && template.IsBlockEntries)
+        {
+            targetBlock = ResolveBlock(file, blockPath, blockIndex);
+        }
+
+        _targetBlock = targetBlock;
+        BlockPath = blockPath ?? targetBlock?.Key;
 
         FileName = file.FileName;
         AllTabs = [];
@@ -62,7 +73,41 @@ public sealed class EntryFormViewModel : ViewModelBase
         RebuildFromDocument();
     }
 
+    private static FaBlockToken? ResolveBlock(GameFile file, string? blockPath, int blockIndex)
+    {
+        var blocks = file.Document.Tokens
+            .OfType<FaBlockToken>()
+            .Where(b => b.Key.Length > 0)
+            .ToList();
+        if (blockPath != null)
+        {
+            if (blockIndex >= 0 && blockIndex < blocks.Count &&
+                blocks[blockIndex].Key.Equals(blockPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return blocks[blockIndex];
+            }
+
+            var match = blocks.FirstOrDefault(b => b.Key.Equals(blockPath, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                return match;
+            }
+        }
+        else if (blockIndex >= 0 && blockIndex < blocks.Count)
+        {
+            return blocks[blockIndex];
+        }
+
+        return blocks.FirstOrDefault();
+    }
+
     public string FileName { get; }
+
+    /// <summary>For block-entry templates (.npc): the top-level block key this
+    /// form edits; null for whole-file entries.</summary>
+    public string? BlockPath { get; }
+
+    public FaBlockToken? TargetBlock => _targetBlock;
 
     /// <summary>Comma-separated maps whose .siege references this entry (directly
     /// for .mbtc/.team, or through a team for .mbch/.scl).</summary>
@@ -158,7 +203,8 @@ public sealed class EntryFormViewModel : ViewModelBase
     /// <summary>Runs the template validator over the current document.</summary>
     private void RefreshValidation()
     {
-        var issues = MbchValidator.Validate(_file.Document, _template, _enums, _file.Document.Serialize());
+        var issues = MbchValidator.Validate(
+            _file.Document, _template, _enums, _file.Document.Serialize(), _targetBlock);
         var parts = issues
             .OrderByDescending(i => i.IsError)
             .Select(i => (i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
@@ -171,7 +217,9 @@ public sealed class EntryFormViewModel : ViewModelBase
     public void Commit()
     {
         var document = _file.Document;
-        string? blockKey = _template.HeaderBlock;
+        string? blockKey = _template.IsBlockEntries
+            ? _targetBlock?.Key
+            : _template.HeaderBlock;
         bool changed = false;
         string? firstError = null;
 
@@ -182,7 +230,7 @@ public sealed class EntryFormViewModel : ViewModelBase
                 case FormSectionViewModel section:
                     foreach (var field in section.Fields)
                     {
-                        changed |= field.Commit(document, blockKey, _enums);
+                        changed |= field.Commit(document, blockKey, _enums, _targetBlock);
                         if (firstError == null && field.Error.Length > 0)
                         {
                             firstError = $"{field.Label}: {field.Error}";
@@ -406,6 +454,18 @@ public sealed class EntryFormViewModel : ViewModelBase
         return (FindFieldValue(previousKey) ?? string.Empty).Trim().Length > 0;
     }
 
+    private List<FaToken>? HeaderScope(FaDocument document)
+    {
+        if (_template.IsBlockEntries)
+        {
+            return _targetBlock?.Children;
+        }
+
+        return _template.IsTopLevel
+            ? document.Tokens
+            : document.FindBlock(_template.HeaderBlock!)?.Children;
+    }
+
     /// <summary>Looks up another field's current value: live editor values first
     /// (so the rule follows unsaved edits), then the document.</summary>
     private string? FindFieldValue(string fieldKey)
@@ -455,9 +515,7 @@ public sealed class EntryFormViewModel : ViewModelBase
             }
         }
 
-        List<FaToken>? scope = _template.IsTopLevel
-            ? _file.Document.Tokens
-            : _file.Document.FindBlock(_template.HeaderBlock!)?.Children;
+        List<FaToken>? scope = HeaderScope(_file.Document);
         var kv = scope?
             .OfType<JediEdit.Models.Fa.FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
@@ -466,9 +524,7 @@ public sealed class EntryFormViewModel : ViewModelBase
 
     private void BuildSections(FaDocument document)
     {
-        List<FaToken>? headerScope = _template.IsTopLevel
-            ? document.Tokens
-            : document.FindBlock(_template.HeaderBlock!)?.Children;
+        List<FaToken>? headerScope = HeaderScope(document);
         if (headerScope == null)
         {
             return;
@@ -487,12 +543,10 @@ public sealed class EntryFormViewModel : ViewModelBase
                     continue;
                 }
 
-                bool isTopLevel = _template.IsTopLevel || fieldTemplate.Type == "multilineString";
+                bool isTopLevel = !_template.IsBlockEntries &&
+                    (_template.IsTopLevel || fieldTemplate.Type == "multilineString");
                 List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
-                string value = scope
-                    .OfType<FaKeyValueToken>()
-                    .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
-                    ?.Value ?? fieldTemplate.Default ?? string.Empty;
+                string value = FormFieldBinding.ReadValue(scope, fieldTemplate);
 
                 var created = FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed);
                 HookField(created);
@@ -804,6 +858,26 @@ public sealed class FormRelatedFileViewModel : ViewModelBase
     public Task OpenAsync() => _open();
 }
 
+/// <summary>Reads a template field's authored value from a scope. Repeated-key
+/// fields (.npc `weapon` / `saberStyle`) expose all authored lines joined with
+/// `|` so existing checkbox-list editors can bind them.</summary>
+internal static class FormFieldBinding
+{
+    public static string ReadValue(IEnumerable<FaToken> scope, FieldTemplate field)
+    {
+        var tokens = scope
+            .OfType<FaKeyValueToken>()
+            .Where(t => t.Key.Equals(field.Field, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (field.Repeated)
+        {
+            return string.Join("|", tokens.Select(t => t.Value));
+        }
+
+        return tokens.FirstOrDefault()?.Value ?? field.Default ?? string.Empty;
+    }
+}
+
 /// <summary>Base class for one field editor; commits through FaDocument.</summary>
 public abstract class FieldViewModel : ViewModelBase
 {
@@ -910,6 +984,11 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
+        if (FieldTemplate.Repeated)
+        {
+            return CommitRepeated(document, blockKey, enums, targetBlock);
+        }
+
         var original = FindToken(document, Key, blockKey, IsTopLevel, targetBlock)?.Value;
         if (string.Equals(original, Value, StringComparison.Ordinal))
         {
@@ -933,6 +1012,94 @@ public abstract class FieldViewModel : ViewModelBase
         var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
         return true;
+    }
+
+    private bool CommitRepeated(
+        FaDocument document, string? blockKey, EnumDataService enums, FaBlockToken? targetBlock)
+    {
+        var scope = ScopeTokens(document, blockKey, targetBlock);
+        if (scope == null)
+        {
+            Error = "The target block no longer exists.";
+            return false;
+        }
+
+        var existing = scope.OfType<FaKeyValueToken>()
+            .Where(t => t.Key.Equals(Key, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var desired = Value
+            .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+
+        bool changed = existing.Count != desired.Count;
+        if (!changed)
+        {
+            for (int i = 0; i < desired.Count; i++)
+            {
+                if (!string.Equals(existing[i].Value, desired[i], StringComparison.Ordinal))
+                {
+                    changed = true;
+                    break;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            for (int i = 0; i < desired.Count; i++)
+            {
+                if (i < existing.Count)
+                {
+                    bool quote = existing[i].IsValueQuoted || DefaultQuoting(desired[i]);
+                    existing[i].SetValue(desired[i], quote);
+                }
+                else
+                {
+                    document.AddValue(blockKey, Key, desired[i], DefaultQuoting(desired[i]), targetBlock);
+                }
+            }
+
+            for (int i = desired.Count; i < existing.Count; i++)
+            {
+                document.RemoveToken(blockKey, existing[i], targetBlock);
+            }
+        }
+
+        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+        Error = issue?.Message ?? string.Empty;
+        return changed;
+    }
+
+    private bool DefaultQuoting(string value)
+    {
+        if (FieldTemplate.Quoted ||
+            MustQuoteType(FieldTemplate.Type) ||
+            (FieldTemplate.Type == "string" && Key.Equals("name", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return FieldTemplate.Type == "string" && RequiresQuoting(value);
+    }
+
+    private List<FaToken>? ScopeTokens(FaDocument document, string? blockKey, FaBlockToken? targetBlock)
+    {
+        if (IsTopLevel)
+        {
+            return document.Tokens;
+        }
+
+        if (targetBlock != null)
+        {
+            return targetBlock.Children;
+        }
+
+        if (blockKey != null)
+        {
+            return document.FindBlock(blockKey)?.Children;
+        }
+
+        return document.FindBlock("ClassInfo")?.Children;
     }
 
     private static FaKeyValueToken? FindToken(
@@ -1486,11 +1653,7 @@ public sealed class FormBlockViewModel
 
         foreach (var fieldTemplate in template.Fields)
         {
-            string value = block.Children
-                .OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
-                ?.Value ?? string.Empty;
-
+            string value = FormFieldBinding.ReadValue(block.Children, fieldTemplate);
             Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
         }
     }
@@ -1608,11 +1771,7 @@ public sealed class FormBlockInstanceViewModel
 
         foreach (var fieldTemplate in template.Fields)
         {
-            string value = block.Children
-                .OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(fieldTemplate.Field, StringComparison.OrdinalIgnoreCase))
-                ?.Value ?? string.Empty;
-
+            string value = FormFieldBinding.ReadValue(block.Children, fieldTemplate);
             Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
         }
     }

@@ -44,7 +44,8 @@ Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
 The grid on the left lists every loaded entry.
 
 - **Name** comes from the template's entry-name field when available (for `.mbch`
-  this is `name`), otherwise from the file name.
+  this is `name`), the top-level block name for multi-entry formats (for `.npc`
+  each NPC block is its own row), otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
 - Click a column header to sort; click again to reverse. The grid scrolls
@@ -93,7 +94,10 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `multilineString` | Multiline text box |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets (`.mbch` class names for `mbtc` class slots) |
 
-For `.mbtc` team files the form edits the top-level team fields (**Team** tab,
+For `.npc` files the grid lists one row per top-level NPC block and the form edits
+only the selected block. Repeated `weapon` and `saberStyle` lines appear as
+checkbox lists and are committed back as separate lines. For `.mbtc` team files
+the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.
 Missing classes/subclasses can be added with the **Add class** / **Add subclass**

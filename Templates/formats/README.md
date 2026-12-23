@@ -36,9 +36,9 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Source` | Free-form provenance or generation note. |
 | `Games` | Game ids the format applies to (`mb2`, `mb3`, etc.). |
 | `Extensions` | Extensions matched case-insensitively to entries. |
-| `EntryType` | `file` (block entries are not implemented yet). |
-| `EntryNameField` | Key inside the header block used as the grid display name. |
-| `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`). |
+| `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`). |
+| `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
+| `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`) or at the root of each entry block (`EntryType: "block"`). |
 | `Fields` | Field definitions for the header block and block lists. |
 | `Grid` | `Columns` shown in the entry grid. |
 | `Sections` | Form tabs mapping `Title` to lists of field names. |
@@ -79,6 +79,7 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `EnumRef` | Id of an enum in `Templates/enums/` for enum-typed fields. |
 | `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
+| `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |
 | `Quoted` | New values are written quoted when the field is added. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, and `bitmask`. |

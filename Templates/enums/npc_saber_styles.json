@@ -1,0 +1,14 @@
+{
+  "Id": "npc_saber_styles",
+  "Source": "Jedi Academy NPC numeric saberStyle slots (1-7), matching the game's SS_* order.",
+  "Values": [
+    { "Value": "0", "Label": "None" },
+    { "Value": "1", "Label": "Fast Style" },
+    { "Value": "2", "Label": "Medium Style" },
+    { "Value": "3", "Label": "Strong Style" },
+    { "Value": "4", "Label": "Tavion Style" },
+    { "Value": "5", "Label": "Desann Style" },
+    { "Value": "6", "Label": "Dual Style" },
+    { "Value": "7", "Label": "Staff Style" }
+  ]
+}

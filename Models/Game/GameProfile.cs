@@ -42,9 +42,33 @@ public sealed class GameProfile
         Files.Add(file);
     }
 
-    public IEnumerable<GameEntry> BuildEntries()
+    public IEnumerable<GameEntry> BuildEntries(JediEdit.Services.TemplateService? templates = null)
     {
-        var entries = Files.Select(f => new GameEntry(f)).ToList();
+        var entries = new List<GameEntry>();
+        foreach (var file in Files)
+        {
+            var template = templates?.FindForExtension(file.Extension);
+            if (template?.IsBlockEntries == true)
+            {
+                var blocks = file.Document.Tokens
+                    .OfType<JediEdit.Models.Fa.FaBlockToken>()
+                    .Where(b => b.Key.Length > 0)
+                    .ToList();
+                for (int i = 0; i < blocks.Count; i++)
+                {
+                    entries.Add(new GameEntry(file)
+                    {
+                        BlockPath = blocks[i].Key,
+                        BlockIndex = i
+                    });
+                }
+            }
+            else
+            {
+                entries.Add(new GameEntry(file));
+            }
+        }
+
         DuplicateResolver.Resolve(entries);
         return entries;
     }

@@ -1,0 +1,910 @@
+{
+  "Format": "npc",
+  "Source": "Authored from Jedi Academy / Movie Battles II .npc files (ExampleFiles/ext_data/npcs/*.npc). Each top-level named block is one NPC entry; repeated weapon/saberStyle lines are bound as pipe lists and committed back as separate lines.",
+  "Games": [
+    "ja",
+    "mb2",
+    "mb3"
+  ],
+  "Extensions": [
+    ".npc"
+  ],
+  "EntryType": "block",
+  "EntryNameField": null,
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "playerModel",
+      "Label": "Player Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": false,
+      "Description": "Player model used for this NPC (vehicle-class NPCs name their vehicles.dat entry)."
+    },
+    {
+      "Field": "customSkin",
+      "Label": "Custom Skin",
+      "Type": "skinRef",
+      "RefKind": "skin",
+      "Quoted": false,
+      "Description": "Skin folder or pipe-separated head/torso/lower skin preset."
+    },
+    {
+      "Field": "customRGBA",
+      "Label": "Custom RGBA",
+      "Type": "string",
+      "Quoted": false,
+      "Description": "Custom skin color preset or RGB tint."
+    },
+    {
+      "Field": "displayName",
+      "Label": "Display Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Name shown in-game for this NPC."
+    },
+    {
+      "Field": "FullName",
+      "Label": "Full Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Long display name used by some MBII NPCs."
+    },
+    {
+      "Field": "headmodel",
+      "Label": "Head Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": false,
+      "Description": "Optional separate head model."
+    },
+    {
+      "Field": "torsomodel",
+      "Label": "Torso Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": false,
+      "Description": "Optional separate torso model."
+    },
+    {
+      "Field": "legsmodel",
+      "Label": "Legs Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": false,
+      "Description": "Optional separate legs model."
+    },
+    {
+      "Field": "class",
+      "Label": "Class",
+      "Type": "enum",
+      "EnumRef": "npc_classes",
+      "Description": "NPC class identifier (CLASS_*)."
+    },
+    {
+      "Field": "rank",
+      "Label": "Rank",
+      "Type": "enum",
+      "EnumRef": "npc_ranks",
+      "Description": "NPC rank."
+    },
+    {
+      "Field": "sex",
+      "Label": "Sex",
+      "Type": "enum",
+      "EnumRef": "npc_sexes",
+      "Description": "NPC gender."
+    },
+    {
+      "Field": "MBClass",
+      "Label": "MB Class",
+      "Type": "int",
+      "Min": 0,
+      "Max": 255,
+      "Description": "MBII class availability value."
+    },
+    {
+      "Field": "playerTeam",
+      "Label": "Player Team",
+      "Type": "enum",
+      "EnumRef": "npc_teams",
+      "Description": "Team the NPC fights for."
+    },
+    {
+      "Field": "enemyTeam",
+      "Label": "Enemy Team",
+      "Type": "enum",
+      "EnumRef": "npc_teams",
+      "Description": "Team the NPC treats as hostile."
+    },
+    {
+      "Field": "weapon",
+      "Label": "Weapons",
+      "Type": "enumFlags",
+      "EnumRef": "weapons",
+      "Multi": true,
+      "Repeated": true,
+      "Description": "Weapons carried by the NPC; authored as repeated weapon lines."
+    },
+    {
+      "Field": "altFire",
+      "Label": "Alt Fire",
+      "Type": "bool",
+      "Description": "Enable alternate fire for the NPC's weapon."
+    },
+    {
+      "Field": "saber",
+      "Label": "Saber",
+      "Type": "fileRef",
+      "RefKind": "saber",
+      "Description": "Primary lightsaber hilt model or .sab entry."
+    },
+    {
+      "Field": "saber2",
+      "Label": "Saber 2",
+      "Type": "fileRef",
+      "RefKind": "saber",
+      "Description": "Secondary lightsaber hilt for dual sabers."
+    },
+    {
+      "Field": "saberColor",
+      "Label": "Saber Color",
+      "Type": "enum",
+      "EnumRef": "npc_saber_colors",
+      "Description": "Primary blade color."
+    },
+    {
+      "Field": "saber2Color",
+      "Label": "Saber 2 Color",
+      "Type": "enum",
+      "EnumRef": "npc_saber_colors",
+      "Description": "Secondary blade color."
+    },
+    {
+      "Field": "saberColor2",
+      "Label": "Saber Color 2",
+      "Type": "enum",
+      "EnumRef": "npc_saber_colors",
+      "Description": "Additional saber color slot."
+    },
+    {
+      "Field": "saberColor3",
+      "Label": "Saber Color 3",
+      "Type": "enum",
+      "EnumRef": "npc_saber_colors",
+      "Description": "Additional saber color slot."
+    },
+    {
+      "Field": "saberColor4",
+      "Label": "Saber Color 4",
+      "Type": "enum",
+      "EnumRef": "npc_saber_colors",
+      "Description": "Additional saber color slot."
+    },
+    {
+      "Field": "saberStyle",
+      "Label": "Saber Styles",
+      "Type": "enumFlags",
+      "EnumRef": "npc_saber_styles",
+      "Multi": true,
+      "Repeated": true,
+      "Description": "Allowed saber styles; authored as repeated saberStyle lines."
+    },
+    {
+      "Field": "saberDamage",
+      "Label": "Saber Damage",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Saber damage override."
+    },
+    {
+      "Field": "health",
+      "Label": "Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum health."
+    },
+    {
+      "Field": "armor",
+      "Label": "Armor",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Armor points."
+    },
+    {
+      "Field": "forcePowerMax",
+      "Label": "Force Power Max",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum force pool."
+    },
+    {
+      "Field": "forceRegenRate",
+      "Label": "Force Regen Rate",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Force regeneration rate."
+    },
+    {
+      "Field": "forceRegenAmount",
+      "Label": "Force Regen Amount",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Force regenerated per tick."
+    },
+    {
+      "Field": "RESOURCE_FORCE",
+      "Label": "Resource Force",
+      "Type": "int",
+      "Min": 0,
+      "Description": "MBII force resource amount."
+    },
+    {
+      "Field": "FP_HEAL",
+      "Label": "Force Heal",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_LEVITATION",
+      "Label": "Force Jump",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_SPEED",
+      "Label": "Force Speed",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_PUSH",
+      "Label": "Force Push",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_PULL",
+      "Label": "Force Pull",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_TELEPATHY",
+      "Label": "Force Mind Trick",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_GRIP",
+      "Label": "Force Grip",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_LIGHTNING",
+      "Label": "Force Lightning",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_RAGE",
+      "Label": "Force Rage",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_PROTECT",
+      "Label": "Force Protect",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_ABSORB",
+      "Label": "Force Absorb",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_DRAIN",
+      "Label": "Force Drain",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_SEE",
+      "Label": "Force Sight",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_SABERTHROW",
+      "Label": "Force Saber Throw",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "FP_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3
+    },
+    {
+      "Field": "reactions",
+      "Label": "Reactions",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "aim",
+      "Label": "Aim",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "move",
+      "Label": "Move",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "aggression",
+      "Label": "Aggression",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "evasion",
+      "Label": "Evasion",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "intelligence",
+      "Label": "Intelligence",
+      "Type": "int",
+      "Min": 0,
+      "Max": 5
+    },
+    {
+      "Field": "hfov",
+      "Label": "HFOV",
+      "Type": "int",
+      "Min": 1,
+      "Max": 360
+    },
+    {
+      "Field": "vfov",
+      "Label": "VFOV",
+      "Type": "int",
+      "Min": 1,
+      "Max": 360
+    },
+    {
+      "Field": "yawSpeed",
+      "Label": "Yaw Speed",
+      "Type": "float",
+      "Min": 0
+    },
+    {
+      "Field": "walkSpeed",
+      "Label": "Walk Speed",
+      "Type": "float",
+      "Min": 0
+    },
+    {
+      "Field": "runSpeed",
+      "Label": "Run Speed",
+      "Type": "float",
+      "Min": 0
+    },
+    {
+      "Field": "EarShot",
+      "Label": "Ear Shot",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Hearing range."
+    },
+    {
+      "Field": "VisRange",
+      "Label": "Vision Range",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Sight range."
+    },
+    {
+      "Field": "Vigilance",
+      "Label": "Vigilance",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Alertness multiplier."
+    },
+    {
+      "Field": "moveType",
+      "Label": "Move Type",
+      "Type": "enum",
+      "EnumRef": "npc_move_types",
+      "Description": "Locomotion mode."
+    },
+    {
+      "Field": "noLocationalDamage",
+      "Label": "No Locational Damage",
+      "Type": "bool",
+      "Description": "Disable head/torso/limb damage zones."
+    },
+    {
+      "Field": "FL_NO_KNOCKBACK",
+      "Label": "No Knockback",
+      "Type": "bool",
+      "Description": "Prevent knockback."
+    },
+    {
+      "Field": "special1",
+      "Label": "Special 1",
+      "Type": "string",
+      "Description": "MBII special ability override (EAS_HI_*)."
+    },
+    {
+      "Field": "special2",
+      "Label": "Special 2",
+      "Type": "string",
+      "Description": "MBII special ability override (EAS_HI_*)."
+    },
+    {
+      "Field": "special3",
+      "Label": "Special 3",
+      "Type": "string",
+      "Description": "MBII special ability override (EAS_HI_*)."
+    },
+    {
+      "Field": "Pbchance",
+      "Label": "Power Battle Chance",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100,
+      "Description": "MBII power-battle behavior chance."
+    },
+    {
+      "Field": "MBchance",
+      "Label": "MB Chance",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100,
+      "Description": "MBII behavior chance."
+    },
+    {
+      "Field": "SBchance",
+      "Label": "Saber Battle Chance",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100,
+      "Description": "MBII saber-battle behavior chance."
+    },
+    {
+      "Field": "scale",
+      "Label": "Scale",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Model scale percentage."
+    },
+    {
+      "Field": "scalex",
+      "Label": "Scale X",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Horizontal X scale percentage."
+    },
+    {
+      "Field": "scaley",
+      "Label": "Scale Y",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Horizontal Y scale percentage."
+    },
+    {
+      "Field": "height",
+      "Label": "Height",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Standing height in game units."
+    },
+    {
+      "Field": "crouchheight",
+      "Label": "Crouch Height",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Crouched height in game units."
+    },
+    {
+      "Field": "width",
+      "Label": "Width",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Collision width in game units."
+    },
+    {
+      "Field": "headYawRangeLeft",
+      "Label": "Head Yaw Left",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "headYawRangeRight",
+      "Label": "Head Yaw Right",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "headPitchRangeUp",
+      "Label": "Head Pitch Up",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "headPitchRangeDown",
+      "Label": "Head Pitch Down",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "torsoYawRangeLeft",
+      "Label": "Torso Yaw Left",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "torsoYawRangeRight",
+      "Label": "Torso Yaw Right",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "torsoPitchRangeUp",
+      "Label": "Torso Pitch Up",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "torsoPitchRangeDown",
+      "Label": "Torso Pitch Down",
+      "Type": "int",
+      "Min": 0
+    },
+    {
+      "Field": "snd",
+      "Label": "Sound Set",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Voice/sound set prefix."
+    },
+    {
+      "Field": "sndcombat",
+      "Label": "Combat Sound Set",
+      "Type": "soundRef",
+      "RefKind": "sound"
+    },
+    {
+      "Field": "sndjedi",
+      "Label": "Jedi Sound Set",
+      "Type": "soundRef",
+      "RefKind": "sound"
+    },
+    {
+      "Field": "sndextra",
+      "Label": "Extra Sound Set",
+      "Type": "soundRef",
+      "RefKind": "sound"
+    },
+    {
+      "Field": "surfOn",
+      "Label": "Surfaces On",
+      "Type": "string",
+      "Quoted": false,
+      "Description": "Space-separated surface names forced on."
+    },
+    {
+      "Field": "surfOff",
+      "Label": "Surfaces Off",
+      "Type": "string",
+      "Quoted": false,
+      "Description": "Space-separated surface names forced off."
+    },
+    {
+      "Field": "dismemberProbHead",
+      "Label": "Dismember Head %",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100
+    },
+    {
+      "Field": "dismemberProbArms",
+      "Label": "Dismember Arms %",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100
+    },
+    {
+      "Field": "dismemberProbLegs",
+      "Label": "Dismember Legs %",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100
+    },
+    {
+      "Field": "dismemberProbHands",
+      "Label": "Dismember Hands %",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100
+    },
+    {
+      "Field": "dismemberProbWaist",
+      "Label": "Dismember Waist %",
+      "Type": "int",
+      "Min": 0,
+      "Max": 100
+    },
+    {
+      "Field": "race",
+      "Label": "Race",
+      "Type": "string",
+      "Description": "Optional race string."
+    },
+    {
+      "Field": "mass",
+      "Label": "Mass",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Optional physics mass."
+    },
+    {
+      "Field": "gravity",
+      "Label": "Gravity",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Optional gravity scale."
+    },
+    {
+      "Field": "script",
+      "Label": "Script",
+      "Type": "string",
+      "Description": "Optional script hook."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "class",
+        "Header": "Class",
+        "Format": "enum"
+      },
+      {
+        "Field": "playerModel",
+        "Header": "Model",
+        "Format": "plain"
+      },
+      {
+        "Field": "customSkin",
+        "Header": "Skin",
+        "Format": "plain"
+      },
+      {
+        "Field": "playerTeam",
+        "Header": "Team",
+        "Format": "enum"
+      },
+      {
+        "Field": "health",
+        "Header": "HP",
+        "Format": "number"
+      },
+      {
+        "Field": "armor",
+        "Header": "Armor",
+        "Format": "number"
+      },
+      {
+        "Field": "weapon",
+        "Header": "Weapons",
+        "Format": "count"
+      },
+      {
+        "Field": "forcePowerMax",
+        "Header": "Force Max",
+        "Format": "number"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Identity",
+      "Fields": [
+        "playerModel",
+        "customSkin",
+        "customRGBA",
+        "displayName",
+        "FullName",
+        "headmodel",
+        "torsomodel",
+        "legsmodel",
+        "class",
+        "rank",
+        "sex",
+        "MBClass",
+        "playerTeam",
+        "enemyTeam",
+        "race"
+      ]
+    },
+    {
+      "Title": "Sabers & Weapons",
+      "Fields": [
+        "weapon",
+        "altFire",
+        "saber",
+        "saber2",
+        "saberColor",
+        "saber2Color",
+        "saberColor2",
+        "saberColor3",
+        "saberColor4",
+        "saberStyle",
+        "saberDamage"
+      ]
+    },
+    {
+      "Title": "Force Powers",
+      "Fields": [
+        "FP_HEAL",
+        "FP_LEVITATION",
+        "FP_SPEED",
+        "FP_PUSH",
+        "FP_PULL",
+        "FP_TELEPATHY",
+        "FP_GRIP",
+        "FP_LIGHTNING",
+        "FP_RAGE",
+        "FP_PROTECT",
+        "FP_ABSORB",
+        "FP_DRAIN",
+        "FP_SEE",
+        "FP_SABERTHROW",
+        "FP_SABER_DEFENSE",
+        "FP_SABER_OFFENSE",
+        "forcePowerMax",
+        "forceRegenRate",
+        "forceRegenAmount",
+        "RESOURCE_FORCE"
+      ]
+    },
+    {
+      "Title": "Combat & AI",
+      "Fields": [
+        "health",
+        "armor",
+        "reactions",
+        "aim",
+        "move",
+        "aggression",
+        "evasion",
+        "intelligence",
+        "hfov",
+        "vfov",
+        "yawSpeed",
+        "walkSpeed",
+        "runSpeed",
+        "EarShot",
+        "VisRange",
+        "Vigilance",
+        "moveType",
+        "noLocationalDamage",
+        "FL_NO_KNOCKBACK",
+        "special1",
+        "special2",
+        "special3",
+        "Pbchance",
+        "MBchance",
+        "SBchance"
+      ]
+    },
+    {
+      "Title": "Movement & Size",
+      "Fields": [
+        "scale",
+        "scalex",
+        "scaley",
+        "height",
+        "crouchheight",
+        "width",
+        "headYawRangeLeft",
+        "headYawRangeRight",
+        "headPitchRangeUp",
+        "headPitchRangeDown",
+        "torsoYawRangeLeft",
+        "torsoYawRangeRight",
+        "torsoPitchRangeUp",
+        "torsoPitchRangeDown",
+        "mass",
+        "gravity",
+        "script"
+      ]
+    },
+    {
+      "Title": "Sounds & Surfaces",
+      "Fields": [
+        "snd",
+        "sndcombat",
+        "sndjedi",
+        "sndextra",
+        "surfOn",
+        "surfOff"
+      ]
+    },
+    {
+      "Title": "Dismemberment",
+      "Fields": [
+        "dismemberProbHead",
+        "dismemberProbArms",
+        "dismemberProbLegs",
+        "dismemberProbHands",
+        "dismemberProbWaist"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": [
+    {
+      "Pattern": "^MB_ATT_[A-Za-z0-9_]+$",
+      "Field": {
+        "Field": "MB_ATT_*",
+        "Label": "MBII Attribute Level",
+        "Type": "int",
+        "Multi": false,
+        "Quoted": false,
+        "Min": 0,
+        "Max": 5,
+        "Description": "Movie Battles II attribute level (MB_ATT_*) on this NPC."
+      }
+    },
+    {
+      "Pattern": "^special[0-9]+$",
+      "Field": {
+        "Field": "special*",
+        "Label": "Special Ability",
+        "Type": "string",
+        "Multi": false,
+        "Quoted": false,
+        "Description": "Movie Battles II special ability override (EAS_HI_*)."
+      }
+    }
+  ]
+}

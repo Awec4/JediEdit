@@ -42,18 +42,51 @@ public sealed record DiagnosticIssue(
 public static class FileDiagnosticsService
 {
     public static IReadOnlyList<DiagnosticIssue> Scan(
-        FaDocument document, FormatTemplate template, EnumDataService enums)
+        FaDocument document, FormatTemplate template, EnumDataService enums,
+        FaBlockToken? targetBlock = null)
     {
         var issues = new List<DiagnosticIssue>();
 
-        List<FaToken>? headerScope = template.IsTopLevel
-            ? document.Tokens
-            : document.FindBlock(template.HeaderBlock!)?.Children;
-        if (headerScope != null)
+        if (template.IsBlockEntries)
         {
-            string headerLabel = template.IsTopLevel ? "(top level)" : template.HeaderBlock!;
-            ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
-                template.Fields, template, enums, issues, null);
+            var blocks = document.Tokens.OfType<FaBlockToken>()
+                .Where(b => b.Key.Length > 0)
+                .ToList();
+            if (targetBlock == null)
+            {
+                foreach (var duplicate in blocks.GroupBy(b => b.Key, StringComparer.OrdinalIgnoreCase)
+                             .Where(g => g.Count() > 1))
+                {
+                    issues.Add(new DiagnosticIssue(
+                        DiagnosticSeverity.Warning,
+                        "(file)",
+                        $"Block '{duplicate.Key}' is defined {duplicate.Count()} times - remove duplicates unless intentional.",
+                        null,
+                        DiagnosticFixKind.RemoveDuplicateBlock,
+                        BlockKey: null,
+                        Key: duplicate.Key,
+                        CanonicalValue: null));
+                }
+            }
+
+            var scoped = targetBlock != null ? [targetBlock] : blocks;
+            foreach (var block in scoped)
+            {
+                ScanScope(block.Children, block.Key, block.Key, template.Fields, template, enums,
+                    issues, block, scopeIsEntryFields: true);
+            }
+        }
+        else
+        {
+            List<FaToken>? headerScope = template.IsTopLevel
+                ? document.Tokens
+                : document.FindBlock(template.HeaderBlock!)?.Children;
+            if (headerScope != null)
+            {
+                string headerLabel = template.IsTopLevel ? "(top level)" : template.HeaderBlock!;
+                ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
+                    template.Fields, template, enums, issues, null);
+            }
         }
 
         foreach (var blockField in template.Fields.Where(f => f.Type is "block" or "classList"))
@@ -126,17 +159,30 @@ public static class FileDiagnosticsService
     private static void ScanScope(
         List<FaToken> scope, string? blockKey, string blockLabel,
         List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
-        List<DiagnosticIssue> issues, FaBlockToken? targetBlock)
+        List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false)
     {
         string candidateScope = blockKey ?? "(top level)";
 
-        // Duplicated keys inside the same block.
+        FieldTemplate? ResolveField(string key) =>
+            fields.FirstOrDefault(f => f.Field.Equals(key, StringComparison.OrdinalIgnoreCase) &&
+                                       f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
+            ?? (scopeIsEntryFields || fields == template.Fields ? MbchValidator.FindField(template, key) : null);
+
+        // Duplicated keys inside the same block. Repeated-key fields are legal
+        // (.npc weapon / saberStyle); block-entry files commonly override an
+        // earlier line, so report those as warnings instead of hard errors.
         foreach (var duplicate in scope.OfType<FaKeyValueToken>()
                      .GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
                      .Where(g => g.Count() > 1))
         {
+            var repeatedField = ResolveField(duplicate.Key);
+            if (repeatedField?.Repeated == true)
+            {
+                continue;
+            }
+
             issues.Add(new DiagnosticIssue(
-                DiagnosticSeverity.Error,
+                template.IsBlockEntries ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
                 $"{candidateScope} / {duplicate.Key}",
                 $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the last occurrence.",
                 null,
@@ -152,11 +198,9 @@ public static class FileDiagnosticsService
 
         foreach (var kv in scope.OfType<FaKeyValueToken>())
         {
-            // Search the passed field list first (blockList scopes carry their
-            // own child fields), then the template's named/dynamic fields.
-            var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase) &&
-                                                   f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
-                        ?? (fields == template.Fields ? MbchValidator.FindField(template, kv.Key) : null);
+            // Search the passed field list first (blockList/block scopes carry
+            // their own child fields), then the template's named/dynamic fields.
+            var field = ResolveField(kv.Key);
             if (field == null)
             {
                 string? suggestion = FindClosest(kv.Key, knownKeys);

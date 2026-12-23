@@ -19,7 +19,32 @@ public sealed class GameEntry
     public GameFile File { get; }
     public string? BlockPath { get; init; }
 
-    public string DisplayName => File.FileName;
+    /// <summary>Index among the top-level named blocks, used to target the exact
+    /// instance when a file defines duplicate block names.</summary>
+    public int BlockIndex { get; init; } = -1;
+
+    public string DisplayName => BlockPath ?? File.FileName;
+
+    /// <summary>Resolves the top-level block this entry represents, if any.</summary>
+    public JediEdit.Models.Fa.FaBlockToken? ResolveBlock()
+    {
+        if (BlockPath == null)
+        {
+            return null;
+        }
+
+        var blocks = File.Document.Tokens
+            .OfType<JediEdit.Models.Fa.FaBlockToken>()
+            .Where(b => b.Key.Length > 0)
+            .ToList();
+        if (BlockIndex >= 0 && BlockIndex < blocks.Count &&
+            blocks[BlockIndex].Key.Equals(BlockPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return blocks[BlockIndex];
+        }
+
+        return blocks.FirstOrDefault(b => b.Key.Equals(BlockPath, StringComparison.OrdinalIgnoreCase));
+    }
 
     public string Extension => File.Extension;
 
@@ -50,34 +75,45 @@ public static class DuplicateResolver
     {
         foreach (var group in entries.GroupBy(e => e.File.NormalizedPath))
         {
-            var ordered = group
-                .OrderByDescending(e => Rank(e.File))
-                .ThenByDescending(e => e.File, Comparer<GameFile>.Create(CompareWithinRank))
+            var files = group.Select(e => e.File).Distinct().ToList();
+            var ordered = files
+                .OrderByDescending(e => Rank(e))
+                .ThenByDescending(e => e, Comparer<GameFile>.Create(CompareWithinRank))
                 .ToList();
+            var entriesByFile = group.GroupBy(e => e.File).ToDictionary(
+                g => g.Key, g => g.ToList());
 
-            foreach (var entry in group)
+            foreach (var file in files)
             {
-                entry.DuplicateCount = group.Count();
-                entry.IsDuplicateWinner = false;
-                entry.IsShadowed = false;
+                foreach (var entry in entriesByFile[file])
+                {
+                    entry.DuplicateCount = files.Count;
+                    entry.IsDuplicateWinner = false;
+                    entry.IsShadowed = false;
+                    entry.DuplicateSummary = string.Empty;
+                }
             }
 
             if (ordered.Count == 1)
             {
-                ordered[0].DuplicateCount = 1;
                 continue;
             }
 
-            ordered[0].IsDuplicateWinner = true;
-            foreach (var shadowed in ordered.Skip(1))
+            string summary = $"{ordered.Count} copies (winner: {ordered[0].OriginDescription})";
+            foreach (var entry in entriesByFile[ordered[0]])
             {
-                shadowed.IsShadowed = true;
+                entry.IsDuplicateWinner = true;
+                entry.DuplicateSummary = summary;
             }
 
-            ordered[0].DuplicateSummary = $"{ordered.Count} copies (winner: {ordered[0].File.OriginDescription})";
-            foreach (var entry in ordered.Skip(1))
+            string shadowedSummary = $"shadowed by {ordered[0].OriginDescription}";
+            foreach (var shadowedFile in ordered.Skip(1))
             {
-                entry.DuplicateSummary = $"shadowed by {ordered[0].File.OriginDescription}";
+                foreach (var entry in entriesByFile[shadowedFile])
+                {
+                    entry.IsShadowed = true;
+                    entry.DuplicateSummary = shadowedSummary;
+                }
             }
         }
     }
