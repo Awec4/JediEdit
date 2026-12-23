@@ -18,6 +18,11 @@ releases yet; changes are grouped under Unreleased.
 - `.vwp` vehicle weapon form editing: block-entry rows, sections for identity,
   flight/targeting, damage/ammo, size, and visuals/effects, effect/shader/sound/model
   refs, and grid columns for damage, splash, speed, homing, and lifetime.
+- `.sab` lightsaber form editing: block-entry rows, identity/blades/combat/behavior/
+  animation/effects/sound tabs, indexed blade fields, enum saber type/color/style,
+  model/skin/shader/effect/sound/saber refs, grid columns for type, model,
+  blade count, length, color, and damage scale, and `numBlades`-gated visibility
+  for indexed blade length/radius/color fields and `damageScale2`.
 - `.siege`/`.mbtc`/`.team`/`.scl`/`.mbch` linkage graph with **Used by maps**
   shown in the form header.
 - Raw-text editor tab synchronized with form edits.

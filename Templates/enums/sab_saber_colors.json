@@ -1,0 +1,50 @@
+{
+  "Id": "sab_saber_colors",
+  "Source": "Jedi Academy / Movie Battles II .sab saberColor tokens.",
+  "Values": [
+    {
+      "Value": "random",
+      "Label": "Random"
+    },
+    {
+      "Value": "red",
+      "Label": "Red"
+    },
+    {
+      "Value": "orange",
+      "Label": "Orange"
+    },
+    {
+      "Value": "yellow",
+      "Label": "Yellow"
+    },
+    {
+      "Value": "green",
+      "Label": "Green"
+    },
+    {
+      "Value": "blue",
+      "Label": "Blue"
+    },
+    {
+      "Value": "purple",
+      "Label": "Purple"
+    },
+    {
+      "Value": "cyan",
+      "Label": "Cyan"
+    },
+    {
+      "Value": "magenta",
+      "Label": "Magenta"
+    },
+    {
+      "Value": "white",
+      "Label": "White"
+    },
+    {
+      "Value": "silver",
+      "Label": "Silver"
+    }
+  ]
+}

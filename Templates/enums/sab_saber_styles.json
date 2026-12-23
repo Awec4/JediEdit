@@ -1,0 +1,38 @@
+{
+  "Id": "sab_saber_styles",
+  "Source": "Jedi Academy / Movie Battles II .sab saberStyle and singleBladeStyle tokens.",
+  "Values": [
+    {
+      "Value": "none",
+      "Label": "None"
+    },
+    {
+      "Value": "fast",
+      "Label": "Fast"
+    },
+    {
+      "Value": "medium",
+      "Label": "Medium"
+    },
+    {
+      "Value": "strong",
+      "Label": "Strong"
+    },
+    {
+      "Value": "desann",
+      "Label": "Desann"
+    },
+    {
+      "Value": "tavion",
+      "Label": "Tavion"
+    },
+    {
+      "Value": "staff",
+      "Label": "Staff"
+    },
+    {
+      "Value": "dual",
+      "Label": "Dual"
+    }
+  ]
+}

@@ -4,9 +4,10 @@ One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
 `Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`,
-`npc.json`, `veh.json`, and `vwp.json` are authored templates (`.mbtc` team fields
+`npc.json`, `veh.json`, `vwp.json`, and `sab.json` are authored templates (`.mbtc` team fields
 and class lists, multi-entry `.npc` and `.veh` vehicle blocks with typed
 weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model refs,
+`.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
 `vector3` fields, and asset refs). Malformed template JSON is skipped at load time;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
@@ -107,7 +108,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
-| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks) |
+| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
 | `classList` | Nested class/subclass list tab plus icon preview tab | Applies child `Fields` to existing keys and links `SubclassesField` blocks; existing keys only, with add/drag/remove actions |

@@ -1,0 +1,31 @@
+{
+  "Id": "sab_saber_types",
+  "Source": "Jedi Academy .sab saberType tokens (bg_saber.h saberType_t).",
+  "Values": [
+    {
+      "Value": "SABER_NONE",
+      "Label": "None",
+      "Description": "No blade."
+    },
+    {
+      "Value": "SABER_SINGLE",
+      "Label": "Single",
+      "Description": "Single-bladed lightsaber."
+    },
+    {
+      "Value": "SABER_STAFF",
+      "Label": "Staff",
+      "Description": "Double-bladed staff lightsaber."
+    },
+    {
+      "Value": "SABER_DUAL",
+      "Label": "Dual",
+      "Description": "Dual-wielded lightsabers."
+    },
+    {
+      "Value": "SABER_SITH_SWORD",
+      "Label": "Sith Sword",
+      "Description": "Sith sword weapon type."
+    }
+  ]
+}

@@ -14,7 +14,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid, with duplicate
   resolution ("winner" / "shadowed" labels) and a file-type filter.
-- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`
+- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, block lists), conditional and variant fields, computed values, add/remove for
   weapon/force and subclass blocks, and an mbtc nested class list with drag-to-move

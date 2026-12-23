@@ -4,13 +4,14 @@ Enum JSON files in this directory are loaded by `EnumDataService` and referenced
 from format templates through `FieldTemplate.EnumRef`. Most are vendored from the
 mbii-foundry metadata under `Vendor/mbii-foundry`; regenerate those after
 updating the vendored sources with `JEDITEDIT_REGEN_ENUMS=1`. `time_periods.json`,
-`classes_allowed.json`, `npc_*.json`, and `veh_*.json` are authored for the `.mbtc`,
-`.npc`, and `.veh` forms.
+`classes_allowed.json`, `npc_*.json`, `veh_*.json`, and `sab_*.json` are authored for
+the `.mbtc`, `.npc`, `.veh`, and `.sab` forms.
 
 Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`,
 `force_powers`, `holdables`, `npc_classes`, `npc_move_types`, `npc_ranks`,
 `npc_saber_colors`, `npc_saber_styles`, `npc_sexes`, `npc_teams`, `powerups`,
-`saber_styles`, `time_periods`, `veh_rider_anims`, `veh_types`, `weapons`.
+`sab_saber_colors`, `sab_saber_styles`, `sab_saber_types`, `saber_styles`,
+`time_periods`, `veh_rider_anims`, `veh_types`, `weapons`.
 
 ## Shape
 

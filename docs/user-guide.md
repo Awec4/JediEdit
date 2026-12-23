@@ -48,7 +48,8 @@ The grid on the left lists every loaded entry.
 - **Name** comes from the template's entry-name field when available (for `.mbch`
   this is `name`), the top-level block name for block-entry formats (for `.npc`
   each NPC block is its own row; for `.veh` each vehicle block is its own row;
-  for `.vwp` each vehicle weapon block is its own row),
+  for `.vwp` each vehicle weapon block is its own row; for `.sab` each lightsaber
+  block is its own row),
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
@@ -111,7 +112,15 @@ effects, sounds, camera, and MBII extras; weapon and muzzle refs autocomplete fr
 loaded `.vwp` names. `.vwp` vehicle weapon files use the same block-entry rows and
 form: each weapon block has **General**, **Flight & Targeting**, **Damage & Ammo**,
 **Size & Collision**, and **Visuals & Effects** tabs, with effect/shader/sound/model
-refs, fractional damage values, and `homingFOV` range validation. For `.mbtc` team files
+refs, fractional damage values, and `homingFOV` range validation. `.sab` lightsaber
+files also use block-entry rows and form tabs: each saber block has **Identity**,
+**Blades & Colors**, **Combat**, **Behavior Flags**, **Animations**,
+**Visuals & Effects**, and **Sounds** tabs, with enum choices for saber
+type/color/style, indexed blade length/radius/color slots 2–8, secondary
+`damageScale2`, effect/sound fields,
+and model/skin/shader/effect/sound/saber refs that autocomplete from loaded
+assets. Indexed blade fields for blades 2–8 stay hidden until `numBlades` covers
+that slot. For `.mbtc` team files
 the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.
