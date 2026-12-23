@@ -108,6 +108,45 @@ and `.sab`; multi-entry formats such as `.dat` can reuse the same template mecha
   presentation separately in the [renderer plan](model-viewer-plan.md#game-renderer-compatibility).
   See the [planned screens](ui-design.md#planned-preview-workspace).
 
+## EmBeeMap integration
+
+Proposed sequence in the [implementation plan](embeemap-integration-plan.md).
+The first milestone is a playable MBII map with a custom class and roster
+packaged together from a shared project.
+
+- **Linked projects** — open existing EmBeeMap projects, share project assets
+  and profiles, detect conflicting edits and retain single-file editing.
+- **[Map workspace](ui-design.md#planned-map-workspace)** — bring EmBeeMap's
+  geometry, terrain, face painting, entity placement, objectives and scenario
+  audio into a JediEdit tab. Preserve standalone, CLI and MCP workflows.
+- **Connected authoring** — use the planned siege support and existing team
+  editor from the map. Create and balance a character from a roster. Open,
+  duplicate or edit an NPC definition and its equipment from the viewport,
+  find all instances and refresh them together.
+- **Project dependencies** — extend map linkage to scripts and binary assets.
+  Show missing references, stock versus custom origins, rename impact and
+  potentially unused files. Navigate between issues, entities and fields.
+- **Build and play** — validate, compile with external q3map2, review custom
+  dependencies, produce a fresh PK3, deploy to a selected profile, launch a
+  playtest and remove the test installation.
+
+### Longer-term authoring proposals
+
+These are separate from the first playable milestone. Reuse the existing
+[format work](#format-coverage) and [preview plan](model-viewer-plan.md)
+for shaders, effects, models, animation, saber blades and audio playback.
+
+- Add texture conversion, editable skin mappings and vehicle configuration
+  with a synchronized 3D preview.
+- Add string and localization editing, ICARUS source editing and compiler
+  integration, and a visual HUD layout tool alongside the parked menu work.
+- Configure external model, image and audio editors with change detection
+  and reload prompts for conflicting edits.
+- Investigate bot navigation tools and compiled BSP inspection or partial
+  reconstruction. Document which source details cannot be recovered.
+- Explore opening engine and gameplay source projects in an external IDE
+  and integrating their build and launch commands.
+
 ## Deferred format-specific work
 
 - Full point-buy slot editor UX (archetype tabs, cost lists, points/budget

@@ -291,6 +291,82 @@ camera, ground plane and playback never change the document. Adding or
 removing primitives and changing properties are explicit edits. Keep
 unsupported components selectable for inspection and raw editing.
 
+## Planned map workspace
+
+Proposed for [EmBeeMap integration](embeemap-integration-plan.md). Opening a
+project adds the explorer, document tabs and map commands to the existing
+Avalonia shell. Opening a loose file keeps the current grid and editor layout.
+
+### Wide layout
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ File   Edit   Project   View   Tools   Build   Play               Settings…  │
+│ Imperial Assault ▾                 Validate    Compile    Pack    ▶ Play     │
+├──────────────────┬──────────────────────────────────────┬────────────────────┤
+│ Project          │ Assault *  │ Stormtrooper.mbch │ Teams│ Inspector          │
+│ ▾ Maps           ├──────────────────────────────────────┤ NPC spawn #24      │
+│   ▾ Assault      │ Select  Brush  Terrain  Paint  Place │                    │
+│     Objectives   │                                      │ NPC   stormtrooper │
+│     Teams        │                                      │ Team  Imperial     │
+│ ▾ Characters     │                                      │                    │
+│   Stormtrooper   │           3D map viewport            │ Edit definition    │
+│   Officer        │                                      │ Edit equipment     │
+│ ▸ NPCs           │                                      │ Preview model      │
+│ ▸ Weapons        │                                      │ Find instances     │
+│ ▸ Vehicles       │                                      │                    │
+│ ▸ Sabers         │                                      │ Position  X  Y  Z  │
+│ ▸ Models         ├──────────────────────────────────────┴────────────────────┤
+│ ▸ Textures       │ Problems (2) │ Dependencies │ Build output │ Console      │
+│ ▸ Sounds         │ Warning   Missing texture                 Brush 17        │
+│ ▸ Scripts        │ Error     Unresolved character            Imperial team   │
+│ ▸ Packages       │                                                           │
+├──────────────────┴───────────────────────────────────────────────────────────┤
+│ MBII profile         1 modified document                1 error   1 warning  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Navigation and editing
+
+- **Ribbon** — group project and build actions in the existing shell. Keep
+  Settings pinned right. Show the active map even while editing a class.
+  Disable unavailable commands with a visible reason and a setup action.
+- **Explorer** — filter by name, type, origin or active map. Expand maps to
+  objectives and rosters. Show winner and shadowed sources on demand.
+  Opening an already edited source focuses its tab.
+- **Documents** — keep Form and Raw Text within one asset tab. Preserve
+  scroll, selection and map camera across switches. Show an asterisk and
+  accessible modified state only for real changes.
+- **Inspector** — distinguish instance position and team from shared NPC
+  properties. Show the affected instance count before editing a definition.
+  Offer Duplicate and reassign for a change confined to one spawn.
+- **Roster** — Teams → side → Create character opens a draft with a name,
+  template and project destination. Review equipment and power estimate.
+  Add to roster returns to the originating slot. Cancel leaves it unchanged.
+- **Bottom drawer** — selecting a problem focuses its entity or field.
+  Dependencies shows both Uses and Used by. Pack opens a review of included
+  paths, origins, exclusions and collisions. Play shows the target profile
+  and deployment destination before installing anything.
+
+### Layout, input and recovery
+
+- Use resizable panes. At the default 1000 × 640 start with the drawer
+  collapsed. At 840 × 540 show one side pane at a time, move secondary
+  commands into overflow and let the viewport fill the remaining space.
+  Persist pane sizes per profile and offer Reset layout.
+- Pass semantic theme tokens to React. Keep text labels alongside diagnostic
+  colors. Test pointer capture, high DPI, keyboard-only navigation and focus
+  return after dialogs. Escape releases viewport capture. Route undo to the
+  focused editor and handle project shortcuts once in the shell.
+- **Empty or unavailable** — offer New Project, Open Project and Open File.
+  If embedding fails, offer linked mode and keep text tabs available.
+- **Dirty or conflicted** — show the changed source and offer compare,
+  reload or save a copy. Cancel close before awaiting the grouped unsaved
+  changes dialog. Keep tabs open on cancel or save failure.
+- **Building or failed** — show stage, progress and Cancel outside disabled
+  ribbon controls. Keep logs and link to the failing input. Flag stale
+  output and block deployment until the selected revision builds successfully.
+
 ## Component patterns
 
 - **Field state styling**: edited fields get `EditedTint` background and a
