@@ -19,6 +19,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   Comparisons between related files in the Duplicates tab remain read-only.
 - **Shader materials** with stage editing, profile-wide name lookup, override
   diagnostics and missing image warnings for individual stages and animation frames.
+  Preview a static `map` or `clampMap` on a plane, sphere or cube.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for

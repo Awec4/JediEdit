@@ -72,6 +72,14 @@ Its corpus test compares effective material rows with the profile index and
 checks byte equality after diagnostics. Run the focused tests with
 `dotnet test JediEdit.sln --filter FullyQualifiedName~ShaderResolverTests`.
 
+`MaterialCompilerTests` covers pass order, image fallback, shared checkerboard
+pixels, UVs and triangle winding. `PreviewSessionTests` checks textured frames
+across device loss. For a graphics smoke test, use two stages referencing
+the same checkerboard via `map` and `clampMap`. Select **Preview**, enable
+**2× UVs** and switch stages on each shape. The first repeats outside the
+central image and the second extends its edges. Check the missing path and
+fallback by changing the image name and clicking **Preview** again.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

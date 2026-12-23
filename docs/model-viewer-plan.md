@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S3 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S4 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, compile map and clampMap passes for primitive previews in S4.
+Next, combine passes and implement stage render state in S5.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -170,8 +170,8 @@ versus linear data usage so normal maps avoid colour correction. Cache decoded
 images by resolved source and revision. Keep GPU uploads in the viewport.
 Test alpha, orientation, oversized images, fallback and profile changes.
 
-Implemented through `GameProfile.Textures`. F1 supplies CPU pixels. S4 will
-bind textures to the viewport and choose sampling based on texture usage.
+Implemented through `GameProfile.Textures`. F1 supplies CPU pixels. S4 binds
+static colour textures and selects repeat or clamp-to-edge sampling.
 
 ### F2. Shared playback (02)
 
@@ -196,6 +196,15 @@ It resolves whole-file replacements before comparing material names. The grid
 and shader reference suggestions use the same index. [Resolver tests](../JediEdit.Tests/ShaderResolverTests.cs)
 cover competing sources, omitted definitions, raw edits, reverts and image
 warnings. S3 checks texture sources without decoding pixels.
+
+S4 compiles ordered [material passes](../Services/Preview/MaterialCompiler.cs)
+and displays one static RGB pass at a time. **Preview** captures the selected
+definition again after edits. **2× UVs** exposes the edges on all three shapes.
+Windows ANGLE (OpenGL ES 3.0) framebuffer readback at the same out-of-range
+coordinate on a red/green checkerboard returned red 8, green 247 for repeat
+and red 251, green 4 for clamp. Both draws reported zero GL errors.
+The window also displayed the path for a missing image. Ordered compositing
+and alpha remain in S5.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

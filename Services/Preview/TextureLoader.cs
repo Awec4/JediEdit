@@ -22,7 +22,7 @@ public sealed record LoadedTexture(TextureImage Image, TextureUsage Usage, Asset
 public sealed class TextureLoader
 {
     private static readonly string[] Extensions = [".tga", ".jpg", ".jpeg", ".png"];
-    private static readonly TextureImage Missing = new(2, 2, new byte[]
+    internal static readonly TextureImage Missing = new(2, 2, new byte[]
     {
         255, 0, 255, 255, 0, 0, 0, 255,
         0, 0, 0, 255, 255, 0, 255, 255

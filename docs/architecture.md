@@ -119,6 +119,16 @@ dispose resources while the context is current. Context loss drops handles
 without calling the destroyed device. Reopening preserves scene and camera.
 The recording backend in `PreviewSessionTests` exercises this contract without a GPU.
 
+`MaterialCompiler.Compile` snapshots the selected FA block into ordered
+`MaterialPass` records containing stage number, image path, usage and addressing.
+The window prepares only the selected pass on a worker using the profile's
+texture cache. A request number prevents late loads replacing a newer selection.
+`PreviewGeometry` generates triangle lists with top-left UVs for a plane,
+sphere or cube. `PreviewMaterial` carries the prepared pass and CPU pixels.
+Only `OpenGlBackend` owns the GPU texture. It reuses uploads when the same
+image changes addressing or shape. On GLES 2, non-power-of-two images use
+clamped sampling with fractional UVs to approximate repeat.
+
 F2 uses one `Services/Preview/PlaybackClock` per viewport. It measures
 monotonic elapsed time through `TimeProvider`. The window timer only requests
 updates while playback is running. Suspension preserves play intent and

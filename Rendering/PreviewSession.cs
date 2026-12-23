@@ -1,9 +1,10 @@
 using System;
 using System.Numerics;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Rendering;
 
-public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color);
+public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color, Vector2 UV = default);
 
 public enum GameRenderer
 {
@@ -19,10 +20,10 @@ public enum PreviewSupport
     Verified
 }
 
-public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces, GameRenderer Target)
+public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces, GameRenderer Target,
+    PreparedPass? Pass = null)
 {
-    // The crystal mesh supplies vertex colours only. Later passes report their own fidelity.
-    public PreviewSupport GameShading => PreviewSupport.Unsupported;
+    public PreviewSupport GameShading => Pass == null ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
 }
 
 /// <summary>Triangle list with System.Numerics clip depth [0,w]. Sizes are physical pixels.</summary>
@@ -41,7 +42,10 @@ public interface IGraphicsBackend : IDisposable
 /// <summary>The surface calls these methods while its device is current.</summary>
 public sealed class PreviewSession
 {
-    private readonly ReadOnlyMemory<PreviewVertex> _vertices;
+    private ReadOnlyMemory<PreviewVertex> _vertices;
+    private PreparedPass? _pass;
+    private PreviewShape? _shape;
+    private bool _tile;
     private IGraphicsBackend? _backend;
 
     public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
@@ -57,7 +61,16 @@ public sealed class PreviewSession
     }
 
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
-    public PreviewMaterial Material => new(true, true, Target);
+    public PreviewMaterial Material => new(true, _shape != PreviewShape.Plane, Target, _pass);
+
+    public void SetPreview(PreparedPass pass, PreviewShape shape, bool tile)
+    {
+        if (shape != _shape || tile != _tile)
+            _vertices = PreviewGeometry.Create(shape, tile);
+        _shape = shape;
+        _tile = tile;
+        _pass = pass;
+    }
     public event Action? TargetChanged;
     public event Action<string>? StatusChanged;
 

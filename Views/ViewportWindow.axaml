@@ -14,9 +14,23 @@
       </Grid>
       <TextBlock x:Name="Status" Text="Starting OpenGL…" TextWrapping="Wrap" />
       <TextBlock x:Name="TargetInfo" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+      <StackPanel x:Name="MaterialPanel" IsVisible="False" Spacing="6">
+        <WrapPanel>
+          <ComboBox x:Name="ShapeSelector" MinWidth="108" Margin="0,0,8,0" AutomationProperties.Name="Preview shape" />
+          <ComboBox x:Name="PassSelector" MinWidth="180" Margin="0,0,12,0" AutomationProperties.Name="Texture pass" />
+          <CheckBox x:Name="Tile" Content="2× UVs" ToolTip.Tip="Extend the texture coordinates beyond the image edges" />
+        </WrapPanel>
+        <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
+        <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">
+          <TextBlock x:Name="Warnings" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
+        </ScrollViewer>
+      </StackPanel>
     </StackPanel>
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
-                           AutomationProperties.Name="3D crystal preview" />
+                           AutomationProperties.Name="3D preview" />
+    <Border Grid.Row="1" x:Name="Loading" IsVisible="False" Background="{DynamicResource BgPanel}">
+      <TextBlock Text="Loading texture…" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
     <StackPanel Grid.Row="2" Margin="16,8,16,12" Spacing="6">
       <Grid ColumnDefinitions="*,Auto">
         <Slider x:Name="Timeline" Minimum="0" SmallChange="0.1" LargeChange="1"

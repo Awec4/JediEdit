@@ -605,6 +605,8 @@
           </ListBox.ItemTemplate>
         </ListBox>
         <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowStages}">
+          <Button Content="Preview" Click="PreviewMaterial" Margin="2"
+                  ToolTip.Tip="Open or refresh the selected material in the 3D viewport" />
           <Button Content="Add stage" Command="{Binding AddStage}" Margin="2" />
           <Button Content="Duplicate" Command="{Binding DuplicateStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
           <Button Content="Move up" Command="{Binding MoveStageUp}" IsEnabled="{Binding CanMoveStageUp}" Margin="2" />

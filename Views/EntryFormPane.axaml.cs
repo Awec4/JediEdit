@@ -13,6 +13,21 @@ namespace JediEdit.Views;
 public partial class EntryFormPane : UserControl
 {
     private FormSubclassItemViewModel? _draggedSubclass;
+    private ViewportWindow? _materialWindow;
+
+    private void PreviewMaterial(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner ||
+            DataContext is not EntryFormViewModel vm || vm.CreateMaterialPreview() is not { } preview) return;
+        if (_materialWindow == null)
+        {
+            _materialWindow = new ViewportWindow();
+            _materialWindow.Closed += (_, _) => _materialWindow = null;
+        }
+        _materialWindow.SetMaterial(preview.Material, preview.Textures, preview.Stage);
+        if (_materialWindow.IsVisible) _materialWindow.Activate();
+        else _materialWindow.Show(owner);
+    }
 
     public EntryFormPane()
     {

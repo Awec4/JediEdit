@@ -1,5 +1,6 @@
 using System.Linq;
 using JediEdit.Models.Fa;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.ViewModels;
 
@@ -12,6 +13,20 @@ public sealed partial class EntryFormViewModel
     public bool HasSelectedStage => SelectedStage != null;
     public bool CanMoveStageUp => HasSelectedStage && SelectedStage != Stages.FirstOrDefault();
     public bool CanMoveStageDown => HasSelectedStage && SelectedStage != Stages.LastOrDefault();
+
+    public (CompiledMaterial Material, TextureLoader Textures, int Stage)? CreateMaterialPreview()
+    {
+        if (_profile == null || !ShowStages || !_file.Document.Tokens.Contains(_targetBlock!)) return null;
+        Commit();
+        if (Error.Length > 0) return null;
+        var material = MaterialCompiler.Compile(_targetBlock!);
+        if (material.Passes.Count == 0)
+        {
+            Error = "Preview requires a stage with a map or clampMap image.";
+            return null;
+        }
+        return (material, _profile.Textures, System.Array.IndexOf(Stages, SelectedStage) + 1);
+    }
 
     private bool PrepareStageEdit()
     {

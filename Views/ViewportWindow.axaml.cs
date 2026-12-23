@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -13,16 +15,25 @@ public partial class ViewportWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private PlaybackClock Clock => Viewport.Playback;
     private bool _updatingTimeline;
+    private CompiledMaterial? _material;
+    private TextureLoader? _textures;
+    private PreparedPass? _prepared;
+    private int _request;
 
     public ViewportWindow()
     {
         InitializeComponent();
+        ShapeSelector.ItemsSource = Enum.GetValues<PreviewShape>();
+        ShapeSelector.SelectedItem = PreviewShape.Plane;
+        ShapeSelector.SelectionChanged += (_, _) => UpdateShape();
+        Tile.IsCheckedChanged += (_, _) => UpdateShape();
+        PassSelector.SelectionChanged += async (_, _) => await LoadPassAsync();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
         RendererSelector.SelectionChanged += (_, _) =>
         {
             if (RendererSelector.SelectedItem is not GameRenderer target) return;
             Viewport.Target = target;
-            TargetInfo.Text = $"{target} shading   ·   {Viewport.GameShading} on the vertex-colour test scene";
+            UpdateTargetInfo();
         };
         RendererSelector.SelectedItem = Viewport.Target;
         ConfigurePlayback();
@@ -45,9 +56,68 @@ public partial class ViewportWindow : Window
         };
         Closed += (_, _) =>
         {
+            _request++;
             timeout.Stop();
             _timer.Stop();
         };
+    }
+
+    private void UpdateTargetInfo()
+    {
+        TargetInfo.Text = _material == null
+            ? $"{Viewport.Target} shading   ·   {Viewport.GameShading} on the vertex-colour test scene"
+            : $"{Viewport.Target}   ·   Approximate RGB preview of one pass. Blending and animation are omitted.";
+    }
+
+    public void SetMaterial(CompiledMaterial material, TextureLoader textures, int stage)
+    {
+        if (material.Passes.Count == 0) throw new ArgumentException("A texture pass is required.", nameof(material));
+        Title = $"JediEdit · {material.Name}";
+        MinWidth = 520;
+        MinHeight = 520;
+        _material = material;
+        _textures = textures;
+        MaterialPanel.IsVisible = true;
+        UpdateTargetInfo();
+        PassSelector.SelectedIndex = -1;
+        PassSelector.ItemsSource = material.Passes.Select(p => p.Label).ToArray();
+        PassSelector.SelectedIndex = material.Passes.Select((p, i) => (p.Stage, Index: i))
+            .FirstOrDefault(p => p.Stage == stage).Index;
+    }
+
+    private async Task LoadPassAsync()
+    {
+        int index = PassSelector.SelectedIndex;
+        if (_material == null || _textures == null || index < 0) return;
+        int request = ++_request;
+        var pass = _material.Passes[index];
+        var textures = _textures;
+        _prepared = null;
+        ImagePath.Text = pass.Path;
+        ImagePath.SetValue(ToolTip.TipProperty, pass.Path);
+        Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics);
+        Loading.IsVisible = true;
+        PreparedPass prepared;
+        try
+        {
+            prepared = await Task.Run(() => MaterialCompiler.Prepare(pass, textures));
+        }
+        catch (Exception ex)
+        {
+            prepared = new(pass, TextureLoader.Missing, $"Unable to load {pass.Path}: {ex.Message}");
+        }
+        if (request != _request) return;
+        _prepared = prepared;
+        if (prepared.Diagnostic != null)
+            Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics.Prepend(prepared.Diagnostic));
+        UpdateShape();
+        Loading.IsVisible = false;
+    }
+
+    private void UpdateShape()
+    {
+        if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
+            Viewport.SetPreview(_prepared, shape, Tile.IsChecked == true);
     }
 
     private void ConfigurePlayback()

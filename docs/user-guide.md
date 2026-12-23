@@ -4,11 +4,12 @@ JediEdit edits Jedi Academy and Movie Battles II text game files. It can open
 loose files and files inside `.pk3` archives, show a template-driven form when a
 format has a template, and save changes without rewriting untouched text.
 
-## 3D preview prototype
+## 3D preview
 
 Select **3D Preview** on the ribbon to open the test scene in a separate
-window. The three crystals are built in. No profile is required, and game
-models are not loaded yet.
+window. The three crystals are built in. For a shader, select a material
+in the grid and use **Preview** in its stage toolbar. Both windows share
+the camera controls below. Game model loading is planned.
 
 | Action | Mouse | Keyboard with viewport focused |
 |---|---|---|
@@ -17,7 +18,7 @@ models are not loaded yet.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
-The scene starts paused. **Play** rotates the crystal display once every
+The scene starts paused. **Play** rotates the geometry once every
 eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
 pause at a specific time. **Restart** plays from zero. Turn off **Loop** to
 stop at the end. Hiding or minimizing the window suspends playback until it
@@ -228,6 +229,17 @@ occurrence or clear an existing field to remove that directive.
 or **Remove** it. Duplicates include comments and unknown directives inside
 the stage. **Raw** edits the entire file, including other materials.
 
+**Preview** opens the selected definition, including unsaved edits. Click
+**Preview** again to refresh the window after editing. Choose **Plane**,
+**Sphere** or **Cube** and a static texture pass. The selected stage opens
+first when supported. Otherwise the first available pass opens.
+
+Turn on **2× UVs** to compare how the image behaves outside its edges.
+`map` repeats the image and `clampMap` extends the outermost pixels.
+Missing textures use a magenta and black checkerboard with the path shown
+above the viewport. All three game renderer targets currently display one
+RGB pass at a time. Blending, alpha tests and shader animation are pending.
+
 JediEdit looks up materials by the names inside loaded shader files. A
 higher-priority file at the same path replaces the entire lower-priority file,
 even if it omits some materials. When different files define the same name,
@@ -393,9 +405,7 @@ Balance**.
 - `.menu` files are not editable formats. The generic parser preserves them
   verbatim through raw tokens, but they are not offered as text files to open.
 - `.c` and `.h` files are not editor formats.
-- A bare key directly before a `{` is parsed as a block header. In shader files,
-  stage directives like `q3map_onlyvertexlighting` may bind as block headers;
-  round-tripping remains byte-exact, but semantic shader editing is not supported.
+- Shader directives without a dedicated form field remain editable in **Raw**.
 - `[ ... ]` lists (for example in `.efx` files) are preserved verbatim as
   unrecognized raw token text and are not shown in a form.
 - In unquoted values, `//` preceded by whitespace starts a trailing comment;

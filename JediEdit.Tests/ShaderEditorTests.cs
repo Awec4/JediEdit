@@ -46,6 +46,36 @@ public sealed class ShaderEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task PreviewUsesTheSelectedStageAndCapturesPendingEditsOnlyOnRefresh()
+    {
+        await Open();
+        Form.SelectedTab = Form.Blocks[1];
+        var preview = Form.CreateMaterialPreview()!.Value;
+        Assert.Equal(2, preview.Stage);
+        Assert.Same(_profile.Textures, preview.Textures);
+        Assert.Equal("gfx/test", preview.Material.Name);
+        Assert.False(File.HasPendingEdits);
+        Stage.Fields.Single(f => f.Key == "map").Value = "gfx/new";
+        var refreshed = Form.CreateMaterialPreview()!.Value;
+        Assert.Equal("gfx/glow", preview.Material.Passes[1].Path);
+        Assert.Equal("gfx/new", refreshed.Material.Passes[1].Path);
+        Assert.Contains("map gfx/new", _vm.Editor.Text);
+    }
+
+    [Fact]
+    public async Task PreviewOfShadowedMaterialUsesItsOwnDefinition()
+    {
+        await Open();
+        _vm.ApplyEditorText(Text.Replace("gfx/other", "gfx/test"));
+        await _vm.TrySelectRowAsync(_vm.Rows.Single(r => r.Entry.IsShadowed));
+        var preview = Form.CreateMaterialPreview()!.Value;
+        Assert.Equal("gfx/base", preview.Material.Passes[0].Path);
+        _vm.ApplyEditorText("gfx/test { { animMap 2 first second } }");
+        Assert.Null(Form.CreateMaterialPreview());
+        Assert.Contains("clampMap", Form.Error);
+    }
+
+    [Fact]
     public async Task BrowsingMaterialsAndStageBoundariesDoesNotWrite()
     {
         await Open();

@@ -1,4 +1,5 @@
 using JediEdit.Rendering;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Tests;
 
@@ -24,6 +25,36 @@ public sealed class PreviewSessionTests
         }
 
         public void Dispose() => Releases++;
+    }
+
+    [Fact]
+    public void TexturedFrameSurvivesBackendReplacementAndShapeChanges()
+    {
+        var session = new PreviewSession(PrototypeMesh.Create());
+        var pass = new PreparedPass(new(2, "image", TextureAddress.ClampToEdge, TextureUsage.SrgbColor),
+            new(1, 1, new byte[] { 255, 0, 0, 255 }), null);
+        session.SetPreview(pass, PreviewShape.Plane, true);
+        var backend = new RecordingBackend();
+        session.Open(backend);
+        session.Render(800, 600);
+        var frame = Assert.Single(backend.Frames);
+        Assert.False(frame.Material.CullBackFaces);
+        Assert.Equal(PreviewSupport.Approximate, frame.Material.GameShading);
+        Assert.Same(pass, frame.Material.Pass);
+        Assert.Equal(6, frame.Vertices.Length);
+        session.DeviceLost();
+        var next = new RecordingBackend();
+        session.Open(next);
+        session.Render(800, 600);
+        Assert.Equal(frame, Assert.Single(next.Frames));
+        session.SelectTarget(GameRenderer.Vulkan);
+        session.SetPreview(pass, PreviewShape.Cube, false);
+        session.Render(800, 600);
+        Assert.Same(pass, next.Frames[1].Material.Pass);
+        Assert.True(next.Frames[1].Material.CullBackFaces);
+        Assert.Equal(36, next.Frames[1].Vertices.Length);
+        Assert.Equal(GameRenderer.Vulkan, next.Frames[1].Material.Target);
+        session.Close();
     }
 
     [Fact]

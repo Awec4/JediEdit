@@ -33,6 +33,12 @@ public sealed class PreviewViewport : Border
 
     public PreviewSupport GameShading => _session.Material.GameShading;
 
+    public void SetPreview(PreparedPass pass, PreviewShape shape, bool tile)
+    {
+        _session.SetPreview(pass, shape, tile);
+        _requestFrame();
+    }
+
     public PlaybackClock Playback { get; } = new(TimeSpan.FromSeconds(8));
 
     public void SamplePlayback()
