@@ -6,7 +6,7 @@ original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, build the shared texture and playback services.
+Next, define the renderer boundary in R1 alongside shared textures and playback.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -22,7 +22,8 @@ weapon, its animated material and a replayable muzzle flash.
 - Use synthetic fixtures in ordinary xUnit tests. Use `[CorpusFact]` or
   `[CorpusTheory]` for local archives. Never commit game assets.
 - Include the checks below in each PR and run `dotnet test JediEdit.sln`.
-  For visual changes record platform, graphics backend, local asset path,
+  For visual changes record platform, editor backend, target game renderer,
+  game build and relevant settings, local asset path,
   expected result and observed result. Update the user guide as controls ship.
 - Before porting code, record the exact upstream revision, file-level grant,
   notices and changes in [third-party notices](../THIRD-PARTY-NOTICES.md).
@@ -58,9 +59,71 @@ Linux, macOS, mixed-DPI transitions and graphics failure recovery still
 need live verification. Keep the backend decision provisional.
 This can proceed alongside 01.
 
+## Game renderer compatibility
+
+Keep two choices separate. **Game renderer** selects the material and lighting
+behaviour to preview. **Editor backend** identifies the graphics API actually
+drawing the frame. The current prototype uses OpenGL or OpenGL ES. A Vulkan
+game preview drawn through OpenGL must say so. Changing the editor backend
+alone cannot reproduce a particular game's renderer.
+
+| Game renderer | Preview goal | Comparison fixture |
+|---|---|---|
+| Classic (default) | Establish the baseline for ordered `.shader` stages, skins, alpha and additive blending. | A textured hilt, transparent surface and animated glow. |
+| Rend2 | Resolve `.mtr` materials and legacy fallbacks. Preview normal and specular response under adjustable directional light. Identify missing world lighting or reflection data. | One material name with distinct legacy and Rend2 definitions, plus a model with mirrored UVs. |
+| Vulkan | Match the selected game's Vulkan module for shader stages, glow, depth and transparent effects. Verify differences against a named build before adding overrides. | The classic fixture plus overlapping particles and a saber blade against light and dark backgrounds. |
+
+Use the [Movie Battles Rend2 development notes](https://community.moviebattles.org/threads/dev-diary-rend2.9875/),
+[MBII Vulkan release notes](https://community.moviebattles.org/threads/moviebattles-ii-1-9-2-released.9434/)
+and [MB2OpenJK Vulkan shader implementation](https://github.com/Wookiee-/MB2OpenJK/blob/master/codemp/rd-vulkan/tr_shader.cpp)
+as behavioural references. Record the tested revision for each game or mod.
+Do not assume every fork uses the same lookup order or defaults.
+
+| PR | Depends on | Scope | Review evidence |
+|---|---|---|---|
+| R1 | 02 | Separate the viewport host and graphics resources from camera, mesh, material and draw data. Keep OpenGL as the first adapter. | Submit the same crystal scene to a recording test backend and OpenGL. Simulate an unavailable device and release resources on close. |
+| R2 | R1 | Add Classic, Rend2 and Vulkan targets shared across model, material and effect previews. Display the active backend and distinguish approximate, unsupported and verified features. | Switch at a paused frame. Preserve camera, pose, time, seed, raw bytes and dirty state. Invalidate target-specific passes without reloading meshes. |
+| R3 | S2, S3, R2 | Register `.mtr` as editable text using shared FA stages. Apply the file selection rules below before indexing material names. Show the selected path and flag definitions hidden by replacement. | Test a cross-PK3 pair, a partial replacement, empty and orphan files, repeated stages and unknown directives. Verify byte-exact round trips and targeted edits. |
+| R4 | R3, S5, 06 | Implement experimental Rend2 lighting, tangent generation and explicit or inferred texture inputs, including on ordinary `.shader` stages. | Rotate the light over mirrored UVs. Check missing maps, degenerate UVs and neutral fallbacks. Flag unmodelled map lighting. |
+| R5 | R2, S7, P2 | Compare Classic and Vulkan game output. Implement only observed shader and particle differences, with settings documented. | Compare matched frames for stage order, glow, alpha and depth. Record identical behaviour where applicable. |
+| R6 | R1 | Prototype a native Vulkan editor backend independently of game targets. Evaluate Avalonia presentation, device selection, shader compilation, depth targets and swapchain lifetime. | Render the 02 mesh on supported hosts. Record Windows, Linux and macOS portability requirements, DPI, resize, device loss, licensing and packaging costs. |
+| R7 | R6, S5 | If viable, implement native Vulkan submission for shared material passes with explicit backend reporting and OpenGL fallback. | Compare identical scenes with the game target held fixed. Exercise missing drivers and failed initialization. Document the decision if deferred. |
+
+R6–R7 do not block game renderer comparisons. Keep a target labelled
+experimental until there is reference evidence.
+
+### Moviebattles-III lookup rules
+
+Local revision `3c48e1f` enables the experimental Rend2 build by default
+(`CMakeLists.txt`), while the client defaults to vanilla
+(`codemp/client/cl_main.cpp`). Scope these rules to that revision.
+
+1. Enumerate `shaders/*.shader` for all three targets. Resolve duplicate
+   paths independently for each extension using profile precedence.
+2. For Rend2, probe the same virtual path with the extension changed to
+   `.mtr`. A positive-length result replaces the **whole file** before
+   parsing. Missing or empty replacements use the original shader file.
+   Do not merge omitted definitions back in. Standalone `.mtr` files are
+   editable but undiscovered by this scan. See `shared/rd-rend2/tr_shader.cpp`
+   lines 4897–4930 and the vanilla and Vulkan scans in `codemp/rd-*/tr_shader.cpp`.
+3. Resolve explicit maps first. On eligible lit stages check automatic
+   normal suffixes `_nh`, then `_n`, and material inputs `_specGloss`,
+   `_rmo` and `_orm` according to the active mapping settings
+   (`shared/rd-rend2/tr_shader.cpp`, lines 3101–3185). A filename alone
+   does not demonstrate that a particular texture is used.
+
+The 18 local MBII archives contain 142 shader files and one replacement,
+`MB_Effects2.pk3/shaders/Khorne_GFX.mtr`. Its ten jetpack definitions are
+byte-identical to the sibling shader file. Use this optional corpus pair to
+test source selection and round trips. Use deliberately different synthetic
+files to test visual changes, missing definitions and renderer switches.
+
+## Shared textures and playback
+
 ### F1. Shared textures (01)
 
-Extend GameImageDecoder for bounded TGA, JPG and PNG loading. Cache decoded
+Extend GameImageDecoder for bounded TGA, JPG and PNG loading. Track colour
+versus linear data usage so normal maps avoid colour correction. Cache decoded
 images by resolved source and revision. Keep GPU uploads in the viewport.
 Test alpha, orientation, oversized images, fallback and profile changes.
 
@@ -76,7 +139,7 @@ time, including hiding and reopening the pane without a time jump.
 | S1 | — | Extend generic FA tokens and template bindings to address anonymous stages and repeated directives by occurrence. | A property before a stage stays separate. Edit only the second of two mixed-case `tcMod` directives and preserve comments. |
 | S2 | S1 | Add `shader.json`, material selection, global properties and stage fields. Support adding, duplicating, removing and ordering stages. | Edit one of two materials in a file. Check stage order after reopening and preserve unknown directives. |
 | S3 | S1, 01 | Index material names inside shader files, resolve overrides and report missing images or shadowed definitions. | Distinguish a material name from a file path. Verify a loose override and competing PK3 definitions against profile precedence. |
-| S4 | S3, F1, 02 | Compile map and clampMap stages for plane, sphere and cube previews. | Compare wrap and clamp on a checkerboard. Missing textures show their paths. |
+| S4 | S3, F1, R2 | Compile map and clampMap stages into backend-independent passes for plane, sphere and cube previews. | Compare wrap and clamp on a checkerboard. Missing textures show their paths. |
 | S5 | S4 | Apply ordered passes, blending, alpha tests, depth, culling and vertex colour. Add temporary stage isolation. | Reverse two translucent stages and compare output. Solo leaves source untouched. |
 | S6 | S5, F2 | Animate animMap, tcMod, rgbGen and alphaGen waveforms. | Assert frame wrapping, transform order and colour at fixed timestamps. |
 | S7 | S6 | Add a glow approximation and identify unsupported deformation, surface sprites and map-dependent inputs. | A partial preview lists skipped directives and retains their text. |
@@ -97,7 +160,7 @@ data. Keep frame indexing available for playback. No UI changes.
 Reject truncated offsets, overflowing counts and invalid triangle indices
 before allocation. Sample a weapon from assets1.pk3.
 
-### 04. Connect the first preview (01–03)
+### 04. Connect the first preview (01–03, R1)
 
 Add an opt-in preview pane and a typed view model for a selected MD3 asset.
 Cancel stale loads and clear the previous result when resolution fails.
@@ -223,6 +286,13 @@ camera shake and force feedback remain inspectable without triggering them.
 | C3 | C2, 13, P8 | Combine hilt, blades and selected clash effects with a test impact. | Check a dual blade, replay and missing effect fallback without changing saber settings. |
 
 ## Release checks
+
+For C1–C3, repeat the same scene across Classic, Rend2 and Vulkan targets.
+Hold camera, lighting, animation frame and effect seed fixed. Compare with
+local in-game captures when available. Record selected material paths,
+unsupported features and visible differences by target. Separately compare
+available editor backends with the same target. Never report a fallback
+frame as native Vulkan verification.
 
 For each release, run the suite with synthetic fixtures and the available
 corpus. Record unsupported assets and platform gaps. Exercise repeated profile

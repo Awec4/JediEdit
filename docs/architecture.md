@@ -92,6 +92,14 @@ to pixels and requests frames on demand. `Rendering/OrbitCamera.cs` and
 coloured triangles through Avalonia's GlInterface. GPU objects belong to
 one context. Deinitialization deletes them and context loss drops stale handles.
 
+The [renderer plan](model-viewer-plan.md#game-renderer-compatibility) separates
+the game target (Classic, Rend2 or Vulkan) from the editor graphics backend.
+The target controls material selection, including Rend2 `.mtr` definitions,
+and pass compilation. Cache compiled passes by target, settings and source
+revision. The backend owns its device resources and presentation surface.
+Keep OpenGL-specific handles out of shared scene data. Native Vulkan
+presentation is a separate feasibility milestone.
+
 The [implementation plan](model-viewer-plan.md) introduces one viewport for
 models, materials and effects. The following layout includes the resolver
 and proposed additions.
@@ -113,7 +121,7 @@ Rendering/
   ModelRenderer.cs       MaterialRenderer.cs    ParticleRenderer.cs
   Shaders/               GPU programs maintained by JediEdit
 Templates/formats/
-  shader.json            efx.json
+  shader.json            mtr.json               efx.json
 ViewModels/
   ModelPreviewViewModel.cs  ShaderEditorViewModel.cs  EffectEditorViewModel.cs
 Views/

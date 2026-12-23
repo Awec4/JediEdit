@@ -186,6 +186,13 @@ beside the editor. On narrow windows let Expand open a larger view sharing
 the same selection and clock. Keep the editing controls available when a
 preview fails and show the missing path or unsupported feature in the pane.
 
+Give all three previews a **Game renderer** selector with Classic, Rend2
+and Vulkan. Show the actual editor backend separately, for example
+`Game renderer [Rend2 ▾]   Backend OpenGL ES   Approximate lighting`.
+Show the resolved material path and any fallback reason. Keep the same
+camera, frame and effect seed when switching targets. The selector never
+changes game settings or writes to the asset.
+
 ### Character and equipment
 
 ```text
