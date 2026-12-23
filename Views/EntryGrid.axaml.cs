@@ -127,7 +127,7 @@ public partial class EntryGrid : UserControl
         }
 
         AddMeasuredColumn("Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
-        AddMeasuredColumn("Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 180);
+        AddMeasuredColumn("Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 260);
         AddMeasuredColumn("Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
     }
 
@@ -139,14 +139,24 @@ public partial class EntryGrid : UserControl
         double max)
     {
         double width = MeasureColumnWidth(header, selector, min, max);
-        EntriesGrid.Columns.Add(new DataGridTextColumn
+        DataGridTextColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
+            ? new DuplicateColumn() : new DataGridTextColumn();
+        column.Header = header;
+        column.Binding = new Binding(property);
+        column.Width = new DataGridLength(width);
+        column.MinWidth = width;
+        column.MaxWidth = width;
+        EntriesGrid.Columns.Add(column);
+    }
+
+    private sealed class DuplicateColumn : DataGridTextColumn
+    {
+        protected override Control GenerateElement(DataGridCell cell, object dataItem)
         {
-            Header = header,
-            Binding = new Binding(property),
-            Width = new DataGridLength(width),
-            MinWidth = width,
-            MaxWidth = width
-        });
+            var element = base.GenerateElement(cell, dataItem);
+            element.Bind(ToolTip.TipProperty, new Binding(nameof(EntryRowViewModel.DuplicateTooltip)));
+            return element;
+        }
     }
 
     private static readonly TextBlock MeasureProbe = new() { FontSize = 14 };

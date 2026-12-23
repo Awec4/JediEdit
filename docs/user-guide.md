@@ -94,6 +94,12 @@ The grid on the left lists every loaded entry.
 
 ### Duplicates
 
+The **Duplicates** column flags exact copies and game overrides. **2 identical**
+means this file and one other match byte for byte, even if their names differ.
+Hover to see matching locations. The comparison includes edits, whitespace,
+line endings and any byte-order mark. Different files named `modeldata.cfg`
+in separate model folders stay unmarked.
+
 When the same normalized entry path is loaded from several sources, one copy wins
 and the others are shadowed:
 

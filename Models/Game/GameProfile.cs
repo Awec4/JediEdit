@@ -79,7 +79,8 @@ public sealed class GameProfile
         }
 
         // Shader rows have already been ranked by both file path and material name.
-        DuplicateResolver.Resolve(entries.Where(e => !materialRows || e.Extension != ".shader"));
+        DuplicateResolver.ResolvePaths(entries.Where(e => !materialRows || e.Extension != ".shader"));
+        DuplicateResolver.CompareContents(entries);
         return entries;
     }
 }

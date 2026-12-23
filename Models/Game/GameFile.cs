@@ -12,6 +12,9 @@ namespace JediEdit.Models.Game;
 public sealed class GameFile
 {
     private FaDocument? _document;
+    private byte[]? _editedBytes;
+    private int? _contentHash;
+    private bool _editedSinceLoad;
     private bool? _isTextContent;
 
     public GameFile(
@@ -75,7 +78,28 @@ public sealed class GameFile
 
     private string DecodedText => Encoding.GetString(RawBytes, BomLength, RawBytes.Length - BomLength);
 
-    public void MarkEdited() => HasPendingEdits = true;
+    public void MarkEdited()
+    {
+        _editedSinceLoad = HasPendingEdits = true;
+        _editedBytes = null;
+        _contentHash = null;
+    }
+
+    // Saving a copy clears the dirty flag but leaves RawBytes unchanged.
+    internal byte[] ComparisonBytes => _editedSinceLoad ? _editedBytes ??= ToBytes() : RawBytes;
+
+    internal int ContentHash
+    {
+        get
+        {
+            if (_contentHash is int cached) return cached;
+            var hash = new HashCode();
+            hash.AddBytes(ComparisonBytes);
+            int value = hash.ToHashCode();
+            _contentHash = value;
+            return value;
+        }
+    }
 
     public void ClearDirty() => HasPendingEdits = false;
 
@@ -86,6 +110,9 @@ public sealed class GameFile
     public void RevertToOriginal()
     {
         _document = null;
+        _editedSinceLoad = false;
+        _editedBytes = null;
+        _contentHash = null;
         HasPendingEdits = false;
         DocumentReplaced?.Invoke();
     }

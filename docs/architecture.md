@@ -240,7 +240,10 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 6. **Save policy.** Loose files default to "Save as copy"; overwrite needs explicit
    confirmation. pk3 files always save into a new pk3; writing into an existing
    pk3 is refused. All writes are atomic (temp file + move).
-7. **Duplicate policy.** Paths group by lowercase normalized path; priority is
+7. **Duplicate policy.** Files group by length, then cached hash and exact
+   bytes regardless of name, using original bytes until edited and serialized
+   bytes thereafter. Model files retain the virtual path under `models/`.
+   Priority applies only within each lowercase normalized path and is
    `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
 
 ## Diagnostics and validation

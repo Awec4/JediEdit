@@ -50,7 +50,7 @@ public sealed class ShaderResolver
         var ordered = DuplicateResolver.ByPriority(_files).ToList();
         // Even an empty replacement masks every definition in the lower-priority file.
         var rows = ordered.ToDictionary(file => file, file => GameEntry.ForBlocks(file, includeEmpty: true));
-        DuplicateResolver.Resolve(rows.Values.SelectMany(entries => entries));
+        DuplicateResolver.ResolvePaths(rows.Values.SelectMany(entries => entries));
 
         var winners = new Dictionary<string, GameEntry>(StringComparer.OrdinalIgnoreCase);
         var active = ordered.SelectMany(file => rows[file])

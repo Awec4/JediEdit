@@ -32,7 +32,6 @@ public sealed class EntryRowViewModel : ViewModelBase
         _extension = entry.Extension;
         _origin = entry.Origin;
         _duplicateDisplay = DuplicateLabel(entry);
-        _duplicateTooltip = entry.DuplicateSummary;
         _isShadowed = entry.IsShadowed;
         _isModified = entry.File.HasPendingEdits;
     }
@@ -52,8 +51,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     private string _duplicateDisplay;
     public string DuplicateDisplay { get => _duplicateDisplay; private set => this.RaiseAndSetIfChanged(ref _duplicateDisplay, value); }
 
-    private string _duplicateTooltip;
-    public string DuplicateTooltip { get => _duplicateTooltip; private set => this.RaiseAndSetIfChanged(ref _duplicateTooltip, value); }
+    public string DuplicateTooltip => DuplicateDetails(Entry);
 
     private bool _isShadowed;
     public bool IsShadowed { get => _isShadowed; private set => this.RaiseAndSetIfChanged(ref _isShadowed, value); }
@@ -187,16 +185,27 @@ public sealed class EntryRowViewModel : ViewModelBase
         DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
         Origin = Entry.Origin;
         DuplicateDisplay = DuplicateLabel(Entry);
-        DuplicateTooltip = Entry.DuplicateSummary;
+        this.RaisePropertyChanged(nameof(DuplicateTooltip));
         IsShadowed = Entry.IsShadowed;
         IsModified = Entry.File.HasPendingEdits;
     }
 
-    private static string DuplicateLabel(GameEntry entry) => entry.DuplicateCount switch
+    private static string DuplicateDetails(GameEntry entry) =>
+        entry.LocationSummary.Length == 0 ? entry.DuplicateSummary :
+        entry.DuplicateSummary.Length == 0 ? entry.LocationSummary :
+        $"{entry.DuplicateSummary}\n{entry.LocationSummary}";
+
+    private static string DuplicateLabel(GameEntry entry)
     {
-        1 => string.Empty,
-        _ => entry.IsShadowed ? $"shadowed ({entry.DuplicateCount})" : $"winner ({entry.DuplicateCount})"
-    };
+        string contents = entry.IdenticalFileCount > 1
+            ? $"{entry.IdenticalFileCount} identical"
+            : string.Empty;
+        if (entry.DuplicateCount == 1) return contents;
+
+        string role = entry.IsShadowed ? "shadowed" : "winner";
+        string label = $"{role} ({entry.DuplicateCount})";
+        return contents.Length == 0 ? label : $"{label} · {contents}";
+    }
 }
 
 /// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
@@ -375,8 +384,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         row.Entry.File.MarkEdited();
-        row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
-        row.Refresh();
+        RefreshFileRows(row.Entry.File);
         _formGeneration++;
         IsFormLoading = false;
         Form = BuildFormCore(row.Entry, _activeProfile);
@@ -425,7 +433,21 @@ public sealed class MainViewModel : ViewModelBase
 
     public EditorViewModel Editor { get; } = new();
 
-    public ObservableCollection<EntryRowViewModel> Rows { get; } = new();
+    private sealed class EntryRows : ObservableCollection<EntryRowViewModel>
+    {
+        public void ReplaceAll(IEnumerable<EntryRowViewModel> rows)
+        {
+            CheckReentrancy();
+            Items.Clear();
+            foreach (var row in rows) Items.Add(row);
+            OnPropertyChanged(new(nameof(Count)));
+            OnPropertyChanged(new("Item[]"));
+            OnCollectionChanged(new(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
+        }
+    }
+
+    private readonly EntryRows _visibleRows = new();
+    public ObservableCollection<EntryRowViewModel> Rows => _visibleRows;
 
     /// <summary>True when the grid has at least one visible row (empty-state binding).</summary>
     public bool HasVisibleRows => Rows.Count > 0;
@@ -1398,7 +1420,6 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        Rows.Clear();
         IEnumerable<EntryRowViewModel> rows = _allRows;
         if (_selectedFileTypeTab != null && _selectedFileTypeTab.Id != "all")
         {
@@ -1420,10 +1441,7 @@ public sealed class MainViewModel : ViewModelBase
             rows = rows.Where(r => r.IsModified);
         }
 
-        foreach (var row in rows)
-        {
-            Rows.Add(row);
-        }
+        _visibleRows.ReplaceAll(rows);
 
         // A filter can remove the selected row; keep the editors consistent with
         // the grid instead of showing a file that is no longer selected.
@@ -1458,17 +1476,13 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Replaces the visible row order after a column sort.</summary>
     public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
     {
-        Rows.Clear();
-        foreach (var row in sortedRows)
-        {
-            Rows.Add(row);
-        }
+        _visibleRows.ReplaceAll(sortedRows);
     }
 
     private void UpdateStatus()
     {
         int entries = _allRows.Count;
-        int duplicates = _allRows.Count(r => r.Entry.DuplicateCount > 1);
+        int duplicates = _allRows.Count(r => r.DuplicateDisplay.Length > 0);
         int modified = _allRows.Count(r => r.IsModified);
         string kindName = _activeProfile?.Kind.DisplayName() ?? string.Empty;
         string profileLabel = _activeProfile == null
@@ -1668,12 +1682,21 @@ public sealed class MainViewModel : ViewModelBase
 
     private void RefreshFileRows(GameFile file)
     {
+        var previous = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
+        if (previous == null) return;
+        int oldLength = previous.Entry.ComparedLength;
+        int newLength = file.ComparisonBytes.Length;
+        var related = _allRows.Where(r => r.Entry.ComparedLength == oldLength ||
+            r.Entry.ComparedLength == newLength).ToList();
+        DuplicateResolver.CompareContents(related.Select(r => r.Entry));
+
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.
-        foreach (var row in _allRows.Where(r => ReferenceEquals(r.Entry.File, file)))
+        foreach (var row in related)
         {
-            row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
+            if (ReferenceEquals(row.Entry.File, file))
+                row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
             row.Refresh();
         }
     }

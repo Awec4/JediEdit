@@ -105,6 +105,17 @@ public sealed class FileService
 
             byte[] bytes = File.ReadAllBytes(path);
             string entryName = Path.GetFileName(path);
+            // Model folders routinely contain separate files named modeldata.cfg.
+            string fullPath = Path.GetFullPath(path).Replace('\\', '/');
+            int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
+            if (models >= 0)
+            {
+                entryName = fullPath[(models + 1)..];
+            }
+            else if (entryName.Equals("modeldata.cfg", StringComparison.OrdinalIgnoreCase))
+            {
+                entryName = fullPath;
+            }
             // Keep the virtual shader directory so a PK3 can replace the entire loose file.
             if (entryName.EndsWith(".shader", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))), "shaders",

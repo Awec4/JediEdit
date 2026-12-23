@@ -71,6 +71,10 @@ public sealed class GameEntry
 
     /// <summary>Source of the winning file or definition.</summary>
     public string DuplicateSummary { get; internal set; } = string.Empty;
+
+    public string LocationSummary { get; internal set; } = string.Empty;
+    public int IdenticalFileCount { get; internal set; } = 1;
+    internal int ComparedLength { get; set; }
 }
 
 /// <summary>
@@ -83,44 +87,114 @@ public static class DuplicateResolver
 {
     public static void Resolve(IEnumerable<GameEntry> entries)
     {
-        foreach (var group in entries.GroupBy(e => e.File.NormalizedPath))
+        var rows = entries.ToList();
+        ResolvePaths(rows);
+        CompareContents(rows);
+    }
+
+    internal static void ResolvePaths(IEnumerable<GameEntry> entries)
+    {
+        foreach (var path in entries.GroupBy(e => e.File.NormalizedPath))
         {
-            var files = group.Select(e => e.File).Distinct().ToList();
-            var ordered = ByPriority(files).ToList();
-            var entriesByFile = group.GroupBy(e => e.File).ToDictionary(
-                g => g.Key, g => g.ToList());
-
-            foreach (var file in files)
+            if (path.Count() > 1)
             {
-                foreach (var entry in entriesByFile[file])
-                {
-                    entry.DuplicateCount = files.Count;
-                    entry.IsDuplicateWinner = false;
-                    entry.IsShadowed = false;
-                    entry.DuplicateSummary = string.Empty;
-                }
-            }
-
-            if (ordered.Count == 1)
-            {
+                ResolvePath(path);
                 continue;
             }
 
-            string summary = $"{ordered.Count} copies (winner: {ordered[0].OriginDescription})";
-            foreach (var entry in entriesByFile[ordered[0]])
+            var entry = path.First();
+            entry.DuplicateCount = 1;
+            entry.IsDuplicateWinner = entry.IsShadowed = false;
+            entry.DuplicateSummary = string.Empty;
+        }
+    }
+
+    internal static void CompareContents(IEnumerable<GameEntry> entries)
+    {
+        var rows = entries.ToLookup(e => e.File);
+        foreach (var size in rows.GroupBy(group => group.Key.ComparisonBytes.Length))
+        {
+            foreach (var group in size)
             {
-                entry.IsDuplicateWinner = true;
-                entry.DuplicateSummary = summary;
+                foreach (var entry in group)
+                {
+                    entry.LocationSummary = string.Empty;
+                    entry.ComparedLength = size.Key;
+                    entry.IdenticalFileCount = 1;
+                }
             }
 
-            string shadowedSummary = $"shadowed by {ordered[0].OriginDescription}";
-            foreach (var shadowedFile in ordered.Skip(1))
+            if (size.Count() < 2) continue;
+            foreach (var matches in size.GroupBy(group => group.Key, ContentComparer.Instance))
             {
-                foreach (var entry in entriesByFile[shadowedFile])
+                int count = matches.Count();
+                if (count < 2) continue;
+                string summary = $"Identical files ({count})\n" +
+                    string.Join("\n", matches.Select(group => Location(group.Key)));
+                foreach (var group in matches)
                 {
-                    entry.IsShadowed = true;
-                    entry.DuplicateSummary = shadowedSummary;
+                    foreach (var entry in group)
+                    {
+                        entry.IdenticalFileCount = count;
+                        entry.LocationSummary = summary;
+                    }
                 }
+            }
+        }
+    }
+
+    private sealed class ContentComparer : IEqualityComparer<GameFile>
+    {
+        public static readonly ContentComparer Instance = new();
+
+        public bool Equals(GameFile? x, GameFile? y) =>
+            ReferenceEquals(x, y) || (x != null && y != null &&
+                x.ComparisonBytes.AsSpan().SequenceEqual(y.ComparisonBytes));
+
+        public int GetHashCode(GameFile file) => file.ContentHash;
+    }
+
+    private static string Location(GameFile file) => file.SourcePk3Path is { } archive
+        ? $"{archive} → {file.EntryPath}"
+        : file.LoosePath ?? file.EntryPath;
+
+    private static void ResolvePath(IEnumerable<GameEntry> group)
+    {
+        var files = group.Select(e => e.File).Distinct().ToList();
+        var ordered = ByPriority(files).ToList();
+        var entriesByFile = group.GroupBy(e => e.File).ToDictionary(
+            g => g.Key, g => g.ToList());
+
+        foreach (var file in files)
+        {
+            foreach (var entry in entriesByFile[file])
+            {
+                entry.DuplicateCount = files.Count;
+                entry.IsDuplicateWinner = false;
+                entry.IsShadowed = false;
+                entry.DuplicateSummary = string.Empty;
+            }
+        }
+
+        if (ordered.Count == 1)
+        {
+            return;
+        }
+
+        string summary = $"{ordered.Count} copies (winner: {ordered[0].OriginDescription})";
+        foreach (var entry in entriesByFile[ordered[0]])
+        {
+            entry.IsDuplicateWinner = true;
+            entry.DuplicateSummary = summary;
+        }
+
+        string shadowedSummary = $"shadowed by {ordered[0].OriginDescription}";
+        foreach (var shadowedFile in ordered.Skip(1))
+        {
+            foreach (var entry in entriesByFile[shadowedFile])
+            {
+                entry.IsShadowed = true;
+                entry.DuplicateSummary = shadowedSummary;
             }
         }
     }
