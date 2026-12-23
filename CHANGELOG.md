@@ -27,6 +27,10 @@ releases yet; changes are grouped under Unreleased.
 
 ### Changed
 
+- JediEdit's original work moves from Apache-2.0 to GPL-3.0-or-later.
+  Previously distributed Apache-2.0 copies retain their grants. Third-party
+  licenses remain unchanged.
+
 - Vendored the mbii-foundry schema and data under `Vendor/mbii-foundry` so the
   repository builds and regenerates templates without a sibling checkout.
 - Async loading of files and archives with busy-state handling and corpus-driven

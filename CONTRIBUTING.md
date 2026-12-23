@@ -1,5 +1,12 @@
 # Contributing to JediEdit
 
+By submitting original contributions you agree to license them under
+[GPL-3.0-or-later](LICENSE). For third-party material, document the upstream
+URL, revision, files, license grant and modifications in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Preserve upstream notices.
+Check compatibility before copying or porting code, including translations
+between programming languages.
+
 ## Setup
 
 - Install the .NET 8 SDK (or a newer SDK that can target `net8.0`).

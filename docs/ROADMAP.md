@@ -89,8 +89,9 @@ multi-entry files such as `.sab` and `.dat`.
   preview before applying.
 - **Viewers and audio** — image viewer for game textures (TGA decoder; JPG/PNG via
   platform codecs), WAV/MP3 playback, and read-only image/skin thumbnails from
-  fields and the asset index. Full model/effect rendering is out of scope; an
-  "open in external viewer" action is a stretch item.
+  fields and the asset index. Full effect rendering remains out of scope.
+- **[3D model viewer](model-viewer-plan.md)** — read-only MD3 and GLM previews,
+  skins, GLA animation playback and equipment attachments.
 
 ## Deferred format-specific work
 

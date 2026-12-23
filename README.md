@@ -96,6 +96,7 @@ The regenerated outputs land in `Templates/enums/*.json` and
 - [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
 - [Testing](docs/testing.md) — test corpus, regeneration, writing tests
 - [Roadmap](docs/ROADMAP.md) — remaining formats, features, and platform work
+- [Model viewer plan](docs/model-viewer-plan.md) — review steps for MD3 and Ghoul2 previews
 - [Contributing](CONTRIBUTING.md) — setup, conventions, adding templates
 - [Format template schema](Templates/formats/README.md)
 - [Enum data reference](Templates/enums/README.md)
@@ -108,4 +109,10 @@ Enum and template schema metadata is vendored from
 
 ## License
 
-Apache License 2.0; see [LICENSE](LICENSE).
+JediEdit is free software. You may redistribute and modify it under the
+[GNU General Public License](LICENSE) as published by the Free Software
+Foundation, either version 3 or (at your option) any later version
+(`GPL-3.0-or-later`). JediEdit comes without warranty, including any implied
+warranty of merchantability or fitness for a particular purpose.
+
+Third-party material retains its [own licenses](THIRD-PARTY-NOTICES.md).
