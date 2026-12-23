@@ -1,0 +1,289 @@
+{
+  "Groups": {
+    "runForward": [
+      {
+        "Field": "runForward",
+        "Label": "Run Forward",
+        "Type": "string",
+        "Description": "Forward run animation"
+      },
+      {
+        "Field": "runBackward",
+        "Label": "Run Backward",
+        "Type": "string",
+        "Description": "Backward run animation"
+      },
+      {
+        "Field": "walkForward",
+        "Label": "Walk Forward",
+        "Type": "string",
+        "Description": "Forward walk animation"
+      },
+      {
+        "Field": "walkBackward",
+        "Label": "Walk Backward",
+        "Type": "string",
+        "Description": "Backward walk animation"
+      },
+      {
+        "Field": "deathAnim",
+        "Label": "Death Anim",
+        "Type": "string",
+        "Description": "Death animation"
+      },
+      {
+        "Field": "tauntAnim",
+        "Label": "Taunt Anim",
+        "Type": "string",
+        "Description": "Taunt animation"
+      },
+      {
+        "Field": "bowAnim",
+        "Label": "Bow Anim",
+        "Type": "string",
+        "Description": "Bow animation"
+      },
+      {
+        "Field": "meditateAnim",
+        "Label": "Meditate Anim",
+        "Type": "string",
+        "Description": "Meditate animation"
+      },
+      {
+        "Field": "flourishAnim",
+        "Label": "Flourish Anim",
+        "Type": "string",
+        "Description": "Flourish animation"
+      },
+      {
+        "Field": "gloatAnim",
+        "Label": "Gloat Anim",
+        "Type": "string",
+        "Description": "Gloat animation"
+      }
+    ],
+    "runLeft": [
+      {
+        "Field": "runLeft",
+        "Label": "Run Left",
+        "Type": "string",
+        "Description": "Strafe-left run animation"
+      },
+      {
+        "Field": "runRight",
+        "Label": "Run Right",
+        "Type": "string",
+        "Description": "Strafe-right run animation"
+      },
+      {
+        "Field": "walkLeft",
+        "Label": "Walk Left",
+        "Type": "string",
+        "Description": "Strafe-left walk animation"
+      },
+      {
+        "Field": "walkRight",
+        "Label": "Walk Right",
+        "Type": "string",
+        "Description": "Strafe-right walk animation"
+      },
+      {
+        "Field": "jumpAnim",
+        "Label": "Jump Anim",
+        "Type": "string",
+        "Description": "Jump animation override"
+      },
+      {
+        "Field": "landAnim",
+        "Label": "Land Anim",
+        "Type": "string",
+        "Description": "Land animation override"
+      },
+      {
+        "Field": "crouchAnim",
+        "Label": "Crouch Anim",
+        "Type": "string",
+        "Description": "Crouch animation override"
+      },
+      {
+        "Field": "painAnim",
+        "Label": "Pain Anim",
+        "Type": "string",
+        "Description": "Pain reaction animation override"
+      },
+      {
+        "Field": "getupAnim",
+        "Label": "Getup Anim",
+        "Type": "string",
+        "Description": "Get-up animation override (generic)"
+      },
+      {
+        "Field": "getupAnimFront",
+        "Label": "Getup Anim Front",
+        "Type": "string",
+        "Description": "Get-up animation when face-down"
+      },
+      {
+        "Field": "getupAnimBack",
+        "Label": "Getup Anim Back",
+        "Type": "string",
+        "Description": "Get-up animation when on back"
+      },
+      {
+        "Field": "getupAnimCrouch",
+        "Label": "Getup Anim Crouch",
+        "Type": "string",
+        "Description": "Get-up animation from crouch"
+      },
+      {
+        "Field": "gunbashAnim",
+        "Label": "Gunbash Anim",
+        "Type": "string",
+        "Description": "Gun-bash melee animation override"
+      },
+      {
+        "Field": "blockAnim",
+        "Label": "Block Anim",
+        "Type": "string",
+        "Description": "Block animation override"
+      },
+      {
+        "Field": "kickAnim",
+        "Label": "Kick Anim",
+        "Type": "string",
+        "Description": "Kick animation override"
+      },
+      {
+        "Field": "punchAnim",
+        "Label": "Punch Anim",
+        "Type": "string",
+        "Description": "Punch animation override"
+      },
+      {
+        "Field": "altFireAnim",
+        "Label": "Alt Fire Anim",
+        "Type": "string",
+        "Description": "Alt-fire animation override"
+      },
+      {
+        "Field": "throwAnim",
+        "Label": "Throw Anim",
+        "Type": "string",
+        "Description": "Grenade throw animation override"
+      },
+      {
+        "Field": "throwAnimReleaseFrame",
+        "Label": "Throw Anim Release Frame",
+        "Type": "int",
+        "Description": "Frame at which the thrown projectile releases"
+      },
+      {
+        "Field": "bargeSoundOverride",
+        "Label": "Barge Sound Override",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "Barge sound override path"
+      },
+      {
+        "Field": "rageSoundOverride",
+        "Label": "Rage Sound Override",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "Rage sound override path"
+      }
+    ],
+    "jetpackThrustEffect": [
+      {
+        "Field": "jetpackThrustEffect",
+        "Label": "Jetpack Thrust Effect",
+        "Type": "effectRef",
+        "Quoted": true,
+        "Description": "Effect path played while thrusting"
+      },
+      {
+        "Field": "jetpackIdleEffect",
+        "Label": "Jetpack Idle Effect",
+        "Type": "effectRef",
+        "Quoted": true,
+        "Description": "Effect path played while jetpack is idle/equipped"
+      },
+      {
+        "Field": "jetpackThrustSound",
+        "Label": "Jetpack Thrust Sound",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "Sound played while thrusting (loop)"
+      },
+      {
+        "Field": "jetpackIdleSound",
+        "Label": "Jetpack Idle Sound",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "Sound played while jetpack is idle (loop)"
+      },
+      {
+        "Field": "jetpackStartSound",
+        "Label": "Jetpack Start Sound",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "One-shot played when thrust begins"
+      },
+      {
+        "Field": "jetpackFinishSound",
+        "Label": "Jetpack Finish Sound",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "One-shot played when thrust ends"
+      },
+      {
+        "Field": "jetpackJetTag",
+        "Label": "Jetpack Jet Tag",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Model tag for primary jet (e.g. *jet1)"
+      },
+      {
+        "Field": "jetpackJet2Tag",
+        "Label": "Jetpack Jet2 Tag",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Model tag for secondary jet (e.g. *jet2)"
+      },
+      {
+        "Field": "jetpackJetOffset",
+        "Label": "Jetpack Jet Offset",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Primary jet position offset 'x, y, z'"
+      },
+      {
+        "Field": "jetpackJet2Offset",
+        "Label": "Jetpack Jet2 Offset",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Secondary jet position offset 'x, y, z'"
+      },
+      {
+        "Field": "jetpackJetAngles",
+        "Label": "Jetpack Jet Angles",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Primary jet rotation 'pitch, yaw, roll'"
+      },
+      {
+        "Field": "jetpackJet2Angles",
+        "Label": "Jetpack Jet2 Angles",
+        "Type": "string",
+        "Quoted": true,
+        "Description": "Secondary jet rotation 'pitch, yaw, roll'"
+      }
+    ],
+    "bargeAnim": [
+      {
+        "Field": "bargeAnim",
+        "Label": "Barge Anim",
+        "Type": "string"
+      }
+    ]
+  }
+}

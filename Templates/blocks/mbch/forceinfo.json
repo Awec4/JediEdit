@@ -1,0 +1,108 @@
+{
+  "Fields": [
+    {
+      "Field": "ForceToReplace",
+      "Label": "Force To Replace",
+      "Type": "enum",
+      "EnumRef": "force_powers",
+      "Description": "REQUIRED: Force power to replace (FP_*)"
+    },
+    {
+      "Field": "Icon",
+      "Label": "Icon",
+      "Type": "shaderRef",
+      "Quoted": true,
+      "Description": "REQUIRED: Force power icon shader"
+    },
+    {
+      "Field": "ForcePowerName",
+      "Label": "Force Power Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Display name override"
+    },
+    {
+      "Field": "HandShader",
+      "Label": "Hand Shader",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Primary hand glow shader"
+    },
+    {
+      "Field": "HandShaderRed",
+      "Label": "Hand Shader Red",
+      "Type": "float",
+      "Description": "Hand shader red (0-255)"
+    },
+    {
+      "Field": "HandShaderGreen",
+      "Label": "Hand Shader Green",
+      "Type": "float",
+      "Description": "Hand shader green (0-255)"
+    },
+    {
+      "Field": "HandShaderBlue",
+      "Label": "Hand Shader Blue",
+      "Type": "float",
+      "Description": "Hand shader blue (0-255)"
+    },
+    {
+      "Field": "HandShader2",
+      "Label": "Hand Shader2",
+      "Type": "string",
+      "Description": "Secondary hand shader"
+    },
+    {
+      "Field": "HandShader2Red",
+      "Label": "Hand Shader2 Red",
+      "Type": "float",
+      "Description": "Hand shader 2 red"
+    },
+    {
+      "Field": "HandShader2Green",
+      "Label": "Hand Shader2 Green",
+      "Type": "float",
+      "Description": "Hand shader 2 green"
+    },
+    {
+      "Field": "HandShader2Blue",
+      "Label": "Hand Shader2 Blue",
+      "Type": "float",
+      "Description": "Hand shader 2 blue"
+    },
+    {
+      "Field": "ConeEffect",
+      "Label": "Cone Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Cone/area effect path"
+    },
+    {
+      "Field": "StartSound",
+      "Label": "Start Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Activation sound"
+    },
+    {
+      "Field": "LoopSound",
+      "Label": "Loop Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Looping/sustained sound"
+    },
+    {
+      "Field": "HitSound",
+      "Label": "Hit Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Impact/hit sound"
+    },
+    {
+      "Field": "gripDamage",
+      "Label": "Grip Damage",
+      "Type": "int",
+      "Description": "Grip-style force damage override (-1000 = use base power)"
+    }
+  ]
+}

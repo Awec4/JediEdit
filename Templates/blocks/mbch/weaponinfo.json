@@ -1,0 +1,554 @@
+{
+  "Fields": [
+    {
+      "Field": "WeaponToReplace",
+      "Label": "Weapon To Replace",
+      "Type": "enum",
+      "EnumRef": "weapons",
+      "Description": "REQUIRED: Weapon type to replace (WP_*)"
+    },
+    {
+      "Field": "WeaponBasedOff",
+      "Label": "Weapon Based Off",
+      "Type": "string",
+      "Description": "REQUIRED: Base weapon behavior (WP_*)"
+    },
+    {
+      "Field": "NewWorldModel",
+      "Label": "New World Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "REQUIRED: World model path"
+    },
+    {
+      "Field": "NewViewModel",
+      "Label": "New View Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "REQUIRED: First-person view model path"
+    },
+    {
+      "Field": "Icon",
+      "Label": "Icon",
+      "Type": "shaderRef",
+      "Quoted": true,
+      "Description": "REQUIRED: HUD icon shader path"
+    },
+    {
+      "Field": "WeaponName",
+      "Label": "Weapon Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Display name"
+    },
+    {
+      "Field": "altFireEnabled",
+      "Label": "Alt Fire Enabled",
+      "Type": "int",
+      "Description": "Enable alt-fire (0/1)"
+    },
+    {
+      "Field": "primFireEnabled",
+      "Label": "Prim Fire Enabled",
+      "Type": "int",
+      "Description": "Enable primary fire (0/1)"
+    },
+    {
+      "Field": "clipSize",
+      "Label": "Clip Size",
+      "Type": "int",
+      "Description": "Clip/magazine size"
+    },
+    {
+      "Field": "isMinigun",
+      "Label": "Is Minigun",
+      "Type": "int",
+      "Description": "Is minigun type (0/1)"
+    },
+    {
+      "Field": "customAmmo",
+      "Label": "Custom Ammo",
+      "Type": "int",
+      "Description": "Custom ammo count"
+    },
+    {
+      "Field": "primHitscanShot",
+      "Label": "Prim Hitscan Shot",
+      "Type": "int",
+      "Description": "Primary is hitscan (0/1)"
+    },
+    {
+      "Field": "primHitscanTracer",
+      "Label": "Prim Hitscan Tracer",
+      "Type": "int",
+      "Description": "Primary hitscan tracer type"
+    },
+    {
+      "Field": "altHitscanShot",
+      "Label": "Alt Hitscan Shot",
+      "Type": "int",
+      "Description": "Alt-fire is hitscan (0/1)"
+    },
+    {
+      "Field": "altHitscanTracer",
+      "Label": "Alt Hitscan Tracer",
+      "Type": "int",
+      "Description": "Alt-fire hitscan tracer type"
+    },
+    {
+      "Field": "NewHandsModel",
+      "Label": "New Hands Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Hands model path"
+    },
+    {
+      "Field": "NewHandModel",
+      "Label": "New Hand Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Hand model path (alias)"
+    },
+    {
+      "Field": "NewBarrelModel",
+      "Label": "New Barrel Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Barrel model path"
+    },
+    {
+      "Field": "CorrectedWorldModel",
+      "Label": "Corrected World Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Corrected world model"
+    },
+    {
+      "Field": "missileModel",
+      "Label": "Missile Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Primary projectile model"
+    },
+    {
+      "Field": "altMissileModel",
+      "Label": "Alt Missile Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Description": "Alt-fire projectile model"
+    },
+    {
+      "Field": "MuzzleEffect",
+      "Label": "Muzzle Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Primary muzzle flash effect"
+    },
+    {
+      "Field": "AltMuzzleEffect",
+      "Label": "Alt Muzzle Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Alt-fire muzzle flash effect"
+    },
+    {
+      "Field": "missileEffect",
+      "Label": "Missile Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Primary projectile trail effect"
+    },
+    {
+      "Field": "AltmissileEffect",
+      "Label": "Altmissile Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Alt-fire projectile trail"
+    },
+    {
+      "Field": "missile3Effect",
+      "Label": "Missile3 Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Third missile effect variant"
+    },
+    {
+      "Field": "PowerupShotEffect",
+      "Label": "Powerup Shot Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Powerup shot effect"
+    },
+    {
+      "Field": "ChargeEffect",
+      "Label": "Charge Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Charging visual effect"
+    },
+    {
+      "Field": "missileMissEffect",
+      "Label": "Missile Miss Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Primary miss/wall impact"
+    },
+    {
+      "Field": "missileMissEffectEnhanced",
+      "Label": "Missile Miss Effect Enhanced",
+      "Type": "string",
+      "Description": "Enhanced miss effect"
+    },
+    {
+      "Field": "altMissileMissEffect",
+      "Label": "Alt Missile Miss Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Alt-fire miss effect"
+    },
+    {
+      "Field": "altMissileMissEffectEnhanced",
+      "Label": "Alt Missile Miss Effect Enhanced",
+      "Type": "string",
+      "Description": "Alt enhanced miss effect"
+    },
+    {
+      "Field": "missileHitHumanEffect",
+      "Label": "Missile Hit Human Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Primary hit human effect"
+    },
+    {
+      "Field": "missileHitDroidEffect",
+      "Label": "Missile Hit Droid Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Primary hit droid effect"
+    },
+    {
+      "Field": "altMissileHitHumanEffect",
+      "Label": "Alt Missile Hit Human Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Alt hit human effect"
+    },
+    {
+      "Field": "altMissileHitDroidEffect",
+      "Label": "Alt Missile Hit Droid Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Alt hit droid effect"
+    },
+    {
+      "Field": "disruptorBeam1",
+      "Label": "Disruptor Beam1",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Disruptor beam effect 1"
+    },
+    {
+      "Field": "disruptorBeam2",
+      "Label": "Disruptor Beam2",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Disruptor beam effect 2"
+    },
+    {
+      "Field": "FlashSound0",
+      "Label": "Flash Sound0",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Primary fire sound 1"
+    },
+    {
+      "Field": "FlashSound1",
+      "Label": "Flash Sound1",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Primary fire sound 2"
+    },
+    {
+      "Field": "FlashSound2",
+      "Label": "Flash Sound2",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Primary fire sound 3"
+    },
+    {
+      "Field": "FlashSound3",
+      "Label": "Flash Sound3",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Primary fire sound 4"
+    },
+    {
+      "Field": "AltFlashSound0",
+      "Label": "Alt Flash Sound0",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt-fire sound 1"
+    },
+    {
+      "Field": "AltFlashSound1",
+      "Label": "Alt Flash Sound1",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt-fire sound 2"
+    },
+    {
+      "Field": "AltFlashSound2",
+      "Label": "Alt Flash Sound2",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt-fire sound 3"
+    },
+    {
+      "Field": "AltFlashSound3",
+      "Label": "Alt Flash Sound3",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt-fire sound 4"
+    },
+    {
+      "Field": "ChargeSound",
+      "Label": "Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Charging sound"
+    },
+    {
+      "Field": "primChargeSound",
+      "Label": "Prim Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Primary charge sound"
+    },
+    {
+      "Field": "altChargeSound",
+      "Label": "Alt Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt charge sound"
+    },
+    {
+      "Field": "SelectSound",
+      "Label": "Select Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Weapon select sound"
+    },
+    {
+      "Field": "missileSound",
+      "Label": "Missile Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Projectile flight sound"
+    },
+    {
+      "Field": "altMissileSound",
+      "Label": "Alt Missile Sound",
+      "Type": "soundRef",
+      "Quoted": true,
+      "Description": "Alt projectile sound"
+    },
+    {
+      "Field": "ReloadTimeModifier",
+      "Label": "Reload Time Modifier",
+      "Type": "float",
+      "Description": "Reload time multiplier"
+    },
+    {
+      "Field": "damageMod",
+      "Label": "Damage Mod",
+      "Type": "float",
+      "Description": "Damage multiplier"
+    },
+    {
+      "Field": "velocityMod",
+      "Label": "Velocity Mod",
+      "Type": "float",
+      "Description": "Projectile velocity multiplier"
+    },
+    {
+      "Field": "rateMod",
+      "Label": "Rate Mod",
+      "Type": "float",
+      "Description": "Fire rate multiplier"
+    },
+    {
+      "Field": "splashDamage",
+      "Label": "Splash Damage",
+      "Type": "int",
+      "Description": "Splash damage override (-1 = use base weapon)"
+    },
+    {
+      "Field": "splashRadius",
+      "Label": "Splash Radius",
+      "Type": "int",
+      "Description": "Splash radius override (-1 = use base weapon)"
+    },
+    {
+      "Field": "FPBlockMinMult",
+      "Label": "F P Block Min Mult",
+      "Type": "float",
+      "Description": "FP block min multiplier"
+    },
+    {
+      "Field": "FPBlockMaxMult",
+      "Label": "F P Block Max Mult",
+      "Type": "float",
+      "Description": "FP block max multiplier"
+    },
+    {
+      "Field": "FPNoBlockMinMult",
+      "Label": "F P No Block Min Mult",
+      "Type": "float",
+      "Description": "FP no-block min multiplier"
+    },
+    {
+      "Field": "FPNoBlockMaxMult",
+      "Label": "F P No Block Max Mult",
+      "Type": "float",
+      "Description": "FP no-block max multiplier"
+    },
+    {
+      "Field": "FPChargeMult",
+      "Label": "F P Charge Mult",
+      "Type": "float",
+      "Description": "FP charge multiplier"
+    },
+    {
+      "Field": "FPMult",
+      "Label": "F P Mult",
+      "Type": "float",
+      "Description": "General FP multiplier"
+    },
+    {
+      "Field": "primGore",
+      "Label": "Prim Gore",
+      "Type": "int",
+      "Description": "Primary fire gore (0/1)"
+    },
+    {
+      "Field": "altGore",
+      "Label": "Alt Gore",
+      "Type": "int",
+      "Description": "Alt-fire gore (0/1)"
+    },
+    {
+      "Field": "hasAnimOverrides",
+      "Label": "Has Anim Overrides",
+      "Type": "int",
+      "Description": "Enable anim overrides (0/1)"
+    },
+    {
+      "Field": "animReady",
+      "Label": "Anim Ready",
+      "Type": "string",
+      "Description": "Ready animation"
+    },
+    {
+      "Field": "animReadyWalk",
+      "Label": "Anim Ready Walk",
+      "Type": "string",
+      "Description": "Ready walk animation"
+    },
+    {
+      "Field": "animReadyNoAmmo",
+      "Label": "Anim Ready No Ammo",
+      "Type": "string",
+      "Description": "Ready no-ammo animation"
+    },
+    {
+      "Field": "animReadyZoom",
+      "Label": "Anim Ready Zoom",
+      "Type": "string",
+      "Description": "Ready zoom animation"
+    },
+    {
+      "Field": "animReadyRun",
+      "Label": "Anim Ready Run",
+      "Type": "string",
+      "Description": "Ready run animation"
+    },
+    {
+      "Field": "animReadyZoomRun",
+      "Label": "Anim Ready Zoom Run",
+      "Type": "string",
+      "Description": "Ready zoom-run animation"
+    },
+    {
+      "Field": "animAttack",
+      "Label": "Anim Attack",
+      "Type": "string",
+      "Description": "Attack animation"
+    },
+    {
+      "Field": "animAttackWalk",
+      "Label": "Anim Attack Walk",
+      "Type": "string",
+      "Description": "Attack walk animation"
+    },
+    {
+      "Field": "animAttackZoom",
+      "Label": "Anim Attack Zoom",
+      "Type": "string",
+      "Description": "Attack zoom animation"
+    },
+    {
+      "Field": "animAttackRun",
+      "Label": "Anim Attack Run",
+      "Type": "string",
+      "Description": "Attack run animation"
+    },
+    {
+      "Field": "animAttackZoomRun",
+      "Label": "Anim Attack Zoom Run",
+      "Type": "string",
+      "Description": "Attack zoom-run animation"
+    },
+    {
+      "Field": "animStand",
+      "Label": "Anim Stand",
+      "Type": "string",
+      "Description": "Standing animation"
+    },
+    {
+      "Field": "animCharge",
+      "Label": "Anim Charge",
+      "Type": "string",
+      "Description": "Charging animation"
+    },
+    {
+      "Field": "typeCharge",
+      "Label": "Type Charge",
+      "Type": "int",
+      "Description": "Charge type (0=none, 1=regular, 2=continue)"
+    },
+    {
+      "Field": "animRunAttackR",
+      "Label": "Anim Run Attack R",
+      "Type": "string",
+      "Description": "Run attack right (dual)"
+    },
+    {
+      "Field": "animRunAttackL",
+      "Label": "Anim Run Attack L",
+      "Type": "string",
+      "Description": "Run attack left (dual)"
+    },
+    {
+      "Field": "animWalkAttackR",
+      "Label": "Anim Walk Attack R",
+      "Type": "string",
+      "Description": "Walk attack right (dual)"
+    },
+    {
+      "Field": "animWalkAttackL",
+      "Label": "Anim Walk Attack L",
+      "Type": "string",
+      "Description": "Walk attack left (dual)"
+    }
+  ]
+}

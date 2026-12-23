@@ -47,6 +47,91 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Computed` | Computed/read-only fields with a `Kind`. |
 | `DynamicFields` | Regex patterns binding author-invented keys to a field prototype. |
 
+## Composing a format
+
+Inline schema v1 files still work. Composition happens once when the format
+loads. A fragment has no extension registration, grid or header of its own.
+Keep the entire `Templates/` tree together when copying formats.
+
+### Block fields
+
+Use `FieldsRef` in place of inline child `Fields`. For example, this entry in
+`mbch.json` reads [weaponinfo.json](../blocks/mbch/weaponinfo.json).
+
+```json
+{
+  "Field": "WeaponInfo",
+  "Label": "WeaponInfo",
+  "Type": "blockList",
+  "BlockName": "WeaponInfo",
+  "FieldsRef": "mbch/weaponinfo"
+}
+```
+
+The block file contains an object with a `Fields` array of field definitions.
+Child fields may reference other blocks. Each reference is resolved relative
+to `Templates/blocks/`, including nested references.
+
+### Numbered scalar fields
+
+```json
+{
+  "Field": "model_{i}",
+  "Label": "Model {i}",
+  "Type": "modelRef",
+  "Quoted": true,
+  "RefKind": "model",
+  "VariantGroup": "model",
+  "Repeat": { "From": 4, "To": 20 }
+}
+```
+
+`Repeat` expands in place in ascending order, inclusive of both nonnegative
+integer bounds, with at most 10,000 slots per range. Use `{i}` in `Field`
+(required), `Label` and `Description`. Other metadata is copied unchanged.
+Split ranges where labels, descriptions or other metadata differ. The resolved
+fields exist even when the game file omits them. `Repeated` controls multiple
+authored occurrences of one key and is independent of `Repeat`.
+
+### Section fields
+
+A section such as `{ "Title": "Saber", "FieldsRef": "mbch/saber" }` loads
+[saber.json](../sections/mbch/saber.json) under `Templates/sections/`.
+For a new section, a fragment with a single `Fields` array is sufficient.
+Its definitions are appended to the format in section order and their expanded
+names become the tab's field list.
+
+When global field order interleaves tabs, use named `Groups` instead.
+For example, a section fragment at `sections/example/stats.json` may contain
+
+```json
+{
+  "Groups": {
+    "health": [ { "Field": "maxhealth", "Type": "int" } ],
+    "armor": [ { "Field": "maxarmor", "Type": "int" } ]
+  }
+}
+```
+
+Reference `example/stats` in the section and place each group exactly once in
+the format's top-level `Fields` array. Group declaration order determines tab
+order within the section. Placement determines global field order.
+
+```json
+[
+  { "SectionPart": "example/stats#health" },
+  { "Field": "name", "Label": "Name" },
+  { "SectionPart": "example/stats#armor" }
+]
+```
+
+Use slash-separated IDs made of letters, digits, underscores and hyphens
+without the `.json` extension. Match case exactly. Missing files, linked paths,
+cycles, unplaced groups, invalid ranges and duplicate field names within one
+scope (case-insensitive) cause the affected format to be skipped. Other
+formats still load. Omit empty child arrays and false defaults such as
+`Multi`, `Quoted` and `VisibleWhen.NotEmpty` where convenient.
+
 ## Field definition
 
 ```json

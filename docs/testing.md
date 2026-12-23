@@ -32,12 +32,18 @@ corpus) runs the same suite; corpus tests report as skipped there.
 
 `MbchTemplateTests` checks the committed MBCH fields, types, sections, and
 grid columns. With the corpus available it also checks field coverage.
+`ResolvedTemplate_MatchesOriginalInlineSchema` fingerprints the complete
+serialized runtime template from before extraction. Reformatting or moving
+definitions should leave this unchanged. For intentional schema or serializer
+changes, review the resolved differences and update the expected fingerprint
+alongside the relevant field assertions. `TemplateServiceTests` covers fragment
+resolution, ordering, repeat boundaries, invalid input and indexed lookup.
 `EnumTemplateTests` checks enum values, rank metadata, and game-specific lists.
 When the game parser changes, edit the JSON in `Templates/` directly and
 update the corresponding assertions.
 
 ```powershell
-dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumTemplateTests|FullyQualifiedName~MbchTemplateTests"
+dotnet test JediEdit.sln --filter "FullyQualifiedName~Template"
 ```
 The NPC corpus intentionally mixes games. Test profile-specific acceptance
 with `EnumDataService.ForGame`.

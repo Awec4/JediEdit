@@ -302,6 +302,12 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   `block` fields bind one named block, `blockList` fields bind numbered
   families, and `classList` fields own a nested class/subclass list plus its
   icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
+- `TemplateComposer` resolves block and section fragments and expands numbered
+  fields during format loading. The resulting `FormatTemplate` contains ordinary
+  ordered field definitions and tab names. Consumers treat it as immutable.
+  `EntryFormViewModel` reuses its lazy, case-insensitive scalar index for section
+  binding. Block children remain scoped to their parent. Composition has no
+  access to FA documents or game files.
 - `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
   per-level data (see `Templates/enums/README.md`).
 - The JSON files under `Templates/` are maintained directly and checked against game code.

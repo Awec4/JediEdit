@@ -1,0 +1,492 @@
+{
+  "Groups": {
+    "maxhealth": [
+      {
+        "Field": "maxhealth",
+        "Label": "Max Health",
+        "Type": "int",
+        "Description": "Maximum health points"
+      },
+      {
+        "Field": "starthealth",
+        "Label": "Start Health",
+        "Type": "int",
+        "Description": "Starting health (-1 = maxhealth)"
+      },
+      {
+        "Field": "maxarmor",
+        "Label": "Max Armor",
+        "Type": "int",
+        "Description": "Maximum armor points"
+      },
+      {
+        "Field": "startarmor",
+        "Label": "Start Armor",
+        "Type": "int",
+        "Description": "Starting armor (-1 = maxarmor)"
+      }
+    ],
+    "speed": [
+      {
+        "Field": "speed",
+        "Label": "Speed",
+        "Type": "float",
+        "Description": "Movement speed multiplier"
+      }
+    ],
+    "APmultiplier": [
+      {
+        "Field": "APmultiplier",
+        "Label": "A Pmultiplier",
+        "Type": "float",
+        "Description": "Ability Points multiplier"
+      },
+      {
+        "Field": "BPmultiplier",
+        "Label": "B Pmultiplier",
+        "Type": "float",
+        "Description": "Block Points multiplier"
+      },
+      {
+        "Field": "CSmultiplier",
+        "Label": "C Smultiplier",
+        "Type": "float",
+        "Description": "Clash Strength multiplier"
+      },
+      {
+        "Field": "ASmultiplier",
+        "Label": "A Smultiplier",
+        "Type": "float",
+        "Description": "Attack Speed multiplier"
+      },
+      {
+        "Field": "FPmultiplier",
+        "Label": "F Pmultiplier",
+        "Type": "float",
+        "Description": "Force Power multiplier"
+      },
+      {
+        "Field": "damageTaken",
+        "Label": "Damage Taken",
+        "Type": "float",
+        "Description": "Damage taken multiplier"
+      },
+      {
+        "Field": "damageGiven",
+        "Label": "Damage Given",
+        "Type": "float",
+        "Description": "Damage given multiplier"
+      },
+      {
+        "Field": "rateOfFire",
+        "Label": "Rate Of Fire",
+        "Type": "float",
+        "Description": "Rate of fire multiplier"
+      },
+      {
+        "Field": "rateOfFire_Melee",
+        "Label": "Rate Of Fire Melee",
+        "Type": "float",
+        "Description": "Melee rate of fire multiplier"
+      },
+      {
+        "Field": "knockbackTaken",
+        "Label": "Knockback Taken",
+        "Type": "float",
+        "Description": "Knockback taken multiplier"
+      },
+      {
+        "Field": "knockbackGiven",
+        "Label": "Knockback Given",
+        "Type": "float",
+        "Description": "Knockback given multiplier"
+      },
+      {
+        "Field": "skillTimerMod",
+        "Label": "Skill Timer Mod",
+        "Type": "float",
+        "Description": "Skill timer modifier"
+      },
+      {
+        "Field": "hackRate",
+        "Label": "Hack Rate",
+        "Type": "float",
+        "Description": "Hacking rate modifier"
+      },
+      {
+        "Field": "meleeknockback",
+        "Label": "Melee Knockback",
+        "Type": "float",
+        "Description": "Melee knockback value"
+      },
+      {
+        "Field": "meleeknockback_flat",
+        "Label": "Meleeknockback Flat",
+        "Type": "float",
+        "Description": "Flat melee knockback"
+      },
+      {
+        "Field": "meleeknockback_mult",
+        "Label": "Meleeknockback Mult",
+        "Type": "float",
+        "Description": "Melee knockback multiplier"
+      },
+      {
+        "Field": "meleeMoves",
+        "Label": "Melee Moves",
+        "Type": "string",
+        "Description": "Melee moveset (MeleeTable)"
+      }
+    ],
+    "healthRegenAmount": [
+      {
+        "Field": "healthRegenAmount",
+        "Label": "Health Regen Amount",
+        "Type": "int",
+        "Description": "HP regenerated per tick"
+      },
+      {
+        "Field": "healthRegenRate",
+        "Label": "Health Regen Rate",
+        "Type": "int",
+        "Description": "Time between regen ticks (ms)"
+      },
+      {
+        "Field": "healthRegenCap",
+        "Label": "Health Regen Cap",
+        "Type": "int",
+        "Description": "Max HP to regen to"
+      },
+      {
+        "Field": "armourRegenAmount",
+        "Label": "Armour Regen Amount",
+        "Type": "int",
+        "Description": "Armor regenerated per tick"
+      },
+      {
+        "Field": "armourRegenRate",
+        "Label": "Armour Regen Rate",
+        "Type": "int",
+        "Description": "Time between armor regen ticks (ms)"
+      },
+      {
+        "Field": "armourRegenCap",
+        "Label": "Armour Regen Cap",
+        "Type": "int",
+        "Description": "Max armor to regen to"
+      },
+      {
+        "Field": "resourceRegenAmount",
+        "Label": "Resource Regen Amount",
+        "Type": "int",
+        "Description": "Resource regenerated per tick"
+      },
+      {
+        "Field": "resourceRegenRate",
+        "Label": "Resource Regen Rate",
+        "Type": "int",
+        "Description": "Time between resource regen ticks (ms)"
+      },
+      {
+        "Field": "resourceRegenCap",
+        "Label": "Resource Regen Cap",
+        "Type": "int",
+        "Description": "Max resource to regen to"
+      },
+      {
+        "Field": "blockRegenAmount",
+        "Label": "Block Regen Amount",
+        "Type": "int",
+        "Description": "BP regenerated per tick"
+      },
+      {
+        "Field": "blockRegenRate",
+        "Label": "Block Regen Rate",
+        "Type": "int",
+        "Description": "Time between BP regen ticks (ms)"
+      },
+      {
+        "Field": "blockRegenCap",
+        "Label": "Block Regen Cap",
+        "Type": "int",
+        "Description": "Max BP to regen to"
+      },
+      {
+        "Field": "rankHealth",
+        "Label": "Rank Health",
+        "Type": "string",
+        "Description": "Health per rank (r1,r2,r3)"
+      },
+      {
+        "Field": "rankArmor",
+        "Label": "Rank Armor",
+        "Type": "string",
+        "Description": "Armor per rank"
+      },
+      {
+        "Field": "rankForcePool",
+        "Label": "Rank Force Pool",
+        "Type": "string",
+        "Description": "Force pool per rank"
+      },
+      {
+        "Field": "rankForceRegen",
+        "Label": "Rank Force Regen",
+        "Type": "string",
+        "Description": "Force regen per rank"
+      },
+      {
+        "Field": "rankAP",
+        "Label": "Rank A P",
+        "Type": "string",
+        "Description": "AP multiplier per rank"
+      },
+      {
+        "Field": "rankBP",
+        "Label": "Rank B P",
+        "Type": "string",
+        "Description": "BP multiplier per rank"
+      },
+      {
+        "Field": "rankCS",
+        "Label": "Rank C S",
+        "Type": "string",
+        "Description": "Clash strength per rank"
+      },
+      {
+        "Field": "rankAS",
+        "Label": "Rank A S",
+        "Type": "string",
+        "Description": "Attack speed per rank"
+      },
+      {
+        "Field": "rankFP",
+        "Label": "Rank F P",
+        "Type": "string",
+        "Description": "Force power per rank"
+      },
+      {
+        "Field": "rankROF",
+        "Label": "Rank R O F",
+        "Type": "string",
+        "Description": "Rate of fire per rank"
+      },
+      {
+        "Field": "rankSTM",
+        "Label": "Rank S T M",
+        "Type": "string",
+        "Description": "Skill timer mod per rank"
+      },
+      {
+        "Field": "rankHack",
+        "Label": "Rank Hack",
+        "Type": "string",
+        "Description": "Hack rate per rank"
+      },
+      {
+        "Field": "rankKbTaken",
+        "Label": "Rank Kb Taken",
+        "Type": "string",
+        "Description": "Knockback taken per rank"
+      },
+      {
+        "Field": "rankKbGiven",
+        "Label": "Rank Kb Given",
+        "Type": "string",
+        "Description": "Knockback given per rank"
+      },
+      {
+        "Field": "rankDmgTaken",
+        "Label": "Rank Dmg Taken",
+        "Type": "string",
+        "Description": "Damage taken per rank"
+      },
+      {
+        "Field": "rankDmgGiven",
+        "Label": "Rank Dmg Given",
+        "Type": "string",
+        "Description": "Damage given per rank"
+      },
+      {
+        "Field": "rankBaseSpeed",
+        "Label": "Rank Base Speed",
+        "Type": "string",
+        "Description": "Base speed per rank"
+      },
+      {
+        "Field": "rankSaberDamage",
+        "Label": "Rank Saber Damage",
+        "Type": "string",
+        "Description": "Saber damage per rank"
+      },
+      {
+        "Field": "rankSaberThrowDamage",
+        "Label": "Rank Saber Throw Damage",
+        "Type": "string",
+        "Description": "Saber throw damage per rank"
+      },
+      {
+        "Field": "rankSaberMaxChain",
+        "Label": "Rank Saber Max Chain",
+        "Type": "string",
+        "Description": "Max saber chain per rank"
+      },
+      {
+        "Field": "rankSaberSpecialDamage",
+        "Label": "Rank Saber Special Damage",
+        "Type": "string",
+        "Description": "Saber special-attack damage multiplier per rank"
+      },
+      {
+        "Field": "rankModelScale",
+        "Label": "Rank Model Scale",
+        "Type": "string",
+        "Description": "Model scale per rank"
+      },
+      {
+        "Field": "rankROFMelee",
+        "Label": "Rank R O F Melee",
+        "Type": "string",
+        "Description": "Melee ROF per rank"
+      },
+      {
+        "Field": "rankHealthRegenCap",
+        "Label": "Rank Health Regen Cap",
+        "Type": "string",
+        "Description": "Health regen cap per rank"
+      },
+      {
+        "Field": "rankHealthRegenAmount",
+        "Label": "Rank Health Regen Amount",
+        "Type": "string",
+        "Description": "Health regen amount per rank"
+      },
+      {
+        "Field": "rankHealthRegenRate",
+        "Label": "Rank Health Regen Rate",
+        "Type": "string",
+        "Description": "Health regen rate per rank"
+      },
+      {
+        "Field": "rankArmourRegenCap",
+        "Label": "Rank Armour Regen Cap",
+        "Type": "string",
+        "Description": "Armor regen cap per rank"
+      },
+      {
+        "Field": "rankArmourRegenAmount",
+        "Label": "Rank Armour Regen Amount",
+        "Type": "string",
+        "Description": "Armor regen amount per rank"
+      },
+      {
+        "Field": "rankArmourRegenRate",
+        "Label": "Rank Armour Regen Rate",
+        "Type": "string",
+        "Description": "Armor regen rate per rank"
+      },
+      {
+        "Field": "rankResourceRegenCap",
+        "Label": "Rank Resource Regen Cap",
+        "Type": "string",
+        "Description": "Resource regen cap per rank"
+      },
+      {
+        "Field": "rankResourceRegenAmount",
+        "Label": "Rank Resource Regen Amount",
+        "Type": "string",
+        "Description": "Resource regen amount per rank"
+      },
+      {
+        "Field": "rankResourceRegenRate",
+        "Label": "Rank Resource Regen Rate",
+        "Type": "string",
+        "Description": "Resource regen rate per rank"
+      },
+      {
+        "Field": "rankBlockRegenCap",
+        "Label": "Rank Block Regen Cap",
+        "Type": "string",
+        "Description": "Block regen cap per rank"
+      },
+      {
+        "Field": "rankBlockRegenAmount",
+        "Label": "Rank Block Regen Amount",
+        "Type": "string",
+        "Description": "Block regen amount per rank"
+      },
+      {
+        "Field": "rankBlockRegenRate",
+        "Label": "Rank Block Regen Rate",
+        "Type": "string",
+        "Description": "Block regen rate per rank"
+      }
+    ],
+    "meleeSpecial1": [
+      {
+        "Field": "meleeSpecial1",
+        "Label": "Melee Special1",
+        "Type": "string",
+        "Description": "Melee variant of special slot 1"
+      },
+      {
+        "Field": "meleeSpecial2",
+        "Label": "Melee Special2",
+        "Type": "string",
+        "Description": "Melee variant of special slot 2"
+      },
+      {
+        "Field": "meleeSpecial3",
+        "Label": "Melee Special3",
+        "Type": "string",
+        "Description": "Melee variant of special slot 3"
+      },
+      {
+        "Field": "meleeSpecial4",
+        "Label": "Melee Special4",
+        "Type": "string",
+        "Description": "Melee variant of special slot 4"
+      }
+    ],
+    "classNumberLimit": [
+      {
+        "Field": "classNumberLimit",
+        "Label": "Class Number Limit",
+        "Type": "int",
+        "Description": "Max players using this class (0=unlimited)"
+      },
+      {
+        "Field": "respawnWait",
+        "Label": "Respawn Wait",
+        "Type": "int",
+        "Description": "Respawn wait time"
+      },
+      {
+        "Field": "respawnCustomTime",
+        "Label": "Respawn Custom Time",
+        "Type": "int",
+        "Description": "Custom respawn time (ms)"
+      },
+      {
+        "Field": "extralives",
+        "Label": "Extralives",
+        "Type": "int",
+        "Description": "Extra lives beyond default"
+      },
+      {
+        "Field": "spawnerNPC",
+        "Label": "Spawner N P C",
+        "Type": "fileRef",
+        "Quoted": true,
+        "Description": "NPC type spawned when MB_ATT_SPAWNER is invoked (empty = skill-based default)"
+      },
+      {
+        "Field": "roundNPC",
+        "Label": "Round N P C",
+        "Type": "fileRef",
+        "Quoted": true,
+        "Description": "NPC type spawned at round start when MB_ATT_ROUNDSPAWNER is granted (empty = skill-based default)"
+      }
+    ]
+  }
+}

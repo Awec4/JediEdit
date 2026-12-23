@@ -5,6 +5,23 @@ namespace JediEdit.Tests;
 
 public class MbchTemplateTests
 {
+    [Fact]
+    public void ResolvedTemplate_MatchesOriginalInlineSchema()
+    {
+        var root = Path.Combine(TestPaths.RepoRoot, "Templates");
+        var service = new TemplateService(Path.Combine(root, "formats"),
+            new EnumDataService(Path.Combine(root, "enums")));
+        var template = service.FindForExtension(".mbch")!;
+        Assert.Equal(678, template.Fields.Count);
+        Assert.Equal(85, template.Fields.Single(f => f.Field == "WeaponInfo").Fields.Count);
+        Assert.Equal(16, template.Fields.Single(f => f.Field == "ForceInfo").Fields.Count);
+
+        // Captured from the inline template before extraction, including field and tab order.
+        var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
+        var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
+        Assert.Equal("1BD518BB9E97FA20F8D246BA9015242EF579FA0C30D3841D53AD82D853FF2D82", fingerprint);
+    }
+
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
 
     [Fact]

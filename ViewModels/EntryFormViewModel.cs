@@ -578,10 +578,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             var section = new FormSectionViewModel(sectionTemplate.Title);
             foreach (string fieldName in sectionTemplate.Fields)
             {
-                var fieldTemplate = _template.Fields.FirstOrDefault(f =>
-                    f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) &&
-                    f.IsScalar);
-                if (fieldTemplate == null)
+                if (!_template.ScalarFieldsByName.TryGetValue(fieldName, out var fieldTemplate))
                 {
                     continue;
                 }

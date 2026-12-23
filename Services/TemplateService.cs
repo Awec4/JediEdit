@@ -13,6 +13,14 @@ namespace JediEdit.Services;
 
 public sealed class FormatTemplate
 {
+    private Dictionary<string, FieldTemplate>? _scalarFields;
+
+    // Templates are immutable after loading. Forms share this lookup across entries.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<string, FieldTemplate> ScalarFieldsByName =>
+        _scalarFields ??= Fields.Where(f => f.IsScalar)
+            .ToDictionary(f => f.Field, StringComparer.OrdinalIgnoreCase);
+
     public string Format { get; set; } = string.Empty;
     public string? Source { get; set; }
     public List<string> Games { get; set; } = new();
@@ -59,7 +67,10 @@ public sealed class TemplateHeaderRef
 public sealed class FieldTemplate
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsScalar => Type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks");
+    public bool IsScalar => IsScalarType(Type);
+
+    internal static bool IsScalarType(string type) =>
+        type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks");
 
     public string Field { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
@@ -325,16 +336,16 @@ public sealed class TemplateService
         {
             try
             {
-                var template = JsonSerializer.Deserialize<FormatTemplate>(File.ReadAllText(path), JsonOptions);
+                var template = TemplateComposer.Load(path, JsonOptions);
                 if (template?.Format != null)
                 {
                     _templates.Add(template);
                 }
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
             {
-                // Skip malformed templates; formats without templates still load
-                // as raw entries (grid shows name/origin/duplicate only).
+                // JsonObject also throws ArgumentException for duplicate property names.
+                System.Diagnostics.Trace.TraceWarning("Skipping template {0}: {1}", path, ex.Message);
             }
         }
     }

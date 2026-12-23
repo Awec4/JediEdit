@@ -1,0 +1,295 @@
+{
+  "Groups": {
+    "model": [
+      {
+        "Field": "model",
+        "Label": "Model",
+        "Type": "modelRef",
+        "Quoted": true,
+        "Description": "Primary model path (e.g., 'cultist')"
+      },
+      {
+        "Field": "skin",
+        "Label": "Skin",
+        "Type": "skinRef",
+        "Quoted": true,
+        "Description": "Primary skin name"
+      },
+      {
+        "Field": "modelscale",
+        "Label": "Model Scale",
+        "Type": "float",
+        "Description": "Model scale multiplier"
+      },
+      {
+        "Field": "soundset",
+        "Label": "Soundset",
+        "Type": "soundRef",
+        "Quoted": true,
+        "Description": "Voice/sound set override"
+      },
+      {
+        "Field": "model_{i}",
+        "Label": "Model {i}",
+        "Type": "modelRef",
+        "Quoted": true,
+        "Description": "Model variant {i}",
+        "VariantGroup": "model",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "skin_{i}",
+        "Label": "Skin {i}",
+        "Type": "skinRef",
+        "Quoted": true,
+        "Description": "Skin variant {i}",
+        "VariantGroup": "skin",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "customred",
+        "Label": "Custom Red",
+        "Type": "float",
+        "Description": "Custom red color (0.0-1.0)"
+      },
+      {
+        "Field": "customgreen",
+        "Label": "Custom Green",
+        "Type": "float",
+        "Description": "Custom green color (0.0-1.0)"
+      },
+      {
+        "Field": "customblue",
+        "Label": "Custom Blue",
+        "Type": "float",
+        "Description": "Custom blue color (0.0-1.0)"
+      },
+      {
+        "Field": "customred_1",
+        "Label": "Customred 1",
+        "Type": "float",
+        "Description": "Variant 1 red",
+        "VariantGroup": "customred"
+      },
+      {
+        "Field": "customgreen_1",
+        "Label": "Customgreen 1",
+        "Type": "float",
+        "Description": "Variant 1 green",
+        "VariantGroup": "customgreen"
+      },
+      {
+        "Field": "customblue_1",
+        "Label": "Customblue 1",
+        "Type": "float",
+        "Description": "Variant 1 blue",
+        "VariantGroup": "customblue"
+      },
+      {
+        "Field": "customred_2",
+        "Label": "Customred 2",
+        "Type": "float",
+        "Description": "Variant 2 red",
+        "VariantGroup": "customred"
+      },
+      {
+        "Field": "customgreen_2",
+        "Label": "Customgreen 2",
+        "Type": "float",
+        "Description": "Variant 2 green",
+        "VariantGroup": "customgreen"
+      },
+      {
+        "Field": "customblue_2",
+        "Label": "Customblue 2",
+        "Type": "float",
+        "Description": "Variant 2 blue",
+        "VariantGroup": "customblue"
+      },
+      {
+        "Field": "userRGB",
+        "Label": "User RGB",
+        "Type": "int",
+        "Description": "Enable user RGB selection (0/1)"
+      },
+      {
+        "Field": "userRGB_{i}",
+        "Label": "User R G B {i}",
+        "Type": "int",
+        "Description": "User RGB for variant {i}",
+        "VariantGroup": "userRGB",
+        "Repeat": {
+          "From": 1,
+          "To": 2
+        }
+      },
+      {
+        "Field": "uishader",
+        "Label": "UI Shader",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "Main UI portrait shader path"
+      },
+      {
+        "Field": "uishader_{i}",
+        "Label": "Uishader {i}",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "UI shader variant {i}",
+        "VariantGroup": "uishader",
+        "Repeat": {
+          "From": 1,
+          "To": 3
+        }
+      },
+      {
+        "Field": "uiglobal",
+        "Label": "Uiglobal",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "Global UI shader (conquest)"
+      },
+      {
+        "Field": "uioverlay",
+        "Label": "Uioverlay",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "UI overlay shader"
+      },
+      {
+        "Field": "uioverlay_l",
+        "Label": "Uioverlay L",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "UI overlay left"
+      },
+      {
+        "Field": "uioverlay_c",
+        "Label": "Uioverlay C",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "UI overlay center"
+      },
+      {
+        "Field": "uioverlay_r",
+        "Label": "Uioverlay R",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "Description": "UI overlay right"
+      }
+    ],
+    "humanoidSkeleton": [
+      {
+        "Field": "humanoidSkeleton",
+        "Label": "Humanoid Skeleton",
+        "Type": "int",
+        "Description": "Use humanoid skeleton (0/1)"
+      },
+      {
+        "Field": "customveh",
+        "Label": "Customveh",
+        "Type": "fileRef",
+        "Quoted": true,
+        "Description": "Custom vehicle to spawn with"
+      },
+      {
+        "Field": "headSwapModel",
+        "Label": "Head Swap Model",
+        "Type": "modelRef",
+        "Quoted": true,
+        "Description": "Head swap model path"
+      },
+      {
+        "Field": "headSwapSkin",
+        "Label": "Head Swap Skin",
+        "Type": "skinRef",
+        "Quoted": true,
+        "Description": "Head swap skin"
+      }
+    ],
+    "model_4": [
+      {
+        "Field": "model_{i}",
+        "Label": "Model {i}",
+        "Type": "modelRef",
+        "Quoted": true,
+        "RefKind": "model",
+        "VariantGroup": "model",
+        "Repeat": {
+          "From": 4,
+          "To": 20
+        }
+      },
+      {
+        "Field": "skin_{i}",
+        "Label": "Skin {i}",
+        "Type": "skinRef",
+        "Quoted": true,
+        "RefKind": "skin",
+        "VariantGroup": "skin",
+        "Repeat": {
+          "From": 4,
+          "To": 20
+        }
+      },
+      {
+        "Field": "uishader_{i}",
+        "Label": "Uishader {i}",
+        "Type": "shaderRef",
+        "Quoted": true,
+        "RefKind": "shader",
+        "VariantGroup": "uishader",
+        "Repeat": {
+          "From": 4,
+          "To": 20
+        }
+      },
+      {
+        "Field": "customred_{i}",
+        "Label": "Customred {i}",
+        "Type": "float",
+        "VariantGroup": "customred",
+        "Repeat": {
+          "From": 3,
+          "To": 20
+        }
+      },
+      {
+        "Field": "customgreen_{i}",
+        "Label": "Customgreen {i}",
+        "Type": "float",
+        "VariantGroup": "customgreen",
+        "Repeat": {
+          "From": 3,
+          "To": 20
+        }
+      },
+      {
+        "Field": "customblue_{i}",
+        "Label": "Customblue {i}",
+        "Type": "float",
+        "VariantGroup": "customblue",
+        "Repeat": {
+          "From": 3,
+          "To": 20
+        }
+      },
+      {
+        "Field": "userRGB_{i}",
+        "Label": "User R G B {i}",
+        "Type": "int",
+        "VariantGroup": "userRGB",
+        "Repeat": {
+          "From": 3,
+          "To": 20
+        }
+      }
+    ]
+  }
+}
