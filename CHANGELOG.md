@@ -23,6 +23,14 @@ releases yet; changes are grouped under Unreleased.
   model/skin/shader/effect/sound/saber refs, grid columns for type, model,
   blade count, length, color, and damage scale, and `numBlades`-gated visibility
   for indexed blade length/radius/color fields and `damageScale2`.
+- `.jkb` bot personality form editing: one row per file, **General**/**Personality**/
+  **Force** tabs for `GeneralBotInfo` fields with an interactive OpenJK `forceinfo`
+  editor (force rank, Light/Dark side, 18 power levels in `FP_*` order, point budget
+  and side-mismatch warnings, live packed value),
+  a `camper` mode enum (0 never, 1 tactical, 2 always), a
+  `BotWeaponWeights` block tab, raw-text editors for `EmotionalAttachment` blocks
+  (singular and plural) and chat groups after `BEGIN_CHAT_GROUPS`, and grid columns
+  for reflex, accuracy, turn speeds, and saber specialist.
 - `.siege`/`.mbtc`/`.team`/`.scl`/`.mbch` linkage graph with **Used by maps**
   shown in the form header.
 - Raw-text editor tab synchronized with form edits.

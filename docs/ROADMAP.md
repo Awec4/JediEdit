@@ -59,11 +59,10 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — `.jkb` (sections and raw packed `forceinfo`),
-   `.scl` (reuses `.mbch` class fields), `.team`, `.siege` (teams, objectives,
-   `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry blocks, preserve comment
-   headers, encoding fallback), and extras such as `.itm`, `.ent`, `.weather`
-   (load-only first).
+1. **Remaining JA formats** — `.scl` (reuses `.mbch` class fields), `.team`, `.siege`
+   (teams, objectives, `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry
+   blocks, preserve comment headers, encoding fallback), and extras such as `.itm`,
+   `.ent`, `.weather` (load-only first).
 2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
    list, refs from the asset index, and a damage/rate/clip power heuristic;
    integrate `.itm`/`.vwp`.

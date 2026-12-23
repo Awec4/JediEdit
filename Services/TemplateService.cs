@@ -78,6 +78,11 @@ public sealed class FieldTemplate
     public string? Description { get; set; }
     public string? BlockName { get; set; }
 
+    /// <summary>For <c>rawBlockList</c> fields: top-level key/block name whose
+    /// following top-level blocks are listed as editable raw-text blocks
+    /// (for example .jkb chat groups after BEGIN_CHAT_GROUPS).</summary>
+    public string? Marker { get; set; }
+
     /// <summary>For <c>classList</c> fields: name of the hidden <c>blockList</c>
     /// field that supplies subclass block/key configuration.</summary>
     public string? SubclassesField { get; set; }

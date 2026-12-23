@@ -165,7 +165,8 @@ public static class FileDiagnosticsService
 
         FieldTemplate? ResolveField(string key) =>
             fields.FirstOrDefault(f => f.Field.Equals(key, StringComparison.OrdinalIgnoreCase) &&
-                                       f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
+                                       f.Type != "blockList" && f.Type != "block" &&
+                                       f.Type != "classList" && f.Type != "rawBlockList")
             ?? (scopeIsEntryFields || fields == template.Fields ? MbchValidator.FindField(template, key) : null);
 
         // Duplicated keys inside the same block. Repeated-key fields are legal
@@ -193,7 +194,8 @@ public static class FileDiagnosticsService
                 TargetBlock: targetBlock));
         }
 
-        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
+        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block" &&
+                                          f.Type != "classList" && f.Type != "rawBlockList")
             .Select(f => f.Field).ToList();
 
         foreach (var kv in scope.OfType<FaKeyValueToken>())

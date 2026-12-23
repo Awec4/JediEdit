@@ -186,7 +186,7 @@ public static class GridValueResolver
     {
         var fieldTemplate = template.Fields.FirstOrDefault(f =>
             f.Field.Equals(field, StringComparison.OrdinalIgnoreCase) &&
-            f.Type is not ("block" or "blockList") && f.EnumRef != null);
+            f.Type is not ("block" or "blockList" or "rawBlockList") && f.EnumRef != null);
         return fieldTemplate?.EnumRef;
     }
 }

@@ -4,11 +4,13 @@ One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
 `Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`,
-`npc.json`, `veh.json`, `vwp.json`, and `sab.json` are authored templates (`.mbtc` team fields
-and class lists, multi-entry `.npc` and `.veh` vehicle blocks with typed
-weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model refs,
-`.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
-`vector3` fields, and asset refs). Malformed template JSON is skipped at load time;
+`npc.json`, `veh.json`, `vwp.json`, `sab.json`, and `jkb.json` are authored templates
+(`.mbtc` team fields and class lists, multi-entry `.npc` and `.veh` vehicle blocks
+with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model
+refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
+`.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
+raw-text attachment/chat blocks, `vector3` fields, and asset refs). Malformed
+template JSON is skipped at load time;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
 
@@ -63,6 +65,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
   "Regex": null,
   "Description": "Maximum health",
   "BlockName": null,
+  "Marker": null,
   "SubclassesField": null,
   "HideInForm": false,
   "RefKind": null,
@@ -86,7 +89,8 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
-| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). |
+| `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
+| `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
 | `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`). |
@@ -111,6 +115,8 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
+| `rawBlockList` | Raw-text tab with one multiline editor per matched block | Edits the block's inner lines verbatim; untouched blocks keep their original tokens |
+| `forceInfo` | Interactive `.jkb` force-power editor | Parses `rank-side-18 digits` in OpenJK `FP_*` order into rank/side/level controls and rebuilds the packed 22-character value on edits |
 | `classList` | Nested class/subclass list tab plus icon preview tab | Applies child `Fields` to existing keys and links `SubclassesField` blocks; existing keys only, with add/drag/remove actions |
 
 Empty values are allowed and skip type validation. New values are written in the
@@ -198,6 +204,25 @@ instances in authored order and provides add/remove actions. New instances are
 appended as the next numbered block, styled after the last existing sibling.
 `RefKind: "mbch"` autocompletes class slots from the names of loaded `.mbch`
 files.
+
+A `rawBlockList` field edits blocks whose contents are free-form lines rather
+than fixed keys:
+
+```json
+{
+  "Field": "ChatGroups",
+  "Label": "Chat",
+  "Type": "rawBlockList",
+  "Marker": "BEGIN_CHAT_GROUPS",
+  "Description": "Chat response groups after BEGIN_CHAT_GROUPS."
+}
+```
+
+With `BlockName` instead of `Marker`, every top-level block whose key starts with
+that prefix is listed (for example `.jkb` `EmotionalAttachment` blocks). Each
+block opens as a multiline editor containing its inner text; committing a changed
+editor reparses the replacement lines into that block, while clean editors never
+change the document.
 
 ## Grid columns
 

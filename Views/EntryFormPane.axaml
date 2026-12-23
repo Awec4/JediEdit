@@ -83,6 +83,82 @@
         </ItemsControl>
       </ScrollViewer>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ForceInfoFieldViewModel}">
+      <StackPanel Spacing="8" MaxWidth="640">
+        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12"
+                   Foreground="{DynamicResource FgSecondary}"
+                   IsVisible="{Binding HasDescription}" />
+        <Grid ColumnDefinitions="110,*,12,90,*">
+          <TextBlock Grid.Column="0" Text="Force rank" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding RankOptions}"
+                    SelectedItem="{Binding SelectedRank, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ForceChoiceViewModel">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Grid.Column="3" Text="Side" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="4" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding SideOptions}"
+                    SelectedItem="{Binding SelectedSide, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ForceChoiceViewModel">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+        <Border Background="{DynamicResource BgWindow}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="4" Padding="8,6">
+          <StackPanel Spacing="2">
+            <Grid ColumnDefinitions="*,90,120" Margin="0,0,8,2">
+              <TextBlock Grid.Column="0" Text="Power" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Grid.Column="1" Text="Side" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="Level" FontWeight="SemiBold" FontSize="12" />
+            </Grid>
+            <ScrollViewer MaxHeight="340">
+              <ItemsControl ItemsSource="{Binding Powers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ForcePowerRowViewModel">
+                    <Grid ColumnDefinitions="*,90,120" Margin="0,1"
+                          Classes.error="{Binding IsMismatched}">
+                      <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                 ToolTip.Tip="{Binding Definition.Token}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Alignment}" VerticalAlignment="Center"
+                                 FontSize="12" Foreground="{DynamicResource FgSecondary}" />
+                      <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding LevelOptions}"
+                                SelectedItem="{Binding SelectedLevel, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ForceChoiceViewModel">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding PointsText}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding PackedValue}"
+                     FontFamily="{DynamicResource EditorFontFamily}" FontSize="11"
+                     Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock Text="{Binding BudgetWarning}" TextWrapping="Wrap" FontSize="12"
+                   Foreground="#E57373" IsVisible="{Binding HasBudgetWarning}" />
+        <TextBlock Text="{Binding MismatchWarning}" TextWrapping="Wrap" FontSize="12"
+                   Foreground="#E57373" IsVisible="{Binding HasMismatchWarning}" />
+        <TextBlock Text="{Binding FormatError}" TextWrapping="Wrap" FontSize="12"
+                   Foreground="#E57373" IsVisible="{Binding HasFormatError}" />
+      </StackPanel>
+    </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:FormSectionViewModel}" x:DataType="vm:FormSectionViewModel">
       <ScrollViewer>
@@ -191,6 +267,38 @@
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:FormRawBlockListViewModel}" x:CompileBindings="False">
+      <ScrollViewer>
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6"
+                Margin="8,8,10,8" Padding="12,8">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12"
+                       Foreground="{DynamicResource FgSecondary}"
+                       IsVisible="{Binding HasDescription}" />
+            <ItemsControl ItemsSource="{Binding Blocks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource BgWindow}"
+                          BorderBrush="{DynamicResource BorderSubtle}"
+                          BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,2">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <Grid Classes.dirty="{Binding IsDirty}">
+                        <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True"
+                                 MinHeight="72" TextWrapping="Wrap"
+                                 FontFamily="{DynamicResource EditorFontFamily}" />
+                      </Grid>
                     </StackPanel>
                   </Border>
                 </DataTemplate>

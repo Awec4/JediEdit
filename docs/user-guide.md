@@ -102,6 +102,8 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `bitmask` | Checkbox per bit in a numeric bitmask (`.mbtc` `ClassesAllowed`) |
 | `multilineString` | Multiline text box |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box with autocomplete from loaded assets (`.mbch` class names for `mbtc` class slots) |
+| `rawBlockList` | Raw multiline editors for free-form blocks (`.jkb` emotional attachments and chat groups) |
+| `forceInfo` | Interactive `.jkb` force-power editor: rank, Light/Dark side, 18 power-level selectors, cost/budget and side-mismatch warnings, packed value preview |
 
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
@@ -120,7 +122,25 @@ type/color/style, indexed blade length/radius/color slots 2–8, secondary
 `damageScale2`, effect/sound fields,
 and model/skin/shader/effect/sound/saber refs that autocomplete from loaded
 assets. Indexed blade fields for blades 2–8 stay hidden until `numBlades` covers
-that slot. For `.mbtc` team files
+that slot. `.jkb` bot personality files are whole-file entries with **General**,
+**Personality**, and **Force** tabs for the `GeneralBotInfo` fields, a **Weapon Weights** tab for the
+`BotWeaponWeights` block, an **Emotional Attachments** raw-text tab, and a **Chat**
+raw-text tab listing the chat groups after `BEGIN_CHAT_GROUPS` (one chat line per
+line). For `.jkb` bot files, the **Force** tab parses OpenJK's packed
+`rank-side-<18 digits>` `forceinfo` value into a force rank selector, a Light/Dark
+side selector, and one level selector per power in OpenJK `FP_*` order. It shows
+the packed value live, the total points used against the rank budget, and warnings
+when powers do not match the selected side or exceed the budget (OpenJK zeroes
+opposite-side powers and trims excess powers on spawn; the stored rank is replaced
+by the server's `g_maxForceRank`, and for non-Siege bots OpenJK then forces some
+powers to level 3: always Push and Pull, Absorb for light-side bots, and (at bot
+skill 4+) Heal/Protect or Grip/Lightning/Dark Rage/Drain). A malformed token is
+reported and left byte-exact until you change a control, which writes the canonical
+22-character value. `camper` is a three-way mode (0 never, 1 tactical, 2 always),
+`EmotionalAttachments` is read only in the plural form and capped at four entries,
+and chat groups only count exact section names (`BelovedKilled`, not
+`Beloved Killed`) after `BEGIN_CHAT_GROUPS` (8192-byte buffer, 128-character lines).
+For `.mbtc` team files
 the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.

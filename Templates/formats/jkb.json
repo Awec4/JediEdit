@@ -1,0 +1,280 @@
+{
+  "Format": "jkb",
+  "Source": "Authored from Jedi Academy .jkb bot personality files (ExampleFiles/botfiles/*.jkb) and OpenJK BotUtilizePersonality / BG_LegalizedForcePowers (codemp/game/ai_util.c, bg_misc.c, w_force.c). Each file is one bot personality.",
+  "Games": [
+    "ja",
+    "mb2",
+    "mb3"
+  ],
+  "Extensions": [
+    ".jkb"
+  ],
+  "EntryType": "file",
+  "EntryNameField": null,
+  "Header": {
+    "Block": "GeneralBotInfo"
+  },
+  "Fields": [
+    {
+      "Field": "reflex",
+      "Label": "Reflex",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Base reaction time in milliseconds; divided by the bot's in-game skill (500ms at skill 5 becomes 100ms)."
+    },
+    {
+      "Field": "accuracy",
+      "Label": "Accuracy",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Base aim error in degrees; divided by skill. Lower is better, and 0 does not guarantee perfect aim unless perfectaim is set."
+    },
+    {
+      "Field": "turnspeed",
+      "Label": "Turn Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Base turning speed multiplier."
+    },
+    {
+      "Field": "turnspeed_combat",
+      "Label": "Combat Turn Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Turning speed multiplier while fighting; multiplied by skill (higher is faster)."
+    },
+    {
+      "Field": "maxturn",
+      "Label": "Max Turn",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Maximum turn rate in degrees."
+    },
+    {
+      "Field": "perfectaim",
+      "Label": "Perfect Aim",
+      "Type": "bool",
+      "Description": "1 = the bot always aims perfectly regardless of accuracy."
+    },
+    {
+      "Field": "chatability",
+      "Label": "Chat Ability",
+      "Type": "bool",
+      "Description": "1 = the bot can use the chat response groups."
+    },
+    {
+      "Field": "chatfrequency",
+      "Label": "Chat Frequency",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10,
+      "Description": "Chance of chatting on a chat event (1-10; higher chats more often)."
+    },
+    {
+      "Field": "hatelevel",
+      "Label": "Hate Level",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Threshold controlling how strongly the bot reacts when someone harms its loved ones."
+    },
+    {
+      "Field": "camper",
+      "Label": "Camper Mode",
+      "Type": "enum",
+      "EnumRef": "jkb_campers",
+      "Description": "OpenJK reads an integer mode: 0 = never camp; 1 = camp at snipe/camp waypoints when bot_camp is enabled and the bot is fleeing or on CTF guard duty; 2 = always camp at those waypoints when bot_camp is enabled and skip random navigation detours."
+    },
+    {
+      "Field": "saberspecialist",
+      "Label": "Saber Specialist",
+      "Type": "bool",
+      "Description": "1 = the bot will not run just because it is forced to use a lightsaber."
+    },
+    {
+      "Field": "forceinfo",
+      "Label": "Force Powers",
+      "Type": "forceInfo",
+      "Default": "5-1-000000000000000000",
+      "Description": "Packed as rank-side- followed by 18 power digits in OpenJK FP_* order: Heal, Jump/Levitation, Speed, Push, Pull, Mind Trick, Grip, Lightning, Dark Rage, Protect, Absorb, Team Heal, Team Force, Drain, See, Saber Offense, Saber Defense, Saber Throw (for example 7-1-332212000220001333). Rank is 0-7, side is 1 = Light or 2 = Dark, and each digit is a power level from 0 (none) to 3. If forceinfo is absent OpenJK uses 5-1-000000000000000000. When legalizing a bot outside Siege, OpenJK replaces the stored rank with the server's g_maxForceRank (7 by default), ignores powers that do not match the chosen side, trims powers that cost more than the rank's point budget, and then forces Push and Pull to level 3 plus Absorb to level 3 for light-side bots (at bot skill 4+, also Heal and Protect to 3; dark-side bots get Grip, Lightning, Dark Rage and Drain to 3)."
+    },
+    {
+      "Field": "BotWeaponWeights",
+      "Label": "Weapon Weights",
+      "Type": "block",
+      "BlockName": "BotWeaponWeights",
+      "Description": "Relative weight for each weapon in the bot's loadout; 0 means the weapon is only used in special cases outside of combat.",
+      "Fields": [
+        {
+          "Field": "WP_STUN_BATON",
+          "Label": "Stun Baton Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_STUN_BATON; OpenJK also uses it for WP_MELEE."
+        },
+        {
+          "Field": "WP_SABER",
+          "Label": "Lightsaber Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_SABER."
+        },
+        {
+          "Field": "WP_BRYAR_PISTOL",
+          "Label": "Bryar Pistol Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_BRYAR_PISTOL."
+        },
+        {
+          "Field": "WP_BLASTER",
+          "Label": "Blaster Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_BLASTER."
+        },
+        {
+          "Field": "WP_DISRUPTOR",
+          "Label": "Disruptor Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_DISRUPTOR."
+        },
+        {
+          "Field": "WP_BOWCASTER",
+          "Label": "Bowcaster Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_BOWCASTER."
+        },
+        {
+          "Field": "WP_REPEATER",
+          "Label": "Repeater Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_REPEATER."
+        },
+        {
+          "Field": "WP_DEMP2",
+          "Label": "DEMP 2 Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_DEMP2."
+        },
+        {
+          "Field": "WP_FLECHETTE",
+          "Label": "Flechette Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_FLECHETTE."
+        },
+        {
+          "Field": "WP_ROCKET_LAUNCHER",
+          "Label": "Rocket Launcher Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_ROCKET_LAUNCHER."
+        },
+        {
+          "Field": "WP_THERMAL",
+          "Label": "Thermal Detonator Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_THERMAL."
+        },
+        {
+          "Field": "WP_TRIP_MINE",
+          "Label": "Trip Mine Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_TRIP_MINE."
+        },
+        {
+          "Field": "WP_DET_PACK",
+          "Label": "Detonation Pack Weight",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Weight for WP_DET_PACK."
+        }
+      ]
+    },
+    {
+      "Field": "EmotionalAttachment",
+      "Label": "Emotional Attachments",
+      "Type": "rawBlockList",
+      "BlockName": "EmotionalAttachment",
+      "Description": "Bot names this bot protects and their attachment level (one 'Name level' line per bot): 1 = teammates only, 2 = will not harm them even in deathmatch and will seek revenge if they are harmed. OpenJK reads only the plural EmotionalAttachments block and ignores an EmotionalAttachment block; only the first 4 entries are used (MAX_LOVED_ONES)."
+    },
+    {
+      "Field": "ChatGroups",
+      "Label": "Chat",
+      "Type": "rawBlockList",
+      "Marker": "BEGIN_CHAT_GROUPS",
+      "Description": "Chat response groups after BEGIN_CHAT_GROUPS. OpenJK looks for the exact section names OrderAccepted, GeneralGreetings, ResponseGreetings, Died, Killed, KilledHatedOne, KilledOnPurposeByLove, BelovedKilled, LovedOneKilledLovedOne, and Hatred (one chat line per line). %s and %a expand to the event's primary and alternate bot names. The chat buffer is limited to 8192 bytes, each line is limited to 128 characters, and a missing BEGIN_CHAT_GROUPS disables chatting even when chatability is 1."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "reflex",
+        "Header": "Reflex",
+        "Format": "number"
+      },
+      {
+        "Field": "accuracy",
+        "Header": "Accuracy",
+        "Format": "number"
+      },
+      {
+        "Field": "turnspeed",
+        "Header": "Turn Speed",
+        "Format": "number"
+      },
+      {
+        "Field": "turnspeed_combat",
+        "Header": "Combat Turn Speed",
+        "Format": "number"
+      },
+      {
+        "Field": "camper",
+        "Header": "Camper",
+        "Format": "enum"
+      },
+      {
+        "Field": "saberspecialist",
+        "Header": "Saber Specialist",
+        "Format": "plain"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "General",
+      "Fields": [
+        "reflex",
+        "accuracy",
+        "turnspeed",
+        "turnspeed_combat",
+        "maxturn",
+        "perfectaim"
+      ]
+    },
+    {
+      "Title": "Personality",
+      "Fields": [
+        "chatability",
+        "chatfrequency",
+        "hatelevel",
+        "camper",
+        "saberspecialist"
+      ]
+    },
+    {
+      "Title": "Force",
+      "Fields": [
+        "forceinfo"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

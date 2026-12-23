@@ -1,0 +1,21 @@
+{
+  "Id": "jkb_campers",
+  "Source": "Jedi Academy .jkb camper values (OpenJK ai_util.c BotUtilizePersonality, ai_main.c isCamper checks).",
+  "Values": [
+    {
+      "Value": "0",
+      "Label": "Never",
+      "Description": "Does not camp."
+    },
+    {
+      "Value": "1",
+      "Label": "Tactical",
+      "Description": "Camps at snipe/camp waypoints when bot_camp is enabled and the bot is fleeing or on CTF guard duty."
+    },
+    {
+      "Value": "2",
+      "Label": "Always",
+      "Description": "Camps at snipe/camp waypoints whenever bot_camp is enabled and skips random navigation detours."
+    }
+  ]
+}

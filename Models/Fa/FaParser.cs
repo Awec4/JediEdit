@@ -41,6 +41,25 @@ public sealed class FaParser
         return document;
     }
 
+    /// <summary>Parses loose block content (the text between a block's braces)
+    /// into tokens without a surrounding document or block wrapper.</summary>
+    public static List<FaToken> ParseFragment(string text)
+    {
+        var parser = new FaParser(text);
+        var tokens = new List<FaToken>();
+        try
+        {
+            parser.ParseScope(tokens, endChar: null);
+        }
+        catch (NestingTooDeepException)
+        {
+            tokens.Clear();
+            tokens.Add(new FaUnknownToken { Raw = text });
+        }
+
+        return tokens;
+    }
+
     private sealed class NestingTooDeepException : System.Exception
     {
     }

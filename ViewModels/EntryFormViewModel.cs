@@ -65,6 +65,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         Sections = [];
         Blocks = [];
         BlockLists = [];
+        RawBlockLists = [];
 
         var maps = mapLinks?.MapsUsingFile(file, file.Document)
                    ?? (IReadOnlyList<string>)Array.Empty<string>();
@@ -137,6 +138,9 @@ public sealed class EntryFormViewModel : ViewModelBase
     public ObservableCollection<FormBlockViewModel> Blocks { get; }
 
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
+
+    /// <summary>Raw-text editors for free-form blocks (for example .jkb chat groups).</summary>
+    public ObservableCollection<FormRawBlockListViewModel> RawBlockLists { get; }
 
     /// <summary>Nested class/subclass list editor for classList fields (.mbtc).</summary>
     public FormClassListViewModel? ClassList { get; private set; }
@@ -266,6 +270,10 @@ public sealed class EntryFormViewModel : ViewModelBase
 
                     break;
 
+                case FormRawBlockListViewModel rawBlockList:
+                    changed |= rawBlockList.Commit(document);
+                    break;
+
                 case FormClassListViewModel classList:
                     changed |= classList.Commit(document, _enums);
                     foreach (var classItem in classList.Classes)
@@ -323,6 +331,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         Sections.Clear();
         Blocks.Clear();
         BlockLists.Clear();
+        RawBlockLists.Clear();
         ClassList = null;
         Preview = null;
         AllTabs.Clear();
@@ -330,6 +339,7 @@ public sealed class EntryFormViewModel : ViewModelBase
         BuildBlocks(_file.Document);
         BuildClassLists(_file.Document);
         BuildBlockLists(_file.Document);
+        BuildRawBlockLists();
         BuildPreview();
         SelectedTab = AllTabs.FirstOrDefault();
         this.RaisePropertyChanged(nameof(CharacterCount));
@@ -537,7 +547,7 @@ public sealed class EntryFormViewModel : ViewModelBase
             {
                 var fieldTemplate = _template.Fields.FirstOrDefault(f =>
                     f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) &&
-                    f.Type is not ("blockList" or "block" or "classList"));
+                    f.Type is not ("blockList" or "block" or "classList" or "rawBlockList"));
                 if (fieldTemplate == null)
                 {
                     continue;
@@ -809,6 +819,21 @@ public sealed class EntryFormViewModel : ViewModelBase
                 }
             };
             BlockLists.Add(vm);
+            AllTabs.Add(vm);
+        }
+    }
+
+    private void BuildRawBlockLists()
+    {
+        foreach (var rawBlockList in _template.Fields.Where(f => f.Type == "rawBlockList" && !f.HideInForm))
+        {
+            var vm = new FormRawBlockListViewModel(_file, rawBlockList);
+            if (vm.Blocks.Count == 0)
+            {
+                continue;
+            }
+
+            RawBlockLists.Add(vm);
             AllTabs.Add(vm);
         }
     }
@@ -1202,6 +1227,7 @@ public static class FieldViewModelFactory
             "modelRef" or "skinRef" or "shaderRef" or "soundRef" or "effectRef" or "fileRef" =>
                 new RefFieldViewModel(template, value, assets, isTopLevel, changed),
             "vector3" => new Vector3FieldViewModel(template, value, isTopLevel, changed),
+            "forceInfo" => new ForceInfoFieldViewModel(template, value, isTopLevel, changed),
             "int" or "float" => new NumberFieldViewModel(template, value, isTopLevel, changed),
             _ => new TextFieldViewModel(template, value, isTopLevel, changed)
         };

@@ -35,7 +35,8 @@ public static class MbchValidator
                 ? document.Tokens
                 : document.FindBlock(template.HeaderBlock!)?.Children;
         var fields = template.Fields
-            .Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList")
+            .Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList" &&
+                        f.Type != "rawBlockList")
             .ToList();
 
         if (!template.IsBlockEntries && headerScope != null)
@@ -319,6 +320,14 @@ public static class MbchValidator
                 }
 
                 break;
+
+            case "forceInfo":
+                foreach (var forceIssue in ForceInfo.Validate(trimmed))
+                {
+                    issues.Add(new ValidationIssue(fieldKey, forceIssue.Message, forceIssue.IsError));
+                }
+
+                break;
         }
     }
 
@@ -369,6 +378,7 @@ public static class MbchValidator
     public static FieldTemplate? FindField(FormatTemplate template, string key)
     {
         return template.Fields.FirstOrDefault(f => f.Type != "blockList" && f.Type != "block" &&
+                        f.Type != "classList" && f.Type != "rawBlockList" &&
                         f.Field.Equals(key, StringComparison.OrdinalIgnoreCase))
                ?? FindDynamic(template, key);
     }
