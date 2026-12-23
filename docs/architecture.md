@@ -73,6 +73,66 @@ keep edits byte-stable.
    encoding and BOM. `SaveService` writes copies, overwrites loose files, or
    rebuilds a new pk3 with all edited files from the source archive.
 
+## Planned preview architecture
+
+The [implementation plan](model-viewer-plan.md) introduces one viewport for
+models, materials and effects. The following paths are proposed additions.
+See the [screen layouts](ui-design.md#planned-preview-workspace).
+
+```text
+Models/Preview/
+  Models/       Meshes, tags, skeletons, poses and clips
+  Materials/    Ordered shader stages, texture references and modifiers
+  Effects/      Primitives, ranges, transitions and spawn events
+Services/Preview/
+  AssetResolver.cs       TextureLoader.cs       ModelCache.cs
+  ModelLoader.cs         Md3Reader.cs           GlmReader.cs
+  GlaReader.cs           SkinResolver.cs        AnimationPlayer.cs
+  ShaderResolver.cs      MaterialCompiler.cs    PlaybackClock.cs
+  EffectResolver.cs      EffectSimulator.cs
+Rendering/
+  PreviewRenderer.cs     OrbitCamera.cs         TextureCache.cs
+  ModelRenderer.cs       MaterialRenderer.cs    ParticleRenderer.cs
+  Shaders/               GPU programs maintained by JediEdit
+Templates/formats/
+  shader.json            efx.json
+ViewModels/
+  ModelPreviewViewModel.cs  ShaderEditorViewModel.cs  EffectEditorViewModel.cs
+Views/
+  ModelPreviewView.axaml    ShaderEditorView.axaml    EffectEditorView.axaml
+  PreviewViewport.cs
+```
+
+### Document ownership
+
+Extend the shared FA token model for ordered anonymous blocks, repeated
+directives and bracket lists. Bind each occurrence to its position in the
+current document. Rebuild bindings after raw edits or structural changes.
+Templates describe fields and valid repetitions so diagnostics can distinguish
+legal repeated primitives from accidental duplicates. Only explicit editor
+commands mutate tokens. Existing dirty tracking and SaveService remain in force.
+
+### Preview data flow
+
+1. **Resolve.** AssetIndex tracks loose and PK3 sources. ShaderResolver indexes
+   named definitions within each file. Resolve against the active profile and
+   current unsaved documents, including skin overrides and nested effects.
+   Record dependencies so a shader edit refreshes every affected preview.
+2. **Prepare.** Capture immutable inputs before background work. Binary readers
+   decode MD3, GLM and GLA. TextureLoader reuses GameImageDecoder. MaterialCompiler
+   translates supported directives into ordered render passes using built-in
+   programs. Retain unknown text and report unsupported operations.
+3. **Sample.** PlaybackClock supplies time to animation, material evaluation and
+   fixed-step effect simulation. Use seeded replay for seeking. Bound archive
+   reads, decoded image sizes, live instances, recursion and work per tick.
+4. **Render.** PreviewViewport owns the Avalonia graphics context and GPU
+   lifetime. PreviewRenderer draws meshes and particles through the same
+   material passes. Missing assets produce local diagnostics. Graphics failure
+   leaves text and form editing available.
+5. **Invalidate.** Key caches by profile, resolved source and revision. Cancel
+   obsolete loads and discard late results. Stop updates while hidden and
+   release GPU resources on context teardown. Never serialize preview state.
+
 ## Invariants
 
 1. **Byte-exact round-trip.** Untouched files serialize to identical bytes,

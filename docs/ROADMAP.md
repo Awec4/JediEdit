@@ -54,8 +54,8 @@ and relevant grid/section definitions.
 2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
    list, refs from the asset index, and a damage/rate/clip power heuristic;
    integrate `.itm`/`.vwp`.
-3. **`.efx` and `.shader`** — load and edit through the generic parser plus
-   templates; read-only texture/file views (no in-app rendering).
+3. **`.efx` and `.shader`** — structured editing through generic FA tokens
+   and templates, including bracket lists, anonymous stages and repeated keys.
 4. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
    data overviews, with an info panel for longer help.
 5. **`.menu` editing (parked)** — a script language, not key-value; preserved raw
@@ -89,9 +89,10 @@ multi-entry files such as `.sab` and `.dat`.
   preview before applying.
 - **Viewers and audio** — image viewer for game textures (TGA decoder; JPG/PNG via
   platform codecs), WAV/MP3 playback, and read-only image/skin thumbnails from
-  fields and the asset index. Full effect rendering remains out of scope.
-- **[3D model viewer](model-viewer-plan.md)** — read-only MD3 and GLM previews,
-  skins, GLA animation playback and equipment attachments.
+  fields and the asset index.
+- **[Shared preview workspace](model-viewer-plan.md)** — MD3 and GLM previews,
+  skins, GLA playback, attachments, animated shaders and effect simulation.
+  See the [planned screens](ui-design.md#planned-preview-workspace).
 
 ## Deferred format-specific work
 
@@ -104,7 +105,6 @@ multi-entry files such as `.sab` and `.dat`.
   override is not implemented).
 - Validate description-generator output against a broader sample of real files and
   keep a manual override path.
-- Shader stage disambiguation and typed support for `[...]` lists in `.efx`.
 
 ## Platform and dependency follow-ups
 

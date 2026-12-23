@@ -178,6 +178,112 @@ Required states:
   Confirm dialog. The close prompt must cancel the close, await the dialog, then
   close with a force flag (`Views/MainWindow.axaml.cs`).
 
+## Planned preview workspace
+
+These mockups illustrate the [viewer and editor plan](model-viewer-plan.md).
+Keep the existing Form, Raw and Diagnostics tabs. Dock a collapsible preview
+beside the editor. On narrow windows let Expand open a larger view sharing
+the same selection and clock. Keep the editing controls available when a
+preview fails and show the missing path or unsupported feature in the pane.
+
+### Character and equipment
+
+```text
+┌──────────────────────────┬─────────────────────────────────────┐
+│ Character                │ Model Preview      [Reset] [Expand] │
+│ Model  [jedi          ▾] │ [Textured ▾] [Grid] [Skeleton]      │
+│ Skin   [default       ▾] │                                     │
+│ Class  [Jedi          ▾] │          3D character               │
+│ Weapon [Lightsaber    ▾] │       with equipped hilt            │
+│ Saber  [single_1      ▾] │                                     │
+│                          ├─────────────────────────────────────┤
+│                          │ Animation [BOTH_STAND1           ▾] │
+│                          │ [◀] [Play] [▶] ─────●─────────────  │
+│                          │ [✓ Loop] Speed [1.0× ▾]             │
+└──────────────────────────┴─────────────────────────────────────┘
+```
+
+Drag to orbit, right-drag to pan and scroll to zoom. Provide keyboard
+alternatives and accessible names for icon buttons. Weapons and hilts can
+also open alone. Show attachment points on request.
+
+### Animation browser
+
+```text
+┌──────────────────────────────────────┐
+│ Animations  [Search animations…    ] │
+│ ▾ Standing                           │
+│     BOTH_STAND1                      │
+│     BOTH_STAND2                      │
+│ ▾ Movement                           │
+│     BOTH_WALK1                       │
+│   > BOTH_RUN1                        │
+│     BOTH_JUMP1                       │
+│ ▸ Combat                             │
+├──────────────────────────────────────┤
+│ Frame 24 / 60    [✓ Loop] [1.0× ▾]   │
+│ [First] [◀] [Pause] [▶] [Last]       │
+│ ──────────────●────────────────────  │
+└──────────────────────────────────────┘
+```
+
+Open from the animation selector. Show raw frames when clip names are
+unavailable. Pause on scrub and retain the selected frame until playback.
+
+### Shader editor
+
+```text
+┌─────────────────────┬──────────────────────────────────────────┐
+│ Materials           │ Preview                       [Expand]   │
+│ > gfx/effects/glow  │                                          │
+│   gfx/effects/flash │          Animated material               │
+│   gfx/effects/sparks│                                          │
+│                     │ [Plane] [Sphere] [Cube] [Model] [Pause]  │
+├─────────────────────┼──────────────────────────────────────────┤
+│ General             │ Stage 1                       [Solo]     │
+│ ▾ Stages            │ Texture       [gfx/effects/glow       …] │
+│   > Stage 1         │ Blend source  [GL_ONE                 ▾] │
+│     Stage 2         │ Blend dest.   [GL_ONE                 ▾] │
+│                     │ RGB Gen       [Vertex                 ▾] │
+│ [+] [−] [↑] [↓]     │ Alpha Gen     [Identity               ▾] │
+│ [Duplicate]         │ Glow          [✓]                        │
+└─────────────────────┴──────────────────────────────────────────┘
+```
+
+List each named material in the file. Stage actions change authored order.
+Show repeated texture modifiers in sequence. Solo isolates a pass temporarily.
+Label approximations and link warnings to the affected stage in Diagnostics.
+
+### Effect editor
+
+```text
+┌─────────────────────┬──────────────────────────────────────────┐
+│ Components          │ 3D Preview                    [Expand]   │
+│ [✓] Particle 1      │                                          │
+│ [✓] Particle 2      │           Animated effect                │
+│ [✓] Line 1          │                                          │
+│ [✓] Light 1         │ Seed [42] [Ground plane] [Solo]          │
+│ [ ] Electricity 1   │ [Play] [Pause] [Restart] [✓ Loop]        │
+│     Sound 1         │ ───────────●──────────────────────────── │
+│ [+ Add primitive]   │ Sound reference only                     │
+├─────────────────────┼──────────────────────────────────────────┤
+│ Particle 1          │ Properties                               │
+│ General             │ Lifetime (ms)  [500   ] to [750   ]      │
+│ Position            │ Count          [10    ] to [15    ]      │
+│ Velocity            │ Start size     [4.0   ]                  │
+│ Acceleration        │ End size       [16.0  ]                  │
+│ Colour              │ Start alpha    [1.0   ]                  │
+│ Alpha               │ End alpha      [0.0   ]                  │
+│ Size                │ Interpolation  [Linear                ▾] │
+│ Shaders             │                                          │
+└─────────────────────┴──────────────────────────────────────────┘
+```
+
+Label component checkboxes as preview visibility. Visibility, solo, seed,
+camera, ground plane and playback never change the document. Adding or
+removing primitives and changing properties are explicit edits. Keep
+unsupported components selectable for inspection and raw editing.
+
 ## Component patterns
 
 - **Field state styling**: edited fields get `EditedTint` background and a

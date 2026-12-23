@@ -1,15 +1,23 @@
-# Model and animation viewer
+# Model viewer, shader editor and effect editor
 
-Status — proposed. Each numbered item is one reviewable pull request. The
-first useful release previews textured weapons, hilts and characters. The
-second adds animation playback. Equipment on characters follows separately.
+Status — proposed. Each ID represents one reviewable pull request. Keep the
+original model IDs 01–13 stable. Dependencies determine merge order.
+See the [UI mockups](ui-design.md#planned-preview-workspace) and
+[architecture](architecture.md#planned-preview-architecture).
+
+Start with 01 and 02, then build the shared texture and playback services.
+Prioritize shaders so models and effects share material rendering. Both text
+editors can ship before GPU support. The first combined demo should show a
+weapon, its animated material and a replayable muzzle flash.
 
 ## Review rules
 
 - Keep loaders and pose evaluation independent of Avalonia. Pass immutable
   mesh, material and pose data to the renderer. Keep GPU resources in the view.
-- Preview the current in-memory selection. Never commit a field, rebuild the
-  document from preview data, change save policy or mark a file dirty.
+- Preview the current in-memory selection. Preview controls never commit
+  fields or mark files dirty. Explicit edits use the existing form, raw text,
+  diagnostics and save paths. Test each editor with a no-op byte round-trip,
+  one targeted edit, a raw edit and a save/reopen from loose and PK3 sources.
 - Use synthetic fixtures in ordinary xUnit tests. Use `[CorpusFact]` or
   `[CorpusTheory]` for local archives. Never commit game assets.
 - Include the checks below in each PR and run `dotnet test JediEdit.sln`.
@@ -22,7 +30,7 @@ second adds animation playback. Equipment on characters follows separately.
   per file. Use OpenJK and ModView for behavioral comparisons. Exclude
   GPLv2-only, unlicensed and unclear code from the combined application.
 
-## Release A — static inspection
+## Shared foundations
 
 ### 01. Resolve binary assets on demand
 
@@ -41,6 +49,36 @@ pan, zoom and reset. Report unsupported graphics contexts without blocking editi
 **Review** — check winding, depth, resize, DPI, hide/show and disposal. Record
 Windows, Linux and macOS results or gaps before choosing the final backend.
 This can proceed alongside 01.
+
+### F1. Shared textures (01)
+
+Extend GameImageDecoder for bounded TGA, JPG and PNG loading. Cache decoded
+images by resolved source and revision. Keep GPU uploads in the viewport.
+Test alpha, orientation, oversized images, fallback and profile changes.
+
+### F2. Shared playback (02)
+
+Provide a clock with pause, seek, speed, loop and restart. Test with fake
+time, including hiding and reopening the pane without a time jump.
+
+## Shader editing and preview
+
+| PR | Depends on | Scope | Review evidence |
+|---|---|---|---|
+| S1 | — | Extend generic FA tokens and template bindings to address anonymous stages and repeated directives by occurrence. | A property before a stage stays separate. Edit only the second of two mixed-case `tcMod` directives and preserve comments. |
+| S2 | S1 | Add `shader.json`, material selection, global properties and stage fields. Support adding, duplicating, removing and ordering stages. | Edit one of two materials in a file. Check stage order after reopening and preserve unknown directives. |
+| S3 | S1, 01 | Index material names inside shader files, resolve overrides and report missing images or shadowed definitions. | Distinguish a material name from a file path. Verify a loose override and competing PK3 definitions against profile precedence. |
+| S4 | S3, F1, 02 | Compile map and clampMap stages for plane, sphere and cube previews. | Compare wrap and clamp on a checkerboard. Missing textures show their paths. |
+| S5 | S4 | Apply ordered passes, blending, alpha tests, depth, culling and vertex colour. Add temporary stage isolation. | Reverse two translucent stages and compare output. Solo leaves source untouched. |
+| S6 | S5, F2 | Animate animMap, tcMod, rgbGen and alphaGen waveforms. | Assert frame wrapping, transform order and colour at fixed timestamps. |
+| S7 | S6 | Add a glow approximation and identify unsupported deformation, surface sprites and map-dependent inputs. | A partial preview lists skipped directives and retains their text. |
+
+For reusable shader logic, check the specific files in
+[webgl-quake3](https://github.com/toji/webgl-quake3/blob/master/js/q3shader.js)
+and [ioquake3](https://github.com/ioquake/ioq3/blob/main/code/renderergl2/tr_shader.c)
+under the review rules above.
+
+## Static model inspection
 
 ### 03. Read MD3 geometry
 
@@ -68,11 +106,10 @@ references, weights and GLA path. Retain bolt surfaces for later attachments.
 hierarchies. Compare the GLM and MD3 versions of `models/weapons2/saber/saber_w`
 for scale and orientation in the pane from 04.
 
-### 06. Resolve skins and textures (01, 04, 05)
+### 06. Resolve skins and materials (04, 05, S4)
 
-Apply skin overrides and hidden surfaces. Resolve simple shader image references
-and TGA, JPG and PNG textures. Provide an identifiable missing-texture fallback.
-Keep full multipass shader emulation out of this change.
+Apply skin overrides and hidden surfaces. Use the shared material compiler
+with direct texture fallback. Pick up S5–S7 as they land.
 
 **Review** — test a skin override from another PK3, an explicitly hidden
 surface, alpha cutouts and missing images. Verify fallback diagnostics name
@@ -88,11 +125,11 @@ without writing it back. Keep selection logic in the view model.
 noncanonical casing and spacing. Verify untouched bytes remain identical
 and existing unsaved changes survive. Document supported field mappings.
 
-## Release B — animation
+## Model animation
 
-### 08. Add playback controls and MD3 interpolation (04)
+### 08. Connect MD3 interpolation (04, F2)
 
-Introduce a reusable clock, play/pause, loop, speed, frame step and scrub.
+Bind frame stepping and scrubbing to the shared clock.
 Interpolate MD3 frames and tags. Stop scheduling frames while paused or hidden.
 
 **Review** — use a fake clock for midpoint, wrap, last frame and single-frame
@@ -125,7 +162,7 @@ Expose searchable clips and fall back to valid raw frames if metadata is absent.
 **Review** — test reverse playback, partial loops, invalid ranges and missing
 configuration. Verify standing, running and combat clips on a local character.
 
-## Release C — equipment
+## Equipment
 
 ### 12. Attach weapons and hilts (07, 10)
 
@@ -143,11 +180,46 @@ length and radius. Render a simple preview independent of game effects.
 **Review** — compare single, double and multi-blade fixtures. Verify changed
 settings refresh the preview without altering authored values.
 
+## Effect editing
+
+| PR | Depends on | Scope | Review evidence |
+|---|---|---|---|
+| E1 | — | Expose bracket lists in the generic FA grammar with exact separators and comments. | Edit one shader list item. Truncated lists remain recoverable as raw text. |
+| E2 | E1 | Add `efx.json` for root settings, repeated primitive blocks and nested transitions. | Add, duplicate and remove a particle without touching an adjacent particle or unknown block. |
+| E3 | E2 | Add range, vector, colour, flag and start/end transition controls. | Preserve authored single values, spaced flags and omitted endpoints until edited. Diagnose invalid ranges. |
+| E4 | E2, S3 | Add shader, model, sound and nested effect pickers with dependency diagnostics. | Show the full path to a missing reference or cycle. Keep unresolved names editable. |
+
+## Effect simulation and viewing
+
+Each step adds a primitive family to the same preview. Show unsupported
+components in the inspector and allow temporary mute and solo. Sound,
+camera shake and force feedback remain inspectable without triggering them.
+
+| PR | Depends on | Scope | Review evidence |
+|---|---|---|---|
+| P1 | E3, F2 | Schedule delay, count, lifetime and repeat with a fixed time step and seed. Bound live particles and work per tick. | Restart and seek reproduce the same samples. Extreme counts stay within limits. |
+| P2 | P1, E4, S5 | Draw camera-facing particles with motion, size, colour and opacity curves. | Compare start, midpoint and expiry. Test isolation with two particles. |
+| P3 | P2 | Add oriented sprites, lines and tails. | Verify orientation and trail length while orbiting. |
+| P4 | P2 | Approximate lights and flashes on sample geometry. | Check radius, fade and expiry at fixed times. |
+| P5 | P3 | Add electricity and cylinders. | Check seeded arcs, endpoint placement and zero-length inputs. |
+| P6 | P2, 06 | Spawn model emitters using cached meshes. | Repeated spawns share geometry and release instances on expiry. |
+| P7 | P2 | Resolve nested runners and death effects with depth and spawn limits. | Verify child timing and stop cyclic chains with diagnostics. |
+| P8 | P7 | Add an optional ground plane for impact triggers and decals. | Verify one impact per crossing and no collision with the plane disabled. |
+
+## Combined previews
+
+| PR | Depends on | Scope | Review evidence |
+|---|---|---|---|
+| C1 | 07, S2, S6, P2 | Offer a selected model as shader geometry. Refresh dependent model and effect previews after unsaved material edits. | Change a shared material, revert it and switch profiles. No stale frames or dependent file writes. |
+| C2 | C1, 12, P3 | Attach a muzzle flash and projectile trail to test transforms. | Check alignment during playback and standalone fallback for missing tags. |
+| C3 | C2, 13, P8 | Combine hilt, blades and selected clash effects with a test impact. | Check a dual blade, replay and missing effect fallback without changing saber settings. |
+
 ## Release checks
 
 For each release, run the suite with synthetic fixtures and the available
 corpus. Record unsupported assets and platform gaps. Exercise repeated profile
 changes, measure memory after closing the pane and confirm the editor remains
 usable on renderer failure. Check published files for required notices and
-exclude game data. Exact gameplay blending, physics and full shader effects
-remain outside this plan.
+exclude game data. Document approximations for gameplay blending, world
+lighting, map compilation and collision physics. Editing must work even
+when the graphics backend cannot initialize.
