@@ -84,8 +84,8 @@ The grid on the left lists every loaded entry.
 - Click a column header to sort; click again to reverse. The grid scrolls
   horizontally when a template defines more columns than fit in the pane.
 - **Filter** controls: pick a file type from the tab strip above the grid, type in
-  **Filter by name…** for a case-insensitive substring filter, or check
-  **Modified only** to show only files with unsaved edits. The **Type** column is
+  **Filter by name…** for a case-insensitive substring filter, and choose a
+  filter from **All files**. **Changed only** shows unsaved edits. The **Type** column is
   hidden while a single file type is selected because the tab already identifies it.
 - An empty grid shows a hint when no profile is loaded or when no rows match the
   current filters.
@@ -99,6 +99,27 @@ means this file and one other match byte for byte, even if their names differ.
 Hover to see matching locations. The comparison includes edits, whitespace,
 line endings and any byte-order mark. Different files named `modeldata.cfg`
 in separate model folders stay unmarked.
+
+Click a badge or right-click a flagged row and choose **Show related files**.
+The grid temporarily ignores the file type, search and dropdown filters. It
+shows the selected entry, identical copies and direct overrides, including
+competing shader definitions. Select any row to inspect it. Use **Clear** or
+press **Esc** to return to your previous list and selection.
+
+Use the dropdown next to the search box to narrow the current list.
+
+| Filter | What appears |
+| --- | --- |
+| All duplicates | Every row with a duplicate badge |
+| Identical contents | Files with at least one byte-identical copy |
+| Overrides | Winners and shadowed entries, including identical copies |
+| Conflicting overrides | All competing entries in a group whose files differ |
+| Winners only / Shadowed only | The selected side of an override |
+| Unique files | Entries with neither exact copies nor overrides |
+
+Click the **Duplicates** count in the status bar to clear the other filters
+and show all flagged rows in the profile. The count covers grid rows, so a
+file containing several definitions can contribute more than one row.
 
 When the same normalized entry path is loaded from several sources, one copy wins
 and the others are shadowed:
@@ -260,7 +281,7 @@ until you apply a fix or edit a field.
 ## Unsaved changes and saving
 
 Edited files are tracked in memory. The status bar shows how many unsaved files
-exist, and **Modified only** filters the grid to them.
+exist, and **Changed only** filters the grid to them.
 
 - **Save** saves the selected entry:
   - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
@@ -346,8 +367,8 @@ Balance**.
   there is no dedicated slot editor or in-editor simulator.
 - `WP_*Flags` / `AB_*Flags` keys bind through dynamic fields; full block-list
   binding for `WP_*Flags` blocks is not implemented.
-- Grid filtering covers extension, name substring, and **Modified only**, plus
-  column sorting; there are no advanced filter queries.
+- Grid filtering covers extension, name substring, unsaved edits and duplicate
+  status. Advanced filter queries are unavailable.
 - Map linkage is shown as **Used by maps** in the form; there is no map browser
   or "show only classes used on this map" filter yet.
 

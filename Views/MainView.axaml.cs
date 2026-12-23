@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using JediEdit.ViewModels;
 
@@ -12,8 +14,20 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
+    }
+
+    private void OnShowDuplicates(object? sender, RoutedEventArgs e) => _vm?.ShowAllDuplicates();
+
+    private async void OnRelatedEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _vm is { IsShowingRelated: true, IsBusy: false })
+        {
+            e.Handled = true;
+            await _vm.ClearRelatedAsync();
+        }
     }
 
     private void HookViewModel()

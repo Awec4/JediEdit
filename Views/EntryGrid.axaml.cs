@@ -4,8 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using JediEdit.Services;
 using JediEdit.ViewModels;
 
@@ -14,6 +18,7 @@ namespace JediEdit.Views;
 public partial class EntryGrid : UserControl
 {
     private MainViewModel? _vm;
+    private EntryRowViewModel? _firstVisible;
 
     public EntryGrid()
     {
@@ -55,6 +60,18 @@ public partial class EntryGrid : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.IsShowingRelated) && _vm?.IsShowingRelated == false)
+        {
+            var first = _firstVisible;
+            _firstVisible = null;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_vm == null || _vm.IsShowingRelated || first == null || !_vm.Rows.Contains(first)) return;
+                // Approach from below so the saved row returns to the top of the viewport.
+                EntriesGrid.ScrollIntoView(_vm.Rows[^1], null);
+                EntriesGrid.ScrollIntoView(first, null);
+            }, DispatcherPriority.Background);
+        }
         // The column set changes when the active profile or the selected
         // filetype tab changes (both surface through ActiveGridColumns). Row
         // text is not available yet when the view first hooks the view model,
@@ -64,7 +81,44 @@ public partial class EntryGrid : UserControl
             (e.PropertyName == nameof(MainViewModel.HasVisibleRows) && _vm?.Rows.Count > 0))
         {
             RebuildColumns();
+            EntriesGrid.SetCurrentValue(DataGrid.SelectedItemProperty, _vm?.SelectedRow);
         }
+    }
+
+    private async void OnDuplicateClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: EntryRowViewModel row }) await ShowRelatedAsync(row);
+    }
+
+    private void OnGridContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        var source = e.Source as Control;
+        var gridRow = source as DataGridRow ?? source?.FindAncestorOfType<DataGridRow>();
+        var row = gridRow?.DataContext as EntryRowViewModel;
+        if (row == null && !e.TryGetPosition(EntriesGrid, out _)) row = _vm?.SelectedRow;
+        if (row?.HasDuplicates != true) return;
+        var item = new MenuItem { Header = "Show related files" };
+        item.Click += async (_, _) => await ShowRelatedAsync(row);
+        var menu = new ContextMenu { Items = { item } };
+        menu.Open(gridRow ?? (Control)EntriesGrid);
+        e.Handled = true;
+    }
+
+    private async System.Threading.Tasks.Task ShowRelatedAsync(EntryRowViewModel row)
+    {
+        if (_vm == null) return;
+        if (!_vm.IsShowingRelated)
+        {
+            _firstVisible = EntriesGrid.GetVisualDescendants().OfType<DataGridRow>()
+                .Where(r => r.IsVisible && r.Bounds.Bottom > 0)
+                .OrderBy(r => r.Bounds.Y).FirstOrDefault()?.DataContext as EntryRowViewModel;
+        }
+        await _vm.ShowRelatedAsync(row);
+    }
+
+    private async void OnClearRelated(object? sender, RoutedEventArgs e)
+    {
+        if (_vm != null) await _vm.ClearRelatedAsync();
     }
 
     /// <summary>
@@ -139,24 +193,14 @@ public partial class EntryGrid : UserControl
         double max)
     {
         double width = MeasureColumnWidth(header, selector, min, max);
-        DataGridTextColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
-            ? new DuplicateColumn() : new DataGridTextColumn();
+        DataGridColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
+            ? new DataGridTemplateColumn { CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
+            : new DataGridTextColumn { Binding = new Binding(property) };
         column.Header = header;
-        column.Binding = new Binding(property);
         column.Width = new DataGridLength(width);
         column.MinWidth = width;
         column.MaxWidth = width;
         EntriesGrid.Columns.Add(column);
-    }
-
-    private sealed class DuplicateColumn : DataGridTextColumn
-    {
-        protected override Control GenerateElement(DataGridCell cell, object dataItem)
-        {
-            var element = base.GenerateElement(cell, dataItem);
-            element.Bind(ToolTip.TipProperty, new Binding(nameof(EntryRowViewModel.DuplicateTooltip)));
-            return element;
-        }
     }
 
     private static readonly TextBlock MeasureProbe = new() { FontSize = 14 };

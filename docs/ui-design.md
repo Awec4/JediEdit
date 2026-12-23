@@ -126,7 +126,7 @@ Required states:
 - **Selected entry** — form sections or raw/diagnostics content for that row;
   formats without a template show a hint to use the Raw tab.
 - **Unsaved changes** — bold `Danger` unsaved-files indicator in the status bar;
-  `Modified only` toggles the filtered view.
+  `Changed only` in the filter dropdown shows edited rows.
 - **Duplicate** — winner labeled `(winner)`, shadow copies `(shadowed)` with an
   explanatory tooltip; selecting a shadowed copy adds a status-bar warning.
 - **Diagnostics present** — grid badge `N!` for errors, `!` for warnings only.
@@ -134,7 +134,9 @@ Required states:
 ### Entry grid
 
 - File-type tab strip with per-type counts (`WrapPanel`, compact chips), name
-  filter, `Modified only` checkbox, sortable read-only DataGrid.
+  search, a single dropdown for changes and duplicate status, and a sortable
+  read-only DataGrid. Clicking a duplicate badge or choosing **Show related files**
+  temporarily replaces the filter controls with a related-entry banner and Clear.
 - Columns start with Name, then template columns (class, model, skin, stats,
   power estimate, etc.), then Type, Origin, Duplicates, and Issues. The
   infrastructure Name column replaces a duplicate template `name` column.

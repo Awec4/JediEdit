@@ -14,6 +14,7 @@ public sealed class GameEntry
     public GameEntry(GameFile file)
     {
         File = file;
+        ContentKey = file;
     }
 
     public GameFile File { get; }
@@ -75,6 +76,33 @@ public sealed class GameEntry
     public string LocationSummary { get; internal set; } = string.Empty;
     public int IdenticalFileCount { get; internal set; } = 1;
     internal int ComparedLength { get; set; }
+    internal GameFile ContentKey { get; set; }
+    internal OverrideGroup? PathGroup { get; set; }
+    internal OverrideGroup? MaterialGroup { get; set; }
+    public bool HasConflict => PathGroup?.Conflicting == true || MaterialGroup?.Conflicting == true;
+    public bool HasDuplicates => DuplicateCount > 1 || IdenticalFileCount > 1;
+
+    public bool IsRelatedTo(GameEntry other) =>
+        (IdenticalFileCount > 1 && ContentKey == other.ContentKey) ||
+        (PathGroup != null && PathGroup == other.PathGroup) ||
+        (MaterialGroup != null && MaterialGroup == other.MaterialGroup);
+}
+
+internal sealed class OverrideGroup(IEnumerable<GameEntry> entries)
+{
+    private readonly GameEntry[] _members = entries.ToArray();
+    public bool Conflicting { get; private set; }
+
+    public void Refresh()
+    {
+        Conflicting = false;
+        foreach (var member in _members)
+        {
+            if (member.ContentKey == _members[0].ContentKey) continue;
+            Conflicting = true;
+            break;
+        }
+    }
 }
 
 /// <summary>
@@ -103,15 +131,17 @@ public static class DuplicateResolver
             }
 
             var entry = path.First();
+            entry.PathGroup = null;
             entry.DuplicateCount = 1;
             entry.IsDuplicateWinner = entry.IsShadowed = false;
             entry.DuplicateSummary = string.Empty;
         }
     }
 
-    internal static void CompareContents(IEnumerable<GameEntry> entries)
+    internal static HashSet<OverrideGroup> CompareContents(IEnumerable<GameEntry> entries)
     {
         var rows = entries.ToLookup(e => e.File);
+        var overrides = new HashSet<OverrideGroup>();
         foreach (var size in rows.GroupBy(group => group.Key.ComparisonBytes.Length))
         {
             foreach (var group in size)
@@ -119,6 +149,9 @@ public static class DuplicateResolver
                 foreach (var entry in group)
                 {
                     entry.LocationSummary = string.Empty;
+                    entry.ContentKey = entry.File;
+                    if (entry.PathGroup != null) overrides.Add(entry.PathGroup);
+                    if (entry.MaterialGroup != null) overrides.Add(entry.MaterialGroup);
                     entry.ComparedLength = size.Key;
                     entry.IdenticalFileCount = 1;
                 }
@@ -136,11 +169,14 @@ public static class DuplicateResolver
                     foreach (var entry in group)
                     {
                         entry.IdenticalFileCount = count;
+                        entry.ContentKey = matches.Key;
                         entry.LocationSummary = summary;
                     }
                 }
             }
         }
+        foreach (var group in overrides) group.Refresh();
+        return overrides;
     }
 
     private sealed class ContentComparer : IEqualityComparer<GameFile>
@@ -161,41 +197,17 @@ public static class DuplicateResolver
     private static void ResolvePath(IEnumerable<GameEntry> group)
     {
         var files = group.Select(e => e.File).Distinct().ToList();
-        var ordered = ByPriority(files).ToList();
-        var entriesByFile = group.GroupBy(e => e.File).ToDictionary(
-            g => g.Key, g => g.ToList());
-
-        foreach (var file in files)
+        var winner = files.Count > 1 ? ByPriority(files).First() : null;
+        var matches = winner == null ? null : new OverrideGroup(group);
+        string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription})";
+        string shadowed = winner == null ? string.Empty : $"shadowed by {winner.OriginDescription}";
+        foreach (var entry in group)
         {
-            foreach (var entry in entriesByFile[file])
-            {
-                entry.DuplicateCount = files.Count;
-                entry.IsDuplicateWinner = false;
-                entry.IsShadowed = false;
-                entry.DuplicateSummary = string.Empty;
-            }
-        }
-
-        if (ordered.Count == 1)
-        {
-            return;
-        }
-
-        string summary = $"{ordered.Count} copies (winner: {ordered[0].OriginDescription})";
-        foreach (var entry in entriesByFile[ordered[0]])
-        {
-            entry.IsDuplicateWinner = true;
-            entry.DuplicateSummary = summary;
-        }
-
-        string shadowedSummary = $"shadowed by {ordered[0].OriginDescription}";
-        foreach (var shadowedFile in ordered.Skip(1))
-        {
-            foreach (var entry in entriesByFile[shadowedFile])
-            {
-                entry.IsShadowed = true;
-                entry.DuplicateSummary = shadowedSummary;
-            }
+            entry.PathGroup = matches;
+            entry.DuplicateCount = files.Count;
+            entry.IsDuplicateWinner = entry.File == winner;
+            entry.IsShadowed = winner != null && entry.File != winner;
+            entry.DuplicateSummary = entry.IsShadowed ? shadowed : summary;
         }
     }
 

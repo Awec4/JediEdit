@@ -66,6 +66,9 @@
         <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Button Content="{Binding DuplicateRowCount, StringFormat='Duplicates: {0}'}"
+                  ToolTip.Tip="Show all duplicates across file types" Click="OnShowDuplicates"
+                  Cursor="Hand" Padding="6,1" MinHeight="22" IsEnabled="{Binding !IsBusy}" />
           <TextBlock Text="Working…" IsVisible="{Binding IsBusy}" FontWeight="SemiBold" />
           <TextBlock Text="{Binding UnsavedIndicator}"
                      IsVisible="{Binding HasUnsavedFiles}"

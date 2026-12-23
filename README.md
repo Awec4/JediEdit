@@ -12,8 +12,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 - **Profiles** per game install or mod folder (Jedi Academy base, MB2, SWGL),
   persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic
   weights.
-- **Loose files and pk3 archives** loaded into one entry grid, with duplicate
-  resolution ("winner" / "shadowed" labels) and a file-type filter.
+- **Loose files and pk3 archives** loaded into one entry grid. Click a duplicate
+  badge to see exact copies and competing overrides across folders and archives.
 - **Shader materials** with stage editing, profile-wide name lookup, override
   diagnostics and missing image warnings for individual stages and animation frames.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
@@ -35,7 +35,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 - **Save flows**: loose files save as copies by default (overwrite requires explicit
   confirmation); files loaded from pk3s are written into a new pk3, never into the
   source archive.
-- **Unsaved-changes visibility**: status-bar indicator, "Modified only" filter, and a
+- **Unsaved-changes visibility**: status-bar indicator, "Changed only" filter, and a
   close-time dialog.
 
 ## Requirements

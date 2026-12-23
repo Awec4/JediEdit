@@ -64,8 +64,10 @@ public sealed class ShaderResolver
             if (count == 1) continue;
 
             string source = $"{winner.File.OriginDescription}, {winner.File.EntryPath}, block {winner.BlockIndex + 1}";
+            var materialGroup = new OverrideGroup(group);
             foreach (var entry in group)
             {
+                entry.MaterialGroup = materialGroup;
                 entry.IsDuplicateWinner = entry == winner;
                 entry.IsShadowed = entry != winner;
                 entry.DuplicateCount = count;

@@ -43,7 +43,7 @@ public class DuplicateDetectionTests
         var row = EntryRowViewModel.Create(loose, templates, enums);
         Assert.Equal("2 identical", row.DuplicateDisplay);
         Assert.Equal(1, winner.IdenticalFileCount);
-        Assert.Equal("winner (2)", EntryRowViewModel.Create(winner, templates, enums).DuplicateDisplay);
+        Assert.Equal("winner (2) · conflict", EntryRowViewModel.Create(winner, templates, enums).DuplicateDisplay);
         Assert.Contains(@"characters\KYLE.mbch", row.DuplicateTooltip);
         Assert.DoesNotContain("characters/kyle.mbch", row.DuplicateTooltip);
         Assert.Contains("loose/renamed.mbch", row.DuplicateTooltip);
@@ -122,6 +122,101 @@ public class DuplicateDetectionTests
         vm.FilterText = "missing";
         Assert.Empty(vm.Rows);
         Assert.Null(vm.SelectedRow);
+    }
+
+    [Fact]
+    public void Dropdown_DistinguishesContentOverridesConflictsAndChanges()
+    {
+        var profile = ProfileWithFiles(
+            ("one"u8.ToArray(), "a.cfg", "a.pk3", null),
+            ("two"u8.ToArray(), "a.cfg", "b.pk3", null),
+            ("two"u8.ToArray(), "copy.txt", "c.pk3", null),
+            ("same"u8.ToArray(), "b.cfg", "a.pk3", null),
+            ("same"u8.ToArray(), "b.cfg", "b.pk3", null),
+            ("unique"u8.ToArray(), "c.cfg", "a.pk3", null));
+        profile.Files.Last().MarkEdited();
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        vm.SetActiveProfile(profile);
+        Assert.Equal(5, vm.DuplicateRowCount);
+
+        void Check(RowFilter filter, params int[] indices)
+        {
+            vm.SelectedRowFilter = filter;
+            Assert.Equal(indices.Select(i => profile.Files[i]), vm.Rows.Select(r => r.Entry.File));
+        }
+        Check(RowFilter.Changed, 5);
+        Assert.True(vm.ChangedOnlyFilter);
+        Check(RowFilter.Duplicates, 0, 1, 2, 3, 4);
+        Assert.False(vm.ChangedOnlyFilter);
+        Check(RowFilter.Identical, 1, 2, 3, 4);
+        Check(RowFilter.Overrides, 0, 1, 3, 4);
+        Check(RowFilter.Conflicts, 0, 1);
+        Check(RowFilter.Winners, 1, 4);
+        Check(RowFilter.Shadowed, 0, 3);
+        Check(RowFilter.Unique, 5);
+        Check(RowFilter.All, 0, 1, 2, 3, 4, 5);
+    }
+
+    [Fact]
+    public async Task RelatedFiles_SuspendFiltersAndRestoreSelectionAndOrder()
+    {
+        var profile = ProfileWithFiles(
+            ("one"u8.ToArray(), "a.cfg", "a.pk3", null),
+            ("two"u8.ToArray(), "a.cfg", "b.pk3", null),
+            ("two"u8.ToArray(), "copy.txt", "c.pk3", null),
+            ("three"u8.ToArray(), "another.cfg", "a.pk3", null),
+            ("four"u8.ToArray(), "another.cfg", "b.pk3", null));
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        vm.SetActiveProfile(profile);
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".cfg");
+        vm.FilterText = "a";
+        vm.SelectedRowFilter = RowFilter.Winners;
+        var original = vm.Rows.Reverse().ToList();
+        vm.Resort(original);
+        var anchor = original.Last();
+        await vm.TrySelectRowAsync(anchor);
+        await vm.ShowRelatedAsync(anchor);
+        Assert.True(vm.IsShowingRelated);
+        Assert.True(vm.ShowTypeColumn);
+        Assert.Same(anchor, vm.SelectedRow);
+        Assert.Equal(profile.Files.Take(3), vm.Rows.Select(r => r.Entry.File));
+        await vm.TrySelectRowAsync(vm.Rows.Last());
+        await vm.ClearRelatedAsync();
+        Assert.False(vm.IsShowingRelated);
+        Assert.Equal(original, vm.Rows.ToList());
+        Assert.Same(anchor, vm.SelectedRow);
+        Assert.Equal("a", vm.FilterText);
+        Assert.Equal(".cfg", vm.SelectedFileTypeTab?.Id);
+        Assert.Same(RowFilter.Winners, vm.SelectedRowFilter);
+
+        vm.ShowAllDuplicates();
+        Assert.Equal(5, vm.Rows.Count);
+        Assert.Empty(vm.FilterText);
+        Assert.True(vm.ShowTypeColumn);
+        Assert.Same(RowFilter.Duplicates, vm.SelectedRowFilter);
+    }
+
+    [Fact]
+    public async Task Edits_UpdateConflictsAndRelatedRowsAcrossDifferentLengths()
+    {
+        var profile = ProfileWithFiles(
+            ("// original"u8.ToArray(), "a.mbch", "a.pk3", null),
+            ("// other"u8.ToArray(), "a.mbch", "b.pk3", null),
+            ("// original"u8.ToArray(), "copy.mbch", "c.pk3", null));
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        vm.SetActiveProfile(profile);
+        vm.SelectedRowFilter = RowFilter.Conflicts;
+        var anchor = vm.Rows.Last();
+        await vm.ShowRelatedAsync(anchor);
+        Assert.Equal(2, vm.Rows.Count);
+        vm.ApplyEditorText("// original");
+        Assert.Equal(3, vm.Rows.Count);
+        Assert.All(vm.Rows, r => Assert.False(r.HasConflict));
+        await vm.ClearRelatedAsync();
+        Assert.Empty(vm.Rows);
+        Assert.Null(vm.SelectedRow);
+        Assert.True(await vm.OpenFileInFormAsync(profile.Files.First()));
+        Assert.Same(RowFilter.All, vm.SelectedRowFilter);
     }
 
     [Fact]

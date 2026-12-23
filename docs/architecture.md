@@ -243,6 +243,10 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 7. **Duplicate policy.** Files group by length, then cached hash and exact
    bytes regardless of name, using original bytes until edited and serialized
    bytes thereafter. Model files retain the virtual path under `models/`.
+   Rows share a representative file for each exact match and references to
+   their path and material override groups. Filters use these references
+   without rereading files. An edit updates the old and new byte-length
+   groups and any overrides affected by those changes.
    Priority applies only within each lowercase normalized path and is
    `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
 

@@ -52,6 +52,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     public string DuplicateDisplay { get => _duplicateDisplay; private set => this.RaiseAndSetIfChanged(ref _duplicateDisplay, value); }
 
     public string DuplicateTooltip => DuplicateDetails(Entry);
+    public bool HasDuplicates => Entry.HasDuplicates;
+    public bool HasConflict => Entry.HasConflict;
+    public bool IsWinner => Entry.IsDuplicateWinner;
 
     private bool _isShadowed;
     public bool IsShadowed { get => _isShadowed; private set => this.RaiseAndSetIfChanged(ref _isShadowed, value); }
@@ -186,6 +189,9 @@ public sealed class EntryRowViewModel : ViewModelBase
         Origin = Entry.Origin;
         DuplicateDisplay = DuplicateLabel(Entry);
         this.RaisePropertyChanged(nameof(DuplicateTooltip));
+        this.RaisePropertyChanged(nameof(HasDuplicates));
+        this.RaisePropertyChanged(nameof(HasConflict));
+        this.RaisePropertyChanged(nameof(IsWinner));
         IsShadowed = Entry.IsShadowed;
         IsModified = Entry.File.HasPendingEdits;
     }
@@ -203,7 +209,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         if (entry.DuplicateCount == 1) return contents;
 
         string role = entry.IsShadowed ? "shadowed" : "winner";
-        string label = $"{role} ({entry.DuplicateCount})";
+        string label = entry.HasConflict ? $"{role} ({entry.DuplicateCount}) · conflict" : $"{role} ({entry.DuplicateCount})";
         return contents.Length == 0 ? label : $"{label} · {contents}";
     }
 }
@@ -230,7 +236,7 @@ public sealed class EditorViewModel : ViewModelBase
     }
 }
 
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private readonly FileService _fileService = new();
     private readonly SaveService _saveService = new();
@@ -391,6 +397,7 @@ public sealed class MainViewModel : ViewModelBase
         Editor.IsEnabled = IsRawEditableFor(row);
         Editor.Text = row.Entry.File.RawDisplayText;
         RefreshDiagnostics();
+        RefreshFilteredMembership();
         UpdateStatus();
     }
 
@@ -696,7 +703,7 @@ public sealed class MainViewModel : ViewModelBase
                                !string.Equals(_selectedFileTypeTab.Id, "all", StringComparison.OrdinalIgnoreCase);
             bool extensionSelected = !string.IsNullOrEmpty(_extensionFilter) &&
                                      !string.Equals(_extensionFilter, "All", StringComparison.OrdinalIgnoreCase);
-            return !tabSelected && !extensionSelected;
+            return IsShowingRelated || (!tabSelected && !extensionSelected);
         }
     }
 
@@ -728,7 +735,7 @@ public sealed class MainViewModel : ViewModelBase
         get
         {
             string? ext = _selectedFileTypeTab?.Id;
-            if (ext == null || ext == "all")
+            if (IsShowingRelated || ext == null || ext == "all")
             {
                 return [];
             }
@@ -750,19 +757,6 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _hasUnsavedFiles;
         private set => this.RaiseAndSetIfChanged(ref _hasUnsavedFiles, value);
-    }
-
-    private bool _changedOnlyFilter;
-    public bool ChangedOnlyFilter
-    {
-        get => _changedOnlyFilter;
-        set
-        {
-            // ApplyFilter must run on both directions of the toggle; gating it on
-            // RaiseAndSetIfChanged's return value skips the uncheck (false).
-            this.RaiseAndSetIfChanged(ref _changedOnlyFilter, value);
-            ApplyFilter();
-        }
     }
 
     /// <summary>Creates a profile via the dialog (called from the ribbon).</summary>
@@ -1402,6 +1396,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void InstallRows(List<EntryRowViewModel> rows)
     {
+        EndRelatedView();
         _allRows = rows;
 
         ExtensionFilters.Clear();
@@ -1418,8 +1413,14 @@ public sealed class MainViewModel : ViewModelBase
         RefreshDiagnostics();
     }
 
-    private void ApplyFilter()
+    private IEnumerable<EntryRowViewModel> FilteredRows()
     {
+        if (_relatedAnchor != null)
+        {
+            var anchor = _relatedAnchor;
+            return _allRows.Where(r => r == anchor || anchor.Entry.IsRelatedTo(r.Entry));
+        }
+
         IEnumerable<EntryRowViewModel> rows = _allRows;
         if (_selectedFileTypeTab != null && _selectedFileTypeTab.Id != "all")
         {
@@ -1436,12 +1437,14 @@ public sealed class MainViewModel : ViewModelBase
             rows = rows.Where(r => r.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
         }
 
-        if (ChangedOnlyFilter)
-        {
-            rows = rows.Where(r => r.IsModified);
-        }
+        return _rowFilter == RowFilter.All ? rows : rows.Where(_rowFilter.Matches);
+    }
 
-        _visibleRows.ReplaceAll(rows);
+    private void ApplyFilter()
+    {
+        if (!IsShowingRelated) _sortedRows = null;
+        _visibleRows.ReplaceAll(FilteredRows());
+        if (IsShowingRelated) this.RaisePropertyChanged(nameof(RelatedTitle));
 
         // A filter can remove the selected row; keep the editors consistent with
         // the grid instead of showing a file that is no longer selected.
@@ -1476,13 +1479,14 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Replaces the visible row order after a column sort.</summary>
     public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
     {
+        if (!IsShowingRelated) _sortedRows = sortedRows;
         _visibleRows.ReplaceAll(sortedRows);
     }
 
     private void UpdateStatus()
     {
         int entries = _allRows.Count;
-        int duplicates = _allRows.Count(r => r.DuplicateDisplay.Length > 0);
+        DuplicateRowCount = _allRows.Count(r => r.HasDuplicates);
         int modified = _allRows.Count(r => r.IsModified);
         string kindName = _activeProfile?.Kind.DisplayName() ?? string.Empty;
         string profileLabel = _activeProfile == null
@@ -1490,7 +1494,7 @@ public sealed class MainViewModel : ViewModelBase
             : string.Equals(_activeProfile.Name, kindName, StringComparison.OrdinalIgnoreCase)
                 ? _activeProfile.Name
                 : $"{_activeProfile.Name} ({kindName})";
-        string summary = $"Profile: {profileLabel} | Entries: {entries} | Duplicates: {duplicates} | Modified: {modified}";
+        string summary = $"Profile: {profileLabel} | Entries: {entries} | Modified: {modified}";
 
         // A fresh transient message (save confirmation, warning) wins over the
         // summary until it is replaced or expires.
@@ -1637,6 +1641,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (!Rows.Contains(row))
         {
+            EndRelatedView();
             if (_filterText.Length > 0)
             {
                 FilterText = string.Empty;
@@ -1647,10 +1652,7 @@ public sealed class MainViewModel : ViewModelBase
                 ExtensionFilter = "All";
             }
 
-            if (ChangedOnlyFilter)
-            {
-                ChangedOnlyFilter = false;
-            }
+            SelectedRowFilter = RowFilter.All;
 
             if (_selectedFileTypeTab is { Id: not "all" })
             {
@@ -1688,13 +1690,18 @@ public sealed class MainViewModel : ViewModelBase
         int newLength = file.ComparisonBytes.Length;
         var related = _allRows.Where(r => r.Entry.ComparedLength == oldLength ||
             r.Entry.ComparedLength == newLength).ToList();
-        DuplicateResolver.CompareContents(related.Select(r => r.Entry));
+        var affected = DuplicateResolver.CompareContents(related.Select(r => r.Entry));
+        _sortedRows = null;
 
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.
-        foreach (var row in related)
+        foreach (var row in _allRows)
         {
+            var entry = row.Entry;
+            if (entry.ComparedLength != oldLength && entry.ComparedLength != newLength &&
+                !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
+                !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup))) continue;
             if (ReferenceEquals(row.Entry.File, file))
                 row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
             row.Refresh();
@@ -1713,6 +1720,7 @@ public sealed class MainViewModel : ViewModelBase
             Editor.Text = file.RawDisplayText;
         }
 
+        RefreshFilteredMembership();
         UpdateStatus();
     }
 
@@ -1775,6 +1783,7 @@ public sealed class MainViewModel : ViewModelBase
             ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({row.Entry.DuplicateSummary})");
         }
 
+        RefreshFilteredMembership();
         UpdateStatus();
     }
 
@@ -1928,7 +1937,9 @@ public sealed class MainViewModel : ViewModelBase
             return true;
         }
 
-        ChangedOnlyFilter = true;
+        if (IsShowingRelated) EndRelatedView();
+        if (ChangedOnlyFilter) ApplyFilter();
+        else ChangedOnlyFilter = true;
         return false;
     }
 }
