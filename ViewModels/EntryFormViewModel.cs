@@ -221,6 +221,12 @@ public sealed class EntryFormViewModel : ViewModelBase
     public void Commit()
     {
         var document = _file.Document;
+        // Raw edits can replace the document before a previous editor loses focus.
+        if (_template.IsBlockEntries && _targetBlock != null && !document.Tokens.Contains(_targetBlock))
+        {
+            return;
+        }
+
         string? blockKey = _template.IsBlockEntries
             ? _targetBlock?.Key
             : _template.HeaderBlock;
@@ -547,7 +553,7 @@ public sealed class EntryFormViewModel : ViewModelBase
             {
                 var fieldTemplate = _template.Fields.FirstOrDefault(f =>
                     f.Field.Equals(fieldName, StringComparison.OrdinalIgnoreCase) &&
-                    f.Type is not ("blockList" or "block" or "classList" or "rawBlockList"));
+                    f.IsScalar);
                 if (fieldTemplate == null)
                 {
                     continue;
@@ -556,11 +562,11 @@ public sealed class EntryFormViewModel : ViewModelBase
                 bool isTopLevel = !_template.IsBlockEntries &&
                     (_template.IsTopLevel || fieldTemplate.Type == "multilineString");
                 List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
-                string value = FormFieldBinding.ReadValue(scope, fieldTemplate);
-
-                var created = FieldViewModelFactory.Create(fieldTemplate, value, _enums, _assets, isTopLevel, _changed);
-                HookField(created);
-                section.Fields.Add(created);
+                foreach (var created in FormFieldBinding.CreateFields(scope, fieldTemplate, _enums, _assets, isTopLevel, _changed))
+                {
+                    HookField(created);
+                    section.Fields.Add(created);
+                }
             }
 
             if (_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
@@ -745,8 +751,18 @@ public sealed class EntryFormViewModel : ViewModelBase
 
     private void BuildBlocks(FaDocument document)
     {
-        foreach (var blockTemplate in _template.Fields.Where(f => f.Type == "block"))
+        foreach (var blockTemplate in _template.Fields.Where(f => f.Type is "block" or "anonymousBlocks"))
         {
+            if (blockTemplate.Type == "anonymousBlocks")
+            {
+                int index = 0;
+                foreach (var child in (HeaderScope(document) ?? []).OfType<FaBlockToken>().Where(b => b.IsAnonymous))
+                {
+                    AddTab(new FormBlockViewModel(child, blockTemplate, _enums, _assets, ++index));
+                }
+                continue;
+            }
+
             string blockName = blockTemplate.BlockName ?? blockTemplate.Field;
             var block = document.Tokens
                 .OfType<FaBlockToken>()
@@ -756,7 +772,11 @@ public sealed class EntryFormViewModel : ViewModelBase
                 continue;
             }
 
-            var vm = new FormBlockViewModel(block, blockTemplate, _enums, _assets);
+            AddTab(new FormBlockViewModel(block, blockTemplate, _enums, _assets));
+        }
+
+        void AddTab(FormBlockViewModel vm)
+        {
             foreach (var field in vm.Fields)
             {
                 HookField(field);
@@ -888,6 +908,25 @@ public sealed class FormRelatedFileViewModel : ViewModelBase
 /// `|` so existing checkbox-list editors can bind them.</summary>
 internal static class FormFieldBinding
 {
+    public static IEnumerable<FieldViewModel> CreateFields(List<FaToken> scope, FieldTemplate field,
+        EnumDataService enums, AssetIndex assets, bool isTopLevel, Action changed)
+    {
+        if (!field.PerOccurrence)
+        {
+            yield return FieldViewModelFactory.Create(field, ReadValue(scope, field), enums, assets, isTopLevel, changed);
+            yield break;
+        }
+
+        int occurrence = 0;
+        foreach (var token in scope.OfType<FaKeyValueToken>().Where(t =>
+                     t.Key.Equals(field.Field, StringComparison.OrdinalIgnoreCase)))
+        {
+            var editor = FieldViewModelFactory.Create(field, token.Value, enums, assets, isTopLevel, changed);
+            editor.BindOccurrence(token, ++occurrence);
+            yield return editor;
+        }
+    }
+
     public static string ReadValue(IEnumerable<FaToken> scope, FieldTemplate field)
     {
         var tokens = scope
@@ -920,7 +959,14 @@ public abstract class FieldViewModel : ViewModelBase
 
     public FieldTemplate FieldTemplate { get; }
     public string Key { get; }
-    public string Label { get; }
+    public string Label { get; private set; }
+    private FaKeyValueToken? _occurrence;
+
+    internal void BindOccurrence(FaKeyValueToken token, int number)
+    {
+        _occurrence = token;
+        Label = $"{Label} {number}";
+    }
     public bool IsTopLevel { get; }
 
     protected Action ChangedCallback { get; }
@@ -1007,6 +1053,17 @@ public abstract class FieldViewModel : ViewModelBase
         {
             Error = "Value cannot contain a double quote (\").";
             return false;
+        }
+
+        if (_occurrence != null)
+        {
+            if (ScopeTokens(document, blockKey, targetBlock)?.Contains(_occurrence) != true)
+                return false;
+
+            Error = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums)?.Message ?? string.Empty;
+            if (string.Equals(_occurrence.Value, Value, StringComparison.Ordinal)) return false;
+            _occurrence.SetValue(Value, _occurrence.IsValueQuoted);
+            return true;
         }
 
         if (FieldTemplate.Repeated)
@@ -1770,20 +1827,23 @@ public sealed class RefFieldViewModel : FieldViewModel
     public override string EditorKind => "ref";
 }
 
-/// <summary>Single named top-level block whose keys are edited in the form
-/// (for example .mbtc's Classes block).</summary>
+/// <summary>One named block or one exact anonymous child in authored order.</summary>
 public sealed class FormBlockViewModel
 {
-    public FormBlockViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets)
+    public FormBlockViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets,
+        int? occurrence = null)
     {
         Block = block;
-        Title = string.IsNullOrWhiteSpace(template.Label) ? block.Key : template.Label;
+        string label = string.IsNullOrWhiteSpace(template.Label) ? (block.IsAnonymous ? template.Field : block.Key) : template.Label;
+        Title = occurrence.HasValue ? $"{label} {occurrence}" : label;
         Fields = [];
 
         foreach (var fieldTemplate in template.Fields)
         {
-            string value = FormFieldBinding.ReadValue(block.Children, fieldTemplate);
-            Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
+            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
+            {
+                Fields.Add(field);
+            }
         }
     }
 
@@ -1900,8 +1960,10 @@ public sealed class FormBlockInstanceViewModel
 
         foreach (var fieldTemplate in template.Fields)
         {
-            string value = FormFieldBinding.ReadValue(block.Children, fieldTemplate);
-            Fields.Add(FieldViewModelFactory.Create(fieldTemplate, value, enums, assets, isTopLevel: false, changed: () => { }));
+            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
+            {
+                Fields.Add(field);
+            }
         }
     }
 

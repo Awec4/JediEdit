@@ -59,7 +59,10 @@ public sealed class GameFile
         ? $"pk3: {System.IO.Path.GetFileName(SourcePk3Path)}"
         : $"loose: {System.IO.Path.GetFileName(LoosePath ?? EntryPath)}";
 
-    public FaDocument Document => _document ??= FaParser.Parse(DecodedText);
+    public FaDocument Document => _document ??= ParseText(DecodedText);
+
+    public FaDocument ParseText(string text) =>
+        FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr");
 
     /// <summary>Swaps in a newly parsed document (used by raw-text editing).</summary>
     public void ReplaceDocument(FaDocument document)

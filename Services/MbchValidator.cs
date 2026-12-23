@@ -35,8 +35,7 @@ public static class MbchValidator
                 ? document.Tokens
                 : document.FindBlock(template.HeaderBlock!)?.Children;
         var fields = template.Fields
-            .Where(f => f.Type != "blockList" && f.Type != "block" && f.Type != "classList" &&
-                        f.Type != "rawBlockList")
+            .Where(f => f.IsScalar)
             .ToList();
 
         if (!template.IsBlockEntries && headerScope != null)
@@ -109,9 +108,18 @@ public static class MbchValidator
         FaBlockToken block, List<FieldTemplate> blockFields, EnumDataService enums,
         List<ValidationIssue> issues, string blockName, FormatTemplate? template = null)
     {
+        foreach (var group in blockFields.Where(f => f.Type == "anonymousBlocks"))
+        {
+            int number = 0;
+            foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
+            {
+                ValidateBlockChildren(child, group.Fields, enums, issues, $"{blockName}:{group.Field} {++number}");
+            }
+        }
+
         foreach (var kv in block.Children.OfType<FaKeyValueToken>())
         {
-            var field = blockFields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
+            var field = blockFields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
                         ?? (template != null && ReferenceEquals(blockFields, template.Fields)
                             ? FindDynamic(template, kv.Key)
                             : null);
@@ -377,8 +385,7 @@ public static class MbchValidator
     /// then dynamic patterns). Null when the key is not part of the template.</summary>
     public static FieldTemplate? FindField(FormatTemplate template, string key)
     {
-        return template.Fields.FirstOrDefault(f => f.Type != "blockList" && f.Type != "block" &&
-                        f.Type != "classList" && f.Type != "rawBlockList" &&
+        return template.Fields.FirstOrDefault(f => f.IsScalar &&
                         f.Field.Equals(key, StringComparison.OrdinalIgnoreCase))
                ?? FindDynamic(template, key);
     }

@@ -161,12 +161,20 @@ public static class FileDiagnosticsService
         List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
         List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false)
     {
-        string candidateScope = blockKey ?? "(top level)";
+        string candidateScope = targetBlock?.IsAnonymous == true ? blockLabel : blockKey ?? "(top level)";
+        foreach (var group in fields.Where(f => f.Type == "anonymousBlocks"))
+        {
+            int number = 0;
+            foreach (var child in scope.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
+            {
+                ScanScope(child.Children, child.Key, $"{blockLabel} / {group.Field} {++number}",
+                    group.Fields, template, enums, issues, child);
+            }
+        }
 
         FieldTemplate? ResolveField(string key) =>
             fields.FirstOrDefault(f => f.Field.Equals(key, StringComparison.OrdinalIgnoreCase) &&
-                                       f.Type != "blockList" && f.Type != "block" &&
-                                       f.Type != "classList" && f.Type != "rawBlockList")
+                                       f.IsScalar)
             ?? (scopeIsEntryFields || fields == template.Fields ? MbchValidator.FindField(template, key) : null);
 
         // Duplicated keys inside the same block. Repeated-key fields are legal
@@ -177,7 +185,7 @@ public static class FileDiagnosticsService
                      .Where(g => g.Count() > 1))
         {
             var repeatedField = ResolveField(duplicate.Key);
-            if (repeatedField?.Repeated == true)
+            if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true)
             {
                 continue;
             }
@@ -194,8 +202,7 @@ public static class FileDiagnosticsService
                 TargetBlock: targetBlock));
         }
 
-        var knownKeys = fields.Where(f => f.Type != "blockList" && f.Type != "block" &&
-                                          f.Type != "classList" && f.Type != "rawBlockList")
+        var knownKeys = fields.Where(f => f.IsScalar)
             .Select(f => f.Field).ToList();
 
         foreach (var kv in scope.OfType<FaKeyValueToken>())
@@ -239,7 +246,8 @@ public static class FileDiagnosticsService
             var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {
-                string? canonical = BuildCanonicalFullValue(kv.Value, field, enums);
+                // Key-based fixes cannot address one specific occurrence.
+                string? canonical = field.PerOccurrence ? null : BuildCanonicalFullValue(kv.Value, field, enums);
                 issues.Add(new DiagnosticIssue(
                     valueIssue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
                     $"{candidateScope} / {kv.Key}",

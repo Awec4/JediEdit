@@ -14,17 +14,23 @@ public sealed class FaParser
     private const int MaxBlockDepth = 256;
 
     private readonly string _s;
+    private readonly bool _anonymousNestedBlocks;
+    private bool InDirectiveScope => _anonymousNestedBlocks && _depth > 0;
     private int _pos;
     private int _depth;
 
-    private FaParser(string text)
+    private FaParser(string text, bool anonymousNestedBlocks = false)
     {
         _s = text;
+        _anonymousNestedBlocks = anonymousNestedBlocks;
     }
 
-    public static FaDocument Parse(string text)
+    public static FaDocument Parse(string text) => Parse(text, anonymousNestedBlocks: false);
+
+    /// <summary>When nested blocks are anonymous, only root lines can introduce named blocks.</summary>
+    public static FaDocument Parse(string text, bool anonymousNestedBlocks)
     {
-        var parser = new FaParser(text);
+        var parser = new FaParser(text, anonymousNestedBlocks);
         var document = new FaDocument();
         try
         {
@@ -187,7 +193,7 @@ public sealed class FaParser
         else
         {
             int keyStart = _pos;
-            while (_pos < _s.Length && !IsBoundary(_s[_pos]))
+            while (_pos < _s.Length && !IsBoundary(_s[_pos]) && !(InDirectiveScope && _s[_pos] == '}'))
             {
                 _pos++;
             }
@@ -202,18 +208,18 @@ public sealed class FaParser
     {
         string separator = ReadWhitespaceRun();
 
-        if (_pos < _s.Length && _s[_pos] == '{')
+        if (!InDirectiveScope && _pos < _s.Length && _s[_pos] == '{')
         {
             tokens.Add(ParseBlock(leading, key, isKeyQuoted, braceSeparator: separator,
                 headerValue: string.Empty, isHeaderValueQuoted: false));
             return;
         }
 
-        if (_pos >= _s.Length || _s[_pos] == '\r' || _s[_pos] == '\n')
+        if (_pos >= _s.Length || _s[_pos] is '\r' or '\n' || (InDirectiveScope && _s[_pos] is '{' or '}'))
         {
             string eol = ReadLineEnding();
 
-            if (TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
+            if (!InDirectiveScope && TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
             {
                 var block = new FaBlockToken
                 {
@@ -296,8 +302,10 @@ public sealed class FaParser
 
         string eol = ReadLineEnding();
 
-        // A header line is never followed by an inline comment.
-        if (trailingComment.Length == 0 && TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
+        // In an anonymous scope a following brace belongs to a sibling, even after a bare flag.
+        bool commentedHeader = _anonymousNestedBlocks && _depth == 0 && value.Length == 0;
+        if (!InDirectiveScope && (trailingComment.Length == 0 || commentedHeader) &&
+            TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
         {
             var block = new FaBlockToken
             {
@@ -307,7 +315,7 @@ public sealed class FaParser
                 KeySeparator = separator,
                 IsHeaderValueQuoted = isValueQuoted,
                 HeaderValue = value,
-                HeaderTrailingWhitespace = trailing,
+                HeaderTrailingWhitespace = trailing + trailingComment,
                 HeaderLineEnding = eol,
                 OpenGapRaw = gapRaw,
                 BraceLeadingWhitespace = braceLeading,
@@ -492,7 +500,7 @@ public sealed class FaParser
         while (_pos < _s.Length)
         {
             char c = _s[_pos];
-            if (c == '\r' || c == '\n')
+            if (c == '\r' || c == '\n' || (InDirectiveScope && c is '{' or '}'))
             {
                 break;
             }

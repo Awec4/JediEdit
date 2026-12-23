@@ -53,6 +53,11 @@ game tokens are retained.
 
 ## Writing tests
 
+`AnonymousStageTests` covers exact occurrence edits, duplicate diagnostics
+and stale form commits. Its corpus test reads loose and archived `.shader`
+and `.mtr` files through `GameFile` and verifies byte equality and reparse
+stability with anonymous nested blocks enabled.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

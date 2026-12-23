@@ -167,9 +167,14 @@ Views/
 
 ### Document ownership
 
-Extend the shared FA token model for ordered anonymous blocks, repeated
-directives and bracket lists. Bind each occurrence to its position in the
-current document. Rebuild bindings after raw edits or structural changes.
+S1 uses `GameFile.ParseText` for initial loading and raw edits. For
+`.shader` and `.mtr` it enables anonymous nested blocks in the shared
+`FaParser`. Only root lines introduce named blocks in this mode. Thus
+`cull disable` followed by a stage remains a separate property. Other
+formats retain the default grammar for nested named and valued headers.
+The `anonymousBlocks` and `PerOccurrence` template options bind the exact
+block and directive tokens. Rebuild bindings after raw edits or structural
+changes. Typed bracket lists are planned in E1.
 Templates describe fields and valid repetitions so diagnostics can distinguish
 legal repeated primitives from accidental duplicates. Only explicit editor
 commands mutate tokens. Existing dirty tracking and SaveService remain in force.

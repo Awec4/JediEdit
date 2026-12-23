@@ -99,6 +99,8 @@ public sealed class FaBlockToken : FaToken
 
     public List<FaToken> Children { get; } = new List<FaToken>();
 
+    public bool IsAnonymous => Key.Length == 0 && !IsKeyQuoted;
+
     public string CloseLeadingWhitespace { get; set; } = string.Empty;
     public string CloseTrailing { get; set; } = string.Empty;
     public string CloseLineEnding { get; set; } = string.Empty;

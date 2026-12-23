@@ -1714,7 +1714,7 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        file.ReplaceDocument(FaParser.Parse(text));
+        file.ReplaceDocument(file.ParseText(text));
         row!.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
         row.Refresh();
         _formGeneration++;

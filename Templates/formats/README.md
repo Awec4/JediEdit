@@ -84,6 +84,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
 | `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |
+| `PerOccurrence` | Create one numbered editor per authored occurrence of a key in the current scope. Each editor keeps the exact token and its quoting. Use this instead of `Repeated` for ordered directives. |
 | `Quoted` | New values are written quoted when the field is added. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
@@ -96,7 +97,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
-| `Fields` | Child field definitions, used when `Type` is `block`, `blockList`, or `classList`. |
+| `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |
 
 ### Field types
 
@@ -114,6 +115,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
+| `anonymousBlocks` | One numbered tab per anonymous child in document order | Applies child `Fields` within the selected entry or header scope |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
 | `rawBlockList` | Raw-text tab with one multiline editor per matched block | Edits the block's inner lines verbatim; untouched blocks keep their original tokens |
 | `forceInfo` | Interactive `.jkb` force-power editor | Parses `rank-side-18 digits` in OpenJK `FP_*` order into rank/side/level controls and rebuilds the packed 22-character value on edits |
@@ -122,6 +124,28 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 Empty values are allowed and skip type validation. New values are written in the
 form the template specifies (`Quoted`), while existing untouched tokens retain
 their authored quoting and formatting.
+
+### Anonymous stages and ordered directives
+
+For a block-entry material template, include this field in the template's
+root `Fields` list. Existing stages become Stage 1, Stage 2 and so on.
+
+```json
+{
+  "Field": "Stages",
+  "Label": "Stage",
+  "Type": "anonymousBlocks",
+  "Fields": [
+    { "Field": "map", "Type": "string" },
+    { "Field": "tcMod", "Label": "Modifier", "Type": "string", "PerOccurrence": true }
+  ]
+}
+```
+
+Each stage numbers its own modifiers from one. Matching ignores key case.
+Editing Modifier 2 keeps the first modifier, intervening lines, comments
+and original key spelling intact. Absent per-occurrence fields produce no
+editors. Adding and reordering stages are separate structural operations.
 
 ### Conditional visibility
 

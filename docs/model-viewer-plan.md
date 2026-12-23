@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1 and F2 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, address anonymous stages and repeated directives in S1.
+Next, add the shader template and material editing controls in S2.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -184,6 +184,10 @@ changing targets preserved a paused sample and 4× playback stopped at the
 end with looping disabled. Reuse the timeline for S6, 08 and P1.
 
 ## Shader editing and preview
+
+S1 provides [anonymous stage and occurrence bindings](../Templates/formats/README.md#anonymous-stages-and-ordered-directives).
+The tests use an in-memory template. The shipping shader template belongs
+to S2 and editable Rend2 file registration belongs to R3.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

@@ -57,6 +57,9 @@ public sealed class TemplateHeaderRef
 
 public sealed class FieldTemplate
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsScalar => Type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks");
+
     public string Field { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
     public string Type { get; set; } = "string";
@@ -71,6 +74,10 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Repeated { get; set; }
+    /// <summary>Bind each authored occurrence independently, without joining or splitting values.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PerOccurrence { get; set; }
     public string? Default { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
