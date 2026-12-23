@@ -1,11 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01 implemented. Remaining items are proposed. Each ID represents one reviewable pull request. Keep the
+Status — 01 and 02 implemented. Remaining items are proposed.
+Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, prototype the viewport in 02 and build the shared texture and playback services.
+Next, build the shared texture and playback services.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -48,6 +49,13 @@ pan, zoom and reset. Report unsupported graphics contexts without blocking editi
 
 **Review** — check winding, depth, resize, DPI, hide/show and disposal. Record
 Windows, Linux and macOS results or gaps before choosing the final backend.
+
+**Prototype results** — Windows ANGLE OpenGL ES 3.0 rendered the synthetic
+crystals at 760 × 486 and 530 × 470 pixels. Framebuffer sampling found all
+three colours and 16 depth bits. Hide/show and close/reopen produced new
+frames. Automated tests check winding, projection and camera movement.
+Linux, macOS, mixed-DPI transitions and graphics failure recovery still
+need live verification. Keep the backend decision provisional.
 This can proceed alongside 01.
 
 ### F1. Shared textures (01)

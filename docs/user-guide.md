@@ -4,6 +4,22 @@ JediEdit edits Jedi Academy and Movie Battles II text game files. It can open
 loose files and files inside `.pk3` archives, show a template-driven form when a
 format has a template, and save changes without rewriting untouched text.
 
+## 3D preview prototype
+
+Select **3D Preview** on the ribbon to open the test scene in a separate
+window. The three crystals are built in. No profile is required, and game
+models are not loaded yet.
+
+| Action | Mouse | Keyboard with viewport focused |
+|---|---|---|
+| Orbit | Left drag | Arrow keys |
+| Pan | Right drag | Shift + arrows |
+| Zoom | Wheel | + or − |
+| Reset | Reset camera | Home |
+
+The header shows the graphics version and viewport size in pixels.
+If OpenGL is unavailable, close the preview and continue editing.
+
 ## First run and profiles
 
 A profile is a named unit of work for one game install or mod folder. It remembers

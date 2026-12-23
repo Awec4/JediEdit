@@ -84,6 +84,14 @@ ReadBytes opens the winning source per request with a 64 MiB maximum and
 an optional lower caller limit. It reads disk bytes only. Use GameFile for
 unsaved editable text.
 
+Step 02 adds a non-modal `ViewportWindow` owned by the main window.
+`PreviewViewport` handles pointer and keyboard input, scales logical bounds
+to pixels and requests frames on demand. `Rendering/OrbitCamera.cs` and
+`PrototypeMesh.cs` use System.Numerics independently of Avalonia.
+`PrototypeRenderer` projects the small test mesh on the CPU and submits
+coloured triangles through Avalonia's GlInterface. GPU objects belong to
+one context. Deinitialization deletes them and context loss drops stale handles.
+
 The [implementation plan](model-viewer-plan.md) introduces one viewport for
 models, materials and effects. The following layout includes the resolver
 and proposed additions.
