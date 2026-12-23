@@ -2,8 +2,7 @@
 
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
-form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
-`Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`,
+form fields. Edit all templates directly. Alongside `mbch.json`, the files `mbtc.json`,
 `npc.json`, `veh.json`, `vwp.json`, `sab.json`, and `jkb.json` are authored templates
 (`.mbtc` team fields and class lists, multi-entry `.npc` and `.veh` vehicle blocks
 with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model
@@ -315,5 +314,4 @@ the raw tab.
    case-insensitive but diagnostics show authored keys.
 4. Run `dotnet test JediEdit.sln` and include a non-canonical round-trip test for
    new field types.
-5. For generated templates, update the generator under
-   `JediEdit.Tests/EnumVendoring/` and regenerate instead of editing JSON by hand.
+5. Check types and allowed values against game code and update template tests.

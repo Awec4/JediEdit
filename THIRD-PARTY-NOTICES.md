@@ -5,10 +5,9 @@ materials retain their upstream terms.
 
 ## mbii-foundry
 
-The [vendored schemas and data](Vendor/mbii-foundry/) are provided under
-[Apache License 2.0](Vendor/mbii-foundry/LICENSE). JediEdit transforms this
-metadata into the editor's MBCH template and enum JSON files. See the
-[generation mapping](Vendor/mbii-foundry/README.md) in the source tree.
+The MBCH template and several enum lists incorporate material adapted from
+mbii-foundry under the [Apache License 2.0](LICENSE-mbii-foundry.txt).
+Their `Source` fields record the original inputs.
 
 ## Application dependencies
 

@@ -24,16 +24,7 @@ run instead of skipping (see `docs/testing.md`).
 ## Before opening a pull request
 
 1. Build and run the test suite.
-2. If you changed `Templates/` or `Vendor/mbii-foundry/`, regenerate the affected
-   outputs and run the idempotency tests:
-
-```powershell
-$env:JEDITEDIT_REGEN_ENUMS = "1"
-$env:JEDITEDIT_REGEN_MBCH = "1"
-dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumVendoringTests|FullyQualifiedName~MbchTemplateTests"
-Remove-Item Env:JEDITEDIT_REGEN_ENUMS, Env:JEDITEDIT_REGEN_MBCH
-```
-
+2. Edit the JSON under `Templates/` directly for template and enum changes.
 3. Add or update tests for the change, including regression tests for bug fixes.
 4. Keep the change focused and avoid unrelated formatting churn.
 
@@ -70,11 +61,10 @@ The critical rules are:
    `Templates/formats/README.md`.
 2. Reference enum files by `EnumRef` instead of embedding value lists.
 3. Add or extend tests for loading, grid resolution, validation, and editing.
-4. If the format is generated from external metadata, add the generator and
-   vendored source, and document the regeneration step.
+4. Verify field names, types, and allowed values against the game parser.
 
 ## Commit and pull request style
 
 - Write concise commit messages describing the change.
 - Mention the affected subsystem in the pull request summary and list validation
-  performed (build, tests, corpus availability, regeneration).
+  performed (build, tests, corpus availability).

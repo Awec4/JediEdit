@@ -1,15 +1,8 @@
-using System.Text.Json;
 using JediEdit.Services;
-using JediEdit.Tests.EnumVendoring;
 using Xunit;
 
 namespace JediEdit.Tests;
 
-/// <summary>
-/// mbch.json template generation (plan §M2). The committed
-/// Templates/formats/mbch.json is generated from the vendored
-/// Vendor/mbii-foundry/schemas/mbch_schema.json; regenerate with JEDITEDIT_REGEN_MBCH=1.
-/// </summary>
 public class MbchTemplateTests
 {
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
@@ -190,48 +183,4 @@ public class MbchTemplateTests
                value.Contains('%') && value.Contains(' ') ||
                value.Length > 60 && value.Contains(' ');
     }
-
-    [Fact]
-    public void Regeneration_IsIdempotent()
-    {
-        string vendor = TestPaths.VendorDirectory;
-
-        string outputPath = Path.Combine(Path.GetTempPath(), "jediedit-tests", "mbch-" + Guid.NewGuid().ToString("N") + ".json");
-        try
-        {
-            MbchTemplateGenerator.Generate(vendor, outputPath);
-            string regenerated = File.ReadAllText(outputPath);
-            string committed = File.Exists(TemplatePath) ? File.ReadAllText(TemplatePath) : string.Empty;
-
-            Assert.True(
-                Normalized(regenerated) == Normalized(committed),
-                "Templates/formats/mbch.json is out of date; regenerate with JEDITEDIT_REGEN_MBCH=1.");
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(outputPath);
-            }
-            catch (IOException)
-            {
-            }
-        }
-    }
-
-    /// <summary>Regeneration entry point: run with JEDITEDIT_REGEN_MBCH=1.</summary>
-    [Fact]
-    public void VendorStep()
-    {
-        if (Environment.GetEnvironmentVariable("JEDITEDIT_REGEN_MBCH") != "1")
-        {
-            return;
-        }
-
-        string vendor = TestPaths.VendorDirectory;
-        MbchTemplateGenerator.Generate(vendor, TemplatePath);
-    }
-
-    private static string Normalized(string json) =>
-        JsonSerializer.Serialize(JsonSerializer.Deserialize<JsonElement>(json));
 }

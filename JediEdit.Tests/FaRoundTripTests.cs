@@ -16,8 +16,6 @@ public static class TestPaths
 
     public static bool ExampleFilesAvailable => Directory.Exists(ExampleFiles);
 
-    public static string VendorDirectory => Path.Combine(RepoRoot, "Vendor", "mbii-foundry");
-
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

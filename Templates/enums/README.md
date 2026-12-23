@@ -1,12 +1,7 @@
 # Enum data
 
 Enum JSON files in this directory are loaded by `EnumDataService` and referenced
-from format templates through `FieldTemplate.EnumRef`. Most are vendored from the
-mbii-foundry metadata under `Vendor/mbii-foundry`; regenerate those after
-updating the vendored sources with `JEDITEDIT_REGEN_ENUMS=1`. `time_periods.json`,
-`classes_allowed.json`, `npc_*.json`, `veh_*.json`, `sab_*.json`, and
-`jkb_campers.json` are authored for the `.mbtc`, `.npc`, `.veh`, `.sab`, and `.jkb`
-forms.
+from format templates through `FieldTemplate.EnumRef`.
 
 Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`,
 `force_powers`, `holdables`, `jkb_campers`, `npc_classes`, `npc_move_types`, `npc_ranks`,
@@ -37,7 +32,7 @@ Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`,
 | Property | Meaning |
 | --- | --- |
 | `Id` | Enum identifier matched by `EnumRef` (case-insensitive). |
-| `Source` | Provenance note from the generator. |
+| `Source` | Provenance note for the list. |
 | `Games` | Optional game ids on the whole list or on one token. |
 | `Mode` | Optional OpenJK loader hint on a token, `sp` or `mp`. |
 | `Values` | Allowed tokens in display/validation order. |
@@ -51,7 +46,7 @@ Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`,
 | `Effect` | Level description/effect text. |
 | `FpCost` | Optional force-point cost. |
 
-Fields not present in the JSON stay null and are omitted when regenerated.
+Optional fields omitted from the JSON stay null.
 
 ## How enums are used
 
@@ -66,17 +61,15 @@ Fields not present in the JSON stay null and are omitted when regenerated.
 - Grid columns with `Format: "enum"` resolve the stored value to its `Label`.
 - Description and power estimation use labels and level metadata.
 
-## Source metadata and generation
+## Maintaining enum lists
 
-`Vendor/mbii-foundry/schemas/enums/*.json` provides the token lists and enum-level
-documentation; `Vendor/mbii-foundry/data/*.json` adds labels, descriptions, rank
-caps, and level details where available. `JediEdit.Tests/EnumVendoring/EnumVendor.cs`
-merges them and normalizes `EAS_*` extension abilities out of `holdables`.
+Edit the JSON directly. Check tokens and rank limits against the game code.
+Keep extension abilities (`EAS_*`) out of `holdables`.
 
 ## Profiles and modes
 
 Use `Games` on a file to replace a shared list for those profiles. For example,
-`weapons_openjk.json` supplies `weapons` for `ja` and `swgl`, while the generated
+`weapons_openjk.json` supplies `weapons` for `ja` and `swgl`, while
 `weapons.json` supplies it for `mb2`. Within a list, `Games` on a value limits
 that token to the specified games. Omit either property for shared data. Use
 one replacement per game and id. Unscoped lookups combine lists by token for
@@ -91,30 +84,16 @@ The shorthand never belongs to the shared list.
 
 Weapon and Force choices follow the game lookup tables. SWGL can additionally
 load weapon classnames at runtime, so a custom pack can supply unlisted names.
-The MB2 generator filters sentinels and uses explicit additions from the
+The MB2 lists exclude sentinels and include additions documented in the
 [R22.0](https://community.moviebattles.org/threads/moviebattles-ii-r22-0-00-released.20063/),
 [R22.2](https://community.moviebattles.org/threads/moviebattles-ii-r22-2-00-released.20108/),
 [R22.3](https://community.moviebattles.org/threads/moviebattles-ii-r22-3-00-released.20139/),
 [R22.5](https://community.moviebattles.org/threads/moviebattles-ii-r22-5-00-released.20188/)
 and [R22.7](https://community.moviebattles.org/threads/moviebattles-ii-r22-7-00-released.20207/)
 release notes. The spelling `FP_DARKRAGE` also appears in shipped FA files.
-Regeneration does not scan local game files.
-
-Regenerate with:
-
-```powershell
-$env:JEDITEDIT_REGEN_ENUMS = "1"
-dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumVendoringTests"
-Remove-Item Env:JEDITEDIT_REGEN_ENUMS
-```
-
-Then run `Regeneration_IsIdempotent` (in `EnumVendoringTests`) to
-confirm the committed files match the vendored inputs.
 
 ## Adding an enum
 
-1. Add a `VendorSource` entry in `EnumVendor.Sources` and place the source JSON
-   under `Vendor/mbii-foundry/schemas/enums/` (and `data/` if there is a data file).
-2. For hand-authored lists, create the JSON directly and specify the game scope.
-3. Set `EnumRef` in the relevant template fields.
-4. Regenerate, run the tests, and commit the generated JSON with the sources.
+1. Create the JSON file directly and specify the game scope where needed.
+2. Set `EnumRef` in the relevant template fields.
+3. Verify the tokens against game code and update the enum tests.

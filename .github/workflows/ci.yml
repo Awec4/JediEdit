@@ -26,6 +26,3 @@ jobs:
 
       - name: Test
         run: dotnet test JediEdit.sln --configuration Release --no-build --logger "console;verbosity=normal"
-
-      - name: Verify generated templates and enums
-        run: dotnet test JediEdit.sln --configuration Release --no-build --filter "FullyQualifiedName~Regeneration_IsIdempotent"

@@ -67,20 +67,11 @@ Tests that need the sample corpus under `ExampleFiles/` (gitignored) use
 full checkout of the corpus is required for complete coverage. See
 [docs/testing.md](docs/testing.md).
 
-### Regenerating templates and enums
+### Editing templates and enums
 
-The `.mbch` form template and enum JSON files are generated from the schema metadata
-vendored under `Vendor/mbii-foundry`:
-
-```powershell
-$env:JEDITEDIT_REGEN_ENUMS = "1"
-$env:JEDITEDIT_REGEN_MBCH = "1"
-dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumVendoringTests|FullyQualifiedName~MbchTemplateTests"
-Remove-Item Env:JEDITEDIT_REGEN_ENUMS, Env:JEDITEDIT_REGEN_MBCH
-```
-
-The regenerated outputs land in `Templates/enums/*.json` and
-`Templates/formats/mbch.json`; commit them with the change.
+Edit the [format templates](Templates/formats/README.md) and
+[enum lists](Templates/enums/README.md) directly. Check changes against the
+game parser and run `dotnet test JediEdit.sln`.
 
 ## Project layout
 
@@ -91,10 +82,9 @@ The regenerated outputs land in `Templates/enums/*.json` and
 | `Services/` | Templates, enums, diagnostics, validation, power estimate, save/load, settings, themes |
 | `ViewModels/` | Main window state, entry form editors, dialogs, grid helpers |
 | `Views/` | Avalonia views (main window, ribbon, entry grid/form, editor, diagnostics, dialogs) |
-| `Templates/` | Generated form templates (`formats/`) and enum metadata (`enums/`) |
-| `Vendor/mbii-foundry/` | Vendored mbii-foundry schemas, data, and license used by the generators |
+| `Templates/` | Form templates (`formats/`) and enum metadata (`enums/`) |
 | `Themes/` | Application themes |
-| `JediEdit.Tests/` | xUnit test suite, including vendoring generators and golden round-trip tests |
+| `JediEdit.Tests/` | xUnit test suite, including template checks and golden round-trip tests |
 | `docs/` | User guide, architecture, and testing documentation |
 | `ExampleFiles/` | Local sample corpus (gitignored) |
 
@@ -102,7 +92,7 @@ The regenerated outputs land in `Templates/enums/*.json` and
 
 - [User guide](docs/user-guide.md) — profiles, loading files, editing, diagnostics, saving, settings
 - [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
-- [Testing](docs/testing.md) — test corpus, regeneration, writing tests
+- [Testing](docs/testing.md) — test corpus, template checks, writing tests
 - [Roadmap](docs/ROADMAP.md) — remaining formats, features, and platform work
 - [Viewer and editor plan](docs/model-viewer-plan.md) — models, animations, shaders and effects
 - [UI design](docs/ui-design.md) — interface conventions and preview mockups
@@ -113,8 +103,7 @@ The regenerated outputs land in `Templates/enums/*.json` and
 
 ## Acknowledgements
 
-Enum and template schema metadata is vendored from
-[mbii-foundry](Vendor/mbii-foundry/README.md); see `Vendor/mbii-foundry/LICENSE`.
+See [third-party notices](THIRD-PARTY-NOTICES.md) for template and enum attribution.
 
 ## License
 

@@ -21,11 +21,8 @@ dotnet run --project JediEdit.csproj
 - Tests requiring `ExampleFiles/` use `[CorpusFact]` / `[CorpusTheory]`, which skip
   when the gitignored corpus is absent. Some tests still read `ExampleFiles/` directly;
   do not assume a clean run without the corpus.
-- Template/enum regeneration is driven by tests via `JEDITEDIT_REGEN_ENUMS=1` and
-  `JEDITEDIT_REGEN_MBCH=1` (`JediEdit.Tests/EnumVendoring/`, `EnumVendoringTests.cs`,
-  `MbchTemplateTests.cs`). Sources live in `Vendor/mbii-foundry/`; outputs are
-  `Templates/enums/*.json` and `Templates/formats/mbch.json`. Run the `Regeneration_IsIdempotent`
-  tests after changing either side.
+- Edit `Templates/enums/*.json` and `Templates/formats/*.json` directly. Verify
+  changes against game code and update the corresponding template tests.
 - Settings persist in `%AppData%/JediEdit/settings.json`.
 - Docs live in `README.md`, `docs/user-guide.md`, `docs/architecture.md`,
   `docs/testing.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`, and the
@@ -86,7 +83,7 @@ views or DataTemplates. DataTemplates for VM-typed content go in
   bugs.
 - On Windows with the `ExampleFiles/` corpus present, corpus-backed golden tests cover
   round-tripping.
-- Test-only helpers live in `JediEdit.Tests/EnumVendoring/` and `TestAttributes.cs`.
+- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`.
 - `MainViewModel` accepts a templates base directory in its constructor for tests.
 
 ## Conventions

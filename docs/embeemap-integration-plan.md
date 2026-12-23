@@ -183,7 +183,7 @@ completion, then remove the test deployment.
   themes at minimum size and high DPI with long paths and multiple dirty tabs.
 - [ ] Run `dotnet build JediEdit.sln` and `dotnet test JediEdit.sln` with
   and without the optional corpus. Report skips and direct corpus dependencies.
-  Run regeneration idempotency checks when templates or enums change.
+  Run template and enum tests when templates or enums change.
 - [ ] Run EmBeeMap's type check, Vitest, production build, Edge smoke test
   and Tauri debug build. Add a Windows integration job for bridge fixtures,
   migration, package comparisons and a packaged-app offline launch.

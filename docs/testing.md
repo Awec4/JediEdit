@@ -28,27 +28,17 @@ root. `TestPaths` (in `JediEdit.Tests/FaRoundTripTests.cs`) locates the repo roo
 by walking up from the test binary until it finds `JediEdit.sln`. CI (which has no
 corpus) runs the same suite; corpus tests report as skipped there.
 
-## Regeneration tests
+## Template and enum tests
 
-Template and enum outputs are generated from `Vendor/mbii-foundry/`:
+`MbchTemplateTests` checks the committed MBCH fields, types, sections, and
+grid columns. With the corpus available it also checks field coverage.
+`EnumTemplateTests` checks enum values, rank metadata, and game-specific lists.
+When the game parser changes, edit the JSON in `Templates/` directly and
+update the corresponding assertions.
 
 ```powershell
-$env:JEDITEDIT_REGEN_ENUMS = "1"
-$env:JEDITEDIT_REGEN_MBCH = "1"
-dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumVendoringTests|FullyQualifiedName~MbchTemplateTests"
-Remove-Item Env:JEDITEDIT_REGEN_ENUMS, Env:JEDITEDIT_REGEN_MBCH
+dotnet test JediEdit.sln --filter "FullyQualifiedName~EnumTemplateTests|FullyQualifiedName~MbchTemplateTests"
 ```
-
-- `EnumVendoringTests.VendorStep` rewrites `Templates/enums/*.json` when
-  `JEDITEDIT_REGEN_ENUMS=1`.
-- `MbchTemplateTests` rewrites `Templates/formats/mbch.json` when
-  `JEDITEDIT_REGEN_MBCH=1`.
-- `Regeneration_IsIdempotent` tests verify that regenerating from
-  the vendored sources matches the committed JSON. Run them after changing either
-  the vendored metadata or the generators.
-
-Regeneration is independent of the local corpus. Update the release additions
-in `EnumVendor` and `MbchTemplateGenerator` when MB2 changes its FA parser.
 The NPC corpus intentionally mixes games. Test profile-specific acceptance
 with `EnumDataService.ForGame`.
 
@@ -97,5 +87,4 @@ and dirty state stay unchanged.
   temporary directories.
 - `MainViewModel` accepts a templates base directory in its constructor for tests;
   it also accepts injected confirmation/file-picker callbacks for dialog flows.
-- Test helpers for vendoring live in `JediEdit.Tests/EnumVendoring/`; corpus skip
-  attributes live in `JediEdit.Tests/TestAttributes.cs`.
+- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`.

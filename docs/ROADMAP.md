@@ -33,7 +33,7 @@ ReactiveUI 24 dependency upgrade are complete.
   generator tests.
 - **Enum overlays** — load user enum data and descriptions from
   `%AppData%/JediEdit/templates/enums/*.json` after the app enums, so acceptable
-  values can be edited without regenerating vendored files; malformed overlays fall
+  values can be edited without changing bundled files; malformed overlays fall
   back to app defaults.
 - **Template editor window** — copy an app template to an overlay and edit format,
   extensions, entry type, header, entry-name field, fields (add/remove/reorder,
@@ -176,8 +176,7 @@ for shaders, effects, models, animation, saber blades and audio playback.
 
 - Byte-identical round-trip remains the hard constraint: every new template,
   diagnostic fix, and editor path must leave unmodified tokens untouched.
-- Template overlays must never corrupt app templates; schema validation and
-  generator idempotency tests guard this.
+- Validate template overlays and test that loading them leaves bundled templates intact.
 - Conditional fields must never write or clear hidden values on browse/edit.
 - Enum metadata must carry a source note; MB2/SWGL enums drift across releases.
 - Power-estimate formulas stay in one place and remain labeled as estimates; any

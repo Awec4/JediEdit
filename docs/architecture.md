@@ -294,7 +294,7 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   stable.
 - Save warns when errors remain.
 
-## Templates and generated data
+## Templates and enum data
 
 - `Templates/formats/*.json` implement schema v1 (see
   `Templates/formats/README.md`). Templates are block-scoped by default
@@ -304,8 +304,7 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
 - `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
   per-level data (see `Templates/enums/README.md`).
-- `mbch.json` and enum files are generated from the vendored metadata in
-  `Vendor/mbii-foundry` by test-driven generators under `JediEdit.Tests/EnumVendoring/`.
+- The JSON files under `Templates/` are maintained directly and checked against game code.
 
 ## UI patterns and pitfalls
 
@@ -319,5 +318,5 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 ## Testing
 
 The test suite covers the parser, golden round-trips over the corpus, form/edit
-dirty tracking, diagnostics, save flows, templates, enum vendoring, and settings.
+dirty tracking, diagnostics, save flows, templates, enum data, and settings.
 See `docs/testing.md`.

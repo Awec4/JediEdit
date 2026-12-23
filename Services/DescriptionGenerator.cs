@@ -218,7 +218,7 @@ public static class DescriptionGenerator
             : value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(t => t.Length > 0 && t != "0" && !t.Equals("WP_NONE", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Display name via vendored enum data when available; falls back
+    /// <summary>Display name via bundled enum data when available; falls back
     /// to a prettified raw token.</summary>
     private static string DisplayName(string enumId, string token, EnumDataService? enums)
     {

@@ -1,41 +1,28 @@
-using System.Text.Json;
 using JediEdit.Services;
 using JediEdit.Models.Game;
-using JediEdit.Tests.EnumVendoring;
 using Xunit;
 
 namespace JediEdit.Tests;
 
-/// <summary>
-/// Vendors mbii-foundry enum metadata into Templates/enums/*.json (plan §3.3).
-/// Uses the schema and data files vendored under Vendor/mbii-foundry, so no
-/// sibling repository checkout is required.
-/// </summary>
-public class EnumVendoringTests
+public class EnumTemplateTests
 {
-    [Fact]
-    public void VendoredSources_ExistInRepo()
+    [Theory]
+    [InlineData("attributes")]
+    [InlineData("class_flags")]
+    [InlineData("classes")]
+    [InlineData("force_powers")]
+    [InlineData("holdables")]
+    [InlineData("powerups")]
+    [InlineData("saber_styles")]
+    [InlineData("weapons")]
+    public void Mb2Enums_LoadWithValues(string id)
     {
-        Assert.True(Directory.Exists(TestPaths.VendorDirectory), "Vendor/mbii-foundry is missing");
-        foreach (var source in EnumVendor.Sources)
-        {
-            string schemaPath = Path.Combine(TestPaths.VendorDirectory, "schemas", "enums", source.SchemaFile);
-            Assert.True(File.Exists(schemaPath), $"Missing vendored enum schema: {source.SchemaFile}");
-        }
+        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        Assert.NotEmpty(enums.ForGame(GameKind.MB2).GetEnum(id)!.Values);
     }
 
     [Fact]
-    public void VendoredFiles_ExistInRepo()
-    {
-        foreach (var source in EnumVendor.Sources)
-        {
-            string path = Path.Combine(TestPaths.RepoRoot, "Templates", "enums", source.EnumId + ".json");
-            Assert.True(File.Exists(path), $"Missing vendored enum: {source.EnumId}");
-        }
-    }
-
-    [Fact]
-    public void VendoredFiles_ContainExpectedTokens()
+    public void EnumFiles_ContainExpectedTokens()
     {
         var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
 
@@ -51,8 +38,6 @@ public class EnumVendoringTests
         Assert.NotNull(pistol.Levels);
         Assert.Equal(3, pistol.Levels!.Count);
 
-        // v2 foundry data carries max_level only on attributes that still
-        // declare one; it is no longer part of the attributes enum schema.
         var ugl = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_UGL");
         Assert.Equal(3, ugl.MaxRank);
 
@@ -60,7 +45,6 @@ public class EnumVendoringTests
         Assert.Equal("Force Heal", heal.Label);
         Assert.Equal(3, heal.Levels!.Count);
 
-        // Data-only descriptions are used when the newer overview field is empty.
         var soldier = enums.GetEnum("classes")!.Values.First(v => v.Value == "MB_CLASS_SOLDIER");
         Assert.Contains("Soldier", soldier.Description);
         Assert.Equal("Imperial Medic", enums.GetEnum("classes")!.Values.First(v => v.Value == "MB_CLASS_IMPMEDIC").Label);
@@ -93,57 +77,4 @@ public class EnumVendoringTests
         Assert.Equal(["SABER_SINGLE", "SABER_STAFF"], mb.GetEnum("sab_saber_types")!.Values.Select(v => v.Value));
         Assert.Contains(ja.GetEnum("npc_saber_styles")!.Values, v => v.Value == "4" && v.Label == "Desann Style");
     }
-
-    [Fact]
-    public void Regeneration_IsIdempotent()
-    {
-        string vendor = TestPaths.VendorDirectory;
-
-        string outputDir = Path.Combine(Path.GetTempPath(), "jediedit-tests", "vendor-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            EnumVendor.VendorAll(vendor, outputDir);
-
-            foreach (var source in EnumVendor.Sources)
-            {
-                string regenerated = File.ReadAllText(Path.Combine(outputDir, source.EnumId + ".json"));
-                string committed = File.ReadAllText(
-                    Path.Combine(TestPaths.RepoRoot, "Templates", "enums", source.EnumId + ".json"));
-
-                Assert.True(
-                    Normalized(regenerated) == Normalized(committed),
-                    $"Templates/enums/{source.EnumId}.json is out of date with Vendored source metadata; run the vendor step.");
-            }
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(outputDir, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
-    }
-
-    /// <summary>
-    /// Regeneration entry point: run with JEDITEDIT_REGEN_ENUMS=1 to rewrite the
-    /// committed Templates/enums/*.json from the vendored schema/data metadata
-    /// (plan §3.3: "a small CLI/test regenerates them when the reference headers change").
-    /// </summary>
-    [Fact]
-    public void VendorStep()
-    {
-        if (Environment.GetEnvironmentVariable("JEDITEDIT_REGEN_ENUMS") != "1")
-        {
-            return;
-        }
-
-        string vendor = TestPaths.VendorDirectory;
-        EnumVendor.VendorAll(vendor, Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
-    }
-
-    private static string Normalized(string json) =>
-        JsonSerializer.Serialize(JsonSerializer.Deserialize<JsonElement>(json));
 }
