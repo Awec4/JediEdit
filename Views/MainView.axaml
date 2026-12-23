@@ -56,6 +56,10 @@
                  IsVisible="{Binding ShowDiagnosticsTab}">
           <views:DiagnosticsPane />
         </TabItem>
+        <TabItem Header="Duplicates" IsVisible="{Binding ShowDuplicatesTab}"
+                 IsSelected="{Binding DuplicatesActive, Mode=TwoWay}">
+          <views:DuplicatesPane />
+        </TabItem>
       </TabControl>
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource BgPanel}"

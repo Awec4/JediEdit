@@ -159,8 +159,13 @@ Required states:
 - **Diagnostics** — issue count, rows with severity label, location, message,
   and an optional fix button plus suggestion. Severity colors: `Danger` for
   errors, `Warning` for warnings, `FgSecondary` for info.
+- **Duplicates** — selected location and a virtualized list of related entries
+  with Compare and Go to file actions. Show in grid opens the related view.
 
 ### Dialogs
+
+- **Compare files** — two read-only panes with aligned line numbers,
+  synchronized vertical scrolling and previous/next change controls.
 
 - **Settings** — tabbed with a section heading/hint on every tab: Appearance
   (theme, editor font size, live theme preview card showing palette tokens,

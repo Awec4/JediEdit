@@ -247,6 +247,10 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
    their path and material override groups. Filters use these references
    without rereading files. An edit updates the old and new byte-length
    groups and any overrides affected by those changes.
+   The Duplicates tab builds details only while selected. The comparison
+   dialog runs `FileComparison` on demand on a worker thread. It trims matching
+   prefixes and suffixes, uses longest common subsequences for small spans,
+   and switches to forward matching to bound memory for large rewrites.
    Priority applies only within each lowercase normalized path and is
    `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
 

@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:JediEdit.Services"
+        x:Class="JediEdit.Views.ComparisonDialog"
+        x:DataType="services:FileComparison"
+        Icon="/Assets/jedi-logo.ico" Title="Compare files · Read only"
+        Width="1140" Height="720" MinWidth="740" MinHeight="380"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <DataTemplate x:Key="DiffLine" x:DataType="services:ComparisonLine">
+      <Border Classes="line" Classes.changed="{Binding Changed}" Classes.missing="{Binding Missing}">
+        <Grid ColumnDefinitions="62,22,Auto" Height="23" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Number}" HorizontalAlignment="Right" Margin="0,0,8,0"
+                     Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding Marker}" FontWeight="Bold" VerticalAlignment="Center" />
+          <SelectableTextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="{DynamicResource EditorFontFamily}"
+                               VerticalAlignment="Center" TextWrapping="NoWrap" Margin="0,0,12,0" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="{DynamicResource BgPanel}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ItemTemplate" Value="{StaticResource DiffLine}" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Visible" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Border.line.changed">
+      <Setter Property="Background" Value="{DynamicResource EditedTint}" />
+    </Style>
+    <Style Selector="Border.line.missing">
+      <Setter Property="Background" Value="{DynamicResource BgField}" />
+    </Style>
+  </Window.Styles>
+  <Grid Margin="14" RowDefinitions="Auto,Auto,Auto,*,Auto" ColumnDefinitions="*,*"
+        RowSpacing="8" ColumnSpacing="10">
+    <TextBlock Name="LeftLocation" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Name="RightLocation" Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="1" Text="{Binding Left.Metadata}" Foreground="{DynamicResource FgSecondary}" />
+    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Right.Metadata}" Foreground="{DynamicResource FgSecondary}" />
+    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Name="Summary" Text="Comparing files…" TextWrapping="Wrap" />
+    <ListBox Grid.Row="3" Name="LeftLines" ItemsSource="{Binding Left.Lines}" AutomationProperties.Name="Selected file" />
+    <ListBox Grid.Row="3" Grid.Column="1" Name="RightLines" ItemsSource="{Binding Right.Lines}" AutomationProperties.Name="Related file" />
+    <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+      <Button Name="Previous" Content="Previous change" Click="OnPrevious" IsEnabled="False" />
+      <Button Name="Next" Content="Next change" Click="OnNext" IsEnabled="False" />
+      <TextBlock Name="ChangePosition" VerticalAlignment="Center" />
+    </StackPanel>
+    <Button Grid.Row="4" Grid.Column="1" HorizontalAlignment="Right" Content="Close" IsCancel="True" Click="OnClose" />
+  </Grid>
+</Window>

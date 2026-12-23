@@ -47,7 +47,8 @@ public partial class MainView : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ShowFormTab) ||
-            e.PropertyName == nameof(MainViewModel.ShowDiagnosticsTab))
+            e.PropertyName == nameof(MainViewModel.ShowDiagnosticsTab) ||
+            e.PropertyName == nameof(MainViewModel.ShowDuplicatesTab))
         {
             Dispatcher.UIThread.Post(EnsureVisibleTabSelected, DispatcherPriority.Background);
         }

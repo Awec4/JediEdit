@@ -53,6 +53,10 @@ game tokens are retained.
 
 ## Writing tests
 
+`FileComparisonTests` covers lazy duplicate details, filtered navigation,
+same-file shader definitions, line alignment, encoding differences, dirty
+state preservation and cancellation without requiring the corpus.
+
 `AnonymousStageTests` covers exact occurrence edits, duplicate diagnostics
 and stale form commits. Its corpus test reads loose and archived `.shader`
 and `.mtr` files through `GameFile` and verifies byte equality and reparse

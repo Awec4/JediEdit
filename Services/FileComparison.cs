@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using JediEdit.Models.Game;
+
+namespace JediEdit.Services;
+
+public sealed record ComparisonLine(int? Number, string Text, string Marker)
+{
+    public bool Changed => Missing || Marker.Length > 0;
+    public bool Missing => Number == null;
+}
+
+public sealed record ComparisonSide(string Metadata, IReadOnlyList<ComparisonLine> Lines);
+
+public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
+    string Summary, IReadOnlyList<int> Changes)
+{
+    private readonly record struct Line(string Text, string Ending);
+
+    public static FileComparison Create(GameEntry left, GameEntry right, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        var a = left.File;
+        var b = right.File;
+        var leftBytes = a.ComparisonBytes;
+        var rightBytes = b.ComparisonBytes;
+        bool identical = leftBytes.AsSpan().SequenceEqual(rightBytes);
+        string leftInfo = Metadata(a, leftBytes);
+        string rightInfo = Metadata(b, rightBytes);
+        if (!a.IsTextContent || !b.IsTextContent)
+        {
+            string status = identical ? "Identical bytes" : "Different bytes";
+            return new(new(leftInfo, []), new(rightInfo, []), $"{status} · Binary content cannot be displayed as text.", []);
+        }
+
+        string leftText, rightText;
+        if (a == b && left.ResolveBlock() is { } first && right.ResolveBlock() is { } second)
+        {
+            leftText = first.RawText;
+            rightText = second.RawText;
+            identical = leftText == rightText;
+            leftInfo = $"Definition {left.BlockIndex + 1} · {a.Encoding.WebName}";
+            rightInfo = $"Definition {right.BlockIndex + 1} · {b.Encoding.WebName}";
+        }
+        else
+        {
+            leftText = a.Encoding.GetString(leftBytes, a.BomLength, leftBytes.Length - a.BomLength);
+            rightText = identical ? leftText :
+                b.Encoding.GetString(rightBytes, b.BomLength, rightBytes.Length - b.BomLength);
+        }
+
+        var x = Split(leftText, token);
+        var l = new List<ComparisonLine>(x.Count);
+        if (identical)
+        {
+            foreach (var line in x)
+            {
+                token.ThrowIfCancellationRequested();
+                l.Add(new(l.Count + 1, line.Text, ""));
+            }
+            return new(new(leftInfo, l), new(rightInfo, l), "Identical contents", []);
+        }
+
+        var y = Split(rightText, token);
+        var r = new List<ComparisonLine>(y.Count);
+        var changes = new List<int>();
+        int i = 0, j = 0;
+        foreach (var (nextLeft, nextRight) in Matches(x, y, token))
+        {
+            while (i < nextLeft || j < nextRight)
+                Append(i < nextLeft, j < nextRight);
+            if (i < x.Count && j < y.Count) Append(true, true);
+        }
+
+        string summary = changes.Count == 0
+            ? "Text matches · File bytes differ (encoding or BOM)"
+            : $"{changes.Count} change{(changes.Count == 1 ? "" : "s")} · − Left only   + Right only   ~ Modified";
+        return new(new(leftInfo, l), new(rightInfo, r), summary, changes);
+
+        void Append(bool hasLeft, bool hasRight)
+        {
+            token.ThrowIfCancellationRequested();
+            var old = hasLeft ? x[i] : default;
+            var current = hasRight ? y[j] : default;
+            bool changed = !hasLeft || !hasRight || old != current;
+            if (changed && (l.Count == 0 || !l[^1].Changed)) changes.Add(l.Count);
+            bool showEnding = hasLeft && hasRight && old.Ending != current.Ending;
+            bool whitespace = hasLeft && hasRight && old.Text != current.Text &&
+                old.Text.AsSpan().Trim().SequenceEqual(current.Text.AsSpan().Trim());
+            string Render(Line line)
+            {
+                string text = whitespace ? line.Text.Replace(" ", "·").Replace("\t", "⇥") : line.Text;
+                return showEnding ? $"{text}  ⟨{line.Ending}⟩" : text;
+            }
+            l.Add(new(hasLeft ? ++i : null, hasLeft ? Render(old) : "",
+                !changed || !hasLeft ? "" : hasRight ? "~" : "−"));
+            r.Add(new(hasRight ? ++j : null, hasRight ? Render(current) : "",
+                !changed || !hasRight ? "" : hasLeft ? "~" : "+"));
+        }
+    }
+
+    private static string Metadata(GameFile file, byte[] bytes) =>
+        $"{file.Encoding.WebName} · {(file.BomLength > 0 ? "BOM" : "no BOM")} · {bytes.Length:N0} bytes";
+
+    private static List<Line> Split(string text, CancellationToken token)
+    {
+        var lines = new List<Line>();
+        int start = 0;
+        while (start < text.Length)
+        {
+            token.ThrowIfCancellationRequested();
+            int offset = text.AsSpan(start).IndexOfAny('\r', '\n');
+            if (offset < 0)
+            {
+                lines.Add(new(text[start..], "EOF"));
+                break;
+            }
+            int end = start + offset;
+            bool crlf = text[end] == '\r' && end + 1 < text.Length && text[end + 1] == '\n';
+            lines.Add(new(text[start..end], crlf ? "CRLF" : text[end] == '\r' ? "CR" : "LF"));
+            start = end + (crlf ? 2 : 1);
+        }
+        return lines;
+    }
+
+    // Match line bodies so line-ending changes stay aligned. The final sentinel
+    // flushes unmatched lines, including additions at the end of a file.
+    private static IEnumerable<(int, int)> Matches(List<Line> x, List<Line> y, CancellationToken token)
+    {
+        int start = 0, a = x.Count, b = y.Count;
+        while (start < a && start < b && x[start].Text == y[start].Text)
+        {
+            yield return (start, start);
+            start++;
+        }
+        while (a > start && b > start && x[a - 1].Text == y[b - 1].Text)
+        {
+            a--;
+            b--;
+        }
+
+        int n = a - start, m = b - start;
+        if (n > 0 && m > 0 && (n + 1L) * (m + 1L) <= 2_000_000)
+        {
+            var lengths = new int[n + 1, m + 1];
+            for (int i = n - 1; i >= 0; i--)
+            {
+                token.ThrowIfCancellationRequested();
+                for (int j = m - 1; j >= 0; j--)
+                    lengths[i, j] = x[start + i].Text == y[start + j].Text
+                        ? lengths[i + 1, j + 1] + 1
+                        : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+            }
+            for (int i = 0, j = 0; i < n && j < m;)
+            {
+                if (x[start + i].Text == y[start + j].Text)
+                    yield return (start + i++, start + j++);
+                else if (lengths[i + 1, j] >= lengths[i, j + 1]) i++;
+                else j++;
+            }
+        }
+        else if (n > 0 && m > 0)
+        {
+            // Bound memory for large rewrites by matching forward in line order.
+            var positions = new Dictionary<string, Queue<int>>(StringComparer.Ordinal);
+            for (int j = start; j < b; j++)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!positions.TryGetValue(y[j].Text, out var queue))
+                    positions.Add(y[j].Text, queue = new());
+                queue.Enqueue(j);
+            }
+            int last = start - 1;
+            for (int i = start; i < a; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!positions.TryGetValue(x[i].Text, out var queue)) continue;
+                while (queue.TryPeek(out int index) && index <= last) queue.Dequeue();
+                if (queue.TryDequeue(out int match)) yield return (i, last = match);
+            }
+        }
+
+        while (a < x.Count) yield return (a++, b++);
+        yield return (x.Count, y.Count);
+    }
+}

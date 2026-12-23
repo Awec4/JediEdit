@@ -135,10 +135,30 @@ appears when you select a shadowed copy. The game uses only the winning copy.
 
 ## Editing an entry
 
-Selecting a row opens up to three tabs on the right: **Form**, **Raw**, and
-**Diagnostics**. Tabs with nothing to show are hidden: the **Form** tab is hidden
-for `.txt` and `.dat` files, and **Diagnostics** only appears when the selected
-file has errors or warnings.
+Selecting a row opens up to four tabs on the right. **Raw** is always present.
+**Form** is hidden for `.txt` and `.dat` files. **Diagnostics** appears for
+errors or warnings and **Duplicates** appears for flagged entries.
+
+### Inspect and compare duplicates
+
+Select a flagged row and open **Duplicates** to see related locations without
+changing your grid filters. Each entry shows its source, whether its contents
+match the selected file, its override status and any unsaved edits. **Go to file**
+selects that entry and clears filters that hide it. **Show in grid** opens
+the temporary related-files view.
+
+Choose **Compare** beside a related entry. The selected file appears on the
+left and the related file on the right. The read-only comparison includes
+current edits. For two definitions in the same shader file, it compares the
+two definition blocks. Vertical scrolling is synchronized. Scroll each side
+horizontally to inspect long lines.
+
+Use **Previous change** and **Next change** to move between groups of changed
+lines. A minus marks a left-only line, a plus marks a right-only line and
+`~` marks a modification. The headers show encoding, byte-order mark and size.
+Differing line endings are marked inline, including a missing final newline.
+For large rewrites, repeated lines may align differently from a minimal diff.
+Binary files show a byte comparison result without a text preview.
 
 ### Form tab
 

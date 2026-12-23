@@ -571,6 +571,7 @@ public sealed partial class MainViewModel : ViewModelBase
         private set
         {
             this.RaiseAndSetIfChanged(ref _selectedRow, value);
+            RefreshDuplicateDetails();
             RaiseEditorState();
         }
     }
@@ -1634,7 +1635,12 @@ public sealed partial class MainViewModel : ViewModelBase
         var row = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file))
                   ?? _allRows.FirstOrDefault(r =>
                       r.Entry.File.NormalizedPath.Equals(file.NormalizedPath, StringComparison.OrdinalIgnoreCase));
-        if (row == null)
+        return row != null && await OpenEntryAsync(row);
+    }
+
+    public async Task<bool> OpenEntryAsync(EntryRowViewModel row)
+    {
+        if (!_allRows.Contains(row))
         {
             return false;
         }
@@ -1706,6 +1712,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 row.RefreshTemplateColumns(_templateService, _templateService.Enums, Power);
             row.Refresh();
         }
+        RefreshDuplicateDetails();
     }
 
     private void OnFormChanged(GameFile file)
