@@ -3,8 +3,7 @@
   "Source": "Authored from Jedi Academy / Movie Battles II .sab lightsaber configuration files (ExampleFiles/ext_data/sabers/*.sab and the field notes in sabers.sab). Each top-level named block is one saber entry.",
   "Games": [
     "ja",
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".sab"

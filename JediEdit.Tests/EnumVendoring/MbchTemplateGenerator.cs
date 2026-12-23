@@ -388,7 +388,7 @@ public static class MbchTemplateGenerator
         {
             Format = "mbch",
             Source = SourceNote,
-            Games = ["mb2", "mb3"],
+            Games = ["mb2"],
             Extensions = [".mbch"],
             EntryType = "file",
             EntryNameField = "name",

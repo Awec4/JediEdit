@@ -11,7 +11,6 @@ public enum GameKind
 {
     JA,
     MB2,
-    MB3,
     SWGL
 }
 
@@ -21,7 +20,6 @@ public static class GameKindExtensions
     {
         GameKind.JA => "Jedi Academy (base)",
         GameKind.MB2 => "Movie Battles II",
-        GameKind.MB3 => "Movie Battles III",
         GameKind.SWGL => "SWGL",
         _ => kind.ToString()
     };

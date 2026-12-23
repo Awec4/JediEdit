@@ -107,11 +107,6 @@ public static class GameKindDetector
             return GameKind.SWGL;
         }
 
-        if (Any(n => Contains(n, "mb3")))
-        {
-            return GameKind.MB3;
-        }
-
         if (Any(n => Contains(n, "mb2") || Contains(n, "mbii") || Contains(n, "moviebattles")))
         {
             return GameKind.MB2;
@@ -136,11 +131,6 @@ public static class GameKindDetector
         if (lower.Contains("swgl"))
         {
             return GameKind.SWGL;
-        }
-
-        if (lower.Contains("mb3") || lower.Contains("moviebattles iii"))
-        {
-            return GameKind.MB3;
         }
 
         if (lower.Contains("mb2") || lower.Contains("mbii") || lower.Contains("moviebattles"))

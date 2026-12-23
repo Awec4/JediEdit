@@ -2,8 +2,7 @@
   "Format": "mbtc",
   "Source": "Authored from the legacy Templates/mbtc.json sketch and MB2 .mbtc teamconfig files (top-level team definition with Classes and SubclassesForClassN blocks).",
   "Games": [
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".mbtc"

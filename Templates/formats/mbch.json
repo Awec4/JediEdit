@@ -2,8 +2,7 @@
   "Format": "mbch",
   "Source": "Generated from vendored mbii-foundry schemas/mbch_schema.json v2.0.0 (bg_saga.c BG_SiegeParseClassFile, lines 2142-2890). Regenerate with JEDITEDIT_REGEN_MBCH=1 (tests/EnumVendoring/MbchTemplateGenerator.cs).",
   "Games": [
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".mbch"

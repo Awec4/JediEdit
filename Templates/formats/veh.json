@@ -3,8 +3,7 @@
   "Source": "Authored from Jedi Academy / Movie Battles II .veh files (ExampleFiles/ext_data/vehicles/*.veh) and the vehicleFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs.",
   "Games": [
     "ja",
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".veh"

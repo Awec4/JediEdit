@@ -3,8 +3,7 @@
   "Source": "Authored from Jedi Academy / Movie Battles II .vwp vehicle weapon files (ExampleFiles/ext_data/vehicles/weapons/*.vwp), the template in template.vwp, and the vehWeaponFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .vwp file defines one top-level named weapon block.",
   "Games": [
     "ja",
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".vwp"

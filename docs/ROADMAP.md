@@ -139,6 +139,6 @@ and `.sab`; multi-entry formats such as `.dat` can reuse the same template mecha
 - Template overlays must never corrupt app templates; schema validation and
   generator idempotency tests guard this.
 - Conditional fields must never write or clear hidden values on browse/edit.
-- Enum metadata must carry a source note; MB2/MB3/SWGL enums drift across releases.
+- Enum metadata must carry a source note; MB2/SWGL enums drift across releases.
 - Power-estimate formulas stay in one place and remain labeled as estimates; any
   profile change must update the grid and the settings preview from one source.

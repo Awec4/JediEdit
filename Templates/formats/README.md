@@ -18,7 +18,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 {
   "Format": "mbch",
   "Source": "Provenance note",
-  "Games": ["mb2", "mb3"],
+  "Games": ["mb2"],
   "Extensions": [".mbch"],
   "EntryType": "file",
   "EntryNameField": "name",
@@ -35,7 +35,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | --- | --- |
 | `Format` | Template identifier (file stem by convention). Required. |
 | `Source` | Free-form provenance or generation note. |
-| `Games` | Game ids the format applies to (`mb2`, `mb3`, etc.). |
+| `Games` | Game ids the format applies to (`mb2`, etc.). |
 | `Extensions` | Extensions matched case-insensitively to entries. |
 | `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`). |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |

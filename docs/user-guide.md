@@ -1,13 +1,13 @@
 # JediEdit user guide
 
-JediEdit edits Jedi Academy and Movie Battles II/III text game files. It can open
+JediEdit edits Jedi Academy and Movie Battles II text game files. It can open
 loose files and files inside `.pk3` archives, show a template-driven form when a
 format has a template, and save changes without rewriting untouched text.
 
 ## First run and profiles
 
 A profile is a named unit of work for one game install or mod folder. It remembers
-its game kind (Jedi Academy base, MB2, MB3, or SWGL), its game directory, and the
+its game kind (Jedi Academy base, MB2, or SWGL), its game directory, and the
 pk3 and loose files you opened.
 
 - On first launch, open or create a profile from the ribbon (**New Profile**, or

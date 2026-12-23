@@ -1,6 +1,6 @@
 # JediEdit
 
-JediEdit is a desktop editor for Jedi Academy and Movie Battles II/III text game files
+JediEdit is a desktop editor for Jedi Academy and Movie Battles II text game files
 (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.siege`, shaders, configs, and more). It
 opens loose files and `.pk3` archives, offers template-driven forms plus a raw-text
 view, validates across loaded files, and saves edits back as copies or new pk3s.
@@ -9,7 +9,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 
 ## Features
 
-- **Profiles** per game install or mod folder (Jedi Academy base, MB2, MB3, SWGL),
+- **Profiles** per game install or mod folder (Jedi Academy base, MB2, SWGL),
   persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid, with duplicate
@@ -28,7 +28,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   typed-then-reverted values are no-ops.
 - **Validation and diagnostics** with per-row badges, a diagnostics pane, and a
   description generator.
-- **Power estimate** for MB2/MB3 classes using the point-buy budget plus a
+- **Power estimate** for MB2 classes using the point-buy budget plus a
   configurable heuristic profile for non-custom classes.
 - **Save flows**: loose files save as copies by default (overwrite requires explicit
   confirmation); files loaded from pk3s are written into a new pk3, never into the

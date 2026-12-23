@@ -155,9 +155,9 @@ public class SettingsAndThemeTests
     [Fact]
     public void ProfileDialog_DefaultsComeFromSettings()
     {
-        var vm = new ProfileDialogViewModel(null, defaultRootFolder: @"C:\games\jka", defaultKind: GameKind.MB3);
+        var vm = new ProfileDialogViewModel(null, defaultRootFolder: @"C:\games\jka", defaultKind: GameKind.SWGL);
         Assert.Equal(@"C:\games\jka", vm.GameDirectory);
-        Assert.Equal(GameKind.MB3, vm.Kind);
+        Assert.Equal(GameKind.SWGL, vm.Kind);
         Assert.Equal("jka", vm.Name); // name prefilled from the folder
     }
 
@@ -293,13 +293,13 @@ public class SettingsAndThemeTests
             Id = original.Id,
             Name = "edited",
             GameDirectory = @"C:\new",
-            Kind = GameKind.MB3
+            Kind = GameKind.SWGL
         };
         vm.ReplaceSelectedProfile(edited);
 
         Assert.Equal("edited", vm.Profiles[0].Name);
         Assert.Equal(@"C:\new", vm.Profiles[0].GameDirectory);
-        Assert.Equal(GameKind.MB3, vm.Profiles[0].Kind);
+        Assert.Equal(GameKind.SWGL, vm.Profiles[0].Kind);
         Assert.Same(edited, vm.SelectedActiveProfile);
 
         // The live object is only updated when the dialog result is built.
@@ -376,7 +376,7 @@ public class SettingsAndThemeTests
             settingsSaver: _ => true);
         vm.ActivateProfile(original);
 
-        var edited = new ProfileSettings { Id = original.Id, Name = "renamed", Kind = GameKind.MB3 };
+        var edited = new ProfileSettings { Id = original.Id, Name = "renamed", Kind = GameKind.SWGL };
         vm.ApplySettings(new AppSettings(), edited, [edited]);
 
         Assert.Same(edited, vm.ActiveProfileSettings);

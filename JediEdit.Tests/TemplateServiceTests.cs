@@ -42,7 +42,7 @@ public class TemplateServiceTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "formats", "mbch.json"), """
             {
               "format": "mbch",
-              "games": ["mb2", "mb3"],
+              "games": ["mb2"],
               "extensions": [".mbch"],
               "entryType": "file",
               "entryNameField": "name",

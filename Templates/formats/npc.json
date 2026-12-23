@@ -3,8 +3,7 @@
   "Source": "Authored from Jedi Academy / Movie Battles II .npc files (ExampleFiles/ext_data/npcs/*.npc). Each top-level named block is one NPC entry; repeated weapon/saberStyle lines are bound as pipe lists and committed back as separate lines.",
   "Games": [
     "ja",
-    "mb2",
-    "mb3"
+    "mb2"
   ],
   "Extensions": [
     ".npc"
