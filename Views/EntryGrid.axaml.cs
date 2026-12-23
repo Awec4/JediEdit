@@ -104,13 +104,13 @@ public partial class EntryGrid : UserControl
             related.Click += async (_, _) => await ShowRelatedAsync(row);
             menu.Items.Add(related);
         }
-        if (row.IsModified && TopLevel.GetTopLevel(this) is Window owner)
+        if (row.IsModified && _vm is { } vm && TopLevel.GetTopLevel(this) is Window owner)
         {
             var compare = new MenuItem { Header = "Compare changes" };
             compare.Click += async (_, _) =>
             {
-                if (_vm?.SelectedRow == row) _vm.CommitPendingEditorEdits();
-                await new ComparisonDialog(row.Entry.File).ShowDialog(owner);
+                if (vm.SelectedRow == row) vm.CommitPendingEditorEdits();
+                await new ComparisonDialog(vm, row.Entry.File).ShowDialog(owner);
             };
             menu.Items.Add(compare);
         }

@@ -1,0 +1,53 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+
+namespace JediEdit.ViewModels;
+
+public sealed partial class MainViewModel
+{
+    public FileComparison CompareChanges(GameFile file, CancellationToken token = default) =>
+        FileComparison.CompareOriginal(file, token).WithTemplate(file, _templateService, token);
+
+    public FileComparison CompareEntries(GameEntry left, GameEntry right, CancellationToken token = default)
+    {
+        var result = FileComparison.Create(left, right, token);
+        return _templateService.FindForExtension(left.Extension) == _templateService.FindForExtension(right.Extension)
+            ? result.WithTemplate(left.File, _templateService, token) : result;
+    }
+
+    public async Task ApplyComparisonRevertAsync(FileComparison comparison, string? restoredText = null)
+    {
+        var file = comparison.Target;
+        if (file == null || _activeProfile?.Files.Contains(file) != true || file.CurrentText != comparison.Current)
+            throw new InvalidOperationException("The file has changed. Reopen the comparison before reverting.");
+
+        if (restoredText == null || restoredText == comparison.Original)
+            file.RevertToOriginal();
+        else
+            file.ReplaceDocument(file.ParseText(restoredText));
+
+        // Structural edits can change row identity, including shader priority.
+        if (_templateService.FindForExtension(file.Extension)?.IsBlockEntries == true)
+        {
+            await RebuildRowsAsync();
+            return;
+        }
+
+        RefreshFileRows(file);
+        if (SelectedRow is { } row && row.Entry.File == file)
+        {
+            _formGeneration++;
+            IsFormLoading = false;
+            Editor.Text = file.RawDisplayText;
+            Editor.IsEnabled = IsRawEditableFor(row);
+            Form = BuildFormCore(row.Entry, _activeProfile);
+            RefreshDiagnostics();
+        }
+        if (ChangedOnlyFilter && !file.HasPendingEdits) ApplyFilter();
+        else RefreshFilteredMembership();
+        UpdateStatus();
+    }
+}

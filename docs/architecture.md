@@ -253,6 +253,11 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
    and switches to forward matching to bound memory for large rewrites.
    `CompareOriginal` uses the loaded `RawBytes` as the baseline for the entire
    file, independently of duplicate resolution and pending-save status.
+   `TemplateComparison` matches fields in private FA parses by scope, key
+   and occurrence. Raw reverts splice the comparison's source strings using
+   line offsets so display markers never enter the document. The view model
+   rejects stale comparisons, refreshes affected rows and rebuilds the form.
+   Block-entry templates rebuild rows to account for structural changes.
    Priority applies only within each lowercase normalized path and is
    `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
 

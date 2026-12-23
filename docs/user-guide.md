@@ -148,7 +148,24 @@ find edited files. This works even when the file has no duplicates.
 The left pane shows the original bytes as loaded. The right pane shows the
 current file including pending edits. Selecting a block compares the whole
 file. Saving or overwriting does not replace the loaded baseline. Reload the
-file to start from a new baseline. Comparing does not save or discard edits.
+file to start from a new baseline. Opening the comparison does not save or
+discard edits.
+
+- **Summary** lists added, removed and modified fields for formats with a
+  form template. It shows the block and occurrence for repeated fields.
+  Choose **Revert** beside a field to restore its original value. Changes to
+  formatting, ordinary comments and unrecognized keys appear in **Raw**.
+- **Raw** shows the side-by-side text comparison. Select a changed line or use
+  **Next change**. Choose **Revert line** to restore that line or **Revert group**
+  to restore the entire run of adjacent changed lines. Check the resulting
+  syntax when reverting part of a multiline value or block.
+- **Revert all** asks for confirmation before restoring the entire selected
+  file, including any edits visible only in Raw. Other files are unaffected.
+
+Reverts take effect immediately in memory. Closing the comparison keeps them.
+Reverting the last difference clears the modified flag. No revert writes to
+disk or changes a pk3. If you already overwrote a loose file, restoring it on
+disk requires a separate **Overwrite**.
 
 ### Inspect and compare duplicates
 
@@ -161,7 +178,8 @@ the temporary related-files view.
 
 Choose **Compare** beside a related entry. The selected file appears on the
 left and the related file on the right. The read-only comparison includes
-current edits. For two definitions in the same shader file, it compares the
+current edits. **Summary** is available when both entries share a form
+template. For two definitions in the same shader file, it compares the
 two definition blocks. Vertical scrolling is synchronized. Scroll each side
 horizontally to inspect long lines.
 
@@ -328,7 +346,7 @@ exist, and **Changed only** filters the grid to them.
 - Saves write atomically (temp file, then move).
 
 Closing the window with unsaved edits asks whether to discard them. **Yes**
-reverts all edits and closes; **No** cancels the close and turns on **Modified
+reverts all edits and closes; **No** cancels the close and turns on **Changed
 only** so you can find and save the changes.
 
 ## Settings

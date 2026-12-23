@@ -22,11 +22,11 @@ public partial class DuplicatesPane : UserControl
 
     private async void OnCompare(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is MainViewModel { SelectedRow: { } row } &&
+        if (DataContext is MainViewModel { SelectedRow: { } row } vm &&
             sender is Button { DataContext: DuplicateItem item } &&
             TopLevel.GetTopLevel(this) is Window owner)
         {
-            var dialog = new ComparisonDialog(row.Entry, item.Row.Entry);
+            var dialog = new ComparisonDialog(vm, row.Entry, item.Row.Entry);
             await dialog.ShowDialog(owner);
         }
     }

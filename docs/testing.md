@@ -57,6 +57,10 @@ game tokens are retained.
 same-file shader definitions, line alignment, encoding differences, dirty
 state preservation and cancellation without requiring the corpus.
 
+`ComparisonRevertTests` exercises template field matching, repeated fields
+and shader stages, exact raw reverts, stale comparisons, read-only duplicate
+comparisons and updates to the form, grid and changed-only filter.
+
 `AnonymousStageTests` covers exact occurrence edits, duplicate diagnostics
 and stale form commits. Its corpus test reads loose and archived `.shader`
 and `.mtr` files through `GameFile` and verifies byte equality and reparse

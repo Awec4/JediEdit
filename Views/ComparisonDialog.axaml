@@ -4,7 +4,7 @@
         x:Class="JediEdit.Views.ComparisonDialog"
         x:DataType="services:FileComparison"
         Icon="/Assets/jedi-logo.ico" Title="Compare files · Read only"
-        Width="1140" Height="720" MinWidth="740" MinHeight="380"
+        Width="1140" Height="720" MinWidth="820" MinHeight="380"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
     <DataTemplate x:Key="DiffLine" x:DataType="services:ComparisonLine">
@@ -47,13 +47,67 @@
     <TextBlock Grid.Row="1" Text="{Binding Left.Metadata}" Foreground="{DynamicResource FgSecondary}" />
     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Right.Metadata}" Foreground="{DynamicResource FgSecondary}" />
     <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Name="Summary" Text="Comparing files…" TextWrapping="Wrap" />
-    <ListBox Grid.Row="3" Name="LeftLines" ItemsSource="{Binding Left.Lines}" AutomationProperties.Name="Selected file" />
-    <ListBox Grid.Row="3" Grid.Column="1" Name="RightLines" ItemsSource="{Binding Right.Lines}" AutomationProperties.Name="Related file" />
-    <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
-      <Button Name="Previous" Content="Previous change" Click="OnPrevious" IsEnabled="False" />
-      <Button Name="Next" Content="Next change" Click="OnNext" IsEnabled="False" />
-      <TextBlock Name="ChangePosition" VerticalAlignment="Center" />
-    </StackPanel>
-    <Button Grid.Row="4" Grid.Column="1" HorizontalAlignment="Right" Content="Close" IsCancel="True" Click="OnClose" />
+    <TabControl Grid.Row="3" Grid.ColumnSpan="2" Name="ComparisonTabs">
+      <TabItem Name="FieldsTab" Header="Summary" IsVisible="False">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+          <TextBlock Name="FieldHint" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" />
+          <Grid Grid.Row="1" ColumnDefinitions="3*,4*,4*,86" ColumnSpacing="12" Margin="10,0,24,0">
+            <TextBlock Text="Field" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Name="BeforeHeading" Text="Left" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="2" Name="AfterHeading" Text="Right" FontWeight="SemiBold" />
+          </Grid>
+          <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="services:FieldChange">
+                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,9">
+                    <Grid ColumnDefinitions="3*,4*,4*,86" ColumnSpacing="12">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Scope}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource FgSecondary}" />
+                        <TextBlock Text="{Binding Kind}" FontSize="12" />
+                      </StackPanel>
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Before}" TextWrapping="Wrap"
+                                           FontFamily="{DynamicResource EditorFontFamily}" />
+                      <SelectableTextBlock Grid.Column="2" Text="{Binding After}" TextWrapping="Wrap"
+                                           FontFamily="{DynamicResource EditorFontFamily}" />
+                      <Button Grid.Column="3" Content="Revert" Click="OnRevertField" VerticalAlignment="Center"
+                              IsVisible="{Binding $parent[Window].((services:FileComparison)DataContext).CanRevert}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+      <TabItem Name="RawTab" Header="Raw">
+        <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,*" RowSpacing="8" ColumnSpacing="10">
+          <ListBox Name="LeftLines" ItemsSource="{Binding Left.Lines}" AutomationProperties.Name="Selected file" />
+          <ListBox Grid.Column="1" Name="RightLines" ItemsSource="{Binding Right.Lines}" AutomationProperties.Name="Related file" />
+          <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal">
+            <Button Name="Previous" Content="Previous change" Click="OnPrevious" IsEnabled="False" />
+            <Button Name="Next" Content="Next change" Click="OnNext" IsEnabled="False" Margin="8,0" />
+            <TextBlock Name="ChangePosition" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanRevert, FallbackValue=False}">
+              <Button Name="RevertLine" Content="Revert line" Click="OnRevertLine" IsEnabled="False" />
+              <Button Name="RevertGroup" Content="Revert group" Click="OnRevertGroup" IsEnabled="False"
+                      ToolTip.Tip="Revert all adjacent changed lines around the selection" />
+            </StackPanel>
+          </WrapPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+    <Grid Grid.Row="4" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Button Name="RevertAll" Content="Revert all" IsVisible="{Binding CanRevert, FallbackValue=False}"
+              Foreground="{DynamicResource Danger}" Click="OnRevertAll" />
+      <TextBlock Grid.Column="1" Name="Note" Foreground="{DynamicResource FgSecondary}"
+                 VerticalAlignment="Center" TextWrapping="Wrap" />
+      <Button Grid.Column="2" Content="Close" IsCancel="True" Click="OnClose" />
+    </Grid>
   </Grid>
 </Window>

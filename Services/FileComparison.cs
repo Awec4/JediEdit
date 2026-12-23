@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using JediEdit.Models.Game;
 
@@ -7,6 +8,7 @@ namespace JediEdit.Services;
 
 public sealed record ComparisonLine(int? Number, string Text, string Marker)
 {
+    internal int Offset { get; init; }
     public bool Changed => Missing || Marker.Length > 0;
     public bool Missing => Number == null;
 }
@@ -16,7 +18,57 @@ public sealed record ComparisonSide(string Metadata, IReadOnlyList<ComparisonLin
 public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     string Summary, IReadOnlyList<int> Changes)
 {
-    private readonly record struct Line(string Text, string Ending);
+    private readonly record struct Line(string Text, string Ending, int Offset);
+    internal string Original { get; private init; } = string.Empty;
+    internal string Current { get; private init; } = string.Empty;
+    public IReadOnlyList<FieldChange>? Fields { get; private init; }
+    internal GameFile? Target { get; private init; }
+    public bool CanRevert => Target != null;
+
+    public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default)
+    {
+        var template = templates.FindForExtension(file.Extension);
+        if (template == null || !file.IsTextContent || !KnownFormats.HasForm(file.EntryPath)) return this;
+        return this with
+        {
+            Fields = Original == Current ? [] :
+                TemplateComparison.Compare(file, Original, Current, templates, template, token)
+        };
+    }
+
+    public string RevertRaw(int row, bool wholeGroup)
+    {
+        if (!CanRevert || row < 0 || row >= Left.Lines.Count || !Left.Lines[row].Changed)
+            throw new InvalidOperationException("Select a changed line to revert.");
+        int end = row + 1;
+        if (wholeGroup)
+        {
+            while (row > 0 && Left.Lines[row - 1].Changed) row--;
+            while (end < Left.Lines.Count && Left.Lines[end].Changed) end++;
+        }
+        int leftEnd = end == Left.Lines.Count ? Original.Length : Left.Lines[end].Offset;
+        int rightEnd = end == Right.Lines.Count ? Current.Length : Right.Lines[end].Offset;
+        int leftStart = Left.Lines[row].Offset;
+        int rightStart = Right.Lines[row].Offset;
+        string restored = Original[leftStart..leftEnd];
+        // A single-line revert adjacent to EOF must not join two separate lines.
+        if (restored.Length > 0 && rightStart > 0 && Current[rightStart - 1] is not ('\n' or '\r'))
+            restored = EndingBefore(Original, leftStart) + restored;
+        if (rightEnd < Current.Length && restored.Length > 0 && restored[^1] is not ('\n' or '\r'))
+            restored += EndingBefore(Current, rightEnd);
+        return Current[..rightStart] + restored + Current[rightEnd..];
+
+        static string EndingBefore(string text, int index) =>
+            index >= 2 && text[index - 2] == '\r' && text[index - 1] == '\n' ? "\r\n" :
+            index > 0 && text[index - 1] == '\r' ? "\r" : "\n";
+    }
+
+    public string RevertField(FieldChange change)
+    {
+        if (!CanRevert || Fields == null || !Fields.Contains(change))
+            throw new InvalidOperationException("This field is no longer available.");
+        return change.Restore();
+    }
 
     public static FileComparison Create(GameEntry left, GameEntry right, CancellationToken token = default)
     {
@@ -37,7 +89,15 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     public static FileComparison CompareOriginal(GameFile file, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        return CompareBytes(file, file.RawBytes, file, file.ComparisonBytes, token);
+        if (!file.IsTextContent) return CompareBytes(file, file.RawBytes, file, file.ComparisonBytes, token);
+        var original = file.Encoding.GetString(file.RawBytes, file.BomLength, file.RawBytes.Length - file.BomLength);
+        var current = file.CurrentText;
+        return CompareText(original, current, original == current, Metadata(file, file.RawBytes),
+            Metadata(file, file.ComparisonBytes), token) with
+        {
+            Target = KnownFormats.AllowsRawEditing(file.EntryPath) &&
+                (file.HasPendingEdits || original != current) ? file : null
+        };
     }
 
     private static FileComparison CompareBytes(GameFile a, byte[] leftBytes, GameFile b, byte[] rightBytes,
@@ -70,7 +130,8 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
                 token.ThrowIfCancellationRequested();
                 l.Add(new(l.Count + 1, line.Text, ""));
             }
-            return new(new(leftInfo, l), new(rightInfo, l), "Identical contents", []);
+            return new(new(leftInfo, l), new(rightInfo, l), "Identical contents", [])
+                { Original = leftText, Current = rightText };
         }
 
         var y = Split(rightText, token);
@@ -87,14 +148,15 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
         string summary = changes.Count == 0
             ? "Text matches · File bytes differ (encoding or BOM)"
             : $"{changes.Count} change{(changes.Count == 1 ? "" : "s")} · − Left only   + Right only   ~ Modified";
-        return new(new(leftInfo, l), new(rightInfo, r), summary, changes);
+        return new(new(leftInfo, l), new(rightInfo, r), summary, changes)
+            { Original = leftText, Current = rightText };
 
         void Append(bool hasLeft, bool hasRight)
         {
             token.ThrowIfCancellationRequested();
             var old = hasLeft ? x[i] : default;
             var current = hasRight ? y[j] : default;
-            bool changed = !hasLeft || !hasRight || old != current;
+            bool changed = !hasLeft || !hasRight || old.Text != current.Text || old.Ending != current.Ending;
             if (changed && (l.Count == 0 || !l[^1].Changed)) changes.Add(l.Count);
             bool showEnding = hasLeft && hasRight && old.Ending != current.Ending;
             bool whitespace = hasLeft && hasRight && old.Text != current.Text &&
@@ -105,9 +167,11 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
                 return showEnding ? $"{text}  ⟨{line.Ending}⟩" : text;
             }
             l.Add(new(hasLeft ? ++i : null, hasLeft ? Render(old) : "",
-                !changed || !hasLeft ? "" : hasRight ? "~" : "−"));
+                !changed || !hasLeft ? "" : hasRight ? "~" : "−")
+                { Offset = hasLeft ? old.Offset : i < x.Count ? x[i].Offset : leftText.Length });
             r.Add(new(hasRight ? ++j : null, hasRight ? Render(current) : "",
-                !changed || !hasRight ? "" : hasLeft ? "~" : "+"));
+                !changed || !hasRight ? "" : hasLeft ? "~" : "+")
+                { Offset = hasRight ? current.Offset : j < y.Count ? y[j].Offset : rightText.Length });
         }
     }
 
@@ -124,12 +188,12 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
             int offset = text.AsSpan(start).IndexOfAny('\r', '\n');
             if (offset < 0)
             {
-                lines.Add(new(text[start..], "EOF"));
+                lines.Add(new(text[start..], "EOF", start));
                 break;
             }
             int end = start + offset;
             bool crlf = text[end] == '\r' && end + 1 < text.Length && text[end + 1] == '\n';
-            lines.Add(new(text[start..end], crlf ? "CRLF" : text[end] == '\r' ? "CR" : "LF"));
+            lines.Add(new(text[start..end], crlf ? "CRLF" : text[end] == '\r' ? "CR" : "LF", start));
             start = end + (crlf ? 2 : 1);
         }
         return lines;

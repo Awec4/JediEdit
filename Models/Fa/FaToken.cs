@@ -98,7 +98,14 @@ public sealed class FaBlockToken : FaToken
     public string BraceTrailing { get; set; } = string.Empty;
     public string BraceLineEnding { get; set; } = string.Empty;
 
-    public List<FaToken> Children { get; } = new List<FaToken>();
+    public List<FaToken> Children { get; private set; } = new List<FaToken>();
+
+    internal FaBlockToken CopyShell()
+    {
+        var copy = (FaBlockToken)MemberwiseClone();
+        copy.Children = [];
+        return copy;
+    }
 
     public bool IsAnonymous => Key.Length == 0 && !IsKeyQuoted;
 

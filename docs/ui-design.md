@@ -165,10 +165,12 @@ Required states:
 
 ### Dialogs
 
-- **Compare files** — two read-only panes with aligned line numbers,
-  synchronized vertical scrolling and previous/next change controls.
-  **Compare changes** beside Save and on modified rows uses the same dialog
-  with the loaded original on the left and current edits on the right.
+- **Compare files** — Summary shows changed template fields. Raw has aligned
+  line numbers, synchronized scrolling and previous/next change controls.
+  **Compare changes** beside Save and on modified rows puts the loaded
+  original on the left and current edits on the right. Revert controls for
+  fields, individual lines, adjacent groups and the whole file appear only
+  when reviewing your own changes.
 
 - **Settings** — tabbed with a section heading/hint on every tab: Appearance
   (theme, editor font size, live theme preview card showing palette tokens,

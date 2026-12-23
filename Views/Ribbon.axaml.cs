@@ -12,7 +12,7 @@ public partial class Ribbon : UserControl
         if (DataContext is not MainViewModel { SelectedRow: { } row } vm ||
             TopLevel.GetTopLevel(this) is not Window owner) return;
         vm.CommitPendingEditorEdits();
-        await new ComparisonDialog(row.Entry.File).ShowDialog(owner);
+        await new ComparisonDialog(vm, row.Entry.File).ShowDialog(owner);
     }
 
     private void OpenViewport(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
