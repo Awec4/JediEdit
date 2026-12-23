@@ -2,75 +2,37 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.OpenGL;
-using Avalonia.OpenGL.Controls;
+using Avalonia.Media;
 using JediEdit.Rendering;
 
 namespace JediEdit.Views;
 
-public sealed class PreviewViewport : OpenGlControlBase
+public sealed class PreviewViewport : Border
 {
-    private readonly OrbitCamera _camera = new();
-    private PrototypeRenderer? _renderer;
+    private readonly PreviewSession _session = new(PrototypeMesh.Create());
+    private readonly Action _requestFrame;
     private Point _last;
     private bool _pan;
-    private string? _backend;
 
-    public event Action<string>? StatusChanged;
+    public PreviewViewport()
+    {
+        var surface = new OpenGlPreviewSurface(_session) { IsHitTestVisible = false };
+        Background = Brushes.Transparent;
+        Child = surface;
+        _requestFrame = surface.RequestNextFrameRendering;
+    }
+
+    public event Action<string>? StatusChanged
+    {
+        add => _session.StatusChanged += value;
+        remove => _session.StatusChanged -= value;
+    }
 
     public void ResetCamera()
     {
-        _camera.Reset();
-        RequestNextFrameRendering();
+        _session.Camera.Reset();
+        _requestFrame();
         Focus();
-    }
-
-    protected override void OnOpenGlInit(GlInterface gl)
-    {
-        try
-        {
-            _renderer = new PrototypeRenderer();
-            _renderer.Initialize(gl, GlVersion);
-            _backend = gl.GetString(GlConsts.GL_VERSION);
-        }
-        catch (Exception ex)
-        {
-            Fail(gl, ex);
-        }
-    }
-
-    protected override void OnOpenGlRender(GlInterface gl, int framebuffer)
-    {
-        if (_renderer == null) return;
-        var pixels = PixelSize.FromSize(Bounds.Size, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
-        if (pixels.Width < 1 || pixels.Height < 1) return;
-        try
-        {
-            _renderer.Draw(gl, framebuffer, pixels.Width, pixels.Height, _camera);
-            StatusChanged?.Invoke($"{_backend}   ·   {pixels.Width} × {pixels.Height} px");
-        }
-        catch (Exception ex)
-        {
-            Fail(gl, ex);
-        }
-    }
-
-    private void Fail(GlInterface gl, Exception ex)
-    {
-        OnOpenGlDeinit(gl);
-        StatusChanged?.Invoke($"Preview unavailable. {ex.Message}");
-    }
-
-    protected override void OnOpenGlDeinit(GlInterface gl)
-    {
-        _renderer?.Release(gl);
-        _renderer = null;
-    }
-
-    protected override void OnOpenGlLost()
-    {
-        _renderer = null;
-        StatusChanged?.Invoke("Graphics context lost. Waiting for recovery.");
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -94,9 +56,9 @@ public sealed class PreviewViewport : OpenGlControlBase
 
     private void MoveCamera(Vector delta, bool pan)
     {
-        if (pan) _camera.Pan((float)delta.X, (float)delta.Y, (float)Bounds.Height);
-        else _camera.Orbit((float)delta.X, (float)delta.Y);
-        RequestNextFrameRendering();
+        if (pan) _session.Camera.Pan((float)delta.X, (float)delta.Y, (float)Bounds.Height);
+        else _session.Camera.Orbit((float)delta.X, (float)delta.Y);
+        _requestFrame();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -106,8 +68,8 @@ public sealed class PreviewViewport : OpenGlControlBase
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
-        _camera.Zoom((float)e.Delta.Y);
-        RequestNextFrameRendering();
+        _session.Camera.Zoom((float)e.Delta.Y);
+        _requestFrame();
         e.Handled = true;
     }
 
@@ -120,13 +82,13 @@ public sealed class PreviewViewport : OpenGlControlBase
             case Key.Right: MoveCamera(new(16, 0), pan); break;
             case Key.Up: MoveCamera(new(0, -16), pan); break;
             case Key.Down: MoveCamera(new(0, 16), pan); break;
-            case Key.Add or Key.OemPlus: _camera.Zoom(1); break;
-            case Key.Subtract or Key.OemMinus: _camera.Zoom(-1); break;
+            case Key.Add or Key.OemPlus: _session.Camera.Zoom(1); break;
+            case Key.Subtract or Key.OemMinus: _session.Camera.Zoom(-1); break;
             case Key.Home: ResetCamera(); break;
             default: return;
         }
 
-        RequestNextFrameRendering();
+        _requestFrame();
         e.Handled = true;
     }
 }

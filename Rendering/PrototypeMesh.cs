@@ -6,11 +6,9 @@ namespace JediEdit.Rendering;
 
 public static class PrototypeMesh
 {
-    public readonly record struct Vertex(Vector3 Position, Vector3 Color);
-
-    public static Vertex[] Create()
+    public static PreviewVertex[] Create()
     {
-        var vertices = new List<Vertex>();
+        var vertices = new List<PreviewVertex>();
         var light = Vector3.Normalize(new Vector3(-2, 4, 3));
 
         void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 color)

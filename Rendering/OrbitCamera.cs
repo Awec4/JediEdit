@@ -43,9 +43,6 @@ public sealed class OrbitCamera
         var eye = _target + Vector3.Transform(Vector3.UnitZ, Rotation) * Distance;
         var view = Matrix4x4.CreateLookAt(eye, _target, Vector3.UnitY);
         var projection = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, aspect, 0.05f, 100);
-        // Convert System.Numerics depth [0,w] to OpenGL clip depth [-w,w].
-        projection.M33 = 2 * projection.M33 - projection.M34;
-        projection.M43 *= 2;
         return view * projection;
     }
 }

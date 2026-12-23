@@ -84,13 +84,19 @@ ReadBytes opens the winning source per request with a 64 MiB maximum and
 an optional lower caller limit. It reads disk bytes only. Use GameFile for
 unsaved editable text.
 
-Step 02 adds a non-modal `ViewportWindow` owned by the main window.
-`PreviewViewport` handles pointer and keyboard input, scales logical bounds
-to pixels and requests frames on demand. `Rendering/OrbitCamera.cs` and
-`PrototypeMesh.cs` use System.Numerics independently of Avalonia.
-`PrototypeRenderer` projects the small test mesh on the CPU and submits
-coloured triangles through Avalonia's GlInterface. GPU objects belong to
-one context. Deinitialization deletes them and context loss drops stale handles.
+Steps 02 and R1 add a non-modal `ViewportWindow` owned by the main window.
+`PreviewViewport` handles input and requests frames on demand. Its child
+`OpenGlPreviewSurface` owns the Avalonia callbacks, physical pixel sizing
+and framebuffer selection. A different graphics API can supply its own surface.
+
+`Rendering/PreviewSession.cs` owns the orbit camera and read-only mesh.
+It sends each `IGraphicsBackend` a `PreviewFrame` with physical dimensions,
+view-projection matrix, triangle vertices, background and material state.
+`OpenGlBackend` projects the prototype on the CPU, converts clip depth to
+OpenGL conventions and submits triangles. Close and failed initialization
+dispose resources while the context is current. Context loss drops handles
+without calling the destroyed device. Reopening preserves scene and camera.
+The recording backend in `PreviewSessionTests` exercises this contract without a GPU.
 
 The [renderer plan](model-viewer-plan.md#game-renderer-compatibility) separates
 the game target (Classic, Rend2 or Vulkan) from the editor graphics backend.
@@ -151,8 +157,8 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 3. **Sample.** PlaybackClock supplies time to animation, material evaluation and
    fixed-step effect simulation. Use seeded replay for seeking. Bound archive
    reads, decoded image sizes, live instances, recursion and work per tick.
-4. **Render.** PreviewViewport owns the Avalonia graphics context and GPU
-   lifetime. PreviewRenderer draws meshes and particles through the same
+4. **Render.** The selected surface manages context callbacks and its backend
+   owns GPU resources. PreviewRenderer draws meshes and particles through the same
    material passes. Missing assets produce local diagnostics. Graphics failure
    leaves text and form editing available.
 5. **Invalidate.** Key caches by profile, resolved source and revision. Cancel

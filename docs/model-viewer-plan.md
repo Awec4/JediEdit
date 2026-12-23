@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01 and 02 implemented. Remaining items are proposed.
+Status — 01, 02 and R1 implemented. Remaining items are proposed.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, define the renderer boundary in R1 alongside shared textures and playback.
+Next, build the renderer selector in R2 alongside shared textures and playback.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -89,10 +89,30 @@ Do not assume every fork uses the same lookup order or defaults.
 | R6 | R1 | Prototype a native Vulkan editor backend independently of game targets. Evaluate Avalonia presentation, device selection, shader compilation, depth targets and swapchain lifetime. | Render the 02 mesh on supported hosts. Record Windows, Linux and macOS portability requirements, DPI, resize, device loss, licensing and packaging costs. |
 | R7 | R6, S5 | If viable, implement native Vulkan submission for shared material passes with explicit backend reporting and OpenGL fallback. | Compare identical scenes with the game target held fixed. Exercise missing drivers and failed initialization. Document the decision if deferred. |
 
+**R1 results** — the recording backend received the crystal mesh, camera
+matrix and material settings. Tests cover unavailable devices, draw failure,
+context loss, retry and cleanup. Windows ANGLE matched the 02 framebuffer
+colour counts at both sizes with 16 depth bits after resize and reopen.
+
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.
 
 ### Moviebattles-III lookup rules
+
+Prioritize standard shader editing, Classic rendering and Vulkan compatibility.
+Next support paired Rend2 files and automatic map discovery. Advanced lighting
+can follow independently. Defer full Rend2 parity until supported by runtime
+evidence.
+
+| Review | Diagnostic or comparison | Expected behaviour |
+|---|---|---|
+| R3 | Orphan `.mtr` | Warn that discovery needs a matching `.shader` and show its expected path. |
+| R3 | Partial replacement | List omitted material names and link back to the original file. |
+| R3 | Renderer differences | Compare effective definitions by name, including changed stages, additions and omissions. Distinguish identical content from different source paths. |
+| R4 | Missing normal or specular input | Warn on unresolved explicit references. Show optional inferred candidates as informational when absent. |
+
+Keep these findings read-only. Never create a counterpart or merge stages
+as a side effect of previewing a file.
 
 Local revision `3c48e1f` enables the experimental Rend2 build by default
 (`CMakeLists.txt`), while the client defaults to vanilla
