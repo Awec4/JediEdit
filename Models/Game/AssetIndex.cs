@@ -15,6 +15,9 @@ public enum AssetKind
     Saber,
     Class,
     Map,
+    Vehicle,
+    VehicleWeapon,
+    Npc,
     Other
 }
 
@@ -162,6 +165,15 @@ public sealed class AssetIndex
                 break;
             case ".efx":
                 Add(AssetKind.Effect, System.IO.Path.GetFileNameWithoutExtension(path));
+                break;
+            case ".vwp":
+                Add(AssetKind.VehicleWeapon, System.IO.Path.GetFileNameWithoutExtension(path));
+                break;
+            case ".veh":
+                Add(AssetKind.Vehicle, System.IO.Path.GetFileNameWithoutExtension(path));
+                break;
+            case ".npc":
+                Add(AssetKind.Npc, System.IO.Path.GetFileNameWithoutExtension(path));
                 break;
         }
     }

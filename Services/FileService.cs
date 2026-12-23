@@ -121,9 +121,38 @@ public sealed class FileService
             {
                 IndexClassNames(profile, file);
             }
+
+            IndexLooseAssetName(profile, file);
         }
 
         return loaded;
+    }
+
+    private static void IndexLooseAssetName(GameProfile profile, GameFile file)
+    {
+        switch (Path.GetExtension(file.FileName).ToLowerInvariant())
+        {
+            case ".vwp":
+                profile.Assets.Add(AssetKind.VehicleWeapon, Path.GetFileNameWithoutExtension(file.FileName));
+                break;
+            case ".veh":
+                IndexBlockKeys(profile, file, AssetKind.Vehicle);
+                break;
+            case ".npc":
+                IndexBlockKeys(profile, file, AssetKind.Npc);
+                break;
+        }
+    }
+
+    private static void IndexBlockKeys(GameProfile profile, GameFile file, AssetKind kind)
+    {
+        foreach (var block in file.Document.Tokens.OfType<FaBlockToken>())
+        {
+            if (block.Key.Length > 0)
+            {
+                profile.Assets.Add(kind, block.Key);
+            }
+        }
     }
 
     private static bool IsSaberFile(string path) =>

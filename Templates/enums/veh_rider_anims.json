@@ -1,0 +1,20 @@
+{
+  "Id": "veh_rider_anims",
+  "Source": "Jedi Academy riderAnim tokens used by vehicles (ExampleFiles/ext_data/vehicles/*.veh, bg_vehicleLoad.c VF_ANIM).",
+  "Values": [
+    { "Value": "BOTH_VS_IDLE", "Label": "Vehicle Seat Idle", "Description": "Standard seated vehicle riding animation." },
+    { "Value": "BOTH_VS_IDLE_SR", "Label": "Vehicle Seat Idle (Alt)", "Description": "Alternate seated vehicle riding animation." },
+    { "Value": "BOTH_VS_TURBO", "Label": "Vehicle Seat Turbo", "Description": "Seated riding animation while boosting." },
+    { "Value": "BOTH_VS_ATF_G", "Label": "Vehicle Seat Attack", "Description": "Seated vehicle attack animation." },
+    { "Value": "BOTH_VT_IDLE", "Label": "Vehicle Mount Idle", "Description": "Standard mount/animal riding animation." },
+    { "Value": "BOTH_VT_IDLE1", "Label": "Vehicle Mount Idle 1", "Description": "Alternate mount/animal riding animation." },
+    { "Value": "BOTH_VT_BUCK", "Label": "Vehicle Mount Buck", "Description": "Mount bucking animation." },
+    { "Value": "BOTH_VT_MOUNT_B", "Label": "Vehicle Mount (Bottom)", "Description": "Mounting from below." },
+    { "Value": "BOTH_VT_MOUNT_L", "Label": "Vehicle Mount (Left)", "Description": "Mounting from the left." },
+    { "Value": "BOTH_VT_MOUNT_R", "Label": "Vehicle Mount (Right)", "Description": "Mounting from the right." },
+    { "Value": "BOTH_VT_RUN_FWD", "Label": "Vehicle Mount Run Forward", "Description": "Mount/animal running forward." },
+    { "Value": "BOTH_VT_TURBO", "Label": "Vehicle Mount Turbo", "Description": "Mount/animal riding animation while boosting." },
+    { "Value": "BOTH_GUNSIT1", "Label": "Gunner Sit", "Description": "Default gunner position animation." },
+    { "Value": "BOTH_FORCEHEAL_START", "Label": "Force Heal Start", "Description": "Used by some creature vehicles while mounted." }
+  ]
+}

@@ -49,7 +49,7 @@ public static class MbchValidator
                     continue;
                 }
 
-                ValidateValue(kv.Key, kv.Value, field, enums, issues);
+                ValidateValue(kv.Key, kv.Value, field, enums, issues, kv.IsValueQuoted);
             }
         }
 
@@ -119,25 +119,28 @@ public static class MbchValidator
                 continue;
             }
 
-            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues);
+            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues, kv.IsValueQuoted);
         }
     }
 
     /// <summary>Validates a single value against its template field.</summary>
     public static ValidationIssue? ValidateValue(
-        string fieldKey, string value, FieldTemplate field, EnumDataService enums)
+        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true)
     {
         var issues = new List<ValidationIssue>();
-        ValidateValue(fieldKey, value, field, enums, issues);
+        ValidateValue(fieldKey, value, field, enums, issues, isQuotedValue);
         return issues.FirstOrDefault();
     }
 
     private static void ValidateValue(
-        string fieldKey, string value, FieldTemplate field, EnumDataService enums, List<ValidationIssue> issues)
+        string fieldKey, string value, FieldTemplate field, EnumDataService enums, List<ValidationIssue> issues,
+        bool isQuotedValue = true)
     {
         if (value.Contains('"'))
         {
-            issues.Add(new ValidationIssue(fieldKey, "Value cannot contain a double quote (\").", true));
+            // An authored unquoted token can keep a stray quote (the game parser
+            // treats it as part of the token), while a quoted/new value cannot.
+            issues.Add(new ValidationIssue(fieldKey, "Value cannot contain a double quote (\").", isQuotedValue));
             return;
         }
 
@@ -179,6 +182,42 @@ public static class MbchValidator
 
                 issues.AddRange(RangeCheck(fieldKey, trimmed, field));
                 break;
+
+            case "vector3":
+            {
+                string[] components = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (components.Length != 3)
+                {
+                    issues.Add(new ValidationIssue(fieldKey,
+                        $"'{trimmed}' must be three space-separated numbers (x y z).", true));
+                    break;
+                }
+
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (!float.TryParse(components[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float component) ||
+                        float.IsNaN(component) || float.IsInfinity(component))
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"'{components[i]}' is not a valid finite number.", true));
+                        break;
+                    }
+
+                    if (field.Min.HasValue && component < field.Min.Value)
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"Vector component {i + 1} ({component}) is below minimum {field.Min.Value}.", true));
+                    }
+
+                    if (field.Max.HasValue && component > field.Max.Value)
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"Vector component {i + 1} ({component}) is above maximum {field.Max.Value}.", true));
+                    }
+                }
+
+                break;
+            }
 
             case "enum":
             {
@@ -273,10 +312,7 @@ public static class MbchValidator
             }
 
             case "bool":
-                if (!trimmed.Equals("0", StringComparison.OrdinalIgnoreCase) &&
-                    !trimmed.Equals("1", StringComparison.OrdinalIgnoreCase) &&
-                    !trimmed.Equals("true", StringComparison.OrdinalIgnoreCase) &&
-                    !trimmed.Equals("false", StringComparison.OrdinalIgnoreCase))
+                if (!IsBoolToken(trimmed))
                 {
                     issues.Add(new ValidationIssue(fieldKey,
                         $"'{trimmed}' is not a valid boolean (0/1).", true));
@@ -285,6 +321,30 @@ public static class MbchValidator
                 break;
         }
     }
+
+    /// <summary>The game parses qboolean fields numerically (atof != 0), so any
+    /// finite numeric token is a valid boolean in addition to true/false. Leading
+    /// punctuation (for example a stray backtick in shipped files) is tolerated.</summary>
+    private static bool IsBoolToken(string value)
+    {
+        if (value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
+            !double.IsNaN(number) && !double.IsInfinity(number))
+        {
+            return true;
+        }
+
+        return BoolNumericPattern.IsMatch(value);
+    }
+
+    private static readonly Regex BoolNumericPattern = new(
+        @"^[^A-Za-z0-9]*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$",
+        RegexOptions.Compiled);
 
     private static IEnumerable<ValidationIssue> RangeCheck(string fieldKey, string value, FieldTemplate field)
     {

@@ -44,8 +44,9 @@ Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
 The grid on the left lists every loaded entry.
 
 - **Name** comes from the template's entry-name field when available (for `.mbch`
-  this is `name`), the top-level block name for multi-entry formats (for `.npc`
-  each NPC block is its own row), otherwise from the file name.
+  this is `name`), the top-level block name for block-entry formats (for `.npc`
+  each NPC block is its own row; for `.veh` each vehicle block is its own row),
+  otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
 - Click a column header to sort; click again to reverse. The grid scrolls
@@ -86,7 +87,8 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | Field type | Editor |
 | --- | --- |
 | `string`, `int`, `float` | Text box with validation |
-| `bool` | Checkbox (`1` / `0`) |
+| `vector3` | Three `X` / `Y` / `Z` text boxes (for example `.veh` `centerOfGravity`) |
+| `bool` | Checkbox (`1` / `0`; existing numeric qboolean values are accepted) |
 | `enum` | Dropdown with labels and descriptions |
 | `enumFlags` | Checkbox list of pipe-separated tokens |
 | `enumLevels` | Checkbox list with an optional level number per token |
@@ -96,7 +98,11 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
-checkbox lists and are committed back as separate lines. For `.mbtc` team files
+checkbox lists and are committed back as separate lines. `.veh` files use the same
+block-entry grid and form: each vehicle block is one row, with dedicated sections
+for identity, handling, durability, weapon 1/2, weapon muzzles, turret 1/2, visuals,
+effects, sounds, camera, and MBII extras; weapon and muzzle refs autocomplete from
+loaded `.vwp` names. For `.mbtc` team files
 the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.

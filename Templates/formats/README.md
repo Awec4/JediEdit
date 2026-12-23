@@ -3,13 +3,12 @@
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
-`Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`
-is the authored `.mbtc` team template (top-level fields, bitmask class limits,
-nested `Classes` class list with `SubclassesForClassN` children, `.mbch` class
-refs, and an icon preview tab).
-
-Malformed template JSON is skipped at load time; check that edited templates
-deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
+`Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`,
+`npc.json`, and `veh.json` are authored templates (`.mbtc` team fields and class
+lists, multi-entry `.npc` and `.veh` vehicle blocks with typed weapon/turret fields,
+`vector3` fields, and asset refs). Malformed template JSON is skipped at load time;
+check that edited templates deserialize and pass `MbchTemplateTests` /
+`TemplateServiceTests`.
 
 ## Top-level structure
 
@@ -36,7 +35,7 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Source` | Free-form provenance or generation note. |
 | `Games` | Game ids the format applies to (`mb2`, `mb3`, etc.). |
 | `Extensions` | Extensions matched case-insensitively to entries. |
-| `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`). |
+| `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`). |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
 | `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`) or at the root of each entry block (`EntryType: "block"`). |
 | `Fields` | Field definitions for the header block and block lists. |
@@ -82,13 +81,13 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |
 | `Quoted` | New values are written quoted when the field is added. |
 | `Default` | Default value metadata for new entries. |
-| `Min` / `Max` | Numeric validation bounds for `int`, `float`, and `bitmask`. |
+| `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `mbch`). |
+| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions, used when `Type` is `block`, `blockList`, or `classList`. |
@@ -100,13 +99,14 @@ deserialize and pass `MbchTemplateTests` / `TemplateServiceTests`.
 | `string` | Text box | No double quotes |
 | `int` | Text box | Integer, `Min`/`Max` |
 | `float` | Text box | Finite float, `Min`/`Max` |
-| `bool` | Checkbox | `0`, `1`, `true`, `false` |
+| `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted |
+| `bool` | Checkbox | `0`, `1`, `true`, `false`, or any finite numeric qboolean token |
 | `enum` | Dropdown | Value must be in `EnumRef` |
 | `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef` |
 | `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank`; `FP_ALL` is allowed without a level |
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
-| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes |
+| `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks) |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
 | `classList` | Nested class/subclass list tab plus icon preview tab | Applies child `Fields` to existing keys and links `SubclassesField` blocks; existing keys only, with add/drag/remove actions |

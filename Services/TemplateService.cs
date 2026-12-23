@@ -88,7 +88,7 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool HideInForm { get; set; }
 
-    /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh).</summary>
+    /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh/vwp/mbch).</summary>
     public string? RefKind { get; set; }
 
     /// <summary>Conditional visibility rule (M10): the field shows in the form only

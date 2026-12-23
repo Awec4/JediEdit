@@ -1,0 +1,12 @@
+{
+  "Id": "veh_types",
+  "Source": "Jedi Academy vehicleType_t / VehicleTable (ExampleFiles/game_code/bg_vehicles.h, bg_vehicleLoad.c).",
+  "Values": [
+    { "Value": "VH_NONE", "Label": "None", "Description": "Unset vehicle type." },
+    { "Value": "VH_WALKER", "Label": "Walker", "Description": "A walker ridden inside, such as an AT-ST." },
+    { "Value": "VH_FIGHTER", "Label": "Fighter", "Description": "A starship flown inside, such as an X-Wing or TIE fighter." },
+    { "Value": "VH_SPEEDER", "Label": "Speeder", "Description": "A hovering vehicle ridden on, such as a speeder or swoop." },
+    { "Value": "VH_ANIMAL", "Label": "Animal", "Description": "A walking animal ridden on top of, such as a tauntaun." },
+    { "Value": "VH_FLIER", "Label": "Flier", "Description": "A flying animal ridden on top of." }
+  ]
+}

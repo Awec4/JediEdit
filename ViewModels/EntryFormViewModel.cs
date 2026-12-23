@@ -1152,7 +1152,7 @@ public abstract class FieldViewModel : ViewModelBase
 
     private static bool MustQuoteType(string type) =>
         type is "multilineString" or "modelRef" or "skinRef" or "shaderRef"
-            or "soundRef" or "effectRef" or "fileRef";
+            or "soundRef" or "effectRef" or "fileRef" or "vector3";
 
     private static bool RequiresQuoting(string value)
     {
@@ -1201,6 +1201,7 @@ public static class FieldViewModelFactory
             "multilineString" => new MultilineFieldViewModel(template, value, isTopLevel, changed),
             "modelRef" or "skinRef" or "shaderRef" or "soundRef" or "effectRef" or "fileRef" =>
                 new RefFieldViewModel(template, value, assets, isTopLevel, changed),
+            "vector3" => new Vector3FieldViewModel(template, value, isTopLevel, changed),
             "int" or "float" => new NumberFieldViewModel(template, value, isTopLevel, changed),
             _ => new TextFieldViewModel(template, value, isTopLevel, changed)
         };
@@ -1229,6 +1230,88 @@ public sealed class NumberFieldViewModel : FieldViewModel
     public override string EditorKind => "number";
 }
 
+/// <summary>Three-component vector editor (x y z), serialized as a space-separated
+/// value such as .veh centerOfGravity. Untouched values keep their authored
+/// formatting; editing any component rebuilds the value.</summary>
+public sealed class Vector3FieldViewModel : FieldViewModel
+{
+    private string _x = string.Empty;
+    private string _y = string.Empty;
+    private string _z = string.Empty;
+
+    public Vector3FieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
+        : base(template, value, isTopLevel, changed)
+    {
+        string[] parts = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 3)
+        {
+            _x = parts[0];
+            _y = parts[1];
+            _z = parts[2];
+        }
+        else if (!string.IsNullOrWhiteSpace(value))
+        {
+            _x = value;
+        }
+
+        EndInit();
+    }
+
+    public string X
+    {
+        get => _x;
+        set
+        {
+            if (string.Equals(_x, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _x, value);
+            UpdateValue();
+        }
+    }
+
+    public string Y
+    {
+        get => _y;
+        set
+        {
+            if (string.Equals(_y, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _y, value);
+            UpdateValue();
+        }
+    }
+
+    public string Z
+    {
+        get => _z;
+        set
+        {
+            if (string.Equals(_z, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _z, value);
+            UpdateValue();
+        }
+    }
+
+    public override string EditorKind => "vector3";
+
+    private void UpdateValue()
+    {
+        Value = X.Trim().Length == 0 && Y.Trim().Length == 0 && Z.Trim().Length == 0
+            ? string.Empty
+            : $"{X} {Y} {Z}";
+    }
+}
+
 public sealed class MultilineFieldViewModel : FieldViewModel
 {
     public MultilineFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
@@ -1248,8 +1331,25 @@ public sealed class BoolFieldViewModel : FieldViewModel
     public BoolFieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
         : base(template, value, isTopLevel, changed)
     {
-        _checked = value.Trim() is "1" or "true";
+        _checked = IsTruthy(value);
         EndInit();
+    }
+
+    private static bool IsTruthy(string value)
+    {
+        string trimmed = value.Trim();
+        if (trimmed.Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (trimmed.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
+               !double.IsNaN(number) && !double.IsInfinity(number) && number != 0;
     }
 
     private bool _checked;
@@ -1630,6 +1730,9 @@ public sealed class RefFieldViewModel : FieldViewModel
             "effect" => assets.GetNames(AssetKind.Effect),
             "saber" => assets.GetNames(AssetKind.Saber),
             "mbch" or "class" => assets.GetNames(AssetKind.Class),
+            "npc" => assets.GetNames(AssetKind.Npc),
+            "veh" => assets.GetNames(AssetKind.Vehicle),
+            "vwp" => assets.GetNames(AssetKind.VehicleWeapon),
             _ => Array.Empty<string>()
         };
 

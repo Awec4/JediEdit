@@ -234,7 +234,7 @@ public static class FileDiagnosticsService
                 continue;
             }
 
-            var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums);
+            var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {
                 string? canonical = BuildCanonicalFullValue(kv.Value, field, enums);

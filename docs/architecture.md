@@ -158,7 +158,7 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 ## Diagnostics and validation
 
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
-  flag tokens, level bounds, `bool` values, and the `FP_ALL` special case.
+  flag tokens, level bounds, `bool`/numeric qboolean values, `vector3` components, and the `FP_ALL` special case.
 - `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
   block instances, unknown keys with closest-match suggestions, unrecognized
   top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes

@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.ViewModels;
+using Xunit;
+
+namespace JediEdit.Tests;
+
+public class VehEditorTests : IDisposable
+{
+    private readonly string _dir;
+
+    public VehEditorTests()
+    {
+        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_dir);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_dir, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
+    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
+
+    private static TemplateService Templates()
+    {
+        var enums = new EnumDataService(EnumsDir);
+        return new TemplateService(FormatsDir, enums);
+    }
+
+    private string WriteVeh(string name, string body)
+    {
+        string path = Path.Combine(_dir, name);
+        File.WriteAllText(path, body);
+        return path;
+    }
+
+    private const string TwoVehicles =
+        "// header comment\r\n" +
+        "test_veh\r\n" +
+        "{\r\n" +
+        "\tname\t\t\"test_veh\"\r\n" +
+        "\ttype\t\tVH_FIGHTER\r\n" +
+        "\tmodel\t\ttest_model\r\n" +
+        "\tskin\t\tdefault\r\n" +
+        "\tcenterOfGravity\t\t\"-0.222 0 0\"\r\n" +
+        "\tarmor\t\t500\r\n" +
+        "\tshields\t\t200\r\n" +
+        "\tmaxPassengers\t2\r\n" +
+        "\tspeedMax\t2750\r\n" +
+        "\tweap1\t\trebel_laser\r\n" +
+        "\tturret1Weap\trebel_laser\r\n" +
+        "\triderAnim\tBOTH_VS_IDLE\r\n" +
+        "}\r\n" +
+        "\r\n" +
+        "second_veh\r\n" +
+        "{\r\n" +
+        "\tname\tsecond_veh\r\n" +
+        "\ttype\tVH_SPEEDER\r\n" +
+        "\tarmor\t200\r\n" +
+        "\tcenterOfGravity\t\"0 0 0\"\r\n" +
+        "\tweap1\tswoop_laser\r\n" +
+        "}\r\n";
+
+    [Fact]
+    public void Template_IsBlockEntryWithVehicleFields()
+    {
+        var template = Templates().FindForExtension(".veh");
+
+        Assert.NotNull(template);
+        Assert.Equal("block", template!.EntryType);
+        Assert.True(template.IsBlockEntries);
+        Assert.True(template.IsTopLevel);
+        Assert.Contains(template.Fields, f => f.Field == "centerOfGravity" && f.Type == "vector3");
+        Assert.Contains(template.Fields, f => f.Field == "type" && f.EnumRef == "veh_types");
+        Assert.Contains(template.Fields, f => f.Field == "weap1" && f.RefKind == "vwp");
+        Assert.Contains(template.Fields, f => f.Field == "turret1Weap" && f.RefKind == "vwp");
+        Assert.Contains(template.Fields, f => f.Field == "soundOn" && f.RefKind == "sound");
+        Assert.Contains(template.Fields, f => f.Field == "model" && f.RefKind == "model");
+        Assert.Contains(template.Sections, s => s.Title == "Weapon 1");
+        Assert.Contains(template.Sections, s => s.Title == "Turret 1");
+        Assert.Contains(template.Sections, s => s.Title == "Turret 2");
+    }
+
+    [Fact]
+    public void BuildEntries_ExpandsEachTopLevelBlock()
+    {
+        string path = WriteVeh("test.veh", TwoVehicles);
+        var templates = Templates();
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadLooseFiles(profile, [path]);
+
+        var entries = profile.BuildEntries(templates).ToList();
+
+        Assert.Equal(2, entries.Count);
+        Assert.Equal("test_veh", entries[0].BlockPath);
+        Assert.Equal("second_veh", entries[1].BlockPath);
+        Assert.Equal("test_veh", entries[0].DisplayName);
+        Assert.Equal("test_veh", entries[0].ResolveBlock()!.Key);
+        Assert.Equal("second_veh", entries[1].ResolveBlock()!.Key);
+    }
+
+    [Fact]
+    public async Task MainViewModel_ShowsVehicleRowsAndGridValues()
+    {
+        string path = WriteVeh("test.veh", TwoVehicles);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [path]);
+
+        await vm.RebuildRowsAsync();
+
+        Assert.Equal(2, vm.Rows.Count);
+        var first = vm.Rows.Single(r => r.DisplayName == "test_veh");
+        var second = vm.Rows.Single(r => r.DisplayName == "second_veh");
+        Assert.Equal("Fighter", first.GridValues["type"]);
+        Assert.Equal("Speeder", second.GridValues["type"]);
+        Assert.Equal("test_model", first.GridValues["model"]);
+        Assert.Equal("500", first.GridValues["armor"]);
+        Assert.Equal("200", second.GridValues["armor"]);
+        Assert.Equal("200", first.GridValues["shields"]);
+        Assert.Equal("2", first.GridValues["maxPassengers"]);
+        Assert.Equal("2750", first.GridValues["speedMax"]);
+        Assert.Equal("rebel_laser", first.GridValues["weap1"]);
+    }
+
+    [Fact]
+    public async Task Form_EditsOnlySelectedBlockAndPreservesOtherBlockBytes()
+    {
+        string path = WriteVeh("test.veh", TwoVehicles);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [path]);
+        await vm.RebuildRowsAsync();
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.DisplayName == "second_veh"));
+        Assert.NotNull(vm.Form);
+        Assert.Equal("second_veh", vm.Form!.BlockPath);
+
+        var armor = vm.Form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "armor");
+        Assert.Equal("200", armor.Value);
+        armor.Value = "250";
+        vm.Form.Commit();
+
+        string serialized = profile.Files.Single().Document.Serialize();
+        Assert.Contains("\tarmor\t\t500\r\n", serialized);
+        Assert.Contains("\tarmor\t250\r\n", serialized);
+        Assert.Contains("\ttype\tVH_SPEEDER\r\n", serialized);
+        Assert.StartsWith("// header comment\r\n", serialized);
+    }
+
+    [Fact]
+    public async Task Form_CleanCommit_DoesNotRewriteFile()
+    {
+        string path = WriteVeh("test.veh", TwoVehicles);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [path]);
+        await vm.RebuildRowsAsync();
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.DisplayName == "test_veh"));
+        vm.Form!.Commit();
+
+        Assert.Equal(TwoVehicles, profile.Files.Single().Document.Serialize());
+    }
+
+    [Fact]
+    public async Task Form_Vector3Field_EditsComponentsAndCommitsQuotedValue()
+    {
+        string path = WriteVeh("test.veh", TwoVehicles);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        new FileService().LoadLooseFiles(profile, [path]);
+        await vm.RebuildRowsAsync();
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.DisplayName == "test_veh"));
+        var field = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "centerOfGravity");
+        var vector = Assert.IsType<Vector3FieldViewModel>(field);
+        Assert.Equal("-0.222", vector.X);
+        Assert.Equal("0", vector.Y);
+        Assert.Equal("0", vector.Z);
+
+        vector.X = "0.5";
+        vector.Z = "-0.5";
+        vm.Form.Commit();
+
+        string serialized = profile.Files.Single().Document.Serialize();
+        Assert.Contains("\tcenterOfGravity\t\t\"0.5 0 -0.5\"\r\n", serialized);
+        Assert.Contains("second_veh\r\n{\r\n\tname\tsecond_veh\r\n\ttype\tVH_SPEEDER\r\n\tarmor\t200\r\n\tcenterOfGravity\t\"0 0 0\"\r\n", serialized);
+    }
+
+    [Fact]
+    public void Vector3Validation_RequiresThreeFiniteComponentsInRange()
+    {
+        var templates = Templates();
+        var template = templates.FindForExtension(".veh")!;
+        var field = template.Fields.Single(f => f.Field == "centerOfGravity");
+
+        Assert.Null(MbchValidator.ValidateValue("centerOfGravity", "-0.222 0 1", field, templates.Enums));
+        Assert.Null(MbchValidator.ValidateValue("centerOfGravity", "0 0 0", field, templates.Enums));
+
+        var missing = MbchValidator.ValidateValue("centerOfGravity", "0 0", field, templates.Enums);
+        Assert.NotNull(missing);
+        Assert.Contains("three", missing!.Message);
+
+        var nonNumber = MbchValidator.ValidateValue("centerOfGravity", "0 nope 0", field, templates.Enums);
+        Assert.NotNull(nonNumber);
+        Assert.Contains("finite number", nonNumber!.Message);
+
+        var outOfRange = MbchValidator.ValidateValue("centerOfGravity", "2 0 0", field, templates.Enums);
+        Assert.NotNull(outOfRange);
+        Assert.Contains("above maximum", outOfRange!.Message);
+    }
+
+    [Fact]
+    public void NumericBoolToken_IsAccepted()
+    {
+        var templates = Templates();
+        var template = templates.FindForExtension(".veh")!;
+        var field = template.Fields.Single(f => f.Field == "turnWhenStopped");
+
+        Assert.Null(MbchValidator.ValidateValue("turnWhenStopped", "2", field, templates.Enums));
+        Assert.NotNull(MbchValidator.ValidateValue("turnWhenStopped", "maybe", field, templates.Enums));
+    }
+
+    [Fact]
+    public void WeaponRef_SuggestsIndexedVehicleWeaponNames()
+    {
+        var templates = Templates();
+        var template = templates.FindForExtension(".veh")!;
+        var assets = new AssetIndex();
+        assets.Add(AssetKind.VehicleWeapon, "rebel_laser");
+
+        var fieldTemplate = template.Fields.Single(f => f.Field == "weap1");
+        var field = Assert.IsType<RefFieldViewModel>(
+            FieldViewModelFactory.Create(fieldTemplate, "rebel_laser", templates.Enums, assets, false, () => { }));
+
+        Assert.Contains("rebel_laser", field.Suggestions);
+    }
+
+    [CorpusFact]
+    public void CorpusVehFiles_HaveNoErrorDiagnosticsAndKnownKeys()
+    {
+        var templates = Templates();
+        var template = templates.FindForExtension(".veh")!;
+        string vehDir = Path.Combine(TestPaths.ExampleFiles, "ext_data", "vehicles");
+        Assert.True(Directory.Exists(vehDir));
+
+        var errors = new List<string>();
+        foreach (string path in Directory.EnumerateFiles(vehDir, "*.veh"))
+        {
+            var document = FaParser.Parse(File.ReadAllText(path));
+            foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
+            {
+                if (issue.Severity == DiagnosticSeverity.Error ||
+                    issue.FixKind == DiagnosticFixKind.RenameKey ||
+                    (issue.FixKind == DiagnosticFixKind.RemoveKey && issue.Message.Contains("Unknown key")))
+                {
+                    errors.Add($"{Path.GetFileName(path)}: {issue.Location} [{issue.Severity}] {issue.Message}");
+                }
+            }
+        }
+
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Take(60)));
+    }
+}

@@ -1,0 +1,1693 @@
+{
+  "Format": "veh",
+  "Source": "Authored from Jedi Academy / Movie Battles II .veh files (ExampleFiles/ext_data/vehicles/*.veh) and the vehicleFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs.",
+  "Games": [
+    "ja",
+    "mb2",
+    "mb3"
+  ],
+  "Extensions": [
+    ".veh"
+  ],
+  "EntryType": "block",
+  "EntryNameField": null,
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Label": "Name",
+      "Type": "string",
+      "Quoted": false,
+      "Description": "Unique name of the vehicle."
+    },
+    {
+      "Field": "type",
+      "Label": "Vehicle Type",
+      "Type": "enum",
+      "EnumRef": "veh_types",
+      "Description": "What kind of vehicle this is (vehicleType_t)."
+    },
+    {
+      "Field": "numHands",
+      "Label": "Hands",
+      "Type": "int",
+      "Min": 0,
+      "Description": "If 2, no weapons; if 1, one-handed weapons; if 0, two-handed weapons."
+    },
+    {
+      "Field": "model",
+      "Label": "Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Description": "Vehicle model (models/players/<model>/model.glm)."
+    },
+    {
+      "Field": "skin",
+      "Label": "Skin",
+      "Type": "skinRef",
+      "RefKind": "skin",
+      "Multi": true,
+      "Description": "Skin folder or pipe-separated skin preset list."
+    },
+    {
+      "Field": "riderAnim",
+      "Label": "Rider Animation",
+      "Type": "enum",
+      "EnumRef": "veh_rider_anims",
+      "Description": "Animation the rider plays while mounted (animTable token)."
+    },
+    {
+      "Field": "droidNPC",
+      "Label": "Droid NPC",
+      "Type": "fileRef",
+      "RefKind": "npc",
+      "Description": "NPC to attach to the *droidunit tag, if the model has one."
+    },
+    {
+      "Field": "g2radius",
+      "Label": "G2 Radius",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Render radius (diameter) for the Ghoul2 model."
+    },
+    {
+      "Field": "maxPassengers",
+      "Label": "Max Passengers",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10,
+      "Description": "Maximum number of passengers the vehicle may carry."
+    },
+    {
+      "Field": "hideRider",
+      "Label": "Hide Rider",
+      "Type": "bool",
+      "Description": "Do not draw the rider and passengers."
+    },
+    {
+      "Field": "killRiderOnDeath",
+      "Label": "Kill Rider On Death",
+      "Type": "bool",
+      "Description": "Kill the rider when the vehicle is destroyed."
+    },
+    {
+      "Field": "lookPitch",
+      "Label": "Look Pitch",
+      "Type": "float",
+      "Description": "How far the rider can look up and down off the vehicle's forward."
+    },
+    {
+      "Field": "lookYaw",
+      "Label": "Look Yaw",
+      "Type": "float",
+      "Description": "How far the rider can look left and right off the vehicle's forward."
+    },
+    {
+      "Field": "length",
+      "Label": "Length",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Body length used for movement traces."
+    },
+    {
+      "Field": "width",
+      "Label": "Width",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Body width used for movement traces."
+    },
+    {
+      "Field": "height",
+      "Label": "Height",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Body height used for movement traces."
+    },
+    {
+      "Field": "centerOfGravity",
+      "Label": "Center Of Gravity",
+      "Type": "vector3",
+      "Min": -1,
+      "Max": 1,
+      "Quoted": true,
+      "Description": "Offset from origin as forward/right/up modifiers (-1 all the way back, 1 all the way forward)."
+    },
+    {
+      "Field": "speedMax",
+      "Label": "Max Speed",
+      "Type": "float",
+      "Description": "Top speed."
+    },
+    {
+      "Field": "turboSpeed",
+      "Label": "Turbo Speed",
+      "Type": "float",
+      "Description": "Turbo/boost speed."
+    },
+    {
+      "Field": "speedMin",
+      "Label": "Min Speed",
+      "Type": "float",
+      "Description": "If below zero, the vehicle can reverse."
+    },
+    {
+      "Field": "speedIdle",
+      "Label": "Idle Speed",
+      "Type": "float",
+      "Description": "Speed the vehicle drifts toward with no input."
+    },
+    {
+      "Field": "accelIdle",
+      "Label": "Idle Acceleration",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How quickly speed rises toward speedIdle."
+    },
+    {
+      "Field": "acceleration",
+      "Label": "Acceleration",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Acceleration while pressing the accelerator."
+    },
+    {
+      "Field": "decelIdle",
+      "Label": "Idle Deceleration",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How quickly speed drops toward speedIdle with no input."
+    },
+    {
+      "Field": "throttleSticks",
+      "Label": "Throttle Sticks",
+      "Type": "bool",
+      "Description": "Keep the current speed unless turbo or brake is used."
+    },
+    {
+      "Field": "strafePerc",
+      "Label": "Strafe Percent",
+      "Type": "float",
+      "Description": "Multiplier on current speed for strafing."
+    },
+    {
+      "Field": "bankingSpeed",
+      "Label": "Banking Speed",
+      "Type": "float",
+      "Description": "How quickly the vehicle pitches and rolls automatically."
+    },
+    {
+      "Field": "rollLimit",
+      "Label": "Roll Limit",
+      "Type": "float",
+      "Description": "How far the vehicle may roll to either side."
+    },
+    {
+      "Field": "pitchLimit",
+      "Label": "Pitch Limit",
+      "Type": "float",
+      "Description": "How far the vehicle may pitch forward or backward."
+    },
+    {
+      "Field": "braking",
+      "Label": "Braking",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Deceleration while pressing the decelerator."
+    },
+    {
+      "Field": "mouseYaw",
+      "Label": "Mouse Yaw",
+      "Type": "float",
+      "Description": "Mouse yaw sensitivity override."
+    },
+    {
+      "Field": "mousePitch",
+      "Label": "Mouse Pitch",
+      "Type": "float",
+      "Description": "Mouse pitch sensitivity override."
+    },
+    {
+      "Field": "turningSpeed",
+      "Label": "Turning Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How quickly the vehicle turns."
+    },
+    {
+      "Field": "turnWhenStopped",
+      "Label": "Turn When Stopped",
+      "Type": "bool",
+      "Description": "Whether the vehicle can turn while not moving."
+    },
+    {
+      "Field": "traction",
+      "Label": "Traction",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How much command input affects velocity."
+    },
+    {
+      "Field": "friction",
+      "Label": "Friction",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How much velocity is lost on its own."
+    },
+    {
+      "Field": "maxSlope",
+      "Label": "Max Slope",
+      "Type": "float",
+      "Description": "Maximum slope the vehicle can climb under control."
+    },
+    {
+      "Field": "speedDependantTurning",
+      "Label": "Speed Dependant Turning",
+      "Type": "bool",
+      "Description": "Vehicle turns faster the faster it is moving."
+    },
+    {
+      "Field": "turboDuration",
+      "Label": "Turbo Duration",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How long turbo lasts."
+    },
+    {
+      "Field": "turboRecharge",
+      "Label": "Turbo Recharge",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How long turbo takes to recharge."
+    },
+    {
+      "Field": "landingHeight",
+      "Label": "Landing Height",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Maximum height before the ship starts auto-landing."
+    },
+    {
+      "Field": "hoverHeight",
+      "Label": "Hover Height",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Hover height; 0 means a ground vehicle."
+    },
+    {
+      "Field": "hoverStrength",
+      "Label": "Hover Strength",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How hard the vehicle pushes off the ground below hover height."
+    },
+    {
+      "Field": "waterProof",
+      "Label": "Waterproof",
+      "Type": "bool",
+      "Description": "Can drive underwater."
+    },
+    {
+      "Field": "bouyancy",
+      "Label": "Buoyancy",
+      "Type": "float",
+      "Description": "How high the vehicle floats in water (1 is neutral buoyancy)."
+    },
+    {
+      "Field": "buoyancy",
+      "Label": "Buoyancy (Alternate Spelling)",
+      "Type": "float",
+      "Description": "Alternate spelling of bouyancy used by some shipped vehicle files."
+    },
+    {
+      "Field": "gravity",
+      "Label": "Gravity",
+      "Type": "int",
+      "Description": "Gravity applied to the vehicle (normal is 800)."
+    },
+    {
+      "Field": "mass",
+      "Label": "Mass",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Mass for momentum and impact force (player mass is 10)."
+    },
+    {
+      "Field": "armor",
+      "Label": "Armor",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Total points of damage the vehicle can take."
+    },
+    {
+      "Field": "shields",
+      "Label": "Shields",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Energy shield points."
+    },
+    {
+      "Field": "shieldRechargeMS",
+      "Label": "Shield Recharge (ms)",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds per point of shield recharge."
+    },
+    {
+      "Field": "toughness",
+      "Label": "Toughness",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Modifies incoming damage (1.0 is normal, 0.5 is half)."
+    },
+    {
+      "Field": "malfunctionArmorLevel",
+      "Label": "Malfunction Armor Level",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Start malfunctioning when armor drops to or below this value."
+    },
+    {
+      "Field": "surfDestruction",
+      "Label": "Surface Destruction",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Whether parts of the vehicle can be torn off on impact."
+    },
+    {
+      "Field": "health_front",
+      "Label": "Front Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Health of the front area."
+    },
+    {
+      "Field": "health_back",
+      "Label": "Back Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Health of the rear area."
+    },
+    {
+      "Field": "health_right",
+      "Label": "Right Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Health of the right area."
+    },
+    {
+      "Field": "health_left",
+      "Label": "Left Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Health of the left area."
+    },
+    {
+      "Field": "explosionRadius",
+      "Label": "Explosion Radius",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Blast radius when the vehicle explodes."
+    },
+    {
+      "Field": "explosionDamage",
+      "Label": "Explosion Damage",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Damage caused when the vehicle explodes."
+    },
+    {
+      "Field": "explosionDelay",
+      "Label": "Explosion Delay",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How long the vehicle burns before exploding."
+    },
+    {
+      "Field": "flammable",
+      "Label": "Flammable",
+      "Type": "bool",
+      "Description": "Whether the vehicle catches fire before exploding."
+    },
+    {
+      "Field": "weap1",
+      "Label": "Primary Weapon",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Vehicle weapon (.vwp) fired with fire."
+    },
+    {
+      "Field": "weap1Delay",
+      "Label": "Primary Fire Delay",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Delay between primary weapon shots."
+    },
+    {
+      "Field": "weap1Link",
+      "Label": "Primary Link",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Whether the primary weapon muzzles can be linked."
+    },
+    {
+      "Field": "weap1Aim",
+      "Label": "Primary Auto-Aim",
+      "Type": "bool",
+      "Description": "Auto-aim primary shots at the thing under the crosshair."
+    },
+    {
+      "Field": "weap1AmmoMax",
+      "Label": "Primary Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum primary weapon ammo."
+    },
+    {
+      "Field": "weap1AmmoRechargeMS",
+      "Label": "Primary Ammo Recharge (ms)",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds per unit of primary ammo recharged."
+    },
+    {
+      "Field": "weap1SoundNoAmmo",
+      "Label": "Primary Empty Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when firing the primary weapon with no ammo."
+    },
+    {
+      "Field": "weap2",
+      "Label": "Secondary Weapon",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Vehicle weapon (.vwp) fired with alt-fire."
+    },
+    {
+      "Field": "weap2Delay",
+      "Label": "Secondary Fire Delay",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Delay between secondary weapon shots."
+    },
+    {
+      "Field": "weap2Link",
+      "Label": "Secondary Link",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Whether the secondary weapon muzzles can be linked."
+    },
+    {
+      "Field": "weap2Aim",
+      "Label": "Secondary Auto-Aim",
+      "Type": "bool",
+      "Description": "Auto-aim secondary shots at the thing under the crosshair."
+    },
+    {
+      "Field": "weap2AmmoMax",
+      "Label": "Secondary Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum secondary weapon ammo."
+    },
+    {
+      "Field": "weap2AmmoRechargeMS",
+      "Label": "Secondary Ammo Recharge (ms)",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds per unit of secondary ammo recharged."
+    },
+    {
+      "Field": "weap2SoundNoAmmo",
+      "Label": "Secondary Empty Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when firing the secondary weapon with no ammo."
+    },
+    {
+      "Field": "weapMuzzle1",
+      "Label": "Muzzle 1",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 1 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle2",
+      "Label": "Muzzle 2",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 2 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle3",
+      "Label": "Muzzle 3",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 3 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle4",
+      "Label": "Muzzle 4",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 4 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle5",
+      "Label": "Muzzle 5",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 5 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle6",
+      "Label": "Muzzle 6",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 6 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle7",
+      "Label": "Muzzle 7",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 7 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle8",
+      "Label": "Muzzle 8",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 8 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle9",
+      "Label": "Muzzle 9",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 9 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "weapMuzzle10",
+      "Label": "Muzzle 10",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Weapon fired from muzzle 10 (must be one of the vehicle's weapons)."
+    },
+    {
+      "Field": "turret1Weap",
+      "Label": "Weapon",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Vehicle weapon (.vwp) used by turret 1."
+    },
+    {
+      "Field": "turret1Delay",
+      "Label": "Fire Delay",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Delay between turret 1 shots."
+    },
+    {
+      "Field": "turret1AmmoMax",
+      "Label": "Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum turret 1 ammo."
+    },
+    {
+      "Field": "turret1AmmoRechargeMS",
+      "Label": "Ammo Recharge (ms)",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds per unit of turret 1 ammo recharged."
+    },
+    {
+      "Field": "turret1YawBone",
+      "Label": "Yaw Bone",
+      "Type": "string",
+      "Description": "Model bone used for turret 1 yaw."
+    },
+    {
+      "Field": "turret1PitchBone",
+      "Label": "Pitch Bone",
+      "Type": "string",
+      "Description": "Model bone used for turret 1 pitch."
+    },
+    {
+      "Field": "turret1YawAxis",
+      "Label": "Yaw Axis",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Axis on the yaw bone the yaw angles apply to."
+    },
+    {
+      "Field": "turret1PitchAxis",
+      "Label": "Pitch Axis",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Axis on the pitch bone the pitch angles apply to."
+    },
+    {
+      "Field": "turret1ClampYawL",
+      "Label": "Clamp Yaw Left",
+      "Type": "float",
+      "Description": "How far turret 1 may turn left."
+    },
+    {
+      "Field": "turret1ClampYawR",
+      "Label": "Clamp Yaw Right",
+      "Type": "float",
+      "Description": "How far turret 1 may turn right."
+    },
+    {
+      "Field": "turret1ClampPitchU",
+      "Label": "Clamp Pitch Up",
+      "Type": "float",
+      "Description": "How far turret 1 may tilt up."
+    },
+    {
+      "Field": "turret1ClampPitchD",
+      "Label": "Clamp Pitch Down",
+      "Type": "float",
+      "Description": "How far turret 1 may tilt down."
+    },
+    {
+      "Field": "turret1Muzzle1",
+      "Label": "Muzzle 1",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Ship muzzle index used for turret 1's first shot."
+    },
+    {
+      "Field": "turret1Muzzle2",
+      "Label": "Muzzle 2",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Ship muzzle index used for turret 1's second shot."
+    },
+    {
+      "Field": "turret1TurnSpeed",
+      "Label": "Turn Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How quickly turret 1 can turn."
+    },
+    {
+      "Field": "turret1AI",
+      "Label": "Auto-Target",
+      "Type": "bool",
+      "Description": "Turret 1 auto-targets enemies when unmanned."
+    },
+    {
+      "Field": "turret1AILead",
+      "Label": "AI Lead",
+      "Type": "bool",
+      "Description": "Turret 1 AI leads moving targets."
+    },
+    {
+      "Field": "turret1AIRange",
+      "Label": "AI Range",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How far turret 1 AI looks for enemies."
+    },
+    {
+      "Field": "turret1PassengerNum",
+      "Label": "Passenger Number",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Passenger that controls turret 1 (overrides AI)."
+    },
+    {
+      "Field": "turret1GunnerViewTag",
+      "Label": "Gunner View Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Model tag used for the turret 1 gunner view origin."
+    },
+    {
+      "Field": "turret2Weap",
+      "Label": "Weapon",
+      "Type": "fileRef",
+      "RefKind": "vwp",
+      "Description": "Vehicle weapon (.vwp) used by turret 2."
+    },
+    {
+      "Field": "turret2Delay",
+      "Label": "Fire Delay",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Delay between turret 2 shots."
+    },
+    {
+      "Field": "turret2AmmoMax",
+      "Label": "Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum turret 2 ammo."
+    },
+    {
+      "Field": "turret2AmmoRechargeMS",
+      "Label": "Ammo Recharge (ms)",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds per unit of turret 2 ammo recharged."
+    },
+    {
+      "Field": "turret2YawBone",
+      "Label": "Yaw Bone",
+      "Type": "string",
+      "Description": "Model bone used for turret 2 yaw."
+    },
+    {
+      "Field": "turret2PitchBone",
+      "Label": "Pitch Bone",
+      "Type": "string",
+      "Description": "Model bone used for turret 2 pitch."
+    },
+    {
+      "Field": "turret2YawAxis",
+      "Label": "Yaw Axis",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Axis on the yaw bone the yaw angles apply to."
+    },
+    {
+      "Field": "turret2PitchAxis",
+      "Label": "Pitch Axis",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Axis on the pitch bone the pitch angles apply to."
+    },
+    {
+      "Field": "turret2ClampYawL",
+      "Label": "Clamp Yaw Left",
+      "Type": "float",
+      "Description": "How far turret 2 may turn left."
+    },
+    {
+      "Field": "turret2ClampYawR",
+      "Label": "Clamp Yaw Right",
+      "Type": "float",
+      "Description": "How far turret 2 may turn right."
+    },
+    {
+      "Field": "turret2ClampPitchU",
+      "Label": "Clamp Pitch Up",
+      "Type": "float",
+      "Description": "How far turret 2 may tilt up."
+    },
+    {
+      "Field": "turret2ClampPitchD",
+      "Label": "Clamp Pitch Down",
+      "Type": "float",
+      "Description": "How far turret 2 may tilt down."
+    },
+    {
+      "Field": "turret2Muzzle1",
+      "Label": "Muzzle 1",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Ship muzzle index used for turret 2's first shot."
+    },
+    {
+      "Field": "turret2Muzzle2",
+      "Label": "Muzzle 2",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Ship muzzle index used for turret 2's second shot."
+    },
+    {
+      "Field": "turret2TurnSpeed",
+      "Label": "Turn Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How quickly turret 2 can turn."
+    },
+    {
+      "Field": "turret2AI",
+      "Label": "Auto-Target",
+      "Type": "bool",
+      "Description": "Turret 2 auto-targets enemies when unmanned."
+    },
+    {
+      "Field": "turret2AILead",
+      "Label": "AI Lead",
+      "Type": "bool",
+      "Description": "Turret 2 AI leads moving targets."
+    },
+    {
+      "Field": "turret2AIRange",
+      "Label": "AI Range",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How far turret 2 AI looks for enemies."
+    },
+    {
+      "Field": "turret2PassengerNum",
+      "Label": "Passenger Number",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Passenger that controls turret 2 (overrides AI)."
+    },
+    {
+      "Field": "turret2GunnerViewTag",
+      "Label": "Gunner View Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Model tag used for the turret 2 gunner view origin."
+    },
+    {
+      "Field": "radarIcon",
+      "Label": "Radar Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Icon shown on the radar in multiplayer."
+    },
+    {
+      "Field": "dmgIndicFrame",
+      "Label": "Damage Indicator Frame",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the frame of the damage indicator."
+    },
+    {
+      "Field": "dmgIndicShield",
+      "Label": "Damage Indicator Shield",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the shield of the damage indicator."
+    },
+    {
+      "Field": "dmgIndicBackground",
+      "Label": "Damage Indicator Background",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the background of the damage indicator."
+    },
+    {
+      "Field": "icon_front",
+      "Label": "Front Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the front of the ship on the damage indicator."
+    },
+    {
+      "Field": "icon_back",
+      "Label": "Back Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the back of the ship on the damage indicator."
+    },
+    {
+      "Field": "icon_right",
+      "Label": "Right Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the right of the ship on the damage indicator."
+    },
+    {
+      "Field": "icon_left",
+      "Label": "Left Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used for the left of the ship on the damage indicator."
+    },
+    {
+      "Field": "crosshairShader",
+      "Label": "Crosshair Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Image used as the vehicle crosshair."
+    },
+    {
+      "Field": "shieldShader",
+      "Label": "Shield Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "Shader drawn for the shield shell."
+    },
+    {
+      "Field": "exhaustFX",
+      "Label": "Exhaust Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Exhaust effect played from *exhaust bolts."
+    },
+    {
+      "Field": "turboFX",
+      "Label": "Turbo Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Exhaust effect played while boosting."
+    },
+    {
+      "Field": "turboStartFX",
+      "Label": "Turbo Start Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when boosting starts."
+    },
+    {
+      "Field": "trailFX",
+      "Label": "Trail Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Trail effect played from *trail bolts."
+    },
+    {
+      "Field": "impactFX",
+      "Label": "Impact Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when bumping into something."
+    },
+    {
+      "Field": "explodeFX",
+      "Label": "Explosion Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when the vehicle explodes."
+    },
+    {
+      "Field": "wakeFX",
+      "Label": "Wake Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when crossing water."
+    },
+    {
+      "Field": "dmgFX",
+      "Label": "Heavy Damage Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when taking heavy damage."
+    },
+    {
+      "Field": "injureFX",
+      "Label": "Light Damage Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect played when a surface is partially damaged."
+    },
+    {
+      "Field": "noseFX",
+      "Label": "Nose Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect for the nose piece flying off."
+    },
+    {
+      "Field": "lwingFX",
+      "Label": "Left Wing Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect for the left wing piece flying off."
+    },
+    {
+      "Field": "rwingFX",
+      "Label": "Right Wing Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect for the right wing piece flying off."
+    },
+    {
+      "Field": "armorLowFX",
+      "Label": "Low Armor Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "MBII effect played when armor is low."
+    },
+    {
+      "Field": "armorGoneFX",
+      "Label": "Armor Gone Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "MBII effect played when armor is depleted."
+    },
+    {
+      "Field": "soundOn",
+      "Label": "Mount Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when getting on the vehicle."
+    },
+    {
+      "Field": "soundOff",
+      "Label": "Dismount Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when getting off the vehicle."
+    },
+    {
+      "Field": "soundLoop",
+      "Label": "Loop Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound looped while riding."
+    },
+    {
+      "Field": "soundTakeOff",
+      "Label": "Takeoff Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the ship takes off."
+    },
+    {
+      "Field": "soundEngineStart",
+      "Label": "Engine Start Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the thrusters first activate."
+    },
+    {
+      "Field": "soundSpin",
+      "Label": "Spin Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound looped while spiraling out of control."
+    },
+    {
+      "Field": "soundTurbo",
+      "Label": "Turbo Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when turbo engages."
+    },
+    {
+      "Field": "soundHyper",
+      "Label": "Hyperspace Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when entering hyperspace."
+    },
+    {
+      "Field": "soundLand",
+      "Label": "Landing Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the ship lands."
+    },
+    {
+      "Field": "soundFlyBy",
+      "Label": "Fly-By Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the vehicle buzzes the player."
+    },
+    {
+      "Field": "soundFlyBy2",
+      "Label": "Alternate Fly-By Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Alternate sound played when the vehicle buzzes the player."
+    },
+    {
+      "Field": "soundShift",
+      "Label": "Shift Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when changing speeds."
+    },
+    {
+      "Field": "soundShift1",
+      "Label": "Shift 1 Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when accelerating."
+    },
+    {
+      "Field": "soundShift2",
+      "Label": "Shift 2 Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when accelerating."
+    },
+    {
+      "Field": "soundShift3",
+      "Label": "Shift 3 Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when decelerating."
+    },
+    {
+      "Field": "soundShift4",
+      "Label": "Shift 4 Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when decelerating."
+    },
+    {
+      "Field": "soundFire1",
+      "Label": "Fire Sound 1",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "MBII sound played when a vehicle weapon fires."
+    },
+    {
+      "Field": "soundFire2",
+      "Label": "Fire Sound 2",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "MBII sound played when a vehicle weapon fires."
+    },
+    {
+      "Field": "soundFire3",
+      "Label": "Fire Sound 3",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "MBII sound played when a vehicle weapon fires."
+    },
+    {
+      "Field": "soundImpact",
+      "Label": "Impact Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "MBII sound played when a vehicle weapon impacts."
+    },
+    {
+      "Field": "cameraOverride",
+      "Label": "Camera Override",
+      "Type": "bool",
+      "Description": "Use the third-person camera override values below."
+    },
+    {
+      "Field": "cameraRange",
+      "Label": "Camera Range",
+      "Type": "float",
+      "Min": 0,
+      "Description": "How far back the camera sits (normal is 80)."
+    },
+    {
+      "Field": "cameraVertOffset",
+      "Label": "Camera Vertical Offset",
+      "Type": "float",
+      "Description": "How high above the vehicle origin the camera sits (normal is 16)."
+    },
+    {
+      "Field": "cameraHorzOffset",
+      "Label": "Camera Horizontal Offset",
+      "Type": "float",
+      "Description": "How far left/right of the vehicle origin the camera sits (normal is 0)."
+    },
+    {
+      "Field": "cameraPitchOffset",
+      "Label": "Camera Pitch Offset",
+      "Type": "float",
+      "Description": "Modifier on the camera pitch (up/down angle)."
+    },
+    {
+      "Field": "cameraFOV",
+      "Label": "Camera FOV",
+      "Type": "float",
+      "Description": "Third-person camera field of view (default is 80)."
+    },
+    {
+      "Field": "cameraAlpha",
+      "Label": "Camera Alpha",
+      "Type": "float",
+      "Description": "Fade the vehicle to this alpha when it blocks the crosshair."
+    },
+    {
+      "Field": "cameraPitchDependantVertOffset",
+      "Label": "Pitch Dependant Vertical Offset",
+      "Type": "bool",
+      "Description": "Use the pitch-dependent vertical camera offset."
+    },
+    {
+      "Field": "firstPersonCameraMode",
+      "Label": "First Person Camera Mode",
+      "Type": "int",
+      "Description": "MBII first-person camera mode for this vehicle."
+    },
+    {
+      "Field": "firstPersonCameraRange",
+      "Label": "First Person Camera Range",
+      "Type": "float",
+      "Description": "MBII first-person camera range."
+    },
+    {
+      "Field": "firstPersonCameraVertOffset",
+      "Label": "First Person Camera Vertical Offset",
+      "Type": "float",
+      "Description": "MBII first-person camera vertical offset."
+    },
+    {
+      "Field": "modelscale",
+      "Label": "Model Scale",
+      "Type": "float",
+      "Min": 0,
+      "Description": "MBII model scale multiplier."
+    },
+    {
+      "Field": "scale",
+      "Label": "Scale",
+      "Type": "float",
+      "Min": 0,
+      "Description": "MBII vehicle scale multiplier."
+    },
+    {
+      "Field": "VehicleScale",
+      "Label": "Vehicle Scale",
+      "Type": "float",
+      "Min": 0,
+      "Description": "MBII vehicle scale percentage."
+    },
+    {
+      "Field": "lExhaustTag",
+      "Label": "Left Exhaust Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Left exhaust tag override."
+    },
+    {
+      "Field": "rExhaustTag",
+      "Label": "Right Exhaust Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Right exhaust tag override."
+    },
+    {
+      "Field": "AllWeaponsDoDamageToArmor",
+      "Label": "All Weapons Damage Armor",
+      "Type": "bool",
+      "Description": "MBII: all weapons damage vehicle armor directly."
+    },
+    {
+      "Field": "AllWeaponsDoDamageToShields",
+      "Label": "All Weapons Damage Shields",
+      "Type": "bool",
+      "Description": "MBII: all weapons damage vehicle shields."
+    },
+    {
+      "Field": "CantKnockoutShields",
+      "Label": "Cannot Knockout Shields",
+      "Type": "bool",
+      "Description": "MBII: shields cannot be knocked out."
+    },
+    {
+      "Field": "MBFstopaltfiring",
+      "Label": "Stop Alt Firing",
+      "Type": "bool",
+      "Description": "MBII: disable alt-fire for this vehicle."
+    },
+    {
+      "Field": "PlayerAsVehicleEject",
+      "Label": "Player As Vehicle Eject",
+      "Type": "bool",
+      "Description": "MBII: eject the player as a vehicle on exit."
+    },
+    {
+      "Field": "ResistsMarking",
+      "Label": "Resists Marking",
+      "Type": "bool",
+      "Description": "MBII: vehicle cannot be marked."
+    },
+    {
+      "Field": "RamDamage",
+      "Label": "Ram Damage",
+      "Type": "int",
+      "Min": 0,
+      "Description": "MBII damage dealt by ramming."
+    },
+    {
+      "Field": "SpeedMultiplierForRamDamage",
+      "Label": "Ram Damage Speed Multiplier",
+      "Type": "float",
+      "Description": "MBII speed multiplier applied to ram damage."
+    },
+    {
+      "Field": "fuelMax",
+      "Label": "Max Fuel",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How much fuel the vehicle can hold."
+    },
+    {
+      "Field": "fuelRate",
+      "Label": "Fuel Rate",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How quickly the vehicle uses fuel."
+    },
+    {
+      "Field": "visibility",
+      "Label": "Visibility",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Radius for sight alerts."
+    },
+    {
+      "Field": "loudness",
+      "Label": "Loudness",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Radius for sound alerts."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "type",
+        "Header": "Vehicle Type",
+        "Format": "enum"
+      },
+      {
+        "Field": "model",
+        "Header": "Model",
+        "Format": "plain"
+      },
+      {
+        "Field": "armor",
+        "Header": "Armor",
+        "Format": "number"
+      },
+      {
+        "Field": "shields",
+        "Header": "Shields",
+        "Format": "number"
+      },
+      {
+        "Field": "maxPassengers",
+        "Header": "Passengers",
+        "Format": "number"
+      },
+      {
+        "Field": "speedMax",
+        "Header": "Max Speed",
+        "Format": "number"
+      },
+      {
+        "Field": "weap1",
+        "Header": "Weapon 1",
+        "Format": "plain"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Identity",
+      "Fields": [
+        "name",
+        "type",
+        "numHands",
+        "model",
+        "skin",
+        "riderAnim",
+        "droidNPC",
+        "g2radius",
+        "maxPassengers",
+        "hideRider",
+        "killRiderOnDeath"
+      ]
+    },
+    {
+      "Title": "Movement & Handling",
+      "Fields": [
+        "lookPitch",
+        "lookYaw",
+        "length",
+        "width",
+        "height",
+        "centerOfGravity",
+        "speedMax",
+        "turboSpeed",
+        "speedMin",
+        "speedIdle",
+        "accelIdle",
+        "acceleration",
+        "decelIdle",
+        "throttleSticks",
+        "strafePerc",
+        "bankingSpeed",
+        "rollLimit",
+        "pitchLimit",
+        "braking",
+        "mouseYaw",
+        "mousePitch",
+        "turningSpeed",
+        "turnWhenStopped",
+        "traction",
+        "friction",
+        "maxSlope",
+        "speedDependantTurning",
+        "turboDuration",
+        "turboRecharge",
+        "landingHeight",
+        "hoverHeight",
+        "hoverStrength",
+        "waterProof",
+        "bouyancy",
+        "buoyancy",
+        "gravity",
+        "mass"
+      ]
+    },
+    {
+      "Title": "Durability & Damage",
+      "Fields": [
+        "armor",
+        "shields",
+        "shieldRechargeMS",
+        "toughness",
+        "malfunctionArmorLevel",
+        "surfDestruction",
+        "health_front",
+        "health_back",
+        "health_right",
+        "health_left",
+        "explosionRadius",
+        "explosionDamage",
+        "explosionDelay",
+        "flammable"
+      ]
+    },
+    {
+      "Title": "Weapon 1",
+      "Fields": [
+        "weap1",
+        "weap1Delay",
+        "weap1Link",
+        "weap1Aim",
+        "weap1AmmoMax",
+        "weap1AmmoRechargeMS",
+        "weap1SoundNoAmmo"
+      ]
+    },
+    {
+      "Title": "Weapon 2",
+      "Fields": [
+        "weap2",
+        "weap2Delay",
+        "weap2Link",
+        "weap2Aim",
+        "weap2AmmoMax",
+        "weap2AmmoRechargeMS",
+        "weap2SoundNoAmmo"
+      ]
+    },
+    {
+      "Title": "Weapon Muzzles",
+      "Fields": [
+        "weapMuzzle1",
+        "weapMuzzle2",
+        "weapMuzzle3",
+        "weapMuzzle4",
+        "weapMuzzle5",
+        "weapMuzzle6",
+        "weapMuzzle7",
+        "weapMuzzle8",
+        "weapMuzzle9",
+        "weapMuzzle10"
+      ]
+    },
+    {
+      "Title": "Turret 1",
+      "Fields": [
+        "turret1Weap",
+        "turret1Delay",
+        "turret1AmmoMax",
+        "turret1AmmoRechargeMS",
+        "turret1YawBone",
+        "turret1PitchBone",
+        "turret1YawAxis",
+        "turret1PitchAxis",
+        "turret1ClampYawL",
+        "turret1ClampYawR",
+        "turret1ClampPitchU",
+        "turret1ClampPitchD",
+        "turret1Muzzle1",
+        "turret1Muzzle2",
+        "turret1TurnSpeed",
+        "turret1AI",
+        "turret1AILead",
+        "turret1AIRange",
+        "turret1PassengerNum",
+        "turret1GunnerViewTag"
+      ]
+    },
+    {
+      "Title": "Turret 2",
+      "Fields": [
+        "turret2Weap",
+        "turret2Delay",
+        "turret2AmmoMax",
+        "turret2AmmoRechargeMS",
+        "turret2YawBone",
+        "turret2PitchBone",
+        "turret2YawAxis",
+        "turret2PitchAxis",
+        "turret2ClampYawL",
+        "turret2ClampYawR",
+        "turret2ClampPitchU",
+        "turret2ClampPitchD",
+        "turret2Muzzle1",
+        "turret2Muzzle2",
+        "turret2TurnSpeed",
+        "turret2AI",
+        "turret2AILead",
+        "turret2AIRange",
+        "turret2PassengerNum",
+        "turret2GunnerViewTag"
+      ]
+    },
+    {
+      "Title": "Visuals & Effects",
+      "Fields": [
+        "radarIcon",
+        "dmgIndicFrame",
+        "dmgIndicShield",
+        "dmgIndicBackground",
+        "icon_front",
+        "icon_back",
+        "icon_right",
+        "icon_left",
+        "crosshairShader",
+        "shieldShader",
+        "exhaustFX",
+        "turboFX",
+        "turboStartFX",
+        "trailFX",
+        "impactFX",
+        "explodeFX",
+        "wakeFX",
+        "dmgFX",
+        "injureFX",
+        "noseFX",
+        "lwingFX",
+        "rwingFX",
+        "armorLowFX",
+        "armorGoneFX",
+        "modelscale",
+        "scale",
+        "VehicleScale",
+        "lExhaustTag",
+        "rExhaustTag"
+      ]
+    },
+    {
+      "Title": "Sounds",
+      "Fields": [
+        "soundOn",
+        "soundOff",
+        "soundLoop",
+        "soundTakeOff",
+        "soundEngineStart",
+        "soundSpin",
+        "soundTurbo",
+        "soundHyper",
+        "soundLand",
+        "soundFlyBy",
+        "soundFlyBy2",
+        "soundShift",
+        "soundShift1",
+        "soundShift2",
+        "soundShift3",
+        "soundShift4",
+        "soundFire1",
+        "soundFire2",
+        "soundFire3",
+        "soundImpact"
+      ]
+    },
+    {
+      "Title": "Camera",
+      "Fields": [
+        "cameraOverride",
+        "cameraRange",
+        "cameraVertOffset",
+        "cameraHorzOffset",
+        "cameraPitchOffset",
+        "cameraFOV",
+        "cameraAlpha",
+        "cameraPitchDependantVertOffset",
+        "firstPersonCameraMode",
+        "firstPersonCameraRange",
+        "firstPersonCameraVertOffset"
+      ]
+    },
+    {
+      "Title": "Advanced",
+      "Fields": [
+        "AllWeaponsDoDamageToArmor",
+        "AllWeaponsDoDamageToShields",
+        "CantKnockoutShields",
+        "MBFstopaltfiring",
+        "PlayerAsVehicleEject",
+        "ResistsMarking",
+        "RamDamage",
+        "SpeedMultiplierForRamDamage",
+        "fuelMax",
+        "fuelRate",
+        "visibility",
+        "loudness"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": [
+    {
+      "Pattern": "^turret$",
+      "Field": {
+        "Field": "turret",
+        "Label": "Turret Marker",
+        "Type": "string",
+        "Quoted": false,
+        "Description": "Annotation line in some vehicle files; ignored by the game."
+      }
+    },
+    {
+      "Pattern": "^turret[0-9]+[A-Za-z0-9_]*$",
+      "Field": {
+        "Field": "turret*",
+        "Label": "Turret Field",
+        "Type": "string",
+        "Quoted": false,
+        "Description": "Additional turret field from a modded vehicle file."
+      }
+    },
+    {
+      "Pattern": "^sound[A-Za-z0-9_]+$",
+      "Field": {
+        "Field": "sound*",
+        "Label": "Sound",
+        "Type": "soundRef",
+        "RefKind": "sound",
+        "Description": "Additional sound field from a modded vehicle file."
+      }
+    },
+    {
+      "Pattern": "^weapMuzzle[0-9]+$",
+      "Field": {
+        "Field": "weapMuzzle*",
+        "Label": "Weapon Muzzle",
+        "Type": "fileRef",
+        "RefKind": "vwp",
+        "Description": "Additional weapon muzzle assignment."
+      }
+    }
+  ]
+}

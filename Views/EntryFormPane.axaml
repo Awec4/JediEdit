@@ -17,6 +17,13 @@
     <DataTemplate DataType="{x:Type vm:NumberFieldViewModel}">
       <TextBox Text="{Binding Value, Mode=TwoWay}" />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:Vector3FieldViewModel}">
+      <Grid ColumnDefinitions="*,6,*,6,*">
+        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="X" />
+        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="Y" />
+        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="Z" />
+      </Grid>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
       <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}"
                                 ItemsSource="{Binding Suggestions}" />
