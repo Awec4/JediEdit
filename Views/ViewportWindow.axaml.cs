@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,9 +17,8 @@ public partial class ViewportWindow : Window
     private PlaybackClock Clock => Viewport.Playback;
     private bool _updatingTimeline;
     private CompiledMaterial? _material;
-    private TextureLoader? _textures;
-    private PreparedPass? _prepared;
-    private int _request;
+    private PreparedMaterial? _prepared;
+    private CancellationTokenSource? _loading;
 
     public ViewportWindow()
     {
@@ -27,7 +27,8 @@ public partial class ViewportWindow : Window
         ShapeSelector.SelectedItem = PreviewShape.Plane;
         ShapeSelector.SelectionChanged += (_, _) => UpdateShape();
         Tile.IsCheckedChanged += (_, _) => UpdateShape();
-        PassSelector.SelectionChanged += async (_, _) => await LoadPassAsync();
+        PassSelector.SelectionChanged += (_, _) => UpdateShape();
+        Solo.IsCheckedChanged += (_, _) => UpdateShape();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
         RendererSelector.SelectionChanged += (_, _) =>
         {
@@ -56,7 +57,7 @@ public partial class ViewportWindow : Window
         };
         Closed += (_, _) =>
         {
-            _request++;
+            _loading?.Cancel();
             timeout.Stop();
             _timer.Stop();
         };
@@ -64,60 +65,74 @@ public partial class ViewportWindow : Window
 
     private void UpdateTargetInfo()
     {
-        TargetInfo.Text = _material == null
-            ? $"{Viewport.Target} shading   ·   {Viewport.GameShading} on the vertex-colour test scene"
-            : $"{Viewport.Target}   ·   Approximate RGB preview of one pass. Blending and animation are omitted.";
+        if (_material == null)
+        {
+            TargetInfo.Text = $"{Viewport.Target} shading   ·   {Viewport.GameShading} on the vertex-colour test scene";
+            return;
+        }
+        int count = _material.Passes.Count;
+        string display = Solo.IsChecked == true ? "Solo stage"
+            : count == 1 ? "1 pass" : $"{count} passes in shader order";
+        TargetInfo.Text = $"{Viewport.Target}   ·   Approximate static preview   ·   {display}";
+        if (_material.Faces == VisibleFaces.Back && ShapeSelector.SelectedItem is PreviewShape.Plane)
+            TargetInfo.Text += "   ·   Orbit behind the plane to see its back face.";
     }
 
-    public void SetMaterial(CompiledMaterial material, TextureLoader textures, int stage)
+    public async Task SetMaterialAsync(CompiledMaterial material, TextureLoader textures, int stage)
     {
         if (material.Passes.Count == 0) throw new ArgumentException("A texture pass is required.", nameof(material));
         Title = $"JediEdit · {material.Name}";
         MinWidth = 520;
         MinHeight = 520;
         _material = material;
-        _textures = textures;
+        _loading?.Cancel();
+        using var loading = new CancellationTokenSource();
+        _loading = loading;
+        _prepared = null;
+        Solo.IsChecked = false;
         MaterialPanel.IsVisible = true;
         UpdateTargetInfo();
         PassSelector.SelectedIndex = -1;
         PassSelector.ItemsSource = material.Passes.Select(p => p.Label).ToArray();
         PassSelector.SelectedIndex = material.Passes.Select((p, i) => (p.Stage, Index: i))
             .FirstOrDefault(p => p.Stage == stage).Index;
-    }
-
-    private async Task LoadPassAsync()
-    {
-        int index = PassSelector.SelectedIndex;
-        if (_material == null || _textures == null || index < 0) return;
-        int request = ++_request;
-        var pass = _material.Passes[index];
-        var textures = _textures;
-        _prepared = null;
-        ImagePath.Text = pass.Path;
-        ImagePath.SetValue(ToolTip.TipProperty, pass.Path);
         Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics);
         Loading.IsVisible = true;
-        PreparedPass prepared;
         try
         {
-            prepared = await Task.Run(() => MaterialCompiler.Prepare(pass, textures));
+            var prepared = await Task.Run(() => MaterialCompiler.Prepare(material, textures, loading.Token));
+            if (loading.IsCancellationRequested) return;
+            _prepared = prepared;
+            var issues = prepared.Passes.ToArray().Where(p => p.Diagnostic != null)
+                .Select(p => $"Stage {p.Definition.Stage}: {p.Diagnostic}");
+            Warnings.Text = string.Join(Environment.NewLine, material.Diagnostics.Concat(issues));
+            UpdateShape();
         }
+        catch (OperationCanceledException) when (loading.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            prepared = new(pass, TextureLoader.Missing, $"Unable to load {pass.Path}: {ex.Message}");
+            if (!loading.IsCancellationRequested) Warnings.Text = $"Unable to load material: {ex.Message}";
         }
-        if (request != _request) return;
-        _prepared = prepared;
-        if (prepared.Diagnostic != null)
-            Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics.Prepend(prepared.Diagnostic));
-        UpdateShape();
-        Loading.IsVisible = false;
+        finally
+        {
+            if (_loading == loading)
+            {
+                _loading = null;
+                Loading.IsVisible = false;
+            }
+        }
     }
 
     private void UpdateShape()
     {
+        int index = PassSelector.SelectedIndex;
+        if (_material == null || index < 0 || index >= _material.Passes.Count) return;
+        var pass = _material.Passes[index];
+        ImagePath.Text = pass.Path;
+        ImagePath.SetValue(ToolTip.TipProperty, pass.Path);
+        UpdateTargetInfo();
         if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
-            Viewport.SetPreview(_prepared, shape, Tile.IsChecked == true);
+            Viewport.SetPreview(Solo.IsChecked == true ? _prepared.Solo(index) : _prepared, shape, Tile.IsChecked == true);
     }
 
     private void ConfigurePlayback()

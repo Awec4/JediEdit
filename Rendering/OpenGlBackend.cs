@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Avalonia.OpenGL;
@@ -11,14 +13,31 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 {
     private Vector4[] _data = [];
     private int _program, _buffer, _array;
-    private int _texture, _mode;
-    private TextureImage? _uploaded;
+    private int _mode, _rgb, _alpha, _test, _tint;
+    private readonly Dictionary<TextureImage, int> _textures = new(ReferenceEqualityComparer.Instance);
+    private PreparedMaterial? _resident;
+    private const int Blend = 0x0BE2;
+    private delegate void BlendFunc(int source, int destination);
+    private delegate void CullFace(int face);
+    private delegate void ColorMask(byte red, byte green, byte blue, byte alpha);
+    private delegate void Uniform4f(int location, float x, float y, float z, float w);
+    private BlendFunc _blendFunc = null!;
+    private CullFace _cullFace = null!;
+    private ColorMask _colorMask = null!;
+    private Uniform4f _uniform4f = null!;
+
+    private T Function<T>(string name) where T : Delegate =>
+        Marshal.GetDelegateForFunctionPointer<T>(gl.GetProcAddress(name));
 
     public int Framebuffer { get; set; }
     public string Name { get; private set; } = "OpenGL";
 
     public void Initialize()
     {
+        _blendFunc = Function<BlendFunc>("glBlendFunc");
+        _cullFace = Function<CullFace>("glCullFace");
+        _colorMask = Function<ColorMask>("glColorMask");
+        _uniform4f = Function<Uniform4f>("glUniform4f");
         string? driver = gl.GetString(GL_VERSION);
         Name = driver is null ? "OpenGL" : driver.StartsWith("OpenGL", StringComparison.OrdinalIgnoreCase)
             ? driver : $"OpenGL {driver}";
@@ -48,29 +67,47 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 
         Attach(GL_VERTEX_SHADER, $$"""
             {{input}} vec4 position;
-            {{input}} vec4 attributeData;
-            {{varying}} vec4 data;
-            void main() { gl_Position = position; data = attributeData; }
+            {{input}} vec4 color;
+            {{input}} vec2 texCoord;
+            {{varying}} vec4 paint;
+            {{varying}} vec2 coords;
+            void main() { gl_Position = position; paint = color; coords = texCoord; }
             """);
         Attach(GL_FRAGMENT_SHADER, $$"""
-            {{(modern ? "in" : "varying")}} vec4 data;
+            {{(modern ? "in" : "varying")}} vec4 paint;
+            {{(modern ? "in" : "varying")}} vec2 coords;
             uniform sampler2D imageMap;
             uniform int mode;
+            uniform int rgbSource, alphaSource, alphaTest;
+            uniform vec4 tint;
             {{output}}
             void main() {
-                vec2 uv = mode == 2 ? fract(data.xy) : data.xy;
-                vec3 rgb = mode == 0 ? data.rgb : {{(modern ? "texture" : "texture2D")}}(imageMap, uv).rgb;
-                {{pixel}} = vec4(rgb, 1.0);
+                if (mode == 0) { {{pixel}} = paint; return; }
+                vec2 uv = mode == 2 ? fract(coords) : coords;
+                vec4 c = {{(modern ? "texture" : "texture2D")}}(imageMap, uv) * tint;
+                if (rgbSource == {{(int)ColourSource.Vertex}}) c.rgb *= paint.rgb;
+                if (rgbSource == {{(int)ColourSource.InverseVertex}}) c.rgb *= 1.0 - paint.rgb;
+                if (alphaSource == {{(int)ColourSource.Vertex}}) c.a *= paint.a;
+                if (alphaSource == {{(int)ColourSource.InverseVertex}}) c.a *= 1.0 - paint.a;
+                if ((alphaTest == {{(int)AlphaTest.GreaterZero}} && c.a <= 0.0) ||
+                    (alphaTest == {{(int)AlphaTest.Less128}} && c.a >= 0.5) ||
+                    (alphaTest == {{(int)AlphaTest.AtLeast128}} && c.a < 0.5) ||
+                    (alphaTest == {{(int)AlphaTest.AtLeast192}} && c.a < 0.75)) discard;
+                {{pixel}} = c;
             }
             """);
         gl.BindAttribLocationString(_program, 0, "position");
-        gl.BindAttribLocationString(_program, 1, "attributeData");
+        gl.BindAttribLocationString(_program, 1, "color");
+        gl.BindAttribLocationString(_program, 2, "texCoord");
         Check(gl.LinkProgramAndGetError(_program));
         _mode = gl.GetUniformLocationString(_program, "mode");
+        _rgb = gl.GetUniformLocationString(_program, "rgbSource");
+        _alpha = gl.GetUniformLocationString(_program, "alphaSource");
+        _test = gl.GetUniformLocationString(_program, "alphaTest");
+        _tint = gl.GetUniformLocationString(_program, "tint");
         gl.UseProgram(_program);
         gl.Uniform1i(gl.GetUniformLocationString(_program, "imageMap"), 0);
         gl.UseProgram(0);
-        _texture = gl.GenTexture();
         if (gl.IsGenVertexArraysAvailable && gl.IsBindVertexArrayAvailable && gl.IsDeleteVertexArraysAvailable)
         {
             _array = gl.GenVertexArray();
@@ -89,23 +126,28 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
     public void Draw(in PreviewFrame frame)
     {
         var mesh = frame.Vertices.Span;
-        if (_data.Length != 2 * mesh.Length) _data = new Vector4[2 * mesh.Length];
+        if (_data.Length != 3 * mesh.Length) _data = new Vector4[3 * mesh.Length];
         var transform = frame.ModelTransform * frame.ViewProjection;
         // Convert [0,w] to OpenGL clip depth [-w,w] after projection.
         for (int i = 0; i < mesh.Length; i++)
         {
-            _data[2 * i] = Vector4.Transform(mesh[i].Position, transform);
-            _data[2 * i].Z = 2 * _data[2 * i].Z - _data[2 * i].W;
-            _data[2 * i + 1] = frame.Material.Pass == null
-                ? new Vector4(mesh[i].Color, 1) : new Vector4(mesh[i].UV, 0, 1);
+            _data[3 * i] = Vector4.Transform(mesh[i].Position, transform);
+            _data[3 * i].Z = 2 * _data[3 * i].Z - _data[3 * i].W;
+            _data[3 * i + 1] = new Vector4(mesh[i].Color, mesh[i].Alpha);
+            _data[3 * i + 2] = new Vector4(mesh[i].UV, 0, 1);
         }
 
         gl.BindFramebuffer(GL_FRAMEBUFFER, Framebuffer);
         gl.Viewport(0, 0, frame.Width, frame.Height);
-        if (frame.Material.DepthTest) gl.Enable(GL_DEPTH_TEST);
-        else gl.Disable(GL_DEPTH_TEST);
-        if (frame.Material.CullBackFaces) gl.Enable(GL_CULL_FACE);
-        else gl.Disable(GL_CULL_FACE);
+        gl.Enable(GL_DEPTH_TEST);
+        gl.Disable(Blend);
+        if (frame.Material.Faces == VisibleFaces.Both) gl.Disable(GL_CULL_FACE);
+        else
+        {
+            gl.Enable(GL_CULL_FACE);
+            const int front = 0x0404;
+            _cullFace(frame.Material.Faces == VisibleFaces.Front ? GL_BACK : front);
+        }
         gl.DepthFunc(GL_LESS);
         gl.DepthMask(1);
         var bg = frame.Background;
@@ -113,9 +155,6 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         gl.UseProgram(_program);
         gl.ActiveTexture(GL_TEXTURE0);
-        gl.BindTexture(GL_TEXTURE_2D, _texture);
-        if (frame.Material.Pass is { } pass) BindPass(pass);
-        else gl.Uniform1i(_mode, 0);
         if (_array != 0) gl.BindVertexArray(_array);
         gl.BindBuffer(GL_ARRAY_BUFFER, _buffer);
         var pin = GCHandle.Alloc(_data, GCHandleType.Pinned);
@@ -128,11 +167,34 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
             pin.Free();
         }
 
-        gl.VertexAttribPointer(0, 4, GL_FLOAT, 0, 32, 0);
-        gl.VertexAttribPointer(1, 4, GL_FLOAT, 0, 32, 16);
+        gl.VertexAttribPointer(0, 4, GL_FLOAT, 0, 48, 0);
+        gl.VertexAttribPointer(1, 4, GL_FLOAT, 0, 48, 16);
+        gl.VertexAttribPointer(2, 2, GL_FLOAT, 0, 48, 32);
         gl.EnableVertexAttribArray(0);
         gl.EnableVertexAttribArray(1);
-        gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
+        gl.EnableVertexAttribArray(2);
+        if (frame.Material.Surface is { } surface)
+        {
+            RetainTextures(surface);
+            foreach (var pass in surface.Passes.Span)
+            {
+                BindPass(pass);
+                gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
+            }
+            // Keep destination alpha available for blending, then present an opaque Avalonia surface.
+            _colorMask(0, 0, 0, 1);
+            gl.Clear(GL_COLOR_BUFFER_BIT);
+            _colorMask(1, 1, 1, 1);
+        }
+        else
+        {
+            gl.Uniform1i(_mode, 0);
+            gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
+        }
+        gl.DepthMask(1);
+        gl.DepthFunc(GL_LESS);
+        gl.Disable(Blend);
+        _cullFace(GL_BACK);
         if (_array != 0) gl.BindVertexArray(0);
         gl.BindBuffer(GL_ARRAY_BUFFER, 0);
         gl.BindTexture(GL_TEXTURE_2D, 0);
@@ -143,11 +205,61 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         if (error != GL_NO_ERROR) throw new InvalidOperationException($"OpenGL error 0x{error:X}");
     }
 
+    private void RetainTextures(PreparedMaterial surface)
+    {
+        if (ReferenceEquals(surface, _resident)) return;
+        var keep = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
+        foreach (var pass in surface.Passes.Span) keep.Add(pass.Image);
+        foreach (var image in _textures.Keys.Where(image => !keep.Contains(image)).ToArray())
+        {
+            gl.DeleteTexture(_textures[image]);
+            _textures.Remove(image);
+        }
+        _resident = surface;
+    }
+
+    private static int Factor(BlendFactor factor) => factor switch
+    {
+        BlendFactor.Zero => 0,
+        BlendFactor.One => 1,
+        BlendFactor.SourceColour => 0x0300,
+        BlendFactor.InverseSourceColour => 0x0301,
+        BlendFactor.SourceAlpha => 0x0302,
+        BlendFactor.InverseSourceAlpha => 0x0303,
+        BlendFactor.DestinationAlpha => 0x0304,
+        BlendFactor.InverseDestinationAlpha => 0x0305,
+        BlendFactor.DestinationColour => 0x0306,
+        BlendFactor.InverseDestinationColour => 0x0307,
+        BlendFactor.SourceAlphaSaturate => 0x0308,
+        _ => throw new ArgumentOutOfRangeException(nameof(factor))
+    };
+
     private void BindPass(PreparedPass pass)
     {
-        var image = pass.Image;
-        if (!ReferenceEquals(_uploaded, image))
+        var state = pass.Definition;
+        if (state.Blend == BlendMode.Opaque) gl.Disable(Blend);
+        else
         {
+            gl.Enable(Blend);
+            _blendFunc(Factor(state.Blend.Source), Factor(state.Blend.Destination));
+        }
+        const int equal = 0x0202, lessOrEqual = 0x0203;
+        if (state.Depth == DepthComparison.Disabled) gl.Disable(GL_DEPTH_TEST);
+        else gl.Enable(GL_DEPTH_TEST);
+        gl.DepthFunc(state.Depth == DepthComparison.Equal ? equal : lessOrEqual);
+        gl.DepthMask(state.WriteDepth ? 1 : 0);
+        gl.Uniform1i(_rgb, (int)state.Rgb);
+        gl.Uniform1i(_alpha, (int)state.Alpha);
+        gl.Uniform1i(_test, (int)state.AlphaTest);
+        _uniform4f(_tint, state.Tint.X, state.Tint.Y, state.Tint.Z, state.Tint.W);
+        var image = pass.Image;
+        if (_textures.TryGetValue(image, out int texture))
+            gl.BindTexture(GL_TEXTURE_2D, texture);
+        else
+        {
+            texture = gl.GenTexture();
+            _textures.Add(image, texture);
+            gl.BindTexture(GL_TEXTURE_2D, texture);
             if (image.Width <= 0 || image.Height <= 0 ||
                 checked(image.Width * image.Height * 4) != image.Rgba.Length)
                 throw new InvalidOperationException("Invalid preview image dimensions.");
@@ -155,7 +267,6 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
             var pin = GCHandle.Alloc(bytes.Array, GCHandleType.Pinned);
             try
             {
-                // S4 displays colour bytes directly in the viewport's encoded output.
                 gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.Width, image.Height, 0,
                     GL_RGBA, GL_UNSIGNED_BYTE, pin.AddrOfPinnedObject() + bytes.Offset);
             }
@@ -165,7 +276,6 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
             }
             gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            _uploaded = image;
         }
 
         const int repeat = 0x2901;
@@ -181,9 +291,9 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 
     public void Dispose()
     {
-        if (_texture != 0) gl.DeleteTexture(_texture);
-        _texture = 0;
-        _uploaded = null;
+        foreach (int texture in _textures.Values) gl.DeleteTexture(texture);
+        _textures.Clear();
+        _resident = null;
         if (_array != 0) gl.DeleteVertexArray(_array);
         if (_buffer != 0) gl.DeleteBuffer(_buffer);
         if (_program != 0) gl.DeleteProgram(_program);

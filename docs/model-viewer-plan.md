@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S4 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S5 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, combine passes and implement stage render state in S5.
+Next, sample animated maps, texture modifiers and colour waveforms in S6.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -197,14 +197,26 @@ and shader reference suggestions use the same index. [Resolver tests](../JediEdi
 cover competing sources, omitted definitions, raw edits, reverts and image
 warnings. S3 checks texture sources without decoding pixels.
 
-S4 compiles ordered [material passes](../Services/Preview/MaterialCompiler.cs)
-and displays one static RGB pass at a time. **Preview** captures the selected
+S4 introduced ordered [material passes](../Services/Preview/MaterialCompiler.cs)
+and static texture sampling. **Preview** captures the selected
 definition again after edits. **2× UVs** exposes the edges on all three shapes.
 Windows ANGLE (OpenGL ES 3.0) framebuffer readback at the same out-of-range
 coordinate on a red/green checkerboard returned red 8, green 247 for repeat
 and red 251, green 4 for clamp. Both draws reported zero GL errors.
-The window also displayed the path for a missing image. Ordered compositing
-and alpha remain in S5.
+The window also displayed the path for a missing image.
+
+S5 adds [static render state](../Services/Preview/StageState.cs) and draws
+supported passes in file order. Solo uses a temporary pass and relaxes an
+equal depth test when the earlier depth writer is absent. Windows ANGLE
+readback over black gave RGB (64, 0, 127) for half-opacity red then blue,
+and (127, 0, 64) in reverse. Add, filter, depth writes, equal depth, disabled
+depth, alpha discard, back-face visibility, vertex paint and Solo also
+passed the framebuffer checks. [State tests](../JediEdit.Tests/StageStateTests.cs)
+cover compilation and isolation without a graphics device.
+
+The OpenJK and MBIII Rend2 stage parsers agree on blend shortcuts and
+implicit depth writes. The preview uses the authored order across targets.
+Matched game captures for the Rend2 pass optimizations above remain pending.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

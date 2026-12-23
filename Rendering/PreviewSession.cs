@@ -4,7 +4,7 @@ using JediEdit.Services.Preview;
 
 namespace JediEdit.Rendering;
 
-public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color, Vector2 UV = default);
+public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color, Vector2 UV = default, float Alpha = 1);
 
 public enum GameRenderer
 {
@@ -20,10 +20,10 @@ public enum PreviewSupport
     Verified
 }
 
-public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces, GameRenderer Target,
-    PreparedPass? Pass = null)
+public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMaterial? Surface = null)
 {
-    public PreviewSupport GameShading => Pass == null ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
+    public VisibleFaces Faces => Surface?.Faces ?? VisibleFaces.Front;
+    public PreviewSupport GameShading => Surface == null ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
 }
 
 /// <summary>Triangle list with System.Numerics clip depth [0,w]. Sizes are physical pixels.</summary>
@@ -43,7 +43,7 @@ public interface IGraphicsBackend : IDisposable
 public sealed class PreviewSession
 {
     private ReadOnlyMemory<PreviewVertex> _vertices;
-    private PreparedPass? _pass;
+    private PreparedMaterial? _surface;
     private PreviewShape? _shape;
     private bool _tile;
     private IGraphicsBackend? _backend;
@@ -61,15 +61,15 @@ public sealed class PreviewSession
     }
 
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
-    public PreviewMaterial Material => new(true, _shape != PreviewShape.Plane, Target, _pass);
+    public PreviewMaterial Material => new(Target, _surface);
 
-    public void SetPreview(PreparedPass pass, PreviewShape shape, bool tile)
+    public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
         if (shape != _shape || tile != _tile)
             _vertices = PreviewGeometry.Create(shape, tile);
         _shape = shape;
         _tile = tile;
-        _pass = pass;
+        _surface = surface;
     }
     public event Action? TargetChanged;
     public event Action<string>? StatusChanged;

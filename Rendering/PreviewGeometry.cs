@@ -15,7 +15,9 @@ public static class PreviewGeometry
         {
             var uv = new Vector2(u, v);
             if (tile) uv = uv * 2 - new Vector2(0.5f);
-            vertices.Add(new(position, Vector3.One, uv));
+            // Synthetic vertex paint stays attached to the mesh when UV tiling changes.
+            var colour = Vector3.Clamp(new Vector3(0.65f) + position * 0.24f, Vector3.Zero, Vector3.One);
+            vertices.Add(new(position, colour, uv, Math.Clamp(0.65f + position.Y * 0.24f, 0, 1)));
         }
 
         void Face(Vector3 center, Vector3 right, Vector3 up)

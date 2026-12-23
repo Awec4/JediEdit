@@ -17,7 +17,10 @@
       <StackPanel x:Name="MaterialPanel" IsVisible="False" Spacing="6">
         <WrapPanel>
           <ComboBox x:Name="ShapeSelector" MinWidth="108" Margin="0,0,8,0" AutomationProperties.Name="Preview shape" />
-          <ComboBox x:Name="PassSelector" MinWidth="180" Margin="0,0,12,0" AutomationProperties.Name="Texture pass" />
+          <ComboBox x:Name="PassSelector" MinWidth="180" Margin="0,0,12,0" AutomationProperties.Name="Texture pass"
+                    ToolTip.Tip="Inspect this stage’s image path or enable Solo to preview it by itself" />
+          <CheckBox x:Name="Solo" Content="Solo" Margin="0,0,12,0"
+                    ToolTip.Tip="Show only the selected stage without editing the material" />
           <CheckBox x:Name="Tile" Content="2× UVs" ToolTip.Tip="Extend the texture coordinates beyond the image edges" />
         </WrapPanel>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
@@ -29,7 +32,7 @@
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
                            AutomationProperties.Name="3D preview" />
     <Border Grid.Row="1" x:Name="Loading" IsVisible="False" Background="{DynamicResource BgPanel}">
-      <TextBlock Text="Loading texture…" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <TextBlock Text="Loading material…" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
     <StackPanel Grid.Row="2" Margin="16,8,16,12" Spacing="6">
       <Grid ColumnDefinitions="*,Auto">

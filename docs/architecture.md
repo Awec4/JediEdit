@@ -120,12 +120,18 @@ without calling the destroyed device. Reopening preserves scene and camera.
 The recording backend in `PreviewSessionTests` exercises this contract without a GPU.
 
 `MaterialCompiler.Compile` snapshots the selected FA block into ordered
-`MaterialPass` records containing stage number, image path, usage and addressing.
-The window prepares only the selected pass on a worker using the profile's
-texture cache. A request number prevents late loads replacing a newer selection.
-`PreviewGeometry` generates triangle lists with top-left UVs for a plane,
-sphere or cube. `PreviewMaterial` carries the prepared pass and CPU pixels.
-Only `OpenGlBackend` owns the GPU texture. It reuses uploads when the same
+`MaterialPass` records containing texture inputs, blend factors, alpha and depth
+tests, depth writes and colour generators. Visible faces apply to the material.
+The window prepares all supported passes on a worker using the profile texture
+cache. Refresh and close cancel older requests. Prepared images share a 128 MiB
+budget per material. Images beyond it use a checkerboard and report their paths.
+`PreparedMaterial.Solo` returns a one-pass preview without changing the original.
+
+`PreviewGeometry` generates triangle lists with top-left UVs and synthetic
+vertex RGBA for a plane, sphere or cube. `PreviewMaterial` carries the ordered
+passes and CPU pixels. `OpenGlBackend` submits the mesh once per pass, sharing
+the depth buffer and destination colour. It keeps destination alpha for blending
+and restores opaque alpha for Avalonia presentation. It reuses uploads when the same
 image changes addressing or shape. On GLES 2, non-power-of-two images use
 clamped sampling with fractional UVs to approximate repeat.
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
+using System.Threading;
 using JediEdit.Models.Fa;
 
 namespace JediEdit.Services.Preview;
@@ -10,14 +12,33 @@ public enum TextureAddress { Repeat, ClampToEdge }
 public sealed record MaterialPass(int Stage, string Path, TextureAddress Address, TextureUsage Usage)
 {
     public string Label => $"Stage {Stage} · {(Address == TextureAddress.Repeat ? "map" : "clampMap")}";
+    public BlendMode Blend { get; init; } = BlendMode.Opaque;
+    public DepthComparison Depth { get; init; } = DepthComparison.LessOrEqual;
+    public bool WriteDepth { get; init; } = true;
+    public AlphaTest AlphaTest { get; init; }
+    public ColourSource Rgb { get; init; }
+    public ColourSource Alpha { get; init; }
+    public Vector4 Tint { get; init; } = Vector4.One;
 }
 
 public sealed record CompiledMaterial(string Name, IReadOnlyList<MaterialPass> Passes,
-    IReadOnlyList<string> Diagnostics);
+    IReadOnlyList<string> Diagnostics, VisibleFaces Faces = VisibleFaces.Front);
 
 public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, string? Diagnostic);
 
-public static class MaterialCompiler
+public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<PreparedPass> Passes)
+{
+    public PreparedMaterial Solo(int index)
+    {
+        var pass = Passes.Span[index];
+        // An isolated overlay has no earlier surface to match.
+        if (pass.Definition.Depth == DepthComparison.Equal)
+            pass = pass with { Definition = pass.Definition with { Depth = DepthComparison.LessOrEqual } };
+        return new(Faces, new[] { pass });
+    }
+}
+
+public static partial class MaterialCompiler
 {
     private static readonly TextureImage White = new(1, 1, new byte[] { 255, 255, 255, 255 });
 
@@ -26,6 +47,7 @@ public static class MaterialCompiler
     {
         var passes = new List<MaterialPass>();
         var diagnostics = new List<string>();
+        var faces = Faces(material, diagnostics);
         int number = 0;
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {
@@ -47,12 +69,37 @@ public static class MaterialCompiler
             }
             var address = map.Key.Equals("map", StringComparison.OrdinalIgnoreCase)
                 ? TextureAddress.Repeat : TextureAddress.ClampToEdge;
-            passes.Add(new(number, path, address, TextureUsage.SrgbColor));
+            passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor), stage, diagnostics));
         }
-        return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly());
+        return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces);
     }
 
-    // Load just the visible pass so a large material cannot pin every decoded image.
+    public static PreparedMaterial Prepare(CompiledMaterial material, TextureLoader textures,
+        CancellationToken cancellation = default)
+    {
+        var passes = new PreparedPass[material.Passes.Count];
+        var images = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
+        long remaining = 128 * 1024 * 1024;
+        for (int i = 0; i < passes.Length; i++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var pass = material.Passes[i];
+            var prepared = Prepare(pass, textures);
+            if (!images.Contains(prepared.Image))
+            {
+                if (prepared.Image.Rgba.Length > remaining)
+                    prepared = new(pass, TextureLoader.Missing, $"Preview texture budget exceeded: {pass.Path}");
+                else
+                {
+                    images.Add(prepared.Image);
+                    remaining -= prepared.Image.Rgba.Length;
+                }
+            }
+            passes[i] = prepared;
+        }
+        return new(material.Faces, passes);
+    }
+
     public static PreparedPass Prepare(MaterialPass pass, TextureLoader textures)
     {
         if (pass.Path.Equals("$whiteimage", StringComparison.OrdinalIgnoreCase))

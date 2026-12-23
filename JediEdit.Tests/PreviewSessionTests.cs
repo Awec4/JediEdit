@@ -33,14 +33,15 @@ public sealed class PreviewSessionTests
         var session = new PreviewSession(PrototypeMesh.Create());
         var pass = new PreparedPass(new(2, "image", TextureAddress.ClampToEdge, TextureUsage.SrgbColor),
             new(1, 1, new byte[] { 255, 0, 0, 255 }), null);
-        session.SetPreview(pass, PreviewShape.Plane, true);
+        var surface = new PreparedMaterial(VisibleFaces.Both, new[] { pass });
+        session.SetPreview(surface, PreviewShape.Plane, true);
         var backend = new RecordingBackend();
         session.Open(backend);
         session.Render(800, 600);
         var frame = Assert.Single(backend.Frames);
-        Assert.False(frame.Material.CullBackFaces);
+        Assert.Equal(VisibleFaces.Both, frame.Material.Faces);
         Assert.Equal(PreviewSupport.Approximate, frame.Material.GameShading);
-        Assert.Same(pass, frame.Material.Pass);
+        Assert.Same(surface, frame.Material.Surface);
         Assert.Equal(6, frame.Vertices.Length);
         session.DeviceLost();
         var next = new RecordingBackend();
@@ -48,10 +49,10 @@ public sealed class PreviewSessionTests
         session.Render(800, 600);
         Assert.Equal(frame, Assert.Single(next.Frames));
         session.SelectTarget(GameRenderer.Vulkan);
-        session.SetPreview(pass, PreviewShape.Cube, false);
+        session.SetPreview(surface, PreviewShape.Cube, false);
         session.Render(800, 600);
-        Assert.Same(pass, next.Frames[1].Material.Pass);
-        Assert.True(next.Frames[1].Material.CullBackFaces);
+        Assert.Same(surface, next.Frames[1].Material.Surface);
+        Assert.Equal(VisibleFaces.Both, next.Frames[1].Material.Faces);
         Assert.Equal(36, next.Frames[1].Vertices.Length);
         Assert.Equal(GameRenderer.Vulkan, next.Frames[1].Material.Target);
         session.Close();
@@ -120,8 +121,8 @@ public sealed class PreviewSessionTests
         Assert.Equal((640, 480), (frame.Width, frame.Height));
         Assert.Equal(session.Camera.ViewProjection(640f / 480), frame.ViewProjection);
         Assert.Equal(mesh, frame.Vertices.ToArray());
-        Assert.True(frame.Material.DepthTest);
-        Assert.True(frame.Material.CullBackFaces);
+        Assert.Null(frame.Material.Surface);
+        Assert.Equal(VisibleFaces.Front, frame.Material.Faces);
 
         session.Camera.Orbit(50, -20);
         session.Render(800, 400);

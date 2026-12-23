@@ -33,9 +33,9 @@ public sealed class PreviewViewport : Border
 
     public PreviewSupport GameShading => _session.Material.GameShading;
 
-    public void SetPreview(PreparedPass pass, PreviewShape shape, bool tile)
+    public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
-        _session.SetPreview(pass, shape, tile);
+        _session.SetPreview(surface, shape, tile);
         _requestFrame();
     }
 

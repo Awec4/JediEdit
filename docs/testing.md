@@ -76,9 +76,17 @@ checks byte equality after diagnostics. Run the focused tests with
 pixels, UVs and triangle winding. `PreviewSessionTests` checks textured frames
 across device loss. For a graphics smoke test, use two stages referencing
 the same checkerboard via `map` and `clampMap`. Select **Preview**, enable
-**2× UVs** and switch stages on each shape. The first repeats outside the
+**2× UVs** and **Solo**, then switch stages on each shape. The first repeats outside the
 central image and the second extends its edges. Check the missing path and
 fallback by changing the image name and clicking **Preview** again.
+
+`StageStateTests` covers blend factors, depth defaults, alpha tests, visible
+faces, vertex colours, cancellation and temporary isolation. For a compositing
+check, create two `map $whiteimage` stages with `blendFunc blend` and
+`alphaGen const 0.5`. Use `rgbGen const ( 1 0 0 )` on the first and
+`rgbGen const ( 0 0 1 )` on the second. Blue should dominate. Reverse the
+stages and refresh to see red dominate. Toggle Solo and confirm the raw text
+and dirty state stay unchanged.
 
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level

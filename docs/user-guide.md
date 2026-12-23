@@ -231,14 +231,26 @@ the stage. **Raw** edits the entire file, including other materials.
 
 **Preview** opens the selected definition, including unsaved edits. Click
 **Preview** again to refresh the window after editing. Choose **Plane**,
-**Sphere** or **Cube** and a static texture pass. The selected stage opens
-first when supported. Otherwise the first available pass opens.
+**Sphere** or **Cube**. The preview combines supported static stages in
+file order. The stage selector shows the image path for the selected pass.
+
+Enable **Solo** to view just that pass. Switch stages to compare them,
+then clear **Solo** to restore the complete preview. Refreshing also turns
+Solo off. A solo pass uses `lequal` in place of `depthFunc equal` because
+earlier stages have not written any depth. These controls leave the file
+untouched.
 
 Turn on **2× UVs** to compare how the image behaves outside its edges.
 `map` repeats the image and `clampMap` extends the outermost pixels.
 Missing textures use a magenta and black checkerboard with the path shown
-above the viewport. All three game renderer targets currently display one
-RGB pass at a time. Blending, alpha tests and shader animation are pending.
+above the viewport.
+
+All three game renderer targets use the same approximate static preview.
+It supports `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
+`depthFunc`, `depthWrite`, `cull`, and constant or vertex colour and alpha.
+The shapes use a synthetic colour and opacity gradient for vertex inputs.
+For `cull back`, orbit behind the plane to see the material. Playback
+rotates the geometry. Animated maps, texture modifiers and waveforms are pending.
 
 JediEdit looks up materials by the names inside loaded shader files. A
 higher-priority file at the same path replaces the entire lower-priority file,
