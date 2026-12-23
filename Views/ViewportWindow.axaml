@@ -3,7 +3,7 @@
         xmlns:views="clr-namespace:JediEdit.Views"
         x:Class="JediEdit.Views.ViewportWindow"
         Title="JediEdit · 3D viewport prototype" Width="760" Height="580"
-        MinWidth="430" MinHeight="360" WindowStartupLocation="CenterOwner">
+        MinWidth="430" MinHeight="430" WindowStartupLocation="CenterOwner">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
     <StackPanel Margin="16,10" Spacing="5">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
@@ -17,7 +17,21 @@
     </StackPanel>
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
                            AutomationProperties.Name="3D crystal preview" />
-    <TextBlock Grid.Row="2" Margin="16,10" TextWrapping="Wrap"
-               Text="Orbit with left drag or arrows   ·   Pan with right drag or Shift + arrows   ·   Zoom with wheel or +/−   ·   Home resets" />
+    <StackPanel Grid.Row="2" Margin="16,8,16,12" Spacing="6">
+      <Grid ColumnDefinitions="*,Auto">
+        <Slider x:Name="Timeline" Minimum="0" SmallChange="0.1" LargeChange="1"
+                AutomationProperties.Name="Playback position in seconds" />
+        <TextBlock Grid.Column="1" x:Name="TimeLabel" VerticalAlignment="Center" Margin="12,0,0,0" />
+      </Grid>
+      <WrapPanel VerticalAlignment="Center">
+        <Button x:Name="PlayPause" Click="TogglePlayback" MinWidth="68" Margin="0,0,8,0" />
+        <Button Content="Restart" Click="RestartPlayback" Margin="0,0,12,0" />
+        <CheckBox x:Name="Loop" Content="Loop" Margin="0,0,12,0" />
+        <TextBlock Text="Speed" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="Speed" MinWidth="78" AutomationProperties.Name="Playback speed" />
+      </WrapPanel>
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}"
+                 Text="Orbit with left drag or arrows   ·   Pan with right drag or Shift + arrows   ·   Zoom with wheel or +/−   ·   Home resets" />
+    </StackPanel>
   </Grid>
 </Window>

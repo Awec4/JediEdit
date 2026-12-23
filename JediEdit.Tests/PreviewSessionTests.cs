@@ -36,10 +36,13 @@ public sealed class PreviewSessionTests
         session.Camera.Orbit(31, 7);
         session.Camera.Pan(10, -12, 480);
         session.Camera.Zoom(2);
+        session.SetSample(TimeSpan.FromSeconds(2), System.Numerics.Matrix4x4.CreateRotationY(1.5f));
         session.Open(backend);
         session.Render(640, 480);
         var original = Assert.Single(backend.Frames);
         Assert.Equal(GameRenderer.Classic, original.Material.Target);
+        Assert.Equal(TimeSpan.FromSeconds(2), original.SampleTime);
+        Assert.Equal(System.Numerics.Matrix4x4.CreateRotationY(1.5f), original.ModelTransform);
         session.TargetChanged += () => session.Render(640, 480);
 
         foreach (var target in new[] { GameRenderer.Rend2, GameRenderer.Vulkan, GameRenderer.Classic })

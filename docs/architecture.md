@@ -115,6 +115,14 @@ dispose resources while the context is current. Context loss drops handles
 without calling the destroyed device. Reopening preserves scene and camera.
 The recording backend in `PreviewSessionTests` exercises this contract without a GPU.
 
+F2 uses one `Services/Preview/PlaybackClock` per viewport. It measures
+monotonic elapsed time through `TimeProvider`. The window timer only requests
+updates while playback is running. Suspension preserves play intent and
+excludes hidden time. Seeking pauses. The prototype samples a turntable
+transform independently of the camera and passes both sample time and model
+transform through `PreviewFrame`. Future animations, materials and effects
+should sample that same timestamp.
+
 R2 stores the game target in the preview session. Changing it requests a
 frame and changes the material key while retaining the mesh and camera.
 The window reports the backend name from the active device separately from

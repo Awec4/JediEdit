@@ -28,7 +28,8 @@ public readonly record struct PreviewMaterial(bool DepthTest, bool CullBackFaces
 /// <summary>Triangle list with System.Numerics clip depth [0,w]. Sizes are physical pixels.</summary>
 public readonly record struct PreviewFrame(
     int Width, int Height, Matrix4x4 ViewProjection, Vector4 Background,
-    ReadOnlyMemory<PreviewVertex> Vertices, PreviewMaterial Material);
+    ReadOnlyMemory<PreviewVertex> Vertices, PreviewMaterial Material,
+    TimeSpan SampleTime, Matrix4x4 ModelTransform);
 
 public interface IGraphicsBackend : IDisposable
 {
@@ -46,6 +47,15 @@ public sealed class PreviewSession
     public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
 
     public OrbitCamera Camera { get; } = new();
+    public TimeSpan SampleTime { get; private set; }
+    public Matrix4x4 ModelTransform { get; private set; } = Matrix4x4.Identity;
+
+    public void SetSample(TimeSpan time, Matrix4x4 transform)
+    {
+        SampleTime = time;
+        ModelTransform = transform;
+    }
+
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
     public PreviewMaterial Material => new(true, true, Target);
     public event Action? TargetChanged;
@@ -78,7 +88,7 @@ public sealed class PreviewSession
         if (_backend == null || width < 1 || height < 1) return;
 
         var frame = new PreviewFrame(width, height, Camera.ViewProjection((float)width / height),
-            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material);
+            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material, SampleTime, ModelTransform);
         try
         {
             _backend.Draw(frame);

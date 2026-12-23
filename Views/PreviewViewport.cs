@@ -1,9 +1,11 @@
 using System;
+using Matrix4x4 = System.Numerics.Matrix4x4;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using JediEdit.Rendering;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Views;
 
@@ -30,6 +32,15 @@ public sealed class PreviewViewport : Border
     }
 
     public PreviewSupport GameShading => _session.Material.GameShading;
+
+    public PlaybackClock Playback { get; } = new(TimeSpan.FromSeconds(8));
+
+    public void SamplePlayback()
+    {
+        float turns = (float)(Playback.Position / Playback.Duration);
+        _session.SetSample(Playback.Position, Matrix4x4.CreateRotationY(turns * MathF.Tau));
+        _requestFrame();
+    }
 
     public event Action<string>? StatusChanged
     {

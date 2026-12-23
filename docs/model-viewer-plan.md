@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector and F1 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1 and F2 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, build the shared playback clock in F2.
+Next, address anonymous stages and repeated directives in S1.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -177,6 +177,11 @@ bind textures to the viewport and choose sampling based on texture usage.
 
 Provide a clock with pause, seek, speed, loop and restart. Test with fake
 time, including hiding and reopening the pane without a time jump.
+
+Implemented with an eight-second crystal turntable. Windows ANGLE testing
+confirmed that hiding stopped frame requests, showing resumed without a jump,
+changing targets preserved a paused sample and 4× playback stopped at the
+end with looping disabled. Reuse the timeline for S6, 08 and P1.
 
 ## Shader editing and preview
 

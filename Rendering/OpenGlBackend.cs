@@ -76,7 +76,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
     {
         var mesh = frame.Vertices.Span;
         if (_data.Length != 2 * mesh.Length) _data = new Vector4[2 * mesh.Length];
-        var transform = frame.ViewProjection;
+        var transform = frame.ModelTransform * frame.ViewProjection;
         // Convert [0,w] to OpenGL clip depth [-w,w] after projection.
         for (int i = 0; i < mesh.Length; i++)
         {

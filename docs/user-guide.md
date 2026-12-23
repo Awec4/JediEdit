@@ -17,6 +17,12 @@ models are not loaded yet.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
+The scene starts paused. **Play** rotates the crystal display once every
+eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
+pause at a specific time. **Restart** plays from zero. Turn off **Loop** to
+stop at the end. Hiding or minimizing the window suspends playback until it
+returns. Closing the window ends the session.
+
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
 New windows start on Classic. The crystals use vertex colours only, so all
