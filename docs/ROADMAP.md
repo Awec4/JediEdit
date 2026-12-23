@@ -31,6 +31,10 @@ ReactiveUI 24 dependency upgrade are complete.
   `%AppData%/JediEdit/templates/formats/*.json` after the app templates, with
   overlays winning by format id. Keep `Templates/` read-only and authoritative for
   generator tests.
+- **Enum overlays** — load user enum data and descriptions from
+  `%AppData%/JediEdit/templates/enums/*.json` after the app enums, so acceptable
+  values can be edited without regenerating vendored files; malformed overlays fall
+  back to app defaults.
 - **Template editor window** — copy an app template to an overlay and edit format,
   extensions, entry type, header, entry-name field, fields (add/remove/reorder,
   type, enumRef, bounds, quoting, description), sections, grid columns, and dynamic
@@ -39,6 +43,16 @@ ReactiveUI 24 dependency upgrade are complete.
 - Apply saved templates immediately by rebuilding forms and grid columns.
 - Tests: overlay precedence, malformed overlay fallback, validation errors listed
   instead of thrown.
+
+## Authoring workflows
+
+- **Form presets** — save, load, and manage named weapon/force override presets
+  (and reusable form field sets) for applying common builds across entries; also
+  usable as inputs to the randomizer.
+- **Generate entries from templates** — create a new `.mbch` or duplicate an
+  existing entry from a template/class baseline, then edit it in the form.
+- **Recursive folder loading** — optional recursive mode for **Open Folder** to
+  load nested class directories, with duplicate resolution and progress reporting.
 
 ## Format coverage
 
@@ -80,7 +94,7 @@ formats such as `.sab` and `.dat` can reuse the same template mechanism.
 - **Advanced filters** — by class, model, origin pk3, format, and map link, in
   addition to the current extension/name/modified filters.
 - **Configurable grid** — column visibility and order in settings, saved per
-  profile.
+  profile; named/exportable layout presets remain a follow-up.
 - **Similar-entry autocomplete** — side panel suggesting entries with shared class,
   model, weapons, or attributes, plus fuzzy name matching.
 - **Randomizer** — generate form values from template constraints and presets
@@ -95,8 +109,9 @@ formats such as `.sab` and `.dat` can reuse the same template mechanism.
 
 ## Deferred format-specific work
 
-- Full point-buy slot editor UX (archetype tabs, cost lists, in-editor simulation);
-  `c_att_*` fields are editable through the form today.
+- Full point-buy slot editor UX (archetype tabs, cost lists, points/budget
+  selector, in-editor simulation); `c_att_*` and `mbPoints` fields are editable
+  through the form today.
 - `WP_*Flags` block-list binding (currently only key-value dynamic fields).
 - `.jkb` 131072-byte size limit surfacing (the `.mbch` 8192-byte limit is already
   surfaced).
