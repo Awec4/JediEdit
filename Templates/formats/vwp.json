@@ -1,0 +1,305 @@
+{
+  "Format": "vwp",
+  "Source": "Authored from Jedi Academy / Movie Battles II .vwp vehicle weapon files (ExampleFiles/ext_data/vehicles/weapons/*.vwp), the template in template.vwp, and the vehWeaponFields table in ExampleFiles/game_code/bg_vehicleLoad.c. Each .vwp file defines one top-level named weapon block.",
+  "Games": [
+    "ja",
+    "mb2",
+    "mb3"
+  ],
+  "Extensions": [
+    ".vwp"
+  ],
+  "EntryType": "block",
+  "EntryNameField": null,
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Label": "Name",
+      "Type": "string",
+      "Quoted": false,
+      "Description": "Unique name of the vehicle weapon; must match the name used by .veh files and should match the filename."
+    },
+    {
+      "Field": "projectile",
+      "Label": "Projectile",
+      "Type": "bool",
+      "Description": "0 = traceline weapon, 1 = projectile (missile entity)."
+    },
+    {
+      "Field": "hasGravity",
+      "Label": "Has Gravity",
+      "Type": "bool",
+      "Description": "If a projectile, drops under gravity."
+    },
+    {
+      "Field": "ionWeapon",
+      "Label": "Ion Weapon",
+      "Type": "bool",
+      "Description": "Disables ship shields and sends them out of control when hit."
+    },
+    {
+      "Field": "saberBlockable",
+      "Label": "Saber Blockable",
+      "Type": "bool",
+      "Description": "Lightsabers can deflect this projectile."
+    },
+    {
+      "Field": "MBSpecialWeapon",
+      "Label": "MB Special Weapon",
+      "Type": "bool",
+      "Description": "Movie Battles II special weapon flag (for example the Droideka discharge)."
+    },
+    {
+      "Field": "model",
+      "Label": "Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": true,
+      "Description": "Model used for the projectile entity."
+    },
+    {
+      "Field": "muzzleFX",
+      "Label": "Muzzle Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Quoted": true,
+      "Description": "Muzzle effect, starting from effects/."
+    },
+    {
+      "Field": "shotFX",
+      "Label": "Shot Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Quoted": true,
+      "Description": "Shot effect played in flight, starting from effects/."
+    },
+    {
+      "Field": "impactFX",
+      "Label": "Impact Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Quoted": true,
+      "Description": "Impact effect, starting from effects/."
+    },
+    {
+      "Field": "impactFXEnhanced",
+      "Label": "Enhanced Impact Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Quoted": true,
+      "Description": "Enhanced impact effect used by Movie Battles II, starting from effects/."
+    },
+    {
+      "Field": "g2MarkShader",
+      "Label": "G2 Mark Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Shader used for the Ghoul2 mark left on models hit by this projectile."
+    },
+    {
+      "Field": "g2MarkSize",
+      "Label": "G2 Mark Size",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Diameter of the Ghoul2 mark."
+    },
+    {
+      "Field": "loopSound",
+      "Label": "Loop Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Quoted": true,
+      "Description": "Sound looped while the projectile is in flight, starting from base/ (for example sound/vehicles/weapons/proton/loop.wav)."
+    },
+    {
+      "Field": "speed",
+      "Label": "Speed",
+      "Type": "float",
+      "Description": "Speed of the projectile or range of the traceline; some shipped files use negative values."
+    },
+    {
+      "Field": "homing",
+      "Label": "Homing",
+      "Type": "float",
+      "Min": 0,
+      "Max": 1,
+      "Description": "Homing strength: 0.0 = no homing, 0.5 = half toward target, 1.0 = all velocity toward target."
+    },
+    {
+      "Field": "homingFOV",
+      "Label": "Homing FOV",
+      "Type": "float",
+      "Min": -1,
+      "Max": 1,
+      "Description": "Lock-on loss threshold (-1 to 1): -1 never loses the target, 0 loses it when the target gets behind the missile, 1 loses it almost immediately."
+    },
+    {
+      "Field": "lockOnTime",
+      "Label": "Lock-On Time",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Milliseconds needed to lock on; 0 = no lock time needed."
+    },
+    {
+      "Field": "damage",
+      "Label": "Damage",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Damage dealt on a direct traceline hit or projectile collision; Movie Battles files may use fractional values."
+    },
+    {
+      "Field": "splashDamage",
+      "Label": "Splash Damage",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Damage dealt to entities within splashRadius (linear fall-off)."
+    },
+    {
+      "Field": "splashRadius",
+      "Label": "Splash Radius",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Radius within which splashDamage applies (linear fall-off)."
+    },
+    {
+      "Field": "ammoPerShot",
+      "Label": "Ammo Per Shot",
+      "Type": "int",
+      "Min": 0,
+      "Description": "How much ammo each shot consumes."
+    },
+    {
+      "Field": "health",
+      "Label": "Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "If non-zero, the projectile can be shot down and takes this much damage to destroy."
+    },
+    {
+      "Field": "width",
+      "Label": "Width",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Width of the traceline or projectile bounding box (non-rotating)."
+    },
+    {
+      "Field": "height",
+      "Label": "Height",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Height of the traceline or projectile bounding box (non-rotating)."
+    },
+    {
+      "Field": "lifetime",
+      "Label": "Lifetime",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Time in milliseconds before the projectile removes itself."
+    },
+    {
+      "Field": "explodeOnExpire",
+      "Label": "Explode On Expire",
+      "Type": "bool",
+      "Description": "Explode when lifetime expires instead of simply removing itself."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Name",
+        "Format": "plain"
+      },
+      {
+        "Field": "damage",
+        "Header": "Damage",
+        "Format": "number"
+      },
+      {
+        "Field": "splashDamage",
+        "Header": "Splash Damage",
+        "Format": "number"
+      },
+      {
+        "Field": "splashRadius",
+        "Header": "Splash Radius",
+        "Format": "number"
+      },
+      {
+        "Field": "speed",
+        "Header": "Speed",
+        "Format": "number"
+      },
+      {
+        "Field": "homing",
+        "Header": "Homing",
+        "Format": "number"
+      },
+      {
+        "Field": "lifetime",
+        "Header": "Lifetime",
+        "Format": "number"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "General",
+      "Fields": [
+        "name",
+        "projectile",
+        "hasGravity",
+        "ionWeapon",
+        "saberBlockable",
+        "MBSpecialWeapon"
+      ]
+    },
+    {
+      "Title": "Flight & Targeting",
+      "Fields": [
+        "speed",
+        "homing",
+        "homingFOV",
+        "lockOnTime"
+      ]
+    },
+    {
+      "Title": "Damage & Ammo",
+      "Fields": [
+        "damage",
+        "splashDamage",
+        "splashRadius",
+        "ammoPerShot",
+        "health",
+        "lifetime",
+        "explodeOnExpire"
+      ]
+    },
+    {
+      "Title": "Size & Collision",
+      "Fields": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "Title": "Visuals & Effects",
+      "Fields": [
+        "model",
+        "muzzleFX",
+        "shotFX",
+        "impactFX",
+        "impactFXEnhanced",
+        "g2MarkShader",
+        "g2MarkSize",
+        "loopSound"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

@@ -15,6 +15,9 @@ releases yet; changes are grouped under Unreleased.
   regeneration.
 - `.mbtc` team editing: top-level template, `Classes` block, `SubclassesForClassN`
   block list, `.mbch` class-name suggestions, `time_periods` enum, and grid columns.
+- `.vwp` vehicle weapon form editing: block-entry rows, sections for identity,
+  flight/targeting, damage/ammo, size, and visuals/effects, effect/shader/sound/model
+  refs, and grid columns for damage, splash, speed, homing, and lifetime.
 - `.siege`/`.mbtc`/`.team`/`.scl`/`.mbch` linkage graph with **Used by maps**
   shown in the form header.
 - Raw-text editor tab synchronized with form edits.

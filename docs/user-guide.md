@@ -47,7 +47,8 @@ The grid on the left lists every loaded entry.
 
 - **Name** comes from the template's entry-name field when available (for `.mbch`
   this is `name`), the top-level block name for block-entry formats (for `.npc`
-  each NPC block is its own row; for `.veh` each vehicle block is its own row),
+  each NPC block is its own row; for `.veh` each vehicle block is its own row;
+  for `.vwp` each vehicle weapon block is its own row),
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
@@ -104,7 +105,10 @@ checkbox lists and are committed back as separate lines. `.veh` files use the sa
 block-entry grid and form: each vehicle block is one row, with dedicated sections
 for identity, handling, durability, weapon 1/2, weapon muzzles, turret 1/2, visuals,
 effects, sounds, camera, and MBII extras; weapon and muzzle refs autocomplete from
-loaded `.vwp` names. For `.mbtc` team files
+loaded `.vwp` names. `.vwp` vehicle weapon files use the same block-entry rows and
+form: each weapon block has **General**, **Flight & Targeting**, **Damage & Ammo**,
+**Size & Collision**, and **Visuals & Effects** tabs, with effect/shader/sound/model
+refs, fractional damage values, and `homingFOV` range validation. For `.mbtc` team files
 the form edits the top-level team fields (**Team** tab,
 with **Classes Allowed** as per-bit checkboxes), then a **Classes** tab that lists
 only the classes and subclasses present in the file under their parent class.

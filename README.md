@@ -1,7 +1,7 @@
 # JediEdit
 
 JediEdit is a desktop editor for Jedi Academy and Movie Battles II/III text game files
-(`.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.siege`, shaders, configs, and more). It
+(`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.siege`, shaders, configs, and more). It
 opens loose files and `.pk3` archives, offers template-driven forms plus a raw-text
 view, validates across loaded files, and saves edits back as copies or new pk3s.
 
@@ -14,7 +14,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid, with duplicate
   resolution ("winner" / "shadowed" labels) and a file-type filter.
-- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`
+- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, block lists), conditional and variant fields, computed values, add/remove for
   weapon/force and subclass blocks, and an mbtc nested class list with drag-to-move

@@ -4,8 +4,9 @@ One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. `mbch.json` is generated from the vendored mbii-foundry schema in
 `Vendor/mbii-foundry` (regenerate with `JEDITEDIT_REGEN_MBCH=1`); `mbtc.json`,
-`npc.json`, and `veh.json` are authored templates (`.mbtc` team fields and class
-lists, multi-entry `.npc` and `.veh` vehicle blocks with typed weapon/turret fields,
+`npc.json`, `veh.json`, and `vwp.json` are authored templates (`.mbtc` team fields
+and class lists, multi-entry `.npc` and `.veh` vehicle blocks with typed
+weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model refs,
 `vector3` fields, and asset refs). Malformed template JSON is skipped at load time;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
