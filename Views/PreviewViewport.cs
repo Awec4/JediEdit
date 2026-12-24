@@ -41,10 +41,10 @@ public sealed class PreviewViewport : Border
 
     public PlaybackClock Playback { get; } = new(TimeSpan.FromSeconds(8));
 
-    public void SamplePlayback()
+    public void SamplePlayback(bool rotate = true)
     {
         float turns = (float)(Playback.Position / Playback.Duration);
-        _session.SetSample(Playback.Position, Matrix4x4.CreateRotationY(turns * MathF.Tau));
+        _session.SetSample(Playback.Position, rotate ? Matrix4x4.CreateRotationY(turns * MathF.Tau) : Matrix4x4.Identity);
         _requestFrame();
     }
 

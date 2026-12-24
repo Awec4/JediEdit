@@ -19,9 +19,9 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   Comparisons between related files in the Duplicates tab remain read-only.
 - **Shader materials** with stage editing, profile-wide name lookup, override
   diagnostics and missing image warnings for individual stages and animation frames.
-  Preview static stages together on a plane, sphere or cube, or isolate one
-  with **Solo**. The preview supports blending, alpha tests, depth, culling
-  and vertex colours.
+  Preview stages together on a plane, sphere or cube, or isolate one with
+  **Solo**. Scrub animated maps, texture modifiers and colour or opacity
+  waves alongside blending, alpha tests, depth, culling and vertex colours.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.scl`, `.team`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for

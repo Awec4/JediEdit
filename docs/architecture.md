@@ -131,6 +131,14 @@ cache. Refresh and close cancel older requests. Prepared images share a 128 MiB
 budget per material. Images beyond it use a checkerboard and report their paths.
 `PreparedMaterial.Solo` returns a one-pass preview without changing the original.
 
+Animated frames are prepared on the same worker and count against the same
+budget. A missing frame retains its index and uses the fallback image.
+`PreparedPass.Sample` takes the frame timestamp and returns the selected
+image, combined tint and ordered UV operations. Sampling performs no file
+I/O. Each draw applies the operations to the original UVs and local positions.
+This keeps seeks deterministic and prevents transforms leaking between passes.
+The OpenGL texture cache retains uploaded frames while their pass is visible.
+
 `PreviewGeometry` generates triangle lists with top-left UVs and synthetic
 vertex RGBA for a plane, sphere or cube. `PreviewMaterial` carries the ordered
 passes and CPU pixels. `OpenGlBackend` submits the mesh once per pass, sharing

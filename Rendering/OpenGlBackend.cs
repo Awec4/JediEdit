@@ -157,16 +157,6 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         gl.ActiveTexture(GL_TEXTURE0);
         if (_array != 0) gl.BindVertexArray(_array);
         gl.BindBuffer(GL_ARRAY_BUFFER, _buffer);
-        var pin = GCHandle.Alloc(_data, GCHandleType.Pinned);
-        try
-        {
-            gl.BufferData(GL_ARRAY_BUFFER, _data.Length * 16, pin.AddrOfPinnedObject(), GL_STATIC_DRAW);
-        }
-        finally
-        {
-            pin.Free();
-        }
-
         gl.VertexAttribPointer(0, 4, GL_FLOAT, 0, 48, 0);
         gl.VertexAttribPointer(1, 4, GL_FLOAT, 0, 48, 16);
         gl.VertexAttribPointer(2, 2, GL_FLOAT, 0, 48, 32);
@@ -176,9 +166,19 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         if (frame.Material.Surface is { } surface)
         {
             RetainTextures(surface);
+            bool uploadedBase = false;
             foreach (var pass in surface.Passes.Span)
             {
-                BindPass(pass);
+                var sample = pass.Sample(frame.SampleTime);
+                if (!sample.Modifiers.IsEmpty || !uploadedBase)
+                {
+                    // Each pass starts from the same authored UVs, including after a seek.
+                    for (int i = 0; i < mesh.Length; i++)
+                        _data[3 * i + 2] = new Vector4(sample.Transform(mesh[i].UV, mesh[i].Position), 0, 1);
+                    UploadVertices();
+                    uploadedBase = sample.Modifiers.IsEmpty;
+                }
+                BindPass(pass.Definition, sample);
                 gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
             }
             // Keep destination alpha available for blending, then present an opaque Avalonia surface.
@@ -188,6 +188,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         }
         else
         {
+            UploadVertices();
             gl.Uniform1i(_mode, 0);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
         }
@@ -205,11 +206,29 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         if (error != GL_NO_ERROR) throw new InvalidOperationException($"OpenGL error 0x{error:X}");
     }
 
+    private void UploadVertices()
+    {
+        var pin = GCHandle.Alloc(_data, GCHandleType.Pinned);
+        try
+        {
+            const int streamDraw = 0x88E0;
+            gl.BufferData(GL_ARRAY_BUFFER, _data.Length * 16, pin.AddrOfPinnedObject(), streamDraw);
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+
     private void RetainTextures(PreparedMaterial surface)
     {
         if (ReferenceEquals(surface, _resident)) return;
         var keep = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
-        foreach (var pass in surface.Passes.Span) keep.Add(pass.Image);
+        foreach (var pass in surface.Passes.Span)
+        {
+            keep.Add(pass.Image);
+            foreach (var frame in pass.Frames.Span) keep.Add(frame);
+        }
         foreach (var image in _textures.Keys.Where(image => !keep.Contains(image)).ToArray())
         {
             gl.DeleteTexture(_textures[image]);
@@ -234,9 +253,8 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         _ => throw new ArgumentOutOfRangeException(nameof(factor))
     };
 
-    private void BindPass(PreparedPass pass)
+    private void BindPass(MaterialPass state, PassSample sample)
     {
-        var state = pass.Definition;
         if (state.Blend == BlendMode.Opaque) gl.Disable(Blend);
         else
         {
@@ -251,8 +269,8 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         gl.Uniform1i(_rgb, (int)state.Rgb);
         gl.Uniform1i(_alpha, (int)state.Alpha);
         gl.Uniform1i(_test, (int)state.AlphaTest);
-        _uniform4f(_tint, state.Tint.X, state.Tint.Y, state.Tint.Z, state.Tint.W);
-        var image = pass.Image;
+        _uniform4f(_tint, sample.Tint.X, sample.Tint.Y, sample.Tint.Z, sample.Tint.W);
+        var image = sample.Image;
         if (_textures.TryGetValue(image, out int texture))
             gl.BindTexture(GL_TEXTURE_2D, texture);
         else
@@ -279,7 +297,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         }
 
         const int repeat = 0x2901;
-        bool wrap = pass.Definition.Address == TextureAddress.Repeat;
+        bool wrap = state.Address == TextureAddress.Repeat;
         // GLES 2 requires clamp-to-edge on non-power-of-two textures.
         bool emulate = wrap && version.Type == GlProfileType.OpenGLES && version.Major < 3 &&
             (!int.IsPow2(image.Width) || !int.IsPow2(image.Height));

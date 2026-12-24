@@ -18,7 +18,15 @@ public sealed class PlaybackClock
         _time = time ?? TimeProvider.System;
     }
 
-    public TimeSpan Duration { get; }
+    public TimeSpan Duration { get; private set; }
+
+    public void SetDuration(TimeSpan duration)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
+        Advance();
+        Duration = duration;
+        if (Position > Duration) Seek(Duration);
+    }
     public TimeSpan Position { get; private set; }
     public bool IsPlaying { get; private set; }
     public bool IsRunning => IsPlaying && !_suspended;

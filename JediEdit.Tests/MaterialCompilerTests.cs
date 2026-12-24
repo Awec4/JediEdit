@@ -17,7 +17,7 @@ public sealed class MaterialCompilerTests
             {
                 qer_editorimage other
                 { MaP "Gfx/Check" }
-                { animMap 5 a b }
+                { videoMap intro.roq }
                 { CLAMPMAP gfx/check }
                 { map }
             }

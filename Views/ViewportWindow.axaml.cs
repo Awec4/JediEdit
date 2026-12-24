@@ -19,6 +19,7 @@ public partial class ViewportWindow : Window
     private CompiledMaterial? _material;
     private PreparedMaterial? _prepared;
     private CancellationTokenSource? _loading;
+    private int _displayedFrame = -1;
 
     public ViewportWindow()
     {
@@ -27,6 +28,7 @@ public partial class ViewportWindow : Window
         ShapeSelector.SelectedItem = PreviewShape.Plane;
         ShapeSelector.SelectionChanged += (_, _) => UpdateShape();
         Tile.IsCheckedChanged += (_, _) => UpdateShape();
+        Turntable.IsCheckedChanged += (_, _) => RefreshPlayback();
         PassSelector.SelectionChanged += (_, _) => UpdateShape();
         Solo.IsCheckedChanged += (_, _) => UpdateShape();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
@@ -73,7 +75,7 @@ public partial class ViewportWindow : Window
         int count = _material.Passes.Count;
         string display = Solo.IsChecked == true ? "Solo stage"
             : count == 1 ? "1 pass" : $"{count} passes in shader order";
-        TargetInfo.Text = $"{Viewport.Target}   ·   Approximate static preview   ·   {display}";
+        TargetInfo.Text = $"{Viewport.Target}   ·   Approximate preview   ·   {display}";
         if (_material.Faces == VisibleFaces.Back && ShapeSelector.SelectedItem is PreviewShape.Plane)
             TargetInfo.Text += "   ·   Orbit behind the plane to see its back face.";
     }
@@ -84,7 +86,11 @@ public partial class ViewportWindow : Window
         Title = $"JediEdit · {material.Name}";
         MinWidth = 520;
         MinHeight = 520;
+        if (_material == null)
+            Turntable.IsChecked = !material.Passes.Any(p => p.Animation != null || p.RgbWave != null ||
+                p.AlphaWave != null || !p.Modifiers.IsEmpty);
         _material = material;
+        Clock.SetDuration(material.Duration);
         _loading?.Cancel();
         using var loading = new CancellationTokenSource();
         _loading = loading;
@@ -97,6 +103,7 @@ public partial class ViewportWindow : Window
         PassSelector.SelectedIndex = material.Passes.Select((p, i) => (p.Stage, Index: i))
             .FirstOrDefault(p => p.Stage == stage).Index;
         Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics);
+        RefreshPlayback();
         Loading.IsVisible = true;
         try
         {
@@ -127,17 +134,29 @@ public partial class ViewportWindow : Window
     {
         int index = PassSelector.SelectedIndex;
         if (_material == null || index < 0 || index >= _material.Passes.Count) return;
-        var pass = _material.Passes[index];
-        ImagePath.Text = pass.Path;
-        ImagePath.SetValue(ToolTip.TipProperty, pass.Path);
+        _displayedFrame = -1;
+        UpdateImagePath();
         UpdateTargetInfo();
         if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
             Viewport.SetPreview(Solo.IsChecked == true ? _prepared.Solo(index) : _prepared, shape, Tile.IsChecked == true);
     }
 
+    private void UpdateImagePath()
+    {
+        int index = PassSelector.SelectedIndex;
+        if (_material == null || index < 0 || index >= _material.Passes.Count) return;
+        var pass = _material.Passes[index];
+        int frame = pass.Animation?.FrameAt(Clock.Position) ?? 0;
+        if (frame == _displayedFrame) return;
+        _displayedFrame = frame;
+        string path = pass.Animation == null ? pass.Path
+            : $"Frame {frame + 1}/{pass.Animation.Paths.Count}   ·   {pass.Animation.Paths[frame]}";
+        ImagePath.Text = path;
+        ImagePath.SetValue(ToolTip.TipProperty, path);
+    }
+
     private void ConfigurePlayback()
     {
-        Timeline.Maximum = Clock.Duration.TotalSeconds;
         Timeline.ValueChanged += (_, _) =>
         {
             if (_updatingTimeline) return;
@@ -196,6 +215,7 @@ public partial class ViewportWindow : Window
         _updatingTimeline = true;
         try
         {
+            Timeline.Maximum = Clock.Duration.TotalSeconds;
             Timeline.Value = Clock.Position.TotalSeconds;
         }
         finally
@@ -205,7 +225,9 @@ public partial class ViewportWindow : Window
         PlayPause.Content = Clock.IsPlaying ? "Pause" : "Play";
         TimeLabel.Text = $"{Clock.Position.TotalSeconds:0.00} / {Clock.Duration.TotalSeconds:0.00} s";
         _timer.IsEnabled = Clock.IsRunning;
-        if (IsVisible && WindowState != WindowState.Minimized) Viewport.SamplePlayback();
+        UpdateImagePath();
+        if (IsVisible && WindowState != WindowState.Minimized)
+            Viewport.SamplePlayback(_material == null || Turntable.IsChecked == true);
     }
 
     private void Reset(object? sender, RoutedEventArgs e) => Viewport.ResetCamera();

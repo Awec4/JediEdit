@@ -22,7 +22,7 @@ public sealed partial class EntryFormViewModel
         var material = MaterialCompiler.Compile(_targetBlock!);
         if (material.Passes.Count == 0)
         {
-            Error = "Preview requires a stage with a map or clampMap image.";
+            Error = "Preview requires a map, clampMap or animMap stage. " + string.Join(" ", material.Diagnostics);
             return null;
         }
         return (material, _profile.Textures, System.Array.IndexOf(Stages, SelectedStage) + 1);

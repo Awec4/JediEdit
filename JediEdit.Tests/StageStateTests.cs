@@ -87,7 +87,7 @@ public sealed class StageStateTests
     [Fact]
     public void UnsupportedStateWarnsAndFallsBackLocally()
     {
-        var material = Compile("blendFunc GL_SRC_COLOR GL_ONE\nalphaFunc unknown\nrgbGen wave sin 0 1 0 1\ndepthFunc broken");
+        var material = Compile("blendFunc GL_SRC_COLOR GL_ONE\nalphaFunc unknown\nrgbGen wave invalid 0 1 0 1\ndepthFunc broken");
         Assert.Equal(4, material.Diagnostics.Count);
         Assert.All(material.Diagnostics, message => Assert.Contains("Stage 1", message));
         Assert.Equal(Compile("").Passes[0], material.Passes[0]);
@@ -104,7 +104,7 @@ public sealed class StageStateTests
                 blendFunc blend
                 depthWrite
             }
-            { animMap 5 a b }
+            { videoMap intro.roq }
             {
                 clampMap $whiteimage
                 rgbGen const ( 0 0 1 )

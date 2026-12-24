@@ -110,6 +110,13 @@ check, create two `map $whiteimage` stages with `blendFunc blend` and
 stages and refresh to see red dominate. Toggle Solo and confirm the raw text
 and dirty state stay unchanged.
 
+`MaterialAnimationTests` checks frame selection, missing frames, backward
+seeks, modifier order and waveforms at fixed times. To check the viewport,
+use `animMap 2` followed by two distinct image paths. Disable **Rotate shape**
+and seek to 0, 0.5, 1 and 0.5 seconds. The image and frame label should
+alternate together. With `rgbGen wave sin 0.5 0.5 0 1` on `$whiteimage`,
+expect white at 0.25 seconds and black at 0.75 seconds.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

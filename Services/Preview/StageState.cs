@@ -52,6 +52,8 @@ public static partial class MaterialCompiler
         ColourSource? alpha = null;
         bool vertexAlpha = false;
         var tint = Vector4.One;
+        ShaderWave? rgbWave = null, alphaWave = null;
+        var modifiers = new List<TextureModifier>();
         foreach (var directive in stage.Children.OfType<FaKeyValueToken>())
         {
             string value = directive.Value.Trim().ToLowerInvariant();
@@ -63,6 +65,14 @@ public static partial class MaterialCompiler
 
             switch (directive.Key.ToLowerInvariant())
             {
+                case "tcmod":
+                    if (modifiers.Count == 4)
+                        diagnostics.Add($"Stage {pass.Stage}: preview supports four tcMod directives.");
+                    else if (ParseModifier(value) is { } modifier)
+                        modifiers.Add(modifier);
+                    else
+                        diagnostics.Add($"Stage {pass.Stage}: unsupported tcMod '{directive.Value}'.");
+                    break;
                 case "blendfunc":
                     blend = ParseBlend(value) ?? Unsupported(BlendMode.Opaque);
                     break;
@@ -91,7 +101,9 @@ public static partial class MaterialCompiler
                 case "rgbgen":
                     vertexAlpha = value == "vertex";
                     tint.X = tint.Y = tint.Z = 1;
-                    if (TryConstant(value, 3, out var colour))
+                    rgbWave = ParseWave(value, "wave");
+                    if (rgbWave != null) rgb = ColourSource.Identity;
+                    else if (TryConstant(value, 3, out var colour))
                     {
                         tint = new Vector4(colour[0], colour[1], colour[2], tint.W);
                         rgb = ColourSource.Identity;
@@ -106,7 +118,9 @@ public static partial class MaterialCompiler
                     break;
                 case "alphagen":
                     tint.W = 1;
-                    if (TryConstant(value, 1, out var opacity))
+                    alphaWave = ParseWave(value, "wave");
+                    if (alphaWave != null) alpha = ColourSource.Identity;
+                    else if (TryConstant(value, 1, out var opacity))
                     {
                         tint.W = opacity[0];
                         alpha = ColourSource.Identity;
@@ -126,6 +140,8 @@ public static partial class MaterialCompiler
         {
             Blend = blend, Depth = depth, WriteDepth = write || blend == BlendMode.Opaque,
             AlphaTest = test, Rgb = rgb, Tint = tint,
+            RgbWave = rgbWave, AlphaWave = alphaWave,
+            Modifiers = modifiers.Count == 0 ? ReadOnlyMemory<TextureModifier>.Empty : modifiers.ToArray(),
             Alpha = alpha ?? (vertexAlpha ? ColourSource.Vertex : ColourSource.Identity)
         };
     }

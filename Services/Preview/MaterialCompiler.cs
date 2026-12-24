@@ -11,7 +11,13 @@ public enum TextureAddress { Repeat, ClampToEdge }
 
 public sealed record MaterialPass(int Stage, string Path, TextureAddress Address, TextureUsage Usage)
 {
-    public string Label => $"Stage {Stage} · {(Address == TextureAddress.Repeat ? "map" : "clampMap")}";
+    public AnimatedMap? Animation { get; init; }
+    public ShaderWave? RgbWave { get; init; }
+    public ShaderWave? AlphaWave { get; init; }
+    public ReadOnlyMemory<TextureModifier> Modifiers { get; init; }
+    public string Label => $"Stage {Stage} · {MapName}";
+    private string MapName => Animation == null ? (Address == TextureAddress.Repeat ? "map" : "clampMap")
+        : Animation.OneShot ? "oneShotAnimMap" : Address == TextureAddress.Repeat ? "animMap" : "clampAnimMap";
     public BlendMode Blend { get; init; } = BlendMode.Opaque;
     public DepthComparison Depth { get; init; } = DepthComparison.LessOrEqual;
     public bool WriteDepth { get; init; } = true;
@@ -22,9 +28,32 @@ public sealed record MaterialPass(int Stage, string Path, TextureAddress Address
 }
 
 public sealed record CompiledMaterial(string Name, IReadOnlyList<MaterialPass> Passes,
-    IReadOnlyList<string> Diagnostics, VisibleFaces Faces = VisibleFaces.Front);
+    IReadOnlyList<string> Diagnostics, VisibleFaces Faces = VisibleFaces.Front)
+{
+    // Extend the turntable timeline so even slow image sequences can reach their last frame.
+    public TimeSpan Duration => TimeSpan.FromSeconds(Passes.Select(p => p.Animation is { } animation
+        ? animation.Paths.Count / animation.FramesPerSecond : 0).Append(8).Max());
+}
 
-public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, string? Diagnostic);
+public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, string? Diagnostic)
+{
+    public ReadOnlyMemory<TextureImage> Frames { get; init; }
+
+    public PassSample Sample(TimeSpan time)
+    {
+        var tint = Definition.Tint;
+        double seconds = time.TotalSeconds;
+        if (Definition.RgbWave is { } rgb)
+            tint.X = tint.Y = tint.Z = Math.Clamp(rgb.Evaluate(seconds), 0, 1);
+        if (Definition.AlphaWave is { } alpha)
+            tint.W = Math.Clamp(alpha.Evaluate(seconds), 0, 1);
+        var modifiers = Definition.Modifiers.Span;
+        var sampled = modifiers.IsEmpty ? Array.Empty<SampledModifier>() : new SampledModifier[modifiers.Length];
+        for (int i = 0; i < modifiers.Length; i++) sampled[i] = modifiers[i].Sample(seconds);
+        var image = Definition.Animation is { } animation ? Frames.Span[animation.FrameAt(time)] : Image;
+        return new(image, tint, sampled);
+    }
+}
 
 public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<PreparedPass> Passes)
 {
@@ -53,23 +82,30 @@ public static partial class MaterialCompiler
         {
             number++;
             var maps = stage.Children.OfType<FaKeyValueToken>()
-                .Where(d => d.Key.ToLowerInvariant() is "map" or "clampmap").ToList();
+                .Where(d => d.Key.ToLowerInvariant() is "map" or "clampmap" or "animmap" or "clampanimmap" or "oneshotanimmap").ToList();
             if (maps.Count == 0)
             {
-                diagnostics.Add($"Stage {number} has no static map or clampMap.");
+                diagnostics.Add($"Stage {number} has no supported image map.");
                 continue;
             }
             if (maps.Count > 1) diagnostics.Add($"Stage {number} uses only its first map.");
             var map = maps[0];
-            string path = map.Value.Trim();
+            AnimatedMap? animation = null;
+            if (map.Key.EndsWith("animMap", StringComparison.OrdinalIgnoreCase))
+            {
+                animation = CompileAnimation(map, number, diagnostics);
+                if (animation == null) continue;
+            }
+            string path = animation?.Paths[0] ?? map.Value.Trim();
             if (path.Length == 0)
             {
                 diagnostics.Add($"Stage {number} has an empty image path.");
                 continue;
             }
-            var address = map.Key.Equals("map", StringComparison.OrdinalIgnoreCase)
-                ? TextureAddress.Repeat : TextureAddress.ClampToEdge;
-            passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor), stage, diagnostics));
+            var address = map.Key.StartsWith("clamp", StringComparison.OrdinalIgnoreCase)
+                ? TextureAddress.ClampToEdge : TextureAddress.Repeat;
+            passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
+                stage, diagnostics));
         }
         return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces);
     }
@@ -80,11 +116,10 @@ public static partial class MaterialCompiler
         var passes = new PreparedPass[material.Passes.Count];
         var images = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
         long remaining = 128 * 1024 * 1024;
-        for (int i = 0; i < passes.Length; i++)
+        PreparedPass Load(MaterialPass pass)
         {
             cancellation.ThrowIfCancellationRequested();
-            var pass = material.Passes[i];
-            var prepared = Prepare(pass, textures);
+            var prepared = LoadImage(pass, textures);
             if (!images.Contains(prepared.Image))
             {
                 if (prepared.Image.Rgba.Length > remaining)
@@ -95,12 +130,36 @@ public static partial class MaterialCompiler
                     remaining -= prepared.Image.Rgba.Length;
                 }
             }
-            passes[i] = prepared;
+            return prepared;
+        }
+
+        for (int i = 0; i < passes.Length; i++)
+        {
+            var pass = material.Passes[i];
+            if (pass.Animation is not { } animation)
+            {
+                passes[i] = Load(pass);
+                continue;
+            }
+            var frames = new TextureImage[animation.Paths.Count];
+            var warnings = new List<string>();
+            for (int j = 0; j < frames.Length; j++)
+            {
+                var frame = Load(pass with { Path = animation.Paths[j], Animation = null });
+                frames[j] = frame.Image;
+                if (frame.Diagnostic != null) warnings.Add($"Frame {j + 1}: {frame.Diagnostic}");
+            }
+            passes[i] = new(pass, frames[0], warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings))
+                { Frames = frames };
         }
         return new(material.Faces, passes);
     }
 
-    public static PreparedPass Prepare(MaterialPass pass, TextureLoader textures)
+    public static PreparedPass Prepare(MaterialPass pass, TextureLoader textures) =>
+        pass.Animation == null ? LoadImage(pass, textures)
+            : Prepare(new CompiledMaterial("", [pass], []), textures).Passes.Span[0];
+
+    private static PreparedPass LoadImage(MaterialPass pass, TextureLoader textures)
     {
         if (pass.Path.Equals("$whiteimage", StringComparison.OrdinalIgnoreCase))
             return new(pass, White, null);

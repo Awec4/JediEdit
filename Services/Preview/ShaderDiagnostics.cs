@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 
@@ -39,14 +38,15 @@ internal static class ShaderDiagnostics
                             yield return issue;
                         break;
                     case "animmap":
+                    case "clampanimmap":
                     case "oneshotanimmap":
                         // The first argument is the frame rate, followed by individual image paths.
-                        var frames = Regex.Matches(directive.Value, "\"[^\"]*\"|\\S+").Skip(1);
+                        var frames = MaterialCompiler.AnimationArguments(directive.Value).Skip(1);
                         int frame = 0;
                         foreach (var path in frames)
                         {
                             if (CheckImage($"{location} / Frame {++frame}", stage, directive,
-                                path.Value.Trim('"'), textures) is { } frameIssue)
+                                path, textures) is { } frameIssue)
                                 yield return frameIssue;
                         }
                         if (frame == 0)

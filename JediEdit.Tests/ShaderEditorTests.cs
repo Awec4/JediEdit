@@ -71,6 +71,8 @@ public sealed class ShaderEditorTests : IDisposable
         var preview = Form.CreateMaterialPreview()!.Value;
         Assert.Equal("gfx/base", preview.Material.Passes[0].Path);
         _vm.ApplyEditorText("gfx/test { { animMap 2 first second } }");
+        Assert.Equal("second", Form.CreateMaterialPreview()!.Value.Material.Passes[0].Animation!.Paths[1]);
+        _vm.ApplyEditorText("gfx/test { { animMap invalid } }");
         Assert.Null(Form.CreateMaterialPreview());
         Assert.Contains("clampMap", Form.Error);
     }

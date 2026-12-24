@@ -33,6 +33,8 @@
         { "Field": "map", "Label": "Texture map", "Type": "directive" },
         { "Field": "clampMap", "Label": "Clamped map", "Type": "directive" },
         { "Field": "animMap", "Label": "Animated map", "Type": "directive" },
+        { "Field": "clampAnimMap", "Label": "Clamped animation", "Type": "directive" },
+        { "Field": "oneShotAnimMap", "Label": "One-shot animation", "Type": "directive" },
         { "Field": "blendFunc", "Label": "Blend function", "Type": "directive" },
         { "Field": "rgbGen", "Label": "RGB generation", "Type": "directive" },
         { "Field": "alphaGen", "Label": "Alpha generation", "Type": "directive" },

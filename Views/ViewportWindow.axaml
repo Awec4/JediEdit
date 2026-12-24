@@ -22,6 +22,8 @@
           <CheckBox x:Name="Solo" Content="Solo" Margin="0,0,12,0"
                     ToolTip.Tip="Show only the selected stage without editing the material" />
           <CheckBox x:Name="Tile" Content="2× UVs" ToolTip.Tip="Extend the texture coordinates beyond the image edges" />
+          <CheckBox x:Name="Turntable" Content="Rotate shape" Margin="12,0,0,0"
+                    ToolTip.Tip="Rotate the geometry during playback" />
         </WrapPanel>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
         <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">

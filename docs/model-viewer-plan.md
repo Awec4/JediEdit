@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S5 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S6 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, sample animated maps, texture modifiers and colour waveforms in S6.
+Next, approximate glow and report unsupported shader inputs in S7.
 Prioritize shaders so models and effects share material rendering. Both text
 editors can ship before GPU support. The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -217,6 +217,18 @@ cover compilation and isolation without a graphics device.
 The OpenJK and MBIII Rend2 stage parsers agree on blend shortcuts and
 implicit depth writes. The preview uses the authored order across targets.
 Matched game captures for the Rend2 pass optimizations above remain pending.
+
+S6 samples [material animation](../Services/Preview/MaterialAnimation.cs)
+from the shared clock. The preview supports looping, clamped and one-shot
+image sequences, ordered UV transforms, turbulence and independent RGB and
+alpha waves. **Rotate shape** controls the turntable separately.
+[Fixed-time tests](../JediEdit.Tests/MaterialAnimationTests.cs) cover frame
+boundaries, seeks, missing images, modifier order and waveform phase.
+Windows ANGLE readback at 0, 0.5 and 1 second showed red, green, red for a
+two-frame 2 fps sequence. A backward seek to 0.5 seconds returned green.
+Scroll, RGB sine and alpha triangle samples also matched the expected pixels.
+Noise and random use a deterministic preview table. Exact renderer lookup
+table values and entity-driven texture translation remain unverified.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

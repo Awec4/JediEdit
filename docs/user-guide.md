@@ -18,8 +18,8 @@ the camera controls below. Game model loading is planned.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
-The scene starts paused. **Play** rotates the geometry once every
-eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
+The scene starts paused. **Play** advances the preview. The crystal display
+turns once every eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
 pause at a specific time. **Restart** plays from zero. Turn off **Loop** to
 stop at the end. Hiding or minimizing the window suspends playback until it
 returns. Closing the window ends the session.
@@ -248,8 +248,8 @@ the stage. **Raw** edits the entire file, including other materials.
 
 **Preview** opens the selected definition, including unsaved edits. Click
 **Preview** again to refresh the window after editing. Choose **Plane**,
-**Sphere** or **Cube**. The preview combines supported static stages in
-file order. The stage selector shows the image path for the selected pass.
+**Sphere** or **Cube**. The preview combines supported stages in file
+order. The stage selector shows the current frame and path for animated maps.
 
 Enable **Solo** to view just that pass. Switch stages to compare them,
 then clear **Solo** to restore the complete preview. Refreshing also turns
@@ -262,12 +262,31 @@ Turn on **2× UVs** to compare how the image behaves outside its edges.
 Missing textures use a magenta and black checkerboard with the path shown
 above the viewport.
 
-All three game renderer targets use the same approximate static preview.
+All three game renderer targets use the same approximate preview.
 It supports `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
 `depthFunc`, `depthWrite`, `cull`, and constant or vertex colour and alpha.
 The shapes use a synthetic colour and opacity gradient for vertex inputs.
-For `cull back`, orbit behind the plane to see the material. Playback
-rotates the geometry. Animated maps, texture modifiers and waveforms are pending.
+For `cull back`, orbit behind the plane to see the material.
+
+Use **Play** or drag the timeline to inspect shader animation. Turn off
+**Rotate shape** to hold the geometry still. The timeline extends beyond
+eight seconds when a longer image sequence needs it.
+
+- Enter `2 gfx/red gfx/green` in **Animated map** to switch images every
+  half second. **Clamped animation** holds the image edges. **One-shot
+  animation** holds the last frame until the timeline restarts. Turn off
+  **Loop** to keep it there.
+- Texture modifiers run in authored order. The preview supports `scroll`,
+  `scale`, `rotate`, `transform`, `stretch` and `turb`. For example,
+  `scroll 0.5 0` moves through half the texture width each second.
+- Enter `wave sin 0.5 0.5 0 1` in **RGB generation** or **Alpha generation**
+  for a one-second pulse. The four numbers specify base, amplitude, phase
+  and frequency. Use `blend` in **Blend function** to see opacity changes.
+  Other wave shapes include `triangle`, `square`, `sawtooth` and
+  `inverseSawtooth`. Noise and random patterns are approximate.
+
+The preview uses up to 32 frames and four texture modifiers per stage.
+Unsupported modifiers such as `entityTranslate` produce a warning.
 
 JediEdit looks up materials by the names inside loaded shader files. A
 higher-priority file at the same path replaces the entire lower-priority file,
