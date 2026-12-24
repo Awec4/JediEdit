@@ -92,7 +92,10 @@
         "Drains 15 stamina every 250 ms.",
         "Drains 10 stamina every 250 ms.",
         "Drains 5 stamina every 250 ms."
-      ]
+      ],
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_DODGE"]
+      }
     },
     {
       "Value": "MB_ATT_ANTI_MT",
@@ -133,7 +136,10 @@
       "Value": "MB_ATT_TEMP_PSHIELD",
       "Label": "Single-use Personal Shields",
       "Description": "Number of single-use personal shields.",
-      "MaxRank": 0
+      "MaxRank": 0,
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_TEMP_PSHIELD"]
+      }
     },
     {
       "Value": "MB_ATT_SHIELD_RECHARGE",

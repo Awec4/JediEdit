@@ -5,90 +5,108 @@
     {
       "Value": "MB_CLASS_ARCTROOPER",
       "Label": "MB_CLASS_ARCTROOPER",
-      "Description": "ARC Trooper\nComes with Stamina (0), default binds CS1:"
+      "Description": "ARC Trooper\nComes with Stamina (0), default binds CS1:",
+      "DefaultSpecials": ["EAS_HI_SPRINT", "EAS_HI_DEX"]
     },
     {
       "Value": "MB_CLASS_ASSASSINDROID",
       "Label": "Assassin Droid",
-      "Description": "Assassin Droid class."
+      "Description": "Assassin Droid class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_ASTRODROID",
       "Label": "Astrodroid",
-      "Description": "Astrodroid class."
+      "Description": "Astrodroid class.",
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"]
     },
     {
       "Value": "MB_CLASS_ASTROMECH",
       "Label": "Astromech",
-      "Description": "Astromech class."
+      "Description": "Astromech class.",
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"]
     },
     {
       "Value": "MB_CLASS_BATTLEDROID",
       "Label": "Battle Droid",
-      "Description": "Battle Droid class."
+      "Description": "Battle Droid class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_BOUNTY_HUNTER",
       "Label": "MB_CLASS_BOUNTY_HUNTER",
-      "Description": "Bounty Hunter"
+      "Description": "Bounty Hunter",
+      "DefaultSpecials": ["EAS_HI_POISON", "EAS_HI_TRACKER", "EAS_HI_KICK"]
     },
     {
       "Value": "MB_CLASS_CLONETROOPER",
       "Label": "MB_CLASS_CLONETROOPER",
-      "Description": "Clone Trooper\nComes with Stamina (0), default binds CS1:"
+      "Description": "Clone Trooper\nComes with Stamina (0), default binds CS1:",
+      "DefaultSpecials": ["EAS_HI_SPRINT"]
     },
     {
       "Value": "MB_CLASS_COMMANDER",
-      "Label": "MB_CLASS_COMMANDER"
+      "Label": "MB_CLASS_COMMANDER",
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_SPAWNER"]
     },
     {
       "Value": "MB_CLASS_DROIDEKA",
       "Label": "MB_CLASS_DROIDEKA",
-      "Description": "Destroyer Droid"
+      "Description": "Destroyer Droid",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_ELITETROOPER",
       "Label": "MB_CLASS_ELITETROOPER",
-      "Description": "Elite Trooper"
+      "Description": "Elite Trooper",
+      "DefaultSpecials": ["EAS_HI_DODGE"]
     },
     {
       "Value": "MB_CLASS_ENFORCER",
       "Label": "Enforcer",
-      "Description": "Enforcer class."
+      "Description": "Enforcer class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_HERO",
       "Label": "MB_CLASS_HERO",
-      "Description": "Hero"
+      "Description": "Hero",
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_DASH", "EAS_HI_QUICKTHROW"]
     },
     {
       "Value": "MB_CLASS_IMPMEDIC",
       "Label": "Imperial Medic",
-      "Description": "Imperial Medic class."
+      "Description": "Imperial Medic class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_JEDI",
       "Label": "MB_CLASS_JEDI",
-      "Description": "Jedi / Sith\n10% universal damage reduction"
+      "Description": "Jedi / Sith\n10% universal damage reduction",
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_SPEED", "EAS_FP_TELEPATHY"]
     },
     {
       "Value": "MB_CLASS_JETTROOPER",
       "Label": "Jet Trooper",
-      "Description": "Jet Trooper class."
+      "Description": "Jet Trooper class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_MANDALORIAN",
       "Label": "MB_CLASS_MANDALORIAN",
-      "Description": "Mandalorian"
+      "Description": "Mandalorian",
+      "DefaultSpecials": ["EAS_HI_ROCKET", "EAS_HI_FLAME"]
     },
     {
       "Value": "MB_CLASS_NOCLASS",
-      "Label": "Noclass"
+      "Label": "Noclass",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_OBSERVER",
       "Label": "Observer",
-      "Description": "Observer class."
+      "Description": "Observer class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_OPERATIVE",
@@ -98,17 +116,20 @@
     {
       "Value": "MB_CLASS_PATROLIAN",
       "Label": "Patrolian",
-      "Description": "Patrolian class."
+      "Description": "Patrolian class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_REBMEDIC",
       "Label": "Rebel Medic",
-      "Description": "Rebel Medic class."
+      "Description": "Rebel Medic class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_SBD",
       "Label": "MB_CLASS_SBD",
-      "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery"
+      "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery",
+      "DefaultSpecials": ["EAS_HI_RECHARGE", "EAS_HI_SBD_PM", "EAS_HI_SBD_ZOOM"]
     },
     {
       "Value": "MB_CLASS_SHOCKTROOPER",
@@ -117,26 +138,31 @@
     },
     {
       "Value": "MB_CLASS_SITH",
-      "Label": "MB_CLASS_SITH"
+      "Label": "MB_CLASS_SITH",
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_GRIP", "EAS_FP_LIGHTNING"]
     },
     {
       "Value": "MB_CLASS_SOLDIER",
       "Label": "MB_CLASS_SOLDIER",
-      "Description": "Soldier"
+      "Description": "Soldier",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_SPY",
       "Label": "Spy",
-      "Description": "Spy class."
+      "Description": "Spy class.",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_TROOPER",
-      "Label": "MB_CLASS_TROOPER"
+      "Label": "MB_CLASS_TROOPER",
+      "DefaultSpecials": []
     },
     {
       "Value": "MB_CLASS_WOOKIE",
       "Label": "MB_CLASS_WOOKIE",
-      "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge"
+      "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge",
+      "DefaultSpecials": ["EAS_HI_FURY", "EAS_HI_BARGE"]
     }
   ]
 }

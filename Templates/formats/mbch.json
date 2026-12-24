@@ -138,25 +138,29 @@
     {
       "Field": "special1",
       "Label": "Special1",
-      "Type": "string",
+      "Type": "enum",
+      "EnumRef": "class_specials",
       "Description": "Special action bound to class special 1"
     },
     {
       "Field": "special2",
       "Label": "Special2",
-      "Type": "string",
+      "Type": "enum",
+      "EnumRef": "class_specials",
       "Description": "Special action bound to class special 2"
     },
     {
       "Field": "special3",
       "Label": "Special3",
-      "Type": "string",
+      "Type": "enum",
+      "EnumRef": "class_specials",
       "Description": "Special action bound to class special 3"
     },
     {
       "Field": "special4",
       "Label": "Special4",
-      "Type": "string",
+      "Type": "enum",
+      "EnumRef": "class_specials",
       "Description": "Special action bound to class special 4"
     },
     {

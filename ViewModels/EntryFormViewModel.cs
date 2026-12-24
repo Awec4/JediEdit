@@ -1535,7 +1535,9 @@ public sealed class EnumFieldViewModel : FieldViewModel
         {
             foreach (var enumValue in data.Values)
             {
-                Options.Add(new EnumOptionViewModel(enumValue.Value, enumValue.DisplayLabel, enumValue.Description));
+                Options.Add(new EnumOptionViewModel(enumValue.Value,
+                    enumValue.IsIncomplete ? enumValue.DisplayLabel + " (incomplete)" : enumValue.DisplayLabel,
+                    enumValue.Description));
             }
         }
 

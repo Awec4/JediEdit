@@ -287,6 +287,10 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
   flag tokens, level bounds, `bool`/numeric qboolean values, `vector3` components, and field-specific `StandaloneValues` such as `FP_ALL`.
+- `ClassSpecialBindings` warns when an `.mbch` class has an ability that only a
+  class special can trigger but no slot binds it. Omitted slots use the defaults
+  of the `MBClass`. The rules come from `SpecialBinding` and `DefaultSpecials`
+  in the enum data (see `Templates/enums/README.md`).
 - `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
   block instances, unknown keys with closest-match suggestions, unrecognized
   top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes

@@ -189,6 +189,14 @@ public sealed class ComputedFieldTemplate
 
 public sealed record EnumLevelDoc(int Level, string? Name, string? Effect, int? FpCost);
 
+/// <summary>Class specials that can trigger an attribute, and the cases where the game
+/// triggers it without one.</summary>
+public sealed record SpecialBinding(
+    IReadOnlyList<string> Specials, IReadOnlyList<SpecialBindingException>? Unless = null);
+
+/// <summary>Applies when every condition that is set matches.</summary>
+public sealed record SpecialBindingException(string? Class = null, string? Attribute = null);
+
 public sealed record EnumValue(
     string Value,
     string Label,
@@ -201,6 +209,13 @@ public sealed record EnumValue(
     /// <summary>Editor hint only. Authored tokens remain valid for every lookup.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsIncomplete { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SpecialBinding? SpecialBinding { get; init; }
+
+    /// <summary>Specials an MB2 class has in slots 1-4 when it omits them. Null when unknown.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string>? DefaultSpecials { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayLabel => Mode switch

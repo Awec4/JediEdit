@@ -426,25 +426,29 @@
       {
         "Field": "meleeSpecial1",
         "Label": "Melee Special1",
-        "Type": "string",
+        "Type": "enum",
+        "EnumRef": "class_specials",
         "Description": "Melee variant of special slot 1"
       },
       {
         "Field": "meleeSpecial2",
         "Label": "Melee Special2",
-        "Type": "string",
+        "Type": "enum",
+        "EnumRef": "class_specials",
         "Description": "Melee variant of special slot 2"
       },
       {
         "Field": "meleeSpecial3",
         "Label": "Melee Special3",
-        "Type": "string",
+        "Type": "enum",
+        "EnumRef": "class_specials",
         "Description": "Melee variant of special slot 3"
       },
       {
         "Field": "meleeSpecial4",
         "Label": "Melee Special4",
-        "Type": "string",
+        "Type": "enum",
+        "EnumRef": "class_specials",
         "Description": "Melee variant of special slot 4"
       }
     ],

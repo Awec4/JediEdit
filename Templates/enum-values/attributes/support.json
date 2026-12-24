@@ -135,7 +135,10 @@
     {
       "Value": "MB_ATT_ENEMYSCANNER",
       "Label": "Enemy Scanner",
-      "Description": "Scans visible enemies and marks them with Tracking for several seconds. Assign EAS_HI_ENEMYSCANNER to a class special to use it. Added in MB2 R22.0."
+      "Description": "Scans visible enemies and marks them with Tracking for several seconds. Assign EAS_HI_ENEMYSCANNER to a class special to use it. Added in MB2 R22.0.",
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_ENEMYSCANNER"]
+      }
     },
     {
       "Value": "MB_ATT_SECURITY_INTERFACE",

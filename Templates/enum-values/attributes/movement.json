@@ -3,7 +3,10 @@
     {
       "Value": "MB_ATT_BARGE",
       "Label": "Barge",
-      "Description": "Enables the barge attack independently of Wookiee Fury."
+      "Description": "Enables the barge attack independently of Wookiee Fury.",
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_BARGE"]
+      }
     },
     {
       "Value": "MB_ATT_BASESPEED",
@@ -38,7 +41,10 @@
     {
       "Value": "MB_ATT_SPRINT",
       "Label": "Sprint",
-      "Description": "Allows sprinting without MB_ATT_STAMINA. Added in MB2 R22.0."
+      "Description": "Allows sprinting without MB_ATT_STAMINA. Added in MB2 R22.0.",
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_SPRINT"]
+      }
     },
     {
       "Value": "MB_ATT_STAMINA",
@@ -71,7 +77,10 @@
         "4-second cooldown.",
         "3-second cooldown.",
         "2-second cooldown."
-      ]
+      ],
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_DASH"]
+      }
     },
     {
       "Value": "MB_ATT_DASH_JUMP",
@@ -182,7 +191,10 @@
         "1.6-second cooldown. Climbing drains 2 stamina every 100 ms.",
         "0.8-second cooldown. Climbing drains 1 stamina every 100 ms.",
         "0.3-second cooldown, a reach of 9600 units and the web grapple. Climbing drains no stamina."
-      ]
+      ],
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_GRAPPLEHOOK"]
+      }
     },
     {
       "Value": "MB_ATT_GRAPPLE_HOP",
@@ -193,7 +205,10 @@
       "Value": "MB_ATT_TEMP_GRAP_HOOKS",
       "Label": "Single-use Grappling Hooks",
       "Description": "Number of single-use grappling hooks.",
-      "MaxRank": 0
+      "MaxRank": 0,
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_TEMP_GRAPPLEHOOK"]
+      }
     },
     {
       "ValuesRef": "attributes/incomplete#wookiee_agility"

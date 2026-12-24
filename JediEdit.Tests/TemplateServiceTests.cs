@@ -150,6 +150,10 @@ public class TemplateServiceTests : IDisposable
     [InlineData("""{"ValuesRef":"group#ok"},{"Value":"DUP"}""")]
     [InlineData("""{"Value":"x","Levels":[],"LevelEffects":["x"]}""")]
     [InlineData("""{"Value":"x","LevelEffects":[null]}""")]
+    [InlineData("""{"ValuesRef":"group#ok","DefaultSpecials":[]}""")]
+    [InlineData("""{"Value":"x","SpecialBinding":{}}""")]
+    [InlineData("""{"Value":"x","SpecialBinding":{"Specials":["EAS_X"],"Unless":[{}]}}""")]
+    [InlineData("""{"Value":"x","DefaultSpecials":["1","2","3","4","5"]}""")]
     public void InvalidEnumComposition_SkipsOnlyAffectedList(string entries)
     {
         WriteTemplate("enum-values/group.json", """

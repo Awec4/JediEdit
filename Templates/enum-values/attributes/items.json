@@ -39,7 +39,10 @@
       "Value": "MB_ATT_TEMP_CLOAK",
       "Label": "Single-use Cloaking Devices",
       "Description": "Number of single-use cloaking devices.",
-      "MaxRank": 0
+      "MaxRank": 0,
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_TEMP_CLOAK"]
+      }
     },
     {
       "Value": "MB_ATT_FORCEFIELD",

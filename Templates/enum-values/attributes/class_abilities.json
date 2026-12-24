@@ -35,7 +35,13 @@
         "Costs 150 shield.",
         "Costs 100 shield.",
         "Costs 50 shield."
-      ]
+      ],
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_SHOCKWAVE"],
+        "Unless": [
+          { "Class": "MB_CLASS_DROIDEKA" }
+        ]
+      }
     },
     {
       "Value": "MB_ATT_WOOKIEE_FURY",
@@ -83,7 +89,10 @@
     {
       "Value": "MB_ATT_SELFEXPLODE",
       "Label": "Self Explode",
-      "Description": "Blows the user up, killing them and damaging everything nearby. Higher ranks increase the damage and radius. Assign EAS_HI_SELFEXPLODE to a class special to use it. Added in MB2 R22.0."
+      "Description": "Blows the user up, killing them and damaging everything nearby. Higher ranks increase the damage and radius. Assign EAS_HI_SELFEXPLODE to a class special to use it. Added in MB2 R22.0.",
+      "SpecialBinding": {
+        "Specials": ["EAS_HI_SELFEXPLODE"]
+      }
     },
     {
       "Value": "MB_ATT_ROSHTAUNT",

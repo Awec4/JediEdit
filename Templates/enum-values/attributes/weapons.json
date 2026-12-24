@@ -313,7 +313,13 @@
       {
         "Value": "MB_ATT_FLAMETHROWER",
         "Label": "Wrist Flamethrower",
-        "Description": "Grants the wrist flamethrower. It uses the class resource and cannot fire while the jetpack is active. Any rank enables it. With a Wrist Laser equipped, the weapon-mode key swaps between them while melee is selected."
+        "Description": "Grants the wrist flamethrower. It uses the class resource and cannot fire while the jetpack is active. Any rank enables it. With a Wrist Laser equipped, the weapon-mode key swaps between them while melee is selected.",
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_FLAME", "EAS_HI_PLASMA", "EAS_HI_POISONTHROWER", "EAS_HI_ICE"],
+          "Unless": [
+            { "Class": "MB_CLASS_MANDALORIAN", "Attribute": "MB_ATT_WRISTLASER" }
+          ]
+        }
       },
       {
         "Value": "MB_ATT_FLASH_NADE",
@@ -496,7 +502,10 @@
           "1 dart.",
           "2 darts.",
           "3 darts."
-        ]
+        ],
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_POISON"]
+        }
       }
     ],
     "projectile_rifle": [
@@ -531,7 +540,10 @@
           "Uses the normal throw.",
           "Uses the alternate throw. Hold Use for the normal throw.",
           "Same as rank 2."
-        ]
+        ],
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_QUICKTHROW", "EAS_HI_QUICKTOSS"]
+        }
       }
     ],
     "remote_detonate": [
@@ -564,8 +576,14 @@
     "rocket": [
       {
         "Value": "MB_ATT_ROCKET",
-        "Label": "Wrist Rocket",
-        "Description": "Grants the wrist rocket, a single shot with 60 direct damage and a small blast. Any rank enables it. MB_ATT_WHISTLINGBIRD replaces it."
+        "Label": "Backpack Rocket",
+        "Description": "Grants the backpack rocket, a single shot with 60 direct damage and a small blast. Any rank enables it. MB_ATT_WHISTLINGBIRD replaces it.",
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_ROCKET"],
+          "Unless": [
+            { "Attribute": "MB_ATT_WHISTLINGBIRD" }
+          ]
+        }
       },
       {
         "Value": "MB_ATT_ROCKET_LAUNCHER",
@@ -779,7 +797,10 @@
           "2 darts.",
           "4 darts.",
           "6 darts."
-        ]
+        ],
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_TRACKER"]
+        }
       },
       {
         "Value": "MB_ATT_TRAD_BOWCASTER",
@@ -855,12 +876,15 @@
       {
         "Value": "MB_ATT_WHISTLINGBIRD",
         "Label": "Whistling Birds",
-        "Description": "Grants homing wrist missiles that lock on to targets. Replaces the Wrist Rocket.",
+        "Description": "Grants homing wrist missiles that lock on to targets. Replaces the Backpack Rocket.",
         "LevelEffects": [
           "12 missiles.",
           "24 missiles.",
           "36 missiles."
-        ]
+        ],
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_WHISTLING_BIRDS"]
+        }
       }
     ],
     "wpflamethrower": [
@@ -872,7 +896,13 @@
       {
         "Value": "MB_ATT_WRISTLASER",
         "Label": "Wrist Laser",
-        "Description": "Grants the wrist laser with four shots. One shot recharges every 3 seconds. Any rank enables it. MB_ATT_WRIST_AMMO adds shots. With a Flamethrower equipped, the weapon-mode key swaps between them while melee is selected."
+        "Description": "Grants the wrist laser with four shots. One shot recharges every 3 seconds. Any rank enables it. MB_ATT_WRIST_AMMO adds shots. With a Flamethrower equipped, the weapon-mode key swaps between them while melee is selected.",
+        "SpecialBinding": {
+          "Specials": ["EAS_HI_WRIST"],
+          "Unless": [
+            { "Class": "MB_CLASS_MANDALORIAN" }
+          ]
+        }
       },
       {
         "Value": "MB_ATT_WRIST_AMMO",

@@ -30,6 +30,8 @@ internal sealed class EnumComposer(string root)
         public string[]? LevelEffects { get; init; }
         public string[]? Games { get; init; }
         public string? Mode { get; init; }
+        public SpecialBinding? SpecialBinding { get; init; }
+        public string[]? DefaultSpecials { get; init; }
     }
 
     private static T Read<T>(string path) where T : class
@@ -69,7 +71,8 @@ internal sealed class EnumComposer(string root)
                 {
                     if (entry.Value != null || entry.Label != null || entry.Description != null ||
                         entry.MaxRank != null || entry.Levels != null || entry.LevelEffects != null ||
-                        entry.Games != null || entry.Mode != null)
+                        entry.Games != null || entry.Mode != null ||
+                        entry.SpecialBinding != null || entry.DefaultSpecials != null)
                         throw new JsonException($"ValuesRef must stand alone: {reference}");
                     if (!active.Add(reference) || active.Count > 64)
                         throw new JsonException($"Circular or too deeply nested ValuesRef: {reference}");
@@ -81,9 +84,15 @@ internal sealed class EnumComposer(string root)
 
                 if (string.IsNullOrEmpty(entry.Value) || !tokens.Add(entry.Value))
                     throw new JsonException($"Missing or duplicate enum token: {entry.Value}");
+                ValidateSpecials(entry);
                 var label = entry.Label ?? GenerateLabel(entry.Value, rules);
                 values.Add(new EnumValue(entry.Value, label, entry.Description, entry.MaxRank,
-                    Levels(entry), entry.Games, entry.Mode) { IsIncomplete = incomplete });
+                    Levels(entry), entry.Games, entry.Mode)
+                {
+                    IsIncomplete = incomplete,
+                    SpecialBinding = entry.SpecialBinding,
+                    DefaultSpecials = entry.DefaultSpecials
+                });
             }
         }
     }
@@ -120,6 +129,17 @@ internal sealed class EnumComposer(string root)
             }
         }
         return token;
+    }
+
+    private static void ValidateSpecials(Entry entry)
+    {
+        if (entry.SpecialBinding is { } binding &&
+            (binding.Specials is not { Count: > 0 } || binding.Specials.Any(string.IsNullOrWhiteSpace) ||
+             binding.Unless?.Any(u => u == null || (u.Class == null && u.Attribute == null)) == true))
+            throw new JsonException($"Invalid SpecialBinding for {entry.Value}.");
+        if (entry.DefaultSpecials is { } defaults &&
+            (defaults.Length > 4 || defaults.Any(string.IsNullOrWhiteSpace)))
+            throw new JsonException($"Invalid DefaultSpecials for {entry.Value}.");
     }
 
     private static EnumLevelDoc[]? Levels(Entry entry)

@@ -1,0 +1,349 @@
+{
+  "Id": "class_specials",
+  "Source": "Moviebattles-III source/game: gEntityActionSkillTable in bg_saga.c, handlers in WP_SkillAction (w_force.c); R22 release notes (see Templates/enums/README.md)",
+  "Values": [
+    {
+      "Value": "EAS_NONE",
+      "Label": "None",
+      "Description": "Leaves the slot empty. It also replaces the class default for special1 to special4."
+    },
+    {
+      "Value": "EAS_MELEE",
+      "Label": "Melee Attack",
+      "Description": "Performs the class's gun bash or saber melee attack. Needs no attribute, but disableGunBash blocks it."
+    },
+    {
+      "Value": "EAS_HI_KICK",
+      "Label": "Kick",
+      "Description": "Performs a kick. Needs no attribute."
+    },
+    {
+      "Value": "EAS_FP_ABSORB",
+      "Label": "Force Absorb",
+      "Description": "Uses Force Absorb. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_BLIND",
+      "Label": "Force Blind",
+      "Description": "Uses Force Blind on the enemy under the crosshair. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_DARKRAGE",
+      "Label": "Dark Rage",
+      "Description": "Uses Dark Rage, a separate power from Force Rage. Requires the Force power. Added in MB2 R22.0."
+    },
+    {
+      "Value": "EAS_FP_DEADLYSIGHT",
+      "Label": "Force Deadly Sight",
+      "Description": "Turns Deadly Sight on or off. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_DESTRUCTION",
+      "Label": "Force Destruction",
+      "Description": "Fires a Force Destruction blast. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_DOMINATION",
+      "Label": "Force Domination",
+      "Description": "Uses Force Domination on the enemy under the crosshair. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_DRAIN",
+      "Label": "Force Drain",
+      "Description": "Uses Force Drain. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_GRIP",
+      "Label": "Force Grip",
+      "Description": "Uses Force Grip. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_HEAL",
+      "Label": "Force Heal",
+      "Description": "Uses Force Heal. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_LIGHTNING",
+      "Label": "Force Lightning",
+      "Description": "Uses Force Lightning. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_PROTECT",
+      "Label": "Force Protect",
+      "Description": "Uses Force Protect. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_PULL",
+      "Label": "Force Pull",
+      "Description": "Uses Force Pull. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_PUSH",
+      "Label": "Force Push",
+      "Description": "Uses Force Push. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_RAGE",
+      "Label": "Force Rage",
+      "Description": "Uses Force Rage. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_REPULSE",
+      "Label": "Force Repulse",
+      "Description": "Uses Force Repulse. Requires MB_ATT_FP_REPULSE, and melee must be selected."
+    },
+    {
+      "Value": "EAS_FP_SABERTHROW",
+      "Label": "Saber Throw",
+      "Description": "Throws the saber. Requires the Force power. Only special1 to special4 work. The melee special slots ignore it."
+    },
+    {
+      "Value": "EAS_FP_SEE",
+      "Label": "Force Sense",
+      "Description": "Turns Force Sense on or off. Requires the Force power. It does nothing with MB_ATT_FP_MIRALUKA."
+    },
+    {
+      "Value": "EAS_FP_SPEED",
+      "Label": "Force Speed",
+      "Description": "Uses Force Speed. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_STASIS",
+      "Label": "Force Stasis",
+      "Description": "Uses Force Stasis. Requires the Force power. Working since MB2 R22.0. The checked source accepts the name but has no code for it."
+    },
+    {
+      "Value": "EAS_FP_SUMMON",
+      "Label": "Force Summon",
+      "Description": "Summons an allied NPC. Requires MB_ATT_FP_SUMMON. Added in MB2 R22.3."
+    },
+    {
+      "Value": "EAS_FP_TEAM_FORCE",
+      "Label": "Team Force Replenish",
+      "Description": "Restores Force to nearby allies. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_TEAM_HEAL",
+      "Label": "Team Heal",
+      "Description": "Heals nearby allies. Requires the Force power."
+    },
+    {
+      "Value": "EAS_FP_TELEPATHY",
+      "Label": "Force Mind Trick",
+      "Description": "Uses Mind Trick. Requires the Force power."
+    },
+    {
+      "Value": "EAS_HI_BARGE",
+      "Label": "Barge",
+      "Description": "Performs a shoulder barge. Requires MB_ATT_WOOKIEE_FURY or, since MB2 R22.0, MB_ATT_BARGE. Melee must be selected."
+    },
+    {
+      "Value": "EAS_HI_DASH",
+      "Label": "Dash",
+      "Description": "Dashes in the held direction. Requires MB_ATT_DASH."
+    },
+    {
+      "Value": "EAS_HI_DEX",
+      "Label": "Dexterity",
+      "Description": "Performs dexterity moves such as combat rolls. Requires MB_ATT_DEXTERITY."
+    },
+    {
+      "Value": "EAS_HI_DODGE",
+      "Label": "Dodge",
+      "Description": "Activates Dodge. Requires MB_ATT_DODGE."
+    },
+    {
+      "Value": "EAS_HI_FURY",
+      "Label": "Wookiee Fury",
+      "Description": "Activates Wookiee Fury. Requires MB_ATT_WOOKIEE_FURY. Melee must be selected."
+    },
+    {
+      "Value": "EAS_HI_GRAPPLEHOOK",
+      "Label": "Grappling Hook",
+      "Description": "Fires the grappling hook. Requires MB_ATT_GRAPPLE_HOOK."
+    },
+    {
+      "Value": "EAS_HI_SPRINT",
+      "Label": "Sprint",
+      "Description": "Sprints. Requires MB_ATT_STAMINA or, since MB2 R22.0, MB_ATT_SPRINT."
+    },
+    {
+      "Value": "EAS_HI_TEMP_GRAPPLEHOOK",
+      "Label": "Temporary Grappling Hook",
+      "Description": "Uses a limited grappling hook charge. Requires MB_ATT_TEMP_GRAP_HOOKS. Added in MB2 R22.5."
+    },
+    {
+      "Value": "EAS_HI_FLAME",
+      "Label": "Flamethrower",
+      "Description": "Fires the wrist flamethrower. Requires MB_ATT_FLAMETHROWER."
+    },
+    {
+      "Value": "EAS_HI_ICE",
+      "Label": "Ice Thrower",
+      "Description": "Fires the freezing stream. Requires MB_ATT_THROWER_ICE."
+    },
+    {
+      "Value": "EAS_HI_PLASMA",
+      "Label": "Plasma Thrower",
+      "Description": "Fires the plasma stream. Requires MB_ATT_THROWER_PLASMA."
+    },
+    {
+      "Value": "EAS_HI_POISONTHROWER",
+      "Label": "Poison Thrower",
+      "Description": "Fires the poison gas stream. Requires MB_ATT_THROWER_POISON."
+    },
+    {
+      "Value": "EAS_HI_POISON",
+      "Label": "Poison Dart",
+      "Description": "Fires a poison dart. Requires MB_ATT_POISON_DART. Melee must be selected."
+    },
+    {
+      "Value": "EAS_HI_TRACKER",
+      "Label": "Tracking Dart",
+      "Description": "Fires a tracking dart. Requires MB_ATT_TRACKING_DART. Melee must be selected. With another weapon, a Bounty Hunter kicks instead."
+    },
+    {
+      "Value": "EAS_HI_QUICKTHROW",
+      "Label": "Quick Throw",
+      "Description": "Throws a grenade without selecting it. Requires MB_ATT_QUICKTHROW."
+    },
+    {
+      "Value": "EAS_HI_QUICKTOSS",
+      "Label": "Quick Toss",
+      "Description": "Works the same as EAS_HI_QUICKTHROW in the checked source. Requires MB_ATT_QUICKTHROW."
+    },
+    {
+      "Value": "EAS_HI_ROCKET",
+      "Label": "Backpack Rocket",
+      "Description": "Fires the backpack rocket. Requires MB_ATT_ROCKET."
+    },
+    {
+      "Value": "EAS_HI_WHISTLING_BIRDS",
+      "Label": "Whistling Birds",
+      "Description": "Locks on to targets and fires the missiles. Requires MB_ATT_WHISTLINGBIRD."
+    },
+    {
+      "Value": "EAS_HI_WRIST",
+      "Label": "Wrist Laser",
+      "Description": "Fires the wrist laser. Requires MB_ATT_WRISTLASER."
+    },
+    {
+      "Value": "EAS_HI_BASESEEKER",
+      "Label": "Standard Seeker",
+      "Description": "Uses the seeker item. Requires MB_ATT_BASESEEKER."
+    },
+    {
+      "Value": "EAS_HI_BINOCULARS",
+      "Label": "Binoculars",
+      "Description": "Raises or lowers the binoculars. Requires MB_ATT_BINOCULARS."
+    },
+    {
+      "Value": "EAS_HI_CLOAK",
+      "Label": "Cloaking Device",
+      "Description": "Turns the cloak on or off. Requires MB_ATT_CLOAK."
+    },
+    {
+      "Value": "EAS_HI_EWEB",
+      "Label": "E-Web",
+      "Description": "Deploys or packs up the E-Web. Requires MB_ATT_EWEB."
+    },
+    {
+      "Value": "EAS_HI_JETPACK",
+      "Label": "Jetpack",
+      "Description": "Turns the jetpack on or off. Requires MB_ATT_JETPACK."
+    },
+    {
+      "Value": "EAS_HI_MEDPAC",
+      "Label": "Bacta Canister",
+      "Description": "Uses a bacta canister. Requires MB_ATT_BACTA."
+    },
+    {
+      "Value": "EAS_HI_MEDPAC_BIG",
+      "Label": "Large Bacta Canister",
+      "Description": "Uses a large bacta canister. Requires MB_ATT_BACTA_BIG."
+    },
+    {
+      "Value": "EAS_HI_PSHIELD",
+      "Label": "Personal Energy Shield",
+      "Description": "Activates the personal energy shield. Requires MB_ATT_PSHIELD. Added in MB2 R22.0."
+    },
+    {
+      "Value": "EAS_HI_SEEKER",
+      "Label": "Seeker Drone",
+      "Description": "Deploys the seeker drone. Requires MB_ATT_DRONE."
+    },
+    {
+      "Value": "EAS_HI_SENTRY_GUN",
+      "Label": "Sentry Gun",
+      "Description": "Places a sentry gun. Requires MB_ATT_SENTRY."
+    },
+    {
+      "Value": "EAS_HI_SHIELD",
+      "Label": "Portable Force Field",
+      "Description": "Places a deployable shield. Requires MB_ATT_FORCEFIELD."
+    },
+    {
+      "Value": "EAS_HI_SHOCKFIELD",
+      "Label": "Shock Field",
+      "Description": "Activates the shock field. Requires MB_ATT_SHOCKFIELD."
+    },
+    {
+      "Value": "EAS_HI_SPAWNER",
+      "Label": "NPC Spawner",
+      "Description": "Spawns an allied NPC. Requires MB_ATT_SPAWNER."
+    },
+    {
+      "Value": "EAS_HI_STIMPACK",
+      "Label": "Stimpack",
+      "Description": "Uses a stimpack. Requires MB_ATT_STIMPACK."
+    },
+    {
+      "Value": "EAS_HI_TEMP_CLOAK",
+      "Label": "Single-use Cloaking Device",
+      "Description": "Uses a single-use cloaking device. Requires MB_ATT_TEMP_CLOAK. Added in MB2 R22.5."
+    },
+    {
+      "Value": "EAS_HI_TEMP_PSHIELD",
+      "Label": "Single-use Energy Shield",
+      "Description": "Uses a single-use personal energy shield. Requires MB_ATT_TEMP_PSHIELD. Added in MB2 R22.5."
+    },
+    {
+      "Value": "EAS_HI_ENEMYSCANNER",
+      "Label": "Enemy Scanner",
+      "Description": "Scans visible enemies and marks them with tracking. Requires MB_ATT_ENEMYSCANNER. Added in MB2 R22.0."
+    },
+    {
+      "Value": "EAS_HI_OVERCLOCK",
+      "Label": "Overclock",
+      "Description": "Activates Overclock. Requires MB_ATT_CYBERNETICS. Added in MB2 R22.5."
+    },
+    {
+      "Value": "EAS_HI_PETCONTROL",
+      "Label": "Pet Control",
+      "Description": "Takes direct control of the class's NPC. Requires MB_ATT_PETCONTROL. It does not work with melee selected. Added in MB2 R22.0."
+    },
+    {
+      "Value": "EAS_HI_RECHARGE",
+      "Label": "Low-power Mode",
+      "Description": "Switches low-power mode on or off. Requires MB_ATT_RECHARGE. It does not work with melee or a saber selected."
+    },
+    {
+      "Value": "EAS_HI_SBD_PM",
+      "Label": "Ammo to Battery",
+      "Description": "Converts ammo from the clip into battery charge while in low-power mode. Requires MB_ATT_RECHARGE."
+    },
+    {
+      "Value": "EAS_HI_SELFEXPLODE",
+      "Label": "Self Explode",
+      "Description": "Blows the user up. Requires MB_ATT_SELFEXPLODE. Added in MB2 R22.0."
+    },
+    {
+      "Value": "EAS_HI_SHOCKWAVE",
+      "Label": "Shockwave",
+      "Description": "Releases a shockwave. Requires MB_ATT_SHOCKWAVE."
+    },
+    {
+      "ValuesRef": "class_specials/incomplete"
+    }
+  ]
+}

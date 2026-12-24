@@ -137,7 +137,8 @@ public static class FileDiagnosticsService
 
         if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var issue in MbchValidator.CheckSizes(document, document.Serialize()))
+            foreach (var issue in MbchValidator.CheckSizes(document, document.Serialize())
+                         .Concat(ClassSpecialBindings.Check(document, enums)))
             {
                 issues.Add(new DiagnosticIssue(
                     issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,

@@ -347,6 +347,14 @@ and through the team→class chain for `.mbch`/`.scl` files.
   message below the form. The form header shows **Validation errors** or
   **Warnings** badges, the byte count, and the active section tabs wrap so every
   section remains visible.
+- `.mbch` classes get a warning when an ability such as `MB_ATT_BARGE` or
+  `MB_ATT_SELFEXPLODE` has no class special binding. Set one of `special1`–`special4`
+  or `meleeSpecial1`–`meleeSpecial4` to the value named in the warning. Default
+  specials of the `MBClass` count as bindings.
+- The class special fields are dropdowns. Specials that do nothing or have known
+  faults in the checked game source come last, marked **(incomplete)**. To go back
+  to the default special of the `MBClass`, delete the line in the raw text.
+  Choosing **None** leaves the slot empty instead.
 - **Regenerate description** rebuilds the `.mbch` description from the other
   fields, preserving the existing lore text when present.
 - Conditional fields appear only when their rule holds; variant slots (for example

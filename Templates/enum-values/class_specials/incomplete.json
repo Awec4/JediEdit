@@ -1,0 +1,150 @@
+{
+  "Incomplete": true,
+  "Values": [
+    {
+      "Value": "EAS_HI_EXTINGUISHER",
+      "Label": "Fire Extinguisher",
+      "Description": "Sprays the fire extinguisher. Requires MB_ATT_FIRE_EXTINGUISHER. The source notes unresolved problems with it."
+    },
+    {
+      "Value": "EAS_HI_HEATDUMP",
+      "Label": "Heat Dump",
+      "Description": "Refills Astromech fuel by dumping heat. Requires MB_ATT_HEAT_DUMPS. The source notes that the resource display can fall out of step."
+    },
+    {
+      "Value": "EAS_HI_SBD_ZOOM",
+      "Label": "Super Battle Droid Zoom",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. Its handler is empty. MB_ATT_ZOOM enables the zoom."
+    },
+    {
+      "Value": "EAS_FP_LEVITATION",
+      "Label": "Force Jump",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. Force Jump uses the jump key."
+    },
+    {
+      "Value": "EAS_FP_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. Saber Defense works passively."
+    },
+    {
+      "Value": "EAS_FP_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. Saber Offense works passively."
+    },
+    {
+      "Value": "EAS_FP_MIRALUKA",
+      "Label": "Miraluka Sight",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. MB_ATT_FP_MIRALUKA works passively."
+    },
+    {
+      "Value": "EAS_FP_ARCDRAIN",
+      "Label": "Arc Drain",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_ARCLIGHTNING",
+      "Label": "Arc Lightning",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_ARMOR",
+      "Label": "Force Armor",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_BATTLEMED",
+      "Label": "Battle Meditation",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_CHOKE",
+      "Label": "Force Choke",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_EMERALDLIGHTNING",
+      "Label": "Emerald Lightning",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_KINETIC",
+      "Label": "Force Kinetic",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_LIFT",
+      "Label": "Force Lift",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_MANIPULATE",
+      "Label": "Force Manipulate",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_PROJECTION",
+      "Label": "Force Projection",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_REVITALIZE",
+      "Label": "Force Revitalize",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_SCREAM",
+      "Label": "Force Scream",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_SERENITY",
+      "Label": "Force Serenity",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_SLAM",
+      "Label": "Force Slam",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_FP_SLOW",
+      "Label": "Force Slow",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_AMMODISP",
+      "Label": "Ammo Dispenser",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_ARMORDISP",
+      "Label": "Armor Dispenser",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_FORCEDISP",
+      "Label": "Force Dispenser",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_HEALTHDISP",
+      "Label": "Health Dispenser",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_FIBROCORD",
+      "Label": "Fibercord",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. Use EAS_HI_GRAPPLEHOOK for the grappling hook."
+    },
+    {
+      "Value": "EAS_HI_WRIST_REPULSOR",
+      "Label": "Wrist Repulsor",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source."
+    },
+    {
+      "Value": "EAS_HI_WRIST_ROCKET",
+      "Label": "Wrist Rocket (unused)",
+      "Description": "The game accepts this name, but pressing the special does nothing in the checked source. EAS_HI_ROCKET fires the backpack rocket."
+    }
+  ]
+}

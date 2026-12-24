@@ -84,7 +84,10 @@ public static class MbchValidator
         }
 
         if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
+        {
             issues.AddRange(CheckSizes(document, serialized));
+            issues.AddRange(ClassSpecialBindings.Check(document, enums));
+        }
 
         return issues;
     }
