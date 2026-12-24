@@ -39,6 +39,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   bytes (encoding and BOM preserved). Edits only rewrite the tokens they touch.
 - **Per-field dirty tracking**: focusing or switching tabs never marks a file edited;
   typed-then-reverted values are no-ops.
+- **Vehicle model checks** for missing GLM tags, muzzle direction, weapon
+  assignments and fighter wing hit surfaces.
 - **Validation and diagnostics** with per-row badges, a diagnostics pane, and a
   description generator.
 - **Power estimate** for MB2 classes using the point-buy budget plus a

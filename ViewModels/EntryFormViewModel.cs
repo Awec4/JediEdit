@@ -243,6 +243,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         string? blockKey = _template.IsBlockEntries
             ? _targetBlock?.Key
             : _template.HeaderBlock;
+        RefreshVehicleFields();
         bool changed = false;
         string? firstError = null;
 
@@ -401,6 +402,24 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
         EvaluateVisibility();
+        RefreshVehicleFields();
+    }
+
+    private void RefreshVehicleFields()
+    {
+        if (_file.Extension != ".veh" || _profile == null) return;
+        var tags = _profile.Vehicles.Resolve(FindFieldValue("model") ?? "",
+            string.Equals(FindFieldValue("type"), "VH_FIGHTER", StringComparison.OrdinalIgnoreCase));
+        foreach (var field in Sections.SelectMany(section => section.Fields))
+        {
+            field.TagRestriction = tags.Requirement(field.Key, field.Value.Trim());
+            field.CanEdit = tags.Requirement(field.Key, "") == null;
+            if (field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) || VehicleTags.IsWeaponSlot(field.Key, out _))
+            {
+                string note = tags.FieldNote(field.Key) ?? "";
+                if (field.Note != note) field.Note = note;
+            }
+        }
     }
 
     // ---- Conditional visibility (M10) -----------------------------------------
@@ -424,6 +443,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                     }
                 }
                 EvaluateVisibility();
+                if (_file.Extension == ".veh") RefreshVehicleFields();
             }
             else if (e.PropertyName == nameof(FieldViewModel.IsDirty))
             {
@@ -1146,6 +1166,20 @@ public abstract class FieldViewModel : ViewModelBase
     /// assigned during construction are not user edits.</summary>
     protected void EndInit() => _initialized = true;
 
+    private bool _canEdit = true;
+    public bool CanEdit
+    {
+        get => _canEdit;
+        internal set => this.RaiseAndSetIfChanged(ref _canEdit, value);
+    }
+
+    private string? _tagRestriction;
+    public string? TagRestriction
+    {
+        get => _tagRestriction;
+        internal set => this.RaiseAndSetIfChanged(ref _tagRestriction, value);
+    }
+
     private string _error = string.Empty;
     public string Error
     {
@@ -1203,6 +1237,12 @@ public abstract class FieldViewModel : ViewModelBase
         if (!IsDirty)
         {
             Error = string.Empty;
+            return false;
+        }
+
+        if (TagRestriction != null && !string.IsNullOrWhiteSpace(Value))
+        {
+            Error = TagRestriction;
             return false;
         }
 

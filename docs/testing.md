@@ -1,5 +1,12 @@
 # Testing
 
+`VehEditorTests` checks vehicle tag restrictions, model changes, unreadable
+assets, muzzle fallback and angular diagnostics with synthetic GLMs. Optional
+cases use FAMBModels and both MOO v2.2 archives under `ExampleFiles/MBII`
+to check B-wing, mini_arc and trifighter animation selection and diagnostics.
+`GlaReaderTests` checks compressed frame indexing, parent transforms and malformed data.
+Run `dotnet test JediEdit.sln --filter FullyQualifiedName~VehEditorTests`.
+
 JediEdit uses xUnit. The test project lives in `JediEdit.Tests/` and references the
 application project directly.
 

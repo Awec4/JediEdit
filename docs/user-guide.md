@@ -363,7 +363,32 @@ checkbox lists and are committed back as separate lines. `.veh` files use the sa
 block-entry grid and form: each vehicle block is one row, with dedicated sections
 for identity, handling, durability, weapon 1/2, weapon muzzles, turret 1/2, visuals,
 effects, sounds, camera, and MBII extras; weapon and muzzle refs autocomplete from
-loaded `.vwp` names. `.vwp` vehicle weapon files use the same block-entry rows and
+loaded `.vwp` names.
+
+JediEdit looks up `models/players/<model>/model.glm` in the active profile.
+Load the model archive alongside the vehicle file. If the model is missing or
+unreadable, Diagnostics explains why checks are unavailable and the form stays
+editable. When the model is available, the form disables unsupported muzzle,
+droid, exhaust, turbo, trail, nose and wing effect fields. It checks turret
+muzzle numbers and starred gunner view tags on commit. A `*flashN` bolt can
+substitute for `*muzzleN`. Existing values stay intact. Use the raw editor to
+remove obsolete assignments or change the model in the form.
+
+Only `weap1` and `weap2` select pilot weapons. Assigning a third weapon to a
+muzzle cannot add another fire mode. The two turret slots are independent.
+Diagnostics checks these assignments even if the model is unavailable.
+
+For fighters, the Model field shows the sampled GLA frame. JediEdit uses the
+end of `BOTH_WINGS_OPEN`, then tries `BOTH_GEARS_CLOSE` or `BOTH_VS_IDLE` when
+the preceding sequence is absent. A missing or unreadable animation produces a
+warning and a GLM bind-pose check. Muzzle fields show the angle from forward.
+Diagnostics flags gaps in numbered effects, angles over 3° and differences
+over 1° between muzzles for the same weapon. The check samples one pose.
+Transitions, intentional convergence and in-game aim correction can change
+the result. Fighter hit surfaces determine damage regions separately from
+the tags used to render damage effects.
+
+`.vwp` vehicle weapon files use the same block-entry rows and
 form: each weapon block has **General**, **Flight & Targeting**, **Damage & Ammo**,
 **Size & Collision**, and **Visuals & Effects** tabs, with effect/shader/sound/model
 refs, fractional damage values, and `homingFOV` range validation. `.sab` lightsaber

@@ -266,6 +266,20 @@ Inspection budgets allow 65,536 vertices and 131,072 triangles per surface
 within the 64 MiB asset limit. The preview caps expansion at 524,288 triangles
 across all surfaces to bound CPU and GPU buffer sizes.
 
+### Vehicle diagnostics
+
+Each profile caches vehicle tag directions and hit-surface information through
+`VehicleDiagnostics`. Archive, loose asset and profile changes invalidate this
+cache. Grid rows and the form resolve the same GLM through `AssetResolver`.
+The form checks tag requirements again before commit. Analysis uses the first
+three bolt vertices in file order as in `G2_ProcessSurfaceBolt`, then takes
+the negative Y bolt axis used by `WP_CalcVehMuzzle`. For fighters, `FaParser`
+reads animation.cfg alongside the referenced GLA. `GlaReader` decodes one
+version 6 frame with 24-bit pool indices, compressed quaternions and parent
+transforms. The analyzer skins bolt and wing vertices using GLM weights before
+measuring directions and lateral bounds. Ghoul2 freezes reversed clips at
+the low endpoint plus one. The preview still draws the bind pose.
+
 ### GLM geometry
 
 `GlmReader` reads little-endian MDXM v6. It checks the LOD chain and

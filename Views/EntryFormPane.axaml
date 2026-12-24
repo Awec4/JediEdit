@@ -197,7 +197,9 @@
                     <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
                     <StackPanel Grid.Column="1" Spacing="4">
-                      <ContentControl Content="{Binding}" />
+                      <ContentControl Content="{Binding}" IsEnabled="{Binding CanEdit}" />
+                      <TextBlock Text="{Binding TagRestriction}" IsVisible="{Binding TagRestriction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
                                  ToolTip.Tip="{Binding NoteHelp}"
                                  Foreground="{DynamicResource FgSecondary}" FontSize="12"

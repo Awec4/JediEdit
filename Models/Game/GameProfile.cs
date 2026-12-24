@@ -19,6 +19,7 @@ public sealed class GameProfile
         settings.NormalizePaths();
         Settings = settings;
         Textures = new TextureLoader(this);
+        Vehicles = new VehicleDiagnostics(this);
     }
 
     public ProfileSettings Settings { get; private set; }
@@ -28,6 +29,7 @@ public sealed class GameProfile
     {
         settings.NormalizePaths();
         Settings = settings;
+        Vehicles.Clear();
         Textures.Clear();
     }
 
@@ -37,6 +39,7 @@ public sealed class GameProfile
     public List<GameFile> Files { get; } = new();
 
     public AssetIndex Assets { get; private set; } = new();
+    public VehicleDiagnostics Vehicles { get; }
     public TextureLoader Textures { get; }
     public ShaderResolver Shaders => Assets.Shaders;
 
@@ -49,6 +52,7 @@ public sealed class GameProfile
 
     internal void RegisterLooseAsset(string path)
     {
+        Vehicles.Clear();
         if (_looseSources.TryAdd(path, _addOrderCounter))
         {
             Assets.RegisterLooseFile(path, _addOrderCounter++);
@@ -64,6 +68,7 @@ public sealed class GameProfile
         file.SetAddOrder(_addOrderCounter++);
         if (file.LoosePath != null)
         {
+            Vehicles.Clear();
             _looseSources[file.LoosePath] = file.AddOrder;
             Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
@@ -73,6 +78,7 @@ public sealed class GameProfile
 
     internal void InstallArchive(string path, List<string> entries, List<GameFile> files)
     {
+        Vehicles.Clear();
         if (_archives.TryAdd(path, entries))
         {
             foreach (string entry in entries) Assets.AddFromArchiveEntry(entry, path);
@@ -127,6 +133,7 @@ public sealed class GameProfile
     private void RebuildIndexes()
     {
         Shaders.Clear();
+        Vehicles.Clear();
         Assets = new();
         MapLinks = new();
         foreach (var (path, entries) in _archives)

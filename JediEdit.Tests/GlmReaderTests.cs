@@ -14,7 +14,7 @@ public sealed class GlmReaderTests
     private const int Surface = Lod + 16, Size = 188, End = Surface + 3 * Size;
     private const int Packed = Surface + 52 + 24;
 
-    private static byte[] Fixture()
+    internal static byte[] Fixture(string first = "Base_OFF", string second = "Body", string third = "*bolt")
     {
         using var memory = new MemoryStream();
         using var writer = new BinaryWriter(memory);
@@ -28,8 +28,9 @@ public sealed class GlmReaderTests
         Ints(12, 164, 308);
         for (int i = 0; i < 3; i++)
         {
-            Name(new[] { "Base_OFF", "Body", "*bolt" }[i]);
-            writer.Write(new[] { 2, 0, 1 }[i]);
+            string name = new[] { first, second, third }[i];
+            Name(name);
+            writer.Write(name.StartsWith('*') ? 1 : i == 0 ? 2 : 0);
             Name("textures/test");
             Ints(0, i == 0 ? -1 : 0, i == 0 ? 2 : 0);
             if (i == 0) Ints(1, 2);

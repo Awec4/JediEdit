@@ -20,10 +20,12 @@ namespace JediEdit.ViewModels;
 public sealed class EntryRowViewModel : ViewModelBase
 {
     private readonly TextureLoader? _textures;
+    private readonly VehicleDiagnostics? _vehicles;
 
-    private EntryRowViewModel(GameEntry entry, TextureLoader? textures)
+    private EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles)
     {
         Entry = entry;
+        _vehicles = vehicles;
         _textures = textures;
         // _baseDisplayName holds the un-suffixed name; template entry names set it
         // later, and Refresh() must keep it instead of snapping back to the file name.
@@ -115,9 +117,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     public string IssueSortKey { get; private set; } = "0";
 
     public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
-        PowerProfile? power = null, TextureLoader? textures = null)
+        PowerProfile? power = null, TextureLoader? textures = null, VehicleDiagnostics? vehicles = null)
     {
-        var row = new EntryRowViewModel(entry, textures);
+        var row = new EntryRowViewModel(entry, textures, vehicles);
 
         var template = templates.FindForExtension(entry.Extension);
         if (template != null)
@@ -184,6 +186,8 @@ public sealed class EntryRowViewModel : ViewModelBase
         FaBlockToken? block)
     {
         var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums, block);
+        if (Entry.Extension == ".veh" && _vehicles != null && block != null)
+            return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension != ".shader" || _textures == null) return issues;
         return issues.Concat(ShaderDiagnostics.Scan(Entry, block, _textures)).ToList();
     }
@@ -1359,7 +1363,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
     {
         return profile?.BuildEntries(_templateService)
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums.ForGame(profile.Kind), power, profile.Textures))
+            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums.ForGame(profile.Kind), power, profile.Textures, profile.Vehicles))
             .ToList() ?? new List<EntryRowViewModel>();
     }
 
