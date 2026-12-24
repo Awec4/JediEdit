@@ -20,7 +20,8 @@ public static class EntryRowSort
             nameof(EntryRowViewModel.MaxArmor),
             nameof(EntryRowViewModel.ForcePool),
             nameof(EntryRowViewModel.WeaponsCount),
-            nameof(EntryRowViewModel.PowerEstimate)
+            nameof(EntryRowViewModel.PowerEstimate),
+            nameof(EntryRowViewModel.IssueSortKey)
         };
 
     public static Comparer<EntryRowViewModel> Create(string propertyName, bool ascending) =>

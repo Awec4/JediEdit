@@ -103,6 +103,17 @@ public sealed class EntryRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
     }
 
+    private bool _hasMajorIssue;
+
+    /// <summary>True only when the entry would crash the game on load.</summary>
+    public bool HasMajorIssue { get => _hasMajorIssue; private set => this.RaiseAndSetIfChanged(ref _hasMajorIssue, value); }
+
+    private string _majorIssueTooltip = string.Empty;
+    public string MajorIssueTooltip { get => _majorIssueTooltip; private set => this.RaiseAndSetIfChanged(ref _majorIssueTooltip, value); }
+
+    /// <summary>Lower is worse, so the first click on Issues lists the worst rows first.</summary>
+    public string IssueSortKey { get; private set; } = "0";
+
     public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
         PowerProfile? power = null, TextureLoader? textures = null)
     {
@@ -152,6 +163,12 @@ public sealed class EntryRowViewModel : ViewModelBase
         var issues = ScanDiagnostics(template, enums, block);
         int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
         DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
+
+        var major = issues.Where(i => i.IsMajor).ToList();
+        HasMajorIssue = major.Count > 0;
+        MajorIssueTooltip = string.Join("\n", major.Select(i => $"{i.Location}: {i.Message}"));
+        IssueSortKey = (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null)

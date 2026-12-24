@@ -33,7 +33,8 @@ public sealed record DiagnosticIssue(
     string? BlockKey,
     string? Key,
     string? CanonicalValue,
-    FaBlockToken? TargetBlock = null);
+    FaBlockToken? TargetBlock = null,
+    bool IsMajor = false);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate
@@ -135,11 +136,12 @@ public static class FileDiagnosticsService
                 CanonicalValue: null));
         }
 
-        foreach (var issue in MbchValidator.CheckFileLimits(template, document, document.Serialize(), enums))
+        foreach (var issue in MbchValidator.CheckFileLimits(
+                     template, document, document.Serialize(), enums, targetBlock))
         {
             issues.Add(new DiagnosticIssue(
                 issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
-                issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null));
+                issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null, IsMajor: issue.IsMajor));
         }
 
         return issues;

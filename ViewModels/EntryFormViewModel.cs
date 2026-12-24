@@ -221,8 +221,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         var issues = MbchValidator.Validate(
             _file.Document, _template, _enums, _file.Document.Serialize(), _targetBlock);
         var parts = issues
-            .OrderByDescending(i => i.IsError)
-            .Select(i => (i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
+            .OrderByDescending(i => i.IsMajor).ThenByDescending(i => i.IsError)
+            .Select(i => (i.IsMajor ? "MAJOR " : i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
         ValidationSummary = string.Join(Environment.NewLine, parts);
         ValidationHasErrors = issues.Any(i => i.IsError);
         this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));

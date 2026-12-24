@@ -143,10 +143,11 @@ public partial class EntryGrid : UserControl
     private void RebuildColumns()
     {
         EntriesGrid.Columns.Clear();
-        EntriesGrid.Columns.Add(new DataGridTextColumn
+        EntriesGrid.Columns.Add(new DataGridTemplateColumn
         {
             Header = "Name",
-            Binding = new Binding(nameof(EntryRowViewModel.DisplayName)),
+            CellTemplate = (IDataTemplate)Resources["NameCell"]!,
+            SortMemberPath = nameof(EntryRowViewModel.DisplayName),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
             MinWidth = 140
         });
@@ -324,6 +325,7 @@ public partial class EntryGrid : UserControl
                 "Type" => nameof(EntryRowViewModel.Extension),
                 "Origin" => nameof(EntryRowViewModel.Origin),
                 "Duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
+                "Issues" => nameof(EntryRowViewModel.IssueSortKey),
                 _ => null!
             };
 

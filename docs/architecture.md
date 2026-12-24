@@ -299,7 +299,8 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   stable.
 - `LoadErrorCheck` finds values that make the game stop loading or crash: fields
   marked `Required` in the templates, blank class slots, incomplete custom skills,
-  a trailing key without a value, and illegal blade counts. They appear as errors,
+  a trailing key without a value, a missing closing brace, and illegal blade counts.
+  Only these set `IsMajor`, which drives the **MAJOR** tag and **Major issues** filter,
   and `MainViewModel` refuses to save or overwrite any file that has one.
 - Save warns when other errors remain.
 

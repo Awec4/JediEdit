@@ -21,7 +21,7 @@ public sealed class DiagnosticIssueProxy
 
     public bool IsWarning => !IsError;
 
-    public string SeverityLabel => IsError ? "ERROR" : "warning";
+    public string SeverityLabel => Issue.IsMajor ? "MAJOR" : IsError ? "ERROR" : "warning";
 
     public string Location => Issue.Location;
 

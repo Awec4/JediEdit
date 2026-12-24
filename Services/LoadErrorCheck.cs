@@ -9,7 +9,8 @@ namespace JediEdit.Services;
 /// <summary>
 /// Finds values that make the game stop loading or crash: blank or missing
 /// <c>Required</c> fields, blank class slots, incomplete custom skills, a key
-/// left without a value at the end of its block, and illegal blade counts.
+/// left without a value at the end of its block, a missing closing brace, and
+/// illegal blade counts.
 /// Files with any of these cannot be saved. Rules follow bg_saga.c and
 /// bg_saberLoad.c.
 /// </summary>
@@ -18,13 +19,14 @@ public static class LoadErrorCheck
     private const int MaxCustomSkills = 45;
     private const int MaxBlades = 8;
 
-    public static IReadOnlyList<ValidationIssue> Find(FaDocument document, FormatTemplate template)
+    public static IReadOnlyList<ValidationIssue> Find(
+        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock = null)
     {
         var issues = new List<ValidationIssue>();
         if (template.IsBlockEntries)
         {
             if (template.Format.Equals("sab", StringComparison.OrdinalIgnoreCase))
-                CheckBladeCounts(document, issues);
+                CheckBladeCounts(targetBlock != null ? [targetBlock] : document.Tokens.OfType<FaBlockToken>(), issues);
             return issues;
         }
 
@@ -49,6 +51,9 @@ public static class LoadErrorCheck
         if (template.Format.Equals("mbch", StringComparison.OrdinalIgnoreCase))
             CheckCustomSkills(header, issues);
 
+        foreach (var block in document.Tokens.OfType<FaBlockToken>().Where(b => !b.IsClosed && b.Key.Length > 0))
+            Add(issues, null, block.Key, $"'{block.Key}' has no closing brace.");
+
         CheckDanglingKeys(document, template, issues);
         return issues;
     }
@@ -70,7 +75,7 @@ public static class LoadErrorCheck
     {
         string location = block == null ? key : $"{block}:{key}";
         if (issues.All(i => !i.Field.Equals(location, StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new ValidationIssue(location, $"{problem} The game would crash, so this file cannot be saved.", true));
+            issues.Add(new ValidationIssue(location, $"{problem} The game would crash, so this file cannot be saved.", true, IsMajor: true));
     }
 
     private static void CheckRequired(
@@ -173,9 +178,9 @@ public static class LoadErrorCheck
         }
     }
 
-    private static void CheckBladeCounts(FaDocument document, List<ValidationIssue> issues)
+    private static void CheckBladeCounts(IEnumerable<FaBlockToken> sabers, List<ValidationIssue> issues)
     {
-        foreach (var saber in document.Tokens.OfType<FaBlockToken>())
+        foreach (var saber in sabers)
         {
             foreach (var token in saber.Children.OfType<FaKeyValueToken>()
                          .Where(kv => kv.Key.Equals("numBlades", StringComparison.OrdinalIgnoreCase) && !IsBlank(kv)))

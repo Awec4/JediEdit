@@ -44,6 +44,12 @@ public sealed class LoadErrorTests : IDisposable
     public void RequiredValues_AreReported(string extension, string text, string expected) =>
         Assert.Equal(expected, Find(extension, text));
 
+    [Theory]
+    [InlineData(".mbch", "ClassInfo\n{\nname \"a\"\n", "ClassInfo")]
+    [InlineData(".team", "name \"a\"\nClasses\n{\nclass1 \"c\"\n", "Classes")]
+    public void MissingClosingBrace_IsReported(string extension, string text, string expected) =>
+        Assert.Equal(expected, Find(extension, text));
+
     [Fact]
     public void Overrides_AreCheckedOnlyWhereTheGameReadsThem()
     {
@@ -132,6 +138,46 @@ public sealed class LoadErrorTests : IDisposable
         public void OnNext(T value) { }
         public void OnError(Exception error) => _done.TrySetException(error);
         public void OnCompleted() => _done.TrySetResult();
+    }
+
+    private string Write(string name, string text)
+    {
+        string path = Path.Combine(_dir, name);
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    [Fact]
+    public async Task MajorIssues_FilterMarkAndSortOnlyCrashingEntries()
+    {
+        const string text = "ClassInfo\n{\n\tname \"\"\n}\n";
+        var (vm, _, _, _) = Load(
+            Write("clean.mbch", "ClassInfo\n{\n\tname \"clean\"\n}\n"),
+            Write("error.mbch", "ClassInfo\n{\n\tname \"error\"\n\tclassflags CFL_NOPE\n\tweapons WP_NOPE\n}\n"),
+            Write("crash.mbch", text),
+            Write("s.sab", "ok_saber\n{\n\tnumBlades 2\n}\nbad_saber\n{\n\tnumBlades 9\n}\n"));
+
+        Assert.Equal("2!", vm.Rows.Single(r => r.DisplayName == "error").DiagnosticsBadge);
+        var sorted = vm.Rows.OrderBy(r => r, EntryRowSort.Create(nameof(EntryRowViewModel.IssueSortKey), true)).ToList();
+        Assert.All(sorted.Take(2), r => Assert.True(r.HasMajorIssue));
+        Assert.Equal("error", sorted[2].DisplayName);
+
+        vm.SelectedRowFilter = RowFilter.MajorIssues;
+        Assert.Equal(["bad_saber", "crash.mbch"], vm.Rows.Select(r => r.DisplayName).Order());
+        var row = vm.Rows.Single(r => r.Extension == ".mbch");
+        Assert.Contains("ClassInfo:name", row.MajorIssueTooltip);
+
+        // Fixing the file clears the marker but keeps it selected so it can be saved.
+        await vm.TrySelectRowAsync(row);
+        Assert.Contains(vm.DiagnosticRows, d => d.SeverityLabel == "MAJOR");
+        vm.ApplyEditorText(text.Replace("\"\"", "\"fixed\""));
+        Assert.False(row.HasMajorIssue);
+        Assert.Empty(row.MajorIssueTooltip);
+        Assert.Same(row, vm.SelectedRow);
+        Assert.Contains(row, vm.Rows);
+
+        await Run(vm.OverwriteLooseCommand.Execute());
+        Assert.Equal("bad_saber", Assert.Single(vm.Rows).DisplayName);
     }
 
     [Fact]

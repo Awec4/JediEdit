@@ -98,7 +98,11 @@ The grid on the left lists every loaded entry.
 - An empty grid shows a hint when no profile is loaded or when no rows match the
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
-  for warnings only.
+  for warnings only. Click the **Issues** header to list the worst files first.
+- A red **MAJOR** tag beside the name marks a file that would crash the game when
+  loaded. Hover over it for the reason, or choose **Major issues** in the filter list
+  to show only these files. A file you fix stays listed until the list is refreshed,
+  so you can still save it.
 
 ### Duplicates
 
@@ -438,7 +442,8 @@ These problems block saving:
 | `.scl` | `name`, `weapons`, `uishader` |
 
 Saving is also blocked for a `.sab` `numBlades` outside 1-8, and in class and team
-files for a known key with no value at the very end of its block.
+files for a known key with no value at the very end of its block, or a block with
+no closing brace. These are the same problems the **MAJOR** tag marks.
 
 Closing the window with unsaved edits asks whether to discard them. **Yes**
 reverts all edits and closes; **No** cancels the close and turns on **Changed

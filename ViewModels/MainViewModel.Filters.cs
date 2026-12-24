@@ -10,6 +10,7 @@ public sealed record RowFilter(string Label, Func<EntryRowViewModel, bool> Match
 {
     public static readonly RowFilter All = new("All files", _ => true);
     public static readonly RowFilter Changed = new("Changed only", r => r.IsModified);
+    public static readonly RowFilter MajorIssues = new("Major issues", r => r.HasMajorIssue);
     public static readonly RowFilter Duplicates = new("All duplicates", r => r.HasDuplicates);
     public static readonly RowFilter Identical = new("Identical contents", r => r.Entry.IdenticalFileCount > 1);
     public static readonly RowFilter Overrides = new("Overrides", r => r.Entry.DuplicateCount > 1);
@@ -25,7 +26,7 @@ public sealed partial class MainViewModel
 {
     public IReadOnlyList<RowFilter> RowFilters { get; } =
     [
-        RowFilter.All, RowFilter.Changed, RowFilter.Duplicates, RowFilter.Identical,
+        RowFilter.All, RowFilter.Changed, RowFilter.MajorIssues, RowFilter.Duplicates, RowFilter.Identical,
         RowFilter.Overrides, RowFilter.Conflicts, RowFilter.Winners, RowFilter.Shadowed, RowFilter.Unique
     ];
 
@@ -114,7 +115,9 @@ public sealed partial class MainViewModel
 
     private void RefreshFilteredMembership()
     {
-        if (!IsShowingRelated && (_rowFilter == RowFilter.All || _rowFilter == RowFilter.Changed)) return;
+        // A file fixed under Major issues stays listed and selected so it can be saved.
+        if (!IsShowingRelated && (_rowFilter == RowFilter.All || _rowFilter == RowFilter.Changed ||
+                                  _rowFilter == RowFilter.MajorIssues)) return;
         if (!Rows.SequenceEqual(FilteredRows())) ApplyFilter();
     }
 }

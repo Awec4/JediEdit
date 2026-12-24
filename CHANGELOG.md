@@ -46,6 +46,8 @@ releases yet; changes are grouped under Unreleased.
 - Files that would crash the game can no longer be saved. This covers blank or
   missing required fields in `.mbch`, `.mbtc`, `.scl` and `.team` files, and `.sab`
   blade counts outside 1-8.
+- A red **MAJOR** tag and a **Major issues** filter in the file list mark files that
+  would crash the game when loaded. The **Issues** column sorts worst first.
 - Safe save flows: loose copies, confirmed overwrites, and new-pk3 saves.
 - Byte-exact round-trip parser and corpus-backed golden tests.
 

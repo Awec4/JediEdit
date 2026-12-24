@@ -8,7 +8,8 @@ using JediEdit.Models.Fa;
 
 namespace JediEdit.Services;
 
-public sealed record ValidationIssue(string Field, string Message, bool IsError);
+/// <summary><c>IsMajor</c> is reserved for problems that crash the game on load.</summary>
+public sealed record ValidationIssue(string Field, string Message, bool IsError, bool IsMajor = false);
 
 /// <summary>
 /// Field validation for template-driven editing (plan §M2): allowed enum values,
@@ -85,18 +86,16 @@ public static class MbchValidator
             }
         }
 
-        issues.AddRange(CheckFileLimits(template, document, serialized, enums));
+        issues.AddRange(CheckFileLimits(template, document, serialized, enums, targetBlock));
 
         return issues;
     }
 
     internal static IEnumerable<ValidationIssue> CheckFileLimits(
-        FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
-    {
-        // Block-entry rows already report their own values.
-        IEnumerable<ValidationIssue> loadErrors = template.IsBlockEntries ? [] : LoadErrorCheck.Find(document, template);
-        return loadErrors.Concat(CheckFormatLimits(template, document, serialized, enums));
-    }
+        FormatTemplate template, FaDocument document, string serialized, EnumDataService enums,
+        FaBlockToken? targetBlock = null) =>
+        LoadErrorCheck.Find(document, template, targetBlock)
+            .Concat(CheckFormatLimits(template, document, serialized, enums));
 
     private static IEnumerable<ValidationIssue> CheckFormatLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
