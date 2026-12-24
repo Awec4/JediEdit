@@ -10,7 +10,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 ## Features
 
 - **Model preview** in the Model tab. Inspect MD3 first frames and GLM
-  bind poses, or compare vehicle flight and rest poses with tag labels,
+  bind poses, switch skins and play animated materials. Compare vehicle
+  flight and rest poses with tag labels,
   muzzle arrows and color-coded fighter damage regions.
 - **Vehicle model editor** in **Model → Edit model**. Move and rotate GLM
   tags, align muzzles, assign hit regions and export to a new PK3.

@@ -65,17 +65,19 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         }
     }
 
-    private static ModelPreviewScene Load(GameProfile profile, string path, bool vehicle, int selection, CancellationToken token)
+    private static ModelPreviewScene Load(GameProfile profile, string path, string skinPath, bool vehicle,
+        int selection, CancellationToken token)
     {
         var resolver = new AssetResolver(profile);
         var bytes = resolver.ReadBytes(path, cancellation: token);
+        var skin = SkinResolver.Load(resolver, path, skinPath, token);
         if (!path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
-            return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token);
+            return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin);
         var mesh = GlmReader.Read(bytes, token);
         if (!vehicle && !mesh.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase)))
-            return ModelPreviewScene.Create(mesh, token);
+            return ModelPreviewScene.Create(mesh, token, skin);
         var pose = VehiclePose.Load(resolver, mesh, selection, token);
-        return ModelPreviewScene.CreateVehicle(mesh, pose, token);
+        return ModelPreviewScene.CreateVehicle(mesh, pose, token, skin: skin);
     }
 
     public Task<VehicleModelEdit> OpenEditorAsync()
@@ -107,8 +109,35 @@ public sealed class ModelPreviewViewModel : ReactiveObject
             value ??= "";
             if (_path == value) return;
             this.RaiseAndSetIfChanged(ref _path, value);
+            ResetSkin();
             Loading = LoadAsync();
         }
+    }
+
+    private string _skin = SkinResolver.Automatic;
+    private string[] _skinPaths = [];
+    private string[] _skins = [SkinResolver.Automatic, SkinResolver.Embedded];
+    public string[] Skins { get => _skins; private set => this.RaiseAndSetIfChanged(ref _skins, value); }
+    public string Skin
+    {
+        get => _skin;
+        set
+        {
+            if (string.IsNullOrEmpty(value) || value == _skin) return;
+            this.RaiseAndSetIfChanged(ref _skin, value);
+            Loading = LoadAsync(preservePose: true);
+        }
+    }
+
+    private void ResetSkin()
+    {
+        this.RaiseAndSetIfChanged(ref _skin, SkinResolver.Automatic, nameof(Skin));
+        if (!AssetIndex.IsPreviewModel(Path)) return;
+        string normalized = Path.Replace('\\', '/');
+        string directory = normalized[..(normalized.LastIndexOf('/') + 1)];
+        Skins = [SkinResolver.Automatic, SkinResolver.Embedded,
+            .. _skinPaths.OrderByDescending(p => p.StartsWith(directory, StringComparison.OrdinalIgnoreCase))];
+        this.RaisePropertyChanged(nameof(Skin));
     }
 
     public string[] Paths { get => _paths; private set => this.RaiseAndSetIfChanged(ref _paths, value); }
@@ -140,7 +169,12 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         if (!changed && !assetsChanged && !entryChanged) return;
         _profile = profile;
         _entry = entry;
-        if (changed || assetsChanged) Paths = [];
+        if (changed || assetsChanged)
+        {
+            Paths = [];
+            _skinPaths = [];
+            Skins = [SkinResolver.Automatic, SkinResolver.Embedded];
+        }
         if (changed || entryChanged)
         {
             _reference = null;
@@ -153,7 +187,12 @@ public sealed class ModelPreviewViewModel : ReactiveObject
     {
         if (Active && _profile != null)
         {
-            if (Paths.Length == 0) Paths = _profile.Assets.GetModelPaths();
+            if (Paths.Length == 0)
+            {
+                Paths = _profile.Assets.GetModelPaths();
+                _skinPaths = _profile.Assets.GetSkinPaths();
+                ResetSkin();
+            }
             var fields = _entry?.BlockPath == null
                 ? _entry?.File.Document.Descendants()
                 : _entry.ResolveBlock()?.Children;
@@ -169,16 +208,17 @@ public sealed class ModelPreviewViewModel : ReactiveObject
             {
                 _reference = reference;
                 this.RaiseAndSetIfChanged(ref _path, reference ?? "", nameof(Path));
+                ResetSkin();
             }
         }
         Loading = LoadAsync();
     }
 
-    private async Task LoadAsync(bool changingPose = false)
+    private async Task LoadAsync(bool preservePose = false)
     {
         _pending?.Cancel();
         _pending = null;
-        if (!changingPose)
+        if (!preservePose)
         {
             Preview = null;
             PoseIndex = 0;
@@ -194,10 +234,13 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         {
             var profile = _profile;
             var path = Path;
+            var skin = Skin;
             bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
             var result = _load != null ? await _load(profile, path, request.Token)
-                : await Task.Run(() => Load(profile, path, vehicle, selection, request.Token), request.Token);
+                : await Task.Run(() => Load(profile, path, skin, vehicle, selection, request.Token), request.Token);
+            if (_load == null)
+                result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token);
             if (request.IsCancellationRequested) return;
             Status = result.Summary;
             Preview = result;
@@ -205,7 +248,11 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
         {
-            if (!request.IsCancellationRequested) Status = $"Cannot preview {Path}. {ex.Message}";
+            if (!request.IsCancellationRequested)
+            {
+                Preview = null;
+                Status = $"Cannot preview {Path}. {ex.Message}";
+            }
         }
         finally
         {

@@ -121,12 +121,16 @@ public sealed class AssetIndex
         path.EndsWith(".md3", StringComparison.OrdinalIgnoreCase) ||
         path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
 
-    public string[] GetModelPaths()
+    public string[] GetModelPaths() => GetPaths(IsPreviewModel);
+
+    public string[] GetSkinPaths() => GetPaths(path => path.EndsWith(".skin", StringComparison.OrdinalIgnoreCase));
+
+    private string[] GetPaths(Func<string, bool> include)
     {
         lock (_gate)
         {
             return _archiveSources.Keys.Concat(_looseFiles.Keys)
-                .Where(IsPreviewModel)
+                .Where(include)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         }
     }

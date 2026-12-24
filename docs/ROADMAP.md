@@ -110,9 +110,9 @@ and `.sab`; multi-entry formats such as `.dat` can reuse the same template mecha
 - **Viewers and audio** — image viewer for game textures (TGA decoder; JPG/PNG via
   platform codecs), WAV/MP3 playback, and read-only image/skin thumbnails from
   fields and the asset index.
-- **[Shared preview workspace](model-viewer-plan.md)** — extend first-frame MD3
-  and bind-pose GLM previews with interpolation, skins, GLA playback,
-  attachments, animated shaders and effect simulation.
+- **[Shared preview workspace](model-viewer-plan.md)** — extend textured MD3
+  and GLM previews with editor field integration, interpolation, GLA playback,
+  attachments and effect simulation.
   Compare Classic, Rend2 and Vulkan game targets. Assess native Vulkan
   presentation separately in the [renderer plan](model-viewer-plan.md#game-renderer-compatibility).
   See the [planned screens](ui-design.md#planned-preview-workspace).

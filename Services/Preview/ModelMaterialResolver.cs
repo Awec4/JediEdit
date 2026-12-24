@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using JediEdit.Models.Game;
+using JediEdit.Rendering;
+
+namespace JediEdit.Services.Preview;
+
+public static class ModelMaterialResolver
+{
+    // Capture winning blocks, including in-memory edits, before loading images off the UI thread.
+    public static Task<ModelPreviewScene> PrepareAsync(ModelPreviewScene scene, GameProfile profile,
+        CancellationToken cancellation = default)
+    {
+        var materials = new Dictionary<string, CompiledMaterial>(StringComparer.OrdinalIgnoreCase);
+        foreach (var surface in scene.Surfaces)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (materials.ContainsKey(surface.Shader)) continue;
+            var path = surface.Shader;
+            var entry = profile.Shaders.Resolve(path);
+            if (entry == null && Path.GetExtension(path) is { Length: > 0 } extension)
+                entry = profile.Shaders.Resolve(path[..^extension.Length]);
+            var material = entry?.ResolveBlock() is { } block ? MaterialCompiler.Compile(block, modelLighting: true) : null;
+            if (material == null || material.Passes.Count == 0)
+            {
+                var diagnostics = material?.Diagnostics.ToList() ?? [];
+                if (material != null) diagnostics.Add("No supported stages. Trying the material name as an image.");
+                if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
+                var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
+                    TextureAddress.Repeat, TextureUsage.SrgbColor) { Rgb = ColourSource.Vertex };
+                material = new(path, [pass], diagnostics, material?.Faces ?? VisibleFaces.Front);
+            }
+            materials.Add(path, material);
+        }
+        return Task.Run(() => Prepare(scene, materials, profile.Textures, cancellation), cancellation);
+    }
+
+    private static ModelPreviewScene Prepare(ModelPreviewScene scene,
+        Dictionary<string, CompiledMaterial> materials, TextureLoader textures, CancellationToken cancellation)
+    {
+        var budget = new MaterialCompiler.TextureBudget();
+        var prepared = new Dictionary<string, PreparedMaterial>(StringComparer.OrdinalIgnoreCase);
+        var warnings = new List<string>();
+        if (scene.Warnings.Length != 0) warnings.Add(scene.Warnings);
+        var batches = new List<MaterialBatch>();
+        var duration = TimeSpan.Zero;
+        foreach (var surface in scene.Surfaces)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!prepared.TryGetValue(surface.Shader, out var material))
+            {
+                var compiled = materials[surface.Shader];
+                material = MaterialCompiler.Prepare(compiled, textures, cancellation, budget);
+                prepared.Add(surface.Shader, material);
+                string prefix = surface.Shader.Length == 0 ? surface.Name : $"{surface.Name} · {surface.Shader}";
+                foreach (string warning in compiled.Diagnostics) warnings.Add($"{prefix} · {warning}");
+                foreach (var pass in material.Passes.Span)
+                    if (pass.Diagnostic != null)
+                        warnings.Add($"{prefix} · Stage {pass.Definition.Stage} · {pass.Diagnostic}");
+                if (compiled.Passes.Any(p => p.Animation != null || p.RgbWave != null ||
+                        p.AlphaWave != null || !p.Modifiers.IsEmpty) && compiled.Duration > duration)
+                    duration = compiled.Duration;
+            }
+            batches.Add(new(surface.First, surface.Count, material));
+        }
+        // Draw opaque surfaces first so translucent passes can depth-test against the whole model.
+        return scene with
+        {
+            Batches = batches.OrderBy(b => !b.Material.Passes.Span[0].Definition.WriteDepth).ToArray(),
+            Warnings = string.Join(Environment.NewLine, warnings.Distinct()),
+            MaterialDuration = duration
+        };
+    }
+}

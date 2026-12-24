@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 
@@ -11,6 +12,30 @@ namespace JediEdit.Views;
 
 public sealed class PreviewViewport : Border
 {
+    private readonly DispatcherTimer _materialTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    public static readonly StyledProperty<bool> AnimateMaterialsProperty =
+        AvaloniaProperty.Register<PreviewViewport, bool>(nameof(AnimateMaterials));
+    public bool AnimateMaterials
+    {
+        get => GetValue(AnimateMaterialsProperty);
+        set => SetValue(AnimateMaterialsProperty, value);
+    }
+
+    private void UpdateAnimation()
+    {
+        if (Model?.HasAnimation == true && AnimateMaterials && IsEffectivelyVisible &&
+            !(ShowDamage && Model.IsVehicle) && VisualRoot != null)
+        {
+            Playback.Play();
+            _materialTimer.Start();
+        }
+        else
+        {
+            _materialTimer.Stop();
+            Playback.Pause();
+        }
+    }
+
     public static readonly StyledProperty<ModelPreviewScene?> ModelProperty =
         AvaloniaProperty.Register<PreviewViewport, ModelPreviewScene?>(nameof(Model));
 
@@ -35,13 +60,23 @@ public sealed class PreviewViewport : Border
         base.OnPropertyChanged(change);
         if (change.Property == ModelProperty || (change.Property == ShowDamageProperty && Model?.IsVehicle == true))
         {
-            var vertices = ShowDamage && Model?.IsVehicle == true ? Model.DamageVertices : Model?.Vertices;
+            bool damage = ShowDamage && Model?.IsVehicle == true;
+            var vertices = damage ? Model!.DamageVertices : Model?.Vertices;
             _session.SetModel(vertices ?? ReadOnlyMemory<PreviewVertex>.Empty,
-                change.Property == ModelProperty && change.OldValue == null);
+                change.Property == ModelProperty && change.OldValue == null,
+                damage ? default : Model?.Batches ?? default);
+            if (change.Property == ModelProperty)
+            {
+                Playback.Seek(TimeSpan.Zero);
+                if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
+            }
+            UpdateAnimation();
             if (change.Property == ModelProperty && change.OldValue == null && Model?.IsVehicle == true)
                 _session.Camera.Reset(vehicle: true);
             _requestFrame();
         }
+        if (change.Property == AnimateMaterialsProperty || (change.Property == IsVisibleProperty && Model != null))
+            UpdateAnimation();
         if (change.Property == ShowTagsProperty || change.Property == ShowMuzzlesProperty)
             _overlay.InvalidateVisual();
     }
@@ -64,6 +99,18 @@ public sealed class PreviewViewport : Border
             _overlay.InvalidateVisual();
         };
         _session.TargetChanged += _requestFrame;
+        _materialTimer.Tick += (_, _) =>
+        {
+            Playback.Tick();
+            SamplePlayback(rotate: false);
+        };
+        AttachedToVisualTree += (_, _) => { if (Model != null) UpdateAnimation(); };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            if (!_materialTimer.IsEnabled) return;
+            _materialTimer.Stop();
+            Playback.Pause();
+        };
     }
 
     public GameRenderer Target

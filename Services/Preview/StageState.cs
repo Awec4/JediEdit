@@ -42,7 +42,8 @@ public static partial class MaterialCompiler
         }
     }
 
-    private static MaterialPass ApplyState(MaterialPass pass, FaBlockToken stage, List<string> diagnostics)
+    private static MaterialPass ApplyState(MaterialPass pass, FaBlockToken stage, List<string> diagnostics,
+        bool modelLighting)
     {
         var blend = BlendMode.Opaque;
         var depth = DepthComparison.LessOrEqual;
@@ -115,6 +116,7 @@ public static partial class MaterialCompiler
                     else rgb = value switch
                     {
                         "identity" or "identitylighting" => ColourSource.Identity,
+                        "lightingdiffuse" when modelLighting => ColourSource.Vertex,
                         "vertex" or "exactvertex" => ColourSource.Vertex,
                         "oneminusvertex" => ColourSource.InverseVertex,
                         _ => Unsupported(ColourSource.Identity)

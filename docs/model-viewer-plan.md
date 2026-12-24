@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–05, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–06, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, resolve skins and materials in 06.
+Next, connect editor fields in 07.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -331,12 +331,23 @@ for the two exporter variations accepted with warnings.
 
 ### 06. Resolve skins and materials (04, 05, S4)
 
-Apply skin overrides and hidden surfaces. Use the shared material compiler
-with direct texture fallback. Pick up S5–S7 as they land.
+Implemented in [SkinResolver](../Services/Preview/SkinResolver.cs) and
+[ModelMaterialResolver](../Services/Preview/ModelMaterialResolver.cs).
+The Model tab supports automatic and manual skin selection, embedded
+materials, hidden surfaces and direct texture fallback. Surface ranges
+share S4–S7 compilation, image preparation, animation and glow.
 
 **Review** — test a skin override from another PK3, an explicitly hidden
 surface, alpha cutouts and missing images. Verify fallback diagnostics name
 the unresolved path.
+
+[Regression tests](../JediEdit.Tests/ModelMaterialTests.cs) cover the archive
+and fallback cases. On Windows with OpenGL ES 3.0 (ANGLE), Classic target,
+default camera and no running game, both stock saber formats rendered.
+The stock saber reports unsupported specular alpha. For
+`models/players/kyle/model.glm`, switching from the default to the red
+skin changed framebuffer colours with identical pixel coverage and no GL
+errors. Damage overlays remain available separately on vehicles.
 
 ### 07. Connect editor fields (04–06)
 

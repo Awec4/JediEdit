@@ -93,6 +93,12 @@ with `EnumDataService.ForGame`.
 
 ## Writing tests
 
+`ModelMaterialTests` checks skin and shader precedence across archives,
+hidden surfaces, loose UTF-16 skins, direct image fallback, missing paths,
+ordered alpha-tested and glowing passes, animation, shared images and
+reopening a dirty shader. Run
+`dotnet test JediEdit.sln --filter FullyQualifiedName~ModelMaterialTests`.
+
 `GlmReaderTests` covers v6 hierarchy and mesh offsets, cycles, visibility,
 bolt retention, packed weights, local-to-global bone mapping, malformed
 data, cancellation and loose GLM selection. With `base/assets1.pk3` present,

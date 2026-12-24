@@ -305,8 +305,25 @@ the existing FA tokens. A cancellable worker resolves, decodes and prepares
 the mesh. Only the current request can publish its result. `ModelPreviewScene`
 centres visible geometry on referenced vertices, applies the Ghoul2 root
 rotation to GLM positions and normals, converts Z-up to Y-up and
-uses normals for neutral lighting. `PreviewSession.SetModel` resets the
-camera for new models and submits double-sided triangles through the existing backend.
+uses normals for diffuse lighting. `PreviewSession.SetModel` resets the
+camera for new models and submits triangle ranges with prepared materials.
+
+`SkinResolver` reads up to 1 MiB of skin text through the profile asset
+resolver and the generic FA document. Surface keys match case-insensitively.
+An MD3 split surface can also match its name without the numeric suffix.
+GLM bolt and visibility defaults still apply. Skin overrides and `*off`
+filtering happen before fitting the camera and building vertex ranges.
+
+`ModelMaterialResolver` snapshots each distinct winning shader from
+`ShaderResolver` on the UI thread. It tries the exact name, then the
+extensionless name, and falls back to a direct image pass. A worker prepares
+all passes with one 128 MiB texture budget for the model. A repeated material
+shares prepared passes across ranges. Depth-writing surfaces draw first.
+The OpenGL backend uses clockwise model winding and replays all ranges into
+the glow mask so occluders and cutouts still apply. The viewport clock drives
+material animation independently of pose selection. Damage colours bypass
+material passes.
+
 Vehicle pose changes preserve the camera. The scene skins visible vertices
 and normals and prepares a second vertex buffer with fighter damage colors.
 The overlay projects tag vertex 2 and muzzle directions with the same root

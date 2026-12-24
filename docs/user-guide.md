@@ -9,13 +9,33 @@ format has a template, and save changes without rewriting untouched text.
 Open the **Model** tab beside **Raw** to inspect an MD3 or GLM without launching
 the game. Search loaded models by part of their path, use the dropdown arrow
 to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
-You can also use **Open File(s)…** with the **MD3 and GLM models** filter. Loose
+You can also use **Open File(s)…** with the **Models and skins** filter. Loose
 models appear in the picker by filename and have no editable text row.
 
 Selecting a block follows its first direct `.md3` or `.glm` value. Whole-file rows
 also search nested fields such as `WeaponInfo`. A missing or malformed model
 clears the previous mesh.
-Both formats use neutral lighting. Browsing does not edit the model or its referring text.
+Browsing leaves the model, skins, shaders and referring text untouched.
+
+**Skin** controls which materials appear on the model. **Automatic** tries
+`<model>_default.skin` and then `<model>.skin` beside the mesh. For example,
+open `models/players/kyle/model.glm` and compare `model_default.skin` with
+`model_red.skin`. The dropdown lists loaded skins from the same directory
+first. You can also load a loose `.skin` and select it by filename.
+**Embedded materials** skips the skin entirely. Selecting a different model
+resets the choice to **Automatic**.
+
+Skin entries marked `*off` hide the corresponding surface. Other mappings
+override the embedded shader. JediEdit uses the winning shader definition
+from the profile, including unsaved edits when you return to the Model tab.
+If no supported stages are available it tries the name as a texture path.
+Missing images appear as a magenta and black checkerboard. The warning
+below the model identifies the affected material and path.
+
+Check **Animate materials** to play animated images, scrolling textures
+and colour or opacity waves. Uncheck it to pause. The pose stays fixed.
+Diffuse lighting and glow are approximations. Unsupported inputs such
+as `alphaGen lightingSpecular` appear in the warnings.
 
 **GLM** shows the highest-detail mesh (LOD 0) in its bind pose. Try
 `models/players/kyle/model.glm`. The summary shows visible geometry,
@@ -36,7 +56,8 @@ zero-based frame. Missing animation data falls back to the bind pose.
   for a missing `*muzzle` with the same number.
 - **Damage regions** colors visible surfaces by the fighter hit detection
   rules. Hover a legend item to see surface names. Gray surfaces have no
-  matching direct-hit region. Collision damage follows separate rules.
+  matching direct-hit region. Clear this option to see the vehicle's materials.
+  Collision damage follows separate rules.
 
 For the MOO B-wing, compare **Rest** (frame 14), **GLA frame** 7 and
 **Flight** (frame 1). The wings move while their damage regions stay attached
@@ -95,8 +116,8 @@ returns. Closing the window ends the session.
 
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
-Previews start on Classic. The crystals and both model formats use vertex colours
-only, so all three targets look alike and report game shading as unsupported.
+Previews start on Classic. The crystals use vertex colours only. Model previews
+share the same approximate shader rendering across all three targets.
 
 **Backend** shows the actual graphics API, driver version and viewport size
 in pixels. Selecting Vulkan as the game target still uses the OpenGL backend.

@@ -193,8 +193,10 @@ Required states:
 ## Planned preview workspace
 
 Step 04 adds **Model** beside **Raw** in the existing editor tabs. A searchable
-MD3 or GLM path and **Reset camera** sit above the viewport. The model summary or
-load error appears under the path. Compatibility warnings and backend details
+MD3 or GLM path and **Reset camera** sit above the viewport. The **Skin**
+dropdown offers automatic, embedded and loaded overrides. **Animate materials**
+appears for animated stages. The model summary shows the resolved skin path.
+Compatibility warnings, missing images and backend details
 appear below the viewport. The larger workspace mockups remain future work.
 
 These mockups illustrate the [viewer and editor plan](model-viewer-plan.md).

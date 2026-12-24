@@ -18,7 +18,7 @@ internal sealed partial class OpenGlBackend
         new(-1, 3, 0, 1), Vector4.One, new(0, 2, 0, 1)
     ];
 
-    private void DrawGlow(in PreviewFrame frame, PreparedMaterial surface)
+    private void DrawGlow(in PreviewFrame frame)
     {
         // Replay depth and alpha tests in a smaller target so only visible emitters contribute.
         try
@@ -34,7 +34,7 @@ internal sealed partial class OpenGlBackend
             gl.DepthMask(1);
             gl.ClearColor(0, 0, 0, frame.Background.W);
             gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            DrawPasses(frame, surface, true);
+            DrawMaterials(frame, true);
 
             gl.Disable(GL_CULL_FACE);
             gl.Disable(GL_DEPTH_TEST);

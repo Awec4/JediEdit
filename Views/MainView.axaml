@@ -64,10 +64,18 @@
                       IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </Grid>
             <StackPanel Grid.Row="1" Spacing="6">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Skin" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" Name="ModelSkin" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding ModelPreview.Skins}" SelectedItem="{Binding ModelPreview.Skin, Mode=TwoWay}"
+                          ToolTip.Tip="Automatic tries the model's _default.skin and then its .skin file." />
+                <CheckBox Grid.Column="2" Content="Animate materials" Name="AnimateMaterials"
+                          IsVisible="{Binding ModelPreview.Preview.HasAnimation, FallbackValue=False}" />
+              </Grid>
               <WrapPanel>
                 <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox Name="ModelRenderer" MinWidth="104" />
-                <TextBlock Text="Untextured · Game shading unsupported" VerticalAlignment="Center"
+                <TextBlock Text="Approximate materials" VerticalAlignment="Center"
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
@@ -105,6 +113,7 @@
             </StackPanel>
             <views:PreviewViewport Grid.Row="2" Name="ModelViewport" Focusable="True"
                                    Model="{Binding ModelPreview.Preview}"
+                                   AnimateMaterials="{Binding #AnimateMaterials.IsChecked, TargetNullValue=False}"
                                    ShowTags="{Binding ModelPreview.ShowTags}"
                                    ShowMuzzles="{Binding ModelPreview.ShowMuzzles}"
                                    ShowDamage="{Binding ModelPreview.ShowDamage}"

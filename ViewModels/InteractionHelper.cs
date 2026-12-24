@@ -45,7 +45,8 @@ public static class InteractionHelper
     public static async Task<List<string>?> OpenFilesAsync()
     {
         var files = await PickFilesAsync("Open text files or models",
-            [.. TextFilter, new FilePickerFileType("MD3 and GLM models") { Patterns = ["*.md3", "*.MD3", "*.glm", "*.GLM"] }]);
+            [.. TextFilter, new FilePickerFileType("Models and skins")
+                { Patterns = ["*.md3", "*.MD3", "*.glm", "*.GLM", "*.skin", "*.SKIN"] }]);
         return files;
     }
 

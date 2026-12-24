@@ -1141,7 +1141,8 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 var loaded = _fileService.LoadLooseFiles(profile, loosePaths);
                 loadedLoose?.AddRange(loaded.Select(file => file.LoosePath!));
-                loadedLoose?.AddRange(loosePaths.Where(AssetIndex.IsPreviewModel));
+                loadedLoose?.AddRange(loosePaths.Where(p => AssetIndex.IsPreviewModel(p) ||
+                    p.EndsWith(".skin", StringComparison.OrdinalIgnoreCase)));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {

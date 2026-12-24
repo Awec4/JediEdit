@@ -90,7 +90,7 @@ public static partial class MaterialCompiler
     internal static readonly TextureImage NeutralFallback = White with { };
 
     // Snapshot the exact selected block before any background texture work.
-    public static CompiledMaterial Compile(FaBlockToken material)
+    public static CompiledMaterial Compile(FaBlockToken material, bool modelLighting = false)
     {
         var passes = new List<MaterialPass>();
         var diagnostics = new List<string>();
@@ -130,32 +130,39 @@ public static partial class MaterialCompiler
             if (animation == null && UnavailableInput(path) is { } warning)
                 diagnostics.Add($"Stage {number}: {warning}");
             passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
-                stage, diagnostics));
+                stage, diagnostics, modelLighting));
         }
         return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces);
     }
 
+    internal sealed class TextureBudget
+    {
+        private readonly HashSet<TextureImage> _images = new(ReferenceEqualityComparer.Instance);
+        private long _remaining = 128 * 1024 * 1024;
+
+        public bool Include(TextureImage image)
+        {
+            if (_images.Contains(image)) return true;
+            if (image.Rgba.Length > _remaining) return false;
+            _images.Add(image);
+            _remaining -= image.Rgba.Length;
+            return true;
+        }
+    }
+
     public static PreparedMaterial Prepare(CompiledMaterial material, TextureLoader textures,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) => Prepare(material, textures, cancellation, new TextureBudget());
+
+    internal static PreparedMaterial Prepare(CompiledMaterial material, TextureLoader textures,
+        CancellationToken cancellation, TextureBudget budget)
     {
         var passes = new PreparedPass[material.Passes.Count];
-        var images = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
-        long remaining = 128 * 1024 * 1024;
         PreparedPass Load(MaterialPass pass)
         {
             cancellation.ThrowIfCancellationRequested();
             var prepared = LoadImage(pass, textures);
-            if (!images.Contains(prepared.Image))
-            {
-                if (prepared.Image.Rgba.Length > remaining)
-                    prepared = new(pass, TextureLoader.Missing, $"Preview texture budget exceeded: {pass.Path}");
-                else
-                {
-                    images.Add(prepared.Image);
-                    remaining -= prepared.Image.Rgba.Length;
-                }
-            }
-            return prepared;
+            return budget.Include(prepared.Image) ? prepared
+                : new(pass, TextureLoader.Missing, $"Preview texture budget exceeded: {pass.Path}");
         }
 
         for (int i = 0; i < passes.Length; i++)

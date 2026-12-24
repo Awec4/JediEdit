@@ -21,10 +21,10 @@ public enum PreviewSupport
 }
 
 public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMaterial? Surface = null,
-    VisibleFaces GeometryFaces = VisibleFaces.Front)
+    VisibleFaces GeometryFaces = VisibleFaces.Front, ReadOnlyMemory<MaterialBatch> Batches = default)
 {
     public VisibleFaces Faces => Surface?.Faces ?? GeometryFaces;
-    public PreviewSupport GameShading => Surface == null ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
+    public PreviewSupport GameShading => Surface == null && Batches.IsEmpty ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
 }
 
 /// <summary>Triangle list with System.Numerics clip depth [0,w]. Sizes are physical pixels.</summary>
@@ -64,10 +64,13 @@ public sealed class PreviewSession
 
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
     private VisibleFaces _geometryFaces = VisibleFaces.Front;
-    public PreviewMaterial Material => new(Target, _surface, _geometryFaces);
+    private ReadOnlyMemory<MaterialBatch> _batches;
+    public PreviewMaterial Material => new(Target, _surface, _geometryFaces, _batches);
 
-    public void SetModel(ReadOnlyMemory<PreviewVertex> vertices, bool resetCamera = true)
+    public void SetModel(ReadOnlyMemory<PreviewVertex> vertices, bool resetCamera = true,
+        ReadOnlyMemory<MaterialBatch> batches = default)
     {
+        _batches = batches;
         _vertices = vertices;
         _surface = null;
         _shape = null;
@@ -78,6 +81,7 @@ public sealed class PreviewSession
 
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
+        _batches = default;
         if (shape != _shape || tile != _tile)
             _vertices = PreviewGeometry.Create(shape, tile);
         _shape = shape;

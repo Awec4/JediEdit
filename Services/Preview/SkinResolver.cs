@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+
+namespace JediEdit.Services.Preview;
+
+/// <summary>Read-only surface mappings from the winning .skin asset.</summary>
+public sealed class SkinResolver
+{
+    public const string Automatic = "Automatic";
+    public const string Embedded = "Embedded materials";
+    private readonly Dictionary<string, string> _mappings = new(StringComparer.OrdinalIgnoreCase);
+    public string? Path { get; private set; }
+    public string? Warning { get; private set; }
+
+    public static SkinResolver Load(AssetResolver assets, string modelPath, string selection,
+        CancellationToken cancellation = default)
+    {
+        var skin = new SkinResolver();
+        if (selection == Embedded) return skin;
+        string path = selection;
+        try
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (selection == Automatic)
+            {
+                string stem = System.IO.Path.ChangeExtension(modelPath, null);
+                path = stem + "_default.skin";
+                if (assets.Resolve(path) == null)
+                {
+                    path = stem + ".skin";
+                    if (assets.Resolve(path) == null) return skin;
+                }
+            }
+            if (!path.EndsWith(".skin", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Expected a .skin path.");
+            var bytes = assets.ReadBytes(path, 1024 * 1024, cancellation);
+            var file = new GameFile(bytes, path, null, null, 0);
+            if (!file.IsTextContent) throw new InvalidDataException("Expected skin text.");
+            int invalid = 0;
+            foreach (var token in file.Document.Tokens)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (token is FaCommentToken or FaBlankToken) continue;
+                var line = token.RawText;
+                int comment = line.IndexOf("//", StringComparison.Ordinal);
+                if (comment >= 0) line = line[..comment];
+                int comma = line.IndexOf(',');
+                if (comma < 1) { invalid++; continue; }
+                string surface = line[..comma].Trim().Trim('"');
+                string shader = line[(comma + 1)..].Trim().Trim('"').Replace('\\', '/');
+                if (surface.StartsWith("tag_", StringComparison.OrdinalIgnoreCase)) continue;
+                if (surface.Length == 0 || shader.Length == 0) { invalid++; continue; }
+                if (surface.EndsWith("_off", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (IsHidden(shader)) continue;
+                    surface = surface[..^4];
+                }
+                skin._mappings.TryAdd(surface, shader);
+            }
+            skin.Path = path;
+            if (invalid > 0) skin.Warning = $"{path} · Skipped {invalid} invalid skin mappings.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        {
+            skin.Warning = $"Cannot load skin {path}. {ex.Message} Using embedded materials.";
+        }
+        return skin;
+    }
+
+    public static bool IsHidden(string shader) => shader.Equals("*off", StringComparison.OrdinalIgnoreCase);
+
+    public string Resolve(string surface, string embedded, bool md3)
+    {
+        if (_mappings.TryGetValue(surface, out var shader)) return shader;
+        // The MD3 loader strips the numeric suffix of split surfaces.
+        if (md3 && surface.Length > 2 && surface[^2] == '_' && char.IsAsciiDigit(surface[^1]) &&
+            _mappings.TryGetValue(surface[..^2], out shader)) return shader;
+        return embedded.Replace('\\', '/');
+    }
+}
