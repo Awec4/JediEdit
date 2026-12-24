@@ -32,6 +32,14 @@ public partial class EntryGrid : UserControl
         DataContextChanged += (_, _) => HookViewModel();
     }
 
+    public void FocusFilter()
+    {
+        FilterBox.Focus(NavigationMethod.Tab);
+        FilterBox.SelectAll();
+    }
+
+    public void FocusList() => EntriesGrid.Focus(NavigationMethod.Tab);
+
     private void HookViewModel()
     {
         if (_vm != null)
@@ -156,9 +164,16 @@ public partial class EntryGrid : UserControl
         var source = e.Source as Control;
         var gridRow = source as DataGridRow ?? source?.FindAncestorOfType<DataGridRow>();
         var row = gridRow?.DataContext as EntryRowViewModel;
-        if (row == null && !e.TryGetPosition(EntriesGrid, out _)) row = _vm?.SelectedRow;
+        bool fromKeyboard = !e.TryGetPosition(EntriesGrid, out _);
+        if (row == null && fromKeyboard)
+        {
+            row = _vm?.SelectedRow;
+            gridRow = EntriesGrid.GetVisualDescendants().OfType<DataGridRow>()
+                .FirstOrDefault(r => r.IsVisible && r.DataContext == row);
+        }
         if (row == null || (!row.HasDuplicates && !row.IsModified)) return;
         var menu = new ContextMenu();
+        if (fromKeyboard) menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
         if (row.HasDuplicates)
         {
             var related = new MenuItem { Header = "Show related files" };

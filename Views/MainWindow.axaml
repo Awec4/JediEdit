@@ -10,7 +10,7 @@
         Width="1000" Height="640"
         MinWidth="840" MinHeight="540">
 	<Grid RowDefinitions="Auto,*">
-		<views:Ribbon Grid.Row="0" />
-		<views:MainView Grid.Row="1" />
+		<views:Ribbon Grid.Row="0" Name="Toolbar" />
+		<views:MainView Grid.Row="1" Name="Main" />
 	</Grid>
 </Window>

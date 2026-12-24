@@ -15,17 +15,17 @@
           Padding="8,6">
     <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !IsBusy}">
       <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button Command="{Binding NewProfileCommand}" Content="New Profile"
+        <Button Name="FirstButton" Command="{Binding NewProfileCommand}" Content="New Profile"
                 MinHeight="30" Margin="0,2,6,2" />
         <Button Command="{Binding OpenPk3sCommand}" Content="Open pk3(s)"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Command="{Binding OpenFilesCommand}" Content="Open File(s)…"
+        <Button Name="OpenFilesButton" Command="{Binding OpenFilesCommand}" Content="Open File(s)…"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Command="{Binding OpenFolderCommand}" Content="Open Folder…"
+        <Button Name="OpenFolderButton" Command="{Binding OpenFolderCommand}" Content="Open Folder…"
                 MinHeight="30" Margin="0,2,6,2" />
         <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
                 VerticalAlignment="Center" Margin="2,0,8,0" />
-        <Button Command="{Binding SaveEntryCommand}" Content="Save"
+        <Button Name="SaveButton" Command="{Binding SaveEntryCommand}" Content="Save"
                 MinHeight="30" Margin="0,2,6,2" />
         <Button Click="OnCompareChanges" Content="Compare changes"
                 ToolTip.Tip="Compare the selected file with its original contents as loaded"
@@ -36,8 +36,10 @@
         <Button Click="OpenViewport" Content="3D Preview" ToolTip.Tip="Open the synthetic viewport prototype"
                 MinHeight="30" Margin="0,2,6,2" />
       </WrapPanel>
-      <Button Grid.Column="1" Command="{Binding OpenSettingsCommand}" Content="Settings…"
-              MinHeight="30" VerticalAlignment="Center" Margin="8,2,0,2" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,2,0,2" VerticalAlignment="Center">
+        <Button Name="ShortcutsButton" Click="OnShowShortcuts" Content="Shortcuts" MinHeight="30" />
+        <Button Command="{Binding OpenSettingsCommand}" Content="Settings…" MinHeight="30" />
+      </StackPanel>
     </Grid>
   </Border>
 </UserControl>

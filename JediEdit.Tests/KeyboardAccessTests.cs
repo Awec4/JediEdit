@@ -60,7 +60,7 @@ public sealed class KeyboardAccessTests : IDisposable
         new FileService().LoadLooseFiles(profile, paths);
         var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true, settingsSaver: _ => true);
         vm.SetActiveProfile(profile);
-        var window = new Window { Width = 1000, Height = 640, Content = new MainView { DataContext = vm } };
+        var window = new MainWindow { Width = 1000, Height = 640, DataContext = vm };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (vm, window);
@@ -213,4 +213,152 @@ public sealed class KeyboardAccessTests : IDisposable
         Assert.Same(subclass, focused.DataContext);
         window.Close();
     });
+
+    private static object? Focused(Window window) => window.FocusManager!.GetFocusedElement();
+
+    [Fact]
+    public Task PaneTabAndFilterShortcuts_MoveFocus() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"), Write("b.mbtc", "name \"x\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        Dispatcher.UIThread.RunJobs();
+        var toolbar = Find<Ribbon>(window);
+        var list = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        var tabs = Find<TabControl>(window, t => t.Name == "EditorTabs");
+
+        Press(window, PhysicalKey.F6);
+        Assert.True(toolbar.IsKeyboardFocusWithin);
+        Press(window, PhysicalKey.F6);
+        Assert.True(list.IsKeyboardFocusWithin);
+        Press(window, PhysicalKey.F6);
+        Assert.True(tabs.IsKeyboardFocusWithin);
+        Press(window, PhysicalKey.F6);
+        Assert.True(toolbar.IsKeyboardFocusWithin);
+        Press(window, PhysicalKey.F6, RawInputModifiers.Shift);
+        Assert.True(tabs.IsKeyboardFocusWithin);
+
+        foreach (var (key, name) in new[]
+        {
+            (PhysicalKey.Digit3, "ModelTab"), (PhysicalKey.Digit5, "DuplicatesTab"),
+            (PhysicalKey.Digit1, "FormTab"), (PhysicalKey.Digit2, "RawTab")
+        })
+        {
+            Press(window, key, RawInputModifiers.Control);
+            Assert.Equal(name, ((TabItem)tabs.SelectedItem!).Name);
+            Assert.Same(tabs.SelectedItem, Focused(window));
+        }
+
+        await vm.ShowRelatedAsync(vm.Rows[0]);
+        Press(window, PhysicalKey.F, RawInputModifiers.Control);
+        Assert.False(vm.IsShowingRelated);
+        Assert.Equal("FilterBox", Assert.IsType<TextBox>(Focused(window)).Name);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+    });
+
+    [Fact]
+    public Task UnavailableTabShortcut_ExplainsAndKeepsTab() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(vm.ShowDuplicatesTab);
+        var tabs = Find<TabControl>(window, t => t.Name == "EditorTabs");
+        var before = tabs.SelectedItem;
+        Press(window, PhysicalKey.Digit5, RawInputModifiers.Control);
+        Assert.Same(before, tabs.SelectedItem);
+        Assert.Contains("Duplicates tab is not available", vm.StatusText);
+        window.Close();
+    });
+
+    [Fact]
+    public Task FileListMenu_OpensByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"), Write("b.mbtc", "name \"x\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        Find<DataGrid>(window, g => g.Name == "EntriesGrid").Focus();
+        Press(window, PhysicalKey.ArrowDown);
+        Assert.Same(vm.Rows[1], vm.SelectedRow);
+        // Headless defines only the Menu key; Windows adds Shift+F10.
+        Press(window, PhysicalKey.ContextMenu);
+        var menu = Assert.IsType<ContextMenu>(Focused(window));
+        Assert.Equal(PlacementMode.BottomEdgeAlignedLeft, menu.Placement);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.True(vm.IsShowingRelated);
+        window.Close();
+    });
+
+    [Fact]
+    public Task SaveShortcut_CommitsTextStillBeingTyped() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\nclasses\r\n{\r\n\tclass1 \"_c\"\r\n}\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        for (int i = 0; i < 200 && vm.Form == null; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Press(window, PhysicalKey.Digit2, RawInputModifiers.Control);
+        var editor = Find<TextBox>(window, t => t.Name == "EditorBox");
+        editor.Focus();
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.False(vm.HasUnsavedChanges);
+        editor.CaretIndex = "name \"".Length;
+        window.KeyTextInput("typed");
+        var file = vm.SelectedRow!.Entry.File;
+        Assert.DoesNotContain("typed", file.CurrentText);
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.StartsWith("name \"typedx\"", file.CurrentText);
+        Assert.True(editor.IsFocused);
+        vm.ApplyEditorText(vm.Editor.Text!.Replace("typed", ""));
+        window.Close();
+    });
+
+    [Fact]
+    public Task F1_ListsShortcutsAndEscapeCloses() => Run(() =>
+    {
+        var (_, window) = Open(Write("a.mbtc", "name \"x\"\r\n"));
+        Press(window, PhysicalKey.F1);
+        var dialog = Assert.IsType<ShortcutsDialog>(Assert.Single(window.OwnedWindows));
+        var item = Assert.IsType<ListBoxItem>(Focused(dialog));
+        Assert.Equal("General. F1: Show this list", AutomationProperties.GetName(item));
+        Press(dialog, PhysicalKey.ArrowDown);
+        Assert.Equal(1, Find<ListBox>(dialog).SelectedIndex);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void AccessibilityGuide_ListsExactlyTheAppsShortcuts()
+    {
+        string guide = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "docs", "accessibility.md"));
+        var documented = guide.Split('\n').Select(l => l.Trim())
+            .Where(l => l.StartsWith("| ") && l != "| Keys | Action |");
+        Assert.Equal(Shortcuts.All.Select(s => $"| {s.Keys} | {s.Description} |"), documented);
+        Assert.Distinct(Shortcuts.All.Where(s => s.Action != ShortcutAction.None).Select(s => (s.Key, s.Modifiers)));
+    }
+
+    [Fact]
+    public async Task Overwrite_WritesFieldThatNeverLostFocus()
+    {
+        string path = Write("a.mbtc", "name \"x\"\r\nclasses\r\n{\r\n\tclass1 \"_c\"\r\n}\r\n");
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadLooseFiles(profile, [path]);
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+            confirm: (_, _) => Task.FromResult(true), settingsSaver: _ => true);
+        vm.SetActiveProfile(profile);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        vm.Editor.Text = vm.Editor.Text!.Replace("\"x\"", "\"y\"");
+        await Run(async () =>
+        {
+            ((System.Windows.Input.ICommand)vm.OverwriteLooseCommand).Execute(null);
+            for (int i = 0; i < 200 && !File.ReadAllText(path).Contains("\"y\""); i++) await Task.Delay(10);
+        });
+        Assert.StartsWith("name \"y\"\r\n", File.ReadAllText(path));
+    }
 }

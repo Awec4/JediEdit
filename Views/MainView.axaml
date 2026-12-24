@@ -38,7 +38,7 @@
   </UserControl.Styles>
   <Grid RowDefinitions="*,Auto">
     <Grid Grid.Row="0" ColumnDefinitions="6*,Auto,6*" IsEnabled="{Binding !IsBusy}">
-      <views:EntryGrid Grid.Column="0" />
+      <views:EntryGrid Grid.Column="0" Name="FileList" />
       <GridSplitter Grid.Column="1" Classes="mainSplit"
                     AutomationProperties.Name="Resize file list and editor"
                     ToolTip.Tip="Drag, or focus and press Left or Right" />
@@ -143,7 +143,7 @@
                  IsVisible="{Binding ShowDiagnosticsTab}">
           <views:DiagnosticsPane />
         </TabItem>
-        <TabItem Header="Duplicates" IsVisible="{Binding ShowDuplicatesTab}"
+        <TabItem Name="DuplicatesTab" Header="Duplicates" IsVisible="{Binding ShowDuplicatesTab}"
                  IsSelected="{Binding DuplicatesActive, Mode=TwoWay}">
           <views:DuplicatesPane />
         </TabItem>

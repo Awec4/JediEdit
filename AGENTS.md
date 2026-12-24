@@ -24,7 +24,7 @@ dotnet run --project JediEdit.csproj
 - Edit `Templates/enums/*.json` and `Templates/formats/*.json` directly. Verify
   changes against game code and update the corresponding template tests.
 - Settings persist in `%AppData%/JediEdit/settings.json`.
-- Docs live in `README.md`, `docs/user-guide.md`, `docs/architecture.md`,
+- Docs live in `README.md`, `docs/user-guide.md`, `docs/accessibility.md`, `docs/architecture.md`,
   `docs/testing.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`, and the
   `Templates/*/README.md` schema references. Keep them in sync with behavior changes.
 

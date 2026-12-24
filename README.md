@@ -106,6 +106,7 @@ saber colors and ordered attribute lists are in [enum-values](Templates/enum-val
 ## Documentation
 
 - [User guide](docs/user-guide.md) — profiles, loading files, editing, diagnostics, saving, settings
+- [Accessibility](docs/accessibility.md) — keyboard shortcuts, easier reading, known limitations
 - [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
 - [Testing](docs/testing.md) — test corpus, template checks, writing tests
 - [Roadmap](docs/ROADMAP.md) — remaining formats, features, and platform work

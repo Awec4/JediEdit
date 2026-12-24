@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -26,6 +27,36 @@ public partial class MainView : UserControl
         AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Bubble);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
+    }
+
+    public bool IsFileListFocused => FileList.IsKeyboardFocusWithin;
+    public bool IsEditorFocused => EditorTabs.IsKeyboardFocusWithin;
+
+    public async Task FocusFilterAsync()
+    {
+        if (_vm is { IsShowingRelated: true }) await _vm.ClearRelatedAsync();
+        FileList.UpdateLayout();
+        FileList.FocusFilter();
+    }
+
+    public void FocusFileList() => FileList.FocusList();
+
+    public void FocusEditor() => (EditorTabs.SelectedItem as TabItem)?.Focus(NavigationMethod.Tab);
+
+    public void ShowTab(ShortcutAction action)
+    {
+        var tab = action switch
+        {
+            ShortcutAction.FormTab => FormTab,
+            ShortcutAction.RawTab => RawTab,
+            ShortcutAction.ModelTab => ModelTab,
+            ShortcutAction.DiagnosticsTab => DiagnosticsTab,
+            _ => DuplicatesTab
+        };
+        // Moving focus first commits the field being left, which can hide a tab.
+        if (tab.IsVisible) tab.Focus(NavigationMethod.Tab);
+        if (tab.IsVisible) EditorTabs.SelectedItem = tab;
+        else _vm?.ShowTransientStatus($"The {tab.Header} tab is not available for this file.");
     }
 
     private async void EditVehicle(object? sender, RoutedEventArgs e)

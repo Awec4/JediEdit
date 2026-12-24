@@ -1826,6 +1826,8 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
+        // Saving re-applies the editor text, so a stale copy would undo this edit.
+        Editor.Text = text;
         if (text == file.CurrentText)
         {
             return;
@@ -1941,6 +1943,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private async Task SaveSelectedAsync()
     {
+        // A shortcut saves without moving focus, so nothing has committed the
+        // field being typed in. This can replace the rows; read them afterwards.
+        CommitPendingEditorEdits();
         var file = SelectedRow?.Entry.File;
         if (file == null)
         {
@@ -2009,6 +2014,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private async Task OverwriteSelectedAsync()
     {
+        CommitPendingEditorEdits();
         var file = SelectedRow?.Entry.File;
         if (file == null)
         {

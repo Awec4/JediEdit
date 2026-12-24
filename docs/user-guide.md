@@ -4,6 +4,9 @@ JediEdit edits Jedi Academy and Movie Battles II text game files. It can open
 loose files and files inside `.pk3` archives, show a template-driven form when a
 format has a template, and save changes without rewriting untouched text.
 
+Press **F1** for keyboard shortcuts. See [Accessibility](accessibility.md) for using
+JediEdit without a mouse and making it easier to read.
+
 ## 3D preview
 
 Open the **Model** tab beside **Raw** to inspect an MD3 or GLM without launching
@@ -609,7 +612,7 @@ until you apply a fix or edit a field.
 Edited files are tracked in memory. The status bar shows how many unsaved files
 exist (a file with many rows counts once), and **Changed only** filters the grid to them.
 
-- **Save** saves the selected entry:
+- **Save** (**Ctrl+S**) saves the selected entry, including the field you are typing in:
   - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
     can choose any target path.
   - **pk3-sourced file** — builds a new pk3 from the source archive with every

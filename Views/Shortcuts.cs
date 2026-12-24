@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+
+namespace JediEdit.Views;
+
+public enum ShortcutAction
+{
+    None, ShowShortcuts, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
+    FormTab, RawTab, ModelTab, DiagnosticsTab, DuplicatesTab
+}
+
+/// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
+/// the others describe keys that a focused control handles itself.</summary>
+public sealed record Shortcut(
+    string Section, string Keys, string Description,
+    ShortcutAction Action = ShortcutAction.None, Key Key = Key.None, KeyModifiers Modifiers = KeyModifiers.None)
+{
+    public bool StartsSection { get; init; }
+
+    public string DisplayKeys => OperatingSystem.IsMacOS() && Action != ShortcutAction.None
+        ? Keys.Replace("Ctrl", "Cmd", StringComparison.Ordinal) : Keys;
+
+    public bool Matches(KeyEventArgs e)
+    {
+        var modifiers = OperatingSystem.IsMacOS() && Modifiers.HasFlag(KeyModifiers.Control)
+            ? (Modifiers & ~KeyModifiers.Control) | KeyModifiers.Meta : Modifiers;
+        return Action != ShortcutAction.None && e.Key == Key && e.KeyModifiers == modifiers;
+    }
+
+    public override string ToString() => $"{Section}. {DisplayKeys}: {Description}";
+}
+
+/// <summary>The only place app-wide keys are defined: the main window's key handling, button
+/// tooltips and the F1 list all read it, and a test checks docs/accessibility.md against it.</summary>
+public static class Shortcuts
+{
+    private const string General = "General";
+    private const string Move = "Move around";
+    private const string Tabs = "Editor tabs";
+    private const string Focused = "On the focused control";
+    private const string Viewport = "In a 3D view";
+
+    public static IReadOnlyList<Shortcut> All { get; } = MarkSections(
+    [
+        new(General, "F1", "Show this list", ShortcutAction.ShowShortcuts, Key.F1),
+        new(General, "Ctrl+O", "Open files", ShortcutAction.OpenFiles, Key.O, KeyModifiers.Control),
+        new(General, "Ctrl+Shift+O", "Open a folder", ShortcutAction.OpenFolder, Key.O, KeyModifiers.Control | KeyModifiers.Shift),
+        new(General, "Ctrl+S", "Save the selected file as a copy or new pk3", ShortcutAction.Save, Key.S, KeyModifiers.Control),
+        new(Move, "Ctrl+F", "Filter the file list by name", ShortcutAction.Filter, Key.F, KeyModifiers.Control),
+        new(Move, "F6", "Next pane: toolbar, file list, editor", ShortcutAction.NextPane, Key.F6),
+        new(Move, "Shift+F6", "Previous pane", ShortcutAction.PreviousPane, Key.F6, KeyModifiers.Shift),
+        new(Move, "Tab / Shift+Tab", "Next or previous control"),
+        new(Tabs, "Ctrl+1", "Form", ShortcutAction.FormTab, Key.D1, KeyModifiers.Control),
+        new(Tabs, "Ctrl+2", "Raw", ShortcutAction.RawTab, Key.D2, KeyModifiers.Control),
+        new(Tabs, "Ctrl+3", "Model", ShortcutAction.ModelTab, Key.D3, KeyModifiers.Control),
+        new(Tabs, "Ctrl+4", "Diagnostics, when the file has any", ShortcutAction.DiagnosticsTab, Key.D4, KeyModifiers.Control),
+        new(Tabs, "Ctrl+5", "Duplicates, when the file has any", ShortcutAction.DuplicatesTab, Key.D5, KeyModifiers.Control),
+        new(Focused, "Up / Down", "File list: select another file"),
+        new(Focused, "Menu key / Shift+F10", "File list: open the menu for a changed or duplicated file"),
+        new(Focused, "Enter", "Sort button: choose a column and direction"),
+        new(Focused, "Alt+Down / F4", "Dropdown: show every option"),
+        new(Focused, "Left / Right", "Pane divider: resize the panes"),
+        new(Focused, "Enter on ≡", "Subclass handle: move it to another class"),
+        new(Focused, "Esc", "Close a dropdown or menu, or return from related files"),
+        new(Viewport, "Arrow keys", "Orbit"),
+        new(Viewport, "Shift+arrows", "Pan"),
+        new(Viewport, "+ / -", "Zoom"),
+        new(Viewport, "Home", "Reset the camera")
+    ]);
+
+    /// <summary>Shows a button's shortcut in its tooltip and to assistive technology.</summary>
+    public static void Describe(Control control, ShortcutAction action)
+    {
+        var shortcut = All.Single(s => s.Action == action);
+        ToolTip.SetTip(control, $"{shortcut.Description} ({shortcut.DisplayKeys})");
+        AutomationProperties.SetAcceleratorKey(control, shortcut.DisplayKeys);
+    }
+
+    private static Shortcut[] MarkSections(Shortcut[] items) =>
+        items.Select((s, i) => s with { StartsSection = i == 0 || items[i - 1].Section != s.Section }).ToArray();
+}

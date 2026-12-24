@@ -1,5 +1,9 @@
 ﻿using System.ComponentModel;
+using System.Linq;
+using System.Windows.Input;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -15,6 +19,52 @@ public partial class MainWindow : Window
         // Loaded event: dialogs shown before the ribbon loaded silently no-oped.
         InteractionHelper.GetTopLevelProvider = () => this;
         Closing += OnClosing;
+        // Bubbling lets the focused control handle a key first.
+        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
+    }
+
+    private async void OnShortcut(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm ||
+            Shortcuts.All.FirstOrDefault(s => s.Matches(e)) is not { } shortcut) return;
+        e.Handled = true;
+        if (shortcut.Action == ShortcutAction.ShowShortcuts)
+        {
+            await new ShortcutsDialog().ShowDialog(this);
+            return;
+        }
+
+        // The panes are disabled while busy; shortcuts must not get around that.
+        if (vm.IsBusy) return;
+        switch (shortcut.Action)
+        {
+            case ShortcutAction.OpenFiles: Execute(vm.OpenFilesCommand); break;
+            case ShortcutAction.OpenFolder: Execute(vm.OpenFolderCommand); break;
+            case ShortcutAction.Save: Execute(vm.SaveEntryCommand); break;
+            case ShortcutAction.Filter: await Main.FocusFilterAsync(); break;
+            case ShortcutAction.NextPane: MovePane(1); break;
+            case ShortcutAction.PreviousPane: MovePane(-1); break;
+            default: Main.ShowTab(shortcut.Action); break;
+        }
+    }
+
+    // Holding a key repeats it; a running command must not start twice.
+    private static void Execute(ICommand command)
+    {
+        if (command.CanExecute(null)) command.Execute(null);
+    }
+
+    private void MovePane(int step)
+    {
+        // From anywhere else, such as the status bar, F6 starts at the toolbar.
+        int current = Toolbar.IsKeyboardFocusWithin ? 0 : Main.IsFileListFocused ? 1 : Main.IsEditorFocused ? 2 :
+            step > 0 ? -1 : 0;
+        switch ((current + step + 3) % 3)
+        {
+            case 0: Toolbar.FocusFirst(); break;
+            case 1: Main.FocusFileList(); break;
+            default: Main.FocusEditor(); break;
+        }
     }
 
     private async void OnClosing(object? sender, CancelEventArgs e)

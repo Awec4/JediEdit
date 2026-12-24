@@ -92,7 +92,8 @@
       </ListBox.ItemTemplate>
     </ListBox>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
-      <TextBox Grid.Column="0" PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
+      <TextBox Grid.Column="0" Name="FilterBox" AutomationProperties.Name="Filter by name"
+               PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding RowFilters}"
                 SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
                 AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">

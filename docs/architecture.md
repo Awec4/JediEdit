@@ -469,6 +469,10 @@ use the same export path with a single game-relative entry.
 - DataGrid sorting is tracked manually because Avalonia does not expose per-column
   sort direction on the event args. Header clicks and the Sort menu share
   `EntryGrid.SortBy`.
+- `Views/Shortcuts.cs` defines every app-wide key. `MainWindow`, button tooltips and
+  the F1 list read it. Add new keys there and to `docs/accessibility.md`; a test
+  compares the two. Save commands commit pending edits themselves, because a
+  shortcut does not move focus.
 - Register `CodePagesEncodingProvider` before using Windows-1252 encodings.
 
 ## Testing

@@ -32,5 +32,16 @@ public partial class Ribbon : UserControl
     public Ribbon()
     {
         InitializeComponent();
+        Shortcuts.Describe(OpenFilesButton, ShortcutAction.OpenFiles);
+        Shortcuts.Describe(OpenFolderButton, ShortcutAction.OpenFolder);
+        Shortcuts.Describe(SaveButton, ShortcutAction.Save);
+        Shortcuts.Describe(ShortcutsButton, ShortcutAction.ShowShortcuts);
+    }
+
+    public void FocusFirst() => FirstButton.Focus(Avalonia.Input.NavigationMethod.Tab);
+
+    private async void OnShowShortcuts(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is Window owner) await new ShortcutsDialog().ShowDialog(owner);
     }
 }
