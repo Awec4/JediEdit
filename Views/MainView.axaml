@@ -69,9 +69,43 @@
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
+              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}">
+                <WrapPanel>
+                  <ComboBox ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"
+                            SelectedIndex="{Binding ModelPreview.PoseIndex, Mode=TwoWay}" />
+                  <NumericUpDown Minimum="0" Maximum="{Binding ModelPreview.LastFrame}" Increment="1"
+                                 FormatString="0" Width="100" Margin="0,0,8,0" IsVisible="{Binding ModelPreview.CustomFrame}"
+                                 Value="{Binding ModelPreview.Frame, Mode=TwoWay}" />
+                  <CheckBox Content="Tags" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowTags}" />
+                  <CheckBox Content="Muzzle rays" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowMuzzles}" />
+                  <CheckBox Content="Damage regions" IsChecked="{Binding ModelPreview.ShowDamage}" />
+                </WrapPanel>
+                <WrapPanel IsVisible="{Binding ModelPreview.ShowDamage}">
+                  <ItemsControl ItemsSource="{Binding ModelPreview.Legend}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DamageLegendItem">
+                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                          <ToolTip.Tip>
+                            <TextBlock Text="{Binding Surfaces}" TextWrapping="Wrap" MaxWidth="340" />
+                          </ToolTip.Tip>
+                          <Ellipse Width="10" Height="10" Fill="{Binding Color}" />
+                          <TextBlock Text="{Binding Label}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="Hover for surfaces" Foreground="{DynamicResource FgSecondary}" />
+                </WrapPanel>
+              </StackPanel>
             </StackPanel>
             <views:PreviewViewport Grid.Row="2" Name="ModelViewport" Focusable="True"
                                    Model="{Binding ModelPreview.Preview}"
+                                   ShowTags="{Binding ModelPreview.ShowTags}"
+                                   ShowMuzzles="{Binding ModelPreview.ShowMuzzles}"
+                                   ShowDamage="{Binding ModelPreview.ShowDamage}"
                                    IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <ScrollViewer Grid.Row="3" MaxHeight="108" HorizontalScrollBarVisibility="Disabled">
               <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"

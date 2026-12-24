@@ -408,6 +408,26 @@ public class VehEditorTests : IDisposable
         Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("Only two pilot weapons"));
         Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("*droidunit"));
         Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("atst_rocket matches neither"));
+        var preview = vm.ModelPreview;
+        preview.Active = true;
+        await preview.Loading;
+        var flight = preview.Preview!;
+        Assert.Contains("BOTH_GEARS_CLOSE frame 1", flight.Summary);
+        Assert.Equal(16, flight.FrameCount);
+        Assert.Contains(flight.Regions, r => r.Region == Services.Preview.DamageRegion.Back && r.Names.Contains("body_wing"));
+        Assert.Equal(4, flight.Markers.Count(m => m.FiringDirection?.X > .99f));
+        preview.PoseIndex = 1;
+        await preview.Loading;
+        Assert.Contains("BOTH_VS_IDLE frame 14", preview.Status);
+        Assert.NotEqual(flight.Markers.Single(m => m.Name == "*muzzle1").Origin,
+            preview.Preview!.Markers.Single(m => m.Name == "*muzzle1").Origin);
+        preview.PoseIndex = 3;
+        preview.Frame = 7;
+        await preview.Loading;
+        Assert.Contains("GLA frame 7", preview.Status);
+        preview.PoseIndex = 2;
+        await preview.Loading;
+        Assert.Contains("bind pose", preview.Status);
         for (int slot = 1; slot <= 8; slot++)
         {
             var field = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == $"weapMuzzle{slot}");
@@ -447,6 +467,9 @@ public class VehEditorTests : IDisposable
             i.Message.Contains("Only two pilot weapons"));
         if (vehicle == "mini_arc")
         {
+            vm.ModelPreview.Active = true;
+            await vm.ModelPreview.Loading;
+            Assert.Equal(4, vm.ModelPreview.Preview!.Markers.Count(m => m.FiringDirection?.X < -.5f));
             Assert.Equal(4, vm.DiagnosticIssues.Count(i => i.Message.Contains("points 122") &&
                 i.Message.Contains("BOTH_WINGS_OPEN frame 19")));
             Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("*nosedamage"));
@@ -457,6 +480,11 @@ public class VehEditorTests : IDisposable
             Assert.Contains("BOTH_VS_IDLE frame 0", muzzle.Note);
             Assert.Contains("° off forward", muzzle.Note);
             Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("No mesh names match fighter hit regions"));
+            vm.ModelPreview.Active = true;
+            await vm.ModelPreview.Loading;
+            var scene = vm.ModelPreview.Preview!;
+            Assert.Equal(6, scene.Markers.Count(m => m.FiringDirection?.X > .99f));
+            Assert.All(scene.Regions.Skip(1), region => Assert.Empty(region.Names));
             Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key?.StartsWith("weapMuzzle") == true);
         }
         vm.Form!.Commit();

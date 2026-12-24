@@ -20,18 +20,33 @@ public sealed class PreviewViewport : Border
         set => SetValue(ModelProperty, value);
     }
 
+    public static readonly StyledProperty<bool> ShowTagsProperty =
+        AvaloniaProperty.Register<PreviewViewport, bool>(nameof(ShowTags));
+    public static readonly StyledProperty<bool> ShowMuzzlesProperty =
+        AvaloniaProperty.Register<PreviewViewport, bool>(nameof(ShowMuzzles));
+    public static readonly StyledProperty<bool> ShowDamageProperty =
+        AvaloniaProperty.Register<PreviewViewport, bool>(nameof(ShowDamage));
+    public bool ShowTags { get => GetValue(ShowTagsProperty); set => SetValue(ShowTagsProperty, value); }
+    public bool ShowMuzzles { get => GetValue(ShowMuzzlesProperty); set => SetValue(ShowMuzzlesProperty, value); }
+    public bool ShowDamage { get => GetValue(ShowDamageProperty); set => SetValue(ShowDamageProperty, value); }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ModelProperty)
+        if (change.Property == ModelProperty || (change.Property == ShowDamageProperty && Model?.IsVehicle == true))
         {
-            _session.SetModel(Model?.Vertices ?? ReadOnlyMemory<PreviewVertex>.Empty);
+            var vertices = ShowDamage && Model?.IsVehicle == true ? Model.DamageVertices : Model?.Vertices;
+            _session.SetModel(vertices ?? ReadOnlyMemory<PreviewVertex>.Empty,
+                change.Property == ModelProperty && change.OldValue == null);
             _requestFrame();
         }
+        if (change.Property == ShowTagsProperty || change.Property == ShowMuzzlesProperty)
+            _overlay.InvalidateVisual();
     }
 
     private readonly PreviewSession _session = new(PrototypeMesh.Create());
     private readonly Action _requestFrame;
+    private readonly VehicleOverlay _overlay;
     private Point _last;
     private bool _pan;
 
@@ -39,8 +54,13 @@ public sealed class PreviewViewport : Border
     {
         var surface = new OpenGlPreviewSurface(_session) { IsHitTestVisible = false };
         Background = Brushes.Transparent;
-        Child = surface;
-        _requestFrame = surface.RequestNextFrameRendering;
+        _overlay = new VehicleOverlay(this, _session.Camera) { IsHitTestVisible = false, ClipToBounds = true };
+        Child = new Grid { Children = { surface, _overlay } };
+        _requestFrame = () =>
+        {
+            surface.RequestNextFrameRendering();
+            _overlay.InvalidateVisual();
+        };
         _session.TargetChanged += _requestFrame;
     }
 

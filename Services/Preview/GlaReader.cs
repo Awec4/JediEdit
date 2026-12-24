@@ -8,13 +8,20 @@ namespace JediEdit.Services.Preview;
 /// <summary>Ghoul2 version 6 frame transforms, before the engine's model-to-world rotation.</summary>
 public static class GlaReader
 {
-    public static Matrix4x4[] ReadFrame(ReadOnlySpan<byte> data, int boneCount, int frame)
+    internal static int FrameCount(ReadOnlySpan<byte> data)
     {
         if (data.Length < 100 || !data[..4].SequenceEqual("2LGA"u8) || Int(data, 4) != 6 ||
             Int(data, 96) != data.Length)
             throw new InvalidDataException("Invalid GLA v6 header.");
 
-        int frames = Int(data, 76), indices = Int(data, 80), pool = Int(data, 88), skeleton = Int(data, 92);
+        int count = Int(data, 76);
+        if (count < 1 || count > data.Length / 3) throw new InvalidDataException("Invalid GLA frame count.");
+        return count;
+    }
+
+    public static Matrix4x4[] ReadFrame(ReadOnlySpan<byte> data, int boneCount, int frame)
+    {
+        int frames = FrameCount(data), indices = Int(data, 80), pool = Int(data, 88), skeleton = Int(data, 92);
         if (boneCount is < 1 or > 4096 || Int(data, 84) != boneCount || frame < 0 || frame >= frames ||
             skeleton < 100 + 4 * boneCount || indices < skeleton || pool < indices || pool > data.Length ||
             (long)frames * boneCount * 3 > pool - indices)

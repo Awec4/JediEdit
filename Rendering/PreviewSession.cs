@@ -66,14 +66,14 @@ public sealed class PreviewSession
     private VisibleFaces _geometryFaces = VisibleFaces.Front;
     public PreviewMaterial Material => new(Target, _surface, _geometryFaces);
 
-    public void SetModel(ReadOnlyMemory<PreviewVertex> vertices)
+    public void SetModel(ReadOnlyMemory<PreviewVertex> vertices, bool resetCamera = true)
     {
         _vertices = vertices;
         _surface = null;
         _shape = null;
         _geometryFaces = VisibleFaces.Both;
         SetSample(TimeSpan.Zero, Matrix4x4.Identity);
-        Camera.Reset();
+        if (resetCamera) Camera.Reset();
     }
 
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)

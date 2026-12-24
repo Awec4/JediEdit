@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Rendering;
@@ -11,9 +12,11 @@ using ReactiveUI;
 
 namespace JediEdit.ViewModels;
 
+public sealed record DamageLegendItem(string Label, IBrush Color, string Surfaces);
+
 public sealed class ModelPreviewViewModel : ReactiveObject
 {
-    private readonly Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>> _load;
+    private readonly Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? _load;
     private CancellationTokenSource? _pending;
     private GameProfile? _profile;
     private GameEntry? _entry;
@@ -26,13 +29,53 @@ public sealed class ModelPreviewViewModel : ReactiveObject
 
     public ModelPreviewViewModel(Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? load = null)
     {
-        _load = load ?? ((profile, path, token) => Task.Run(() =>
+        _load = load;
+    }
+
+    private int _poseIndex;
+    private decimal _frame;
+    private bool _showTags = true, _showMuzzles = true, _showDamage = true;
+    public bool ShowTags { get => _showTags; set => this.RaiseAndSetIfChanged(ref _showTags, value); }
+    public bool ShowMuzzles { get => _showMuzzles; set => this.RaiseAndSetIfChanged(ref _showMuzzles, value); }
+    public bool ShowDamage { get => _showDamage; set => this.RaiseAndSetIfChanged(ref _showDamage, value); }
+    public string[] PoseChoices { get; } = ["Flight", "Rest", "Bind pose", "GLA frame"];
+    public bool CustomFrame => PoseIndex == 3;
+    public decimal LastFrame => Math.Max(0, (Preview?.FrameCount ?? 0) - 1);
+    public int PoseIndex
+    {
+        get => _poseIndex;
+        set
         {
-            var bytes = new AssetResolver(profile).ReadBytes(path, cancellation: token);
-            return path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)
-                ? ModelPreviewScene.Create(GlmReader.Read(bytes, token), token)
-                : ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token);
-        }, token));
+            if (value < 0 || value == _poseIndex) return;
+            this.RaiseAndSetIfChanged(ref _poseIndex, value);
+            this.RaisePropertyChanged(nameof(CustomFrame));
+            if (Preview?.IsVehicle == true) Loading = LoadAsync(true);
+        }
+    }
+
+    public decimal Frame
+    {
+        get => _frame;
+        set
+        {
+            value = Math.Clamp(decimal.Truncate(value), 0, LastFrame);
+            if (value == _frame) return;
+            this.RaiseAndSetIfChanged(ref _frame, value);
+            if (CustomFrame && Preview?.IsVehicle == true) Loading = LoadAsync(true);
+        }
+    }
+
+    private static ModelPreviewScene Load(GameProfile profile, string path, bool vehicle, int selection, CancellationToken token)
+    {
+        var resolver = new AssetResolver(profile);
+        var bytes = resolver.ReadBytes(path, cancellation: token);
+        if (!path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
+            return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token);
+        var mesh = GlmReader.Read(bytes, token);
+        if (!vehicle && !mesh.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase)))
+            return ModelPreviewScene.Create(mesh, token);
+        var pose = VehiclePose.Load(resolver, mesh, selection, token);
+        return ModelPreviewScene.CreateVehicle(mesh, pose, token);
     }
 
     public bool Active
@@ -60,7 +103,24 @@ public sealed class ModelPreviewViewModel : ReactiveObject
 
     public string[] Paths { get => _paths; private set => this.RaiseAndSetIfChanged(ref _paths, value); }
     public string Status { get => _status; private set => this.RaiseAndSetIfChanged(ref _status, value); }
-    public ModelPreviewScene? Preview { get => _preview; private set => this.RaiseAndSetIfChanged(ref _preview, value); }
+    public ModelPreviewScene? Preview
+    {
+        get => _preview;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _preview, value);
+            this.RaisePropertyChanged(nameof(Legend));
+            this.RaisePropertyChanged(nameof(LastFrame));
+        }
+    }
+
+    public DamageLegendItem[] Legend => Preview?.Regions.Select(group =>
+    {
+        var tint = ModelPreviewScene.Tint(group.Region);
+        var color = Color.FromRgb((byte)(255 * tint.X), (byte)(255 * tint.Y), (byte)(255 * tint.Z));
+        return new DamageLegendItem(group.Region.ToString(), new SolidColorBrush(color),
+            group.Names.Length == 0 ? "No visible surfaces" : group.Names);
+    }).ToArray() ?? [];
     public Task Loading { get; private set; } = Task.CompletedTask;
 
     public void SetContext(GameProfile? profile, GameEntry? entry, bool assetsChanged = false)
@@ -89,6 +149,12 @@ public sealed class ModelPreviewViewModel : ReactiveObject
                 : _entry.ResolveBlock()?.Children;
             string? reference = fields?.OfType<FaKeyValueToken>().Select(t => t.Value.Trim())
                 .FirstOrDefault(AssetIndex.IsPreviewModel);
+            if (_entry?.Extension == ".veh")
+            {
+                var model = fields?.OfType<FaKeyValueToken>()
+                    .LastOrDefault(t => t.Key.Equals("model", StringComparison.OrdinalIgnoreCase))?.Value.Trim();
+                if (!string.IsNullOrEmpty(model)) reference = $"models/players/{model}/model.glm";
+            }
             if (reference != _reference)
             {
                 _reference = reference;
@@ -98,11 +164,16 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         Loading = LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool changingPose = false)
     {
         _pending?.Cancel();
         _pending = null;
-        Preview = null;
+        if (!changingPose)
+        {
+            Preview = null;
+            PoseIndex = 0;
+            Frame = 0;
+        }
         Status = _profile == null ? "Open a profile to preview models." : "Select an MD3 or GLM or enter its game path.";
         if (!Active || _profile == null || !AssetIndex.IsPreviewModel(Path)) return;
 
@@ -111,7 +182,12 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         Status = "Loading model…";
         try
         {
-            var result = await _load(_profile, Path, request.Token);
+            var profile = _profile;
+            var path = Path;
+            bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference, StringComparison.OrdinalIgnoreCase);
+            int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
+            var result = _load != null ? await _load(profile, path, request.Token)
+                : await Task.Run(() => Load(profile, path, vehicle, selection, request.Token), request.Token);
             if (request.IsCancellationRequested) return;
             Status = result.Summary;
             Preview = result;

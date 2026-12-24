@@ -10,7 +10,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 ## Features
 
 - **Model preview** in the Model tab. Inspect MD3 first frames and GLM
-  bind poses from loaded archives or loose files, with compatibility warnings.
+  bind poses, or compare vehicle flight and rest poses with tag labels,
+  muzzle arrows and color-coded fighter damage regions.
 
 - **Profiles** per game install or mod folder (Jedi Academy base, MB2, SWGL),
   persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic

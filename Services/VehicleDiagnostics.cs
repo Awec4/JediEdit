@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Text;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Models.Preview;
@@ -30,19 +28,8 @@ public sealed class VehicleDiagnostics(GameProfile profile)
                 var resolver = new AssetResolver(profile);
                 var mesh = GlmReader.Read(resolver.ReadBytes(path));
                 if (!fighter) return VehicleTags.From(mesh);
-                try
-                {
-                    string glaPath = mesh.GlaPath.Replace('\\', '/').TrimStart('/');
-                    string cfgPath = glaPath[..(glaPath.LastIndexOf('/') + 1)] + "animation.cfg";
-                    var cfg = Encoding.UTF8.GetString(resolver.ReadBytes(cfgPath, 1024 * 1024));
-                    var (sequence, frame) = FlightFrame(cfg);
-                    var bones = GlaReader.ReadFrame(resolver.ReadBytes(glaPath), mesh.BoneCount, frame);
-                    return VehicleTags.From(mesh, bones, $"{sequence} frame {frame}");
-                }
-                catch (Exception ex) when (AssetFailure(ex))
-                {
-                    return VehicleTags.From(mesh, warning: $"Using GLM bind pose for {model}. Flight pose unavailable. {ex.Message}");
-                }
+                var pose = VehiclePose.Load(resolver, mesh);
+                return VehicleTags.From(mesh, pose.Bones, pose.Label, pose.Warning);
             }
             catch (Exception ex) when (AssetFailure(ex))
             {
@@ -53,26 +40,6 @@ public sealed class VehicleDiagnostics(GameProfile profile)
 
     private static bool AssetFailure(Exception ex) => ex is IOException or InvalidDataException
         or ArgumentException or UnauthorizedAccessException or OverflowException or NotSupportedException;
-
-    private static (string Sequence, int Frame) FlightFrame(string cfg)
-    {
-        var lines = FaParser.Parse(cfg.TrimStart('\uFEFF')).Tokens.OfType<FaKeyValueToken>().ToList();
-        foreach (string sequence in new[] { "BOTH_WINGS_OPEN", "BOTH_GEARS_CLOSE", "BOTH_VS_IDLE" })
-        {
-            var line = lines.LastOrDefault(l => l.Key.Equals(sequence, StringComparison.OrdinalIgnoreCase));
-            if (line == null) continue;
-            var parts = line.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 4 || !int.TryParse(parts[0], out int start) || start < 0 ||
-                !int.TryParse(parts[1], out int count) || count < 1 ||
-                !float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float fps) ||
-                !float.IsFinite(fps) || fps == 0)
-                throw new InvalidDataException($"Invalid {sequence} animation.");
-            // g_client reverses the endpoints for negative speed. G2_TimingModel
-            // freezes at endFrame + 1 in reverse and endFrame - 1 going forward.
-            return (sequence, checked(fps < 0 ? start + 1 : start + count - 1));
-        }
-        throw new InvalidDataException("No wing-open, gear-closed or idle animation.");
-    }
 
     internal IEnumerable<DiagnosticIssue> Scan(FaBlockToken block)
     {
@@ -205,41 +172,17 @@ internal sealed class VehicleTags(string? failure = null)
         foreach (var surface in model.Surfaces)
         {
             result._surfaces.Add(surface.Name);
-            if (surface.IsBolt) result._tags.TryAdd(surface.Name, BoltDirection(surface, bones));
+            if (surface.IsBolt) result._tags.TryAdd(surface.Name, VehiclePose.BoltDirection(surface, bones));
         }
         // Fighter damage is keyed by the hit mesh name, independently of FX bolts.
         var wings = model.Surfaces.Where(s => s.Name is "l_wing1" or "l_wing2" or "r_wing1" or "r_wing2")
             .Where(s => s.Vertices.Length > 0).ToList();
         if (wings.Any(s => s.Name[0] == 'l') && wings.Any(s => s.Name[0] == 'r'))
         {
-            var vertices = wings.SelectMany(s => Enumerable.Range(0, s.Vertices.Length).Select(i => Position(s, i, bones)));
+            var vertices = wings.SelectMany(s => Enumerable.Range(0, s.Vertices.Length).Select(i => VehiclePose.Position(s, i, bones)));
             result.WingsOnSameSide = vertices.All(v => v.X < 0) || vertices.All(v => v.X > 0);
         }
         return result;
-    }
-
-    private static Vector3 Position(GlmSurface surface, int index, Matrix4x4[]? bones)
-    {
-        var point = surface.Vertices[index].Position;
-        if (bones == null) return point;
-        var transformed = Vector3.Zero;
-        foreach (var weight in surface.Weights[index])
-            transformed += Vector3.Transform(point, bones[weight.BoneIndex]) * weight.Weight;
-        return transformed;
-    }
-
-    // G2_ProcessSurfaceBolt uses vertex order, not triangle indices. WP_CalcVehMuzzle
-    // takes NEGATIVE_Y from the bolt matrix. GLM model forward is -Y before root rotation.
-    private static Vector3? BoltDirection(GlmSurface surface, Matrix4x4[]? bones)
-    {
-        var v = surface.Vertices;
-        if (v.Length < 3) return null;
-        var origin = Position(surface, 0, bones);
-        var axis = Vector3.Normalize(origin - Position(surface, 2, bones));
-        var edge = Position(surface, 1, bones) - origin;
-        var projected = edge - Vector3.Dot(edge, axis) * axis;
-        if (!(projected.LengthSquared() > 1e-10f * edge.LengthSquared())) return null;
-        return -Vector3.Normalize(projected);
     }
 
     internal string? FieldNote(string key)
@@ -253,13 +196,9 @@ internal sealed class VehicleTags(string? failure = null)
     }
 
     internal bool Has(string tag) => _tags.ContainsKey(tag);
-    internal bool HasHitSurfaces => HasWing("l") || HasWing("r") || _surfaces.Any(s =>
-        s.StartsWith("body", StringComparison.Ordinal) || s.StartsWith("nose", StringComparison.Ordinal) ||
-        s.StartsWith("glass", StringComparison.Ordinal) || s.StartsWith("f_gear", StringComparison.Ordinal));
+    internal bool HasHitSurfaces => _surfaces.Any(s => VehiclePose.Region(s) != DamageRegion.Unmapped);
     internal bool HasWing(string side) => _surfaces.Any(s =>
-        s.StartsWith(side + "_wing1", StringComparison.Ordinal) ||
-        s.StartsWith(side + "_wing2", StringComparison.Ordinal) ||
-        s.StartsWith(side + "_gear", StringComparison.Ordinal));
+        VehiclePose.Region(s) == (side == "l" ? DamageRegion.Left : DamageRegion.Right));
     internal Vector3? Direction(string tag) => _tags[tag];
     internal string? Muzzle(int slot) => Has($"*muzzle{slot}") ? $"*muzzle{slot}" :
         Has($"*flash{slot}") ? $"*flash{slot}" : null;

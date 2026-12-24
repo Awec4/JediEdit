@@ -10,6 +10,38 @@ namespace JediEdit.Tests;
 public sealed class ModelPreviewTests
 {
     [Fact]
+    public async Task VehiclePreviewFallsBackToBindPoseWithRegionsAndFlashOrigin()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var dir = root.CreateSubdirectory("models/players/test");
+            File.WriteAllBytes(Path.Combine(dir.FullName, "model.glm"),
+                GlmReaderTests.Fixture("Base_OFF", "l_wing1_gun", "*flash1"));
+            var profile = new GameProfile(new ProfileSettings { GameDirectory = root.FullName });
+            var bytes = Encoding.ASCII.GetBytes("ship\n{\n model test\n type VH_FIGHTER\n}\n");
+            var file = new GameFile(bytes, "ship.veh", null, null, 0);
+            var vm = new ModelPreviewViewModel();
+            vm.SetContext(profile, new GameEntry(file));
+            vm.Active = true;
+            await vm.Loading;
+            Assert.Equal("models/players/test/model.glm", vm.Path);
+            var scene = Assert.IsType<ModelPreviewScene>(vm.Preview);
+            Assert.Contains("Flight pose unavailable", scene.Warnings);
+            Assert.Equal("l_wing1_gun", scene.Regions.Single(r => r.Region == DamageRegion.Left).Names);
+            var tag = Assert.Single(scene.Markers);
+            Assert.Equal("*flash1", tag.Name);
+            Assert.Equal(scene.Vertices.Span[1].Position, tag.Origin);
+            Assert.Equal(System.Numerics.Vector3.UnitZ, tag.FiringDirection);
+            Assert.Equal(scene.Vertices.Length, scene.DamageVertices.Length);
+            Assert.NotEqual(scene.Vertices.Span[0].Color, scene.DamageVertices.Span[0].Color);
+            Assert.False(file.HasPendingEdits);
+            Assert.Equal(bytes, file.ToBytes());
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public void PreviewFitsIndexedFirstPoseAndKeepsUvs()
     {
         var model = Md3Reader.Read(Md3ReaderTests.Fixture());

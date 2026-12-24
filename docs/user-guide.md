@@ -15,14 +15,32 @@ models appear in the picker by filename and have no editable text row.
 Selecting a block follows its first direct `.md3` or `.glm` value. Whole-file rows
 also search nested fields such as `WeaponInfo`. A missing or malformed model
 clears the previous mesh.
-Both formats use neutral lighting. Textures, skins and model animation
-are still planned. Browsing does not edit the model or its referring text.
+Both formats use neutral lighting. Browsing does not edit the model or its referring text.
 
 **GLM** shows the highest-detail mesh (LOD 0) in its bind pose. Try
 `models/players/kyle/model.glm`. The summary shows visible geometry,
 bone and bolt counts and the referenced GLA path. The animation file is
 optional for this view. Hidden surfaces and attachment bolts are excluded
 from drawing. A character can look different once a skin is applied.
+
+**Vehicles** — Select a `.veh` row and open **Model**. JediEdit follows the
+block's `model` field and starts in **Flight**. A GLM opened directly also
+gets vehicle controls if it contains an `*exhaust1` bolt. Choose **Rest** for
+the idle pose, **Bind pose** for the unanimated mesh, or **GLA frame** to
+step through individual frames. The status shows the sampled sequence and
+zero-based frame. Missing animation data falls back to the bind pose.
+
+- **Tags** labels attachment points, including ones behind the visible mesh.
+- **Muzzle rays** draws yellow arrows along the model's firing axes before
+  aim correction. They include unused muzzles. A numbered `*flash` substitutes
+  for a missing `*muzzle` with the same number.
+- **Damage regions** colors visible surfaces by the fighter hit detection
+  rules. Hover a legend item to see surface names. Gray surfaces have no
+  matching direct-hit region. Collision damage follows separate rules.
+
+For the MOO B-wing, compare **Rest** (frame 14), **GLA frame** 7 and
+**Flight** (frame 1). The wings move while their damage regions stay attached
+to the same named meshes. Each pose is fitted to the viewport independently.
 
 **MD3** shows the first frame. Tag-only models show counts without drawing geometry.
 Each MD3 surface above 999 vertices or 1,999 triangles gets a compatibility

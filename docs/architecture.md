@@ -278,7 +278,8 @@ reads animation.cfg alongside the referenced GLA. `GlaReader` decodes one
 version 6 frame with 24-bit pool indices, compressed quaternions and parent
 transforms. The analyzer skins bolt and wing vertices using GLM weights before
 measuring directions and lateral bounds. Ghoul2 freezes reversed clips at
-the low endpoint plus one. The preview still draws the bind pose.
+the low endpoint plus one. The preview shares the sequence selection, skinning,
+bolt axes and hit-region mapping in `VehiclePose`.
 
 ### GLM geometry
 
@@ -305,7 +306,11 @@ the mesh. Only the current request can publish its result. `ModelPreviewScene`
 centres visible geometry on referenced vertices, applies the Ghoul2 root
 rotation to GLM positions and normals, converts Z-up to Y-up and
 uses normals for neutral lighting. `PreviewSession.SetModel` resets the
-camera and submits double-sided triangles through the existing backend.
+camera for new models and submits double-sided triangles through the existing backend.
+Vehicle pose changes preserve the camera. The scene skins visible vertices
+and normals and prepares a second vertex buffer with fighter damage colors.
+The overlay projects tag vertex 2 and muzzle directions with the same root
+rotation, fit and orbit camera as the mesh. It does not intercept pointer input.
 
 ### Preview data flow
 
