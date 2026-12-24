@@ -193,9 +193,9 @@ public sealed class ModelPreviewViewModel : ReactiveObject
                 _skinPaths = _profile.Assets.GetSkinPaths();
                 ResetSkin();
             }
-            var fields = _entry?.BlockPath == null
+            var fields = _entry is not { } entry || (entry.BlockPath == null && entry.BlockIndex < 0)
                 ? _entry?.File.Document.Descendants()
-                : _entry.ResolveBlock()?.Children;
+                : entry.ResolveBlock()?.Children;
             string? reference = fields?.OfType<FaKeyValueToken>().Select(t => t.Value.Trim())
                 .FirstOrDefault(AssetIndex.IsPreviewModel);
             if (_entry?.Extension == ".veh")

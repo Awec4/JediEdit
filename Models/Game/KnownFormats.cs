@@ -51,17 +51,29 @@ public static class KnownFormats
     /// <summary>Extensions that never expose a structured form in the editor.</summary>
     public static readonly string[] FormlessExtensions = [".txt", ".dat"];
 
+    /// <summary>Structured file names that opt back into forms and raw editing
+    /// even though their extension is formless/read-only by default.</summary>
+    public static readonly string[] StructuredDatFiles = ["items.dat", "weapons.dat"];
+
     /// <summary>Extensions whose raw text is intentionally read-only.</summary>
     public static readonly string[] ReadOnlyRawExtensions = [".dat"];
 
+    public static bool HasStructuredDatForm(string entryName)
+    {
+        return IsDatFormat(entryName) &&
+               StructuredDatFiles.Contains(Path.GetFileName(entryName), StringComparer.OrdinalIgnoreCase);
+    }
+
     public static bool HasForm(string entryName)
     {
-        return !FormlessExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+        return HasStructuredDatForm(entryName) ||
+               !FormlessExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool AllowsRawEditing(string entryName)
     {
-        return !ReadOnlyRawExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+        return HasStructuredDatForm(entryName) ||
+               !ReadOnlyRawExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool IsDatFormat(string entryName)

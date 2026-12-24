@@ -1,0 +1,17 @@
+{
+  "Id": "ammo_types",
+  "Source": "OpenJK code/game/g_weaponLoad.cpp WPN_Ammo and code/game/g_itemLoad.cpp IT_Tag AMMO_* tokens",
+  "Values": [
+    { "Value": "AMMO_NONE", "Label": "None" },
+    { "Value": "AMMO_FORCE", "Label": "Force" },
+    { "Value": "AMMO_BLASTER", "Label": "Blaster" },
+    { "Value": "AMMO_POWERCELL", "Label": "Power Cell" },
+    { "Value": "AMMO_METAL_BOLTS", "Label": "Metal Bolts" },
+    { "Value": "AMMO_ROCKETS", "Label": "Rockets" },
+    { "Value": "AMMO_EMPLACED", "Label": "Emplaced" },
+    { "Value": "AMMO_THERMAL", "Label": "Thermal" },
+    { "Value": "AMMO_TRIPMINE", "Label": "Trip Mine" },
+    { "Value": "AMMO_DETPACK", "Label": "Det Pack" },
+    { "Value": "AMMO_FLAMER", "Label": "Flamer", "Games": ["swgl"] }
+  ]
+}

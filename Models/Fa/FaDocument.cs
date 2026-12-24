@@ -10,6 +10,20 @@ public sealed class FaDocument
 
     public string Serialize() => FaSerializer.Serialize(Tokens);
 
+    /// <summary>Position in the serialized text of a top-level block's header
+    /// (after its indentation), or -1 when the block is not in this document.</summary>
+    public int OffsetOf(FaBlockToken block)
+    {
+        int offset = 0;
+        foreach (var token in Tokens)
+        {
+            if (ReferenceEquals(token, block)) return offset + block.LeadingWhitespace.Length;
+            offset += token.RawText.Length;
+        }
+
+        return -1;
+    }
+
     public IEnumerable<FaToken> Descendants()
     {
         foreach (var token in Tokens)
@@ -129,9 +143,10 @@ public sealed class FaDocument
     /// <paramref name="targetBlock"/> targets that exact block instance (needed
     /// when duplicate block names exist). Returns true when an existing entry was
     /// updated in place; a missing named block is a no-op (never falls back to
-    /// top level).</summary>
+    /// top level). <paramref name="leading"/> puts a new pair first in the scope.</summary>
     public bool SetValue(
-        string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null)
+        string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null,
+        bool leading = false)
     {
         List<FaToken> tokens;
         if (blockKey == null)
@@ -153,10 +168,10 @@ public sealed class FaDocument
             tokens = scope.Children;
         }
 
-        return SetValueInScope(tokens, key, value, quoted);
+        return SetValueInScope(tokens, key, value, quoted, leading);
     }
 
-    private static bool SetValueInScope(List<FaToken> tokens, string key, string value, bool quoted)
+    private static bool SetValueInScope(List<FaToken> tokens, string key, string value, bool quoted, bool leading)
     {
         foreach (var token in tokens)
         {
@@ -168,7 +183,9 @@ public sealed class FaDocument
             }
         }
 
-        tokens.Add(CreateStyledKeyValue(tokens, key, value, quoted));
+        // A leading key goes before the first existing pair, below any comments.
+        int first = leading ? tokens.FindIndex(t => t is FaKeyValueToken) : -1;
+        tokens.Insert(first >= 0 ? first : tokens.Count, CreateStyledKeyValue(tokens, key, value, quoted));
         return false;
     }
 

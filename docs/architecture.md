@@ -27,7 +27,8 @@ keep edits byte-stable.
   - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, team,
     and other asset names from archives and loaded files for autocomplete.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
-  - `KnownFormats` lists editable text extensions and `GameKind`.
+  - `KnownFormats` lists editable text extensions, the structured `.dat` file names
+    that opt into forms/raw editing (`items.dat`, `weapons.dat`), and `GameKind`.
 - **`Services/` — stateless or file-backed logic.**
   - `TemplateService` loads `Templates/formats/*.json` and resolves fields, enums,
     and dynamic-field patterns.
@@ -408,7 +409,9 @@ use the same export path with a single game-relative entry.
 ## Diagnostics and validation
 
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
-  flag tokens, level bounds, `bool`/numeric qboolean values, `vector3` components, and field-specific `StandaloneValues` such as `FP_ALL`.
+  `StoreEnumIndex` numeric indexes, flag tokens, level bounds, `bool`/numeric qboolean
+  values, `vector3` components, `WarningLength` / `MaxLength` string limits, and
+  field-specific `StandaloneValues` such as `FP_ALL`.
 - `ClassSpecialBindings` warns when an `.mbch` class has an ability that only a
   class special can trigger but no slot binds it. Omitted slots use the defaults
   of the `MBClass`. The rules come from `SpecialBinding` and `DefaultSpecials`
@@ -420,19 +423,24 @@ use the same export path with a single game-relative entry.
   stable.
 - `LoadErrorCheck` finds values that make the game stop loading or crash: fields
   marked `Required` in the templates, blank class slots, incomplete custom skills,
-  a trailing key without a value, a missing closing brace, and illegal blade counts.
-  Only these set `IsMajor`, which drives the **MAJOR** tag and **Major issues** filter,
-  and `MainViewModel` refuses to save or overwrite any file that has one.
+  a trailing key without a value, a missing closing brace, illegal blade counts,
+  and block-entry rules: required/conditional names, duplicate `Unique` names
+  within one file, and fixed-allocation `MaxLength` overflow. Only these set
+  `IsMajor`, which drives the **MAJOR** tag and **Major issues** filter, and
+  `MainViewModel` refuses to save or overwrite any file that has one.
 - Save warns when other errors remain.
 
 ## Templates and enum data
 
-- `Templates/formats/*.json` implement schema v1 (see
-  `Templates/formats/README.md`). Templates are block-scoped by default
-  (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc`.
-  `block` fields bind one named block, `blockList` fields bind numbered
-  families, and `classList` fields own a nested class/subclass list plus its
-  icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
+  - `Templates/formats/*.json` implement schema v1 (see
+    `Templates/formats/README.md`). Templates are block-scoped by default
+    (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc` and
+    anonymous top-level block files such as `items.dat`/`weapons.dat`.
+    Filename-scoped templates (`FileNames`) resolve through `TemplateService.FindForFile`
+    so formats can share an extension. `block` fields bind one named block,
+    `blockList` fields bind numbered
+    families, and `classList` fields own a nested class/subclass list plus its
+    icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).
 - `TemplateComposer` resolves block and section fragments and expands numbered
   fields during format loading. It substitutes section parameters before
   expanding repeated fields. Each instance of the VEH turret section owns its

@@ -51,12 +51,11 @@ public static class FileDiagnosticsService
 
         if (template.IsBlockEntries)
         {
-            var blocks = targetBlock != null ? [targetBlock] : document.Tokens.OfType<FaBlockToken>()
-                .Where(b => b.Key.Length > 0)
-                .ToList();
+            var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
             if (targetBlock == null)
             {
-                foreach (var duplicate in blocks.GroupBy(b => b.Key, StringComparer.OrdinalIgnoreCase)
+                foreach (var duplicate in blocks.Where(b => b.Key.Length > 0)
+                             .GroupBy(b => b.Key, StringComparer.OrdinalIgnoreCase)
                              .Where(g => g.Count() > 1))
                 {
                     issues.Add(new DiagnosticIssue(
@@ -71,9 +70,16 @@ public static class FileDiagnosticsService
                 }
             }
 
-            foreach (var block in blocks)
+            for (int i = 0; i < blocks.Count; i++)
             {
-                ScanScope(block.Children, block.Key, block.Key, template.Fields, template, enums,
+                var block = blocks[i];
+                if (targetBlock != null && !ReferenceEquals(block, targetBlock))
+                {
+                    continue;
+                }
+
+                string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
+                ScanScope(block.Children, block.Key, label, template.Fields, template, enums,
                     issues, block, scopeIsEntryFields: true);
             }
         }
@@ -196,6 +202,19 @@ public static class FileDiagnosticsService
                 TargetBlock: targetBlock));
         }
 
+        var leadingKeys = fields.Where(f => f.Leading).Select(f => f.Field).ToList();
+        if (leadingKeys.Count > 0)
+        {
+            var pairs = scope.OfType<FaKeyValueToken>().ToList();
+            bool IsLeading(FaKeyValueToken kv) => leadingKeys.Contains(kv.Key, StringComparer.OrdinalIgnoreCase);
+            if (pairs.FirstOrDefault(IsLeading) is { } late && !IsLeading(pairs[0]))
+            {
+                issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {late.Key}",
+                    $"'{late.Key}' must be the first key in its block. Move the line up in Raw.",
+                    null, DiagnosticFixKind.None, blockKey, late.Key, null, targetBlock));
+            }
+        }
+
         var knownKeys = fields.Where(f => f.IsScalar)
             .Select(f => f.Field).ToList();
 
@@ -249,6 +268,13 @@ public static class FileDiagnosticsService
             var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {
+                // LoadErrorCheck reports the overflow of every occurrence of an entry
+                // field as a major issue; avoid a duplicate.
+                if (valueIssue.IsMajor && field.MaxLength.HasValue && scopeIsEntryFields && fields.Contains(field))
+                {
+                    continue;
+                }
+
                 // Key-based fixes cannot address one specific occurrence.
                 string? canonical = field.PerOccurrence ? null : BuildCanonicalFullValue(kv.Value, field, enums);
                 issues.Add(new DiagnosticIssue(
@@ -387,6 +413,16 @@ public static class FileDiagnosticsService
         if (values.Count == 0)
         {
             return null;
+        }
+
+        if (field.StoreEnumIndex)
+        {
+            // The file holds the position in the enum list, never the token.
+            string token = value.Trim();
+            string? match = values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase))?.Value
+                ?? FindClosest(token, values.Select(v => v.Value).ToList());
+            int index = values.ToList().FindIndex(v => v.Value == match);
+            return index < 0 ? null : index.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         bool changed = false;

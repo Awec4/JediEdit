@@ -206,6 +206,23 @@ public sealed class LoadErrorTests : IDisposable
     }
 
     [Fact]
+    public async Task BlockDatWeaponClassErrors_RefuseOverwrite()
+    {
+        string overflow = "{\r\n\tweapontype\tWP_BLASTER\r\n\tweaponclass\t" + new string('a', 32) + "\r\n}\r\n";
+        string path = Write("weapons.dat", overflow);
+        var (vm, _, notices, confirms) = Load(path);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        await Run(vm.OverwriteLooseCommand.Execute());
+
+        string notice = Assert.Single(notices);
+        Assert.Contains("weapons.dat", notice);
+        Assert.Contains("block 1:weaponclass", notice);
+        Assert.Empty(confirms);
+        Assert.Equal(overflow, File.ReadAllText(path));
+    }
+
+    [Fact]
     public async Task Pk3Save_IsRefusedForAnotherEditedFileInTheArchive()
     {
         string pk3 = Path.Combine(_dir, "s.pk3");

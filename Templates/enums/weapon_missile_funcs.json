@@ -1,0 +1,27 @@
+{
+  "Id": "weapon_missile_funcs",
+  "Source": "OpenJK code/game/g_weaponLoad.cpp funcs table",
+  "Values": [
+    { "Value": "bryar_func", "Label": "Bryar Projectile" },
+    { "Value": "bryar_alt_func", "Label": "Bryar Alt Projectile" },
+    { "Value": "blaster_func", "Label": "Blaster Projectile" },
+    { "Value": "blaster_alt_func", "Label": "Blaster Alt Projectile" },
+    { "Value": "bowcaster_func", "Label": "Bowcaster Projectile" },
+    { "Value": "repeater_func", "Label": "Repeater Projectile" },
+    { "Value": "repeater_alt_func", "Label": "Repeater Alt Projectile" },
+    { "Value": "demp2_func", "Label": "DEMP2 Projectile" },
+    { "Value": "demp2_alt_func", "Label": "DEMP2 Alt Projectile" },
+    { "Value": "flechette_func", "Label": "Flechette Projectile" },
+    { "Value": "flechette_alt_func", "Label": "Flechette Alt Projectile" },
+    { "Value": "rocket_func", "Label": "Rocket Projectile" },
+    { "Value": "rocket_alt_func", "Label": "Rocket Alt Projectile" },
+    { "Value": "conc_func", "Label": "Concussion Projectile" },
+    { "Value": "emplaced_func", "Label": "Emplaced Projectile" },
+    { "Value": "turret_func", "Label": "Turret Projectile" },
+    { "Value": "atstmain_func", "Label": "AT-ST Main Projectile" },
+    { "Value": "atst_side_alt_func", "Label": "AT-ST Side Alt Projectile" },
+    { "Value": "atst_side_main_func", "Label": "AT-ST Side Main Projectile" },
+    { "Value": "tusk_shot_func", "Label": "Tusken Shot Projectile" },
+    { "Value": "noghri_shot_func", "Label": "Noghri Shot Projectile" }
+  ]
+}

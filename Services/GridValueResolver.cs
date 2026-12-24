@@ -75,7 +75,7 @@ public static class GridValueResolver
         {
             var block = targetBlock ?? document.Tokens
                 .OfType<FaBlockToken>()
-                .FirstOrDefault(b => b.Key.Length > 0);
+                .FirstOrDefault();
             return block?.Children;
         }
 
@@ -101,24 +101,39 @@ public static class GridValueResolver
         {
             var block = targetBlock ?? document.Tokens
                 .OfType<FaBlockToken>()
-                .FirstOrDefault(b => b.Key.Length > 0);
+                .FirstOrDefault();
             if (block == null)
             {
                 return null;
             }
 
-            if (template.EntryNameField == null)
+            var nameFields = template.EntryNameFields is { Count: > 0 }
+                ? template.EntryNameFields
+                : template.EntryNameField is { Length: > 0 } single ? [single] : null;
+            if (nameFields == null)
             {
-                return block.Key;
+                return block.Key.Length > 0 ? block.Key : null;
             }
 
-            return block.Children
-                .OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(template.EntryNameField, StringComparison.OrdinalIgnoreCase))
-                ?.Value ?? block.Key;
+            foreach (string field in nameFields)
+            {
+                string? value = block.Children
+                    .OfType<FaKeyValueToken>()
+                    .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
+                    ?.Value;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+            }
+
+            return block.Key.Length > 0 ? block.Key : null;
         }
 
-        if (template.EntryNameField == null)
+        var fileFields = template.EntryNameFields is { Count: > 0 }
+            ? template.EntryNameFields
+            : template.EntryNameField is { Length: > 0 } singleField ? [singleField] : null;
+        if (fileFields == null)
         {
             return null;
         }
@@ -143,10 +158,19 @@ public static class GridValueResolver
             return null;
         }
 
-        return scope
-            .OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(template.EntryNameField, StringComparison.OrdinalIgnoreCase))
-            ?.Value;
+        foreach (string field in fileFields)
+        {
+            string? value = scope
+                .OfType<FaKeyValueToken>()
+                .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
+                ?.Value;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+        }
+
+        return null;
     }
 
     private static string FormatPowerEstimate(FaDocument document, PowerProfile? power)

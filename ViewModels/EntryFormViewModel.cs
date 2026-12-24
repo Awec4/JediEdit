@@ -58,7 +58,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         }
 
         _targetBlock = targetBlock;
-        BlockPath = blockPath ?? targetBlock?.Key;
+        BlockPath = blockPath ?? (targetBlock is { Key.Length: > 0 } block ? block.Key : null);
 
         FileName = file.FileName;
         AllTabs = [];
@@ -78,7 +78,6 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     {
         var blocks = file.Document.Tokens
             .OfType<FaBlockToken>()
-            .Where(b => b.Key.Length > 0)
             .ToList();
         if (blockPath != null)
         {
@@ -94,12 +93,13 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 return match;
             }
         }
-        else if (blockIndex >= 0 && blockIndex < blocks.Count)
+        else if (blockIndex >= 0)
         {
-            return blocks[blockIndex];
+            // Another block must never stand in for one that no longer exists.
+            return blockIndex < blocks.Count ? blocks[blockIndex] : null;
         }
 
-        return blocks.FirstOrDefault();
+        return blocks.FirstOrDefault(b => b.Key.Length > 0) ?? blocks.FirstOrDefault();
     }
 
     public string FileName { get; }
@@ -554,6 +554,11 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     {
         string current = FindFieldValue(condition.Field) ?? string.Empty;
         if (condition.NotEmpty && current.Trim().Length == 0)
+        {
+            return false;
+        }
+
+        if (condition.Empty && current.Trim().Length > 0)
         {
             return false;
         }
@@ -1230,6 +1235,11 @@ public abstract class FieldViewModel : ViewModelBase
 
     public abstract string EditorKind { get; }
 
+    /// <summary>Converts the editor value to the text stored in the document.
+    /// Enum fields with <see cref="FieldTemplate.StoreEnumIndex"/> write the
+    /// selected option's index instead of its token.</summary>
+    protected virtual string CommitValue(EnumDataService enums) => Value;
+
     /// <summary>Applies the editor value; returns true when the document changed.</summary>
     public virtual bool Commit(
         FaDocument document, string? blockKey, EnumDataService enums, FaBlockToken? targetBlock = null)
@@ -1246,10 +1256,12 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
+        string commitValue = CommitValue(enums);
+
         // A raw double quote would terminate a quoted FA value and corrupt the
         // token stream, and the game parser has no portable escape syntax.
         // Reject it before it reaches the document.
-        if (Value.Contains('"'))
+        if (commitValue.Contains('"'))
         {
             Error = "Value cannot contain a double quote (\").";
             return false;
@@ -1265,9 +1277,9 @@ public abstract class FieldViewModel : ViewModelBase
             if (ScopeTokens(document, blockKey, targetBlock)?.Contains(_occurrence) != true)
                 return false;
 
-            Error = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums)?.Message ?? string.Empty;
-            if (string.Equals(_occurrence.Value, Value, StringComparison.Ordinal)) return false;
-            _occurrence.SetValue(Value, _occurrence.IsValueQuoted);
+            Error = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums)?.Message ?? string.Empty;
+            if (string.Equals(_occurrence.Value, commitValue, StringComparison.Ordinal)) return false;
+            _occurrence.SetValue(commitValue, _occurrence.IsValueQuoted);
             return true;
         }
 
@@ -1277,26 +1289,27 @@ public abstract class FieldViewModel : ViewModelBase
         }
 
         var original = FindToken(document, Key, blockKey, IsTopLevel, targetBlock)?.Value;
-        if (string.Equals(original, Value, StringComparison.Ordinal))
+        if (string.Equals(original, commitValue, StringComparison.Ordinal))
         {
             // The user typed and reverted (or re-committed an already-written
             // value). The document is unchanged, but its validation state must
             // still be reported: an invalid value already written stays invalid
             // on subsequent commits until the user fixes it.
-            var existingIssue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+            var existingIssue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums);
             Error = existingIssue?.Message ?? string.Empty;
             return false;
         }
 
         // Never append keys that exist nowhere in the file and have no content.
-        if (original == null && string.IsNullOrWhiteSpace(Value))
+        if (original == null && string.IsNullOrWhiteSpace(commitValue))
         {
             Error = string.Empty;
             return false;
         }
 
-        SetValue(document, blockKey, Key, Value, ResolveQuotes(document, blockKey, targetBlock), IsTopLevel, targetBlock);
-        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+        SetValue(document, blockKey, Key, commitValue, ResolveQuotes(document, blockKey, targetBlock), IsTopLevel, targetBlock,
+            FieldTemplate.Leading);
+        var issue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
         return true;
     }
@@ -1396,6 +1409,11 @@ public abstract class FieldViewModel : ViewModelBase
 
     private bool DefaultQuoting(string value)
     {
+        if (FieldTemplate.Unquoted)
+        {
+            return false;
+        }
+
         if (FieldTemplate.Quoted ||
             MustQuoteType(FieldTemplate.Type) ||
             (FieldTemplate.Type == "string" && Key.Equals("name", StringComparison.OrdinalIgnoreCase)))
@@ -1464,6 +1482,11 @@ public abstract class FieldViewModel : ViewModelBase
             return true;
         }
 
+        if (FieldTemplate.Unquoted)
+        {
+            return false;
+        }
+
         if (FieldTemplate.Quoted ||
             MustQuoteType(FieldTemplate.Type) ||
             (FieldTemplate.Type == "string" && Key.Equals("name", StringComparison.OrdinalIgnoreCase)))
@@ -1504,9 +1527,9 @@ public abstract class FieldViewModel : ViewModelBase
 
     protected static void SetValue(
         FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel,
-        FaBlockToken? targetBlock = null)
+        FaBlockToken? targetBlock = null, bool leading = false)
     {
-        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted, targetBlock);
+        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted, targetBlock, leading);
     }
 }
 
@@ -1710,6 +1733,13 @@ public sealed class EnumFieldViewModel : FieldViewModel
             }
         }
 
+        if (template.StoreEnumIndex && data != null &&
+            int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int storedIndex) &&
+            storedIndex >= 0 && storedIndex < data.Values.Count)
+        {
+            Value = data.Values[storedIndex].Value;
+        }
+
         _selected = Options.FirstOrDefault(o => o.Value.Equals(Value.Trim(), StringComparison.OrdinalIgnoreCase));
         if (_selected == null && !string.IsNullOrWhiteSpace(Value))
         {
@@ -1717,6 +1747,28 @@ public sealed class EnumFieldViewModel : FieldViewModel
             Options.Add(_selected);
         }
         EndInit();
+    }
+
+    protected override string CommitValue(EnumDataService enums)
+    {
+        if (!FieldTemplate.StoreEnumIndex)
+        {
+            return base.CommitValue(enums);
+        }
+
+        var values = enums.GetEnum(FieldTemplate.EnumRef)?.Values;
+        if (values != null)
+        {
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (values[i].Value.Equals(Value.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return i.ToString(CultureInfo.InvariantCulture);
+                }
+            }
+        }
+
+        return base.CommitValue(enums);
     }
 
     public ObservableCollection<EnumOptionViewModel> Options { get; }

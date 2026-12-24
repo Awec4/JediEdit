@@ -25,8 +25,11 @@ public static class LoadErrorCheck
         var issues = new List<ValidationIssue>();
         if (template.IsBlockEntries)
         {
+            var allBlocks = document.Tokens.OfType<FaBlockToken>().ToList();
+            var selectedBlocks = targetBlock != null ? [targetBlock] : allBlocks;
             if (template.Format.Equals("sab", StringComparison.OrdinalIgnoreCase))
-                CheckBladeCounts(targetBlock != null ? [targetBlock] : document.Tokens.OfType<FaBlockToken>(), issues);
+                CheckBladeCounts(selectedBlocks, issues);
+            CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues);
             return issues;
         }
 
@@ -69,6 +72,10 @@ public static class LoadErrorCheck
     private static FaKeyValueToken? FirstValue(IEnumerable<FaToken> scope, string key) =>
         scope.OfType<FaKeyValueToken>().FirstOrDefault(kv => kv.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
+    // Block-entry loaders assign each line as they read it, so the last one stays.
+    private static FaKeyValueToken? LastValue(IEnumerable<FaToken> scope, string key) =>
+        scope.OfType<FaKeyValueToken>().LastOrDefault(kv => kv.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+
     private static bool IsBlank(FaKeyValueToken? token) => string.IsNullOrWhiteSpace(token?.Value);
 
     private static void Add(List<ValidationIssue> issues, string? block, string key, string problem)
@@ -76,6 +83,121 @@ public static class LoadErrorCheck
         string location = block == null ? key : $"{block}:{key}";
         if (issues.All(i => !i.Field.Equals(location, StringComparison.OrdinalIgnoreCase)))
             issues.Add(new ValidationIssue(location, $"{problem} The game would crash, so this file cannot be saved.", true, IsMajor: true));
+    }
+
+    private static void AddBlocking(List<ValidationIssue> issues, string? block, string key, string problem)
+    {
+        string location = block == null ? key : $"{block}:{key}";
+        string message = $"{problem} This file cannot be saved until it is fixed.";
+        if (issues.All(i => !(i.Field.Equals(location, StringComparison.OrdinalIgnoreCase) && i.Message == message)))
+            issues.Add(new ValidationIssue(location, message, true, IsMajor: true));
+    }
+
+    /// <summary>Validates per-block rules for block-entry templates: required
+    /// names, unique names within one file, and fixed-allocation string limits.
+    /// Type-scoped rules such as RequiredWhen are evaluated per block.</summary>
+    private static void CheckBlockEntries(
+        FormatTemplate template, List<FaBlockToken> allBlocks, List<FaBlockToken> selectedBlocks,
+        FaBlockToken? targetBlock, List<ValidationIssue> issues)
+    {
+        var scalarFields = template.Fields.Where(f => f.IsScalar).ToList();
+        foreach (var block in selectedBlocks)
+        {
+            string label = BlockLabel(allBlocks, block);
+            foreach (var field in scalarFields)
+            {
+                var token = LastValue(block.Children, field.Field);
+                if (field.MaxLength.HasValue)
+                {
+                    // Every occurrence is copied into the fixed buffer, not only the last.
+                    foreach (var occurrence in block.Children.OfType<FaKeyValueToken>()
+                                 .Where(kv => kv.Key.Equals(field.Field, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        if (MbchValidator.LengthIssue($"{label}:{field.Field}", occurrence.Value, field)
+                                is { IsError: true } lengthIssue && !issues.Contains(lengthIssue))
+                        {
+                            issues.Add(lengthIssue);
+                        }
+                    }
+                }
+
+                bool required = (field.Required ||
+                    (field.RequiredWhen != null && ConditionMet(block.Children, field.RequiredWhen))) &&
+                    (field.OptionalWhen == null || !ConditionMet(block.Children, field.OptionalWhen));
+                if (required && IsBlank(token))
+                {
+                    AddBlocking(issues, label, field.Field, $"'{field.Field}' is required but is blank or missing.");
+                }
+            }
+        }
+
+        foreach (var field in scalarFields.Where(f => f.Unique))
+        {
+            var values = allBlocks.Where(block =>
+                    field.UniqueIgnoreWhen == null || !ConditionMet(block.Children, field.UniqueIgnoreWhen))
+                .Select(block => (
+                    Block: block,
+                    Index: allBlocks.IndexOf(block),
+                    Value: LastValue(block.Children, field.Field)?.Value.Trim()))
+                .Where(item => !string.IsNullOrWhiteSpace(item.Value))
+                .ToList();
+
+            foreach (var duplicate in values
+                         .GroupBy(item => item.Value!, StringComparer.OrdinalIgnoreCase)
+                         .Where(group => group.Count() > 1))
+            {
+                foreach (var item in duplicate)
+                {
+                    if (targetBlock != null && !ReferenceEquals(item.Block, targetBlock))
+                    {
+                        continue;
+                    }
+
+                    string label = item.Block.Key.Length > 0 ? item.Block.Key : $"block {item.Index + 1}";
+                    AddBlocking(issues, label, field.Field,
+                        $"'{field.Field}' value '{item.Value}' is duplicated within this file; names must be unique.");
+                }
+            }
+        }
+    }
+
+    private static string BlockLabel(List<FaBlockToken> allBlocks, FaBlockToken block)
+    {
+        if (block.Key.Length > 0)
+        {
+            return block.Key;
+        }
+
+        int index = allBlocks.IndexOf(block);
+        return index >= 0 ? $"block {index + 1}" : "block";
+    }
+
+    private static bool ConditionMet(IReadOnlyList<FaToken> scope, FieldVisibilityCondition condition)
+    {
+        string current = LastValue(scope, condition.Field)?.Value ?? string.Empty;
+        if (condition.NotEmpty && current.Trim().Length == 0)
+        {
+            return false;
+        }
+
+        if (condition.Empty && current.Trim().Length > 0)
+        {
+            return false;
+        }
+
+        if (condition.Equal != null &&
+            !current.Equals(condition.Equal, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (condition.OneOf is { Count: > 0 } &&
+            condition.OneOf.All(v => !v.Equals(current, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private static void CheckRequired(

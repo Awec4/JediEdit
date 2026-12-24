@@ -302,8 +302,9 @@ public sealed class FaParser
 
         string eol = ReadLineEnding();
 
+        // "NAME // comment" above a brace is still a header; a key with a value is not.
         // In an anonymous scope a following brace belongs to a sibling, even after a bare flag.
-        bool commentedHeader = _anonymousNestedBlocks && _depth == 0 && value.Length == 0;
+        bool commentedHeader = value.Length == 0;
         if (!InDirectiveScope && (trailingComment.Length == 0 || commentedHeader) &&
             TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
         {

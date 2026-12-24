@@ -8,7 +8,9 @@ Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`, `cl
 `npc_saber_colors`, `npc_saber_styles`, `npc_sexes`, `npc_teams`, `powerups`, `resources`,
 `sab_saber_colors`, `sab_saber_styles`, `sab_saber_types`, `saber_styles`,
 `saber_style_perks`, `siege_help_icons`, `swgl_attributes`, `swgl_lightning_colors`,
-`time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`.
+`time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`,
+`item_names`, `item_tags`, `item_types`, `ammo_types`, `weapon_types`,
+`weapon_missile_funcs`.
 
 ## Shape
 

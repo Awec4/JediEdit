@@ -40,6 +40,12 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     public GameEntry Entry { get; }
 
+    /// <summary>Tab id: the extension, or the file name for structured .dat
+    /// files, whose templates and columns differ per file.</summary>
+    public string FileTypeId => KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
+        ? Path.GetFileName(Entry.File.EntryPath).ToLowerInvariant()
+        : Extension;
+
     private string _baseDisplayName;
     private string _displayName;
     public string DisplayName { get => _displayName; private set => this.RaiseAndSetIfChanged(ref _displayName, value); }
@@ -122,7 +128,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     {
         var row = new EntryRowViewModel(entry, textures, vehicles);
 
-        var template = templates.FindForExtension(entry.Extension);
+        var template = templates.FindForFile(entry.File.EntryPath);
         if (template != null)
         {
             row.ApplyTemplateColumns(entry.File.Document, template, enums, power);
@@ -149,7 +155,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         GridValues.Replace(values);
         RefreshDiagnosticsBadge(template, enums, block);
 
-        if (template.EntryNameField != null)
+        if (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
         {
             string? entryName = GridValueResolver.ResolveEntryName(document, template, block);
             if (!string.IsNullOrWhiteSpace(entryName))
@@ -178,7 +184,7 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null)
     {
-        var template = templates.FindForExtension(Entry.Extension);
+        var template = templates.FindForFile(Entry.File.EntryPath);
         if (template != null)
         {
             ApplyTemplateColumns(Entry.File.Document, template, enums, power);
@@ -257,6 +263,16 @@ public sealed class EditorViewModel : ViewModelBase
     {
         get => _isEnabled;
         set => this.RaiseAndSetIfChanged(ref _isEnabled, value);
+    }
+
+    /// <summary>Counts row selections. The raw view scrolls to the selected
+    /// block once per selection, so edits never move the text being read.</summary>
+    public int SelectionVersion { get; private set; }
+
+    internal void NotifySelected()
+    {
+        SelectionVersion++;
+        this.RaisePropertyChanged(nameof(SelectionVersion));
     }
 }
 
@@ -395,7 +411,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        var template = _templateService.FindForExtension(row.Entry.Extension);
+        var template = _templateService.FindForFile(row.Entry.File.EntryPath);
         if (template == null)
         {
             DiagnosticIssues = [];
@@ -723,7 +739,8 @@ public sealed partial class MainViewModel : ViewModelBase
         get => _selectedFileTypeTab;
         set
         {
-            if (Equals(_selectedFileTypeTab, value))
+            // Clearing the bound tab list makes the strip write back null.
+            if (_replacingTabs || Equals(_selectedFileTypeTab, value))
             {
                 return;
             }
@@ -749,18 +766,28 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    private bool _replacingTabs;
+
     private void RebuildFileTypeTabs()
     {
         var counts = _allRows
-            .GroupBy(r => r.Extension, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(r => r.FileTypeId, StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
 
-        FileTypeTabs.Clear();
-        FileTypeTabs.Add(new FileTypeTab("all", "All", _allRows.Count));
-        foreach (var (ext, count) in counts)
+        _replacingTabs = true;
+        try
         {
-            FileTypeTabs.Add(new FileTypeTab(ext, ext, count));
+            FileTypeTabs.Clear();
+            FileTypeTabs.Add(new FileTypeTab("all", "All", _allRows.Count));
+            foreach (var (ext, count) in counts)
+            {
+                FileTypeTabs.Add(new FileTypeTab(ext, ext, count));
+            }
+        }
+        finally
+        {
+            _replacingTabs = false;
         }
 
         string selectedId = _selectedFileTypeTab?.Id ?? "all";
@@ -782,7 +809,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 return [];
             }
 
-            return _templateService.FindForExtension(ext)?.Grid.Columns ?? [];
+            return _templateService.FindForFile(ext)?.Grid.Columns ?? [];
         }
     }
 
@@ -1379,8 +1406,16 @@ public sealed partial class MainViewModel : ViewModelBase
             .ToList() ?? new List<EntryRowViewModel>();
     }
 
+    /// <summary>Raised before a rebuild replaces every row, so the grid can
+    /// keep its scroll position.</summary>
+    public event Action? RowsReplacing;
+
+    /// <summary>Raised once a rebuild has installed its rows and selection.</summary>
+    public event Action? RowsReplaced;
+
     private void InstallRows(List<EntryRowViewModel> rows)
     {
+        RowsReplacing?.Invoke();
         ModelPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
         EndRelatedView();
         _allRows = rows;
@@ -1397,6 +1432,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
         Editor.IsEnabled = IsRawEditableFor(_selectedRow);
         RefreshDiagnostics();
+        RowsReplaced?.Invoke();
     }
 
     private IEnumerable<EntryRowViewModel> FilteredRows()
@@ -1410,7 +1446,7 @@ public sealed partial class MainViewModel : ViewModelBase
         IEnumerable<EntryRowViewModel> rows = _allRows;
         if (_selectedFileTypeTab != null && _selectedFileTypeTab.Id != "all")
         {
-            rows = rows.Where(r => r.Extension == _selectedFileTypeTab.Id);
+            rows = rows.Where(r => r.FileTypeId == _selectedFileTypeTab.Id);
         }
 
         if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
@@ -1429,7 +1465,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private void ApplyFilter()
     {
         if (!IsShowingRelated) _sortedRows = null;
-        _visibleRows.ReplaceAll(FilteredRows());
+        ReplaceVisibleRows(FilteredRows());
         if (IsShowingRelated) this.RaisePropertyChanged(nameof(RelatedTitle));
 
         // A filter can remove the selected row; keep the editors consistent with
@@ -1444,10 +1480,11 @@ public sealed partial class MainViewModel : ViewModelBase
                 candidates = Rows.Where(r => r.Entry.File.NormalizedPath == previous.File.NormalizedPath &&
                     ProfileSettings.PathComparer.Equals(source, r.Entry.File.SourcePk3Path ?? r.Entry.File.LoosePath)).ToList();
             }
-            var sameFile = candidates.FirstOrDefault(r => r.Entry.BlockIndex == previous.BlockIndex &&
+            int previousIndex = _movedBlockIndex ?? previous.BlockIndex;
+            var sameFile = candidates.FirstOrDefault(r => r.Entry.BlockIndex == previousIndex &&
                     r.Entry.BlockPath == previous.BlockPath)
                 ?? (previous.DuplicateCount == 1 ? candidates.FirstOrDefault(r => r.Entry.BlockPath == previous.BlockPath) : null)
-                ?? candidates.FirstOrDefault(r => r.Entry.BlockIndex == previous.BlockIndex)
+                ?? candidates.FirstOrDefault(r => r.Entry.BlockIndex == previousIndex)
                 ?? candidates.FirstOrDefault();
             if (sameFile != null)
             {
@@ -1472,14 +1509,30 @@ public sealed partial class MainViewModel : ViewModelBase
     public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
     {
         if (!IsShowingRelated) _sortedRows = sortedRows;
-        _visibleRows.ReplaceAll(sortedRows);
+        ReplaceVisibleRows(sortedRows);
+    }
+
+    private bool _replacingRows;
+
+    private void ReplaceVisibleRows(IEnumerable<EntryRowViewModel> rows)
+    {
+        _replacingRows = true;
+        try
+        {
+            _visibleRows.ReplaceAll(rows);
+        }
+        finally
+        {
+            _replacingRows = false;
+        }
     }
 
     private void UpdateStatus()
     {
         int entries = _allRows.Count;
         DuplicateRowCount = _allRows.Count(r => r.HasDuplicates);
-        int modified = _allRows.Count(r => r.IsModified);
+        // One file can have many rows, so count files rather than rows.
+        int modified = _allRows.Where(r => r.IsModified).Select(r => r.Entry.File).Distinct().Count();
         string kindName = _activeProfile?.Kind.DisplayName() ?? string.Empty;
         string profileLabel = _activeProfile == null
             ? "none"
@@ -1511,7 +1564,9 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     public Task<bool> TrySelectRowAsync(EntryRowViewModel? row)
     {
-        if (ReferenceEquals(_selectedRow, row))
+        // The grid selects its first row while its list is replaced; that is not
+        // a choice by the user and must not override the row being restored.
+        if (_replacingRows || ReferenceEquals(_selectedRow, row))
         {
             return Task.FromResult(true);
         }
@@ -1520,6 +1575,7 @@ public sealed partial class MainViewModel : ViewModelBase
         SelectedRow = row;
         Editor.Text = row?.Entry.File.RawDisplayText;
         Editor.IsEnabled = false;
+        Editor.NotifySelected();
         RefreshDiagnostics();
         UpdateStatus();
         if (row == null)
@@ -1542,6 +1598,17 @@ public sealed partial class MainViewModel : ViewModelBase
         IsFormLoading = true;
         Form = null;
         return BuildFormForSelectionAsync(row, file, profile, selection);
+    }
+
+    /// <summary>Where the selected block starts in the raw text; 0 for rows that
+    /// stand for a whole file.</summary>
+    public int SelectedRawOffset
+    {
+        get
+        {
+            var entry = _selectedRow?.Entry;
+            return entry?.ResolveBlock() is { } block ? Math.Max(0, entry.File.Document.OffsetOf(block)) : 0;
+        }
     }
 
     private async Task<bool> BuildFormForSelectionAsync(
@@ -1599,7 +1666,7 @@ public sealed partial class MainViewModel : ViewModelBase
         GameFile file, GameProfile? profile, FaBlockToken? targetBlock = null,
         string? blockPath = null, int blockIndex = -1)
     {
-        var template = _templateService.FindForExtension(file.Extension);
+        var template = _templateService.FindForFile(file.EntryPath);
         if (template == null || profile == null)
         {
             return null;
@@ -1654,7 +1721,7 @@ public sealed partial class MainViewModel : ViewModelBase
             if (_selectedFileTypeTab is { Id: not "all" })
             {
                 var targetTab = FileTypeTabs.FirstOrDefault(t =>
-                    t.Id.Equals(row.Extension, StringComparison.OrdinalIgnoreCase));
+                    t.Id.Equals(row.FileTypeId, StringComparison.OrdinalIgnoreCase));
                 if (targetTab != null && !ReferenceEquals(targetTab, _selectedFileTypeTab))
                 {
                     SelectedFileTypeTab = targetTab;
@@ -1762,12 +1829,23 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         var document = file.ParseText(text);
-        bool materialsChanged = file.Extension == ".shader" &&
-            !MaterialNames(file.Document).SequenceEqual(MaterialNames(document));
+        bool blocksChanged = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
+            !BlockKeys(file.Document).SequenceEqual(BlockKeys(document));
+        int? movedIndex = blocksChanged ? MovedBlockIndex(file.Document, document, row!.Entry.BlockIndex) : null;
         file.ReplaceDocument(document);
-        if (materialsChanged)
+        if (blocksChanged)
         {
-            RebuildRows();
+            _movedBlockIndex = movedIndex;
+            try
+            {
+                RebuildRows();
+            }
+            finally
+            {
+                _movedBlockIndex = null;
+            }
+
+            WarnIfShadowed(SelectedRow);
             return;
         }
         RefreshFileRows(file);
@@ -1776,24 +1854,72 @@ public sealed partial class MainViewModel : ViewModelBase
         Form = BuildFormCore(row!.Entry, _activeProfile);
         Editor.IsEnabled = IsRawEditableFor(row);
         RefreshDiagnostics();
-        if (row.Entry.IsShadowed)
-        {
-            ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({row.Entry.DuplicateSummary})");
-        }
-
+        WarnIfShadowed(row);
         RefreshFilteredMembership();
         UpdateStatus();
     }
 
-    private static IEnumerable<string> MaterialNames(FaDocument document) =>
-        document.Tokens.OfType<FaBlockToken>().Where(b => b.Key.Length > 0).Select(b => b.Key);
+    /// <summary>Applies pending raw text before a grid click is handled. The edit
+    /// can replace every row, so this returns the row that now stands for the
+    /// clicked one (the same instance when no rows were replaced).</summary>
+    public EntryRowViewModel? ApplyEditorTextBeforeClick(EntryRowViewModel clicked)
+    {
+        var file = SelectedRow?.Entry.File;
+        if (file == null || !IsRawEditableFor(SelectedRow)) return clicked;
+        var before = file.Document;
+        int generation = _rowGeneration;
+        ApplyEditorText(Editor.Text);
+        if (generation == _rowGeneration) return clicked;
+
+        var entry = clicked.Entry;
+        int index = ReferenceEquals(entry.File, file)
+            ? MovedBlockIndex(before, file.Document, entry.BlockIndex) ?? entry.BlockIndex
+            : entry.BlockIndex;
+        return Rows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, entry.File) && r.Entry.BlockIndex == index)
+            ?? SelectedRow;
+    }
+
+    private void WarnIfShadowed(EntryRowViewModel? row)
+    {
+        if (row?.Entry.IsShadowed == true)
+        {
+            ShowTransientStatus($"Warning: shadowed copy - the winning duplicate will be used by the game. ({row.Entry.DuplicateSummary})");
+        }
+    }
+
+    /// <summary>Keys of the top-level blocks that decide which rows a file has.
+    /// Anonymous blocks count too, because rows address blocks by position.</summary>
+    private static IEnumerable<string> BlockKeys(FaDocument document) =>
+        document.Tokens.OfType<FaBlockToken>().Select(b => b.Key);
+
+    /// <summary>Where the selected block ends up after a raw edit that adds or
+    /// removes blocks, found by matching the unchanged blocks around the edit.</summary>
+    private static int? MovedBlockIndex(FaDocument before, FaDocument after, int index)
+    {
+        var old = before.Tokens.OfType<FaBlockToken>().Select(b => b.RawText).ToList();
+        var edited = after.Tokens.OfType<FaBlockToken>().Select(b => b.RawText).ToList();
+        if (index < 0 || index >= old.Count) return null;
+
+        int limit = Math.Min(old.Count, edited.Count);
+        int prefix = 0;
+        while (prefix < limit && old[prefix] == edited[prefix]) prefix++;
+        if (index < prefix) return index;
+
+        int suffix = 0;
+        while (suffix < limit - prefix && old[^(suffix + 1)] == edited[^(suffix + 1)]) suffix++;
+        return index >= old.Count - suffix
+            ? index + edited.Count - old.Count
+            : Math.Min(index, Math.Max(0, edited.Count - 1));
+    }
+
+    private int? _movedBlockIndex;
 
     /// <summary>Refuses a save when any file it writes would crash the game.</summary>
     private async Task<bool> RefuseCrashingFilesAsync(IEnumerable<GameFile> files)
     {
         const int shown = 8;
         var problems = files
-            .Select(f => (File: f, Template: _templateService.FindForExtension(f.Extension)))
+            .Select(f => (File: f, Template: _templateService.FindForFile(f.EntryPath)))
             .Where(f => f.Template != null)
             .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
                 .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))

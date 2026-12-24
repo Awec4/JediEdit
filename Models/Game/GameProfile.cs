@@ -158,14 +158,18 @@ public sealed class GameProfile
         bool materialRows = templates?.FindForExtension(".shader")?.IsBlockEntries == true;
         foreach (var file in Files)
         {
-            var template = templates?.FindForExtension(file.Extension);
+            var template = templates?.FindForFile(file.EntryPath);
             if (file.Extension == ".shader" && materialRows)
             {
                 entries.AddRange(Shaders.EntriesFor(file));
             }
             else if (template?.IsBlockEntries == true)
             {
-                entries.AddRange(GameEntry.ForBlocks(file, template.Fields.Any(f => f.Type == "anonymousBlocks")));
+                bool staged = template.Fields.Any(f => f.Type == "anonymousBlocks");
+                // File-name scoped formats (items.dat) consist of anonymous blocks and must
+                // stay reachable while empty. Elsewhere anonymous blocks have no usable name.
+                bool fileScoped = template.FileNames is { Count: > 0 };
+                entries.AddRange(GameEntry.ForBlocks(file, includeEmpty: staged || fileScoped, includeAnonymous: fileScoped));
             }
             else
             {

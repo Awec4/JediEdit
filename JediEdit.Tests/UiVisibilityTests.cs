@@ -56,19 +56,23 @@ public class UiVisibilityTests : IDisposable
     }
 
     [Fact]
-    public async Task FormTab_HiddenForTxtAndDat_ShownForTemplateFormats()
+    public async Task FormTab_HiddenForTxtAndUnstructuredDat_ShownForTemplateFormats()
     {
         string txt = WriteFile("readme.txt", "hello\r\n");
-        string dat = WriteFile("items.dat", "name\t\"item\"\r\n");
+        string dat = WriteFile("dms.dat", "name\t\"item\"\r\n");
+        string items = WriteFile("items.dat", "{\r\n\titemname\tITM_NONE\r\n}\r\n");
         string mbch = WriteFile("a.mbch", "ClassInfo\r\n{\r\n\tname\t\"a\"\r\n}\r\n");
 
         var vm = CreateVm();
-        Load(vm, txt, dat, mbch);
-        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".txt"));
+        Load(vm, txt, dat, items, mbch);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "readme.txt"));
         Assert.False(vm.ShowFormTab);
 
-        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".dat"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "dms.dat"));
         Assert.False(vm.ShowFormTab);
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "items.dat"));
+        Assert.True(vm.ShowFormTab);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
         Assert.True(vm.ShowFormTab);
@@ -113,10 +117,10 @@ public class UiVisibilityTests : IDisposable
     }
 
     [Fact]
-    public async Task TextDat_RawIsReadOnlyAndEditsAreIgnored()
+    public async Task UnstructuredTextDat_RawIsReadOnlyAndEditsAreIgnored()
     {
         const string body = "name\t\"item\"\r\n";
-        string dat = WriteFile("items.dat", body);
+        string dat = WriteFile("dms.dat", body);
 
         var vm = CreateVm();
         Load(vm, dat);

@@ -173,9 +173,11 @@ The grid on the left lists every loaded entry.
 
 - **Name** comes from the template's entry-name field when available (for `.mbch`
   this is `name`), the top-level block name for block-entry formats (for `.npc`
-  each NPC block is its own row; for `.veh` each vehicle block is its own row;
-  for `.vwp` each vehicle weapon block is its own row; for `.sab` each lightsaber
-  block is its own row),
+  each NPC block is its own row; for `.veh` each vehicle block is its own row; for
+  `.vwp` each vehicle weapon block is its own row; for `.sab` each lightsaber
+  block is its own row; for `items.dat` each anonymous block is named by its
+  `itemname`; for `weapons.dat` each anonymous block is named by `weapontype`,
+  `ammo`, or `weaponclass`),
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
@@ -185,6 +187,7 @@ The grid on the left lists every loaded entry.
   **Filter by name…** for a case-insensitive substring filter, and choose a
   filter from **All files**. **Changed only** shows unsaved edits. The **Type** column is
   hidden while a single file type is selected because the tab already identifies it.
+  `items.dat` and `weapons.dat` each have their own tab, separate from other `.dat` files.
 - An empty grid shows a hint when no profile is loaded or when no rows match the
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
@@ -238,7 +241,8 @@ appears when you select a shadowed copy. The game uses only the winning copy.
 ## Editing an entry
 
 Selecting a row opens up to four tabs on the right. **Raw** is always present.
-**Form** is hidden for `.txt` and `.dat` files. **Diagnostics** appears for
+**Form** is hidden for `.txt` files and unstructured `.dat` files; `items.dat`
+and `weapons.dat` have structured forms. **Diagnostics** appears for
 errors or warnings and **Duplicates** appears for flagged entries.
 
 ### Review your changes
@@ -568,9 +572,11 @@ field.
 
 The raw tab shows the full file text. Edits apply when the text box loses focus
 and mark the file as modified. Form edits and raw edits stay synchronized:
-switching between tabs does not overwrite one with the other.
+switching between tabs does not overwrite one with the other. Selecting a row that
+stands for one block of a file, such as an NPC, material or item, scrolls the text
+to that block.
 
-For `.dat` files the raw tab is read-only so text edits cannot corrupt a format
+For `.dat` files other than `items.dat` and `weapons.dat`, the raw tab is read-only so text edits cannot corrupt a format
 that is not edited as text. Non-text `.dat` files (binary payloads) are not loaded
 as editable entries, and malformed deeply nested input is preserved verbatim
 instead of being parsed into a broken tree.
@@ -595,7 +601,7 @@ until you apply a fix or edit a field.
 ## Unsaved changes and saving
 
 Edited files are tracked in memory. The status bar shows how many unsaved files
-exist, and **Changed only** filters the grid to them.
+exist (a file with many rows counts once), and **Changed only** filters the grid to them.
 
 - **Save** saves the selected entry:
   - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You

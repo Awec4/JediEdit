@@ -5,7 +5,8 @@ overhaul plan, the milestone notes, and the dependency upgrade plan. Completed
 milestones are not repeated here; see `CHANGELOG.md` for history.
 
 Status: core engine (M1), `.mbch` editing (M2), the `.mbtc` team editor and
-map/team linkage (M3), JA `.scl`/`.team`/`.siege` siege forms, the UX overhaul (bug-fix passes, settings, themes, grid
+map/team linkage (M3), JA `.scl`/`.team`/`.siege` siege forms,
+`items.dat`/`weapons.dat` forms, the UX overhaul (bug-fix passes, settings, themes, grid
 overhaul, diagnostics, conditional fields, power profile), and the Avalonia 12 /
 ReactiveUI 24 dependency upgrade are complete.
 
@@ -59,9 +60,10 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — `items.dat` / `weapons.dat` (multi-entry
-   blocks, preserve comment headers, encoding fallback), and extras such as `.itm`,
-   `.ent`, `.weather` (load-only first).
+1. **Remaining JA formats** — extras such as `.itm`, `.ent`, `.weather` (load-only
+   first). `items.dat` and `weapons.dat` are complete: filename-scoped anonymous
+   block templates, OpenJK field/enum metadata, comment/whitespace preservation,
+   unquoted vector fields, conditional weapon/ammo fields, and encoding fallback.
 2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
    list, refs from the asset index, and a damage/rate/clip power heuristic;
    integrate `.itm`/`.vwp`.
@@ -73,7 +75,47 @@ and relevant grid/section definitions.
    today, would need a dedicated parser/editor.
 
 `entryType: "block"` grid rows are implemented and used by `.npc`, `.veh`, `.vwp`,
-and `.sab`; multi-entry formats such as `.dat` can reuse the same template mechanism.
+and `.sab`; `items.dat` and `weapons.dat` use the same mechanism for anonymous
+top-level blocks, with `FileNames` distinguishing templates that share the `.dat`
+extension.
+
+### Other `.dat` files referenced by OpenJK
+
+Searched the OpenJK JA/MB2 code trees (`code/`, `codemp/`, `codeJK2/`) for `.dat`
+literals and extension defines. Assessment of the remaining ones:
+
+- **`ext_data/items.dat`, `ext_data/weapons.dat`** — implemented above; flat
+  key-value blocks in `{ ... }` with comment headers. **Form + raw editing**
+  (now supported).
+- **`ext_data/dms.dat`** (client `snd_music.cpp`) — human-readable nested brace
+  groups: named music sets containing `entry` blocks and repeated `exit` blocks,
+  with numbered `markerN` / `timeNN` keys and `nextfile`/`nextmark` references.
+  **Suitable for raw/text editing** (generic FA tokens preserve ordering and
+  whitespace), but a form needs custom nested/repeated-group UI and is lower
+  priority than flat templates.
+- **`ext_data/vehicles.dat`** (legacy `bg_vehicleLoad.cpp` comment) — loader path
+  is commented out; current vehicles come from `ext_data/vehicles/*.veh` and
+  `.vwp`. **Not worth form support**; raw/text only if a legacy mod file is found.
+- **`ext_data/objectives.dat`** (`g_objectives.cpp` header comment only) — no
+  active loader in OpenJK JA/MB2; stale comment from the original engine.
+  **Not a current authoring format**; no editor needed.
+- **`fonts/tha_codes.dat`, `fonts/tha_widths.dat`** (rd-common `tr_font.cpp`) —
+  binary arrays of little-endian 32-bit glyph codes/widths (equal length; 9872
+  bytes each in the base assets). **Not suitable for form/text editing**;
+  binary inspector only if Thai font work is ever requested.
+- **`serverbans.dat`** (default `sv_banFile`, server `sv_ccmds.cpp`) — plain text
+  lines of `exception_flag address subnet` written and parsed by the dedicated
+  server. **Suitable for raw/text editing**; a small line-list form could be added
+  later, but it is server state outside pk3 authoring. The separate
+  **`ipwhitelist.dat`** (server `sv_main.cpp`) is a binary array of 32-bit IPs and
+  is **not suitable** for text/form editing.
+- **Engine runtime files** — `journal.dat` / `journaldata.dat` (qcommon
+  `common.cpp`), `servercache.dat` (client `cl_lan.cpp`), and the `.index.dat`
+  sidecar written beside AVI captures (client `cl_avi.cpp`). Generated binary or
+  runtime state, not shipped authoring assets. **Skip.**
+- **Outside OpenJK** — Movie Battles III's `tutorial.dat` (`ui_local.h`,
+  `ui_main.c`, behind `TUTORIAL_STUFF`) stores tutorial progress as a raw binary
+  `tutorial_data_t` struct. Runtime state, **not suitable for form/text editing**.
 
 ## Assets, filters, and previews
 

@@ -24,6 +24,7 @@ public partial class EntryGrid : UserControl
     {
         InitializeComponent();
         EntriesGrid.SelectionChanged += OnSelectionChanged;
+        EntriesGrid.AddHandler(PointerPressedEvent, OnGridPointerPressed, RoutingStrategies.Tunnel);
         // Sorting is wired in XAML (Sorting="OnSorting"); subscribing here as well
         // ran the handler twice per click and inverted the direction toggle.
         DataContextChanged += (_, _) => HookViewModel();
@@ -35,6 +36,8 @@ public partial class EntryGrid : UserControl
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _vm.ScrollToRowRequested -= OnScrollToRowRequested;
+            _vm.RowsReplacing -= OnRowsReplacing;
+            _vm.RowsReplaced -= OnRowsReplaced;
         }
 
         _vm = DataContext as MainViewModel;
@@ -42,9 +45,65 @@ public partial class EntryGrid : UserControl
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
             _vm.ScrollToRowRequested += OnScrollToRowRequested;
+            _vm.RowsReplacing += OnRowsReplacing;
+            _vm.RowsReplaced += OnRowsReplaced;
         }
 
         RebuildColumns();
+    }
+
+    private EntryRowViewModel? FirstVisibleRow() =>
+        EntriesGrid.GetVisualDescendants().OfType<DataGridRow>()
+            .Where(r => r.IsVisible && r.Bounds.Bottom > 0)
+            .OrderBy(r => r.Bounds.Y).FirstOrDefault()?.DataContext as EntryRowViewModel;
+
+    private void ScrollToTop(EntryRowViewModel row)
+    {
+        // Approach from below so the row lands at the top of the viewport.
+        EntriesGrid.ScrollIntoView(_vm!.Rows[^1], null);
+        EntriesGrid.ScrollIntoView(row, null);
+    }
+
+    /// <summary>Keeps the selected row at the same height in the list when a
+    /// rebuild replaces every row object.</summary>
+    private void OnRowsReplacing()
+    {
+        _rowsAboveSelection = null;
+        if (_vm?.SelectedRow is not { } selected || FirstVisibleRow() is not { } first) return;
+        int selectedIndex = _vm.Rows.IndexOf(selected);
+        int firstIndex = _vm.Rows.IndexOf(first);
+        if (selectedIndex < 0 || firstIndex < 0) return;
+        _rowsAboveSelection = selectedIndex - firstIndex;
+    }
+
+    private int? _rowsAboveSelection;
+
+    private void OnRowsReplaced()
+    {
+        if (_rowsAboveSelection is not { } above || _vm?.SelectedRow is not { } selected) return;
+        int index = _vm.Rows.IndexOf(selected);
+        if (index < 0) return;
+        // Resolved now: a click may select another row before the scroll runs.
+        var top = _vm.Rows[Math.Clamp(index - above, 0, _vm.Rows.Count - 1)];
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm?.Rows.Contains(top) == true) ScrollToTop(top);
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Runs before the click moves focus out of the raw editor. Applying
+    /// the edit then would replace the rows under the click and lose it.</summary>
+    private async void OnGridPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_vm is not { } vm || !e.GetCurrentPoint(EntriesGrid).Properties.IsLeftButtonPressed) return;
+        var source = e.Source as Control;
+        var gridRow = source as DataGridRow ?? source?.FindAncestorOfType<DataGridRow>();
+        if (gridRow?.DataContext is not EntryRowViewModel clicked) return;
+        var row = vm.ApplyEditorTextBeforeClick(clicked);
+        if (row == null || row == clicked) return;
+        e.Handled = true;
+        EntriesGrid.Focus();
+        await vm.TrySelectRowAsync(row);
     }
 
     private void OnScrollToRowRequested(EntryRowViewModel row)
@@ -67,9 +126,7 @@ public partial class EntryGrid : UserControl
             Dispatcher.UIThread.Post(() =>
             {
                 if (_vm == null || _vm.IsShowingRelated || first == null || !_vm.Rows.Contains(first)) return;
-                // Approach from below so the saved row returns to the top of the viewport.
-                EntriesGrid.ScrollIntoView(_vm.Rows[^1], null);
-                EntriesGrid.ScrollIntoView(first, null);
+                ScrollToTop(first);
             }, DispatcherPriority.Background);
         }
         // The column set changes when the active profile or the selected
@@ -123,9 +180,7 @@ public partial class EntryGrid : UserControl
         if (_vm == null) return;
         if (!_vm.IsShowingRelated)
         {
-            _firstVisible = EntriesGrid.GetVisualDescendants().OfType<DataGridRow>()
-                .Where(r => r.IsVisible && r.Bounds.Bottom > 0)
-                .OrderBy(r => r.Bounds.Y).FirstOrDefault()?.DataContext as EntryRowViewModel;
+            _firstVisible = FirstVisibleRow();
         }
         await _vm.ShowRelatedAsync(row);
     }
@@ -152,7 +207,7 @@ public partial class EntryGrid : UserControl
             MinWidth = 140
         });
 
-        string? activeExtension = _vm?.SelectedFileTypeTab?.Id;
+        string? activeType = _vm?.SelectedFileTypeTab?.Id;
         foreach (var column in _vm?.ActiveGridColumns ?? [])
         {
             string header = string.IsNullOrEmpty(column.Header) ? column.Field : column.Header;
@@ -168,8 +223,8 @@ public partial class EntryGrid : UserControl
             {
                 foreach (var row in _vm.Rows)
                 {
-                    if (activeExtension != null && activeExtension != "all" &&
-                        !string.Equals(row.Extension, activeExtension, StringComparison.OrdinalIgnoreCase))
+                    if (activeType != null && activeType != "all" &&
+                        !string.Equals(row.FileTypeId, activeType, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }

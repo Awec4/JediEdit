@@ -34,7 +34,7 @@ public static class MbchValidator
         var issues = new List<ValidationIssue>();
 
         List<FaToken>? headerScope = template.IsBlockEntries
-            ? (targetBlock ?? document.Tokens.OfType<FaBlockToken>().FirstOrDefault(b => b.Key.Length > 0))?.Children
+            ? (targetBlock ?? document.Tokens.OfType<FaBlockToken>().FirstOrDefault())?.Children
             : template.IsTopLevel
                 ? document.Tokens
                 : document.FindBlock(template.HeaderBlock!)?.Children;
@@ -61,10 +61,17 @@ public static class MbchValidator
         {
             // Block-entry templates validate one block per row; callers that
             // scan a whole file get every top-level block checked.
-            foreach (var block in document.Tokens.OfType<FaBlockToken>()
-                         .Where(b => b.Key.Length > 0 && (targetBlock == null || ReferenceEquals(b, targetBlock))))
+            var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
+            for (int i = 0; i < blocks.Count; i++)
             {
-                ValidateBlockChildren(block, template.Fields, enums, issues, block.Key, template);
+                var block = blocks[i];
+                if (targetBlock != null && !ReferenceEquals(block, targetBlock))
+                {
+                    continue;
+                }
+
+                string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
+                ValidateBlockChildren(block, template.Fields, enums, issues, label, template);
             }
         }
 
@@ -89,7 +96,7 @@ public static class MbchValidator
 
         issues.AddRange(CheckFileLimits(template, document, serialized, enums, targetBlock));
 
-        return issues;
+        return issues.Distinct().ToList();
     }
 
     internal static IEnumerable<ValidationIssue> CheckFileLimits(
@@ -217,6 +224,37 @@ public static class MbchValidator
         }
     }
 
+    /// <summary>Checks template string-length limits. <see cref="FieldTemplate.MaxLength"/>
+    /// is a blocking allocation limit; <see cref="FieldTemplate.WarningLength"/> is an
+    /// OpenJK-style warning threshold (skipped when the blocking limit already applies).</summary>
+    internal static ValidationIssue? LengthIssue(string fieldKey, string value, FieldTemplate field)
+    {
+        string trimmed = value.Trim();
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        if (field.MaxLength is int max && trimmed.Length > max)
+        {
+            return new ValidationIssue(
+                fieldKey,
+                $"Value is {trimmed.Length} characters; OpenJK's {max + 1}-byte allocation holds at most {max} characters plus a terminator.",
+                true,
+                true);
+        }
+
+        if (field.WarningLength is int warn && trimmed.Length > warn)
+        {
+            return new ValidationIssue(
+                fieldKey,
+                $"Value is {trimmed.Length} characters; OpenJK warns above {warn} characters.",
+                false);
+        }
+
+        return null;
+    }
+
     /// <summary>Validates a single value against its template field.</summary>
     public static ValidationIssue? ValidateValue(
         string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true)
@@ -242,6 +280,11 @@ public static class MbchValidator
         if (trimmed.Length == 0)
         {
             return;
+        }
+
+        if (LengthIssue(fieldKey, trimmed, field) is { } lengthIssue)
+        {
+            issues.Add(lengthIssue);
         }
 
         switch (field.Type)
@@ -316,6 +359,22 @@ public static class MbchValidator
             case "enum":
             {
                 var data = enums.GetEnum(field.EnumRef);
+                if (field.StoreEnumIndex)
+                {
+                    if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index))
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"'{trimmed}' is not a valid {field.EnumRef} index (expected an integer).", true));
+                    }
+                    else if (data != null && (index < 0 || index >= data.Values.Count))
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"Index {index} is outside the {data.Values.Count} values of {field.EnumRef}.", true));
+                    }
+
+                    break;
+                }
+
                 if (data != null && data.Values.All(v => !v.Value.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
                     issues.Add(new ValidationIssue(fieldKey,

@@ -27,7 +27,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
 
     public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default)
     {
-        var template = templates.FindForExtension(file.Extension);
+        var template = templates.FindForFile(file.EntryPath);
         if (template == null || !file.IsTextContent || !KnownFormats.HasForm(file.EntryPath)) return this;
         return this with
         {

@@ -1,0 +1,617 @@
+{
+  "Format": "weapons",
+  "Source": "Authored from Jedi OpenJK (code/game/g_weaponLoad.cpp WpnParms table, funcs table and parse bounds), cross-checked against ExampleFiles ext_data/weapons.dat. Each top-level anonymous block is one weapon or ammo entry; weapon fields show when weaponclass is present and ammo fields show when ammo is present. SWGL-only weapon and ammo tokens are marked Games [swgl].",
+  "Games": [
+    "ja",
+    "swgl",
+    "mb2"
+  ],
+  "Extensions": [
+    ".dat"
+  ],
+  "FileNames": [
+    "weapons.dat"
+  ],
+  "EntryType": "block",
+  "EntryNameField": null,
+  "EntryNameFields": [
+    "weapontype",
+    "ammo",
+    "weaponclass"
+  ],
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "weapontype",
+      "Label": "Weapon Type",
+      "Type": "enum",
+      "EnumRef": "weapon_types",
+      "Leading": true,
+      "Description": "WP_* token identifying the weapon; must start a weapon block.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "weaponclass",
+      "Label": "Weapon Class",
+      "Type": "string",
+      "RequiredWhen": {
+        "Field": "ammo",
+        "Empty": true
+      },
+      "OptionalWhen": {
+        "Field": "weapontype",
+        "Equals": "WP_NONE"
+      },
+      "Unique": true,
+      "UniqueIgnoreWhen": {
+        "Field": "weapontype",
+        "Equals": "WP_BOT_LASER"
+      },
+      "WarningLength": 31,
+      "MaxLength": 31,
+      "Description": "Weapon class name stored in OpenJK's fixed char[32] field (31 characters plus terminator). OpenJK warns and truncates longer values; JediEdit blocks saving over 31 characters. Must be present on weapon blocks (except the stock WP_NONE placeholder) and unique within weapons.dat (the stock WP_BOT_LASER block intentionally reuses weapon_bryar_pistol). Stock convention matches the item classname (weapon_*) and SWGL uses the weapon_ prefix to derive ammo_* names.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "ammo",
+      "Label": "Ammo Block Slot",
+      "Type": "enum",
+      "EnumRef": "ammo_types",
+      "Leading": true,
+      "Description": "AMMO_* token that starts an ammo block and selects the ammoData slot modified by the following ammoicon/ammomax lines. It does not bind a weapon to the pool; use the linked ammotype field in the weapon block.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "NotEmpty": true
+      }
+    },
+    {
+      "Field": "ammoicon",
+      "Label": "Ammo Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "HUD ammo icon shader for the ammo slot selected by this block's ammo line.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "NotEmpty": true
+      }
+    },
+    {
+      "Field": "ammomax",
+      "Label": "Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Maximum ammo carried for the slot selected by this block's ammo line (0-1000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "NotEmpty": true
+      }
+    },
+    {
+      "Field": "weaponmodel",
+      "Label": "Weapon Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Description": "Weapon world model used in game (max 63 characters).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "weaponicon",
+      "Label": "Weapon Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "HUD/interface weapon icon shader.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "ammotype",
+      "Label": "Ammo Type",
+      "Type": "enum",
+      "EnumRef": "ammo_types",
+      "StoreEnumIndex": true,
+      "Description": "Ammo pool consumed by this weapon. The dropdown selects an AMMO_* value and writes its numeric ammo_t index to ammotype (0 none, 1 force, 2 blaster, 3 power cell, 4 metal bolts, 5 rockets, 6 emplaced, 7 thermal, 8 trip mine, 9 det pack; SWGL adds 10 flamer). The raw index field is hidden because it is derived from the selection.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "ammolowcount",
+      "Label": "Ammo Low Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 200,
+      "Description": "Ammo threshold for the low-ammo warning (0-200).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "firingsound",
+      "Label": "Firing Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played while the weapon fires or idles.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altfiringsound",
+      "Label": "Alt Firing Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played while the weapon alt-fires.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "stopsound",
+      "Label": "Stop Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when a firing sound stops.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "chargesound",
+      "Label": "Charge Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played while charging.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altchargesound",
+      "Label": "Alt Charge Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played while alt-charging.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "selectsound",
+      "Label": "Select Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the weapon is selected.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "firetime",
+      "Label": "Fire Time",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10000,
+      "Description": "Milliseconds between shots (0-10000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altfiretime",
+      "Label": "Alt Fire Time",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10000,
+      "Description": "Milliseconds between alt-fire shots (0-10000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "range",
+      "Label": "Range",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10000,
+      "Description": "Weapon range (0-10000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altrange",
+      "Label": "Alt Range",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10000,
+      "Description": "Alt-fire range (0-10000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "energypershot",
+      "Label": "Energy Per Shot",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Energy consumed per shot (0-1000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altenergypershot",
+      "Label": "Alt Energy Per Shot",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Energy consumed per alt-fire shot (0-1000).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "barrelcount",
+      "Label": "Barrel Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 4,
+      "Description": "Number of barrels on the weapon model (0-4).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilemodel",
+      "Label": "Missile Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Description": "Projectile model used for normal fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilemodel",
+      "Label": "Alt Missile Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Description": "Projectile model used for alt-fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilesound",
+      "Label": "Missile Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound looped while the projectile flies.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilesound",
+      "Label": "Alt Missile Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound looped while the alt-fire projectile flies.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilelight",
+      "Label": "Missile Light",
+      "Type": "float",
+      "Min": 0,
+      "Max": 255,
+      "Description": "Projectile dynamic light intensity; 0 disables the light (0-255).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilelight",
+      "Label": "Alt Missile Light",
+      "Type": "float",
+      "Min": 0,
+      "Max": 255,
+      "Description": "Alt-fire projectile dynamic light intensity (0-255).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilelightcolor",
+      "Label": "Missile Light Color",
+      "Type": "vector3",
+      "Min": 0,
+      "Max": 1,
+      "Unquoted": true,
+      "Description": "Projectile light color as unquoted R G B floats (0.0-1.0); required when missilelight is nonzero.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilelightcolor",
+      "Label": "Alt Missile Light Color",
+      "Type": "vector3",
+      "Min": 0,
+      "Max": 1,
+      "Unquoted": true,
+      "Description": "Alt-fire projectile light color as unquoted R G B floats (0.0-1.0).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilefuncname",
+      "Label": "Missile Func Name",
+      "Type": "enum",
+      "EnumRef": "weapon_missile_funcs",
+      "Description": "Projectile think function attached to normal fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilefuncname",
+      "Label": "Alt Missile Func Name",
+      "Type": "enum",
+      "EnumRef": "weapon_missile_funcs",
+      "Description": "Projectile think function attached to alt-fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "missilehitsound",
+      "Label": "Missile Hit Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the projectile impacts.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmissilehitsound",
+      "Label": "Alt Missile Hit Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the alt-fire projectile impacts.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "muzzleeffect",
+      "Label": "Muzzle Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect spawned at the muzzle for normal fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altmuzzleeffect",
+      "Label": "Alt Muzzle Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "Description": "Effect spawned at the muzzle for alt-fire.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "damage",
+      "Label": "Damage",
+      "Type": "int",
+      "Description": "Normal-fire damage (OpenJK gameplay default when omitted).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altdamage",
+      "Label": "Alt Damage",
+      "Type": "int",
+      "Description": "Alt-fire damage (OpenJK gameplay default when omitted).",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "splashdamage",
+      "Label": "Splash Damage",
+      "Type": "int",
+      "Description": "Splash damage at impact.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "splashradius",
+      "Label": "Splash Radius",
+      "Type": "float",
+      "Description": "Splash damage radius.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altsplashdamage",
+      "Label": "Alt Splash Damage",
+      "Type": "int",
+      "Description": "Alt-fire splash damage at impact.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "altsplashradius",
+      "Label": "Alt Splash Radius",
+      "Type": "float",
+      "Description": "Alt-fire splash damage radius.",
+      "VisibleWhen": {
+        "Field": "ammo",
+        "Empty": true
+      }
+    },
+    {
+      "Field": "firingforce",
+      "Label": "Firing Force (Legacy)",
+      "Type": "string",
+      "Description": "Legacy ignored weapons.dat key; OpenJK skips this line."
+    },
+    {
+      "Field": "chargeforce",
+      "Label": "Charge Force (Legacy)",
+      "Type": "string",
+      "Description": "Legacy ignored weapons.dat key; OpenJK skips this line."
+    },
+    {
+      "Field": "altchargeforce",
+      "Label": "Alt Charge Force (Legacy)",
+      "Type": "string",
+      "Description": "Legacy ignored weapons.dat key; OpenJK skips this line."
+    },
+    {
+      "Field": "selectforce",
+      "Label": "Select Force (Legacy)",
+      "Type": "string",
+      "Description": "Legacy ignored weapons.dat key; OpenJK skips this line."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "weapontype",
+        "Header": "Weapon",
+        "Format": "enum"
+      },
+      {
+        "Field": "ammo",
+        "Header": "Ammo",
+        "Format": "enum"
+      },
+      {
+        "Field": "weaponclass",
+        "Header": "Classname",
+        "Format": "plain"
+      },
+      {
+        "Field": "firetime",
+        "Header": "Fire Time",
+        "Format": "number"
+      },
+      {
+        "Field": "ammomax",
+        "Header": "Max Ammo",
+        "Format": "number"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Weapon / Ammo",
+      "Fields": [
+        "weapontype",
+        "weaponclass",
+        "ammo",
+        "ammoicon",
+        "ammomax",
+        "weaponmodel",
+        "weaponicon",
+        "ammotype",
+        "ammolowcount",
+        "firingsound",
+        "altfiringsound",
+        "stopsound",
+        "chargesound",
+        "altchargesound",
+        "selectsound",
+        "firetime",
+        "altfiretime",
+        "range",
+        "altrange",
+        "energypershot",
+        "altenergypershot",
+        "barrelcount",
+        "missilemodel",
+        "altmissilemodel",
+        "missilesound",
+        "altmissilesound",
+        "missilelight",
+        "altmissilelight",
+        "missilelightcolor",
+        "altmissilelightcolor",
+        "missilefuncname",
+        "altmissilefuncname",
+        "missilehitsound",
+        "altmissilehitsound",
+        "muzzleeffect",
+        "altmuzzleeffect",
+        "damage",
+        "altdamage",
+        "splashdamage",
+        "splashradius",
+        "altsplashdamage",
+        "altsplashradius"
+      ]
+    }
+  ]
+}

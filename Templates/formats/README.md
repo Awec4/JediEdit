@@ -3,15 +3,16 @@
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. Edit all templates directly. Alongside `mbch.json`, the files `mbtc.json`,
-`npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, `team.json`, and
-`siege.json` are authored templates
+`npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, `team.json`,
+`siege.json`, `items.json`, and `weapons.json` are authored templates
 (`.mbtc` team fields and class lists, `.scl` JA siege class fields, `.team` JA siege team
 class slots, `.siege` JA siege map fields with named team blocks, nested objectives,
 and numbered AutoMap/HelpIcons/LevelshotDesc blocks, multi-entry `.npc` and `.veh` vehicle blocks
 with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model
 refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
 `.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
-raw-text attachment/chat blocks, `vector3` fields, and asset refs). Malformed
+raw-text attachment/chat blocks, `vector3` fields, and asset refs; `.dat` `items.json`
+and `weapons.json` are filename-scoped anonymous top-level block formats). Malformed
 template JSON is skipped at load time;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
@@ -41,8 +42,10 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Source` | Free-form provenance or generation note. |
 | `Games` | Game ids the format applies to (`mb2`, etc.). |
 | `Extensions` | Extensions matched case-insensitively to entries. |
-| `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`). |
+| `FileNames` | Optional file names (for example `["items.dat"]`) that scope a template when several formats share an extension. Matched case-insensitively against the entry's file name; templates without `FileNames` keep extension-only matching. |
+| `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`; with `FileNames`, anonymous blocks too, e.g. `items.dat`, `weapons.dat`). |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
+| `EntryNameFields` | Additional entry-name keys tried in order when `EntryNameField` is unset or empty (for example `weapons.dat` checks `weapontype`, `ammo`, then `weaponclass`). |
 | `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`) or at the root of each entry block (`EntryType: "block"`). |
 | `Fields` | Field definitions for the header block and block lists. |
 | `Grid` | `Columns` shown in the entry grid. |
@@ -206,6 +209,16 @@ duplicate expanded names cause the affected format to be skipped.
   "MaxLevel": null,
   "Multi": false,
   "Quoted": false,
+  "Unquoted": false,
+  "StoreEnumIndex": false,
+  "Leading": false,
+  "Required": false,
+  "RequiredWhen": null,
+  "OptionalWhen": null,
+  "Unique": false,
+  "UniqueIgnoreWhen": null,
+  "WarningLength": null,
+  "MaxLength": null,
   "Default": null,
   "Min": null,
   "Max": null,
@@ -237,7 +250,16 @@ duplicate expanded names cause the affected format to be skipped.
 | `PerOccurrence` | Create one numbered editor per authored occurrence of a key in the current scope. Each editor keeps the exact token and its quoting. Use this instead of `Repeated` for ordered directives. |
 | `Collapsible` | For `enumFlags` fields: show a one-line summary that expands into the checkbox list. Use it on tabs with many flag fields. |
 | `Quoted` | New values are written quoted when the field is added. |
-| `Required` | The game stops loading when this value is blank or missing, so JediEdit reports an error and refuses to save the file. Applies to scalar header fields and `blockList` fields of file-entry formats. Set it only when the game code confirms it. |
+| `Unquoted` | Overrides type-driven quoting for new values. Use on `vector3` fields whose game loader reads three space-separated tokens from one unquoted line (`items.dat` `min`/`max`, `weapons.dat` `missileLightColor`). Existing authored quote style is still preserved. |
+| `Required` | The game stops loading when this value is blank or missing, so JediEdit reports an error and refuses to save the file. Applies to scalar header fields and `blockList` fields of file-entry formats, and to each block of a block-entry format. Set it only when the game code confirms it. |
+| `RequiredWhen` | Conditional requirement using the same condition syntax as `VisibleWhen` (for example `weaponclass` is required while `ammo` is empty, i.e. on weapon blocks but not ammo blocks). |
+| `OptionalWhen` | Exempts a block from `Required` / `RequiredWhen` while the condition holds (for example the stock `WP_NONE` placeholder block). |
+| `Unique` | For block-entry templates: a non-empty value must be unique within the file (case-insensitive, compared across all top-level blocks). Duplicates and missing required names block saving. |
+| `UniqueIgnoreWhen` | Skips a block when checking `Unique` while the condition holds (for example the stock `WP_BOT_LASER` block that reuses `weapon_bryar_pistol`). |
+| `WarningLength` | Emit a warning when the trimmed value exceeds this character count (for example OpenJK's warning above 31 characters). Warnings do not block saving. |
+| `MaxLength` | Hard character limit for a fixed OpenJK allocation. Exceeding it is a major error that blocks saving (for example `weaponData.classname[32]` holds 31 characters plus the NUL terminator). Supersedes `WarningLength` when both are exceeded. |
+| `StoreEnumIndex` | For `enum` fields: the editor shows `EnumRef` tokens, but the document stores the selected option's zero-based index (profile-filtered enum order). Used by `weapons.dat` `ammotype`, which displays `AMMO_*` values and writes the numeric `ammo_t` index. |
+| `Leading` | The game expects this key first in its block (`weapons.dat` `weapontype` / `ammo`). A new value is inserted before the existing keys, and diagnostics warn when another key comes first. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
@@ -260,9 +282,9 @@ duplicate expanded names cause the affected format to be skipped.
 | `string` | Text box | No double quotes |
 | `int` | Text box | Integer, `Min`/`Max` |
 | `float` | Text box | Finite float, `Min`/`Max` |
-| `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted |
+| `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted unless `Unquoted: true` |
 | `bool` | Checkbox | `0`, `1`, `true`, `false`, or any finite numeric qboolean token |
-| `enum` | Dropdown | Value must be in `EnumRef` |
+| `enum` | Dropdown | Value must be in `EnumRef`; with `StoreEnumIndex: true` the stored integer must be a valid index in the profile-filtered enum list |
 | `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef`. Unless `Repeated`, a lone `0` means none and is written when the last box is cleared |
 | `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= `MinLevel` (default 1) and <= `MaxLevel` / `MaxRank` or one standalone value |
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
@@ -278,8 +300,14 @@ duplicate expanded names cause the affected format to be skipped.
 | `classList` | Nested class/subclass list tab plus icon preview tab | Applies child `Fields` to existing keys and links `SubclassesField` blocks; existing keys only, with add/drag/remove actions |
 
 Empty values are allowed and skip type validation. New values are written in the
-form the template specifies (`Quoted`), while existing untouched tokens retain
+form the template specifies (`Quoted`/`Unquoted`), while existing untouched tokens retain
 their authored quoting and formatting.
+
+Anonymous top-level blocks are rows only when a `block` template sets
+`FileNames`, as `items.dat` and `weapons.dat` do so both can share the `.dat`
+extension. Such a file keeps one row while it has no blocks. Row identity uses the
+top-level block index; edits target the exact block and preserve surrounding
+comments and whitespace.
 
 ### Anonymous stages and ordered directives
 
@@ -319,6 +347,7 @@ copies its actual contents.
 - `Equals` (JSON property `Equals`) — case-insensitive equality.
 - `OneOf` — case-insensitive match against any listed value.
 - `NotEmpty` — value must be non-blank after trimming.
+- `Empty` — value must be absent or blank after trimming.
 
 Hidden fields keep their document values and pending edits; they are not committed
 unless edited.

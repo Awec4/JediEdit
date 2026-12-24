@@ -25,8 +25,24 @@ public sealed class FormatTemplate
     public string? Source { get; set; }
     public List<string> Games { get; set; } = new();
     public List<string> Extensions { get; set; } = new();
+
+    /// <summary>Optional file names (for example <c>items.dat</c>) used when
+    /// several formats share one extension. Matched case-insensitively against
+    /// the entry's file name.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FileNames { get; set; }
+
     public string EntryType { get; set; } = "file";
     public string? EntryNameField { get; set; }
+
+    /// <summary>Additional entry-name fields tried in order when
+    /// <see cref="EntryNameField"/> is empty for a row (for example a .dat file
+    /// whose anonymous blocks start with <c>weapontype</c> or <c>ammo</c>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? EntryNameFields { get; set; }
+
     public TemplateHeaderRef? Header { get; set; }
     public List<FieldTemplate> Fields { get; set; } = new();
     public TemplateGrid Grid { get; set; } = new();
@@ -40,8 +56,8 @@ public sealed class FormatTemplate
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsTopLevel => Header?.TopLevel == true;
 
-    /// <summary>True when every top-level named block in one file is its own
-    /// entry row (for example .npc files).</summary>
+    /// <summary>True when every top-level block in one file is its own entry row
+    /// (for example .npc named blocks or anonymous .dat blocks).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsBlockEntries => EntryType.Equals("block", StringComparison.OrdinalIgnoreCase);
 
@@ -89,6 +105,20 @@ public sealed class FieldTemplate
     public bool Multi { get; set; }
     public bool Quoted { get; set; }
 
+    /// <summary>For field types that normally commit quoted (such as
+    /// <c>vector3</c>), write new values unquoted so the game parser can read
+    /// several space-separated tokens from one line (items.dat min/max).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Unquoted { get; set; }
+
+    /// <summary>The game expects this key first in its block (weapons.dat
+    /// <c>weapontype</c> / <c>ammo</c>). New values are inserted there, and
+    /// diagnostics warn when another key comes first.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Leading { get; set; }
+
     /// <summary>True when the key may be authored as several separate lines in
     /// one block (for example .npc `weapon` / `saberStyle`). Form editors bind
     /// the occurrences as a pipe-separated list and commit them back as lines.</summary>
@@ -108,6 +138,52 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Required { get; set; }
+
+    /// <summary>Conditional counterpart to <see cref="Required"/>: the value is
+    /// required only while the condition holds (for example weaponclass is
+    /// required on weapon blocks but absent from ammo blocks).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FieldVisibilityCondition? RequiredWhen { get; set; }
+
+    /// <summary>Exempts a block from <see cref="Required"/> / <see cref="RequiredWhen"/>
+    /// while the condition holds (for example the stock WP_NONE placeholder).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FieldVisibilityCondition? OptionalWhen { get; set; }
+
+    /// <summary>The value must be unique among the top-level blocks of one file
+    /// when non-empty (for example item/weapon classnames).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Unique { get; set; }
+
+    /// <summary>Skips a block when checking <see cref="Unique"/> (for example the
+    /// stock WP_BOT_LASER block that reuses the bryar pistol classname).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FieldVisibilityCondition? UniqueIgnoreWhen { get; set; }
+
+    /// <summary>OpenJK warns above this character count (for example classname
+    /// over 31 characters). Validation reports a warning.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? WarningLength { get; set; }
+
+    /// <summary>Hard character limit derived from a fixed OpenJK allocation.
+    /// Exceeding it is a blocking save error (for example weaponData.classname[32]
+    /// holds 31 characters plus a terminator).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxLength { get; set; }
+
+    /// <summary>For <c>enum</c> fields: the document stores the selected value's
+    /// zero-based index in the profile-filtered enum list instead of its token
+    /// (for example weapons.dat ammotype 2 writes the index of AMMO_BLASTER).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StoreEnumIndex { get; set; }
+
     public string? Default { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
@@ -169,6 +245,11 @@ public sealed class FieldVisibilityCondition
     public List<string>? OneOf { get; set; }
 
     public bool NotEmpty { get; set; }
+
+    /// <summary>True when the referenced field is absent or blank.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Empty { get; set; }
 }
 
 /// <summary>
@@ -426,7 +507,22 @@ public sealed class TemplateService
     {
         string ext = extension.ToLowerInvariant();
         return _templates.FirstOrDefault(t =>
+            t.FileNames is not { Count: > 0 } &&
             t.Extensions.Any(e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>Finds the template for an entry path. Templates scoped with
+    /// <c>FileNames</c> only match their declared file names, so formats that
+    /// share an extension resolve by file name. Other templates match by
+    /// extension alone, preserving behavior for existing formats.</summary>
+    public FormatTemplate? FindForFile(string entryPath)
+    {
+        string ext = Path.GetExtension(entryPath);
+        string fileName = Path.GetFileName(entryPath);
+        return _templates.FirstOrDefault(t =>
+            t.Extensions.Any(e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase)) &&
+            (t.FileNames is not { Count: > 0 } ||
+             t.FileNames.Any(n => string.Equals(n, fileName, StringComparison.OrdinalIgnoreCase))));
     }
 
     public EnumData? ResolveEnum(string? enumRef) => _enums.GetEnum(enumRef);
@@ -448,6 +544,7 @@ public sealed class TemplateService
                     StandaloneValues = dynamic.Field.StandaloneValues,
                     RefKind = dynamic.Field.RefKind,
                     Multi = dynamic.Field.Multi,
+                    Unquoted = dynamic.Field.Unquoted,
                     Description = dynamic.Field.Description,
                     Games = dynamic.Field.Games,
                     VisibleWhen = dynamic.Field.VisibleWhen,

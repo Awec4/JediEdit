@@ -1,0 +1,14 @@
+{
+  "Id": "item_types",
+  "Source": "OpenJK code/game/g_itemLoad.cpp IT_Type tokens",
+  "Values": [
+    { "Value": "IT_BAD", "Label": "Bad" },
+    { "Value": "IT_WEAPON", "Label": "Weapon" },
+    { "Value": "IT_AMMO", "Label": "Ammo" },
+    { "Value": "IT_ARMOR", "Label": "Armor" },
+    { "Value": "IT_HEALTH", "Label": "Health" },
+    { "Value": "IT_HOLDABLE", "Label": "Holdable" },
+    { "Value": "IT_BATTERY", "Label": "Battery" },
+    { "Value": "IT_HOLOCRON", "Label": "Holocron" }
+  ]
+}

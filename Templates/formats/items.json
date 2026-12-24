@@ -1,0 +1,151 @@
+{
+  "Format": "items",
+  "Source": "Authored from Jedi OpenJK (code/game/g_itemLoad.cpp ItemParms and IT_Name/IT_Tag/IT_Type tables), cross-checked against ExampleFiles ext_data/items.dat. Each top-level anonymous block is one item entry. SWGL-only item and tag tokens are marked Games [swgl].",
+  "Games": [
+    "ja",
+    "swgl",
+    "mb2"
+  ],
+  "Extensions": [
+    ".dat"
+  ],
+  "FileNames": [
+    "items.dat"
+  ],
+  "EntryType": "block",
+  "EntryNameField": "itemname",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "itemname",
+      "Label": "Item Name",
+      "Type": "enum",
+      "EnumRef": "item_names",
+      "Description": "ITM_* item token; identifies which bg_itemlist slot this block configures."
+    },
+    {
+      "Field": "classname",
+      "Label": "Classname",
+      "Type": "string",
+      "Required": true,
+      "Unique": true,
+      "WarningLength": 31,
+      "Description": "Entity classname used for spawning and dropped items. OpenJK allocates it dynamically with G_NewString (length + 1 bytes), so there is no fixed overflow limit; OpenJK warns above 31 characters but stores the full string. Must be present and unique within items.dat."
+    },
+    {
+      "Field": "type",
+      "Label": "Type",
+      "Type": "enum",
+      "EnumRef": "item_types",
+      "Description": "Item category (IT_* enum)."
+    },
+    {
+      "Field": "tag",
+      "Label": "Tag",
+      "Type": "enum",
+      "EnumRef": "item_tags",
+      "Description": "Weapon, ammo, force power, inventory or pickup tag associated with this item."
+    },
+    {
+      "Field": "count",
+      "Label": "Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Amount given by one pickup (OpenJK warns outside 0-1000)."
+    },
+    {
+      "Field": "icon",
+      "Label": "Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "HUD icon shader name."
+    },
+    {
+      "Field": "worldmodel",
+      "Label": "World Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Description": "World model shown for the pickup (max 63 characters)."
+    },
+    {
+      "Field": "pickupsound",
+      "Label": "Pickup Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the item is picked up."
+    },
+    {
+      "Field": "min",
+      "Label": "Min Bounds",
+      "Type": "vector3",
+      "Unquoted": true,
+      "Description": "Pickup bounding box minimum (unquoted X Y Z integers, e.g. -16 -16 -2)."
+    },
+    {
+      "Field": "max",
+      "Label": "Max Bounds",
+      "Type": "vector3",
+      "Unquoted": true,
+      "Description": "Pickup bounding box maximum (unquoted X Y Z integers, e.g. 16 16 16)."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "itemname",
+        "Header": "Item",
+        "Format": "enum"
+      },
+      {
+        "Field": "type",
+        "Header": "Type",
+        "Format": "enum"
+      },
+      {
+        "Field": "tag",
+        "Header": "Tag",
+        "Format": "enum"
+      },
+      {
+        "Field": "classname",
+        "Header": "Classname",
+        "Format": "plain"
+      },
+      {
+        "Field": "count",
+        "Header": "Count",
+        "Format": "number"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Item",
+      "Fields": [
+        "itemname",
+        "classname",
+        "type",
+        "tag",
+        "count"
+      ]
+    },
+    {
+      "Title": "Visuals",
+      "Fields": [
+        "icon",
+        "worldmodel",
+        "pickupsound"
+      ]
+    },
+    {
+      "Title": "Bounds",
+      "Fields": [
+        "min",
+        "max"
+      ]
+    }
+  ]
+}

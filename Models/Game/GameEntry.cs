@@ -20,18 +20,32 @@ public sealed class GameEntry
     public GameFile File { get; }
     public string? BlockPath { get; init; }
 
-    /// <summary>Index among the top-level named blocks, used to target the exact
-    /// instance when a file defines duplicate block names.</summary>
+    /// <summary>Index among the top-level blocks, used to target the exact
+    /// instance when a file defines duplicate block names or anonymous blocks
+    /// (for example items.dat and weapons.dat).</summary>
     public int BlockIndex { get; init; } = -1;
 
     public string DisplayName => BlockPath ?? File.FileName;
 
-    internal static List<GameEntry> ForBlocks(GameFile file, bool includeEmpty)
+    internal static List<GameEntry> ForBlocks(GameFile file, bool includeEmpty, bool includeAnonymous = false)
     {
-        var entries = file.Document.Tokens.OfType<JediEdit.Models.Fa.FaBlockToken>()
-            .Where(b => b.Key.Length > 0)
-            .Select((b, i) => new GameEntry(file) { BlockPath = b.Key, BlockIndex = i })
-            .ToList();
+        var blocks = file.Document.Tokens.OfType<JediEdit.Models.Fa.FaBlockToken>().ToList();
+        var entries = new List<GameEntry>();
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            var block = blocks[i];
+            if (block.Key.Length == 0 && !includeAnonymous)
+            {
+                continue;
+            }
+
+            entries.Add(new GameEntry(file)
+            {
+                BlockPath = block.Key.Length > 0 ? block.Key : null,
+                BlockIndex = i
+            });
+        }
+
         if (includeEmpty && entries.Count == 0) entries.Add(new GameEntry(file));
         return entries;
     }
@@ -39,15 +53,21 @@ public sealed class GameEntry
     /// <summary>Resolves the top-level block this entry represents, if any.</summary>
     public JediEdit.Models.Fa.FaBlockToken? ResolveBlock()
     {
-        if (BlockPath == null)
+        if (BlockPath == null && BlockIndex < 0)
         {
             return null;
         }
 
         var blocks = File.Document.Tokens
             .OfType<JediEdit.Models.Fa.FaBlockToken>()
-            .Where(b => b.Key.Length > 0)
             .ToList();
+        if (BlockPath == null)
+        {
+            return BlockIndex < blocks.Count && blocks[BlockIndex].Key.Length == 0
+                ? blocks[BlockIndex]
+                : null;
+        }
+
         if (BlockIndex >= 0 && BlockIndex < blocks.Count &&
             blocks[BlockIndex].Key.Equals(BlockPath, StringComparison.OrdinalIgnoreCase))
         {
