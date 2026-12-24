@@ -233,6 +233,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
 | `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |
 | `PerOccurrence` | Create one numbered editor per authored occurrence of a key in the current scope. Each editor keeps the exact token and its quoting. Use this instead of `Repeated` for ordered directives. |
+| `Collapsible` | For `enumFlags` fields: show a one-line summary that expands into the checkbox list. Use it on tabs with many flag fields. |
 | `Quoted` | New values are written quoted when the field is added. |
 | `Required` | The game stops loading when this value is blank or missing, so JediEdit reports an error and refuses to save the file. Applies to scalar header fields and `blockList` fields of file-entry formats. Set it only when the game code confirms it. |
 | `Default` | Default value metadata for new entries. |
@@ -428,13 +429,13 @@ change the document.
 
 ```json
 {
-  "Pattern": "^WP_[A-Za-z0-9_]+Flags$",
+  "Pattern": "^(WP|AB)_[A-Za-z0-9_]+Flags$",
   "Field": {
     "Field": "WP_*Flags",
-    "Label": "Custom weapon flags",
-    "Type": "string",
-    "Multi": false,
-    "Quoted": false
+    "Label": "Unrecognized weapon or ability flags",
+    "Type": "enumFlags",
+    "EnumRef": "weapon_flags",
+    "Multi": true
   }
 }
 ```

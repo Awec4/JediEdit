@@ -375,6 +375,9 @@ and through the team→class chain for `.mbch`/`.scl` files.
   `MB_ATT_SELFEXPLODE` has no class special binding. Set one of `special1`–`special4`
   or `meleeSpecial1`–`meleeSpecial4` to the value named in the warning. Default
   specials of the `MBClass` count as bindings.
+- The `.mbch` **Weapon Flags** tab has one row per weapon, followed by abilities such as
+  the wrist laser and Force Lightning. Each row shows the flags that are set. Click it to
+  change them. Hover over the name to see the key it writes.
 - Hover over a flag checkbox to see what it does. Class flags marked
   **(incomplete)** are accepted by the game but have no effect in the checked source.
   Clearing every box in an existing list writes `0`, meaning none.

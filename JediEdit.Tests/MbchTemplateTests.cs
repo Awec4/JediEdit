@@ -12,14 +12,14 @@ public class MbchTemplateTests
         var service = new TemplateService(Path.Combine(root, "formats"),
             new EnumDataService(Path.Combine(root, "enums")));
         var template = service.FindForExtension(".mbch")!;
-        Assert.Equal(684, template.Fields.Count);
+        Assert.Equal(736, template.Fields.Count);
         Assert.Equal(85, template.Fields.Single(f => f.Field == "WeaponInfo").Fields.Count);
         Assert.Equal(16, template.Fields.Single(f => f.Field == "ForceInfo").Fields.Count);
 
         // Reviewed resolved template, including field and tab order.
         var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
         var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
-        Assert.Equal("DB34DCFD2D9671CBE87E8F02A33589B3AE4BD74220396EEA151B8441D334CAF4", fingerprint);
+        Assert.Equal("8B5C2EC3B9FD661BF594186C97339EBE547462934D4FB7002A53B33D19943B25", fingerprint);
     }
 
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");

@@ -13,7 +13,7 @@ public class EnumTemplateTests
         var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"))
             .ForGame(GameKind.MB2);
         var attributes = enums.GetEnum("attributes")!.Values.ToDictionary(v => v.Value);
-        Assert.Equal(301, attributes.Count);
+        Assert.Equal(303, attributes.Count);
         Assert.DoesNotContain(attributes.Values, v => v.Label == v.Value && string.IsNullOrWhiteSpace(v.Description));
         Assert.Contains("rankArmourRegenCap", attributes["MB_ATT_ARMOUR_REGEN_CAP"].Levels![1].Effect);
         Assert.Contains("immediately", attributes["MB_ATT_REMOTE_DETONATE"].Levels![2].Effect);
@@ -42,6 +42,7 @@ public class EnumTemplateTests
     [InlineData("resources")]
     [InlineData("saber_styles")]
     [InlineData("saber_style_perks")]
+    [InlineData("weapon_flags")]
     [InlineData("weapons")]
     public void Mb2Enums_LoadWithValues(string id)
     {
@@ -55,6 +56,13 @@ public class EnumTemplateTests
         var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
 
         Assert.NotNull(enums.GetEnum("weapons")!.Values.FirstOrDefault(v => v.Value == "WP_BLASTER"));
+        Assert.All(["WP_CR1_BLAST", "WP_ADHESIVE_NADE"], w =>
+        {
+            Assert.Contains(enums.ForGame(GameKind.MB2).GetEnum("weapons")!.Values, v => v.Value == w);
+            Assert.DoesNotContain(enums.ForGame(GameKind.JA).GetEnum("weapons")!.Values, v => v.Value == w);
+            Assert.Contains(enums.GetEnum("attributes")!.Values,
+                v => v.Value == w.Replace("WP_", "MB_ATT_") && !v.IsIncomplete);
+        });
         Assert.NotNull(enums.GetEnum("attributes")!.Values.FirstOrDefault(v => v.Value == "MB_ATT_PISTOL"));
         Assert.NotNull(enums.GetEnum("classes")!.Values.FirstOrDefault(v => v.Value == "MB_CLASS_JEDI"));
         Assert.NotNull(enums.GetEnum("class_flags")!.Values.FirstOrDefault(v => v.Value == "CFL_NOPICKUPS"));

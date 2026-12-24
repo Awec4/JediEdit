@@ -1,0 +1,652 @@
+{
+  "Fields": [
+    {
+      "Field": "WP_StunBatonFlags",
+      "Label": "Stun Baton",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_STUN_BATON."
+    },
+    {
+      "Field": "WP_MeleeFlags",
+      "Label": "Melee",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_MELEE."
+    },
+    {
+      "Field": "WP_SaberFlags",
+      "Label": "Lightsaber",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_SABER."
+    },
+    {
+      "Field": "WP_WelderFlags",
+      "Label": "Welder / Fusioncutter",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_WELDER."
+    },
+    {
+      "Field": "WP_BlasterPistolFlags",
+      "Label": "DL-44 Blaster Pistol",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_BRYAR_PISTOL, also named WP_BLASTER_PISTOL."
+    },
+    {
+      "Field": "WP_ClonePistolFlags",
+      "Label": "Clone Pistol",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CLONE_PISTOL."
+    },
+    {
+      "Field": "WP_MandoPistolFlags",
+      "Label": "Westar Pistol",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_MANDO_PISTOL."
+    },
+    {
+      "Field": "WP_HeavyPistolFlags",
+      "Label": "Heavy Pistol",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_HEAVY_PISTOL."
+    },
+    {
+      "Field": "WP_BryarOldFlags",
+      "Label": "Old Bryar Pistol",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_BRYAR_OLD."
+    },
+    {
+      "Field": "WP_BlasterFlags",
+      "Label": "E-11 Blaster Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_BLASTER."
+    },
+    {
+      "Field": "WP_DCCarbineFlags",
+      "Label": "DC-15S Carbine",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DC_CARBINE."
+    },
+    {
+      "Field": "WP_CR2Flags",
+      "Label": "CR-2",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CR2."
+    },
+    {
+      "Field": "WP_E22Flags",
+      "Label": "E-22",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_E_22."
+    },
+    {
+      "Field": "WP_DLT19Flags",
+      "Label": "DLT-19 Heavy Blaster",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DLT19."
+    },
+    {
+      "Field": "WP_BowcasterFlags",
+      "Label": "Wookiee Bowcaster",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_BOWCASTER."
+    },
+    {
+      "Field": "WP_RepeaterFlags",
+      "Label": "Heavy Repeater",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_REPEATER."
+    },
+    {
+      "Field": "WP_CloneRifleFlags",
+      "Label": "Clone Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CLONE_RIFLE."
+    },
+    {
+      "Field": "WP_T21Flags",
+      "Label": "T-21 Heavy Blaster",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_T21."
+    },
+    {
+      "Field": "WP_SBDFlags",
+      "Label": "SBD Arm Blaster",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_SBD."
+    },
+    {
+      "Field": "WP_ThrowerFlags",
+      "Label": "Elemental Thrower",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_THROWER."
+    },
+    {
+      "Field": "WP_MinigunFlags",
+      "Label": "Minigun",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_MINIGUN."
+    },
+    {
+      "Field": "WP_DEMP2Flags",
+      "Label": "DEMP 2",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DEMP2."
+    },
+    {
+      "Field": "WP_TradBowcasterFlags",
+      "Label": "Traditional Bowcaster",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_TRAD_BOWCASTER."
+    },
+    {
+      "Field": "WP_FA3Flags",
+      "Label": "Golan Arms FA3 Flechette",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_FA3_FLECHETTE."
+    },
+    {
+      "Field": "WP_CR1Flags",
+      "Label": "CR-1 Blast Cannon",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CR1_BLAST."
+    },
+    {
+      "Field": "WP_ConcussionFlags",
+      "Label": "Concussion Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CONCUSSION."
+    },
+    {
+      "Field": "WP_ShotgunFlags",
+      "Label": "Shotgun",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_SHOTGUN."
+    },
+    {
+      "Field": "WP_FlechetteFlags",
+      "Label": "Flechette Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_FLECHETTE."
+    },
+    {
+      "Field": "WP_A280Flags",
+      "Label": "A280 Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_A280."
+    },
+    {
+      "Field": "WP_DLT20AFlags",
+      "Label": "DLT-20A",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DLT20A."
+    },
+    {
+      "Field": "WP_M5Flags",
+      "Label": "Westar M5",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_M5."
+    },
+    {
+      "Field": "WP_EE3Flags",
+      "Label": "EE-3 Carbine",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_EE3."
+    },
+    {
+      "Field": "WP_EE4Flags",
+      "Label": "EE-4 Carbine",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_EE4."
+    },
+    {
+      "Field": "WP_RocketLauncherFlags",
+      "Label": "Rocket Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_ROCKET_LAUNCHER."
+    },
+    {
+      "Field": "WP_PLX1Flags",
+      "Label": "PLX-1 Missile Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_PLX1."
+    },
+    {
+      "Field": "WP_EqualizerFlags",
+      "Label": "Equalizer Rocket Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_EQUALIZER."
+    },
+    {
+      "Field": "WP_MIRVFlags",
+      "Label": "MIRV Rocket Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_MIRV."
+    },
+    {
+      "Field": "WP_MGLFlags",
+      "Label": "Micro Grenade Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_MGL."
+    },
+    {
+      "Field": "WP_UGLFlags",
+      "Label": "Universal Grenade Launcher",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_UGL. Launched grenades use these instead of the flags of the grenade type."
+    },
+    {
+      "Field": "WP_ImpactNadeFlags",
+      "Label": "Impact Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_IMPACT_NADE."
+    },
+    {
+      "Field": "WP_RockNadeFlags",
+      "Label": "Rock Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_ROCK_NADE."
+    },
+    {
+      "Field": "WP_FragNadeFlags",
+      "Label": "Frag Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_FRAG_NADE."
+    },
+    {
+      "Field": "WP_ConcNadeFlags",
+      "Label": "Concussion Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CONC_NADE."
+    },
+    {
+      "Field": "WP_RealTDFlags",
+      "Label": "Real Thermal Detonator",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_REAL_TD."
+    },
+    {
+      "Field": "WP_ThermalFlags",
+      "Label": "Thermal Detonator",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_THERMAL."
+    },
+    {
+      "Field": "WP_FireNadeFlags",
+      "Label": "Fire Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_FIRE_NADE."
+    },
+    {
+      "Field": "WP_PulseNadeFlags",
+      "Label": "Pulse Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_PULSE_NADE."
+    },
+    {
+      "Field": "WP_GasNadeFlags",
+      "Label": "Dioxis Gas Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_GAS_NADE."
+    },
+    {
+      "Field": "WP_SonicNadeFlags",
+      "Label": "Sonic Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_SONIC_NADE."
+    },
+    {
+      "Field": "WP_CryoNadeFlags",
+      "Label": "Cryo Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CRYO_NADE."
+    },
+    {
+      "Field": "WP_GlopNadeFlags",
+      "Label": "Glop Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_GLOP_NADE."
+    },
+    {
+      "Field": "WP_FlashNadeFlags",
+      "Label": "Flash Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_FLASH_NADE."
+    },
+    {
+      "Field": "WP_SmokeNadeFlags",
+      "Label": "Smoke Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_SMOKE_NADE."
+    },
+    {
+      "Field": "WP_BactaBombFlags",
+      "Label": "Bacta Bomb",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_BACTA_BOMB."
+    },
+    {
+      "Field": "WP_AdhesiveNadeFlags",
+      "Label": "Adhesive Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_ADHESIVE_NADE."
+    },
+    {
+      "Field": "WP_ProtonNadeFlags",
+      "Label": "Proton Grenade",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_PROTON_NADE."
+    },
+    {
+      "Field": "WP_TripMineFlags",
+      "Label": "Trip Mine",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_TRIP_MINE."
+    },
+    {
+      "Field": "WP_DetPackFlags",
+      "Label": "Detonation Pack",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DET_PACK."
+    },
+    {
+      "Field": "WP_DisruptorFlags",
+      "Label": "Tenloss Disruptor Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_DISRUPTOR."
+    },
+    {
+      "Field": "WP_WeldPulseFlags",
+      "Label": "Weld Pulse",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_WELD_PULSE."
+    },
+    {
+      "Field": "WP_WeldBeamFlags",
+      "Label": "Weld Beam",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_WELD_BEAM."
+    },
+    {
+      "Field": "WP_AmbanFlags",
+      "Label": "Amban Sniper",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_AMBAN."
+    },
+    {
+      "Field": "WP_ProjFlags",
+      "Label": "Projectile Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_PROJ."
+    },
+    {
+      "Field": "WP_CyclerFlags",
+      "Label": "Tusken Cycler Rifle",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for WP_CYCLER."
+    },
+    {
+      "Field": "AB_WLaserFlags",
+      "Label": "Ability: Wrist Laser",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for the wrist laser. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_WBirdsFlags",
+      "Label": "Ability: Whistling Birds",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for whistling birds. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_RocketFlags",
+      "Label": "Ability: Jetpack Rocket",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for the Mandalorian jetpack rocket. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_TDartFlags",
+      "Label": "Ability: Tracking Dart",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for tracking darts. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_PDartFlags",
+      "Label": "Ability: Poison Dart",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for poison darts. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_FLightningFlags",
+      "Label": "Ability: Force Lightning",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for Force Lightning. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_GHookFlags",
+      "Label": "Ability: Grappling Hook",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for the grappling hook. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    },
+    {
+      "Field": "AB_FRepulseFlags",
+      "Label": "Ability: Force Repulse",
+      "Type": "enumFlags",
+      "EnumRef": "weapon_flags",
+      "Multi": true,
+      "Collapsible": true,
+      "Description": "Flags for Force Repulse. Flags that act on the held weapon, such as HELD_SPEED and HELD_ALTRELOAD, have no effect here."
+    }
+  ]
+}

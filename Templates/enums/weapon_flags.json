@@ -1,0 +1,162 @@
+{
+  "Id": "weapon_flags",
+  "Source": "Names: jampgamex86.dll string table in the R22.7 MBII.pk3. Effects: bgWeaponClassFlagNames and G_DoWeaponFlagEffects in Moviebattles-III source/game, with release notes up to R22.7 (see Templates/enums/README.md)",
+  "Games": [
+    "mb2"
+  ],
+  "Values": [
+    {
+      "Value": "HELD_ALTRELOAD",
+      "Label": "Magazine Reload",
+      "Description": "Reloads a whole magazine at once, like the Westar M5."
+    },
+    {
+      "Value": "HELD_AMMOREGEN",
+      "Label": "Ammo Regeneration",
+      "Description": "While held, restores the ammo for one primary shot about every second. Fire rate modifiers change the interval. No effect on melee or lightsabers."
+    },
+    {
+      "Value": "HELD_HEAL",
+      "Label": "Heal While Held",
+      "Description": "While held, heals 1 health every half second, up to max health."
+    },
+    {
+      "Value": "HELD_SPEED",
+      "Label": "Faster Movement",
+      "Description": "Move 15% faster while holding the weapon."
+    },
+    {
+      "Value": "HELD_SLOW",
+      "Label": "Slower Movement",
+      "Description": "Move 15% slower while holding the weapon. Ignored if HELD_SPEED is also set."
+    },
+    {
+      "Value": "HELD_NODISARM",
+      "Label": "Cannot Be Disarmed",
+      "Description": "The weapon cannot be pulled away or disarmed while held, except in saber against saber fights. Added in R22.0."
+    },
+    {
+      "Value": "HELD_HIGHDAMAGE",
+      "Label": "High Damage",
+      "Description": "Doubles damage."
+    },
+    {
+      "Value": "HELD_LOWDAMAGE",
+      "Label": "Low Damage",
+      "Description": "Halves damage. Ignored if HELD_HIGHDAMAGE is also set."
+    },
+    {
+      "Value": "HELD_EXPLOSIVE",
+      "Label": "Explosive Shots",
+      "Description": "Projectiles explode on impact, dealing 75% of their damage within 100 units. Splash overrides in WeaponInfo replace both numbers. No effect on grenades."
+    },
+    {
+      "Value": "HELD_SLOWPROJ",
+      "Label": "Slow Projectiles",
+      "Description": "Projectiles travel at a quarter of their normal speed."
+    },
+    {
+      "Value": "HELD_IGNOREBLOCK",
+      "Label": "Ignore Saber Block",
+      "Description": "Lightsaber users cannot block the shots."
+    },
+    {
+      "Value": "HELD_DISRUPTIFY",
+      "Label": "Disintegrate",
+      "Description": "Targets disintegrate when killed."
+    },
+    {
+      "Value": "HELD_FLAME",
+      "Label": "Burn",
+      "Description": "Sets targets on fire for 2 seconds. MB_ATT_ENV_PROT level 3 gives immunity."
+    },
+    {
+      "Value": "HELD_POISON",
+      "Label": "Poison",
+      "Description": "Poisons targets for 4 doses. Droids are immune."
+    },
+    {
+      "Value": "HELD_PULSE",
+      "Label": "Electrify",
+      "Description": "Electrifies targets for 1.65 seconds. Except with grenades, it also drains a third of the target's loaded ammo, or half with rocket launchers and the projectile rifle."
+    },
+    {
+      "Value": "HELD_FREEZE",
+      "Label": "Freeze",
+      "Description": "Freezes targets for about 0.75 seconds. MB_ATT_ENV_PROT level 2 gives immunity."
+    },
+    {
+      "Value": "HELD_SONIC",
+      "Label": "Sonic Stun",
+      "Description": "Stuns targets for 1 second with the sonic grenade effect. Droids are immune."
+    },
+    {
+      "Value": "HELD_STUN",
+      "Label": "Stagger",
+      "Description": "Staggers targets briefly. They can still block. No effect on a saber user who is blocking or on MB_ATT_WOOKIE_STRENGTH level 3."
+    },
+    {
+      "Value": "HELD_FLASH",
+      "Label": "Blind",
+      "Description": "Blinds targets for 2 seconds. Added in R22.0."
+    },
+    {
+      "Value": "HELD_KNOCKBACK",
+      "Label": "Extra Knockback",
+      "Description": "Pushes targets back harder, including those protected by MB_ATT_WOOKIE_STRENGTH level 3."
+    },
+    {
+      "Value": "HELD_KNOCKDOWN",
+      "Label": "Knockdown",
+      "Description": "Knocks targets down. MB_ATT_WOOKIE_STRENGTH level 3 gives immunity."
+    },
+    {
+      "Value": "HELD_LIFT",
+      "Label": "Lift",
+      "Description": "Slowly lifts targets into the air for 1.5 seconds. They can still steer. Added in R22.0."
+    },
+    {
+      "Value": "HELD_PULL",
+      "Label": "Pull",
+      "Description": "Pulls targets toward where the damage came from. Disables knockback. Added in R22.0."
+    },
+    {
+      "Value": "HELD_SLIPPERY",
+      "Label": "Slippery",
+      "Description": "Targets slide as if on ice for 2 seconds. Added in R22.0."
+    },
+    {
+      "Value": "HELD_CRIPPLE",
+      "Label": "Cripple",
+      "Description": "Targets move at 75% speed for 2 seconds. Added in R22.0."
+    },
+    {
+      "Value": "HELD_DISARM",
+      "Label": "Disarm",
+      "Description": "Targets drop their weapon, including lightsabers. No effect on teammates, Dexterity level 2 or higher, or weapons with HELD_NODISARM. Added in R22.0."
+    },
+    {
+      "Value": "HELD_FORCEFOCUS",
+      "Label": "Force Focus",
+      "Description": "Targets lose their Force Block levels for a few seconds, and the attacker builds up Force Focus on them. Added in R22.0."
+    },
+    {
+      "Value": "HELD_TRACKING",
+      "Label": "Tracking",
+      "Description": "Marks targets for 45 seconds, like a tracking dart. Teammates with MB_ATT_TRACKING_BEACON can see them. Not intended for grenades."
+    },
+    {
+      "Value": "HELD_LIFESTEAL",
+      "Label": "Lifesteal",
+      "Description": "Heals the attacker for 30% of the damage dealt. Added in R22.0."
+    },
+    {
+      "Value": "HELD_BACTA",
+      "Label": "Bacta",
+      "Description": "Heals teammates by 5 health per second for 4 seconds instead of damaging them. Enemies still take damage. Added in R22.0."
+    },
+    {
+      "ValuesRef": "weapon_flags/incomplete"
+    }
+  ]
+}

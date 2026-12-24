@@ -99,6 +99,10 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool PerOccurrence { get; set; }
+    /// <summary>For <c>enumFlags</c> fields: show a one-line summary that expands into the checkbox list.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Collapsible { get; set; }
     /// <summary>The game stops loading when this value is blank or missing, so
     /// the file cannot be saved without it.</summary>
     [System.Text.Json.Serialization.JsonIgnore(

@@ -1037,6 +1037,16 @@
         "Label": "Equalizer",
         "Description": "Equalizer Ion Launcher.",
         "MaxRank": 0
+      },
+      {
+        "Value": "MB_ATT_CR1_BLAST",
+        "Label": "CR-1 Blast Cannon",
+        "Description": "Goes with WP_CR1_BLAST. Present in the R22.7 game files, but not mentioned in the release notes, so its levels are unknown."
+      },
+      {
+        "Value": "MB_ATT_ADHESIVE_NADE",
+        "Label": "Adhesive Grenade",
+        "Description": "Goes with WP_ADHESIVE_NADE. Present in the R22.7 game files, but not mentioned in the release notes, so its levels are unknown."
       }
     ],
     "all": [

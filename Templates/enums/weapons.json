@@ -11,6 +11,11 @@
       "Description": "Rebel Heavy Blaster Rifle."
     },
     {
+      "Value": "WP_ADHESIVE_NADE",
+      "Label": "Adhesive Grenade",
+      "Description": "Present in the R22.7 game files, but not mentioned in the release notes."
+    },
+    {
       "Value": "WP_AMBAN",
       "Label": "Amban Sniper",
       "Description": "Mandalorian Phase-Pulse Rifle."
@@ -58,6 +63,11 @@
       "Value": "WP_CONC_NADE",
       "Label": "WP_CONC_NADE",
       "Description": "Concussion Grenade"
+    },
+    {
+      "Value": "WP_CR1_BLAST",
+      "Label": "CR-1 Blast Cannon",
+      "Description": "Present in the R22.7 game files, but not mentioned in the release notes."
     },
     {
       "Value": "WP_CR2",

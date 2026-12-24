@@ -8,7 +8,7 @@ Current enum ids: `attributes`, `classes`, `classes_allowed`, `class_flags`, `cl
 `npc_saber_colors`, `npc_saber_styles`, `npc_sexes`, `npc_teams`, `powerups`, `resources`,
 `sab_saber_colors`, `sab_saber_styles`, `sab_saber_types`, `saber_styles`,
 `saber_style_perks`, `swgl_attributes`, `swgl_lightning_colors`,
-`time_periods`, `veh_rider_anims`, `veh_types`, `weapons`.
+`time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`.
 
 ## Shape
 
@@ -270,6 +270,24 @@ Flags that are accepted but have no effect are in
 [incomplete.json](../enum-values/class_flags/incomplete.json) and are marked
 **(incomplete)**. Descriptions appear as plain-text tooltips, so avoid Markdown.
 
+## Weapon flags
+
+[weapon_flags.json](weapon_flags.json) lists the `HELD_*` values for the `WP_*Flags`
+and `AB_*Flags` keys in `.mbch` files. The keys are in
+[weaponflags.json](../sections/mbch/weaponflags.json).
+
+The game looks up a fixed list of keys and silently ignores others. Some differ from
+the weapon name, such as `WP_BlasterPistolFlags` for `WP_BRYAR_PISTOL` and `WP_FA3Flags`
+for `WP_FA3_FLECHETTE`. `WP_TURRET` and `WP_EMPLACED_GUN` have no key. Case does not
+matter for keys or values.
+
+The checked source predates R22, so both lists come from the strings in
+`jampgamex86.dll`, inside the R22.7 `MBII.pk3`. To update them for a new release,
+extract the DLL and search it for `HELD_`, `WP_*Flags` and `AB_*Flags`. Effects come from
+`G_DoWeaponFlagEffects` in `g_combat.c` and the release notes. Flags that the source
+accepts but never uses are in
+[incomplete.json](../enum-values/weapon_flags/incomplete.json).
+
 ## How enums are used
 
 - `enum` fields validate a single value against `Values`.
@@ -315,7 +333,9 @@ The MB2 lists exclude sentinels and include additions documented in the
 [R22.3](https://community.moviebattles.org/threads/moviebattles-ii-r22-3-00-released.20139/),
 [R22.5](https://community.moviebattles.org/threads/moviebattles-ii-r22-5-00-released.20188/)
 and [R22.7](https://community.moviebattles.org/threads/moviebattles-ii-r22-7-00-released.20207/)
-release notes. The spelling `FP_DARKRAGE` also appears in shipped FA files.
+release notes. `WP_CR1_BLAST`, `WP_ADHESIVE_NADE` and their `MB_ATT_*` attributes come
+from the R22.7 DLLs instead.
+The spelling `FP_DARKRAGE` also appears in shipped FA files.
 
 ## Adding an enum
 

@@ -47,19 +47,27 @@
                TextWrapping="Wrap" FontFamily="{DynamicResource EditorFontFamily}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:FlagsFieldViewModel}">
-      <ScrollViewer MaxHeight="260">
-        <ItemsControl ItemsSource="{Binding FlagItems}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}">
-                <ToolTip.Tip>
-                  <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
-                </ToolTip.Tip>
-              </CheckBox>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+      <StackPanel Spacing="4">
+        <ToggleButton IsVisible="{Binding IsCollapsible}"
+                      IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                      ToolTip.Tip="{Binding FieldTemplate.Description}">
+          <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+        </ToggleButton>
+        <ScrollViewer MaxHeight="260">
+          <ItemsControl ItemsSource="{Binding VisibleFlagItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}">
+                  <ToolTip.Tip>
+                    <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
+                  </ToolTip.Tip>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BitmaskFieldViewModel}">
       <ItemsControl ItemsSource="{Binding Bits}">

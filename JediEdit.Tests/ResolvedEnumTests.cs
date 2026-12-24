@@ -26,7 +26,7 @@ public class ResolvedEnumTests
         var directory = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
         var enums = new EnumDataService(directory);
         var expected = File.ReadAllLines(Path.Combine(TestPaths.RepoRoot, "JediEdit.Tests", "EnumFingerprints.txt"));
-        Assert.Equal(28, expected.Length);
+        Assert.Equal(29, expected.Length);
         foreach (string line in expected)
         {
             // Enum ID, unscoped, JA, SWGL, MB2. A dash repeats the unscoped fingerprint.

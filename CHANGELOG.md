@@ -14,6 +14,9 @@ releases yet; changes are grouped under Unreleased.
   conditional/variant fields, block-list instances, validation, and description
   regeneration.
 - `resources` enum for the `.mbch` `resource` field, with a dropdown and validation.
+- `weapon_flags` enum and a **Weapon Flags** tab in the `.mbch` form, covering every
+  `WP_*Flags` and `AB_*Flags` key in MB2 R22.7. Unknown `HELD_*` names are now reported.
+- `WP_CR1_BLAST`, `WP_ADHESIVE_NADE` and their `MB_ATT_*` attributes from MB2 R22.7.
 - Regeneration rates per resource, movement state and attribute rank. The `.mbch`
   form shows the calculated rates under **Resource** and updates them as you edit.
 - `.mbtc` team editing: top-level template, `Classes` block, `SubclassesForClassN`

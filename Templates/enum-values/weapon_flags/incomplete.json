@@ -1,0 +1,35 @@
+{
+  "Incomplete": true,
+  "Values": [
+    {
+      "Value": "HELD_SOFTKNOCKDOWN",
+      "Label": "Soft Knockdown",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    },
+    {
+      "Value": "HELD_KNOCKDOWNRESISTANCE",
+      "Label": "Knockdown Resistance",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    },
+    {
+      "Value": "HELD_DAMAGERESISTANCE",
+      "Label": "Damage Resistance",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    },
+    {
+      "Value": "HELD_DAMAGEVULNERABLE",
+      "Label": "Damage Vulnerable",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    },
+    {
+      "Value": "HELD_FORCEREGEN",
+      "Label": "Force Regeneration",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    },
+    {
+      "Value": "HELD_FORCEEATER",
+      "Label": "Force Eater",
+      "Description": "The game accepts this flag but never uses it in the checked source."
+    }
+  ]
+}

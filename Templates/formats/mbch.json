@@ -182,42 +182,6 @@
       "Description": "HUD shader/tag for special slot 2"
     },
     {
-      "Field": "AB_WLaserFlags",
-      "Label": "A B W Laser Flags",
-      "Type": "string",
-      "Description": "Wrist-laser flag bitmask (e.g. 'HELD_ALTRELOAD')"
-    },
-    {
-      "Field": "AB_WBirdsFlags",
-      "Label": "A B W Birds Flags",
-      "Type": "string",
-      "Description": "Whistling-birds flag bitmask"
-    },
-    {
-      "Field": "AB_RocketFlags",
-      "Label": "A B Rocket Flags",
-      "Type": "string",
-      "Description": "Mandalorian rocket flag bitmask"
-    },
-    {
-      "Field": "AB_TDartFlags",
-      "Label": "A B T Dart Flags",
-      "Type": "string",
-      "Description": "Tracking-dart flag bitmask"
-    },
-    {
-      "Field": "AB_PDartFlags",
-      "Label": "A B P Dart Flags",
-      "Type": "string",
-      "Description": "Poison-dart flag bitmask"
-    },
-    {
-      "Field": "AB_FLightningFlags",
-      "Label": "A B F Lightning Flags",
-      "Type": "string",
-      "Description": "Force-lightning ability flag bitmask"
-    },
-    {
       "Field": "resource",
       "Label": "Resource",
       "Type": "enum",
@@ -262,76 +226,6 @@
     {
       "Field": "petCamTint",
       "Label": "Pet Cam Tint",
-      "Type": "string"
-    },
-    {
-      "Field": "AB_GHookFlags",
-      "Label": "A B G Hook Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "AB_FRepulseFlags",
-      "Label": "A B F Repulse Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_MIRVFlags",
-      "Label": "W P M I R V Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_RockNadeFlags",
-      "Label": "W P Rock Nade Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_WelderFlags",
-      "Label": "W P Welder Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_DLT19Flags",
-      "Label": "W P D L T19 Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_FA3Flags",
-      "Label": "W P F A3 Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_CyclerFlags",
-      "Label": "W P Cycler Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_EqualizerFlags",
-      "Label": "W P Equalizer Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_ImpactNadeFlags",
-      "Label": "W P Impact Nade Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_SmokeNadeFlags",
-      "Label": "W P Smoke Nade Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_FlashNadeFlags",
-      "Label": "W P Flash Nade Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_GasNadeFlags",
-      "Label": "W P Gas Nade Flags",
-      "Type": "string"
-    },
-    {
-      "Field": "WP_BactaBombFlags",
-      "Label": "W P Bacta Bomb Flags",
       "Type": "string"
     },
     {
@@ -432,20 +326,12 @@
       "Fields": [
         "weapons",
         "holdables",
-        "powerups",
-        "WP_MIRVFlags",
-        "WP_RockNadeFlags",
-        "WP_WelderFlags",
-        "WP_DLT19Flags",
-        "WP_FA3Flags",
-        "WP_CyclerFlags",
-        "WP_EqualizerFlags",
-        "WP_ImpactNadeFlags",
-        "WP_SmokeNadeFlags",
-        "WP_FlashNadeFlags",
-        "WP_GasNadeFlags",
-        "WP_BactaBombFlags"
+        "powerups"
       ]
+    },
+    {
+      "Title": "Weapon Flags",
+      "FieldsRef": "mbch/weaponflags"
     },
     {
       "Title": "Force Powers",
@@ -459,15 +345,7 @@
       "Title": "Attributes",
       "Fields": [
         "attributes",
-        "AB_WLaserFlags",
-        "AB_WBirdsFlags",
-        "AB_RocketFlags",
-        "AB_TDartFlags",
-        "AB_PDartFlags",
-        "AB_FLightningFlags",
-        "resource",
-        "AB_GHookFlags",
-        "AB_FRepulseFlags"
+        "resource"
       ]
     },
     {
@@ -525,20 +403,14 @@
   ],
   "DynamicFields": [
     {
-      "Pattern": "^WP_[A-Za-z0-9_]+Flags$",
+      "Pattern": "^(WP|AB)_[A-Za-z0-9_]+Flags$",
       "Field": {
         "Field": "WP_*Flags",
-        "Label": "Custom weapon flags",
-        "Type": "string",
-        "Description": "Per-weapon custom flag list (weapon_flags.go: key = WP_<name>Flags)."
-      }
-    },
-    {
-      "Pattern": "^AB_[A-Za-z0-9_]+Flags$",
-      "Field": {
-        "Field": "AB_*Flags",
-        "Label": "Ability flags",
-        "Type": "string"
+        "Label": "Unrecognized weapon or ability flags",
+        "Type": "enumFlags",
+        "EnumRef": "weapon_flags",
+        "Multi": true,
+        "Description": "The R22.7 game does not read this key. Check the spelling, or that a newer build added it."
       }
     }
   ]

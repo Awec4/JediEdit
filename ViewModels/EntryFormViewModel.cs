@@ -1710,12 +1710,39 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
     public ObservableCollection<FlagItemViewModel> FlagItems { get; }
 
+    public bool IsCollapsible => FieldTemplate.Collapsible;
+
+    private bool _isExpanded;
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isExpanded, value);
+            this.RaisePropertyChanged(nameof(VisibleFlagItems));
+        }
+    }
+
+    /// <summary>Empty while collapsed, so a tab with many flag fields creates no checkboxes up front.</summary>
+    public IReadOnlyList<FlagItemViewModel> VisibleFlagItems =>
+        IsCollapsible && !IsExpanded ? [] : FlagItems;
+
+    public string Summary
+    {
+        get
+        {
+            string labels = string.Join(", ", FlagItems.Where(f => f.IsChecked).Select(f => f.Label));
+            return labels.Length > 0 ? labels : "None";
+        }
+    }
+
     public override string EditorKind => "flags";
 
     private void OnFlagsChanged()
     {
         string joined = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
         Value = joined.Length > 0 ? joined : _emptyValue;
+        this.RaisePropertyChanged(nameof(Summary));
     }
 }
 
