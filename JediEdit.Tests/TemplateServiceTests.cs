@@ -1,4 +1,5 @@
 using System.IO;
+using JediEdit.Models.Game;
 using JediEdit.Services;
 using Xunit;
 
@@ -90,6 +91,77 @@ public class TemplateServiceTests : IDisposable
 
     private TemplateService LoadTemplates() =>
         new(Path.Combine(_root, "formats"), new EnumDataService(Path.Combine(_root, "enums")));
+
+    [Fact]
+    public void EnumFragments_ExpandInPlaceBeforeGameFilteringAndModeHandling()
+    {
+        WriteTemplate("enum-values/nested/list.json", """
+            {"Values":[{"Value":"Exact_Token"},{"ValuesRef":"colors#extra"}]}
+            """);
+        WriteTemplate("enum-values/colors.json", """
+            {"Groups":{"extra":[
+                {"Value":"SP_DARK_BLUE","Mode":"sp","LevelEffects":["First","Second"]},
+                {"Value":"SP_ONLY","Label":"Custom","Games":["swgl"]}
+            ]}}
+            """);
+        WriteTemplate("enums/example.json", """
+            {"Id":"example","LabelRules":[{"Prefix":"SP_","ReplaceWith":"Color ","Case":"title"}],
+             "Values":[{"Value":"start"},{"ValuesRef":"nested/list"},{"Value":"end"}]}
+            """);
+        var enums = LoadTemplates().Enums;
+        var values = enums.GetEnum("EXAMPLE")!.Values;
+        Assert.Equal(["start","Exact_Token","SP_DARK_BLUE","SP_ONLY","end"], values.Select(v => v.Value));
+        Assert.Equal("Exact_Token", values[1].Label);
+        Assert.Equal("Color Dark Blue (SP only)", values[2].DisplayLabel);
+        Assert.Equal(new EnumLevelDoc(2, "Level 2", "Second", 0), values[2].Levels![1]);
+        Assert.Null(values[2].MaxRank);
+        Assert.Equal("Custom", enums.ForGame(GameKind.SWGL).GetEnum("example")!.Values[3].Label);
+        var mb = enums.ForGame(GameKind.MB2).GetEnum("example")!.Values;
+        Assert.Equal("Color Dark Blue", mb[2].DisplayLabel);
+        Assert.DoesNotContain(mb, v => v.Value == "SP_ONLY");
+        Assert.Equal("sp", enums.ForGame(GameKind.JA).GetEnum("example")!.Values[2].Mode);
+    }
+
+    [Fact]
+    public void SharedEnumLists_AreReadOnlyAndUnscopedUnionDoesNotMutateProfiles()
+    {
+        WriteTemplate("enums/base.json", """
+            {"Id":"items","Values":[{"Value":"item","Label":"Default"}]}
+            """);
+        WriteTemplate("enums/mb.json", """
+            {"Id":"items","Games":["mb2"],"Values":[{"Value":"ITEM","Label":"MB"},{"Value":"extra"}]}
+            """);
+        var enums = LoadTemplates().Enums;
+        var ja = enums.ForGame(GameKind.JA).GetEnum("items")!.Values;
+        Assert.Same(ja, enums.ForGame(GameKind.SWGL).GetEnum("items")!.Values);
+        Assert.True(Assert.IsAssignableFrom<ICollection<EnumValue>>(ja).IsReadOnly);
+        Assert.Equal("Default", Assert.Single(ja).Label);
+        Assert.Equal("MB", enums.ForGame(GameKind.MB2).GetEnum("items")!.Values[0].Label);
+        Assert.Equal(["Default", "extra"], enums.GetEnum("items")!.Values.Select(v => v.Label));
+    }
+
+    [Theory]
+    [InlineData("""{"ValuesRef":"missing"}""")]
+    [InlineData("""{"ValuesRef":"../enums/good"}""")]
+    [InlineData("""{"ValuesRef":"group#missing"}""")]
+    [InlineData("""{"ValuesRef":"group"}""")]
+    [InlineData("""{"ValuesRef":"group#loop"}""")]
+    [InlineData("""{"ValuesRef":"group#ok","Value":"conflict"}""")]
+    [InlineData("""{"ValuesRef":"group#ok"},{"Value":"DUP"}""")]
+    [InlineData("""{"Value":"x","Levels":[],"LevelEffects":["x"]}""")]
+    [InlineData("""{"Value":"x","LevelEffects":[null]}""")]
+    public void InvalidEnumComposition_SkipsOnlyAffectedList(string entries)
+    {
+        WriteTemplate("enum-values/group.json", """
+            {"Groups":{"ok":[{"Value":"dup"}],"loop":[{"ValuesRef":"nested"}]}}
+            """);
+        WriteTemplate("enum-values/nested.json", """{"Values":[{"ValuesRef":"group#loop"}]}""");
+        WriteTemplate("enums/bad.json", $$"""{"Id":"bad","Values":[{"Value":"first"},{{entries}}]}""");
+        WriteTemplate("enums/good.json", """{"Id":"good","Values":[{"ValuesRef":"group#ok"}]}""");
+        var enums = LoadTemplates().Enums;
+        Assert.Null(enums.GetEnum("bad"));
+        Assert.Equal("dup", Assert.Single(enums.GetEnum("good")!.Values).Value);
+    }
 
     [Fact]
     public void ComposesSectionsAndNestedBlocks_AndIndexesOnlyResolvedScalars()

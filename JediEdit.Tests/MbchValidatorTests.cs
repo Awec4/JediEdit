@@ -19,6 +19,74 @@ public class MbchValidatorTests
     }
 
     [Fact]
+    public void IncompleteAttributes_AreHiddenUnlessSelectedOrExplicitlyShown()
+    {
+        var (_, template, enums) = Setup();
+        var field = template.Fields.Single(f => f.Field == "attributes");
+        string[] hidden =
+        [
+            "MB_ATT_DATA_SPIKES", "MB_ATT_DEKA_FIREPOWER", "MB_ATT_DROP_AMMO",
+            "MB_ATT_DROP_ARMOR", "MB_ATT_DROP_BLOCK", "MB_ATT_DROP_FORCE",
+            "MB_ATT_DROP_HEALTH", "MB_ATT_ELECTRO_STAFF", "MB_ATT_ET_CCTRAINING",
+            "MB_ATT_FIBERCORD_WHIP", "MB_ATT_FIRERATE", "MB_ATT_FIRE_EXTINGUISHER",
+            "MB_ATT_FP_BATTLEMED", "MB_ATT_FP_MULTIPLIER", "MB_ATT_FP_PROJECTION",
+            "MB_ATT_GLOP_NADE", "MB_ATT_HEAT_DUMPS", "MB_ATT_IMPLODER_NADE",
+            "MB_ATT_IMP_PISTOL", "MB_ATT_IONRIFLE", "MB_ATT_LASERCOVER",
+            "MB_ATT_MANUALSABERTHROW", "MB_ATT_QUICKDRAW", "MB_ATT_SHIELD_NADE",
+            "MB_ATT_SPY_PISTOL", "MB_ATT_SS_GREENSTYLE", "MB_ATT_STEALTH",
+            "MB_ATT_STIM_AMMO", "MB_ATT_STIM_ARMOR", "MB_ATT_STIM_BLOCK",
+            "MB_ATT_STIM_FORCE", "MB_ATT_STIM_HEALTH", "MB_ATT_TURN_RATE",
+            "MB_ATT_VIEWBASEDDRAIN", "MB_ATT_WOOKIEE_AGILITY", "MB_ATT_WOOKIE_BALANCE"
+        ];
+        foreach (var scope in Enum.GetValues<GameKind>().Select(enums.ForGame).Prepend(enums))
+        {
+            var vm = new LevelsFieldViewModel(field, "", scope, false, () => { });
+            Assert.True(vm.HasIncompleteOptions);
+            Assert.Equal(hidden, vm.Rows.Where(r => !r.IsVisible).Select(r => r.Token).Order(StringComparer.Ordinal));
+            Assert.True(vm.Rows.Single(r => r.Token == "MB_ATT_PISTOL").IsVisible);
+            vm.ShowIncomplete = true;
+            Assert.All(vm.Rows, row => Assert.True(row.IsVisible));
+            Assert.False(vm.IsDirty);
+
+            var chosen = vm.Rows.Single(r => r.Token == "MB_ATT_HEAT_DUMPS");
+            chosen.Enabled = true;
+            vm.ShowIncomplete = false;
+            Assert.True(chosen.IsVisible);
+            Assert.Equal("MB_ATT_HEAT_DUMPS", vm.Value);
+            chosen.Enabled = false;
+            Assert.False(chosen.IsVisible);
+            Assert.Empty(vm.Value);
+        }
+    }
+
+    [Fact]
+    public void IncompleteAttributes_AuthoredValuesRemainValidAndBrowsingDoesNotRewrite()
+    {
+        var (_, template, enums) = Setup();
+        const string value = "mb_att_glop_nade | MB_ATT_DATA_SPIKES,2";
+        const string raw = "ClassInfo\r\n{\r\n\tattributes \"" + value + "\"\r\n}\r\n";
+        var doc = FaParser.Parse(raw);
+        var field = template.Fields.Single(f => f.Field == "attributes");
+        var vm = new LevelsFieldViewModel(field, value, enums, false, () => { });
+        Assert.Equal(2, vm.Rows.Count(r => r.Enabled));
+        Assert.All(vm.Rows.Where(r => r.Enabled), row =>
+        {
+            Assert.True(row.IsVisible);
+            Assert.EndsWith("(incomplete)", row.Label);
+        });
+        vm.ShowIncomplete = true;
+        vm.ShowIncomplete = false;
+        Assert.False(vm.IsDirty);
+        Assert.False(vm.Commit(doc, "ClassInfo", enums));
+        Assert.Equal(raw, doc.Serialize());
+        Assert.DoesNotContain(MbchValidator.Validate(doc, template, enums, raw), i => i.Field == "attributes");
+        vm.Rows.Single(r => r.Token == "MB_ATT_PISTOL").Enabled = true;
+        Assert.Equal("MB_ATT_GLOP_NADE|MB_ATT_DATA_SPIKES,2|MB_ATT_PISTOL", vm.Value);
+        var powers = template.Fields.Single(f => f.Field == "forcepowers");
+        Assert.False(new LevelsFieldViewModel(powers, "", enums, false, () => { }).HasIncompleteOptions);
+    }
+
+    [Fact]
     public void IntField_NonNumber_IsError()
     {
         var (doc, template, enums) = Setup();

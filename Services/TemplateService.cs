@@ -198,6 +198,10 @@ public sealed record EnumValue(
     IReadOnlyList<string>? Games = null,
     string? Mode = null)
 {
+    /// <summary>Editor hint only. Authored tokens remain valid for every lookup.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsIncomplete { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayLabel => Mode switch
     {
@@ -212,7 +216,7 @@ public sealed class EnumData
     public string Id { get; set; } = string.Empty;
     public string? Source { get; set; }
     public List<string>? Games { get; set; }
-    public List<EnumValue> Values { get; set; } = new();
+    public IReadOnlyList<EnumValue> Values { get; set; } = [];
 }
 
 // ---------------------------------------------------------------------------
@@ -222,8 +226,6 @@ public sealed class EnumData
 /// </summary>
 public sealed class EnumDataService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
     private readonly Dictionary<string, EnumData> _enums = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<GameKind, EnumDataService> _profiles;
@@ -246,31 +248,29 @@ public sealed class EnumDataService
             return;
         }
 
+        var composer = new EnumComposer(Path.GetFullPath(Path.Combine(directory, "..")));
         foreach (string path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
         {
             try
             {
-                var data = JsonSerializer.Deserialize<EnumData>(File.ReadAllText(path), JsonOptions);
-                if (data?.Id != null)
-                {
-                    if (data.Games is { Count: > 0 })
-                        overrides.Add(data);
-                    else
-                        _enums[data.Id] = data;
-                }
+                var data = composer.Load(path);
+                if (data.Games is { Count: > 0 })
+                    overrides.Add(data);
+                else
+                    _enums[data.Id] = data;
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
-                // Unreadable enum files are skipped; templates referencing them
-                // simply get no options.
+                System.Diagnostics.Trace.TraceWarning("Skipping enum {0}: {1}", path, ex.Message);
             }
         }
 
-        foreach (var (game, profile) in _profiles)
+        foreach (var data in _enums.Values.Concat(overrides))
         {
-            string id = game.TemplateId();
-            foreach (var data in _enums.Values.Concat(overrides))
+            bool shared = data.Values.All(v => v.Games is not { Count: > 0 } && v.Mode == null);
+            foreach (var (game, profile) in _profiles)
             {
+                string id = game.TemplateId();
                 if (data.Games is { Count: > 0 } && !data.Games.Contains(id, StringComparer.OrdinalIgnoreCase))
                     continue;
 
@@ -278,11 +278,11 @@ public sealed class EnumDataService
                 {
                     Id = data.Id,
                     Source = data.Source,
-                    Values = data.Values.Where(v => v.Games is not { Count: > 0 } ||
+                    Values = shared ? data.Values : data.Values.Where(v => v.Games is not { Count: > 0 } ||
                         v.Games.Contains(id, StringComparer.OrdinalIgnoreCase))
                         // SP/MP differences describe the two OpenJK loaders. MB2 has its own MP loader.
                         .Select(v => game == GameKind.MB2 && v.Mode != null ? v with { Mode = null } : v)
-                        .ToList()
+                        .ToList().AsReadOnly()
                 };
             }
         }
@@ -297,7 +297,7 @@ public sealed class EnumDataService
             }
 
             combined.Values = combined.Values.Concat(data.Values)
-                .DistinctBy(v => v.Value, StringComparer.OrdinalIgnoreCase).ToList();
+                .DistinctBy(v => v.Value, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly();
         }
     }
 

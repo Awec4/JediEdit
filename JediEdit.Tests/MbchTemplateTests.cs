@@ -12,14 +12,14 @@ public class MbchTemplateTests
         var service = new TemplateService(Path.Combine(root, "formats"),
             new EnumDataService(Path.Combine(root, "enums")));
         var template = service.FindForExtension(".mbch")!;
-        Assert.Equal(678, template.Fields.Count);
+        Assert.Equal(684, template.Fields.Count);
         Assert.Equal(85, template.Fields.Single(f => f.Field == "WeaponInfo").Fields.Count);
         Assert.Equal(16, template.Fields.Single(f => f.Field == "ForceInfo").Fields.Count);
 
-        // Captured from the inline template before extraction, including field and tab order.
+        // Reviewed resolved template, including field and tab order.
         var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
         var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
-        Assert.Equal("1BD518BB9E97FA20F8D246BA9015242EF579FA0C30D3841D53AD82D853FF2D82", fingerprint);
+        Assert.Equal("FEAF512EF0B89EC485A7C8EA021FD92FF4F00B39AF93755AEDDBB69693EF8D76", fingerprint);
     }
 
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
@@ -77,7 +77,9 @@ public class MbchTemplateTests
         Assert.Contains(template.Fields, f => f.Field == "spinEnabled" && f.Type == "bool");
         Assert.Contains(template.Fields, f => f.Field == "petCamShader" && f.Type == "shaderRef");
         Assert.Contains(template.Fields, f => f.Field == "WP_FA3Flags");
-        Assert.Contains(template.Fields, f => f.Field == "SS_FastPerks");
+        Assert.Equal(
+            ["SS_FastPerks", "SS_MediumPerks", "SS_StrongPerks", "SS_DesannPerks", "SS_TavionPerks", "SS_DualPerks", "SS_StaffPerks"],
+            template.Fields.Where(f => f.EnumRef == "saber_style_perks" && f.Type == "enumFlags").Select(f => f.Field));
         Assert.Contains(template.Fields, f => f.Field == "c_att_21" && f.Quoted && f.VisibleWhen?.Field == "isCustomBuild");
         Assert.Contains(template.Fields, f => f.Field == "c_att_exclusive");
         Assert.DoesNotContain(template.Fields, f => f.Field is "forceblocking" or "APmodifier" or "modelscale_1");

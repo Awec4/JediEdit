@@ -1,0 +1,347 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_FORCEATTUNE",
+      "Label": "Force Attunement",
+      "Description": "MB2 R21.2 documents this as the purchasable Force tier with the base pools below. The checked source has the code commented out, so the pool is fixed at 100, with 50 more for a build without a saber. A custom FA class can select its pool with MB_ATT_POWER.",
+      "LevelEffects": [
+        "Force tier 1, with a base pool of 90 FP in R21.2.",
+        "Force tier 2, with a base pool of 100 FP in R21.2.",
+        "Force tier 3, with a base pool of 120 FP in R21.2."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FORCEBLOCK",
+      "Label": "Force Block",
+      "Description": "Automatically resists hostile Force powers while enough Force is available. An attacker with full Force Focus can bypass it.",
+      "LevelEffects": [
+        "Needs 90 Force.",
+        "Needs 70 Force.",
+        "Needs 50 Force.",
+        "Needs 20 Force.",
+        "Needs 10 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FORCEFOCUS",
+      "Label": "Force Focus",
+      "Description": "Builds focus while you aim at an enemy Force user within 400 units. Full focus of 15 lets your next Force power bypass their Force Block. The target’s Force Block rank slows the build-up, and a running target builds it faster.",
+      "LevelEffects": [
+        "Gain 4 focus every 400 ms, minus the target’s Force Block rank.",
+        "Gain 5 focus every 400 ms, minus the target’s Force Block rank.",
+        "Gain 6 focus every 400 ms, minus the target’s Force Block rank."
+      ]
+    },
+    {
+      "Value": "MB_ATT_POWER",
+      "Label": "Force Pool",
+      "Description": "Selects the maximum Force pool from the class’s rankForcePool list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankForcePool value.",
+        "Use the second rankForcePool value.",
+        "Use the third rankForcePool value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_REGEN",
+      "Label": "Force Regeneration",
+      "Description": "Selects the Force regeneration setting from the class’s rankForceRegen list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankForceRegen value.",
+        "Use the second rankForceRegen value.",
+        "Use the third rankForceRegen value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_INAIR_FORCE_REGEN",
+      "Label": "Aerial Force Regeneration",
+      "Description": "Keeps Force regeneration active in the air. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_FP_ABSORB",
+      "Label": "Force Absorb",
+      "Description": "Lasts 5 seconds. Each further use extends it, up to 30 seconds. Hostile powers that it absorbs return Force to you, and it prevents Force Grip.",
+      "LevelEffects": [
+        "Costs 40 Force.",
+        "Costs 20 Force.",
+        "Costs 10 Force."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#fp_battlemed"
+    },
+    {
+      "Value": "MB_ATT_FP_BLIND",
+      "Label": "Force Blind",
+      "Description": "Grants the Force power that temporarily obscures opponents’ vision. MB2 replaced the older blinding class flag with this skill or FP_BLIND.",
+      "LevelEffects": [
+        "Blind the target for 2 seconds.",
+        "Blind the target for 3 seconds.",
+        "Blind the target for 4 seconds."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_DEADLYSIGHT",
+      "Label": "Deadly Sight",
+      "Description": "Grants a damaging gaze power. It works independently of Force Sight and does not reveal enemies behind walls.",
+      "LevelEffects": [
+        "Target along a single line of sight.",
+        "Check targets within a 30-degree arc.",
+        "Check targets within a 120-degree arc."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_DESTRUCTION",
+      "Label": "Force Destruction",
+      "Description": "Launches an explosive ball of Force energy. Your saber cannot block hostile Force powers for 5 seconds afterward, but Force Block still works.",
+      "LevelEffects": [
+        "Costs 80 Force.",
+        "Costs 70 Force.",
+        "Costs 60 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_DOMINATION",
+      "Label": "Force Domination",
+      "Description": "Costs 50 Force. Turns an enemy NPC to your side for a while and makes it follow you. Droids, vehicles and important characters are immune. Force Block and Force Absorb stop it.",
+      "LevelEffects": [
+        "Lasts 5 seconds.",
+        "Lasts 10 seconds.",
+        "Lasts 20 seconds."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_DRAIN",
+      "Label": "Force Drain",
+      "Description": "Takes Force from the target every 100 ms and heals you by the same amount.",
+      "LevelEffects": [
+        "Costs 25 Force to start. Drains 2 per tick from one target.",
+        "Costs 20 Force to start. Drains 2 per tick from one target.",
+        "Costs 15 Force to start. Drains 3 per tick from targets in an area up to 512 units away, or 6 with melee selected."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_GRIP",
+      "Label": "Force Grip",
+      "Description": "Locks on to a target, then holds and chokes it. Force drains while the grip is held. Choke damage rises every second.",
+      "LevelEffects": [
+        "10 damage on grip, then 1 per second plus the rising bonus.",
+        "10 damage on grip, then 5 per second plus the rising bonus.",
+        "20 damage on grip, then 8 per second plus double the rising bonus. The grip holds even when the target leaves your view."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_HEAL",
+      "Label": "Force Heal",
+      "Description": "Restores 25 health to you, with a 2-second cooldown.",
+      "LevelEffects": [
+        "Costs 50 Force.",
+        "Costs 40 Force.",
+        "Costs 30 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_LEVITATION",
+      "Label": "Force Jump",
+      "Description": "Raises jump height and unlocks wall moves. A jump drains Force based on upward speed, and higher ranks cost less.",
+      "LevelEffects": [
+        "Jump up to 130 units high, about twice the normal jump.",
+        "Jump up to 226 units high at about half the rank 1 cost.",
+        "Jump up to 418 units high at about a third of the rank 1 cost."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_LIGHTNING",
+      "Label": "Force Lightning",
+      "Description": "Costs 15 Force to start, then drains while held. Repeated hits build up to a 2-second stun. Force Block and Force Absorb stop it.",
+      "LevelEffects": [
+        "Hits a single target in your line of sight.",
+        "Hits targets in an arc up to 300 units away.",
+        "Hits an arc like rank 2 and drains Force faster. Deals extra damage with melee selected."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_MIRALUKA",
+      "Label": "Miraluka Vision",
+      "Description": "Keeps Force Sense on permanently with no sound and no Force cost. Requires MB_ATT_FP_SEE. Does not work with Deadly Sight."
+    },
+    {
+      "ValuesRef": "attributes/incomplete#fp_multiplier"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#fp_projection"
+    },
+    {
+      "Value": "MB_ATT_FP_PROTECT",
+      "Label": "Force Protect",
+      "Description": "Halves incoming damage for 5 seconds. Each further use extends it, up to 30 seconds.",
+      "LevelEffects": [
+        "Costs 40 Force.",
+        "Costs 20 Force.",
+        "Costs 10 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_PULL",
+      "Label": "Force Pull",
+      "Description": "Costs 20 Force. Pulls targets toward you and can take their weapon. Force Block, Dexterity and Wookiee Strength can resist it.",
+      "LevelEffects": [
+        "80-degree arc.",
+        "80-degree arc with a stronger pull.",
+        "100-degree arc with the strongest pull. Together with Push 3 it unlocks a stronger push."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_PUSH",
+      "Label": "Force Push",
+      "Description": "Costs 20 Force. Pushes targets within 512 units away from you. Force Block, Dexterity and Wookiee Strength can resist it.",
+      "LevelEffects": [
+        "80-degree arc.",
+        "100-degree arc with a stronger push.",
+        "120-degree arc with the strongest push. Together with Pull 3 it unlocks a stronger push."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_RAGE",
+      "Label": "Dark Rage",
+      "Description": "Increases movement speed for a short time, then slows you during recovery. Needs at least 10 health and drains Force while active.",
+      "LevelEffects": [
+        "Costs 50 Force and lasts up to 5 seconds.",
+        "Costs 40 Force and lasts up to 6 seconds.",
+        "Costs 30 Force and lasts up to 7 seconds."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_REPULSE",
+      "Label": "Force Repulse",
+      "Description": "Costs 60 Force and pushes targets away in every direction within 1024 units. In Open and Duel modes, a Jedi or Sith with Push 3, Pull 3 and no Saber Defense receives it automatically."
+    },
+    {
+      "Value": "MB_ATT_FP_SABERTHROW",
+      "Label": "Saber Throw",
+      "Description": "Throws the saber, which returns on its own.",
+      "LevelEffects": [
+        "Costs 50 Force and reaches 700 units.",
+        "Costs 35 Force and reaches 1400 units. The saber turns toward your aim every 400 ms.",
+        "Costs 35 Force and reaches 2100 units. The saber turns toward your aim every 100 ms and can home in on players."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_SABER_DEFENSE",
+      "Label": "Saber Defense (Parry)",
+      "Description": "Sets how well you hold a saber block. Block points recover every 400 ms while you are eligible.",
+      "Levels": [
+        {
+          "Level": 0,
+          "Name": "Level 0",
+          "Effect": "Blocks cost 60% more block points. No recovery.",
+          "FpCost": 0
+        },
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Blocks cost 40% more block points. Recover 3 per tick.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "Blocks cost the normal amount. Recover 4 per tick.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "Same cost and recovery as rank 2. Special moves cost half as many block points, and defeating a Force-sensitive saberist returns 50.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "Description": "Grants the saber and decides which hilt setups and styles the built-in Jedi and Sith can use.",
+      "LevelEffects": [
+        "Single saber with the yellow stance.",
+        "Staff or dual sabers with the matching stance.",
+        "Yellow stance together with a staff or dual sabers. Also grants Saber Mastery."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_SEE",
+      "Label": "Force Sense",
+      "Description": "Costs 20 Force to start, then drains 3 Force every third of a second. Shows characters within 2560 units.",
+      "LevelEffects": [
+        "Basic Force Sense.",
+        "Same range and drain as rank 1.",
+        "No looping sound. Costs nothing while meditating."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_SPEED",
+      "Label": "Force Speed",
+      "Description": "Moves you 70% faster while it drains Force. Starting it puts your saber away.",
+      "LevelEffects": [
+        "Costs 20 Force to start.",
+        "Costs 15 Force to start.",
+        "Costs 10 Force to start. Together with Jump 3 it allows the long leap."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_STASIS",
+      "Label": "Force Stasis",
+      "Description": "Suspends incoming projectiles until the field ends or Force runs out. Players can move through the field. These ranks describe MB2 R22.0. The checked source assigns the skill but has no code that uses it.",
+      "LevelEffects": [
+        "50-unit field for 4 seconds.",
+        "50-unit field for 6 seconds. Also catches thrown sabers.",
+        "100-unit field for 8 seconds. Also catches thrown sabers.",
+        "FA and Legends only. Repulse also gains a Stasis effect."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_SUMMON",
+      "Label": "Force Summon",
+      "Description": "Force power that summons an allied NPC, with a 15-second cooldown since MB2 R22.7. The class’s roundNPC field overrides the default NPC. Added in R22.3.",
+      "LevelEffects": [
+        "Costs 100 Force. Summons floating_mine by default, or remote_imp before R22.5.",
+        "Costs 75 Force. Summons B1_Blaster by default.",
+        "Costs 50 Force. Summons BX_EE4 by default."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_TEAM_FORCE",
+      "Label": "Team Energize",
+      "Description": "Restores Force or another class resource to allies within 512 units. One ally gains 50, two gain 33 each and three or more gain 25 each. Rage and fuel users gain half.",
+      "LevelEffects": [
+        "Costs 45 Force.",
+        "Costs 30 Force.",
+        "Costs 35 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_TEAM_HEAL",
+      "Label": "Team Heal",
+      "Description": "Heals injured allies within 512 units. One ally gains 50 health, two gain 33 each and three or more gain 25 each.",
+      "LevelEffects": [
+        "Costs 45 Force.",
+        "Costs 30 Force.",
+        "Costs 35 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_TELEPATHY",
+      "Label": "Mind Trick",
+      "Description": "Hides you from enemies for up to 8 seconds. Attacking ends it. Moving shortens it, most of all when running, jumping or using Force Speed. Renewing it early costs 20 more Force.",
+      "LevelEffects": [
+        "Costs 40 Force.",
+        "Costs 35 Force.",
+        "Costs 30 Force."
+      ]
+    },
+    {
+      "Value": "MB_ATT_LIGHTS_BEACON",
+      "Label": "Light's Beacon",
+      "Description": "Shares some of your powers with one ally within 1024 units at any rank. Heal gives them 25 health, Protect and Absorb last 5 seconds and Mind Trick lasts 8."
+    }
+  ]
+}

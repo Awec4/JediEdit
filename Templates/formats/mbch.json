@@ -329,7 +329,7 @@
       "Type": "string"
     },
     {
-      "SectionPart": "mbch/saber#SS_FastPerks"
+      "SectionPart": "mbch/saber#stylePerks"
     },
     {
       "SectionPart": "mbch/custombuild#c_att_exclusive"

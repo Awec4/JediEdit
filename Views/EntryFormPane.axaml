@@ -70,18 +70,26 @@
       </ItemsControl>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:LevelsFieldViewModel}">
-      <ScrollViewer MaxHeight="260">
-        <ItemsControl ItemsSource="{Binding Rows}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Grid ColumnDefinitions="*,80" Margin="0,1">
-                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}" />
-                <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+      <StackPanel>
+        <CheckBox Content="Show incomplete attributes" IsVisible="{Binding HasIncompleteOptions}"
+                  IsChecked="{Binding ShowIncomplete, Mode=TwoWay}" />
+        <ScrollViewer MaxHeight="260">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LevelRowViewModel">
+                <Grid ColumnDefinitions="*,80" Margin="0,1" IsVisible="{Binding IsVisible}">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}">
+                    <ToolTip.Tip>
+                      <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
+                    </ToolTip.Tip>
+                  </CheckBox>
+                  <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ForceInfoFieldViewModel}">
       <StackPanel Spacing="8" MaxWidth="640">

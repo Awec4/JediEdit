@@ -1786,7 +1786,8 @@ public sealed class LevelsFieldViewModel : FieldViewModel
         {
             var (level, hasExplicitLevel) = authored[id];
             var match = options.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
-            var row = new LevelRowViewModel(match?.Value ?? id, match?.DisplayLabel ?? id, true, level, hasExplicitLevel);
+            var row = new LevelRowViewModel(match?.Value ?? id, match?.DisplayLabel ?? id, true, level,
+                hasExplicitLevel, match?.IsIncomplete == true) { Documentation = match };
             Rows.Add(row);
         }
 
@@ -1797,17 +1798,22 @@ public sealed class LevelsFieldViewModel : FieldViewModel
                 continue;
             }
 
-            var row = new LevelRowViewModel(enumValue.Value, enumValue.DisplayLabel, false, "1", hasExplicitLevel: false);
+            var row = new LevelRowViewModel(enumValue.Value, enumValue.DisplayLabel, false,
+                isIncomplete: enumValue.IsIncomplete) { Documentation = enumValue };
             Rows.Add(row);
         }
 
+        HasIncompleteOptions = Rows.Any(row => row.IsIncomplete);
         foreach (var row in Rows)
         {
             row.IsStandalone = template.IsStandalone(row.Token);
             row.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(LevelRowViewModel.Enabled))
+                {
+                    row.IsVisible = !row.IsIncomplete || row.Enabled || ShowIncomplete;
                     RefreshChoices();
+                }
                 if (args.PropertyName is nameof(LevelRowViewModel.Enabled) or nameof(LevelRowViewModel.Level))
                     OnLevelsChanged();
             };
@@ -1832,6 +1838,20 @@ public sealed class LevelsFieldViewModel : FieldViewModel
 
     public ObservableCollection<LevelRowViewModel> Rows { get; }
 
+    public bool HasIncompleteOptions { get; }
+
+    private bool _showIncomplete;
+    public bool ShowIncomplete
+    {
+        get => _showIncomplete;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _showIncomplete, value);
+            foreach (var row in Rows.Where(r => r.IsIncomplete))
+                row.IsVisible = row.Enabled || value;
+        }
+    }
+
     public override string EditorKind => "levels";
 
     private void OnLevelsChanged()
@@ -1848,10 +1868,13 @@ public sealed class LevelsFieldViewModel : FieldViewModel
 
 public sealed class LevelRowViewModel : ViewModelBase
 {
-    public LevelRowViewModel(string token, string label, bool enabled, string level = "1", bool hasExplicitLevel = false)
+    public LevelRowViewModel(string token, string label, bool enabled, string level = "1",
+        bool hasExplicitLevel = false, bool isIncomplete = false)
     {
         Token = token;
-        Label = label;
+        Label = isIncomplete ? $"{label} (incomplete)" : label;
+        IsIncomplete = isIncomplete;
+        _isVisible = enabled || !isIncomplete;
         _enabled = enabled;
         _level = level;
         _hasExplicitLevel = hasExplicitLevel;
@@ -1859,6 +1882,31 @@ public sealed class LevelRowViewModel : ViewModelBase
 
     public string Token { get; }
     public string Label { get; }
+    public bool IsIncomplete { get; }
+    internal EnumValue? Documentation { get; init; }
+
+    public string HelpText
+    {
+        get
+        {
+            var lines = new List<string> { Token };
+            if (!string.IsNullOrWhiteSpace(Documentation?.Description))
+                lines.Add(Documentation.Description);
+            foreach (var level in Documentation?.Levels ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(level.Effect))
+                    lines.Add($"{level.Name ?? $"Level {level.Level}"} — {level.Effect}");
+            }
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    private bool _isVisible;
+    public bool IsVisible
+    {
+        get => _isVisible;
+        internal set => this.RaiseAndSetIfChanged(ref _isVisible, value);
+    }
     public bool IsStandalone { get; internal set; }
 
     private bool _canToggle = true;

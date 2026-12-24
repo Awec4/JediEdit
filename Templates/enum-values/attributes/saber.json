@@ -1,0 +1,280 @@
+{
+  "Groups": {
+    "combat": [
+      {
+        "Value": "MB_ATT_SABERSPECIAL_DAMAGE",
+        "Label": "Saber Special Damage",
+        "Description": "Selects the damage setting for special saber attacks from the class’s rankSaberSpecialDamage list. The class defines the values.",
+        "LevelEffects": [
+          "Use the first rankSaberSpecialDamage value.",
+          "Use the second rankSaberSpecialDamage value.",
+          "Use the third rankSaberSpecialDamage value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABERTHROW_DAMAGE",
+        "Label": "Saber Throw Damage",
+        "Description": "Selects the damage setting for thrown sabers from the class’s rankSaberThrowDamage list. The class defines the values.",
+        "LevelEffects": [
+          "Use the first rankSaberThrowDamage value.",
+          "Use the second rankSaberThrowDamage value.",
+          "Use the third rankSaberThrowDamage value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_COMBO",
+        "Label": "EX Saber Training",
+        "Description": "Loosens the limits on which direction a saber swing can chain into.",
+        "LevelEffects": [
+          "A swing can chain into any direction except the one just used.",
+          "A swing can also chain into the same direction again."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_COMBO_NONE",
+        "Label": "No Saber Training",
+        "Description": "Lets saber swings chain freely until the saber is parried or bounces, which returns it to the ready stance. Any rank enables it."
+      },
+      {
+        "Value": "MB_ATT_SABER_DAMAGE",
+        "Label": "Saber Damage",
+        "Description": "Selects saber swing damage from the class’s rankSaberDamage list. The value replaces the normal swing damage. Zero keeps the normal damage.",
+        "LevelEffects": [
+          "Use the first rankSaberDamage value.",
+          "Use the second rankSaberDamage value.",
+          "Use the third rankSaberDamage value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_DOUBLES",
+        "Label": "Dual and Staff Saber Styles",
+        "Description": "Selects the available saber stances. The class can grant additional styles separately.",
+        "LevelEffects": [
+          "Enable dual sabers.",
+          "Enable saber staff.",
+          "Enable both styles."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_FAST",
+        "Label": "Fast Saber Styles",
+        "Description": "Selects the available saber stances. The class can grant additional styles separately.",
+        "LevelEffects": [
+          "Enable blue (Fast).",
+          "Enable cyan (Tavion).",
+          "Enable both styles."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_MASTERY",
+        "Label": "Saber Mastery",
+        "Description": "Controls when an allowed saber stance change takes effect. It does not unlock styles.",
+        "LevelEffects": [
+          "Queue a change while busy under normal combat conditions.",
+          "Switch immediately even while busy. Higher ranks use the same check."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_MAXCHAIN",
+        "Label": "Saber Max Chain",
+        "Description": "Selects the longest allowed swing chain from the class’s rankSaberMaxChain list. Zero keeps the limit of the saber style.",
+        "LevelEffects": [
+          "Use the first rankSaberMaxChain value.",
+          "Use the second rankSaberMaxChain value.",
+          "Use the third rankSaberMaxChain value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_MEDIUM",
+        "Label": "Medium Saber Style",
+        "Description": "The style mask adds yellow at ranks 1 and 3. Other class settings can grant yellow independently.",
+        "LevelEffects": [
+          "Add the yellow stance.",
+          "No stance added by this flag.",
+          "Add the yellow stance."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SABER_STRONG",
+        "Label": "Strong Saber Styles",
+        "Description": "Selects the available saber stances. The class can grant additional styles separately.",
+        "LevelEffects": [
+          "Enable red (Strong).",
+          "Enable purple (Desann).",
+          "Enable both styles."
+        ]
+      }
+    ],
+    "modifiers": [
+      {
+        "Value": "MB_ATT_AP_MULTIPLIER",
+        "Label": "Attack Power Multiplier",
+        "Description": "Selects the multiplier for the block points your saber attacks drain. The class’s rankAP list defines the values.",
+        "LevelEffects": [
+          "Use the first rankAP value.",
+          "Use the second rankAP value.",
+          "Use the third rankAP value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_AS_MULTIPLIER",
+        "Label": "Attack Speed Multiplier",
+        "Description": "Selects the multiplier for saber attack speed. The class’s rankAS list defines the values.",
+        "LevelEffects": [
+          "Use the first rankAS value.",
+          "Use the second rankAS value.",
+          "Use the third rankAS value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_CS_MULTIPLIER",
+        "Label": "Chain Speed Multiplier",
+        "Description": "Selects the multiplier for how quickly saber swings can be chained. The class’s rankCS list defines the values.",
+        "LevelEffects": [
+          "Use the first rankCS value.",
+          "Use the second rankCS value.",
+          "Use the third rankCS value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SPEEDLUNGE",
+        "Label": "Speed Lunge",
+        "Description": "Unlocks the lunge with Speed 1 or higher, bypassing the usual Jump 3 and Speed 3 combination."
+      },
+      {
+        "Value": "MB_ATT_SABER",
+        "Label": "Saber Purchase",
+        "Description": "Makes WP_SABER purchasable in a custom point build. Define saber1 in the class first."
+      },
+      {
+        "ValuesRef": "attributes/incomplete#manualsaberthrow"
+      }
+    ],
+    "blocking": [
+      {
+        "Value": "MB_ATT_DEFLECT",
+        "Label": "Saber Deflect",
+        "Description": "Lets a saberist deflect blaster bolts while blocking. Deflecting at the right moment lowers the Force cost. Accuracy is the same at every rank.",
+        "LevelEffects": [
+          "A well-timed deflection costs 20% less Force. Holding a deflect drains 1 Force every 75 ms.",
+          "A well-timed deflection costs 40% less Force. Holding a deflect drains 1 Force every 100 ms.",
+          "A well-timed deflection costs 60% less Force. Holding a deflect drains 1 Force every 150 ms."
+        ]
+      },
+      {
+        "Value": "MB_ATT_GUN_DEFENSE",
+        "Label": "Blaster Defense",
+        "Description": "Lowers the Force spent when a saber blocks blaster fire. Below rank 3, blocking in the air costs 50% more.",
+        "Levels": [
+          {
+            "Level": 0,
+            "Name": "Level 0",
+            "Effect": "Blocks cost 150% more Force.",
+            "FpCost": 0
+          },
+          {
+            "Level": 1,
+            "Name": "Level 1",
+            "Effect": "Blocks cost 10% more Force.",
+            "FpCost": 0
+          },
+          {
+            "Level": 2,
+            "Name": "Level 2",
+            "Effect": "Blocks cost the normal amount of Force.",
+            "FpCost": 0
+          },
+          {
+            "Level": 3,
+            "Name": "Level 3",
+            "Effect": "Blocks cost 10% less Force, with no penalty in the air.",
+            "FpCost": 0
+          }
+        ]
+      },
+      {
+        "Value": "MB_ATT_BP_MULTIPLIER",
+        "Label": "Block Points Multiplier",
+        "Description": "Selects the multiplier for your saber blocking strength. Zero removes block points and their recovery. The class’s rankBP list defines the values.",
+        "LevelEffects": [
+          "Use the first rankBP value.",
+          "Use the second rankBP value.",
+          "Use the third rankBP value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_BLOCK_REGEN_AMOUNT",
+        "Label": "Block Regeneration Amount",
+        "Description": "Selects the amount restored per tick from the class’s rankBlockRegenAmount list. The class defines the values. Block regeneration also requires a grounded, eligible stance.",
+        "LevelEffects": [
+          "Use the first rankBlockRegenAmount value.",
+          "Use the second rankBlockRegenAmount value.",
+          "Use the third rankBlockRegenAmount value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_BLOCK_REGEN_CAP",
+        "Label": "Block Regeneration Threshold",
+        "Description": "Selects the threshold below which regeneration starts from the class’s rankBlockRegenCap list. The class defines the values. Block regeneration also requires a grounded, eligible stance. A zero threshold defaults to 100.",
+        "LevelEffects": [
+          "Use the first rankBlockRegenCap value.",
+          "Use the second rankBlockRegenCap value.",
+          "Use the third rankBlockRegenCap value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_BLOCK_REGEN_RATE",
+        "Label": "Block Regeneration Interval",
+        "Description": "Selects the interval between ticks in milliseconds from the class’s rankBlockRegenRate list. The class defines the values. Block regeneration also requires a grounded, eligible stance. A zero interval disables these ticks.",
+        "LevelEffects": [
+          "Use the first rankBlockRegenRate value.",
+          "Use the second rankBlockRegenRate value.",
+          "Use the third rankBlockRegenRate value."
+        ]
+      },
+      {
+        "ValuesRef": "attributes/incomplete#viewbaseddrain"
+      }
+    ],
+    "styles": [
+      {
+        "Value": "MB_ATT_SS_BLUESTYLE",
+        "Label": "Blue Saber Style",
+        "Description": "Adds the Fast stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "Value": "MB_ATT_SS_CYANSTYLE",
+        "Label": "Cyan Saber Style",
+        "Description": "Adds the Tavion stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "Value": "MB_ATT_SS_DUALSTYLE",
+        "Label": "Dual Saber Style",
+        "Description": "Adds the dual-saber stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "ValuesRef": "attributes/incomplete#ss_greenstyle"
+      },
+      {
+        "Value": "MB_ATT_SS_PURPLESTYLE",
+        "Label": "Purple Saber Style",
+        "Description": "Adds the Desann stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "Value": "MB_ATT_SS_REDSTYLE",
+        "Label": "Red Saber Style",
+        "Description": "Adds the Strong stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "Value": "MB_ATT_SS_STAFFSTYLE",
+        "Label": "Staff Saber Style",
+        "Description": "Adds the staff stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      },
+      {
+        "Value": "MB_ATT_SS_YELLOWSTYLE",
+        "Label": "Yellow Saber Style",
+        "Description": "Adds the Medium stance to the available saber styles at any positive rank. A compatible saber setup is still required."
+      }
+    ]
+  }
+}

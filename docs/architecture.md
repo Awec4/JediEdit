@@ -313,8 +313,13 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   `EntryFormViewModel` reuses its lazy, case-insensitive scalar index for section
   binding. Block children remain scoped to their parent. Composition has no
   access to FA documents or game files.
-- `Templates/enums/*.json` hold enum values, labels, descriptions, ranks, and
-  per-level data (see `Templates/enums/README.md`).
+- `EnumComposer` expands `Templates/enums/*.json` using ordered fragments in
+  `Templates/enum-values/`, label rules and level documentation shortcuts
+  (see `Templates/enums/README.md`). Its fragment cache lasts for one service
+  load. `EnumDataService` applies list replacements and token restrictions
+  after composition. Profiles reuse read-only value lists when no token has
+  game restrictions or mode hints. The mixed-game union is built separately
+  so it cannot change a profile's choices.
 - The JSON files under `Templates/` are maintained directly and checked against game code.
 
 ## UI patterns and pitfalls

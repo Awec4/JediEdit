@@ -485,7 +485,7 @@
         "Label": "Round N P C",
         "Type": "fileRef",
         "Quoted": true,
-        "Description": "NPC type spawned at round start when MB_ATT_ROUNDSPAWNER is granted (empty = skill-based default)"
+        "Description": "NPC type spawned by MB_ATT_ROUNDSPAWNER at round start and by MB_ATT_FP_SUMMON (empty = skill-based default)"
       }
     ]
   }

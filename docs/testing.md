@@ -42,13 +42,34 @@ changes, review the resolved differences and update the expected fingerprint
 alongside the relevant field assertions. `TemplateServiceTests` covers fragment
 resolution, independent parameterized sections, ordering, repeat boundaries,
 generated visibility choices, invalid input and indexed lookup.
-`EnumTemplateTests` checks enum values, rank metadata, and game-specific lists.
+`EnumTemplateTests` checks enum values, rank metadata, game-specific lists
+and attribute hover help. The attribute fingerprint includes the reviewed
+labels, descriptions and effects.
+`ResolvedEnumTests` compares all 26 enum IDs across unscoped, JA, SWGL
+and MB2 lookups against `JediEdit.Tests/EnumFingerprints.txt`. After the ID,
+each column in that order is a SHA-256 of the serialized enum and its display
+labels. A dash repeats the unscoped hash and `missing` records an unavailable
+list. Review intentional changes to ordering, labels, levels and filters before
+updating affected columns. The fingerprints cover the resolved data regardless
+of how it is split across files.
+`MbchValidatorTests` checks the separate editor-only incomplete flag, including
+default visibility, toggling the filter, preserving authored levels and
+validating existing files. The enum fingerprints exclude this display hint.
 When the game parser changes, edit the JSON in `Templates/` directly and
 update the corresponding assertions.
 
 ```powershell
-dotnet test JediEdit.sln --filter "FullyQualifiedName~Template"
+dotnet test JediEdit.sln --filter "FullyQualifiedName~Template|FullyQualifiedName~ResolvedEnum"
 ```
+
+To compare enum loader allocations locally, warm up eight loads and measure
+50 new `EnumDataService` instances on one thread using
+`GC.GetAllocatedBytesForCurrentThread()` and `Stopwatch`. Keep the same SDK,
+configuration and machine. During migration the original loader averaged
+1.54 MB and 4.0 ms per load, composition alone averaged 0.73 MB and 5.2 ms,
+and sharing read-only lists brought this to 0.67 MB and 5.1 ms. These are
+local observations. File I/O and timing vary across machines.
+
 The NPC corpus intentionally mixes games. Test profile-specific acceptance
 with `EnumDataService.ForGame`.
 

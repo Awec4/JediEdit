@@ -1,0 +1,25 @@
+{
+  "Groups": {
+    "standard": [
+      {"Value": "red", "Label": "Red"},
+      {"Value": "orange", "Label": "Orange"},
+      {"Value": "yellow", "Label": "Yellow"},
+      {"Value": "green", "Label": "Green"},
+      {"Value": "blue", "Label": "Blue"},
+      {"Value": "purple", "Label": "Purple"}
+    ],
+    "random": [
+      {"Value": "random", "Label": "Random"}
+    ],
+    "mb2": [
+      {"Value": "silver", "Label": "Silver", "Description": "Movie Battles II adds silver to TranslateSaberColor.", "Games": ["mb2"]}
+    ],
+    "swgl": [
+      {"Value": "unstable_red", "Label": "Unstable Red", "Games": ["swgl"], "Mode": "sp"},
+      {"Value": "black", "Label": "Black", "Games": ["swgl"], "Mode": "sp"},
+      {"Value": "darksaber", "Label": "Darksaber", "Games": ["swgl"], "Mode": "sp"},
+      {"Value": "prequel_random", "Label": "Prequel Random", "Games": ["swgl"], "Mode": "sp"},
+      {"Value": "swtor_sith_random", "Label": "Swtor Sith Random", "Games": ["swgl"], "Mode": "sp"}
+    ]
+  }
+}

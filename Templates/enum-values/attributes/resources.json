@@ -1,0 +1,81 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_RECHARGE",
+      "Label": "Battery Recharge",
+      "Description": "Gives the class a battery and sets its recharge rate. Moving drains 3 points per second. Firing drains another 3, or 2 at rank 3. Low-power mode doubles the recharge and avoids both drains.",
+      "LevelEffects": [
+        "Recharge 2 points per second.",
+        "Recharge 3 points per second.",
+        "Recharge 4 points per second. Firing drains less."
+      ]
+    },
+    {
+      "Value": "MB_ATT_RESOURCE_REGEN_AMOUNT",
+      "Label": "Resource Regeneration Amount",
+      "Description": "Selects the amount restored per tick from the class’s rankResourceRegenAmount list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankResourceRegenAmount value.",
+        "Use the second rankResourceRegenAmount value.",
+        "Use the third rankResourceRegenAmount value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_RESOURCE_REGEN_CAP",
+      "Label": "Resource Regeneration Threshold",
+      "Description": "Selects the threshold below which regeneration starts from the class’s rankResourceRegenCap list. The class defines the values. A zero threshold defaults to the maximum pool size.",
+      "LevelEffects": [
+        "Use the first rankResourceRegenCap value.",
+        "Use the second rankResourceRegenCap value.",
+        "Use the third rankResourceRegenCap value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_RESOURCE_REGEN_RATE",
+      "Label": "Resource Regeneration Interval",
+      "Description": "Selects the interval between ticks in milliseconds from the class’s rankResourceRegenRate list. The class defines the values. A zero interval disables these ticks.",
+      "LevelEffects": [
+        "Use the first rankResourceRegenRate value.",
+        "Use the second rankResourceRegenRate value.",
+        "Use the third rankResourceRegenRate value."
+      ]
+    },
+    {
+      "Value": "MB_RES_BATTERY",
+      "Label": "Battery Resource",
+      "Description": "Gives the class a battery resource. Works like MB_ATT_RECHARGE and takes priority over it.",
+      "LevelEffects": [
+        "Recharge 2 points per second.",
+        "Recharge 3 points per second.",
+        "Recharge 4 points per second. Firing drains less."
+      ]
+    },
+    {
+      "Value": "MB_RES_ENERGY",
+      "Label": "Energy Resource",
+      "Description": "Gives the class an energy resource that recovers 1 point every 200 ms. The recovery rate is the same at every rank."
+    },
+    {
+      "Value": "MB_RES_RAGE",
+      "Label": "Rage Resource",
+      "Description": "Gives the class a rage meter that fills in combat. Works like the meter from MB_ATT_WOOKIEE_FURY and takes priority over it.",
+      "LevelEffects": [
+        "Recovery after rage lasts 10 seconds.",
+        "Recovery after rage lasts 5 seconds."
+      ]
+    },
+    {
+      "Value": "MB_RES_STAMINA",
+      "Label": "Stamina Resource",
+      "Description": "Gives the class a stamina resource. Works like MB_ATT_STAMINA for recovery and drain and takes priority over it.",
+      "LevelEffects": [
+        "Recover 5 points per second at rest or 3 while moving.",
+        "Recover 7 points per second at rest or 4 while moving.",
+        "Recover 9 points per second at rest or 5 while moving."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#heat_dumps"
+    }
+  ]
+}

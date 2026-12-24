@@ -1,0 +1,169 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_ASSEMBLE",
+      "Label": "Assemble",
+      "Description": "Lets a respawning player join a teammate who has Rally. A nearby spot from the last places the Rally player stood is used, within 2048 units.",
+      "LevelEffects": [
+        "Respawn at a Rally teammate.",
+        "Also gain 20 health and a 10-second rally boost of 20% movement speed.",
+        "Also gain 30 health and a 20-second rally boost of 20% movement speed."
+      ]
+    },
+    {
+      "Value": "MB_ATT_RALLY",
+      "Label": "Rally",
+      "Description": "Records recent positions so that teammates with Assemble can respawn there. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_DISP_AMMO",
+      "Label": "Ammo Dispenser",
+      "Description": "Hold Use on an ally to refill the weapon they are holding. Each tick restores the ammo of one primary shot, at every rank. It does nothing for melee weapons and sabers."
+    },
+    {
+      "Value": "MB_ATT_DISP_ARMOR",
+      "Label": "Armor Dispenser",
+      "Description": "Hold Use on an ally to restore their armor.",
+      "LevelEffects": [
+        "Restore 2 points every 250 ms.",
+        "Restore 4 points every 250 ms.",
+        "Restore 6 points every 250 ms."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DISP_BLOCK",
+      "Label": "Block Point Dispenser",
+      "Description": "Hold Use on an ally to restore their block points.",
+      "LevelEffects": [
+        "Restore 2 points every 250 ms.",
+        "Restore 4 points every 250 ms.",
+        "Restore 6 points every 250 ms."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DISP_FORCE",
+      "Label": "Resource Dispenser",
+      "Description": "Hold Use on an ally to restore their Force or other class resource.",
+      "LevelEffects": [
+        "Restore 2 points every 250 ms.",
+        "Restore 4 points every 250 ms.",
+        "Restore 6 points every 250 ms."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DISP_HEALTH",
+      "Label": "Health Dispenser",
+      "Description": "Hold Use on an ally to restore their health.",
+      "LevelEffects": [
+        "Restore 2 points every 250 ms.",
+        "Restore 4 points every 250 ms.",
+        "Restore 6 points every 250 ms."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#drop_ammo"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#drop_armor"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#drop_block"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#drop_force"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#drop_health"
+    },
+    {
+      "Value": "MB_ATT_SUPPLYDROP",
+      "Label": "Supply Drop",
+      "Description": "Press Use to drop an ammo dispenser in front of you. Any rank enables it, with a 10-second delay between drops."
+    },
+    {
+      "Value": "MB_ATT_RESPAWNS",
+      "Label": "Extra Respawns",
+      "Description": "Adds one reinforcement per rank on top of the starting life and class extraLives. MB2 R21.11 recommends extraLives for accurate FA stat displays.",
+      "LevelEffects": [
+        "One extra life.",
+        "Two extra lives.",
+        "Three extra lives."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ROUNDSPAWNER",
+      "Label": "Round-Start Companion",
+      "Description": "Spawns an allied NPC on entry and on alternating respawns in MB2 R21.11. The class’s roundNPC setting overrides the default unit.",
+      "LevelEffects": [
+        "Default companion is B1_Blaster.",
+        "Default companion is BX_EE4.",
+        "Default companion is MagnaGuard."
+      ]
+    },
+    {
+      "Value": "MB_ATT_SPAWNER",
+      "Label": "NPC Spawner",
+      "Description": "Spawns an allied NPC through the Spawner item. The class’s spawnerNPC setting overrides the unit in FA. Otherwise the class and rank decide.\nSoldier and Trooper: B1_Blaster, BX_E22, BX_EE4.\nCommander: sentry, sentry, probe.\nElite Trooper: remote_imp, sentry, probe.\nClone and ARC: CT_Carbine, CT_CR, CT_CR2.\nJedi: Jedi, JediTrainer, JediMaster.\nSith: Dark_Jedi, Sith_Marauder, Sith_Lord.\nBounty Hunter and Mandalorian: chiss_shotgun, weequay_pike, gamorrean_ax.\nHero: Rebel, CT_Rocket, CT_Assassin.\nSBD and Droideka: BX_Sword2, B1_Assassin, MagnaGuard.\nWookiee: mark1, Wook_Trad, Wook_Bowcaster.",
+      "LevelEffects": [
+        "Spawns the first unit listed for the class.",
+        "Spawns the second unit listed for the class.",
+        "Spawns the third unit listed for the class."
+      ]
+    },
+    {
+      "Value": "MB_ATT_PETCONTROL",
+      "Label": "Pet Control",
+      "Description": "Lets the class control NPCs spawned via MB_ATT_SPAWNER.",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_SLAVE",
+      "Label": "Pet Control Target",
+      "Description": "Attribute for controlling NPC pets.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_RADAR",
+      "Label": "Radar",
+      "Description": "Gives a Super Battle Droid the advanced radar while it is in low-power mode. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_TRACKING_BEACON",
+      "Label": "Tracking Beacon",
+      "Description": "Shows enemies that allies have tagged with tracking darts, up to 3000 units away. Any rank enables it. MB_ATT_TRACKING_DART includes the same effect."
+    },
+    {
+      "Value": "MB_ATT_ENEMYSCANNER",
+      "Label": "Enemy Scanner",
+      "Description": "Scans visible enemies and marks them with Tracking for several seconds. Assign EAS_HI_ENEMYSCANNER to a class special to use it. Added in MB2 R22.0."
+    },
+    {
+      "Value": "MB_ATT_SECURITY_INTERFACE",
+      "Label": "Security Interface",
+      "Description": "Shortens hacking time by 20% at any rank."
+    },
+    {
+      "Value": "MB_ATT_HACK_MULTIPLIER",
+      "Label": "Hacking Time Multiplier",
+      "Description": "Selects the multiplier for hacking time. Values below 1 finish faster. The class’s rankHack list defines the values.",
+      "LevelEffects": [
+        "Use the first rankHack value.",
+        "Use the second rankHack value.",
+        "Use the third rankHack value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_USE_DISTANCE",
+      "Label": "Extended Interaction",
+      "Description": "Extends the reach of the Use key beyond the standard 64 units. Each rank adds 32 units.",
+      "LevelEffects": [
+        "Reach 96 units.",
+        "Reach 128 units.",
+        "Reach 160 units."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#data_spikes"
+    }
+  ]
+}

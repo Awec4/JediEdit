@@ -1,0 +1,199 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_ARMOUR",
+      "Label": "Armor",
+      "Description": "Sets starting and maximum armor. Custom FA classes take the value from their rankArmor list. Other classes use a built-in armor table that depends on the class.",
+      "LevelEffects": [
+        "Use the first rankArmor value in FA, or the class’s rank 1 armor.",
+        "Use the second rankArmor value in FA, or the class’s rank 2 armor.",
+        "Use the third rankArmor value in FA, or the class’s rank 3 armor."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ARMOUR_REGEN_AMOUNT",
+      "Label": "Armor Regeneration Amount",
+      "Description": "Selects the amount of armor restored per tick. Requires a regeneration interval from MB_ATT_ARMOUR_REGEN_RATE or the class. The class’s rankArmourRegenAmount list defines the values.",
+      "LevelEffects": [
+        "Use the first rankArmourRegenAmount value.",
+        "Use the second rankArmourRegenAmount value.",
+        "Use the third rankArmourRegenAmount value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ARMOUR_REGEN_CAP",
+      "Label": "Armor Regeneration Threshold",
+      "Description": "Selects the threshold below which regeneration starts from the class’s rankArmourRegenCap list. The class defines the values. A zero threshold defaults to the maximum pool size.",
+      "LevelEffects": [
+        "Use the first rankArmourRegenCap value.",
+        "Use the second rankArmourRegenCap value.",
+        "Use the third rankArmourRegenCap value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ARMOUR_REGEN_RATE",
+      "Label": "Armor Regeneration Interval",
+      "Description": "Selects the interval between ticks in milliseconds from the class’s rankArmourRegenRate list. The class defines the values. A zero interval disables these ticks.",
+      "LevelEffects": [
+        "Use the first rankArmourRegenRate value.",
+        "Use the second rankArmourRegenRate value.",
+        "Use the third rankArmourRegenRate value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_BESKAR",
+      "Label": "Beskar Armor",
+      "Description": "Mandalorian iron plating that reduces damage to the covered body parts. It raises jetpack fuel use and slows getups outside FA.",
+      "LevelEffects": [
+        "Covers the chest.",
+        "Also covers the head and neck.",
+        "Covers the whole body with the strongest reduction."
+      ]
+    },
+    {
+      "Value": "MB_ATT_BLAST_ARMOUR",
+      "Label": "Blast Armor",
+      "Description": "Reduces explosive and melee damage at any rank. Rocket splash deals 30% less, DEMP2 secondary blasts 20% less, other covered heavy hits 40% less and melee 20% less."
+    },
+    {
+      "Value": "MB_ATT_CORTOSIS",
+      "Label": "Cortosis",
+      "Description": "Saber-resistant plating. For Super Battle Droids it also lowers the battery drained by saber hits, to half at rank 1 and a third at higher ranks.",
+      "LevelEffects": [
+        "Provides the basic saber resistance.",
+        "Also shorts out a held, active saber that hits you. Thrown sabers are not affected."
+      ]
+    },
+    {
+      "Value": "MB_ATT_MAGNETIC_PLATING",
+      "Label": "Magnetic Plating",
+      "Description": "Reduces damage from ordinary blaster hits by 40% at any rank. Heavy weapons are not covered."
+    },
+    {
+      "Value": "MB_ATT_ENV_PROT",
+      "Label": "Environmental Protection",
+      "Description": "Protects against fire, lava, slime and cryogenic damage.",
+      "LevelEffects": [
+        "Covered hits deal at most 1 damage. You can still be frozen.",
+        "Covered hits deal at most 1 damage and you can no longer be frozen.",
+        "Covered hits deal no damage and cannot set you on fire."
+      ]
+    },
+    {
+      "Value": "MB_ATT_WATER_BREATHING",
+      "Label": "Water Breathing",
+      "Description": "Prevents drowning at any rank. Droids never drown, so they do not need it."
+    },
+    {
+      "Value": "MB_ATT_DODGE",
+      "Label": "Dodge",
+      "Description": "Active ability that lets incoming shots pass while stamina drains. It needs at least 25 stamina to start. It cannot be used while poisoned, electrified, knocked down or zoomed in.",
+      "LevelEffects": [
+        "Drains 15 stamina every 250 ms.",
+        "Drains 10 stamina every 250 ms.",
+        "Drains 5 stamina every 250 ms."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ANTI_MT",
+      "Label": "Anti-Mind Trick",
+      "Description": "Counters enemies hidden by Mind Trick.",
+      "LevelEffects": [
+        "Shows Mind Tricked enemies as a faint shimmer.",
+        "Shows Mind Tricked enemies normally."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DMG_TAKEN_MULTIPLIER",
+      "Label": "Damage Taken Multiplier",
+      "Description": "Selects the incoming damage multiplier. Values below 1 reduce damage. The class’s rankDmgTaken list defines the values.",
+      "LevelEffects": [
+        "Use the first rankDmgTaken value.",
+        "Use the second rankDmgTaken value.",
+        "Use the third rankDmgTaken value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_KB_TAKEN_MULTIPLIER",
+      "Label": "Knockback Taken Multiplier",
+      "Description": "Selects the multiplier for knockback received. Values below 1 reduce knockback. The class’s rankKbTaken list defines the values.",
+      "LevelEffects": [
+        "Use the first rankKbTaken value.",
+        "Use the second rankKbTaken value.",
+        "Use the third rankKbTaken value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_PSHIELD",
+      "Label": "Personal Energy Shield",
+      "Description": "Activates a 20-second 50% damage-reduction shield.",
+      "MaxRank": 1
+    },
+    {
+      "Value": "MB_ATT_TEMP_PSHIELD",
+      "Label": "Single-use Personal Shields",
+      "Description": "Number of single-use personal shields.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_SHIELD_RECHARGE",
+      "Label": "Bounded Armor Recharge",
+      "Description": "Restores armor every second up to the next boundary, in the same way Healing restores health. Damage below a boundary lowers the point recovery can reach.",
+      "LevelEffects": [
+        "Recover 2 armor per second, up to the next multiple of 25.",
+        "Recover 4 armor per second, up to the next multiple of 30.",
+        "Recover 8 armor per second, up to the next multiple of 35."
+      ]
+    },
+    {
+      "Value": "MB_ATT_SHIELD_RECHARGE2",
+      "Label": "Full Armor Recharge",
+      "Description": "Restores 5 armor per second up to the maximum, with no boundaries. The checked source uses the same rate at ranks 1 to 3. Takes priority over MB_ATT_SHIELD_RECHARGE."
+    },
+    {
+      "Value": "MB_ATT_SHOCKFIELD",
+      "Label": "Shock Field",
+      "Description": "Grants a personal bubble shield that lasts 15 seconds. This item is separate from the deployable force field."
+    },
+    {
+      "Value": "MB_ATT_HULL_STRENGTH",
+      "Label": "Hull Strength",
+      "Description": "Sets the health of a Super Battle Droid, which has 110 without it. Astromechs use 50, 75, 100 and 125 instead. Custom FA classes use their rankHealth list.",
+      "LevelEffects": [
+        "140 health. Astromechs have 75.",
+        "170 health. Astromechs have 100.",
+        "240 health. Astromechs have 125."
+      ]
+    },
+    {
+      "Value": "MB_ATT_HULL_REPAIR",
+      "Label": "Hull Repair",
+      "Description": "Repairs health every second once enough time has passed without taking damage.",
+      "LevelEffects": [
+        "Recover 1 health per second after 4 seconds.",
+        "Recover 2 health per second after 3 seconds.",
+        "Recover 3 health per second after 2 seconds."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DEKA_HULL",
+      "Label": "Droideka Hull",
+      "Description": "Sets the Droideka’s hull points. The hull has 260 points without it.",
+      "LevelEffects": [
+        "390 hull points.",
+        "520 hull points.",
+        "520 hull points and reduced damage while rolling."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DEKA_SHIELD",
+      "Label": "Droideka Shield",
+      "Description": "Sets the Droideka’s shield points. The shield has 260 points without it.",
+      "LevelEffects": [
+        "390 shield points.",
+        "650 shield points.",
+        "910 shield points."
+      ]
+    }
+  ]
+}

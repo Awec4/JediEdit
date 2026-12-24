@@ -1,0 +1,202 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_BARGE",
+      "Label": "Barge",
+      "Description": "Enables the barge attack independently of Wookiee Fury."
+    },
+    {
+      "Value": "MB_ATT_BASESPEED",
+      "Label": "Base Speed",
+      "Description": "Selects base movement speed from the class’s rankBaseSpeed list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankBaseSpeed value.",
+        "Use the second rankBaseSpeed value.",
+        "Use the third rankBaseSpeed value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DEXTERITY",
+      "Label": "Dextrous Movement",
+      "Description": "Enables dexterity moves such as combat rolls, which spend stamina. Any rank also gives the fastest standard getup and recovery rolls.",
+      "LevelEffects": [
+        "Unlocks rolls and fast getups. Scoped WESTAR-M5 shots stay accurate while moving.",
+        "Resists Force Push while dexterity mode is active, and weapons cannot be pulled away. Flamethrowers work during rolls. Scoped WESTAR-M5 shots stay accurate in the air.",
+        "Wrist weapons also work during rolls."
+      ]
+    },
+    {
+      "Value": "MB_ATT_ACROBACY",
+      "Label": "Spy Acrobatics",
+      "Description": "Spy class only. Holding melee sprints 20% faster and spends agility. Rank shortens the delay between recovery ticks. The wall-climbing code is disabled in the checked source.",
+      "LevelEffects": [
+        "Sprint with melee equipped. Recover one point every 500 ms when eligible.",
+        "Adds acrobatic movement and Jump 1. Recovery interval is 250 ms.",
+        "Retain acrobatics and Jump 1. Recovery interval is about 166 ms."
+      ]
+    },
+    {
+      "Value": "MB_ATT_SPRINT",
+      "Label": "Sprint",
+      "Description": "Allows sprinting without MB_ATT_STAMINA. Added in MB2 R22.0."
+    },
+    {
+      "Value": "MB_ATT_STAMINA",
+      "Label": "Stamina",
+      "Description": "Gives the class stamina and enables sprinting. A sprint adds 62.5 units of speed and drains 4 points per second.",
+      "LevelEffects": [
+        "Recover 5 points per second at rest or 3 while moving. Firing stops a sprint.",
+        "Recover 7 points per second at rest or 4 while moving. Firing no longer stops a sprint, but doubles its drain.",
+        "Recover 9 points per second at rest or 5 while moving. Firing has no extra cost."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DURABILITY",
+      "Label": "Enforcer Durability",
+      "Description": "Improves Enforcer stamina recovery outside a dash. Running slows recovery. The spawn code also grants Saber Defense 3 and fills 100 Force points.",
+      "LevelEffects": [
+        "Recover one stamina point every 100 ms while resting or 300 ms while running.",
+        "Recover one stamina point every 50 ms while resting or 150 ms while running.",
+        "Recover one stamina point every 25 ms while resting or 75 ms while running."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stealth"
+    },
+    {
+      "Value": "MB_ATT_DASH",
+      "Label": "Dash",
+      "Description": "A quick burst of movement in the held direction. It starts from the ground and spends the class resource. It cannot be used while poisoned, electrified, knocked down or zoomed in.",
+      "LevelEffects": [
+        "4-second cooldown.",
+        "3-second cooldown.",
+        "2-second cooldown."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DASH_JUMP",
+      "Label": "Dash Jump",
+      "Description": "Allows a jump at any point during a dash. Requires MB_ATT_DASH. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_BUNNY_HOP",
+      "Label": "Bunny Hop",
+      "Description": "Lets jumps keep their momentum.",
+      "LevelEffects": [
+        "Siege style. Landing no longer slows you.",
+        "Base JKA style. Landing no longer slows you, and air movement can build speed."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FLIPKICK",
+      "Label": "Flipkick",
+      "Description": "An acrobatic kick. Whether it knocks the target down depends on its rank and the target’s Wookiee Strength.",
+      "LevelEffects": [
+        "9 damage.",
+        "12 damage. Knocks targets down under favorable conditions.",
+        "15 damage. Always knocks down targets without Wookiee Strength."
+      ]
+    },
+    {
+      "Value": "MB_ATT_GETUPS",
+      "Label": "Getup Ranks",
+      "Description": "Selects how quickly the class recovers from a knockdown. Only FA classes use it. Without it, the class default applies.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Name": "Level 1",
+          "Effect": "Slow getup tier.",
+          "FpCost": 0
+        },
+        {
+          "Level": 2,
+          "Name": "Level 2",
+          "Effect": "Allows recovery rolls.",
+          "FpCost": 0
+        },
+        {
+          "Level": 3,
+          "Name": "Level 3",
+          "Effect": "Fast getup tier with recovery rolls.",
+          "FpCost": 0
+        },
+        {
+          "Level": 4,
+          "Name": "Level 4",
+          "Effect": "Fastest getup tier with recovery rolls.",
+          "FpCost": 0
+        }
+      ]
+    },
+    {
+      "Value": "MB_ATT_KNOCKDOWN_ROLL",
+      "Label": "Knockdown Roll",
+      "Description": "Lets a character in dexterity mode roll out of a push or knockback that would knock them down. Any rank enables it. Rank 3 also covers some collisions with other players."
+    },
+    {
+      "Value": "MB_ATT_FLOAT_HOP",
+      "Label": "Float Hop",
+      "Description": "Lets movement input control vertical speed in the air, which softens falls. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_JETPACK",
+      "Label": "Jetpack",
+      "Description": "Grants the jetpack, which burns fuel while flying. Any rank enables it. MB_ATT_FUEL sets the capacity."
+    },
+    {
+      "Value": "MB_ATT_ASTRO_JUMPJETS",
+      "Label": "Astromech Jump Jets",
+      "Description": "Gives an Astromech jump jets powered by its fuel. Jumping and slow falling use fuel.",
+      "LevelEffects": [
+        "Short jump and light fall braking.",
+        "Longer jump and stronger fall braking.",
+        "Full jetpack flight."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FUEL",
+      "Label": "Fuel",
+      "Description": "Sets the starting fuel for jetpacks and other fuel-powered equipment. There is no fuel without it.",
+      "LevelEffects": [
+        "33 fuel.",
+        "66 fuel.",
+        "100 fuel."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FUELREGEN",
+      "Label": "Fuel Regeneration",
+      "Description": "Uses fuel as the class resource. The listed FA rates from MB2 Release 20 apply when neither flying nor cloaked.",
+      "LevelEffects": [
+        "Recover 1 fuel per second.",
+        "Recover 2 fuel per second.",
+        "Recover 3 fuel per second."
+      ]
+    },
+    {
+      "Value": "MB_ATT_GRAPPLE_HOOK",
+      "Label": "Grapple Hook",
+      "Description": "Grants the grappling hook, used with melee selected. Higher ranks reach farther and climbing costs less stamina. Pulling an enemy adds a 3-second cooldown.",
+      "LevelEffects": [
+        "2.8-second cooldown. Climbing drains 3 stamina every 100 ms.",
+        "1.6-second cooldown. Climbing drains 2 stamina every 100 ms.",
+        "0.8-second cooldown. Climbing drains 1 stamina every 100 ms.",
+        "0.3-second cooldown, a reach of 9600 units and the web grapple. Climbing drains no stamina."
+      ]
+    },
+    {
+      "Value": "MB_ATT_GRAPPLE_HOP",
+      "Label": "Grapple Hop",
+      "Description": "Keeps your momentum on the first landing after releasing the grappling hook. Requires MB_ATT_GRAPPLE_HOOK. Any rank enables it."
+    },
+    {
+      "Value": "MB_ATT_TEMP_GRAP_HOOKS",
+      "Label": "Single-use Grappling Hooks",
+      "Description": "Number of single-use grappling hooks.",
+      "MaxRank": 0
+    },
+    {
+      "ValuesRef": "attributes/incomplete#wookiee_agility"
+    }
+  ]
+}

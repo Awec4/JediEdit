@@ -1,0 +1,44 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_DMG_GIVEN_MULTIPLIER",
+      "Label": "Outgoing Damage Multiplier",
+      "Description": "Selects the outgoing damage multiplier from the class’s rankDmgGiven list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankDmgGiven value.",
+        "Use the second rankDmgGiven value.",
+        "Use the third rankDmgGiven value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_KB_GIVEN_MULTIPLIER",
+      "Label": "Outgoing Knockback Multiplier",
+      "Description": "Selects the multiplier for knockback dealt to targets from the class’s rankKbGiven list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankKbGiven value.",
+        "Use the second rankKbGiven value.",
+        "Use the third rankKbGiven value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_MODELSCALE_MULTIPLIER",
+      "Label": "Model Scale",
+      "Description": "Selects the character model scale from the class’s rankModelScale list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankModelScale value.",
+        "Use the second rankModelScale value.",
+        "Use the third rankModelScale value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_STM_MULTIPLIER",
+      "Label": "Skill Cooldown Multiplier",
+      "Description": "Selects the multiplier applied to skill cooldowns from the class’s rankSTM list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankSTM value.",
+        "Use the second rankSTM value.",
+        "Use the third rankSTM value."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "Id": "saber_style_perks",
+  "Source": "MB2 R22.7 saber style perks (SSPERK_*), from the supplied value list. Absent from the checked Movie Battles III source.",
+  "Values": [
+    {
+      "Value": "SSPERK_PB_BPREGEN_DELAY",
+      "Label": "Perfect Block Delays Recovery",
+      "Description": "A perfect block delays block point recovery by 800 ms."
+    },
+    {
+      "Value": "SSPERK_MBC_ACM_SCALING",
+      "Label": "Manual Block Counter ACM Scaling",
+      "Description": "Manual block counters drain 1 more block point for every 2 Attack Combo Multiplier (ACM), after 6 ACM."
+    },
+    {
+      "Value": "SSPERK_MBLOCK_ACM_GAIN",
+      "Label": "Manual Block ACM Gain",
+      "Description": "A successful manual block grants 0.34 Attack Combo Multiplier (ACM)."
+    },
+    {
+      "Value": "SSPERK_MBC_PARRY_DAMAGE",
+      "Label": "Manual Block Counter Parry Damage",
+      "Description": "Manual block counters deal 50% extra damage in a parry instead of 15%."
+    },
+    {
+      "Value": "SSPERK_MBC_ACM_GAIN_BONUS",
+      "Label": "Manual Block Counter ACM Bonus",
+      "Description": "A body hit from a manual block counter grants an extra 0.25 Attack Combo Multiplier (ACM)."
+    },
+    {
+      "Value": "SSPERK_PBC_DAMAGE_BONUS",
+      "Label": "Perfect Block Counter Damage",
+      "Description": "Perfect block counters deal 1.10 times the damage."
+    },
+    {
+      "Value": "SSPERK_SPECIAL_ACM_SCALING",
+      "Label": "Special Move ACM Scaling",
+      "Description": "Special moves scale with Attack Combo Multiplier (ACM)."
+    },
+    {
+      "Value": "SSPERK_MBLOCK_ANYZONE_PB",
+      "Label": "Any-Zone Perfect Block",
+      "Description": "A manual block can trigger a perfect block without matching its zone."
+    },
+    {
+      "Value": "SSPERK_MBLOCK_STAGGER",
+      "Label": "Manual Block Stagger",
+      "Description": "A successful manual block staggers a swingblocking opponent. The stagger lasts longer from 6 Attack Combo Multiplier (ACM)."
+    },
+    {
+      "Value": "SSPERK_FIRST_HIT_STAGGER",
+      "Label": "First Hit Stagger",
+      "Description": "The first swing staggers the target if it lands as a body hit."
+    },
+    {
+      "Value": "SSPERK_PB_ACM_GAIN",
+      "Label": "Perfect Blocked Swing ACM Gain",
+      "Description": "The first swing still grants 0.25 Attack Combo Multiplier (ACM) when it is perfect blocked."
+    },
+    {
+      "Value": "SSPERK_HS_PB_ACM_GAIN",
+      "Label": "Half-Swing Perfect Block ACM Gain",
+      "Description": "Perfect blocking a half-swing grants 0.34 Attack Combo Multiplier (ACM)."
+    }
+  ]
+}

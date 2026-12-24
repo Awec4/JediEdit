@@ -1,11 +1,37 @@
 using JediEdit.Services;
 using JediEdit.Models.Game;
+using JediEdit.ViewModels;
 using Xunit;
 
 namespace JediEdit.Tests;
 
 public class EnumTemplateTests
 {
+    [Fact]
+    public void AttributeDocumentation_DistinguishesRankedConditionalAndUnverifiedEffects()
+    {
+        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"))
+            .ForGame(GameKind.MB2);
+        var attributes = enums.GetEnum("attributes")!.Values.ToDictionary(v => v.Value);
+        Assert.Equal(301, attributes.Count);
+        Assert.DoesNotContain(attributes.Values, v => v.Label == v.Value && string.IsNullOrWhiteSpace(v.Description));
+        Assert.Contains("rankArmourRegenCap", attributes["MB_ATT_ARMOUR_REGEN_CAP"].Levels![1].Effect);
+        Assert.Contains("immediately", attributes["MB_ATT_REMOTE_DETONATE"].Levels![2].Effect);
+        Assert.Contains("saber1", attributes["MB_ATT_SABER"].Description);
+        Assert.Contains("disabled", attributes["MB_ATT_QUICKDRAW"].Description);
+        Assert.Contains("No gameplay effect was verified", attributes["MB_ATT_DROP_HEALTH"].Description);
+        Assert.Null(attributes["MB_ATT_DROP_HEALTH"].Levels);
+        Assert.Null(attributes["MB_ATT_CLOAK"].MaxRank);
+
+        var field = new FieldTemplate { Field = "attributes", Type = "enumLevels", EnumRef = "attributes" };
+        var editor = new LevelsFieldViewModel(field, "mb_att_cloak,2 | custom", enums, false, () => { });
+        Assert.Contains("MB_ATT_CLOAK", editor.Rows[0].HelpText);
+        Assert.Contains("Running is allowed", editor.Rows[0].HelpText);
+        Assert.Equal("custom", editor.Rows[1].HelpText);
+        Assert.Contains("Level 4", editor.Rows.Single(r => r.Token == "MB_ATT_FP_STASIS").HelpText);
+        Assert.False(editor.IsDirty);
+    }
+
     [Theory]
     [InlineData("attributes")]
     [InlineData("class_flags")]
@@ -14,6 +40,7 @@ public class EnumTemplateTests
     [InlineData("holdables")]
     [InlineData("powerups")]
     [InlineData("saber_styles")]
+    [InlineData("saber_style_perks")]
     [InlineData("weapons")]
     public void Mb2Enums_LoadWithValues(string id)
     {

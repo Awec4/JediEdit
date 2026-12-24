@@ -218,6 +218,19 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 | `rawBlockList` | Raw multiline editors for free-form blocks (`.jkb` emotional attachments and chat groups) |
 | `forceInfo` | Interactive `.jkb` force-power editor: rank, Light/Dark side, 18 power-level selectors, cost/budget and side-mismatch warnings, packed value preview |
 
+Hover over an attribute name to see its game token, description and documented
+level effects. For class-specific ranks, the help names the field that supplies
+the values.
+
+The **Saber** tab has one perk list per saber style, such as **Fast Style Perks**
+(`SS_FastPerks`). These fields require MB2 R22.7 or later.
+
+In the `.mbch` **Attributes** tab, check **Show incomplete attributes** to
+see options with documented implementation issues or no effect in the checked
+game source. Support varies by game build. Selected attributes always stay visible and editable, including those
+marked **(incomplete)**. Changing the filter leaves the file untouched. The
+filter resets when the form is rebuilt.
+
 For `.shader` files, select a material in the grid. **General** edits global
 properties such as culling and surface parameters. Each numbered **Stage**
 tab edits one pass. Enter just the arguments in a text field, for example

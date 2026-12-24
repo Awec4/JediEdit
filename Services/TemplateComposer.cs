@@ -51,7 +51,10 @@ internal sealed class TemplateComposer(string root)
         node is JsonValue value && value.TryGetValue<string>(out var text)
             ? text : throw new JsonException("Expected a string.");
 
-    private JsonObject ReadFragment(string directory, string id)
+    private JsonObject ReadFragment(string directory, string id) =>
+        ReadObject(FragmentPath(root, directory, id));
+
+    internal static string FragmentPath(string root, string directory, string id)
     {
         if (!Regex.IsMatch(id, @"\A[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\z"))
             throw new JsonException($"Invalid template reference: {id}");
@@ -62,7 +65,7 @@ internal sealed class TemplateComposer(string root)
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new JsonException($"Linked template path: {id}");
         }
-        return ReadObject(path);
+        return path;
     }
 
     private static Dictionary<string, string> ReadParameters(JsonObject section)

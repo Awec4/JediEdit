@@ -1,0 +1,291 @@
+{
+  "Incomplete": true,
+  "Groups": {
+    "data_spikes": [
+      {
+        "Value": "MB_ATT_DATA_SPIKES",
+        "Label": "Data Spikes",
+        "Description": "Supplies two data spikes per rank. Each spike held cuts hacking time by 25%, and completing a hack uses one up. The source marks the feature as unfinished.",
+        "LevelEffects": [
+          "2 spikes.",
+          "4 spikes.",
+          "6 spikes."
+        ]
+      }
+    ],
+    "deka_firepower": [
+      {
+        "Value": "MB_ATT_DEKA_FIREPOWER",
+        "Label": "Droideka Firepower",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_FIREPOWER controls the Droideka’s fire rate."
+      }
+    ],
+    "drop_ammo": [
+      {
+        "Value": "MB_ATT_DROP_AMMO",
+        "Label": "Ammo Drop",
+        "Description": "The parser accepts this name, but no game code reads it. No gameplay effect was verified. For ammo pickups, use MB_ATT_SUPPLYDROP."
+      }
+    ],
+    "drop_armor": [
+      {
+        "Value": "MB_ATT_DROP_ARMOR",
+        "Label": "Armor Drop",
+        "Description": "The parser accepts this name, but no game code reads it. No gameplay effect was verified. To restore an ally’s armor, use MB_ATT_DISP_ARMOR."
+      }
+    ],
+    "drop_block": [
+      {
+        "Value": "MB_ATT_DROP_BLOCK",
+        "Label": "Block Points Drop",
+        "Description": "The parser accepts this name, but no game code reads it. No gameplay effect was verified. To restore an ally’s block points, use MB_ATT_DISP_BLOCK."
+      }
+    ],
+    "drop_force": [
+      {
+        "Value": "MB_ATT_DROP_FORCE",
+        "Label": "Force Drop",
+        "Description": "The parser accepts this name, but no game code reads it. No gameplay effect was verified. To restore an ally’s Force, use MB_ATT_DISP_FORCE."
+      }
+    ],
+    "drop_health": [
+      {
+        "Value": "MB_ATT_DROP_HEALTH",
+        "Label": "Health Drop",
+        "Description": "The parser accepts this name, but no game code reads it. No gameplay effect was verified. To restore an ally’s health, use MB_ATT_DISP_HEALTH."
+      }
+    ],
+    "electro_staff": [
+      {
+        "Value": "MB_ATT_ELECTRO_STAFF",
+        "Label": "Electrostaff",
+        "Description": "The parser accepts this name, but no game code reads it. It does not equip a staff."
+      }
+    ],
+    "et_cctraining": [
+      {
+        "Value": "MB_ATT_ET_CCTRAINING",
+        "Label": "Elite Trooper Close Combat Training",
+        "Description": "Listed in the Elite Trooper’s purchase table, but no active game code uses it. MB_ATT_CCTRAINING provides the working speed bonus."
+      }
+    ],
+    "fibercord_whip": [
+      {
+        "Value": "MB_ATT_FIBERCORD_WHIP",
+        "Label": "Fibercord Whip",
+        "Description": "The whip’s code is compiled only with MANDO_FIBERCORD_WHIP, which is turned off. It has no effect in the checked source.",
+        "MaxRank": 0
+      }
+    ],
+    "fire_extinguisher": [
+      {
+        "Value": "MB_ATT_FIRE_EXTINGUISHER",
+        "Label": "Fire Extinguisher",
+        "Description": "Replaces the flamethrower with an extinguisher spray. If the class has both, the weapon-mode key swaps between them. The source notes unresolved problems with it.",
+        "LevelEffects": [
+          "Puts out fires.",
+          "Also sprays an area of steam while at least 5 resource points remain."
+        ]
+      }
+    ],
+    "firerate": [
+      {
+        "Value": "MB_ATT_FIRERATE",
+        "Label": "Fire Rate",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_ROF_MULTIPLIER changes the fire rate."
+      }
+    ],
+    "fp_battlemed": [
+      {
+        "Value": "MB_ATT_FP_BATTLEMED",
+        "Label": "Battle Meditation",
+        "Description": "The skill can be assigned, but activating it does nothing in the checked source.",
+        "MaxRank": 0
+      }
+    ],
+    "fp_multiplier": [
+      {
+        "Value": "MB_ATT_FP_MULTIPLIER",
+        "Label": "Force Pool Multiplier",
+        "Description": "The value is read from the class’s rankFP list and stored, but nothing uses it afterward. Set the Force pool with MB_ATT_POWER."
+      }
+    ],
+    "fp_projection": [
+      {
+        "Value": "MB_ATT_FP_PROJECTION",
+        "Label": "Force Projection",
+        "Description": "The skill can be assigned, but activating it does nothing in the checked source."
+      }
+    ],
+    "glop_nade": [
+      {
+        "Value": "MB_ATT_GLOP_NADE",
+        "Label": "Glop Grenade",
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
+        "MaxRank": 0
+      }
+    ],
+    "heat_dumps": [
+      {
+        "Value": "MB_ATT_HEAT_DUMPS",
+        "Label": "Heat Dumps",
+        "Description": "Lets an Astromech refill its fuel by dumping heat, which leaves an oil patch on the ground. Each rank allows one use. The source notes that the resource display can fall out of step.",
+        "LevelEffects": [
+          "One use.",
+          "Two uses.",
+          "Three uses."
+        ]
+      }
+    ],
+    "imp_pistol": [
+      {
+        "Value": "MB_ATT_IMP_PISTOL",
+        "Label": "Imperial Pistol",
+        "Description": "Listed in the Enforcer’s purchase table, but the code that turned it into a pistol is commented out. Use MB_ATT_PISTOL."
+      }
+    ],
+    "imploder_nade": [
+      {
+        "Value": "MB_ATT_IMPLODER_NADE",
+        "Label": "Imploder Grenade",
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
+        "MaxRank": 0
+      }
+    ],
+    "ionrifle": [
+      {
+        "Value": "MB_ATT_IONRIFLE",
+        "Label": "Ion Rifle",
+        "Description": "The parser accepts this name, but no game code reads it. It does not grant a weapon. MB_ATT_DEMP2 equips the DEMP2 ion gun."
+      }
+    ],
+    "lasercover": [
+      {
+        "Value": "MB_ATT_LASERCOVER",
+        "Label": "Laser Cover",
+        "Description": "The parser accepts this name, but no game code reads it. The code that used it for the size and strength of the deployable shield is commented out."
+      }
+    ],
+    "manualsaberthrow": [
+      {
+        "Value": "MB_ATT_MANUALSABERTHROW",
+        "Label": "Manual Saber Throw",
+        "Description": "Lets the saber hover and follow your aim while attack is held, without needing Saber Throw. Parts of it run in the checked source, but the source marks it as unfinished.",
+        "MaxRank": 0
+      }
+    ],
+    "quickdraw": [
+      {
+        "Value": "MB_ATT_QUICKDRAW",
+        "Label": "Quick Draw",
+        "Description": "Would fire a Bryar pistol immediately as a special move. The QUICKDRAW option is disabled in the checked source because it did not work correctly.",
+        "LevelEffects": [
+          "Disabled code fires a primary shot.",
+          "Disabled code uses alternate fire from this rank onward."
+        ]
+      }
+    ],
+    "shield_nade": [
+      {
+        "Value": "MB_ATT_SHIELD_NADE",
+        "Label": "Shield Grenade",
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
+        "MaxRank": 0
+      }
+    ],
+    "spy_pistol": [
+      {
+        "Value": "MB_ATT_SPY_PISTOL",
+        "Label": "Spy Pistol",
+        "Description": "Listed in the Spy’s purchase table, but the code that turned it into a pistol is commented out. Use MB_ATT_PISTOL."
+      }
+    ],
+    "ss_greenstyle": [
+      {
+        "Value": "MB_ATT_SS_GREENSTYLE",
+        "Label": "Green Saber Style",
+        "Description": "The parser accepts this name, but no game code reads it. There is no green stance to select."
+      }
+    ],
+    "stealth": [
+      {
+        "Value": "MB_ATT_STEALTH",
+        "Label": "Spy Stealth",
+        "Description": "Spy stealth cannot be used in the checked source. The rules that end it still run, but the code that turned it on is gone, so this attribute has no effect. A Spy can still use MB_ATT_CLOAK or MB_ATT_SPY_DISGUISE.",
+        "LevelEffects": [
+          "Unused rule. Moving would end stealth.",
+          "Unused rule. Running would end stealth.",
+          "Unused rule. Movement alone would not end stealth."
+        ]
+      }
+    ],
+    "stim_ammo": [
+      {
+        "Value": "MB_ATT_STIM_AMMO",
+        "Label": "Ammo Stim",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_STIMPACK grants the working stimpack."
+      }
+    ],
+    "stim_armor": [
+      {
+        "Value": "MB_ATT_STIM_ARMOR",
+        "Label": "Armor Stim",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_STIMPACK grants the working stimpack."
+      }
+    ],
+    "stim_block": [
+      {
+        "Value": "MB_ATT_STIM_BLOCK",
+        "Label": "Block Points Stim",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_STIMPACK grants the working stimpack."
+      }
+    ],
+    "stim_force": [
+      {
+        "Value": "MB_ATT_STIM_FORCE",
+        "Label": "Force Stim",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_STIMPACK grants the working stimpack."
+      }
+    ],
+    "stim_health": [
+      {
+        "Value": "MB_ATT_STIM_HEALTH",
+        "Label": "Health Stim",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_STIMPACK grants the working stimpack."
+      }
+    ],
+    "turn_rate": [
+      {
+        "Value": "MB_ATT_TURN_RATE",
+        "Label": "Droideka Turn Rate",
+        "Description": "The Droideka refresh fixes the turn multiplier at 7, so this attribute has no effect. The older code that used it is no longer compiled.",
+        "LevelEffects": [
+          "Older code only. Turn multiplier 3.",
+          "Older code only. Turn multiplier 5.",
+          "Older code only. Turn multiplier 7."
+        ]
+      }
+    ],
+    "viewbaseddrain": [
+      {
+        "Value": "MB_ATT_VIEWBASEDDRAIN",
+        "Label": "View-Based Block Drain",
+        "Description": "Would increase Force drain when blocking off-center shots below defense rank 3. The VIEWBASED_BLOCKING option is turned off, so it has no effect in the checked source."
+      }
+    ],
+    "wookie_balance": [
+      {
+        "Value": "MB_ATT_WOOKIE_BALANCE",
+        "Label": "Wookiee Balance",
+        "Description": "The parser accepts this name, but no game code reads it. MB_ATT_WOOKIE_STRENGTH provides the working knockback resistance."
+      }
+    ],
+    "wookiee_agility": [
+      {
+        "Value": "MB_ATT_WOOKIEE_AGILITY",
+        "Label": "Wookiee Agility",
+        "Description": "The parser accepts this name, but no game code reads it. Its build option is turned off."
+      }
+    ]
+  }
+}

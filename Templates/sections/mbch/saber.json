@@ -209,11 +209,62 @@
         }
       }
     ],
-    "SS_FastPerks": [
+    "stylePerks": [
       {
         "Field": "SS_FastPerks",
-        "Label": "S S Fast Perks",
-        "Type": "string"
+        "Label": "Fast Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Fast saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_MediumPerks",
+        "Label": "Medium Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Medium saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_StrongPerks",
+        "Label": "Strong Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Strong saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_DesannPerks",
+        "Label": "Desann Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Desann saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_TavionPerks",
+        "Label": "Tavion Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Tavion saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_DualPerks",
+        "Label": "Dual Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Dual saber style (SSPERK_*)"
+      },
+      {
+        "Field": "SS_StaffPerks",
+        "Label": "Staff Style Perks",
+        "Type": "enumFlags",
+        "EnumRef": "saber_style_perks",
+        "Multi": true,
+        "Description": "Pipe-separated perks for the Staff saber style (SSPERK_*)"
       }
     ]
   }

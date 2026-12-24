@@ -1,0 +1,77 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_AMMO",
+      "Label": "Ammo",
+      "Description": "Raises the reserve ammunition of equipped weapons. Most weapons gain one extra base reserve per rank. Some, such as the WESTAR-M5, Bowcaster and Amban, use their own table.",
+      "LevelEffects": [
+        "Twice the base reserve for most weapons.",
+        "Three times the base reserve for most weapons.",
+        "Four times the base reserve for most weapons."
+      ]
+    },
+    {
+      "Value": "MB_ATT_AMMO_PACK",
+      "Label": "Ammo Packs",
+      "Description": "Sets the starting number of ammo packs. Each rank adds one pack.",
+      "LevelEffects": [
+        "Start with one pack.",
+        "Start with two packs.",
+        "Start with three packs."
+      ]
+    },
+    {
+      "Value": "MB_ATT_BINOCULARS",
+      "Label": "Binoculars",
+      "Description": "Grants the Binoculars inventory item. Lets the player magnify distant targets."
+    },
+    {
+      "Value": "MB_ATT_CLOAK",
+      "Label": "Cloaking Device",
+      "Description": "Grants a resource-powered cloak. In MB2 R22.0, taking damage increases the drain and electricity interrupts cloaking.",
+      "LevelEffects": [
+        "Running, attacking, using items or using Force powers breaks the cloak.",
+        "Running is allowed. Attacks, items and Force powers still break the cloak.",
+        "Running, attacks, items and Force powers no longer break the cloak."
+      ]
+    },
+    {
+      "Value": "MB_ATT_TEMP_CLOAK",
+      "Label": "Single-use Cloaking Devices",
+      "Description": "Number of single-use cloaking devices.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_FORCEFIELD",
+      "Label": "Portable Force Field",
+      "Description": "Grants the Portable Force Field inventory item. Provides a deployable shield barrier (HI_SHIELD)."
+    },
+    {
+      "Value": "MB_ATT_SHIELD_PROJ",
+      "Label": "Shield Projector",
+      "Description": "Controls when a shield-equipped droid’s projector stays up. At rank 0 the shield stays off.",
+      "LevelEffects": [
+        "Works only while standing still or turning.",
+        "Same limits, but it activates instantly after rolling.",
+        "Drops only while rolling and activates instantly afterward."
+      ]
+    },
+    {
+      "Value": "MB_ATT_BASESEEKER",
+      "Label": "Standard Seeker",
+      "Description": "Grants the Standard Seeker inventory item. Activates the original orbiting seeker for 30 seconds. The separate Drone attribute uses an NPC."
+    },
+    {
+      "Value": "MB_ATT_DRONE",
+      "Label": "Seeker Drone",
+      "Description": "Grants a deployable seeker NPC with 25 health. A Spy also gains the advanced radar while the drone is active.",
+      "LevelEffects": [
+        "The drone fires every 500 to 700 ms.",
+        "The drone fires every 200 to 400 ms, but only at targets within its range limit. The planned drone command modes are disabled in the checked source."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#fire_extinguisher"
+    }
+  ]
+}

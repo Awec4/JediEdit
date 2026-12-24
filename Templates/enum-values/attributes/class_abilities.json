@@ -1,0 +1,112 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_BACKSTAB",
+      "Label": "Spy Backstab",
+      "Description": "Spy class only. Grappling an opponent from behind performs the Spy kill instead of a normal grapple. Any rank enables it. The separate rank 3 assassination check is disabled in the checked source."
+    },
+    {
+      "Value": "MB_ATT_DEKA_DEPLOY",
+      "Label": "Quick Deploy",
+      "Description": "Speeds up the Droideka’s change between rolling and standing.",
+      "LevelEffects": [
+        "Deploys faster out of a roll.",
+        "Also folds back into a roll faster."
+      ]
+    },
+    {
+      "Value": "MB_ATT_DEKA_POWER",
+      "Label": "Droideka Power Management",
+      "Description": "Lets a Droideka trade shield for ammo or ammo for shield. The weapon-mode key picks the direction and holding alternate fire converts every 80 ms.",
+      "LevelEffects": [
+        "Gain 2 ammo for 12 shield, or 28 shield for 1 ammo. Does not work while rolling.",
+        "Gain 2 ammo for 11 shield, or 30 shield for 1 ammo. Works while rolling.",
+        "Gain 2 ammo for 10 shield, or 32 shield for 1 ammo. Works while rolling."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#turn_rate"
+    },
+    {
+      "Value": "MB_ATT_SHOCKWAVE",
+      "Label": "Shockwave",
+      "Description": "Releases a shockwave around the Droideka that deals up to 125 damage within 300 units. It needs a raised shield, spends shield points and has a 1.75-second cooldown. Other classes with a resource pool spend 40 resource points instead.",
+      "LevelEffects": [
+        "Costs 150 shield.",
+        "Costs 100 shield.",
+        "Costs 50 shield."
+      ]
+    },
+    {
+      "Value": "MB_ATT_WOOKIEE_FURY",
+      "Label": "Wookiee Fury",
+      "Description": "Gives the class a rage meter that fills in combat and powers Wookiee Fury. Fury drains 8 points per second and is followed by a recovery period.",
+      "LevelEffects": [
+        "Recovery lasts 10 seconds. Attacks other than melee fill the meter at half speed.",
+        "Recovery lasts 5 seconds. A barge can break through a saberist’s guard.",
+        "Attacks other than melee fill the meter 50% faster. Keeps the shorter recovery and stronger barge."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#wookie_balance"
+    },
+    {
+      "Value": "MB_ATT_WOOKIE_STRENGTH",
+      "Label": "Wookiee Strength",
+      "Description": "Raises melee strength and resistance to being moved. Also makes the target harder to knock down with a flipkick.",
+      "LevelEffects": [
+        "Helps resist flipkick knockdowns.",
+        "Move 15% faster with melee out. Most knockback is ignored.",
+        "Move 20% faster with melee out and deal 50% more melee damage. Immune to Force Push and Pull, knockback and the lightning stun."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FAKE_WOOKIEE",
+      "Label": "Wookalike (Fake Wookiee)",
+      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\n** Mechanics**\n* **Skeleton:** Wookiee animation skeleton and stances.\n* **Melee:** Wookiee Slap secondary melee attack.\n* **Fury:** Enables Wookiee Fury mechanics on non-Wookiee classes.",
+      "Levels": [
+        {
+          "Level": 1,
+          "Effect": "Inherit Wookiee animation skeleton, slap attack, and fury mechanics."
+        }
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#et_cctraining"
+    },
+    {
+      "Value": "MB_ATT_CYBERNETICS",
+      "Label": "Cybernetics",
+      "Description": "Shock Trooper attribute used by the Overclock special action.",
+      "MaxRank": 0
+    },
+    {
+      "Value": "MB_ATT_SELFEXPLODE",
+      "Label": "Self Explode",
+      "Description": "Blows the user up, killing them and damaging everything nearby. Higher ranks increase the damage and radius. Assign EAS_HI_SELFEXPLODE to a class special to use it. Added in MB2 R22.0."
+    },
+    {
+      "Value": "MB_ATT_ROSHTAUNT",
+      "Label": "Toxic Taunt",
+      "Description": "Taunting damages opponents within 256 units. Each rank adds one point of damage.",
+      "LevelEffects": [
+        "1 damage per taunt.",
+        "2 damage per taunt.",
+        "3 damage per taunt."
+      ]
+    },
+    {
+      "Value": "MB_ATT_SPY_DISGUISE",
+      "Label": "Spy Disguise",
+      "Description": "Lets a Spy take the appearance of a random enemy player. Toggle it with the weapon-mode key while melee is selected. It drains the class resource and ends when the pool is empty. It cannot start with an active jetpack.",
+      "LevelEffects": [
+        "Drains 1 point every 150 ms. Attacks, class specials and Force powers end it, and it cannot start while a Force power is active.",
+        "Drains 1 point every 200 ms. Force powers no longer end it. Attacks and class specials still do.",
+        "Drains 1 point every 250 ms. Attacks and class specials no longer end it."
+      ]
+    },
+    {
+      "ValuesRef": "attributes/incomplete#lasercover"
+    }
+  ]
+}

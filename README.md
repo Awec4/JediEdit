@@ -73,7 +73,8 @@ Edit the [format templates](Templates/formats/README.md) and
 [enum lists](Templates/enums/README.md) directly. Check changes against the
 game parser and run `dotnet test JediEdit.sln`. MBCH keeps its block definitions
 in [blocks/mbch](Templates/blocks/mbch/). Larger tabs for MBCH, NPC, SAB and
-VEH live in [sections](Templates/sections/), grouped by format.
+VEH live in [sections](Templates/sections/), grouped by format. The shared
+saber colors and ordered attribute lists are in [enum-values](Templates/enum-values/).
 
 ## Project layout
 

@@ -1,0 +1,1165 @@
+{
+  "Groups": {
+    "a280": [
+      {
+        "Value": "MB_ATT_A280",
+        "Label": "A280 Rifle",
+        "Description": "Equips the A280 blaster rifle, firing every 285 ms.",
+        "LevelEffects": [
+          "60-shot magazine with alternate fire. Scoped shots lose accuracy while moving.",
+          "Scoped shots stay accurate while walking.",
+          "70-shot magazine."
+        ]
+      }
+    ],
+    "amban": [
+      {
+        "Value": "MB_ATT_AMBAN",
+        "Label": "Amban Sniper Rifle",
+        "Description": "Equips the Amban rifle.",
+        "LevelEffects": [
+          "Primary fire deals 20 damage.",
+          "Keeps 20 primary damage.",
+          "Primary fire deals 50 damage. The shock attack recharges in 1 second instead of 4."
+        ]
+      }
+    ],
+    "arc_rifle_grenadelauncher": [
+      {
+        "Value": "MB_ATT_ARC_RIFLE_GRENADELAUNCHER",
+        "Label": "ARC Grenade Launcher",
+        "Description": "Adds a pulse grenade launcher to the WESTAR-M5 and supplies one pulse grenade per rank. Requires MB_ATT_WESTARM5. MB_ATT_ARC_RIFLE_SCOPE takes priority when both are set.",
+        "LevelEffects": [
+          "One extra pulse grenade.",
+          "Two extra pulse grenades.",
+          "Three extra pulse grenades."
+        ]
+      },
+      {
+        "Value": "MB_ATT_ARC_RIFLE_SCOPE",
+        "Label": "WESTAR-M5 Scope",
+        "Description": "Fits a scope to the WESTAR-M5 as its alternate mode. Requires MB_ATT_WESTARM5. Takes priority over the grenade launcher."
+      }
+    ],
+    "bacta_bomb": [
+      {
+        "Value": "MB_ATT_BACTA_BOMB",
+        "Label": "Bacta Bomb",
+        "Description": "A support grenade that heals allies and enemies within 350 units. It restores 20 health at once and 4 health per second afterward, for longer the closer the target is. It does not repair droids or vehicles. Added in MB2 R22.5. Since R22.7 it bursts on impact and heals over 4 to 8 seconds."
+      }
+    ],
+    "base_td": [
+      {
+        "Value": "MB_ATT_BASE_TD",
+        "Label": "Base Thermal Detonator",
+        "Description": "Sets ammunition for WP_THERMAL. Without a custom ammo override, each rank supplies one grenade.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      }
+    ],
+    "blaster": [
+      {
+        "Value": "MB_ATT_BLASTER",
+        "Label": "E-11 Blaster",
+        "Description": "Equips the E-11 blaster rifle, firing every 350 ms.",
+        "LevelEffects": [
+          "60-shot magazine.",
+          "Unlocks alternate fire.",
+          "120-shot magazine."
+        ]
+      }
+    ],
+    "bowcaster": [
+      {
+        "Value": "MB_ATT_BOWCASTER",
+        "Label": "Bowcaster",
+        "Description": "Equips the Wookiee bowcaster. Charging primary fire raises its damage from 39 to 100.",
+        "LevelEffects": [
+          "Fires every 350 ms with a 50-shot magazine.",
+          "Fires every 275 ms with a 100-shot magazine.",
+          "Reaches full charge in 5 steps of 500 ms instead of 10."
+        ]
+      }
+    ],
+    "bryar_old": [
+      {
+        "Value": "MB_ATT_BRYAR_OLD",
+        "Label": "Classic Bryar Pistol",
+        "Description": "Equips WP_BRYAR_OLD. The rank contributes to the shared pistol skill flags.",
+        "LevelEffects": [
+          "Primary fire with a 19-shot magazine.",
+          "Unlock alternate fire.",
+          "Increase the standard magazine to 38 shots."
+        ]
+      }
+    ],
+    "cctraining": [
+      {
+        "Value": "MB_ATT_CCTRAINING",
+        "Label": "Close Combat Training",
+        "Description": "Raises movement speed. From rank 2 it also improves the class’s getup by one tier.",
+        "LevelEffects": [
+          "20% faster with melee selected.",
+          "20% faster with melee selected and 10% faster with other weapons.",
+          "20% faster with every weapon."
+        ]
+      }
+    ],
+    "cloneblobs": [
+      {
+        "Value": "MB_ATT_CLONEBLOBS",
+        "Label": "Clone Rifle Concussion Blobs",
+        "Description": "Supplies concussion blobs for the Clone Rifle’s alternate fire. A class that also has ion blobs switches between them with the weapon-mode key.",
+        "LevelEffects": [
+          "2 concussion blobs.",
+          "4 concussion blobs.",
+          "6 concussion blobs."
+        ]
+      },
+      {
+        "Value": "MB_ATT_CLONERIFLE",
+        "Label": "Clone Rifle",
+        "Description": "Equips the DC-15A Clone Rifle. Alternate fire uses blobs from MB_ATT_CLONEBLOBS and MB_ATT_STRONGBLOBS.",
+        "LevelEffects": [
+          "Fires every 190 ms with a 75-shot magazine.",
+          "Fires every 160 ms with a 100-shot magazine.",
+          "Fires every 100 ms with a 125-shot magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_CLONE_PISTOL",
+        "Label": "Clone Pistol",
+        "Description": "Equips the DC-17 Clone Pistol.",
+        "LevelEffects": [
+          "Fires every 500 ms with a 22-shot magazine.",
+          "Unlocks alternate fire.",
+          "Fires every 250 ms with a 44-shot magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_CONCUSSION",
+        "Label": "Concussion Rifle",
+        "Description": "Equips the concussion rifle. The damage below applies to each hit before splash.",
+        "LevelEffects": [
+          "15 damage, or 25 with alternate fire.",
+          "20 damage, or 35 with alternate fire.",
+          "40 damage, or 70 with alternate fire."
+        ]
+      }
+    ],
+    "cr2": [
+      {
+        "Value": "MB_ATT_CR2",
+        "Label": "CR-2 Repeating Pistol",
+        "Description": "Equips the CR-2 repeating pistol.",
+        "LevelEffects": [
+          "Fires every 175 ms with a 28-shot magazine.",
+          "Unlocks alternate fire and a 44-shot magazine.",
+          "Fires every 150 ms."
+        ]
+      },
+      {
+        "Value": "MB_ATT_CRYOBAN_GRENADES",
+        "Label": "CryoBan Grenades",
+        "Description": "Grants WP_CRYO_NADE. Without a custom ammo override, each rank supplies one grenade.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      }
+    ],
+    "dc_carbine": [
+      {
+        "Value": "MB_ATT_DC_CARBINE",
+        "Label": "DC-15 Carbine",
+        "Description": "Equips WP_DC_CARBINE. The rank contributes to the shared rifle skill flags.",
+        "LevelEffects": [
+          "Primary fire with a 60-shot magazine.",
+          "Unlock alternate fire.",
+          "Increase the standard magazine to 120 shots."
+        ]
+      }
+    ],
+    "deka_firepower": [
+      {
+        "ValuesRef": "attributes/incomplete#deka_firepower"
+      }
+    ],
+    "demp2": [
+      {
+        "Value": "MB_ATT_DEMP2",
+        "Label": "DEMP2 Ion Gun",
+        "Description": "Equips WP_DEMP2. The secondary blast uses ten units of base knockback per rank. MB_ATT_DEMP2_BLASTS controls ammunition separately.",
+        "LevelEffects": [
+          "Equip the ion gun. Alternate fire normally requires rank 2.",
+          "Unlock alternate fire with 20 base knockback.",
+          "Increase secondary knockback to 30 before modifiers."
+        ]
+      },
+      {
+        "Value": "MB_ATT_DET_PACK",
+        "Label": "Detonation Pack",
+        "Description": "Supplies remotely detonated explosives, one per rank.",
+        "LevelEffects": [
+          "One pack dealing 100 damage.",
+          "Two packs dealing 125 damage each.",
+          "Three packs dealing 150 damage each."
+        ]
+      }
+    ],
+    "disruptor": [
+      {
+        "Value": "MB_ATT_DISRUPTOR",
+        "Label": "Tenloss Disruptor",
+        "Description": "Equips the Tenloss disruptor rifle with a 50-shot magazine.",
+        "LevelEffects": [
+          "Scoped charging does not add damage.",
+          "Charging a scoped shot adds damage. FA classes can also shoot through some walls.",
+          "Keeps the rank 2 benefits."
+        ]
+      },
+      {
+        "Value": "MB_ATT_DLT19",
+        "Label": "DLT-19 Heavy Blaster Rifle",
+        "Description": "Equips the DLT-19 heavy blaster rifle, firing every 220 ms. Alternate fire is available at every rank.",
+        "LevelEffects": [
+          "40-shot magazine.",
+          "70-shot magazine.",
+          "120-shot magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_DLT20A",
+        "Label": "DLT-20A Blaster Rifle",
+        "Description": "Equips the DLT-20A blaster rifle, firing every 300 ms with a 70-shot magazine.",
+        "LevelEffects": [
+          "Primary fire only.",
+          "Unlocks alternate fire."
+        ]
+      }
+    ],
+    "ee3": [
+      {
+        "Value": "MB_ATT_EE3",
+        "Label": "EE-3 Carbine Rifle",
+        "Description": "Equips the EE-3 carbine, which fires three-shot bursts of 33 damage per shot.",
+        "LevelEffects": [
+          "One burst every 1100 ms, with 225 ms between shots.",
+          "One burst every 950 ms, with 175 ms between shots.",
+          "One burst every 800 ms, with 125 ms between shots."
+        ]
+      },
+      {
+        "Value": "MB_ATT_EE4",
+        "Label": "EE-4 Carbine Rifle",
+        "Description": "Equips the EE-4 carbine.",
+        "LevelEffects": [
+          "Fires every 375 ms.",
+          "Fires every 250 ms.",
+          "Unlocks alternate fire."
+        ]
+      },
+      {
+        "ValuesRef": "attributes/incomplete#electro_staff"
+      }
+    ],
+    "eweb": [
+      {
+        "Value": "MB_ATT_EWEB",
+        "Label": "E-Web",
+        "Description": "Grants the E-Web inventory item. Lets the player deploy an emplaced E-Web gun."
+      },
+      {
+        "Value": "MB_ATT_E_22",
+        "Label": "E-22 Heavy Blaster",
+        "Description": "Equips the E-22 heavy blaster, firing every 900 ms with a 40-shot magazine.",
+        "LevelEffects": [
+          "Primary fire only.",
+          "Unlocks faster alternate fire at one shot every 300 ms.",
+          "The weapon-mode key swaps the two fire modes."
+        ]
+      }
+    ],
+    "firepower": [
+      {
+        "Value": "MB_ATT_FIREPOWER",
+        "Label": "Droid Firepower",
+        "Description": "Sets the fire rate of the Super Battle Droid’s arm blaster and the Droideka’s guns. A Droideka’s fire-rate multiplier is 2 without this skill.",
+        "LevelEffects": [
+          "SBD fires every 225 ms. Droideka multiplier 4.",
+          "SBD fires every 175 ms. Droideka multiplier 4.",
+          "SBD fires every 135 ms. Droideka multiplier 6."
+        ]
+      },
+      {
+        "ValuesRef": "attributes/incomplete#firerate"
+      }
+    ],
+    "fire_grenades": [
+      {
+        "Value": "MB_ATT_FIRE_GRENADES",
+        "Label": "Fire Grenade",
+        "Description": "Grants incendiary grenades that leave a burning area. Without a custom ammo override, each rank supplies one.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      },
+      {
+        "Value": "MB_ATT_FLAMETHROWER",
+        "Label": "Wrist Flamethrower",
+        "Description": "Grants the wrist flamethrower. It uses the class resource and cannot fire while the jetpack is active. Any rank enables it. With a Wrist Laser equipped, the weapon-mode key swaps between them while melee is selected."
+      },
+      {
+        "Value": "MB_ATT_FLASH_NADE",
+        "Label": "Flash Grenade",
+        "Description": "A flashbang that deals 20 damage within 200 units and flashes anyone in sight within 400 units for 2 seconds. Targets inside the damage radius are blinded for 3 to 5 seconds. Advanced Logic 1 resists the blinding and level 2 prevents it, but not the flash. Added in MB2 R22.5."
+      },
+      {
+        "Value": "MB_ATT_FLECHETTE",
+        "Label": "Flechette Launcher",
+        "Description": "Equips the Golan Arms flechette launcher. Primary fire launches five pellets every 700 ms.",
+        "LevelEffects": [
+          "12 damage per pellet. Alternate fire deals 20.",
+          "24 damage per pellet. Alternate fire deals 40.",
+          "40 damage per pellet. Alternate fire deals 75."
+        ]
+      },
+      {
+        "Value": "MB_ATT_FLECHETTE_NADES",
+        "Label": "Flechette Secondary Ammo",
+        "Description": "Adds two grenades per rank to the Flechette alternate-fire reserve at full supply. This sets capacity, not the number fired per shot.",
+        "LevelEffects": [
+          "Capacity of 2 grenades.",
+          "Capacity of 4 grenades.",
+          "Capacity of 6 grenades."
+        ]
+      }
+    ],
+    "frags": [
+      {
+        "Value": "MB_ATT_FRAGS",
+        "Label": "Frag Grenade",
+        "Description": "Grants fragmentation grenades. Without a custom ammo override, each rank supplies one.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      }
+    ],
+    "gas_nade": [
+      {
+        "Value": "MB_ATT_GAS_NADE",
+        "Label": "Gas Grenade",
+        "Description": "A dioxis grenade that deals 30 poison damage within 350 units, then applies 4 to 6 poison doses depending on distance. Droids and vehicles are immune. Added in MB2 R22.5."
+      }
+    ],
+    "gunbash": [
+      {
+        "Value": "MB_ATT_GUNBASH",
+        "Label": "Gun Bash",
+        "Description": "A close-range strike with the held gun. The checked source gives it to every class and never reads this attribute. The class’s disableGunBash setting turns it off."
+      }
+    ],
+    "heavy_pistol": [
+      {
+        "Value": "MB_ATT_HEAVY_PISTOL",
+        "Label": "Heavy Pistol",
+        "Description": "Equips the heavy pistol, firing every 600 ms.",
+        "LevelEffects": [
+          "20-shot magazine.",
+          "40-shot magazine.",
+          "Unlocks alternate fire."
+        ]
+      }
+    ],
+    "impact_nade": [
+      {
+        "Value": "MB_ATT_IMPACT_NADE",
+        "Label": "Impact Grenade",
+        "Description": "A light grenade with a 100-unit blast. Primary fire bursts on hitting a target for 40 damage. Alternate fire bursts on hitting anything, for 30 damage plus 15 splash. Pushing or pulling the grenade sets it off early. Added in MB2 R22.5."
+      }
+    ],
+    "ionrifle": [
+      {
+        "ValuesRef": "attributes/incomplete#ionrifle"
+      }
+    ],
+    "knife": [
+      {
+        "Value": "MB_ATT_KNIFE",
+        "Label": "Spy Knife",
+        "Description": "Equips a vibroknife that works like a saber with the cyan stance. A Spy cannot switch it off.",
+        "LevelEffects": [
+          "One knife with the cyan stance.",
+          "Same as rank 1.",
+          "Adds a second knife and the dual stance."
+        ]
+      }
+    ],
+    "mando_pistol": [
+      {
+        "Value": "MB_ATT_MANDO_PISTOL",
+        "Label": "WESTAR-34 Pistol",
+        "Description": "Equips the WESTAR-34 pistol.",
+        "LevelEffects": [
+          "Fires every 500 ms with a 19-shot magazine.",
+          "Unlocks alternate fire.",
+          "Fires every 250 ms with a 38-shot magazine."
+        ]
+      }
+    ],
+    "mgl": [
+      {
+        "Value": "MB_ATT_MGL",
+        "Label": "Micro Grenade Launcher",
+        "Description": "Equips the micro grenade launcher, which fires sticky bombs. Holding fire charges the shot for more speed. Alternate fire detonates your bombs.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "50 direct damage. Full charge takes about 1.5 seconds.",
+          "65 direct damage. Full charge takes about 1.1 seconds.",
+          "80 direct damage. Full charge takes about 0.6 seconds."
+        ]
+      },
+      {
+        "Value": "MB_ATT_MGL_BURST",
+        "Label": "MGL Burst",
+        "Description": "Sets how many sticky bombs the MGL fires per shot, up to five.",
+        "MaxRank": 5,
+        "LevelEffects": [
+          "One bomb per shot.",
+          "Two bombs per shot.",
+          "Three bombs per shot.",
+          "Four bombs per shot.",
+          "Five bombs per shot."
+        ]
+      },
+      {
+        "Value": "MB_ATT_MGL_IMPACT",
+        "Label": "MGL Impact",
+        "Description": "Makes MGL bombs explode on contact instead of sticking. Any rank enables it.",
+        "MaxRank": 3
+      },
+      {
+        "Value": "MB_ATT_MICRO_GRENADES",
+        "Label": "Concussion Grenades",
+        "Description": "Grants WP_CONC_NADE. Without a custom ammo override, each rank supplies one grenade.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      },
+      {
+        "Value": "MB_ATT_MINIGUN",
+        "Label": "Minigun",
+        "Description": "Equips the rotary blaster cannon.",
+        "LevelEffects": [
+          "Fires every 90 ms.",
+          "Fires every 90 ms.",
+          "Fires every 70 ms."
+        ]
+      }
+    ],
+    "pistol": [
+      {
+        "Value": "MB_ATT_PISTOL",
+        "Label": "Pistol",
+        "Description": "Equips the standard blaster pistol, firing every 500 ms with a 33-shot magazine.",
+        "LevelEffects": [
+          "180 reserve ammo.",
+          "300 reserve ammo. Unlocks alternate fire.",
+          "420 reserve ammo. The weapon-mode key swaps the two fire modes."
+        ]
+      },
+      {
+        "Value": "MB_ATT_PLX1",
+        "Label": "PLX-1 Portable Missile Launcher",
+        "Description": "Equips the PLX-1 missile launcher. Rank sets the rocket supply.",
+        "LevelEffects": [
+          "1 rocket.",
+          "3 rockets.",
+          "6 rockets."
+        ]
+      },
+      {
+        "Value": "MB_ATT_POISON_DART",
+        "Label": "Poison Dart",
+        "Description": "Supplies wrist-fired darts that poison the target.",
+        "LevelEffects": [
+          "1 dart.",
+          "2 darts.",
+          "3 darts."
+        ]
+      }
+    ],
+    "projectile_rifle": [
+      {
+        "Value": "MB_ATT_PROJECTILE_RIFLE",
+        "Label": "Projectile Rifle",
+        "Description": "Equips the scoped WP_PROJ rifle. Its rank shares the projectile rifle skill flags with the Amban. MB_ATT_AMMO controls reserve ammunition."
+      },
+      {
+        "Value": "MB_ATT_PROTON_NADE",
+        "Label": "Proton Grenade",
+        "Description": "Grants the proton grenade. The MB2 release notes up to R22.7 do not describe it. The checked source defines 150 direct damage and a 2-second delay, but does not compile the weapon."
+      },
+      {
+        "Value": "MB_ATT_PULSE_GRENADES",
+        "Label": "Pulse Grenade",
+        "Description": "Grants pulse grenades. Without a custom ammo override, each rank supplies one.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      },
+      {
+        "ValuesRef": "attributes/incomplete#quickdraw"
+      },
+      {
+        "Value": "MB_ATT_QUICKTHROW",
+        "Label": "Quick Throw",
+        "Description": "Throws the selected grenade without switching weapons.",
+        "LevelEffects": [
+          "Uses the normal throw.",
+          "Uses the alternate throw. Hold Use for the normal throw.",
+          "Same as rank 2."
+        ]
+      }
+    ],
+    "remote_detonate": [
+      {
+        "Value": "MB_ATT_REMOTE_DETONATE",
+        "Label": "Remote Detonation Delay",
+        "Description": "Sets the delay after triggering MGL sticky bombs. Without the attribute the delay is 100 ms.",
+        "LevelEffects": [
+          "Detonate after 300 ms.",
+          "Detonate after 150 ms.",
+          "Detonate immediately."
+        ]
+      },
+      {
+        "Value": "MB_ATT_REPEATER",
+        "Label": "Imperial Heavy Repeater",
+        "Description": "Equips the Imperial heavy repeater, firing every 100 ms with a 150-shot magazine. Fire rate and magazine are the same at every rank. MB_ATT_REPEATER_NADES supplies its alternate fire."
+      },
+      {
+        "Value": "MB_ATT_REPEATER_NADES",
+        "Label": "Repeater Secondary Ammo",
+        "Description": "Adds two energy blasts per rank to the Repeater alternate-fire reserve at full supply. This sets capacity, not the number fired per shot.",
+        "LevelEffects": [
+          "Capacity of 2 energy blasts.",
+          "Capacity of 4 energy blasts.",
+          "Capacity of 6 energy blasts."
+        ]
+      }
+    ],
+    "rocket": [
+      {
+        "Value": "MB_ATT_ROCKET",
+        "Label": "Wrist Rocket",
+        "Description": "Grants the wrist rocket, a single shot with 60 direct damage and a small blast. Any rank enables it. MB_ATT_WHISTLINGBIRD replaces it."
+      },
+      {
+        "Value": "MB_ATT_ROCKET_LAUNCHER",
+        "Label": "Rocket Launcher",
+        "Description": "Equips the Merr-Sonn rocket launcher.",
+        "LevelEffects": [
+          "4-rocket magazine.",
+          "6-rocket magazine.",
+          "8-rocket magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_ROF_MELEE_MULTIPLIER",
+        "Label": "Melee Rate of Fire",
+        "Description": "Selects the melee attack timing multiplier from the class’s rankROFMelee list. The class defines the values.",
+        "LevelEffects": [
+          "Use the first rankROFMelee value.",
+          "Use the second rankROFMelee value.",
+          "Use the third rankROFMelee value."
+        ]
+      },
+      {
+        "Value": "MB_ATT_ROF_MULTIPLIER",
+        "Label": "Rate of Fire Multiplier",
+        "Description": "Selects the fire-rate multiplier for ranged weapons. Sabers and melee have their own multipliers. The class’s rankROF list defines the values.",
+        "LevelEffects": [
+          "Use the first rankROF value.",
+          "Use the second rankROF value.",
+          "Use the third rankROF value."
+        ]
+      }
+    ],
+    "sbd_cannon": [
+      {
+        "Value": "MB_ATT_SBD_CANNON",
+        "Label": "SBD Arm Cannon",
+        "Description": "Gives the Super Battle Droid a charged cannon shot on alternate fire. It charges for 600 ms, uses 50 ammo and deals 28 damage plus 30 splash. Any rank enables it."
+      }
+    ],
+    "sentry": [
+      {
+        "Value": "MB_ATT_SENTRY",
+        "Label": "Sentry Gun",
+        "Description": "Grants the Sentry Gun inventory item. Deploys an automated sentry turret."
+      }
+    ],
+    "shock_arm": [
+      {
+        "Value": "MB_ATT_SHOCK_ARM",
+        "Label": "Shock Arm",
+        "Description": "Astromech weapon skill. The checked source only uses it to set the rank shared by the E-11, Clone Rifle, Shotgun and SBD blaster. It does not grant a weapon by itself."
+      },
+      {
+        "Value": "MB_ATT_SHOTGUN",
+        "Label": "Shotgun",
+        "Description": "Equips the shotgun, which fires once per second at 23 damage per pellet. The spread is the same at every rank.",
+        "LevelEffects": [
+          "Fires 5 pellets.",
+          "Fires 5 pellets.",
+          "Fires 9 pellets and unlocks alternate fire."
+        ]
+      },
+      {
+        "Value": "MB_ATT_SMOKE_NADE",
+        "Label": "Smoke Grenade",
+        "Description": "A grenade that deals no damage and fills a large area with smoke. Tracked, sensed and cloaked players stay visible through it. Added in MB2 R22.5."
+      },
+      {
+        "Value": "MB_ATT_SONIC_DETONATOR",
+        "Label": "Sonic Grenades",
+        "Description": "Grants WP_SONIC_NADE. Without a custom ammo override, each rank supplies one grenade.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      }
+    ],
+    "sticky_bombs": [
+      {
+        "Value": "MB_ATT_STICKY_BOMBS",
+        "Label": "Sticky Bomb Capacity",
+        "Description": "Sets the active sticky bomb limit for the MGL. The checked implementation uses the larger of this count and the weapon ammo count.",
+        "LevelEffects": [
+          "Allow one active bomb.",
+          "Allow two active bombs.",
+          "Allow three active bombs."
+        ]
+      }
+    ],
+    "strongblobs": [
+      {
+        "Value": "MB_ATT_STRONGBLOBS",
+        "Label": "Clone Rifle Ion Blobs",
+        "Description": "Supplies ion blobs for the Clone Rifle’s alternate fire. A class that also has concussion blobs switches between them with the weapon-mode key.",
+        "LevelEffects": [
+          "2 ion blobs.",
+          "4 ion blobs.",
+          "6 ion blobs."
+        ]
+      },
+      {
+        "Value": "MB_ATT_STUN_BATON",
+        "Label": "Stun Baton",
+        "Description": "Equips WP_STUN_BATON. Shock requires a qualifying target.",
+        "LevelEffects": [
+          "Deal melee damage without added shock.",
+          "Shock eligible targets on hit.",
+          "Also unlock the secondary attack."
+        ]
+      }
+    ],
+    "sword": [
+      {
+        "Value": "MB_ATT_SWORD",
+        "Label": "Sword",
+        "Description": "Equips a vibrosword that works like a saber and sets Saber Offense to 2.",
+        "LevelEffects": [
+          "Cyan stance.",
+          "Cyan and yellow stances.",
+          "Same stances. A Spy’s hits also shock droids."
+        ]
+      },
+      {
+        "Value": "MB_ATT_T21",
+        "Label": "T-21 Heavy Blaster",
+        "Description": "Equips the T-21 heavy blaster.",
+        "LevelEffects": [
+          "Fires every 1250 ms with a 100-shot magazine.",
+          "Unlocks alternate fire.",
+          "Fires every 1000 ms with a 200-shot magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THERMALS",
+        "Label": "Thermal Detonator",
+        "Description": "Grants thermal detonators. Without a custom ammo override, each rank supplies one.",
+        "LevelEffects": [
+          "One grenade.",
+          "Two grenades.",
+          "Three grenades."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THROWER",
+        "Label": "Elemental Thrower",
+        "Description": "Grants WP_THROWER. Configure its elemental attacks with the separate MB_ATT_THROWER_* attributes."
+      },
+      {
+        "Value": "MB_ATT_THROWER_FLAME",
+        "Label": "Thrower Flame",
+        "Description": "Assigns the flame stream to the thrower weapon’s fire buttons. If no element is set, flame is assigned to both.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Primary fire.",
+          "Alternate fire.",
+          "Both."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THROWER_ICE",
+        "Label": "Thrower Ice",
+        "Description": "Assigns the freezing stream to the thrower weapon’s fire buttons.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Primary fire.",
+          "Alternate fire.",
+          "Both."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THROWER_LIGHTNING",
+        "Label": "Thrower Lightning",
+        "Description": "Assigns the lightning stream to the thrower weapon’s fire buttons.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Primary fire.",
+          "Alternate fire.",
+          "Both."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THROWER_PLASMA",
+        "Label": "Thrower Plasma",
+        "Description": "Assigns the plasma stream to the thrower weapon’s fire buttons.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Primary fire.",
+          "Alternate fire.",
+          "Both."
+        ]
+      },
+      {
+        "Value": "MB_ATT_THROWER_POISON",
+        "Label": "Thrower Poison",
+        "Description": "Assigns the poison gas stream to the thrower weapon’s fire buttons.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Primary fire.",
+          "Alternate fire.",
+          "Both."
+        ]
+      }
+    ],
+    "tracking_dart": [
+      {
+        "Value": "MB_ATT_TRACKING_DART",
+        "Label": "Tracking Dart",
+        "Description": "Supplies wrist-fired darts that reveal the target to you and to allies with MB_ATT_TRACKING_BEACON.",
+        "LevelEffects": [
+          "2 darts.",
+          "4 darts.",
+          "6 darts."
+        ]
+      },
+      {
+        "Value": "MB_ATT_TRAD_BOWCASTER",
+        "Label": "Traditional Bowcaster",
+        "Description": "Equips the traditional bowcaster, firing every 800 ms with a 60-shot magazine.",
+        "LevelEffects": [
+          "200 reserve ammo.",
+          "400 reserve ammo.",
+          "600 reserve ammo. Unlocks alternate fire."
+        ]
+      },
+      {
+        "Value": "MB_ATT_TRIP_MINES",
+        "Label": "Trip Mine",
+        "Description": "Supplies laser trip mines, one per rank.",
+        "LevelEffects": [
+          "One mine.",
+          "Two mines.",
+          "Three mines."
+        ]
+      }
+    ],
+    "ugl": [
+      {
+        "Value": "MB_ATT_UGL",
+        "Label": "Universal Grenade Launcher",
+        "Description": "Equips the universal grenade launcher, which fires the grenades you carry. In Open mode each rank also adds a frag grenade. Holding fire for up to 2 seconds increases range. Alternate fire detonates launched grenades.",
+        "MaxRank": 3,
+        "LevelEffects": [
+          "Fires every 1000 ms.",
+          "Fires every 750 ms.",
+          "Fires every 500 ms."
+        ]
+      },
+      {
+        "Value": "MB_ATT_UGL_BURST",
+        "Label": "UGL Burst",
+        "Description": "Sets how many grenades the UGL fires per shot, one per rank up to 21. The burst fans out over 30 degrees and uses that much ammo.",
+        "MaxRank": 21
+      },
+      {
+        "Value": "MB_ATT_UGL_BURST_MIXED",
+        "Label": "UGL Mixed Burst",
+        "Description": "Makes a UGL burst cycle through every grenade type you carry. Any rank enables it.",
+        "MaxRank": 3
+      },
+      {
+        "Value": "MB_ATT_UGL_IMPACT",
+        "Label": "UGL Impact",
+        "Description": "Makes UGL grenades explode on contact instead of bouncing. Any rank enables it.",
+        "MaxRank": 3
+      }
+    ],
+    "welding_laser": [
+      {
+        "Value": "MB_ATT_WELDING_LASER",
+        "Label": "Welding Laser",
+        "Description": "Equips the Astromech’s welding laser with 120 ammo.",
+        "LevelEffects": [
+          "Pulse laser.",
+          "Also equips the beam laser."
+        ]
+      },
+      {
+        "Value": "MB_ATT_WESTARM5",
+        "Label": "Westar M5",
+        "Description": "Equips the WESTAR-M5 rifle, firing every 200 ms. Alternate fire uses the scope or grenade launcher from its separate attributes.",
+        "LevelEffects": [
+          "Unscoped shots spread while moving and jumping.",
+          "Unscoped shots stay accurate while moving and jumping."
+        ]
+      },
+      {
+        "Value": "MB_ATT_WHISTLINGBIRD",
+        "Label": "Whistling Birds",
+        "Description": "Grants homing wrist missiles that lock on to targets. Replaces the Wrist Rocket.",
+        "LevelEffects": [
+          "12 missiles.",
+          "24 missiles.",
+          "36 missiles."
+        ]
+      }
+    ],
+    "wpflamethrower": [
+      {
+        "Value": "MB_ATT_WPFLAMETHROWER",
+        "Label": "Flamethrower Weapon",
+        "Description": "Also grants WP_THROWER. This is a weapon grant, separate from the wrist-mounted MB_ATT_FLAMETHROWER ability."
+      },
+      {
+        "Value": "MB_ATT_WRISTLASER",
+        "Label": "Wrist Laser",
+        "Description": "Grants the wrist laser with four shots. One shot recharges every 3 seconds. Any rank enables it. MB_ATT_WRIST_AMMO adds shots. With a Flamethrower equipped, the weapon-mode key swaps between them while melee is selected."
+      },
+      {
+        "Value": "MB_ATT_WRIST_AMMO",
+        "Label": "Wrist Laser Ammunition",
+        "Description": "Adds shots to the base wrist laser magazine of four. Use MB_ATT_WRISTLASER to grant the weapon.",
+        "LevelEffects": [
+          "5 shots in the magazine.",
+          "6 shots in the magazine.",
+          "7 shots in the magazine."
+        ]
+      },
+      {
+        "Value": "MB_ATT_ZOOM",
+        "Label": "Super Battle Droid Zoom",
+        "Description": "Enables the Super Battle Droid zoom flag at any positive rank."
+      }
+    ],
+    "spy_pistol": [
+      {
+        "ValuesRef": "attributes/incomplete#spy_pistol"
+      },
+      {
+        "ValuesRef": "attributes/incomplete#imp_pistol"
+      }
+    ],
+    "flechette_alt_num": [
+      {
+        "Value": "MB_ATT_FLECHETTE_ALT_NUM",
+        "Label": "Flechette Alt Count",
+        "Description": "Number of grenades fired by Flechette alt-fire (default 2, max 5).",
+        "MaxRank": 5
+      },
+      {
+        "Value": "MB_ATT_DEMP2_BLASTS",
+        "Label": "DEMP2 Ion Blasts",
+        "Description": "Separate ammo pool for DEMP2 alt-fire ion blasts (2/level).",
+        "MaxRank": 3
+      }
+    ],
+    "mirv": [
+      {
+        "Value": "MB_ATT_MIRV",
+        "Label": "MIRV Cluster Volley",
+        "Description": "Increases the number of rockets fired in a single volley from the MIRV launcher: 1 + Rank.\n\n** Mechanics**\n* **Rank 1:** 2 rockets per volley.\n* **Rank 2:** 3 rockets per volley.\n* **Rank 3:** 4 rockets per volley.",
+        "Levels": [
+          {
+            "Level": 1,
+            "Effect": "2 rockets per volley."
+          },
+          {
+            "Level": 2,
+            "Effect": "3 rockets per volley."
+          },
+          {
+            "Level": 3,
+            "Effect": "4 rockets per volley."
+          }
+        ]
+      },
+      {
+        "Value": "MB_ATT_ROCK_NADE",
+        "Label": "Rock Ammo Capacity",
+        "Description": "Ammo capacity and grant count for WP_ROCK_NADE thrown stone projectiles.\n\n** Mechanics**\n* **Per Rank:** Grants +1 Rock projectile to the user's reserve pool.\n* **Slot:** Placed in the 4th Quick-Throw queue slot.",
+        "Levels": [
+          {
+            "Level": 1,
+            "Effect": "1 Rock projectile."
+          },
+          {
+            "Level": 2,
+            "Effect": "2 Rock projectiles."
+          },
+          {
+            "Level": 3,
+            "Effect": "3 Rock projectiles."
+          }
+        ]
+      },
+      {
+        "Value": "MB_ATT_WELDER",
+        "Label": "Welder / Repair Tool",
+        "Description": "Controls damage, burn effects, and armor/droid repair efficiency for WP_WELDER.\n\n** Mechanics**\n* **Rank 1:** Base cutting damage; secondary fire repairs ally armor and droid health.\n* **Rank 2:** High thermal output; primary fire lights victims on fire.\n* **Rank 3:** Maximum cutting speed and highest repair transfer rate.",
+        "Levels": [
+          {
+            "Level": 1,
+            "Effect": "Base cutting damage; secondary fire repairs ally armor and droid health."
+          },
+          {
+            "Level": 2,
+            "Effect": "High thermal output; primary fire ignites targets on fire."
+          },
+          {
+            "Level": 3,
+            "Effect": "Maximum cutting speed and highest armor/health repair transfer rate."
+          }
+        ]
+      }
+    ],
+    "fa3_flechette": [
+      {
+        "Value": "MB_ATT_FA3_FLECHETTE",
+        "Label": "FA3 Flechette Mastery",
+        "Description": "Controls pellet density, alternate fire explosive canister capacity, and cycling speed for WP_FA3_FLECHETTE.\n\n** Mechanics**\n* **Rank 1:** Base shotgun issue with standard flechette spread.\n* **Rank 2:** Tightened choke with increased reserve ammunition.\n* **Rank 3:** Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling.",
+        "Levels": [
+          {
+            "Level": 1,
+            "Effect": "Base shotgun issue with standard flechette spread."
+          },
+          {
+            "Level": 2,
+            "Effect": "Tightened choke with increased reserve ammunition."
+          },
+          {
+            "Level": 3,
+            "Effect": "Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling."
+          }
+        ]
+      },
+      {
+        "Value": "MB_ATT_CYCLER",
+        "Label": "Tusken Cycler Tuning",
+        "Description": "Controls damage, ammunition capacity, and optical scoping accuracy for the Tusken Cycler rifle (WP_CYCLER).\n\n** Mechanics**\n* **Rank 1:** Standard kinetic slugthrower rifle with optical zoom targeting scope.",
+        "Levels": [
+          {
+            "Level": 1,
+            "Effect": "Standard kinetic slugthrower rifle with optical zoom targeting scope."
+          }
+        ]
+      },
+      {
+        "Value": "MB_ATT_EQUALIZER",
+        "Label": "Equalizer",
+        "Description": "Equalizer Ion Launcher.",
+        "MaxRank": 0
+      }
+    ],
+    "all": [
+      {
+        "ValuesRef": "attributes/weapons#a280"
+      },
+      {
+        "ValuesRef": "attributes/weapons#amban"
+      },
+      {
+        "ValuesRef": "attributes/weapons#arc_rifle_grenadelauncher"
+      },
+      {
+        "ValuesRef": "attributes/weapons#bacta_bomb"
+      },
+      {
+        "ValuesRef": "attributes/weapons#base_td"
+      },
+      {
+        "ValuesRef": "attributes/weapons#blaster"
+      },
+      {
+        "ValuesRef": "attributes/weapons#bowcaster"
+      },
+      {
+        "ValuesRef": "attributes/weapons#bryar_old"
+      },
+      {
+        "ValuesRef": "attributes/weapons#cctraining"
+      },
+      {
+        "ValuesRef": "attributes/weapons#cloneblobs"
+      },
+      {
+        "ValuesRef": "attributes/weapons#cr2"
+      },
+      {
+        "ValuesRef": "attributes/weapons#dc_carbine"
+      },
+      {
+        "ValuesRef": "attributes/weapons#deka_firepower"
+      },
+      {
+        "ValuesRef": "attributes/weapons#demp2"
+      },
+      {
+        "ValuesRef": "attributes/weapons#disruptor"
+      },
+      {
+        "ValuesRef": "attributes/weapons#ee3"
+      },
+      {
+        "ValuesRef": "attributes/weapons#eweb"
+      },
+      {
+        "ValuesRef": "attributes/weapons#firepower"
+      },
+      {
+        "ValuesRef": "attributes/weapons#fire_grenades"
+      },
+      {
+        "ValuesRef": "attributes/weapons#frags"
+      },
+      {
+        "ValuesRef": "attributes/weapons#gas_nade"
+      },
+      {
+        "ValuesRef": "attributes/weapons#gunbash"
+      },
+      {
+        "ValuesRef": "attributes/weapons#heavy_pistol"
+      },
+      {
+        "ValuesRef": "attributes/weapons#impact_nade"
+      },
+      {
+        "ValuesRef": "attributes/weapons#ionrifle"
+      },
+      {
+        "ValuesRef": "attributes/weapons#knife"
+      },
+      {
+        "ValuesRef": "attributes/weapons#mando_pistol"
+      },
+      {
+        "ValuesRef": "attributes/weapons#mgl"
+      },
+      {
+        "ValuesRef": "attributes/weapons#pistol"
+      },
+      {
+        "ValuesRef": "attributes/weapons#projectile_rifle"
+      },
+      {
+        "ValuesRef": "attributes/weapons#remote_detonate"
+      },
+      {
+        "ValuesRef": "attributes/weapons#rocket"
+      },
+      {
+        "ValuesRef": "attributes/weapons#sbd_cannon"
+      },
+      {
+        "ValuesRef": "attributes/weapons#sentry"
+      },
+      {
+        "ValuesRef": "attributes/weapons#shock_arm"
+      },
+      {
+        "ValuesRef": "attributes/weapons#sticky_bombs"
+      },
+      {
+        "ValuesRef": "attributes/weapons#strongblobs"
+      },
+      {
+        "ValuesRef": "attributes/weapons#sword"
+      },
+      {
+        "ValuesRef": "attributes/weapons#tracking_dart"
+      },
+      {
+        "ValuesRef": "attributes/weapons#ugl"
+      },
+      {
+        "ValuesRef": "attributes/weapons#welding_laser"
+      },
+      {
+        "ValuesRef": "attributes/weapons#wpflamethrower"
+      },
+      {
+        "ValuesRef": "attributes/weapons#spy_pistol"
+      },
+      {
+        "ValuesRef": "attributes/weapons#flechette_alt_num"
+      },
+      {
+        "ValuesRef": "attributes/weapons#mirv"
+      },
+      {
+        "ValuesRef": "attributes/weapons#fa3_flechette"
+      },
+      {
+        "ValuesRef": "attributes/incomplete#fibercord_whip"
+      },
+      {
+        "ValuesRef": "attributes/incomplete#glop_nade"
+      },
+      {
+        "ValuesRef": "attributes/incomplete#imploder_nade"
+      },
+      {
+        "ValuesRef": "attributes/incomplete#shield_nade"
+      }
+    ]
+  }
+}

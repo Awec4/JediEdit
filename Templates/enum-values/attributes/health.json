@@ -1,0 +1,104 @@
+{
+  "Values": [
+    {
+      "Value": "MB_ATT_HEALTH",
+      "Label": "Health",
+      "Description": "Selects the maximum health from the custom class’s rankHealth list. Built-in classes use their own health table.",
+      "LevelEffects": [
+        "Use the first rankHealth value.",
+        "Use the second rankHealth value.",
+        "Use the third rankHealth value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_WOOKIE_HEALTH",
+      "Label": "Wookiee Health",
+      "Description": "Sets the maximum health of the built-in Wookiee, which has 125 without it. Custom FA classes use their rankHealth list.",
+      "LevelEffects": [
+        "250 health.",
+        "350 health.",
+        "450 health."
+      ]
+    },
+    {
+      "Value": "MB_ATT_HEALTH_REGEN_AMOUNT",
+      "Label": "Health Regeneration Amount",
+      "Description": "Selects the amount restored per tick from the class’s rankHealthRegenAmount list. The class defines the values.",
+      "LevelEffects": [
+        "Use the first rankHealthRegenAmount value.",
+        "Use the second rankHealthRegenAmount value.",
+        "Use the third rankHealthRegenAmount value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_HEALTH_REGEN_CAP",
+      "Label": "Health Regeneration Threshold",
+      "Description": "Selects the threshold below which regeneration starts from the class’s rankHealthRegenCap list. The class defines the values. A zero threshold defaults to the maximum pool size.",
+      "LevelEffects": [
+        "Use the first rankHealthRegenCap value.",
+        "Use the second rankHealthRegenCap value.",
+        "Use the third rankHealthRegenCap value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_HEALTH_REGEN_RATE",
+      "Label": "Health Regeneration Interval",
+      "Description": "Selects the interval between ticks in milliseconds from the class’s rankHealthRegenRate list. The class defines the values. A zero interval disables these ticks.",
+      "LevelEffects": [
+        "Use the first rankHealthRegenRate value.",
+        "Use the second rankHealthRegenRate value.",
+        "Use the third rankHealthRegenRate value."
+      ]
+    },
+    {
+      "Value": "MB_ATT_HEALING",
+      "Label": "Self Healing",
+      "Description": "Restores your own health every second up to the next boundary. Damage below a boundary lowers the point recovery can reach.",
+      "LevelEffects": [
+        "Recover 2 health per second, up to the next multiple of 25.",
+        "Recover 4 health per second, up to the next multiple of 30.",
+        "Recover 8 health per second, up to the next multiple of 35."
+      ]
+    },
+    {
+      "Value": "MB_ATT_BACTA",
+      "Label": "Bacta Canister",
+      "Description": "Grants the Bacta Canister inventory item. Restores 5 health per second for up to 10 seconds, stopping at maximum health."
+    },
+    {
+      "Value": "MB_ATT_BACTA_BIG",
+      "Label": "Large Bacta Canister",
+      "Description": "Grants the Large Bacta Canister inventory item. Heals up to 50 health immediately."
+    },
+    {
+      "Value": "MB_ATT_MEDI_PACK",
+      "Label": "Medical Packs",
+      "Description": "Sets the starting number of medical packs. Each rank adds one pack.",
+      "LevelEffects": [
+        "Start with one pack.",
+        "Start with two packs.",
+        "Start with three packs."
+      ]
+    },
+    {
+      "Value": "MB_ATT_STIMPACK",
+      "Label": "Stimpack",
+      "Description": "Grants the Stimpack inventory item. Temporarily boosts movement speed and grants 30 temporary health for 20 seconds."
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stim_ammo"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stim_armor"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stim_block"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stim_force"
+    },
+    {
+      "ValuesRef": "attributes/incomplete#stim_health"
+    }
+  ]
+}
