@@ -13,7 +13,7 @@ namespace JediEdit.ViewModels;
 
 public sealed class ModelPreviewViewModel : ReactiveObject
 {
-    private readonly Func<GameProfile, string, CancellationToken, Task<Md3Preview>> _load;
+    private readonly Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>> _load;
     private CancellationTokenSource? _pending;
     private GameProfile? _profile;
     private GameEntry? _entry;
@@ -22,14 +22,16 @@ public sealed class ModelPreviewViewModel : ReactiveObject
     private string _path = "";
     private string _status = "";
     private string[] _paths = [];
-    private Md3Preview? _preview;
+    private ModelPreviewScene? _preview;
 
-    public ModelPreviewViewModel(Func<GameProfile, string, CancellationToken, Task<Md3Preview>>? load = null)
+    public ModelPreviewViewModel(Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? load = null)
     {
         _load = load ?? ((profile, path, token) => Task.Run(() =>
         {
             var bytes = new AssetResolver(profile).ReadBytes(path, cancellation: token);
-            return Md3Preview.Create(Md3Reader.Read(bytes, token), token);
+            return path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)
+                ? ModelPreviewScene.Create(GlmReader.Read(bytes, token), token)
+                : ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token);
         }, token));
     }
 
@@ -58,7 +60,7 @@ public sealed class ModelPreviewViewModel : ReactiveObject
 
     public string[] Paths { get => _paths; private set => this.RaiseAndSetIfChanged(ref _paths, value); }
     public string Status { get => _status; private set => this.RaiseAndSetIfChanged(ref _status, value); }
-    public Md3Preview? Preview { get => _preview; private set => this.RaiseAndSetIfChanged(ref _preview, value); }
+    public ModelPreviewScene? Preview { get => _preview; private set => this.RaiseAndSetIfChanged(ref _preview, value); }
     public Task Loading { get; private set; } = Task.CompletedTask;
 
     public void SetContext(GameProfile? profile, GameEntry? entry, bool assetsChanged = false)
@@ -81,12 +83,12 @@ public sealed class ModelPreviewViewModel : ReactiveObject
     {
         if (Active && _profile != null)
         {
-            if (Paths.Length == 0) Paths = _profile.Assets.GetMd3Paths();
+            if (Paths.Length == 0) Paths = _profile.Assets.GetModelPaths();
             var fields = _entry?.BlockPath == null
                 ? _entry?.File.Document.Descendants()
                 : _entry.ResolveBlock()?.Children;
             string? reference = fields?.OfType<FaKeyValueToken>().Select(t => t.Value.Trim())
-                .FirstOrDefault(v => v.EndsWith(".md3", StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(AssetIndex.IsPreviewModel);
             if (reference != _reference)
             {
                 _reference = reference;
@@ -101,8 +103,8 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         _pending?.Cancel();
         _pending = null;
         Preview = null;
-        Status = _profile == null ? "Open a profile to preview models." : "Select an MD3 or enter its game path.";
-        if (!Active || _profile == null || !Path.EndsWith(".md3", StringComparison.OrdinalIgnoreCase)) return;
+        Status = _profile == null ? "Open a profile to preview models." : "Select an MD3 or GLM or enter its game path.";
+        if (!Active || _profile == null || !AssetIndex.IsPreviewModel(Path)) return;
 
         using var request = new CancellationTokenSource();
         _pending = request;

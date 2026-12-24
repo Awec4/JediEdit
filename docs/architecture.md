@@ -198,7 +198,7 @@ Services/Preview/
   PlaybackClock.cs
   EffectResolver.cs      EffectSimulator.cs
 Rendering/
-  Md3Preview.cs          PreviewSession.cs      OpenGlBackend.cs
+  ModelPreviewScene.cs   PreviewSession.cs      OpenGlBackend.cs
   PreviewRenderer.cs     OrbitCamera.cs         TextureCache.cs
   ModelRenderer.cs       MaterialRenderer.cs    ParticleRenderer.cs
   Shaders/               GPU programs maintained by JediEdit
@@ -266,11 +266,30 @@ Inspection budgets allow 65,536 vertices and 131,072 triangles per surface
 within the 64 MiB asset limit. The preview caps expansion at 524,288 triangles
 across all surfaces to bound CPU and GPU buffer sizes.
 
+### GLM geometry
+
+`GlmReader` reads little-endian MDXM v6. It checks the LOD chain and
+materializes LOD 0. The hierarchy and mesh offset tables are relative to
+their own starts. A breadth-first walk validates parent and child links
+and computes visibility. An off surface can have visible children.
+Only the no-descendants flag suppresses a subtree. Bolt geometry stays
+available to future attachment code.
+
+`GlmModel` retains the authored animation name, shader names, surface
+flags, local bone palettes and global bone indices. Each vertex has one
+to four influences. The last weight uses the remainder of 1,023 units.
+With a zero final weight, a total of 1,024 is normalized with a warning.
+The reader also warns when a single LOD excludes exactly its offset table
+from the byte count and all surface boundaries still agree.
+
+### Model tab
+
 The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets
-paths from `AssetIndex.GetMd3Paths` and follows direct MD3 references from
+paths from `AssetIndex.GetModelPaths` and follows MD3 and GLM references from
 the existing FA tokens. A cancellable worker resolves, decodes and prepares
-the mesh. Only the current request can publish its result. `Md3Preview`
-centres the first pose on referenced vertices, converts Z-up to Y-up and
+the mesh. Only the current request can publish its result. `ModelPreviewScene`
+centres visible geometry on referenced vertices, applies the Ghoul2 root
+rotation to GLM positions and normals, converts Z-up to Y-up and
 uses normals for neutral lighting. `PreviewSession.SetModel` resets the
 camera and submits double-sided triangles through the existing backend.
 

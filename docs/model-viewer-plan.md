@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–04, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–05, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, read GLM meshes and surfaces in 05.
+Next, resolve skins and materials in 06.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -305,12 +305,29 @@ same mesh and OpenGL backend.
 
 ### 05. Read GLM meshes and surfaces (03)
 
-Decode the highest-detail mesh, surface hierarchy, visibility defaults, bone
-references, weights and GLA path. Retain bolt surfaces for later attachments.
+Implemented in [GlmReader](../Services/Preview/GlmReader.cs) and the
+[shared preview scene](../Rendering/ModelPreviewScene.cs). Decode LOD 0,
+surface hierarchy, visibility defaults, bone references, weights and the GLA
+path. Retain bolt surfaces for later attachments. Display the bind pose
+without requiring the animation file.
 
 **Review** — check local-to-global bone references, invalid weights and cyclic
 hierarchies. Compare the GLM and MD3 versions of `models/weapons2/saber/saber_w`
 for scale and orientation in the pane from 04.
+
+[Reader tests](../JediEdit.Tests/GlmReaderTests.cs) compare all 583 visible
+saber vertices after the Ghoul2 root rotation, allowing MD3 quantization.
+On Windows with OpenGL ES 3.0 (ANGLE), Classic target, default camera and
+no running game, both stock saber formats submitted 534 triangles as
+expected. The GLM retained two bolts. The stock Kyle bind pose showed 19
+visible surfaces and 2,761 triangles across Classic, Rend2 and Vulkan.
+Selecting a missing GLM cleared the viewport.
+
+The local scan decoded all 127 base GLMs and 914 of 917 MBII GLMs.
+In `mb2_pb_assets.pk3`, `gibson_w.glm` declares 65,536 LODs, and
+`Talon.glm` and `Luciendar2.glm` contain non-finite normals. These
+files report errors in the pane. See [GLM geometry](architecture.md#glm-geometry)
+for the two exporter variations accepted with warnings.
 
 ### 06. Resolve skins and materials (04, 05, S4)
 

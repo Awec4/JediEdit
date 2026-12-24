@@ -158,12 +158,12 @@ public static class Md3Reader
             uv.Add(new(Float(data, offset), Float(data, offset + 4)));
         }
 
-        var poses = ImmutableArray.CreateBuilder<ImmutableArray<Md3Vertex>>(frames);
+        var poses = ImmutableArray.CreateBuilder<ImmutableArray<MeshVertex>>(frames);
         int cursor = layout.VertexOffset;
         for (int frame = 0; frame < frames; frame++)
         {
             cancellation.ThrowIfCancellationRequested();
-            var vertices = ImmutableArray.CreateBuilder<Md3Vertex>(layout.Vertices);
+            var vertices = ImmutableArray.CreateBuilder<MeshVertex>(layout.Vertices);
             for (int i = 0; i < layout.Vertices; i++, cursor += VertexSize)
             {
                 var position = new Vector3(Short(data, cursor), Short(data, cursor + 2), Short(data, cursor + 4)) / 64;

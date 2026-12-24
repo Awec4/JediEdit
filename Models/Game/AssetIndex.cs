@@ -117,12 +117,16 @@ public sealed class AssetIndex
         return path;
     }
 
-    public string[] GetMd3Paths()
+    public static bool IsPreviewModel(string path) =>
+        path.EndsWith(".md3", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
+
+    public string[] GetModelPaths()
     {
         lock (_gate)
         {
             return _archiveSources.Keys.Concat(_looseFiles.Keys)
-                .Where(path => path.EndsWith(".md3", StringComparison.OrdinalIgnoreCase))
+                .Where(IsPreviewModel)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         }
     }

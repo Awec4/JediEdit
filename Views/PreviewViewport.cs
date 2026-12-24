@@ -11,10 +11,10 @@ namespace JediEdit.Views;
 
 public sealed class PreviewViewport : Border
 {
-    public static readonly StyledProperty<Md3Preview?> ModelProperty =
-        AvaloniaProperty.Register<PreviewViewport, Md3Preview?>(nameof(Model));
+    public static readonly StyledProperty<ModelPreviewScene?> ModelProperty =
+        AvaloniaProperty.Register<PreviewViewport, ModelPreviewScene?>(nameof(Model));
 
-    public Md3Preview? Model
+    public ModelPreviewScene? Model
     {
         get => GetValue(ModelProperty);
         set => SetValue(ModelProperty, value);

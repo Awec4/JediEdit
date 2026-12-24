@@ -148,7 +148,7 @@ public sealed class Md3ReaderTests
         Set(Surfaces + Triangles, vertices - 1);
         var model = Md3Reader.Read(bytes);
         Assert.Equal(vertices, Assert.Single(model.Surfaces).Frames[0].Length);
-        var preview = Rendering.Md3Preview.Create(model);
+        var preview = Rendering.ModelPreviewScene.Create(model);
         Assert.Equal(triangles * 3, preview.Vertices.Length);
         Assert.Equal(runtime, preview.Warnings.Contains("Game maximum"));
         Assert.Equal(format, preview.Warnings.Contains("MD3 format"));

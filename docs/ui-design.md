@@ -193,7 +193,7 @@ Required states:
 ## Planned preview workspace
 
 Step 04 adds **Model** beside **Raw** in the existing editor tabs. A searchable
-MD3 path and **Reset camera** sit above the viewport. The model summary or
+MD3 or GLM path and **Reset camera** sit above the viewport. The model summary or
 load error appears under the path. Compatibility warnings and backend details
 appear below the viewport. The larger workspace mockups remain future work.
 

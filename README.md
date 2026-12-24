@@ -9,8 +9,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 
 ## Features
 
-- **MD3 model preview** in the Model tab. Inspect first-frame geometry from
-  a loaded archive or loose file and check per-surface game limits.
+- **Model preview** in the Model tab. Inspect MD3 first frames and GLM
+  bind poses from loaded archives or loose files, with compatibility warnings.
 
 - **Profiles** per game install or mod folder (Jedi Academy base, MB2, SWGL),
   persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic

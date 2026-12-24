@@ -25,8 +25,8 @@ public readonly record struct Md3Tag(string Name, Vector3 Origin, Vector3 AxisX,
 
 public sealed record Md3Surface(string Name, int Flags, ImmutableArray<Md3Shader> Shaders,
     ImmutableArray<int> Indices, ImmutableArray<Vector2> TextureCoordinates,
-    ImmutableArray<ImmutableArray<Md3Vertex>> Frames);
+    ImmutableArray<ImmutableArray<MeshVertex>> Frames);
 
 public readonly record struct Md3Shader(string Name, int Index);
 
-public readonly record struct Md3Vertex(Vector3 Position, Vector3 Normal);
+public readonly record struct MeshVertex(Vector3 Position, Vector3 Normal);

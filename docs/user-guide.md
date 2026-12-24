@@ -6,20 +6,27 @@ format has a template, and save changes without rewriting untouched text.
 
 ## 3D preview
 
-Open the **Model** tab beside **Raw** to inspect an MD3 without launching
+Open the **Model** tab beside **Raw** to inspect an MD3 or GLM without launching
 the game. Search loaded models by part of their path, use the dropdown arrow
 to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
-You can also use **Open File(s)…** with the **MD3 models** filter. Loose
+You can also use **Open File(s)…** with the **MD3 and GLM models** filter. Loose
 models appear in the picker by filename and have no editable text row.
 
-Selecting a block follows its first direct `.md3` value. Whole-file rows
+Selecting a block follows its first direct `.md3` or `.glm` value. Whole-file rows
 also search nested fields such as `WeaponInfo`. A missing or malformed model
 clears the previous mesh.
-The first frame uses neutral lighting. Textures, skins and model animation
-are still planned. Tag-only models show counts without drawing geometry.
-Each surface above 999 vertices or 1,999 triangles gets a compatibility
+Both formats use neutral lighting. Textures, skins and model animation
+are still planned. Browsing does not edit the model or its referring text.
+
+**GLM** shows the highest-detail mesh (LOD 0) in its bind pose. Try
+`models/players/kyle/model.glm`. The summary shows visible geometry,
+bone and bolt counts and the referenced GLA path. The animation file is
+optional for this view. Hidden surfaces and attachment bolts are excluded
+from drawing. A character can look different once a skin is applied.
+
+**MD3** shows the first frame. Tag-only models show counts without drawing geometry.
+Each MD3 surface above 999 vertices or 1,999 triangles gets a compatibility
 warning. The game can reject these models even when JediEdit displays them.
-Browsing does not edit the model or its referring text.
 
 Select **3D Preview** on the ribbon to open the test scene in a separate
 window. The three crystals are built in. For a shader, select a material
@@ -41,7 +48,7 @@ returns. Closing the window ends the session.
 
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
-Previews start on Classic. The crystals and MD3 models use vertex colours
+Previews start on Classic. The crystals and both model formats use vertex colours
 only, so all three targets look alike and report game shading as unsupported.
 
 **Backend** shows the actual graphics API, driver version and viewport size

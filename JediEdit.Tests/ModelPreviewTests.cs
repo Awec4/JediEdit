@@ -13,7 +13,7 @@ public sealed class ModelPreviewTests
     public void PreviewFitsIndexedFirstPoseAndKeepsUvs()
     {
         var model = Md3Reader.Read(Md3ReaderTests.Fixture());
-        var scene = Md3Preview.Create(model);
+        var scene = ModelPreviewScene.Create(model);
         Assert.Equal(6, scene.Vertices.Length);
         Assert.Contains("Frame 1 of 2", scene.Summary);
         Assert.All(scene.Vertices.ToArray(), vertex => Assert.InRange(vertex.Position.Length(), 0, 1.501f));
@@ -22,7 +22,7 @@ public sealed class ModelPreviewTests
         Assert.True(vertices[1].Position.Y > vertices[0].Position.Y);
         Assert.Equal(vertices[1], vertices[4]);
         Assert.Empty(scene.Warnings);
-        var empty = Md3Preview.Create(model with { Surfaces = [] });
+        var empty = ModelPreviewScene.Create(model with { Surfaces = [] });
         Assert.True(empty.Vertices.IsEmpty);
         Assert.Contains("No drawable triangles", empty.Summary);
     }
@@ -30,8 +30,8 @@ public sealed class ModelPreviewTests
     [Fact]
     public async Task LateSuccessAndFailureCannotReplaceNewerSelection()
     {
-        var first = new TaskCompletionSource<Md3Preview>();
-        var second = new TaskCompletionSource<Md3Preview>();
+        var first = new TaskCompletionSource<ModelPreviewScene>();
+        var second = new TaskCompletionSource<ModelPreviewScene>();
         var tokens = new List<CancellationToken>();
         var vm = new ModelPreviewViewModel((_, path, token) =>
         {
@@ -75,7 +75,7 @@ public sealed class ModelPreviewTests
             }
             var profile = new GameProfile(new ProfileSettings());
             profile.Assets.AddFromArchiveEntry("Models/Hilt.MD3", archive);
-            profile.Assets.AddFromArchiveEntry("models/excluded.glm", archive);
+            profile.Assets.AddFromArchiveEntry("models/excluded.gla", archive);
             var bytes = Encoding.ASCII.GetBytes("one\r\n{\r\n  sabermodel   \"models/hilt.md3\"\r\n}\r\ntwo\r\n{\r\n saberModel missing.md3\r\n}\r\n");
             var file = new GameFile(bytes, "ext_data/sabers/test.sab", null, null, 0);
             profile.AddFile(file);
@@ -110,7 +110,7 @@ public sealed class ModelPreviewTests
         var file = new GameFile(Encoding.ASCII.GetBytes("WeaponInfo\n{\n NewWorldModel models/gun.md3\n}\n"),
             "test.mbch", null, null, 0);
         var vm = new ModelPreviewViewModel((_, path, _) =>
-            Task.FromResult(new Md3Preview(ReadOnlyMemory<PreviewVertex>.Empty, path, "")));
+            Task.FromResult(new ModelPreviewScene(ReadOnlyMemory<PreviewVertex>.Empty, path, "")));
         vm.SetContext(new GameProfile(new ProfileSettings()), new GameEntry(file));
         vm.Active = true;
         await vm.Loading;

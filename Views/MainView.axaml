@@ -57,7 +57,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <views:FilterableDropdown Name="ModelPath" ItemsSource="{Binding ModelPreview.Paths}"
                                         Text="{Binding ModelPreview.Path, Mode=TwoWay}"
-                                        PlaceholderText="Search models or enter an MD3 path" />
+                                        PlaceholderText="Search models or enter an MD3 or GLM path" />
               <Button Grid.Column="1" Content="Reset camera" Click="ResetModelCamera"
                       IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </Grid>

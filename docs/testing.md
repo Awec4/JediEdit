@@ -78,6 +78,13 @@ with `EnumDataService.ForGame`.
 
 ## Writing tests
 
+`GlmReaderTests` covers v6 hierarchy and mesh offsets, cycles, visibility,
+bolt retention, packed weights, local-to-global bone mapping, malformed
+data, cancellation and loose GLM selection. With `base/assets1.pk3` present,
+the saber comparison checks both visible surfaces against MD3 coordinates
+after the Ghoul2 root rotation. Run
+`dotnet test JediEdit.sln --filter FullyQualifiedName~GlmReaderTests`.
+
 `Md3ReaderTests` uses a synthetic two-frame model with two surfaces to
 verify vertex scaling, packed normals, UVs, winding and rotated attachment
 axes. It checks truncated files, invalid counts and offsets, non-finite
