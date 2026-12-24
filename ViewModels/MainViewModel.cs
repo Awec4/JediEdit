@@ -1505,6 +1505,9 @@ public sealed partial class MainViewModel : ViewModelBase
         UpdateStatus();
     }
 
+    /// <summary>Whether the main list has a column sort; filtering clears it.</summary>
+    public bool IsSorted => _sortedRows != null;
+
     /// <summary>Replaces the visible row order after a column sort.</summary>
     public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
     {

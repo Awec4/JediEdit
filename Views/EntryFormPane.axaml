@@ -418,12 +418,14 @@
                                 </ContextMenu>
                               </Border.ContextMenu>
                               <Grid ColumnDefinitions="20,76,*,Auto">
-                                <Border Grid.Column="0" Classes="dragHandle" Background="Transparent"
-                                        Cursor="SizeAll" ToolTip.Tip="Drag to another class">
-                                  <TextBlock Text="&#x2261;" HorizontalAlignment="Center"
-                                             VerticalAlignment="Center"
-                                             Foreground="{DynamicResource FgSecondary}" />
-                                </Border>
+                                <Button Grid.Column="0" Classes="dragHandle" Content="&#x2261;"
+                                        Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                        Foreground="{DynamicResource FgSecondary}" Cursor="SizeAll"
+                                        AutomationProperties.Name="Move to another class"
+                                        ToolTip.Tip="Drag to another class, or focus and press Enter to choose one"
+                                        Click="OnMoveSubclassMenu" />
                                 <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12"
                                            Foreground="{DynamicResource FgSecondary}"
                                            VerticalAlignment="Center" ToolTip.Tip="{Binding Key}"

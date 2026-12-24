@@ -1,7 +1,11 @@
+using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -111,18 +115,39 @@ public partial class EntryFormPane : UserControl
         subclass.Owner.MoveSubclass(subclass, target);
     }
 
-    private static bool IsInDragHandle(object? source)
+    private void OnMoveSubclassMenu(object? sender, RoutedEventArgs e)
     {
-        for (StyledElement? current = source as StyledElement; current != null; current = current.Parent)
+        if (sender is not Button { DataContext: FormSubclassItemViewModel subclass } button) return;
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var target in subclass.Owner.Classes.Where(c => c != subclass.ParentClass))
         {
-            if (current.Classes.Contains("dragHandle"))
+            string text = string.IsNullOrWhiteSpace(target.Value) ? target.Title : $"{target.Title}: {target.Value}";
+            // A TextBlock keeps underscores in class names from becoming access keys.
+            var item = new MenuItem { Header = new TextBlock { Text = text }, IsEnabled = target.CanAddSubclass };
+            AutomationProperties.SetName(item, text);
+            item.Click += (_, _) =>
             {
-                return true;
-            }
+                if (subclass.Owner.MoveSubclass(subclass, target)) FocusDragHandle(subclass);
+            };
+            menu.Items.Add(item);
         }
 
-        return false;
+        if (menu.Items.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = "No other class", IsEnabled = false });
+        }
+
+        menu.ShowAt(button);
     }
+
+    /// <summary>The move recreates the row under its new class, so focus follows it there.</summary>
+    private void FocusDragHandle(FormSubclassItemViewModel subclass) =>
+        Dispatcher.UIThread.Post(() => this.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(b => b.Classes.Contains("dragHandle") && b.DataContext == subclass)
+            ?.Focus(NavigationMethod.Tab), DispatcherPriority.Background);
+
+    private static bool IsInDragHandle(object? source) =>
+        (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true)?.Classes.Contains("dragHandle") == true;
 
     private static T? FindAncestorDataContext<T>(object? source) where T : class
     {

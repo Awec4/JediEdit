@@ -13,6 +13,9 @@
   <UserControl.Styles>
     <Style Selector="GridSplitter.mainSplit">
       <Setter Property="Width" Value="11" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="KeyboardIncrement" Value="24" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Template">
         <ControlTemplate>
@@ -28,11 +31,17 @@
     <Style Selector="GridSplitter.mainSplit:pointerover /template/ Border#HoverFill">
       <Setter Property="Opacity" Value="0.1" />
     </Style>
+    <Style Selector="GridSplitter.mainSplit:focus-visible /template/ Border#HoverFill">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="*,Auto">
     <Grid Grid.Row="0" ColumnDefinitions="6*,Auto,6*" IsEnabled="{Binding !IsBusy}">
       <views:EntryGrid Grid.Column="0" />
-      <GridSplitter Grid.Column="1" Classes="mainSplit" />
+      <GridSplitter Grid.Column="1" Classes="mainSplit"
+                    AutomationProperties.Name="Resize file list and editor"
+                    ToolTip.Tip="Drag, or focus and press Left or Right" />
       <TabControl Grid.Column="2" Name="EditorTabs">
         <TabItem Name="FormTab" Header="Form" IsVisible="{Binding ShowFormTab}">
           <Panel>

@@ -85,7 +85,8 @@ system.
 - `StackPanel` spacing: `2`–`4` inside a field, `6`–`12` between groups.
 - Main split: grid `6*`, `Auto` splitter (11 px hit area with a centered 1 px
   `BorderSubtle` divider; hover fills the strip with `FgPrimary` at `0.1`
-  opacity like Fluent button hover, resize cursor), editor `6*`.
+  opacity like Fluent button hover, resize cursor; keyboard focus fills it with
+  `Accent` and arrow keys move it), editor `6*`.
 - Form layout: fixed label column `180`, value column `*`; field row margin `0,2`;
   enum dropdown min width `260`; flags/levels lists scroll at max height `260`.
 - Form content sits in a `BgSurface` card (`Margin` `8,8,10,8`, `Padding` `12,8`).
@@ -143,7 +144,8 @@ Required states:
 - Column pixel widths are measured from the header and visible row text and
   locked as `MinWidth`/`MaxWidth`, so Avalonia's DataGrid scrolls horizontally
   instead of clipping cell values. No sort glyph is currently available in the
-  DataGrid API.
+  DataGrid API. Headers cannot take focus, so the **Sort** menu covers sorting by
+  keyboard, and its tooltip and accessible name give the current sort.
 - Power estimate cells can read `N/M pts`, `OVER`, or a heuristic score.
 - The grid shows `EmptyGridMessage` centered when no rows match.
 

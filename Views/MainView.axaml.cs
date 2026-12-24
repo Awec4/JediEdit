@@ -22,7 +22,8 @@ public partial class MainView : UserControl
         {
             if (ModelRenderer.SelectedItem is GameRenderer target) ModelViewport.Target = target;
         };
-        AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Tunnel);
+        // Bubbling lets an open dropdown or menu consume Escape first.
+        AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Bubble);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
     }

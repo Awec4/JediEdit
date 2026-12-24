@@ -1,8 +1,10 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -38,6 +40,7 @@ public partial class EntryGrid : UserControl
             _vm.ScrollToRowRequested -= OnScrollToRowRequested;
             _vm.RowsReplacing -= OnRowsReplacing;
             _vm.RowsReplaced -= OnRowsReplaced;
+            _vm.Rows.CollectionChanged -= OnRowsChanged;
         }
 
         _vm = DataContext as MainViewModel;
@@ -47,6 +50,7 @@ public partial class EntryGrid : UserControl
             _vm.ScrollToRowRequested += OnScrollToRowRequested;
             _vm.RowsReplacing += OnRowsReplacing;
             _vm.RowsReplaced += OnRowsReplaced;
+            _vm.Rows.CollectionChanged += OnRowsChanged;
         }
 
         RebuildColumns();
@@ -210,7 +214,7 @@ public partial class EntryGrid : UserControl
         string? activeType = _vm?.SelectedFileTypeTab?.Id;
         foreach (var column in _vm?.ActiveGridColumns ?? [])
         {
-            string header = string.IsNullOrEmpty(column.Header) ? column.Field : column.Header;
+            string header = ColumnHeader(column);
 
             // The infrastructure Name column already shows the entry name.
             if (string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase))
@@ -339,74 +343,114 @@ public partial class EntryGrid : UserControl
         }
     }
 
-    private string? _lastSortedProperty;
+    private string? _lastSortedHeader;
     private bool _lastAscending = true;
+    private (string Header, bool Ascending)? _mainSort;
 
     private void OnSorting(object? sender, DataGridColumnEventArgs e)
     {
-        if (DataContext is not MainViewModel vm)
-        {
-            return;
-        }
-
+        // Avalonia's DataGrid does not expose per-column sort direction here;
+        // toggle direction when the same header is clicked twice.
         string header = e.Column.Header?.ToString() ?? string.Empty;
+        if (SortBy(header, _lastSortedHeader != header || !_lastAscending))
+        {
+            // Note: DataGridColumn.SortDirection is not public in Avalonia 11.1, so
+            // the header glyph is not settable here; the direction toggle still works.
+            e.Handled = true;
+        }
+    }
+
+    private bool SortBy(string header, bool ascending)
+    {
+        if (_vm is not { } vm)
+        {
+            return false;
+        }
 
         // Template columns sort by their resolved field value; numeric formats
         // (number/count) compare numerically, everything else ordinally. The
         // infrastructure Name column wins over a template field also called name.
         var templateColumn = string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase)
             ? null
-            : vm.ActiveGridColumns.FirstOrDefault(c => c.Header == header);
-        string property;
-        string sortKey;
-        if (templateColumn != null)
+            : vm.ActiveGridColumns.FirstOrDefault(c => ColumnHeader(c) == header);
+        string? property = header switch
         {
-            property = null!;
-            sortKey = "field:" + templateColumn.Field;
-        }
-        else
+            "Name" => nameof(EntryRowViewModel.DisplayName),
+            "Type" => nameof(EntryRowViewModel.Extension),
+            "Origin" => nameof(EntryRowViewModel.Origin),
+            "Duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
+            "Issues" => nameof(EntryRowViewModel.IssueSortKey),
+            _ => null
+        };
+        if (templateColumn == null && property == null)
         {
-            property = header switch
-            {
-                "Name" => nameof(EntryRowViewModel.DisplayName),
-                "Class" => nameof(EntryRowViewModel.ClassLabel),
-                "Model" => nameof(EntryRowViewModel.Model),
-                "Skin" => nameof(EntryRowViewModel.Skin),
-                "HP" => nameof(EntryRowViewModel.MaxHealth),
-                "Armor" => nameof(EntryRowViewModel.MaxArmor),
-                "Force Pool" => nameof(EntryRowViewModel.ForcePool),
-                "Weapons" => nameof(EntryRowViewModel.WeaponsCount),
-                "Power" => nameof(EntryRowViewModel.PowerEstimate),
-                "Type" => nameof(EntryRowViewModel.Extension),
-                "Origin" => nameof(EntryRowViewModel.Origin),
-                "Duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
-                "Issues" => nameof(EntryRowViewModel.IssueSortKey),
-                _ => null!
-            };
-
-            if (property == null)
-            {
-                return;
-            }
-
-            sortKey = "prop:" + property;
+            return false;
         }
 
-        // Avalonia's DataGrid does not expose per-column sort direction here;
-        // toggle direction when the same header is clicked twice.
-        bool ascending = _lastSortedProperty != sortKey || !_lastAscending;
-        _lastSortedProperty = sortKey;
+        _lastSortedHeader = header;
         _lastAscending = ascending;
+        if (!vm.IsShowingRelated)
+        {
+            _mainSort = (header, ascending);
+        }
 
         var comparer = templateColumn != null
             ? EntryRowSort.CreateForGridValue(templateColumn.Field, IsNumericFormat(templateColumn.Format), ascending)
-            : EntryRowSort.Create(property, ascending);
-
+            : EntryRowSort.Create(property!, ascending);
         vm.Resort(vm.Rows.OrderBy(r => r, comparer).ToList());
+        return true;
+    }
 
-        // Note: DataGridColumn.SortDirection is not public in Avalonia 11.1, so
-        // the header glyph is not settable here; the direction toggle still works.
-        e.Handled = true;
+    private static string ColumnHeader(GridColumnTemplate column) =>
+        string.IsNullOrEmpty(column.Header) ? column.Field : column.Header;
+
+    /// <summary>Column headers cannot take focus, so this menu is the keyboard
+    /// route to sorting.</summary>
+    private void OnSortMenu(object? sender, RoutedEventArgs e)
+    {
+        var current = _vm?.IsSorted == true ? _mainSort : null;
+        bool ascending = current?.Ascending ?? true;
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var column in EntriesGrid.Columns)
+        {
+            string header = column.Header?.ToString() ?? string.Empty;
+            AddItem(header, "column", current?.Header == header, () => SortBy(header, ascending));
+        }
+
+        menu.Items.Add(new Separator());
+        string target = current?.Header ?? "Name";
+        AddItem("Ascending", "direction", ascending, () => SortBy(target, true));
+        AddItem("Descending", "direction", !ascending, () => SortBy(target, false));
+        menu.ShowAt(SortButton);
+
+        void AddItem(string text, string group, bool isChecked, Action sort)
+        {
+            // A TextBlock keeps underscores in headers from becoming access keys.
+            var item = new MenuItem
+            {
+                Header = new TextBlock { Text = text },
+                ToggleType = MenuItemToggleType.Radio,
+                GroupName = group,
+                IsChecked = isChecked
+            };
+            AutomationProperties.SetName(item, text);
+            item.Click += (_, _) => sort();
+            menu.Items.Add(item);
+        }
+    }
+
+    private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Reset) UpdateSortLabel();
+    }
+
+    private void UpdateSortLabel()
+    {
+        string state = _vm?.IsSorted == true && _mainSort is { } sort
+            ? $"{sort.Header}, {(sort.Ascending ? "ascending" : "descending")}"
+            : "not sorted";
+        AutomationProperties.SetName(SortButton, $"Sort by, {state}");
+        ToolTip.SetTip(SortButton, state == "not sorted" ? "Not sorted" : $"Sorted by {state}");
     }
 
     private static bool IsNumericFormat(string format) =>

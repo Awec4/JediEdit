@@ -166,6 +166,11 @@ Toggle **Glow** in the preview. A halo should extend into the transparent
 side only when enabled. Set `alphaGen const 0` or cover the emitter with
 an opaque black stage and verify the halo disappears. Resize and repeat.
 
+`KeyboardAccessTests` opens the real views on Avalonia's headless platform and
+uses only key presses to sort, resize panes, open dropdowns, clear related
+files and move subclasses. Keep view tests in its non-parallel `Headless UI`
+collection because the app owns the process-wide UI dispatcher.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

@@ -7,7 +7,7 @@ format has a template, and save changes without rewriting untouched text.
 ## 3D preview
 
 Open the **Model** tab beside **Raw** to inspect an MD3 or GLM without launching
-the game. Search loaded models by part of their path, use the dropdown arrow
+the game. Search loaded models by part of their path, use the dropdown arrow (**Alt+Down** or **F4**)
 to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
 You can also use **Open File(s)…** with the **Models and skins** filter. Loose
 models appear in the picker by filename and have no editable text row.
@@ -181,8 +181,12 @@ The grid on the left lists every loaded entry.
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
-- Click a column header to sort; click again to reverse. The grid scrolls
+- Click a column header to sort; click again to reverse. The **Sort** button beside
+  the filters offers the same columns and directions by keyboard. Changing a filter
+  clears the sort. The grid scrolls
   horizontally when a template defines more columns than fit in the pane.
+- Drag the divider to resize the panes, or focus it with **Tab** and press **Left**
+  or **Right**.
 - **Filter** controls: pick a file type from the tab strip above the grid, type in
   **Filter by name…** for a case-insensitive substring filter, and choose a
   filter from **All files**. **Changed only** shows unsaved edits. The **Type** column is
@@ -209,7 +213,8 @@ Click a badge or right-click a flagged row and choose **Show related files**.
 The grid temporarily ignores the file type, search and dropdown filters. It
 shows the selected entry, identical copies and direct overrides, including
 competing shader definitions. Select any row to inspect it. Use **Clear** or
-press **Esc** to return to your previous list and selection.
+press **Esc** to return to your previous list and selection. If a dropdown or menu
+is open, **Esc** closes that first.
 
 Use the dropdown next to the search box to narrow the current list.
 
@@ -502,7 +507,8 @@ only the classes and subclasses present in the file under their parent class.
 New entries use class slots 1 through 6 and subclass slots 1 through 41.
 Existing higher slots remain in the file. Missing classes/subclasses can be added with the **Add class** / **Add subclass**
 buttons or the right-click context menu, subclasses can be dragged by their handle
-onto another class, and items can be removed from the context menu or the Remove
+onto another class or moved by focusing
+the handle and pressing **Enter** to choose a class, and items can be removed from the context menu or the Remove
 button; class and subclass rows also have an **Open** button for the matching
 `.mbch`. A **Preview** tab shows the resolved icon and name for every class and
 subclass in a grid; clicking an icon opens the matching `.mbch` in the form view.

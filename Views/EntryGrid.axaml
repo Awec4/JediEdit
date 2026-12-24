@@ -91,7 +91,7 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
       <TextBox Grid.Column="0" PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding RowFilters}"
                 SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
@@ -102,6 +102,9 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
+      <Button Grid.Column="2" Name="SortButton" Content="Sort" Click="OnSortMenu"
+              AutomationProperties.Name="Sort by, not sorted" ToolTip.Tip="Not sorted"
+              VerticalAlignment="Stretch" Margin="6,0,0,0" />
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6" IsVisible="{Binding IsShowingRelated}">
       <TextBlock Text="{Binding RelatedTitle}" TextTrimming="CharacterEllipsis"

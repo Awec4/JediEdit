@@ -11,7 +11,7 @@ namespace JediEdit.Views;
 
 /// <summary>
 /// AutoCompleteBox with a visible drop-down arrow and filtering. The arrow
-/// opens the full option list; typing filters it. Used instead of a plain
+/// (or Alt+Down / F4) opens the full option list; typing filters it. Used instead of a plain
 /// AutoCompleteBox wherever users need a discoverable filterable dropdown.
 /// </summary>
 public sealed class FilterableDropdown : AutoCompleteBox
@@ -38,8 +38,9 @@ public sealed class FilterableDropdown : AutoCompleteBox
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = new Cursor(StandardCursorType.Hand)
         };
-        ToolTip.SetTip(_arrowButton, "Show options");
-        _arrowButton.Click += OnArrowClick;
+        ToolTip.SetTip(_arrowButton, "Show options (Alt+Down)");
+        _arrowButton.Click += (_, _) => ToggleAllOptions();
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         InnerRightContent = _arrowButton;
         DropDownClosed += (_, _) => _showAll = false;
         FilterMode = AutoCompleteFilterMode.Custom;
@@ -57,7 +58,17 @@ public sealed class FilterableDropdown : AutoCompleteBox
         return value.Contains(search, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void OnArrowClick(object? sender, RoutedEventArgs e)
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if ((e.Key == Key.F4 && e.KeyModifiers == KeyModifiers.None) ||
+            (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.Alt))
+        {
+            ToggleAllOptions();
+            e.Handled = true;
+        }
+    }
+
+    private void ToggleAllOptions()
     {
         if (IsDropDownOpen)
         {

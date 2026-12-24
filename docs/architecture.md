@@ -467,7 +467,8 @@ use the same export path with a single game-relative entry.
   dialog, then re-close with a force flag (`Views/MainWindow.axaml.cs`).
 - DataTemplates for view-model content live in `UserControl.DataTemplates`.
 - DataGrid sorting is tracked manually because Avalonia does not expose per-column
-  sort direction on the event args.
+  sort direction on the event args. Header clicks and the Sort menu share
+  `EntryGrid.SortBy`.
 - Register `CodePagesEncodingProvider` before using Windows-1252 encodings.
 
 ## Testing
