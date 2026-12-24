@@ -1,0 +1,126 @@
+{
+  "Id": "resources",
+  "Source": "Movie Battles II resourceTable in source/game/bg_saga.c. Regeneration comes from the resource switch in w_force.c and bar colors from CG_DrawResourceBar in cg_draw.c.",
+  "Values": [
+    {
+      "Value": "RESOURCE_NONE",
+      "Label": "None",
+      "Description": "No resource bar. The class spawns with an empty pool."
+    },
+    {
+      "Value": "RESOURCE_FORCE",
+      "Label": "Force",
+      "Description": "Blue bar. Regenerates like Force points. Meditating doubles the rate after 3 seconds and triples it after 6. Usually stops in the air. The game applies forceregen twice to this resource.",
+      "Regeneration": {
+        "IntervalMs": 150,
+        "AppliesForceRegenTwice": true,
+        "Rates": [
+          { "State": "Resting", "Amounts": [1] },
+          { "State": "Running", "Amounts": [1] },
+          { "State": "Meditating", "Amounts": [3] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_ENERGY",
+      "Label": "Energy",
+      "Description": "Yellow bar. Recovers 1 point every 200 ms.",
+      "Regeneration": {
+        "IntervalMs": 200,
+        "RankAttributes": ["MB_RES_ENERGY"],
+        "Priority": 2,
+        "Rates": [
+          { "State": "Resting", "Amounts": [1] },
+          { "State": "Running", "Amounts": [1] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_BATTERY",
+      "Label": "Battery",
+      "Description": "Green bar. Running and primary fire drain it.\nReduces damage taken by 40% at 70 or more points, 35% at 40 to 69 and 25% at 1 to 39. An empty battery or low-power mode gives no reduction. Each hit drains about 22% of the reduced damage.\nWith WP_SBD, primary fire takes up to 100 ms longer per shot as the pool empties. This applies to any resource.\nForce Drain cannot take it. Electrical hits empty a droid's battery until the shock ends.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "RankAttributes": ["MB_RES_BATTERY", "MB_ATT_RECHARGE"],
+        "Priority": 5,
+        "Rates": [
+          { "State": "Resting", "Amounts": [1, 2, 3, 4] },
+          { "State": "Running", "Amounts": [-2, -1, 0, 1] },
+          { "State": "Firing", "Amounts": [-2, -1, 0, 2] },
+          { "State": "RunningFiring", "Amounts": [-5, -4, -3, -1] },
+          { "State": "LowPower", "Amounts": [2, 4, 6, 8] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_RAGE",
+      "Label": "Rage",
+      "Description": "Red bar. Starts empty, fills in combat and drains out of combat or while raging.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "RankAttributes": ["MB_RES_RAGE", "MB_ATT_WOOKIEE_FURY"],
+        "Priority": 4,
+        "Rates": [
+          { "State": "OutOfCombat", "Amounts": [-1] },
+          { "State": "Raging", "Amounts": [-8] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_STAMINA",
+      "Label": "Stamina",
+      "Description": "Bright blue bar. Sprinting drains it. Recovers faster at rest. MB_RES_STAMINA or MB_ATT_STAMINA raises the recovery rate.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "RankAttributes": ["MB_RES_STAMINA", "MB_ATT_STAMINA"],
+        "Priority": 3,
+        "Rates": [
+          { "State": "Resting", "Amounts": [3, 5, 7, 9] },
+          { "State": "Running", "Amounts": [2, 3, 4, 5] },
+          { "State": "Sprinting", "Amounts": [-4] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_FUEL",
+      "Label": "Fuel",
+      "Description": "Orange bar. Only regenerates with a rank in an attribute such as MB_ATT_FUELREGEN, and not while cloaked or using a jetpack.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "RankAttributes": ["MB_ATT_FUELREGEN"],
+        "Priority": 1,
+        "Rates": [
+          { "State": "Resting", "Amounts": [0, 1, 2, 3] },
+          { "State": "Running", "Amounts": [0, 1, 2, 3] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_SUPPLY",
+      "Label": "Supply",
+      "Description": "Lime bar. Recovers 6 points per second. No class uses it by default and it gives no abilities of its own.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "Rates": [
+          { "State": "Resting", "Amounts": [6] },
+          { "State": "Running", "Amounts": [6] }
+        ]
+      }
+    },
+    {
+      "Value": "RESOURCE_STABILITY",
+      "Label": "Stability",
+      "Description": "Purple bar. Grants 20% damage reduction above 70, 10% for 40-69, but none below. Regenerates 3/s normally, 2/s when running. Drains 1 per 3 damage taken.",
+      "Regeneration": {
+        "IntervalMs": 1000,
+        "Rates": [
+          { "State": "Resting", "Amounts": [3] },
+          { "State": "Running", "Amounts": [2] }
+        ]
+      }
+    },
+    {
+      "ValuesRef": "resources/incomplete"
+    }
+  ]
+}

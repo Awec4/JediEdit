@@ -188,7 +188,13 @@
                         IsVisible="{Binding IsVisible}">
                     <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                    <ContentControl Grid.Column="1" Content="{Binding}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <ContentControl Content="{Binding}" />
+                      <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                 ToolTip.Tip="{Binding NoteHelp}"
+                                 Foreground="{DynamicResource FgSecondary}" FontSize="12"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

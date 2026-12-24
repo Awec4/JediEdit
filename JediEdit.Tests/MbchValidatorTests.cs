@@ -19,6 +19,31 @@ public class MbchValidatorTests
     }
 
     [Fact]
+    public void Resource_UsesGameTableAndKeepsAuthoredCasing()
+    {
+        var (_, template, enums) = Setup();
+        var field = template.Fields.Single(f => f.Field == "resource");
+        Assert.Equal("enum", field.Type);
+        // Order and names from resourceTable in Movie Battles III bg_saga.c.
+        Assert.Equal(
+            ["RESOURCE_NONE", "RESOURCE_FORCE", "RESOURCE_ENERGY", "RESOURCE_BATTERY", "RESOURCE_RAGE", "RESOURCE_STAMINA",
+             "RESOURCE_FUEL", "RESOURCE_SUPPLY", "RESOURCE_DEKASHIELD", "RESOURCE_DURABILITY", "RESOURCE_AGILITY"],
+            enums.ForGame(GameKind.MB2).GetEnum(field.EnumRef)!.Values.Select(v => v.Value)
+                // Listed by hand. The checked source does not have it.
+                .Where(v => v != "RESOURCE_STABILITY"));
+
+        var vm = new EnumFieldViewModel(field, "resource_energy", enums, false, () => { });
+        Assert.Equal("RESOURCE_ENERGY", vm.Selected!.Value);
+        Assert.Equal("resource_energy", vm.Value);
+        Assert.False(vm.IsDirty);
+
+        var valid = FaParser.Parse("ClassInfo\r\n{\r\n\tresource\tresource_energy\r\n}\r\n");
+        Assert.DoesNotContain(MbchValidator.Validate(valid, template, enums, valid.Serialize()), i => i.Message.Contains("resources value"));
+        var invalid = FaParser.Parse("ClassInfo\r\n{\r\n\tresource\tRESOURCE_MANA\r\n}\r\n");
+        Assert.Contains(MbchValidator.Validate(invalid, template, enums, invalid.Serialize()), i => i.Message.Contains("RESOURCE_MANA"));
+    }
+
+    [Fact]
     public void IncompleteAttributes_AreHiddenUnlessSelectedOrExplicitlyShown()
     {
         var (_, template, enums) = Setup();

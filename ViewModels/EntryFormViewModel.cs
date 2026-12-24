@@ -386,6 +386,11 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 }
                 EvaluateVisibility();
             }
+            else if (e.PropertyName == nameof(FieldViewModel.IsDirty))
+            {
+                // The first edit raises Value before the field counts as dirty.
+                RefreshResourceRates();
+            }
         };
     }
 
@@ -425,6 +430,31 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                     break;
             }
         }
+
+        RefreshResourceRates();
+    }
+
+    /// <summary>Shows the regeneration rates under the .mbch resource field, including unsaved edits.</summary>
+    private void RefreshResourceRates()
+    {
+        var fields = Sections.SelectMany(s => s.Fields).ToList();
+        var resource = fields.FirstOrDefault(f => f.FieldTemplate.EnumRef == "resources");
+        if (resource == null)
+        {
+            return;
+        }
+
+        var pending = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in fields.Where(f => f.IsDirty))
+        {
+            pending[field.Key] = field.Value;
+        }
+
+        var result = ResourceRegeneration.Calculate(_file.Document, _enums, pendingValues: pending);
+        resource.Note = ResourceRegeneration.Describe(
+            result, _enums, FindFieldValue("isCustomBuild")?.Trim() == "1");
+        resource.NoteHelp = "Assumes the default server rate (sv_fps 40). Leaves out temporary effects such as " +
+            "poison, being airborne, an active jetpack or cloak, and Rage gained from damage.";
     }
 
     private bool IsFieldVisible(FieldViewModel field)
@@ -1070,6 +1100,24 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>True when the field has a validation error (drives the error
     /// visual state in the form pane, M8).</summary>
     public bool HasError => _error.Length > 0;
+
+    private string _note = string.Empty;
+
+    /// <summary>Read-only information shown below the editor.</summary>
+    public string Note
+    {
+        get => _note;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _note, value);
+            this.RaisePropertyChanged(nameof(HasNote));
+        }
+    }
+
+    public bool HasNote => _note.Length > 0;
+
+    /// <summary>Tooltip for <see cref="Note"/>.</summary>
+    public string? NoteHelp { get; set; }
 
     private bool _isVisible = true;
 

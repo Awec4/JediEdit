@@ -294,6 +294,13 @@ In the `.mbch` **Force Powers** section, clear individual powers to select
 to choose individual powers again. Saber restrictions and Force overrides
 always use individual powers.
 
+In the `.mbch` **Attributes** section, the text under **Resource** shows how many
+points per second the class gains or loses in each state. It includes unsaved
+changes to the resource, class, attributes and regeneration multipliers. Without a
+`resource` value it uses the type set by the attributes or class. Rates assume the
+default server rate and leave out temporary effects such as poison or an active
+jetpack. In a custom build, the player's attribute choices can change them.
+
 For `.npc` files the grid lists one row per top-level NPC block and the form edits
 only the selected block. Repeated `weapon` and `saberStyle` lines appear as
 checkbox lists and are committed back as separate lines. `.veh` files use the same

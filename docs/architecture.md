@@ -41,6 +41,7 @@ keep edits byte-stable.
     applies explicit fixes.
   - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`
     holds the tunable component definitions and defaults.
+  - `ResourceRegeneration` calculates a class's resource regeneration per movement state.
   - `DescriptionGenerator` builds `.mbch` descriptions.
   - `FileService` loads pk3 entries and loose files into a profile.
   - `SaveService` writes loose copies/overwrites atomically and builds new pk3s.

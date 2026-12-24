@@ -206,6 +206,33 @@ public sealed record SpecialBinding(
 /// <summary>Applies when every condition that is set matches.</summary>
 public sealed record SpecialBindingException(string? Class = null, string? Attribute = null);
 
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+public enum RegenState
+{
+    /// <summary>Standing still, crouched or walking.</summary>
+    Resting,
+    Running,
+    Sprinting,
+    /// <summary>Holding primary fire while resting.</summary>
+    Firing,
+    RunningFiring,
+    LowPower,
+    /// <summary>After 6 seconds, when the bonus reaches its maximum.</summary>
+    Meditating,
+    OutOfCombat,
+    Raging
+}
+
+/// <summary>Points gained per interval. One amount covers every rank, otherwise ranks 0 to 3 are listed.</summary>
+public sealed record RegenRate(RegenState State, IReadOnlyList<int> Amounts);
+
+/// <summary>Built-in regeneration of an MB2 resource at a multiplier of 1.</summary>
+/// <param name="RankAttributes">Attributes that select this resource and set its rank. The first one held wins.</param>
+/// <param name="Priority">Order in which the game applies the attributes. The highest replaces the others.</param>
+public sealed record ResourceRegen(
+    int IntervalMs, IReadOnlyList<RegenRate> Rates, IReadOnlyList<string>? RankAttributes = null,
+    int Priority = 0, bool AppliesForceRegenTwice = false);
+
 public sealed record EnumValue(
     string Value,
     string Label,
@@ -225,6 +252,14 @@ public sealed record EnumValue(
     /// <summary>Specials an MB2 class has in slots 1-4 when it omits them. Null when unknown.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string>? DefaultSpecials { get; init; }
+
+    /// <summary>Resource an MB2 class has without a resource key or attribute. Null when unknown.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DefaultResource { get; init; }
+
+    /// <summary>Null when the resource has no regeneration of its own.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResourceRegen? Regeneration { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayLabel => Mode switch

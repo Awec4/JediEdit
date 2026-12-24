@@ -13,6 +13,9 @@ releases yet; changes are grouped under Unreleased.
 - Template-driven `.mbch` form editing with section tabs, typed field editors,
   conditional/variant fields, block-list instances, validation, and description
   regeneration.
+- `resources` enum for the `.mbch` `resource` field, with a dropdown and validation.
+- Regeneration rates per resource, movement state and attribute rank. The `.mbch`
+  form shows the calculated rates under **Resource** and updates them as you edit.
 - `.mbtc` team editing: top-level template, `Classes` block, `SubclassesForClassN`
   block list, `.mbch` class-name suggestions, `time_periods` enum, and grid columns.
 - `.scl` and `.team` JA siege forms: `.scl` class fields (weapons/holdables/powerups,

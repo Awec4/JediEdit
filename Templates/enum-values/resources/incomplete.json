@@ -1,0 +1,20 @@
+{
+  "Incomplete": true,
+  "Values": [
+    {
+      "Value": "RESOURCE_DEKASHIELD",
+      "Label": "Droideka Shield",
+      "Description": "Teal bar. The Droideka's default resource. Only the bar color is implemented. It does not hold or recharge the shield, which uses armor. While a Droideka is in its vehicle, the game sets the pool to full or empty to show whether Shockwave is ready."
+    },
+    {
+      "Value": "RESOURCE_DURABILITY",
+      "Label": "Durability",
+      "Description": "Dark teal bar. Only the name and bar color are implemented. It gives no abilities or regeneration. Abilities can still spend the pool and the resourceRegen fields can refill it."
+    },
+    {
+      "Value": "RESOURCE_AGILITY",
+      "Label": "Agility",
+      "Description": "Pale yellow bar. Only the name and bar color are implemented. It gives no abilities or regeneration. Abilities can still spend the pool and the resourceRegen fields can refill it."
+    }
+  ]
+}

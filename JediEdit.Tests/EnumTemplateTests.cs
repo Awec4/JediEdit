@@ -39,6 +39,7 @@ public class EnumTemplateTests
     [InlineData("force_powers")]
     [InlineData("holdables")]
     [InlineData("powerups")]
+    [InlineData("resources")]
     [InlineData("saber_styles")]
     [InlineData("saber_style_perks")]
     [InlineData("weapons")]

@@ -6,107 +6,125 @@
       "Value": "MB_CLASS_ARCTROOPER",
       "Label": "MB_CLASS_ARCTROOPER",
       "Description": "ARC Trooper\nComes with Stamina (0), default binds CS1:",
-      "DefaultSpecials": ["EAS_HI_SPRINT", "EAS_HI_DEX"]
+      "DefaultSpecials": ["EAS_HI_SPRINT", "EAS_HI_DEX"],
+      "DefaultResource": "RESOURCE_STAMINA"
     },
     {
       "Value": "MB_CLASS_ASSASSINDROID",
       "Label": "Assassin Droid",
       "Description": "Assassin Droid class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_ASTRODROID",
       "Label": "Astrodroid",
       "Description": "Astrodroid class.",
-      "DefaultSpecials": ["EAS_HI_HEATDUMP"]
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
+      "DefaultResource": "RESOURCE_FUEL"
     },
     {
       "Value": "MB_CLASS_ASTROMECH",
       "Label": "Astromech",
       "Description": "Astromech class.",
-      "DefaultSpecials": ["EAS_HI_HEATDUMP"]
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
+      "DefaultResource": "RESOURCE_FUEL"
     },
     {
       "Value": "MB_CLASS_BATTLEDROID",
       "Label": "Battle Droid",
       "Description": "Battle Droid class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_BOUNTY_HUNTER",
       "Label": "MB_CLASS_BOUNTY_HUNTER",
       "Description": "Bounty Hunter",
-      "DefaultSpecials": ["EAS_HI_POISON", "EAS_HI_TRACKER", "EAS_HI_KICK"]
+      "DefaultSpecials": ["EAS_HI_POISON", "EAS_HI_TRACKER", "EAS_HI_KICK"],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_CLONETROOPER",
       "Label": "MB_CLASS_CLONETROOPER",
       "Description": "Clone Trooper\nComes with Stamina (0), default binds CS1:",
-      "DefaultSpecials": ["EAS_HI_SPRINT"]
+      "DefaultSpecials": ["EAS_HI_SPRINT"],
+      "DefaultResource": "RESOURCE_STAMINA"
     },
     {
       "Value": "MB_CLASS_COMMANDER",
       "Label": "MB_CLASS_COMMANDER",
-      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_SPAWNER"]
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_SPAWNER"],
+      "DefaultResource": "RESOURCE_ENERGY"
     },
     {
       "Value": "MB_CLASS_DROIDEKA",
       "Label": "MB_CLASS_DROIDEKA",
       "Description": "Destroyer Droid",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_DEKASHIELD"
     },
     {
       "Value": "MB_CLASS_ELITETROOPER",
       "Label": "MB_CLASS_ELITETROOPER",
       "Description": "Elite Trooper",
-      "DefaultSpecials": ["EAS_HI_DODGE"]
+      "DefaultSpecials": ["EAS_HI_DODGE"],
+      "DefaultResource": "RESOURCE_ENERGY"
     },
     {
       "Value": "MB_CLASS_ENFORCER",
       "Label": "Enforcer",
       "Description": "Enforcer class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_HERO",
       "Label": "MB_CLASS_HERO",
       "Description": "Hero",
-      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_DASH", "EAS_HI_QUICKTHROW"]
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_DASH", "EAS_HI_QUICKTHROW"],
+      "DefaultResource": "RESOURCE_ENERGY"
     },
     {
       "Value": "MB_CLASS_IMPMEDIC",
       "Label": "Imperial Medic",
       "Description": "Imperial Medic class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_ENERGY"
     },
     {
       "Value": "MB_CLASS_JEDI",
       "Label": "MB_CLASS_JEDI",
       "Description": "Jedi / Sith\n10% universal damage reduction",
-      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_SPEED", "EAS_FP_TELEPATHY"]
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_SPEED", "EAS_FP_TELEPATHY"],
+      "DefaultResource": "RESOURCE_FORCE"
     },
     {
       "Value": "MB_CLASS_JETTROOPER",
       "Label": "Jet Trooper",
       "Description": "Jet Trooper class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_FUEL"
     },
     {
       "Value": "MB_CLASS_MANDALORIAN",
       "Label": "MB_CLASS_MANDALORIAN",
       "Description": "Mandalorian",
-      "DefaultSpecials": ["EAS_HI_ROCKET", "EAS_HI_FLAME"]
+      "DefaultSpecials": ["EAS_HI_ROCKET", "EAS_HI_FLAME"],
+      "DefaultResource": "RESOURCE_FUEL"
     },
     {
       "Value": "MB_CLASS_NOCLASS",
       "Label": "Noclass",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_FORCE"
     },
     {
       "Value": "MB_CLASS_OBSERVER",
       "Label": "Observer",
       "Description": "Observer class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_OPERATIVE",
@@ -117,52 +135,61 @@
       "Value": "MB_CLASS_PATROLIAN",
       "Label": "Patrolian",
       "Description": "Patrolian class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_REBMEDIC",
       "Label": "Rebel Medic",
       "Description": "Rebel Medic class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_ENERGY"
     },
     {
       "Value": "MB_CLASS_SBD",
       "Label": "MB_CLASS_SBD",
       "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery",
-      "DefaultSpecials": ["EAS_HI_RECHARGE", "EAS_HI_SBD_PM", "EAS_HI_SBD_ZOOM"]
+      "DefaultSpecials": ["EAS_HI_RECHARGE", "EAS_HI_SBD_PM", "EAS_HI_SBD_ZOOM"],
+      "DefaultResource": "RESOURCE_BATTERY"
     },
     {
       "Value": "MB_CLASS_SHOCKTROOPER",
       "Label": "Shock Trooper",
-      "Description": "Shock Trooper class."
+      "Description": "Shock Trooper class.",
+      "DefaultResource": "RESOURCE_STABILITY"
     },
     {
       "Value": "MB_CLASS_SITH",
       "Label": "MB_CLASS_SITH",
-      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_GRIP", "EAS_FP_LIGHTNING"]
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_GRIP", "EAS_FP_LIGHTNING"],
+      "DefaultResource": "RESOURCE_FORCE"
     },
     {
       "Value": "MB_CLASS_SOLDIER",
       "Label": "MB_CLASS_SOLDIER",
       "Description": "Soldier",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_SPY",
       "Label": "Spy",
       "Description": "Spy class.",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_TROOPER",
       "Label": "MB_CLASS_TROOPER",
-      "DefaultSpecials": []
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_WOOKIE",
       "Label": "MB_CLASS_WOOKIE",
       "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge",
-      "DefaultSpecials": ["EAS_HI_FURY", "EAS_HI_BARGE"]
+      "DefaultSpecials": ["EAS_HI_FURY", "EAS_HI_BARGE"],
+      "DefaultResource": "RESOURCE_RAGE"
     }
   ]
 }
