@@ -29,37 +29,59 @@ internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camer
             return new Point((1 + p.X / p.W) * Bounds.Width / 2, (1 - p.Y / p.W) * Bounds.Height / 2);
         }
 
-        var labels = new List<Rect>();
         var area = new Rect(Bounds.Size);
-        foreach (var marker in scene.Markers.OrderByDescending(m => m.FiringDirection.HasValue))
+        var labels = new List<(Point Anchor, FormattedText Text, bool Firing)>();
+        var rays = new List<(Point Start, Point Tip)>();
+        foreach (var marker in scene.Markers)
         {
             if (Project(marker.Origin) is not { } point || !area.Contains(point)) continue;
+            bool selected = scene.Selection == marker.Name;
+            if (selected)
+            {
+                context.DrawEllipse(null, new Pen(Brushes.Cyan, 2), point, 8, 8);
+                if (marker.FiringDirection == null && marker.TagDirection is { } axis &&
+                    Project(marker.Origin + axis * .72f) is { } end)
+                    Arrow(context, point, end);
+            }
             bool firing = viewport.ShowMuzzles && marker.FiringDirection.HasValue;
             if (firing && marker.FiringDirection is { } direction &&
                 Project(marker.Origin + direction * .72f) is { } tip)
-                Arrow(context, point, tip);
-
+                rays.Add((point, tip));
             if (!viewport.ShowTags && !firing) continue;
             context.DrawEllipse(firing ? Ray.Brush : Brushes.White, DotBorder, point, 3.5, 3.5);
-            if (!viewport.ShowTags || labels.Count >= 80) continue;
-            var text = new FormattedText(marker.Name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                Typeface.Default, 12, firing ? Ray.Brush : Brushes.White);
-            double w = text.Width + 12, h = text.Height + 4;
-            if (w > area.Width || h > area.Height) continue;
-            bool right = point.X > area.Width / 2;
-            for (int i = 0; i < 32; i++)
+            if (viewport.ShowTags)
+                labels.Add((point, new FormattedText(marker.Name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    Typeface.Default, 12, selected ? Brushes.Cyan : firing ? Ray.Brush : Brushes.White), firing));
+        }
+
+        // Keep labels outside the model and preserve vertical order to reduce crossings.
+        if (labels.Count > 0)
+        {
+            double spacing = labels[0].Text.Height + 6;
+            int capacity = (int)(area.Height / spacing);
+            var visible = labels.OrderByDescending(l => l.Firing).Take(2 * capacity)
+                .OrderBy(l => l.Anchor.X).ToList();
+            int split = Math.Clamp(visible.Count(l => l.Anchor.X < area.Width / 2),
+                Math.Max(0, visible.Count - capacity), Math.Min(capacity, visible.Count));
+            foreach (bool right in new[] { false, true })
             {
-                double dy = ((i + 1) / 2) * (i % 2 == 0 ? -1 : 1) * (h + 2);
-                double x = Math.Clamp(right ? point.X + 18 : point.X - w - 18, 0, area.Width - w);
-                var rect = new Rect(x, point.Y + dy - h / 2, w, h);
-                if (!area.Contains(rect) || labels.Any(r => r.Intersects(rect))) continue;
-                labels.Add(rect);
-                context.DrawLine(Leader, point, new Point(right ? rect.Left : rect.Right, rect.Center.Y));
-                context.DrawRectangle(LabelBackground, null, rect, 4, 4);
-                context.DrawText(text, rect.TopLeft + new Avalonia.Vector(6, 2));
-                break;
+                var column = (right ? visible.Skip(split) : visible.Take(split)).OrderBy(l => l.Anchor.Y).ToList();
+                double top = 0;
+                int remaining = column.Count;
+                foreach (var (anchor, text, _) in column)
+                {
+                    double width = text.Width + 12;
+                    double y = Math.Clamp(anchor.Y - spacing / 2, top, Math.Max(top, area.Height - remaining * spacing));
+                    var box = new Rect(right ? area.Width - width - 5 : 5, y + 1, width, spacing - 2);
+                    context.DrawLine(Leader, anchor, new Point(right ? box.Left : box.Right, box.Center.Y));
+                    context.DrawRectangle(LabelBackground, null, box, 4, 4);
+                    context.DrawText(text, box.TopLeft + new Avalonia.Vector(6, 2));
+                    top = y + spacing;
+                    remaining--;
+                }
             }
         }
+        foreach (var (start, tip) in rays) Arrow(context, start, tip);
     }
 
     private static void Arrow(DrawingContext context, Point start, Point tip)

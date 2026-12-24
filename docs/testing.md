@@ -7,6 +7,12 @@ to check B-wing, mini_arc and trifighter animation selection and diagnostics.
 `GlaReaderTests` checks compressed frame indexing, parent transforms and malformed data.
 Vehicle preview tests check tag origins, muzzle vectors, region colors and
 clean browsing. The MOO cases compare rest, flight, bind and intermediate frames.
+The yaw advisory test verifies that Information is filterable and leaves
+issue badges and sort order unchanged.
+`VehicleModelEditTests` covers tag transforms, multiple LODs, byte-exact
+undo, rejected names and paths, stale archives and overwrite protection.
+Optional MOO tests use the B-wing's rotated pose and reopen exported ARC
+and trifighter models alongside unchanged animation data.
 Run `dotnet test JediEdit.sln --filter FullyQualifiedName~VehEditorTests`.
 
 JediEdit uses xUnit. The test project lives in `JediEdit.Tests/` and references the

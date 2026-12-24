@@ -38,6 +38,8 @@ public sealed class PreviewViewport : Border
             var vertices = ShowDamage && Model?.IsVehicle == true ? Model.DamageVertices : Model?.Vertices;
             _session.SetModel(vertices ?? ReadOnlyMemory<PreviewVertex>.Empty,
                 change.Property == ModelProperty && change.OldValue == null);
+            if (change.Property == ModelProperty && change.OldValue == null && Model?.IsVehicle == true)
+                _session.Camera.Reset(vehicle: true);
             _requestFrame();
         }
         if (change.Property == ShowTagsProperty || change.Property == ShowMuzzlesProperty)
@@ -95,7 +97,7 @@ public sealed class PreviewViewport : Border
 
     public void ResetCamera()
     {
-        _session.Camera.Reset();
+        _session.Camera.Reset(Model?.IsVehicle == true);
         _requestFrame();
         Focus();
     }

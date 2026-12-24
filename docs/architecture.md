@@ -312,6 +312,21 @@ and normals and prepares a second vertex buffer with fighter damage colors.
 The overlay projects tag vertex 2 and muzzle directions with the same root
 rotation, fit and orbit camera as the mesh. It does not intercept pointer input.
 
+### Vehicle model editing
+
+`VehicleModelEdit` keeps an isolated byte copy and an undo stack of the
+original bytes at edited offsets. `GlmReader` supplies validated hierarchy
+and vertex offsets for each LOD. Tag transforms use model-space coordinates
+in the sampled pose. The inverse weighted bone matrix maps each edited vertex
+back into the GLM. Orientations pivot on vertex 2. Damage assignments change
+the fixed-width surface name shared by all LODs. The editor rejects duplicate
+names and names that exceed 63 encoded bytes.
+
+`SaveService` checks that the source archive still contains a single matching
+model with its original bytes. It streams the archive into a temporary file
+with the replacement model, then moves it without overwriting. Loose models
+use the same export path with a single game-relative entry.
+
 ### Preview data flow
 
 1. **Resolve.** AssetIndex tracks loose and PK3 sources. ShaderResolver indexes

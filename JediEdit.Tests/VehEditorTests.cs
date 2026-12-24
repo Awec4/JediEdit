@@ -309,6 +309,31 @@ public class VehEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task FighterYawInformationIsSearchableWithoutChangingIssueRank()
+    {
+        var path = WriteVeh("yaw.veh", "high\n{\n type VH_FIGHTER\n model ship\n mouseYaw .05\n}\n" +
+            "normal\n{\n type VH_FIGHTER\n model ship\n mouseYaw .003\n}\n" +
+            "speeder\n{\n type VH_SPEEDER\n model ship\n mouseYaw .05\n}\n");
+        var profile = new GameProfile(new ProfileSettings { Name = "test" });
+        new FileService().LoadLooseFiles(profile, [path]);
+        var vm = new MainViewModel(TestPaths.RepoRoot);
+        vm.SetActiveProfile(profile);
+        var high = vm.Rows.Single(r => r.DisplayName == "high");
+        var normal = vm.Rows.Single(r => r.DisplayName == "normal");
+        Assert.Equal(normal.DiagnosticsBadge, high.DiagnosticsBadge);
+        Assert.Equal(normal.IssueSortKey, high.IssueSortKey);
+        Assert.False(high.HasMajorIssue);
+        vm.SelectedRowFilter = RowFilter.Information;
+        Assert.Same(high, Assert.Single(vm.Rows));
+        await vm.TrySelectRowAsync(high);
+        var note = Assert.Single(vm.DiagnosticRows, r => r.Issue.Severity == DiagnosticSeverity.Information);
+        Assert.Equal("mouseYaw", note.Issue.Key);
+        Assert.False(note.IsWarning || note.IsError || note.CanFix);
+        Assert.Contains("1 informational", vm.DiagnosticsCount);
+        Assert.False(high.Entry.File.HasPendingEdits);
+    }
+
+    [Fact]
     public async Task MissingTagsConstrainFormWithoutRewritingAuthoredValues()
     {
         const string body = "ship\n{\n model ship\n weapMuzzle1 Laser\n weapMuzzle2 laser\n droidNPC random\n}\n";

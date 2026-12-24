@@ -10,14 +10,17 @@ using JediEdit.Models.Preview;
 
 namespace JediEdit.Services.Preview;
 
-/// <summary>Ghoul2 MDXM v6. Only LOD zero is materialized, in bind-pose game coordinates.</summary>
+/// <summary>Ghoul2 MDXM v6. One LOD is materialized, in bind-pose game coordinates.</summary>
 public static class GlmReader
 {
     private const int Header = 164, HierarchySize = 144, SurfaceSize = 40;
     private sealed record Node(string Name, string Shader, GlmSurfaceFlags Flags, int Parent,
         ImmutableArray<int> Children);
 
-    public static GlmModel Read(ReadOnlySpan<byte> data, CancellationToken cancellation = default)
+    public static GlmModel Read(ReadOnlySpan<byte> data, CancellationToken cancellation = default) =>
+        ReadLod(data, 0, cancellation);
+
+    internal static GlmModel ReadLod(ReadOnlySpan<byte> data, int level, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
         if (data.Length < Header || data.Length > AssetResolver.MaxAssetBytes ||
@@ -37,7 +40,9 @@ public static class GlmReader
         var visible = Visibility(nodes);
         var warnings = ImmutableArray.CreateBuilder<string>();
         bool rounded = false;
-        var first = ReadOnlySpan<byte>.Empty;
+        if ((uint)level >= lods) throw new InvalidDataException("Invalid GLM detail level.");
+        int selectedOffset = 0;
+        var selected = ReadOnlySpan<byte>.Empty;
         for (int i = 0; i < lods; i++)
         {
             if (lod > end - 4) throw new InvalidDataException("Missing GLM LOD.");
@@ -51,7 +56,11 @@ public static class GlmReader
             }
             if (length < 4 + count * 4 || length > end - lod)
                 throw new InvalidDataException("Invalid GLM LOD length.");
-            if (i == 0) first = data.Slice(lod, length);
+            if (i == level)
+            {
+                selectedOffset = lod;
+                selected = data.Slice(lod, length);
+            }
             lod += length;
         }
         if (lod != end) throw new InvalidDataException("Invalid end of GLM LOD chain.");
@@ -62,17 +71,21 @@ public static class GlmReader
         {
             cancellation.ThrowIfCancellationRequested();
             // Both offset tables are relative to their first entry, not the containing header.
-            if (Int(first, 4 + i * 4) != cursor - 4 || cursor > first.Length - SurfaceSize)
+            if (Int(selected, 4 + i * 4) != cursor - 4 || cursor > selected.Length - SurfaceSize)
                 throw new InvalidDataException($"Invalid GLM surface offset at {i}.");
-            var surface = first[cursor..];
+            var surface = selected[cursor..];
             int size = Int(surface, 36);
             if (size < SurfaceSize || size > surface.Length || Int(surface, 4) != i ||
-                Int(surface, 8) != -(Int(data, 148) + cursor))
+                Int(surface, 8) != -(selectedOffset + cursor))
                 throw new InvalidDataException($"Invalid GLM surface header at {i}.");
-            surfaces.Add(Decode(surface[..size], nodes[i], visible[i], bones, cancellation, ref rounded));
+            surfaces.Add(Decode(surface[..size], nodes[i], visible[i], bones, cancellation, ref rounded) with
+            {
+                NameOffset = Header + Int(data, Header + 4 * i),
+                VertexOffset = selectedOffset + cursor + Int(surface, 16)
+            });
             cursor += size;
         }
-        if (cursor != first.Length) throw new InvalidDataException("Invalid end of GLM surfaces.");
+        if (cursor != selected.Length) throw new InvalidDataException("Invalid end of GLM surfaces.");
         if (rounded) warnings.Add("Adjusted a one-unit rounding excess in packed GLM bone weights for preview.");
         return new(Name(data, 8), Name(data, 72), bones, lods, surfaces.MoveToImmutable())
         {

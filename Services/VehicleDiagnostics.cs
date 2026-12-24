@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -50,6 +51,13 @@ public sealed class VehicleDiagnostics(GameProfile profile)
         var tags = Resolve(model, fighter);
         DiagnosticIssue Issue(string key, string message, DiagnosticSeverity severity = DiagnosticSeverity.Warning) =>
             new(severity, $"{block.Key} / {key}", message, null, DiagnosticFixKind.None, block.Key, key, null, block);
+
+        // Advisory threshold for unusually strong damage response, not an engine limit.
+        if (fighter && float.TryParse(Value("mouseYaw"), NumberStyles.Float, CultureInfo.InvariantCulture, out float yaw)
+            && float.IsFinite(yaw) && Math.Abs(yaw) >= 0.01f)
+            yield return Issue("mouseYaw", $"mouseYaw {Value("mouseYaw")} also scales roll from wing damage. " +
+                "With standard flight controls, this can cause a strong steering pull even after a light hit.",
+                DiagnosticSeverity.Information);
 
         var weapons = new[] { Value("weap1"), Value("weap2") };
         var pilotWeapons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

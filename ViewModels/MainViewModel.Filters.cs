@@ -10,6 +10,7 @@ public sealed record RowFilter(string Label, Func<EntryRowViewModel, bool> Match
 {
     public static readonly RowFilter All = new("All files", _ => true);
     public static readonly RowFilter Changed = new("Changed only", r => r.IsModified);
+    public static readonly RowFilter Information = new("Information", r => r.HasInformation);
     public static readonly RowFilter MajorIssues = new("Major issues", r => r.HasMajorIssue);
     public static readonly RowFilter Duplicates = new("All duplicates", r => r.HasDuplicates);
     public static readonly RowFilter Identical = new("Identical contents", r => r.Entry.IdenticalFileCount > 1);
@@ -26,7 +27,7 @@ public sealed partial class MainViewModel
 {
     public IReadOnlyList<RowFilter> RowFilters { get; } =
     [
-        RowFilter.All, RowFilter.Changed, RowFilter.MajorIssues, RowFilter.Duplicates, RowFilter.Identical,
+        RowFilter.All, RowFilter.Changed, RowFilter.MajorIssues, RowFilter.Information, RowFilter.Duplicates, RowFilter.Identical,
         RowFilter.Overrides, RowFilter.Conflicts, RowFilter.Winners, RowFilter.Shadowed, RowFilter.Unique
     ];
 

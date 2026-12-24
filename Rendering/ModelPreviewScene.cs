@@ -10,7 +10,7 @@ using JediEdit.Services.Preview;
 
 namespace JediEdit.Rendering;
 
-public sealed record VehicleMarker(string Name, Vector3 Origin, Vector3? FiringDirection);
+public sealed record VehicleMarker(string Name, Vector3 Origin, Vector3? FiringDirection, Vector3? TagDirection = null);
 public sealed record RegionSurfaces(DamageRegion Region, string Names);
 
 public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, string Summary, string Warnings)
@@ -18,6 +18,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public ReadOnlyMemory<PreviewVertex> DamageVertices { get; private init; }
     public ImmutableArray<VehicleMarker> Markers { get; private init; } = [];
     public ImmutableArray<RegionSurfaces> Regions { get; private init; } = [];
+    public string? Selection { get; private init; }
     public int FrameCount { get; private init; }
     public bool IsVehicle => !Regions.IsEmpty;
 
@@ -35,11 +36,12 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
             $"Bind pose · LOD 0 · Bones {model.BoneCount} · Bolts {model.Surfaces.Count(s => s.IsBolt)} · {model.GlaPath}",
             string.Join(Environment.NewLine, model.Warnings), cancellation, ghoul2: true);
 
-    internal static ModelPreviewScene CreateVehicle(GlmModel model, VehiclePose pose, CancellationToken cancellation)
+    internal static ModelPreviewScene CreateVehicle(GlmModel model, VehiclePose pose, CancellationToken cancellation, int highlight = -1)
     {
         var surfaces = model.Surfaces.Where(s => s.VisibleByDefault).ToArray();
         if (surfaces.Sum(s => (long)s.Indices.Length) > 3 * 524288)
             throw new InvalidDataException("Vehicle exceeds the preview triangle budget.");
+        string? selected = highlight >= 0 ? model.Surfaces[highlight].Name : null;
         var meshes = surfaces.Select(s =>
         {
             if (pose.Bones == null) return new Mesh(s.Indices, s.Vertices, s.TextureCoordinates, s.Name);
@@ -64,11 +66,11 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
         {
             // MDX_TAG_ORIGIN is vertex 2. Direction uses the same basis as WP_CalcVehMuzzle.
             var origin = VehiclePose.Position(surface, 2, pose.Bones);
-            markers.Add(new(surface.Name, origin, muzzles.Contains(surface.Name) ? tags.Direction(surface.Name) : null));
+            markers.Add(new(surface.Name, origin, muzzles.Contains(surface.Name) ? tags.Direction(surface.Name) : null, tags.Direction(surface.Name)));
         }
         var warnings = pose.Warning == null ? model.Warnings : model.Warnings.Add(pose.Warning);
         return Build(meshes, $"{pose.Label} / {markers.Count} tags", string.Join(Environment.NewLine, warnings),
-            cancellation, true, markers.ToImmutable()) with { FrameCount = pose.FrameCount };
+            cancellation, true, markers.ToImmutable(), selected) with { FrameCount = pose.FrameCount, Selection = selected };
     }
 
     private static Vector3 Display(Vector3 v) => new(-v.Y, v.Z, -v.X);
@@ -83,7 +85,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     };
 
     private static ModelPreviewScene Build(Mesh[] meshes, string details, string warnings,
-        CancellationToken cancellation, bool ghoul2 = false, ImmutableArray<VehicleMarker> markers = default)
+        CancellationToken cancellation, bool ghoul2 = false, ImmutableArray<VehicleMarker> markers = default, string? selected = null)
     {
         int count = meshes.Sum(s => s.Indices.Length);
         // Bound both the expanded triangle list and the backend's clip-space buffer.
@@ -112,13 +114,13 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
             float scale = 3f / Math.Max(Vector3.Distance(min, max), 0.001f);
             if (!markers.IsDefault)
                 sceneMarkers = markers.Select(m => new VehicleMarker(m.Name, Display((m.Origin - center) * scale),
-                    m.FiringDirection is { } d ? Display(d) : null)).ToImmutableArray();
+                    m.FiringDirection is { } d ? Display(d) : null, m.TagDirection is { } axis ? Display(axis) : null)).ToImmutableArray();
             var light = Vector3.Normalize(new Vector3(-1, -2, 3));
             int cursor = 0;
             foreach (var surface in meshes)
             {
                 var pose = surface.Vertices;
-                var tint = Tint(VehiclePose.Region(surface.Name));
+                var tint = selected == surface.Name ? Vector3.One : Tint(VehiclePose.Region(surface.Name));
                 foreach (int index in surface.Indices)
                 {
                     if ((cursor & 4095) == 0) cancellation.ThrowIfCancellationRequested();

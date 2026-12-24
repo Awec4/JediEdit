@@ -27,6 +27,8 @@ public sealed record GlmSurface(string Name, string Shader, GlmSurfaceFlags Flag
     ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
     ImmutableArray<Vector2> TextureCoordinates, ImmutableArray<ImmutableArray<GlmWeight>> Weights)
 {
+    internal int NameOffset { get; init; }
+    internal int VertexOffset { get; init; }
     public bool IsBolt => (Flags & GlmSurfaceFlags.Bolt) != 0;
     public string SkinName => Name.EndsWith("_off", StringComparison.OrdinalIgnoreCase) ? Name[..^4] : Name;
 }

@@ -49,9 +49,9 @@ public static class InteractionHelper
         return files;
     }
 
-    public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3)
+    public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3, TopLevel? owner = null)
     {
-        var topLevel = GetTopLevelProvider?.Invoke();
+        var topLevel = owner ?? GetTopLevelProvider?.Invoke();
         if (topLevel?.StorageProvider == null)
         {
             return null;

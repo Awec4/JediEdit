@@ -54,11 +54,13 @@
         </TabItem>
         <TabItem Name="ModelTab" Header="Model" IsSelected="{Binding ModelPreview.Active, Mode=TwoWay}">
           <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <views:FilterableDropdown Name="ModelPath" ItemsSource="{Binding ModelPreview.Paths}"
                                         Text="{Binding ModelPreview.Path, Mode=TwoWay}"
                                         PlaceholderText="Search models or enter an MD3 or GLM path" />
-              <Button Grid.Column="1" Content="Reset camera" Click="ResetModelCamera"
+              <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
+                      IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}" />
+              <Button Grid.Column="2" Content="Reset camera" Click="ResetModelCamera"
                       IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </Grid>
             <StackPanel Grid.Row="1" Spacing="6">

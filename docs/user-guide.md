@@ -42,6 +42,35 @@ For the MOO B-wing, compare **Rest** (frame 14), **GLA frame** 7 and
 **Flight** (frame 1). The wings move while their damage regions stay attached
 to the same named meshes. Each pose is fitted to the viewport independently.
 
+**Editing a vehicle model**
+
+1. Select a vehicle, open **Model**, choose the pose you want to work in and
+   click **Edit model**. This opens a private copy of the displayed GLM.
+   The original model and the vehicle text remain unchanged.
+2. Under **Tags**, choose a tag. A cyan ring marks the origin. Enter relative
+   offsets in model units (X forward, Y left, Z up) and rotations in degrees.
+   **Apply transform** rotates around the origin and moves it. Positive yaw
+   turns left and positive pitch points up. **Point straight forward** aligns
+   the selected tag with the vehicle's nose without moving the origin. For
+   `mini_arc`, repeat for each of the four muzzles in **Flight**.
+3. Under **Damage regions**, select the original surface and inspect the
+   white highlight. Choose a region, check the proposed name and click
+   **Apply region**. Disable the highlight to check the assigned color.
+   For example, assigning the trifighter's `wingl` to **Left** renames it
+   to `l_wing1_wingl`. Decide separately how to treat the top wing.
+   **Unmapped** removes direct-hit classification. Renaming can affect
+   external skins, scripts and destruction effects. These references are
+   not updated automatically.
+4. **Undo** reverses one applied operation. **Save new PK3** writes the
+   applied changes to a new file. For an archived GLM, the export copies the
+   full archive that supplied the model and replaces that GLM. For a loose GLM,
+   confirm its relative path under `models/` in the new archive. Unsaved
+   text edits are separate. Reopen the exported PK3 to inspect the result
+   and check which copy wins before testing in-game.
+
+Edits change the shared model across animations. A tag aligned in one pose
+can point elsewhere in another. The editor leaves the GLA unchanged.
+
 **MD3** shows the first frame. Tag-only models show counts without drawing geometry.
 Each MD3 surface above 999 vertices or 1,999 triangles gets a compatibility
 warning. The game can reject these models even when JediEdit displays them.
@@ -395,6 +424,12 @@ remove obsolete assignments or change the model in the form.
 Only `weap1` and `weap2` select pilot weapons. Assigning a third weapon to a
 muzzle cannot add another fire mode. The two turret slots are independent.
 Diagnostics checks these assignments even if the model is unavailable.
+
+Choose **Information** in the grid's **All files** filter to find advisory
+notes. They appear separately in Diagnostics and do not count toward issue
+badges, sorting or save warnings. For fighters, an absolute `mouseYaw` of
+0.01 or higher gets a note because it amplifies the roll caused by wing
+damage. This threshold is an editor heuristic. The game accepts these values.
 
 For fighters, the Model field shows the sampled GLA frame. JediEdit uses the
 end of `BOTH_WINGS_OPEN`, then tries `BOTH_GEARS_CLOSE` or `BOTH_VS_IDLE` when

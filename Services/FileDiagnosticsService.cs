@@ -9,7 +9,8 @@ namespace JediEdit.Services;
 public enum DiagnosticSeverity
 {
     Warning,
-    Error
+    Error,
+    Information
 }
 
 public enum DiagnosticFixKind

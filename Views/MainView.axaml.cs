@@ -27,6 +27,22 @@ public partial class MainView : UserControl
         HookViewModel();
     }
 
+    private async void EditVehicle(object? sender, RoutedEventArgs e)
+    {
+        if (_vm == null || TopLevel.GetTopLevel(this) is not Window owner || sender is not Button button) return;
+        button.IsEnabled = false;
+        try
+        {
+            var edit = await _vm.ModelPreview.OpenEditorAsync();
+            await new VehicleEditorWindow { DataContext = new VehicleEditorViewModel(edit) }.ShowDialog(owner);
+        }
+        catch (System.Exception ex)
+        {
+            await new ConfirmDialog { Title = "Cannot edit vehicle", Message = ex.Message, IsNotice = true }.ShowDialog(owner);
+        }
+        finally { button.IsEnabled = true; }
+    }
+
     private void ResetModelCamera(object? sender, RoutedEventArgs e) => ModelViewport.ResetCamera();
 
     private void OnShowDuplicates(object? sender, RoutedEventArgs e) => _vm?.ShowAllDuplicates();

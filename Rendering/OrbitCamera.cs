@@ -13,11 +13,11 @@ public sealed class OrbitCamera
 
     public float Distance { get; private set; }
 
-    public void Reset()
+    public void Reset(bool vehicle = false)
     {
-        _yaw = 0.35f;
-        _pitch = 0.3f;
-        Distance = 5;
+        _yaw = vehicle ? 0.92f : 0.35f;
+        _pitch = vehicle ? 0.57f : 0.3f;
+        Distance = vehicle ? 4.35f : 5;
         _target = Vector3.Zero;
     }
 

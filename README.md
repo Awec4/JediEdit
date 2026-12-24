@@ -12,6 +12,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 - **Model preview** in the Model tab. Inspect MD3 first frames and GLM
   bind poses, or compare vehicle flight and rest poses with tag labels,
   muzzle arrows and color-coded fighter damage regions.
+- **Vehicle model editor** in **Model → Edit model**. Move and rotate GLM
+  tags, align muzzles, assign hit regions and export to a new PK3.
 
 - **Profiles** per game install or mod folder (Jedi Academy base, MB2, SWGL),
   persisted in `%AppData%/JediEdit` along with settings, theme, and power-heuristic
@@ -41,7 +43,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 - **Per-field dirty tracking**: focusing or switching tabs never marks a file edited;
   typed-then-reverted values are no-ops.
 - **Vehicle model checks** for missing GLM tags, muzzle direction, weapon
-  assignments and fighter wing hit surfaces.
+  assignments and fighter wing hit surfaces. The **Information** filter
+  finds advisory notes without increasing issue counts.
 - **Validation and diagnostics** with per-row badges, a diagnostics pane, and a
   description generator.
 - **Power estimate** for MB2 classes using the point-buy budget plus a

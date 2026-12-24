@@ -78,6 +78,16 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         return ModelPreviewScene.CreateVehicle(mesh, pose, token);
     }
 
+    public Task<VehicleModelEdit> OpenEditorAsync()
+    {
+        if (_profile == null || Preview?.IsVehicle != true || !Loading.IsCompleted)
+            throw new InvalidOperationException("Wait for the vehicle preview to finish loading.");
+        var profile = _profile;
+        string path = Path;
+        int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
+        return Task.Run(() => new VehicleModelEdit(profile, path, selection));
+    }
+
     public bool Active
     {
         get => _active;

@@ -105,6 +105,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
     }
 
+    public bool HasInformation { get; private set; }
     private bool _hasMajorIssue;
 
     /// <summary>True only when the entry would crash the game on load.</summary>
@@ -162,7 +163,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     private void RefreshDiagnosticsBadge(
         FormatTemplate template, EnumDataService enums, JediEdit.Models.Fa.FaBlockToken? block = null)
     {
-        var issues = ScanDiagnostics(template, enums, block);
+        var diagnostics = ScanDiagnostics(template, enums, block);
+        HasInformation = diagnostics.Any(i => i.Severity == DiagnosticSeverity.Information);
+        var issues = HasInformation ? diagnostics.Where(i => i.Severity != DiagnosticSeverity.Information).ToList() : diagnostics;
         int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
         DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
 
@@ -360,8 +363,16 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    public string DiagnosticsCount =>
-        _diagnosticIssues.Count == 0 ? string.Empty : $"{_diagnosticIssues.Count} issue(s)";
+    public string DiagnosticsCount
+    {
+        get
+        {
+            int info = _diagnosticIssues.Count(i => i.Severity == DiagnosticSeverity.Information);
+            int issues = _diagnosticIssues.Count - info;
+            return string.Join(" / ", new[] { issues > 0 ? $"{issues} issue(s)" : null, info > 0 ? $"{info} informational" : null }
+                .Where(s => s != null));
+        }
+    }
 
     /// <summary>Diagnostics tab is only useful when there is something to show.</summary>
     public bool HasDiagnostics => _diagnosticIssues.Count > 0;

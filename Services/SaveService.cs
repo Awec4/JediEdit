@@ -69,18 +69,30 @@ public sealed class SaveService
     /// </summary>
     public void SaveToNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
     {
+        var edits = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in editedFiles.Where(f =>
+                     string.Equals(f.SourcePk3Path, sourcePk3Path, StringComparison.OrdinalIgnoreCase)))
+            edits[file.NormalizedPath] = file.ToBytes();
+        WriteArchive(sourcePk3Path, targetPk3Path, edits);
+    }
+
+    internal static void SaveModel(string? source, string target, string entryName, byte[] original, byte[] replacement)
+    {
+        if (!target.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Choose a new .pk3 file.");
+        if (AssetIndex.GamePath(entryName) == null || !entryName.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Invalid model entry path.");
+        WriteArchive(source, target, new() { [source == null ? entryName : Normalize(entryName)] = replacement }, original);
+    }
+
+    private static void WriteArchive(string? sourcePk3Path, string targetPk3Path,
+        Dictionary<string, byte[]> editedByPath, byte[]? originalModel = null)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPk3Path);
         if (File.Exists(targetPk3Path))
         {
             throw new InvalidOperationException(
                 $"Refusing to overwrite {targetPk3Path}: saves never write into an existing pk3.");
-        }
-
-        var editedByPath = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in editedFiles.Where(f =>
-                     string.Equals(f.SourcePk3Path, sourcePk3Path, StringComparison.OrdinalIgnoreCase)))
-        {
-            editedByPath[file.NormalizedPath] = file.ToBytes();
         }
 
         string fullTarget = Path.GetFullPath(targetPk3Path);
@@ -89,10 +101,23 @@ public sealed class SaveService
 
         try
         {
-            using (var source = ZipFile.OpenRead(sourcePk3Path))
+            using (var source = sourcePk3Path == null ? null : ZipFile.OpenRead(sourcePk3Path))
             using (var target = new ZipFileStream(tempPath))
             {
-                foreach (var entry in source.Entries)
+                if (source == null)
+                {
+                    var model = editedByPath.Single();
+                    using var stream = target.Archive.CreateEntry(model.Key, CompressionLevel.Optimal).Open();
+                    stream.Write(model.Value);
+                }
+                else if (originalModel != null)
+                {
+                    var matches = source.Entries.Where(e => editedByPath.ContainsKey(Normalize(e.FullName))).ToArray();
+                    if (matches.Length != 1 || matches[0].Length != originalModel.Length ||
+                        !FileService.ReadEntryBytes(matches[0], originalModel.Length, default).AsSpan().SequenceEqual(originalModel))
+                        throw new InvalidDataException("The source model changed or is ambiguous. Reload its archive before editing.");
+                }
+                foreach (var entry in source?.Entries.AsEnumerable() ?? Enumerable.Empty<ZipArchiveEntry>())
                 {
                     if (entry.FullName.EndsWith('/'))
                     {
