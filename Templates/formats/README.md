@@ -3,9 +3,11 @@
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. Edit all templates directly. Alongside `mbch.json`, the files `mbtc.json`,
-`npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, and `team.json` are authored templates
-(`.mbtc` team fields and class lists, `.scl` JA siege class fields and `.team` JA siege team
-class slots, multi-entry `.npc` and `.veh` vehicle blocks
+`npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, `team.json`, and
+`siege.json` are authored templates
+(`.mbtc` team fields and class lists, `.scl` JA siege class fields, `.team` JA siege team
+class slots, `.siege` JA siege map fields with named team blocks, nested objectives,
+and numbered AutoMap/HelpIcons/LevelshotDesc blocks, multi-entry `.npc` and `.veh` vehicle blocks
 with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model
 refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
 `.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
@@ -242,10 +244,11 @@ duplicate expanded names cause the affected format to be skipped.
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
 | `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
+| `BlockNamesFrom` | For top-level `blockList` fields: name of a block whose key values name the listed blocks instead of matching a `BlockName` prefix (`.siege` `Teams` `team1`/`team2` name the team blocks). Those blocks cannot be added or removed from the form. |
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`, `scl`). |
+| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |
@@ -383,8 +386,14 @@ Matching blocks use the `BlockName` prefix (`WeaponInfo0`, `WeaponInfo1`, ... or
 `SubclassesForClass1`, `SubclassesForClass2`, ...). The form lists existing
 instances in authored order and provides add/remove actions. New instances are
 appended as the next numbered block, styled after the last existing sibling.
+A `blockList` may also appear inside a `block` or another `blockList` field's
+`Fields`; its child blocks are matched within that parent block's direct
+children (`.siege` `AutoMap0..N` inside `AutoMap`, and `Objective1..N` inside each
+team block). Set `BlockNamesFrom` on a top-level `blockList` to list blocks named by
+another block's values (`Teams` `team1`/`team2` → team blocks); add/remove is hidden
+for those name-sourced lists.
 `RefKind: "mbch"` autocompletes class slots from the names of loaded `.mbch`
-files.
+files; `RefKind: "team"` autocompletes loaded `.team`/`.mbtc` file stems and names.
 
 A `rawBlockList` field edits blocks whose contents are free-form lines rather
 than fixed keys:

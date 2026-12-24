@@ -179,7 +179,9 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                     ? MbchValidator.SclCharacterLimit
                     : _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase)
                         ? MbchValidator.TeamCharacterLimit
-                        : null;
+                        : _template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase)
+                            ? MbchValidator.SiegeCharacterLimit
+                            : null;
             return limit.HasValue ? $"{bytes}/{limit.Value} bytes" : $"{bytes} bytes";
         }
     }
@@ -262,27 +264,18 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
                 case FormBlockViewModel block:
                     changed |= block.Commit(document, _enums);
-                    foreach (var field in block.Fields)
+                    if (firstError == null)
                     {
-                        if (firstError == null && field.Error.Length > 0)
-                        {
-                            firstError = $"{block.Title} / {field.Label}: {field.Error}";
-                        }
+                        firstError = FindBlockError(block);
                     }
 
                     break;
 
                 case FormBlockListViewModel blockList:
                     changed |= blockList.Commit(document, _enums);
-                    foreach (var instance in blockList.Instances)
+                    if (firstError == null)
                     {
-                        foreach (var field in instance.Fields)
-                        {
-                            if (firstError == null && field.Error.Length > 0)
-                            {
-                                firstError = $"{instance.Title} / {field.Label}: {field.Error}";
-                            }
-                        }
+                        firstError = FindBlockListError(string.Empty, blockList);
                     }
 
                     break;
@@ -324,6 +317,52 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
         Error = firstError ?? string.Empty;
+    }
+
+    private static string? FindBlockError(FormBlockViewModel block)
+    {
+        foreach (var field in block.Fields)
+        {
+            if (field.Error.Length > 0)
+            {
+                return $"{block.Title} / {field.Label}: {field.Error}";
+            }
+        }
+
+        foreach (var list in block.BlockLists)
+        {
+            if (FindBlockListError(block.Title, list) is { } error)
+            {
+                return error;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? FindBlockListError(string prefix, FormBlockListViewModel blockList)
+    {
+        foreach (var instance in blockList.Instances)
+        {
+            string location = prefix.Length == 0 ? instance.Title : $"{prefix} / {instance.Title}";
+            foreach (var field in instance.Fields)
+            {
+                if (field.Error.Length > 0)
+                {
+                    return $"{location} / {field.Label}: {field.Error}";
+                }
+            }
+
+            foreach (var child in instance.BlockLists)
+            {
+                if (FindBlockListError(location, child) is { } error)
+                {
+                    return error;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Re-applies the description generator (feature 15).</summary>
@@ -403,35 +442,45 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             switch (tab)
             {
                 case FormSectionViewModel section:
-                    foreach (var field in section.Fields)
-                    {
-                        field.IsVisible = IsFieldVisible(field);
-                    }
-
+                    EvaluateFields(section.Fields);
                     break;
 
                 case FormBlockViewModel block:
-                    foreach (var field in block.Fields)
+                    EvaluateFields(block.Fields);
+                    foreach (var list in block.BlockLists)
                     {
-                        field.IsVisible = IsFieldVisible(field);
+                        EvaluateBlockListVisibility(list);
                     }
 
                     break;
 
                 case FormBlockListViewModel blockList:
-                    foreach (var instance in blockList.Instances)
-                    {
-                        foreach (var field in instance.Fields)
-                        {
-                            field.IsVisible = IsFieldVisible(field);
-                        }
-                    }
-
+                    EvaluateBlockListVisibility(blockList);
                     break;
             }
         }
 
         RefreshResourceRates();
+    }
+
+    private void EvaluateFields(IEnumerable<FieldViewModel> fields)
+    {
+        foreach (var field in fields)
+        {
+            field.IsVisible = IsFieldVisible(field);
+        }
+    }
+
+    private void EvaluateBlockListVisibility(FormBlockListViewModel blockList)
+    {
+        foreach (var instance in blockList.Instances)
+        {
+            EvaluateFields(instance.Fields);
+            foreach (var child in instance.BlockLists)
+            {
+                EvaluateBlockListVisibility(child);
+            }
+        }
     }
 
     /// <summary>Shows the regeneration rates under the .mbch resource field, including unsaved edits.</summary>
@@ -829,7 +878,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 int index = 0;
                 foreach (var child in (HeaderScope(document) ?? []).OfType<FaBlockToken>().Where(b => b.IsAnonymous))
                 {
-                    AddTab(new FormBlockViewModel(child, blockTemplate, _enums, _assets, ++index));
+                    AddTab(new FormBlockViewModel(_file, child, blockTemplate, _enums, _assets, _changed, ++index));
                 }
                 continue;
             }
@@ -843,7 +892,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 continue;
             }
 
-            AddTab(new FormBlockViewModel(block, blockTemplate, _enums, _assets));
+            AddTab(new FormBlockViewModel(_file, block, blockTemplate, _enums, _assets, _changed));
+
         }
 
         void AddTab(FormBlockViewModel vm)
@@ -851,6 +901,11 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             foreach (var field in vm.Fields)
             {
                 HookField(field, vm.Fields);
+            }
+
+            foreach (var list in vm.BlockLists)
+            {
+                HookBlockList(list);
             }
 
             Blocks.Add(vm);
@@ -894,23 +949,32 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
         {
             var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
-            foreach (var instance in vm.Instances)
-            {
-                foreach (var field in instance.Fields)
-                {
-                    HookField(field);
-                }
-            }
-
-            vm.InstanceAdded += added =>
-            {
-                foreach (var field in added.Fields)
-                {
-                    HookField(field);
-                }
-            };
+            HookBlockList(vm);
             BlockLists.Add(vm);
             AllTabs.Add(vm);
+        }
+    }
+
+    private void HookBlockList(FormBlockListViewModel blockList)
+    {
+        foreach (var instance in blockList.Instances)
+        {
+            HookInstance(instance);
+        }
+
+        blockList.InstanceAdded += HookInstance;
+    }
+
+    private void HookInstance(FormBlockInstanceViewModel instance)
+    {
+        foreach (var field in instance.Fields)
+        {
+            HookField(field);
+        }
+
+        foreach (var child in instance.BlockLists)
+        {
+            HookBlockList(child);
         }
     }
 
@@ -2085,6 +2149,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             "npc" => assets.GetNames(AssetKind.Npc),
             "veh" => assets.GetNames(AssetKind.Vehicle),
             "vwp" => assets.GetNames(AssetKind.VehicleWeapon),
+            "team" => assets.GetNames(AssetKind.Team),
             _ => Array.Empty<string>()
         };
 
@@ -2099,26 +2164,33 @@ public sealed class RefFieldViewModel : FieldViewModel
 /// <summary>One named block or one exact anonymous child in authored order.</summary>
 public sealed class FormBlockViewModel
 {
-    public FormBlockViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets,
-        int? occurrence = null)
+    public FormBlockViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
+        AssetIndex assets, Action changed, int? occurrence = null)
     {
         Block = block;
         string label = string.IsNullOrWhiteSpace(template.Label) ? (block.IsAnonymous ? template.Field : block.Key) : template.Label;
         Title = occurrence.HasValue ? $"{label} {occurrence}" : label;
         Fields = [];
+        BlockLists = [];
 
-        foreach (var fieldTemplate in template.Fields)
+        foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar))
         {
             foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
             {
                 Fields.Add(field);
             }
         }
+
+        foreach (var listTemplate in template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
+        {
+            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, block));
+        }
     }
 
     public FaBlockToken Block { get; }
     public string Title { get; }
     public ObservableCollection<FieldViewModel> Fields { get; }
+    public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
 
     public bool Commit(FaDocument document, EnumDataService enums)
     {
@@ -2126,6 +2198,11 @@ public sealed class FormBlockViewModel
         foreach (var field in Fields)
         {
             changed |= field.Commit(document, Block.Key, enums, Block);
+        }
+
+        foreach (var list in BlockLists)
+        {
+            changed |= list.Commit(document, enums);
         }
 
         return changed;
@@ -2140,14 +2217,17 @@ public sealed class FormBlockListViewModel : ViewModelBase
     private readonly EnumDataService _enums;
     private readonly AssetIndex _assets;
     private readonly Action _changed;
+    private readonly FaBlockToken? _parent;
 
-    public FormBlockListViewModel(GameFile file, FieldTemplate template, EnumDataService enums, AssetIndex assets, Action changed)
+    public FormBlockListViewModel(GameFile file, FieldTemplate template, EnumDataService enums, AssetIndex assets,
+        Action changed, FaBlockToken? parent = null)
     {
         _file = file;
         _template = template;
         _enums = enums;
         _assets = assets;
         _changed = changed;
+        _parent = parent;
         BlockName = template.BlockName ?? template.Field;
         Instances = [];
 
@@ -2159,6 +2239,10 @@ public sealed class FormBlockListViewModel : ViewModelBase
     public string BlockName { get; }
 
     public string Title => string.IsNullOrWhiteSpace(_template.Label) ? BlockName : _template.Label;
+
+    /// <summary>False for lists whose blocks are named by another block's values
+    /// (.siege teams); adding or removing such blocks would leave dangling names.</summary>
+    public bool CanModify => _template.BlockNamesFrom == null;
 
     public ObservableCollection<FormBlockInstanceViewModel> Instances { get; }
 
@@ -2173,14 +2257,19 @@ public sealed class FormBlockListViewModel : ViewModelBase
     public void Rebuild()
     {
         Instances.Clear();
-        foreach (var block in _file.Document.FindBlocksByPrefix(BlockName))
+        foreach (var block in TemplateBlocks.Find(_file.Document, _template, _parent))
         {
-            Instances.Add(new FormBlockInstanceViewModel(block, _template, _enums, _assets));
+            Instances.Add(new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed));
         }
     }
 
     public void AddInstance()
     {
+        if (!CanModify)
+        {
+            return;
+        }
+
         int next = Instances.Count;
         string key;
         do
@@ -2188,11 +2277,11 @@ public sealed class FormBlockListViewModel : ViewModelBase
             key = BlockName + next;
             next++;
         }
-        while (_file.Document.FindBlocksByPrefix(key).Any() ||
+        while (_file.Document.FindBlocksByPrefix(key, _parent).Any() ||
                Instances.Any(i => i.Title.Equals(key, StringComparison.OrdinalIgnoreCase)));
 
-        var block = _file.Document.AddBlock(key);
-        var instance = new FormBlockInstanceViewModel(block, _template, _enums, _assets);
+        var block = _file.Document.AddBlock(key, _parent);
+        var instance = new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed);
         Instances.Add(instance);
         InstanceAdded?.Invoke(instance);
         _file.MarkEdited();
@@ -2201,7 +2290,12 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public void RemoveInstance(FormBlockInstanceViewModel instance)
     {
-        _file.Document.RemoveBlock(instance.Block);
+        if (!CanModify)
+        {
+            return;
+        }
+
+        _file.Document.RemoveBlock(instance.Block, _parent);
         Instances.Remove(instance);
         _file.MarkEdited();
         _changed();
@@ -2221,24 +2315,32 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
 public sealed class FormBlockInstanceViewModel
 {
-    public FormBlockInstanceViewModel(FaBlockToken block, FieldTemplate template, EnumDataService enums, AssetIndex assets)
+    public FormBlockInstanceViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
+        AssetIndex assets, Action changed)
     {
         Block = block;
         Title = block.Key;
         Fields = [];
+        BlockLists = [];
 
-        foreach (var fieldTemplate in template.Fields)
+        foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar))
         {
             foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
             {
                 Fields.Add(field);
             }
         }
+
+        foreach (var listTemplate in template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
+        {
+            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, Block));
+        }
     }
 
     public FaBlockToken Block { get; }
     public string Title { get; }
     public ObservableCollection<FieldViewModel> Fields { get; }
+    public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
 
     public bool Commit(FaDocument document, EnumDataService enums)
     {
@@ -2246,6 +2348,11 @@ public sealed class FormBlockInstanceViewModel
         foreach (var field in Fields)
         {
             changed |= field.Commit(document, Block.Key, enums, Block);
+        }
+
+        foreach (var list in BlockLists)
+        {
+            changed |= list.Commit(document, enums);
         }
 
         return changed;

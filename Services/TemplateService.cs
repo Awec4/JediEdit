@@ -121,6 +121,13 @@ public sealed class FieldTemplate
 
     public string? BlockName { get; set; }
 
+    /// <summary>For <c>blockList</c> fields: the name of a top-level block whose
+    /// key values name the blocks to list instead of matching a <c>BlockName</c>
+    /// prefix (for example .siege Teams team1/team2 name the team blocks).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? BlockNamesFrom { get; set; }
+
     /// <summary>For <c>rawBlockList</c> fields: top-level key/block name whose
     /// following top-level blocks are listed as editable raw-text blocks
     /// (for example .jkb chat groups after BEGIN_CHAT_GROUPS).</summary>

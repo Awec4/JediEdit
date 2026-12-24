@@ -42,10 +42,13 @@ changes, review the resolved differences and update the expected fingerprint
 alongside the relevant field assertions. `TemplateServiceTests` covers fragment
 resolution, independent parameterized sections, ordering, repeat boundaries,
 generated visibility choices, invalid input and indexed lookup.
+`SiegeEditorTests` covers the `.siege` map form, name-sourced team blocks with
+nested objective lists, add/remove behavior, comparison matching, `UseTeam`
+suggestions, the 16384-byte limit, and corpus diagnostics/form cleanliness.
 `EnumTemplateTests` checks enum values, rank metadata, game-specific lists
 and attribute hover help. The attribute fingerprint includes the reviewed
 labels, descriptions and effects.
-`ResolvedEnumTests` compares all 26 enum IDs across unscoped, JA, SWGL
+`ResolvedEnumTests` compares all 30 enum IDs across unscoped, JA, SWGL
 and MB2 lookups against `JediEdit.Tests/EnumFingerprints.txt`. After the ID,
 each column in that order is a SHA-256 of the serialized enum and its display
 labels. A dash repeats the unscoped hash and `missing` records an unavailable

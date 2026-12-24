@@ -118,8 +118,14 @@ public sealed class FileService
         switch (file.Extension)
         {
             case ".siege": profile.MapLinks.AddFromSiegeDocument(file, file.Document); break;
-            case ".team": profile.MapLinks.AddFromTeamDocument(file, file.Document); break;
-            case ".mbtc": profile.MapLinks.AddFromMbtcDocument(file, file.Document); break;
+            case ".team":
+                profile.MapLinks.AddFromTeamDocument(file, file.Document);
+                IndexTeamNames(profile, file, file.Document);
+                break;
+            case ".mbtc":
+                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
+                IndexTeamNames(profile, file, file.Document);
+                break;
             case ".sab": IndexSaberNames(profile, file.Document); break;
             case ".mbch":
             case ".scl": IndexClassNames(profile, file); break;
@@ -180,8 +186,18 @@ public sealed class FileService
         }
     }
 
+    /// <summary>Indexes team names (file stem and authored name) so .siege
+    /// UseTeam pickers can suggest loaded .team/.mbtc themes.</summary>
+    private static void IndexTeamNames(GameProfile profile, GameFile file, FaDocument document)
+    {
+        foreach (string alias in MapLink.FileAliases(file, document))
+        {
+            profile.Assets.Add(AssetKind.Team, alias);
+        }
+    }
+
     /// <summary>Indexes saber names (top-level block keys of .sab files) so
-    /// fileRef pickers can offer loaded sabers (plan §M2).</summary>
+    /// fileRef pickers can offer loaded sabers (plan Â§M2).</summary>
     private static void IndexSaberNames(GameProfile profile, FaDocument document)
     {
         foreach (var block in document.Tokens.OfType<FaBlockToken>())

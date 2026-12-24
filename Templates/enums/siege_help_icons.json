@@ -1,0 +1,41 @@
+{
+  "Id": "siege_help_icons",
+  "Source": "Jedi Academy siege help-icon types from OpenJK codemp/game/bg_saga.c (HLP_* values) and shipped .siege files.",
+  "Values": [
+    {
+      "Value": "HLP_NONE",
+      "Label": "None",
+      "Description": "No help icon is shown."
+    },
+    {
+      "Value": "HLP_DESTROY",
+      "Label": "Destroy",
+      "Description": "Primary objective icon for the team that must destroy the target."
+    },
+    {
+      "Value": "HLP_DEFEND",
+      "Label": "Defend",
+      "Description": "Primary objective icon for the team that must defend the target."
+    },
+    {
+      "Value": "HLP_HACK",
+      "Label": "Hack",
+      "Description": "Primary objective icon for the team that must hack the target."
+    },
+    {
+      "Value": "HLP_DESTROY_SUB",
+      "Label": "Destroy (Secondary)",
+      "Description": "Secondary objective icon for the team that must destroy the target."
+    },
+    {
+      "Value": "HLP_DEFEND_SUB",
+      "Label": "Defend (Secondary)",
+      "Description": "Secondary objective icon for the team that must defend the target."
+    },
+    {
+      "Value": "HLP_HACK_SUB",
+      "Label": "Hack (Secondary)",
+      "Description": "Secondary objective icon for the team that must hack the target."
+    }
+  ]
+}

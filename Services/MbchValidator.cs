@@ -21,6 +21,7 @@ public static class MbchValidator
     public const int MbchCharacterLimit = 16384;
     public const int SclCharacterLimit = 4096;
     public const int TeamCharacterLimit = 2048;
+    public const int SiegeCharacterLimit = 16384;
 
     /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
     /// (character counts undercount multi-byte text).</summary>
@@ -77,12 +78,12 @@ public static class MbchValidator
             }
         }
 
-        // blockList blocks (WeaponInfoN, ForceInfoN, SubclassesForClass*).
+        // blockList blocks (WeaponInfoN, ForceInfoN, SubclassesForClass*, .siege teams).
         foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
         {
-            foreach (var block in document.FindBlocksByPrefix(blockList.BlockName!))
+            foreach (var block in TemplateBlocks.Find(document, blockList))
             {
-                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName!);
+                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName ?? blockList.Field);
             }
         }
 
@@ -115,6 +116,11 @@ public static class MbchValidator
             return CheckTeamSizes(serialized);
         }
 
+        if (template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase))
+        {
+            return CheckSiegeSizes(serialized);
+        }
+
         return [];
     }
 
@@ -134,6 +140,15 @@ public static class MbchValidator
             yield return new("(file)", $"File is {bytes} bytes and must be under the {TeamCharacterLimit} byte JA siege team limit.", true);
         else if (bytes > TeamCharacterLimit - 256)
             yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", false);
+    }
+
+    internal static IEnumerable<ValidationIssue> CheckSiegeSizes(string serialized)
+    {
+        int bytes = ByteCount(serialized);
+        if (bytes >= SiegeCharacterLimit)
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {SiegeCharacterLimit} byte JA siege map limit.", true);
+        else if (bytes > SiegeCharacterLimit - 512)
+            yield return new("(file)", $"File is {bytes}/{SiegeCharacterLimit} bytes, approaching the JA siege map limit.", false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, string serialized)
@@ -191,6 +206,14 @@ public static class MbchValidator
             }
 
             ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues, kv.IsValueQuoted);
+        }
+
+        foreach (var nested in blockFields.Where(f => f.Type == "blockList"))
+        {
+            foreach (var child in TemplateBlocks.FindInScope(block.Children, nested))
+            {
+                ValidateBlockChildren(child, nested.Fields, enums, issues, $"{blockName}:{child.Key}");
+            }
         }
     }
 

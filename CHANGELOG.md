@@ -26,6 +26,11 @@ releases yet; changes are grouped under Unreleased.
   top-level description), `.team` top-level name/FriendlyShader and `Classes`
   slots 1-16, `.scl` class suggestions and Open/Preview support, related
   team/map lists, and the 4096-byte `.scl` / 2048-byte `.team` parser limits.
+- `.siege` JA siege map forms: top-level map fields, a `Teams` tab for `team1`/`team2`,
+  one tab per named team block with its fields and nested `Objective1..N` lists,
+  `AutoMap`/`HelpIcons`/`LevelshotDesc` numbered block lists, `siege_help_icons`
+  enum choices, `.team`/`.mbtc` `UseTeam` suggestions, and the 16384-byte `.siege`
+  parser limit.
 - `.vwp` vehicle weapon form editing: block-entry rows, sections for identity,
   flight/targeting, damage/ammo, size, and visuals/effects, effect/shader/sound/model
   refs, and grid columns for damage, splash, speed, homing, and lifetime.

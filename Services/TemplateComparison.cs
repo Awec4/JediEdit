@@ -182,7 +182,9 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
                 {
                     "anonymousBlocks" => key.Length == 0 && !root,
                     "blockList" or "rawBlockList" => f.Marker == null &&
-                        key.StartsWith(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase),
+                        (f.BlockNamesFrom != null
+                            ? TemplateBlocks.IsListBlock(tokens, f, key)
+                            : key.StartsWith(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase)),
                     "block" or "classList" => Same(f.BlockName ?? f.Field, key),
                     _ => false
                 });

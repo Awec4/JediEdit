@@ -1,0 +1,482 @@
+{
+  "Format": "siege",
+  "Source": "Authored from OpenJK codemp/game/bg_saga.c BG_SiegeParseFile and the shipped .siege files under ExampleFiles. A .siege file holds top-level map/radar fields, a Teams block whose team1/team2 values name the two team blocks, per-team objectives, and AutoMap, HelpIcons and LevelshotDesc blocks with numbered child blocks.",
+  "Games": [
+    "ja",
+    "mb2",
+    "swgl"
+  ],
+  "Extensions": [
+    ".siege"
+  ],
+  "EntryType": "file",
+  "EntryNameField": "missionname",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "missionname",
+      "Label": "Mission Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Mission title shown in the siege interface."
+    },
+    {
+      "Field": "mapgraphic",
+      "Label": "Map Graphic",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Map preview graphic or shader."
+    },
+    {
+      "Field": "radartopleft",
+      "Label": "Radar Top Left",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Top-left radar edge in map coordinates (x, y)."
+    },
+    {
+      "Field": "radarbottomright",
+      "Label": "Radar Bottom Right",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Bottom-right radar edge in map coordinates (x, y)."
+    },
+    {
+      "Field": "roundbegin_target",
+      "Label": "Round Begin Target",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Target fired when a round begins."
+    },
+    {
+      "Field": "countin_time",
+      "Label": "Count-in Time",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Countdown time before a round starts, in seconds."
+    },
+    {
+      "Field": "Teams",
+      "Label": "Team Names",
+      "Type": "block",
+      "BlockName": "Teams",
+      "Description": "team1 and team2 name the two top-level team blocks.",
+      "Fields": [
+        {
+          "Field": "team1",
+          "Label": "Team 1",
+          "Type": "string",
+          "Description": "Name of the first team block; also used as the team identifier."
+        },
+        {
+          "Field": "team2",
+          "Label": "Team 2",
+          "Type": "string",
+          "Description": "Name of the second team block; also used as the team identifier."
+        }
+      ]
+    },
+    {
+      "Field": "AutoMap",
+      "Label": "AutoMap",
+      "Type": "block",
+      "BlockName": "AutoMap",
+      "Description": "Radar graphic layers. The game reads AutoMap0, AutoMap1, ... in order.",
+      "Fields": [
+        {
+          "Field": "AutoMapLayers",
+          "Label": "AutoMap Layers",
+          "Type": "blockList",
+          "BlockName": "AutoMap",
+          "Description": "Numbered AutoMap layers (AutoMap0..N).",
+          "Fields": [
+            {
+              "Field": "radargraphic",
+              "Label": "Radar Graphic",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Automap radar image or shader."
+            },
+            {
+              "Field": "radargraphicfull",
+              "Label": "Full Radar Graphic",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Full-size automap radar image or shader."
+            },
+            {
+              "Field": "height",
+              "Label": "Height",
+              "Type": "float",
+              "Description": "Height of this automap layer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Field": "HelpIcons",
+      "Label": "Help Icons",
+      "Type": "block",
+      "BlockName": "HelpIcons",
+      "Description": "Objective marker targets. The game reads HelpIcon0, HelpIcon1, ... in order.",
+      "Fields": [
+        {
+          "Field": "Icons",
+          "Label": "Icons",
+          "Type": "blockList",
+          "BlockName": "HelpIcon",
+          "Description": "Numbered help icon entries (HelpIcon0..N).",
+          "Fields": [
+            {
+              "Field": "origin",
+              "Label": "Origin",
+              "Type": "vector3",
+              "Description": "World-space marker origin (x y z)."
+            },
+            {
+              "Field": "radius",
+              "Label": "Radius",
+              "Type": "float",
+              "Min": 0,
+              "Description": "Trigger radius around the marker."
+            },
+            {
+              "Field": "end0",
+              "Label": "End Target 0",
+              "Type": "string",
+              "Quoted": true,
+              "Repeated": true,
+              "Description": "Target(s) fired when the objective completes, pipe-separated when repeated."
+            },
+            {
+              "Field": "end1",
+              "Label": "End Target 1",
+              "Type": "string",
+              "Quoted": true,
+              "Repeated": true,
+              "Description": "Second target fired when the objective completes, pipe-separated when repeated."
+            },
+            {
+              "Field": "redicon",
+              "Label": "Red Icon",
+              "Type": "enum",
+              "EnumRef": "siege_help_icons",
+              "Description": "Icon shown to the red team."
+            },
+            {
+              "Field": "blueicon",
+              "Label": "Blue Icon",
+              "Type": "enum",
+              "EnumRef": "siege_help_icons",
+              "Description": "Icon shown to the blue team."
+            },
+            {
+              "Field": "specicon",
+              "Label": "Spectator Icon",
+              "Type": "enum",
+              "EnumRef": "siege_help_icons",
+              "Description": "Icon shown to spectators."
+            },
+            {
+              "Field": "sideobjective",
+              "Label": "Side Objective",
+              "Type": "bool",
+              "Description": "Whether this marker represents a side objective (0/1)."
+            },
+            {
+              "Field": "needvisible",
+              "Label": "Need Visible",
+              "Type": "bool",
+              "Description": "Whether the marker only shows while its target is visible (0/1)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Field": "LevelshotDesc",
+      "Label": "Levelshot Descriptions",
+      "Type": "block",
+      "BlockName": "LevelshotDesc",
+      "Description": "Loading-screen map descriptions. The game reads desc1, desc2, ... in order.",
+      "Fields": [
+        {
+          "Field": "Descriptions",
+          "Label": "Descriptions",
+          "Type": "blockList",
+          "BlockName": "desc",
+          "Description": "Numbered levelshot description blocks (desc1..N).",
+          "Fields": [
+            {
+              "Field": "text",
+              "Label": "Text",
+              "Type": "multilineString",
+              "Quoted": true,
+              "Description": "Loading-screen description text."
+            },
+            {
+              "Field": "rect",
+              "Label": "Rect",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Text rectangle in screen coordinates (x y width height)."
+            },
+            {
+              "Field": "scale",
+              "Label": "Scale",
+              "Type": "float",
+              "Min": 0,
+              "Description": "Text scale."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Field": "TeamBlocks",
+      "Label": "Teams",
+      "Type": "blockList",
+      "BlockName": "Team",
+      "BlockNamesFrom": "Teams",
+      "Description": "One block per team named by the Teams block's team1/team2 values.",
+      "Fields": [
+        {
+          "Field": "RequiredObjectives",
+          "Label": "Required Objectives",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Number of objectives the team must complete to win the round."
+        },
+        {
+          "Field": "Timed",
+          "Label": "Timed",
+          "Type": "int",
+          "Min": 0,
+          "Description": "Round time limit in seconds; 0 disables the timer."
+        },
+        {
+          "Field": "UseTeam",
+          "Label": "Team Theme",
+          "Type": "fileRef",
+          "RefKind": "team",
+          "Quoted": true,
+          "Description": "Team theme file (.team or .mbtc) that provides this team's classes."
+        },
+        {
+          "Field": "TeamIcon",
+          "Label": "Team Icon",
+          "Type": "shaderRef",
+          "RefKind": "shader",
+          "Quoted": true,
+          "Description": "Team icon shader."
+        },
+        {
+          "Field": "TeamColorOn",
+          "Label": "Team Color On",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Active team color (r g b a)."
+        },
+        {
+          "Field": "TeamColorOff",
+          "Label": "Team Color Off",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Inactive team color (r g b a)."
+        },
+        {
+          "Field": "attackers",
+          "Label": "Attackers",
+          "Type": "bool",
+          "Description": "Whether this team attacks in the round (0/1)."
+        },
+        {
+          "Field": "briefing",
+          "Label": "Briefing",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Team briefing text shown before the round."
+        },
+        {
+          "Field": "wonround",
+          "Label": "Won Round",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Text announced when the team wins the round."
+        },
+        {
+          "Field": "lostround",
+          "Label": "Lost Round",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Text announced when the team loses the round."
+        },
+        {
+          "Field": "roundover_sound_wewon",
+          "Label": "Round Won Sound",
+          "Type": "soundRef",
+          "RefKind": "sound",
+          "Quoted": true,
+          "Description": "Sound played when the team wins the round."
+        },
+        {
+          "Field": "roundover_sound_welost",
+          "Label": "Round Lost Sound",
+          "Type": "soundRef",
+          "RefKind": "sound",
+          "Quoted": true,
+          "Description": "Sound played when the team loses the round."
+        },
+        {
+          "Field": "roundover_target",
+          "Label": "Round Over Target",
+          "Type": "string",
+          "Quoted": true,
+          "Description": "Target fired when the round ends."
+        },
+        {
+          "Field": "Objectives",
+          "Label": "Objectives",
+          "Type": "blockList",
+          "BlockName": "Objective",
+          "Description": "Numbered objectives (Objective1..N) shown for this team.",
+          "Fields": [
+            {
+              "Field": "goalname",
+              "Label": "Goal Name",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Objective title shown in the objective list."
+            },
+            {
+              "Field": "final",
+              "Label": "Final",
+              "Type": "int",
+              "Min": -1,
+              "Max": 1,
+              "Description": "Final-objective state: -1 unusable, 0 standard, 1 final."
+            },
+            {
+              "Field": "message_team1",
+              "Label": "Message Team 1",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Message announced to team 1 when this objective changes."
+            },
+            {
+              "Field": "message_team2",
+              "Label": "Message Team 2",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Message announced to team 2 when this objective changes."
+            },
+            {
+              "Field": "target",
+              "Label": "Target",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Targetname of a map entity or target relay fired when this objective is completed. Leave empty or omit for no target."
+            },
+            {
+              "Field": "sound_team1",
+              "Label": "Sound Team 1",
+              "Type": "soundRef",
+              "RefKind": "sound",
+              "Quoted": true,
+              "Description": "Sound played for team 1."
+            },
+            {
+              "Field": "sound_team2",
+              "Label": "Sound Team 2",
+              "Type": "soundRef",
+              "RefKind": "sound",
+              "Quoted": true,
+              "Description": "Sound played for team 2."
+            },
+            {
+              "Field": "objdesc",
+              "Label": "Objective Description",
+              "Type": "multilineString",
+              "Quoted": true,
+              "Description": "Detailed objective description shown in the briefing."
+            },
+            {
+              "Field": "objgfx",
+              "Label": "Objective Graphic",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Objective briefing graphic."
+            },
+            {
+              "Field": "mapicon",
+              "Label": "Map Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shown on the map before the objective is active."
+            },
+            {
+              "Field": "litmapicon",
+              "Label": "Lit Map Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shown on the map while the objective is active."
+            },
+            {
+              "Field": "donemapicon",
+              "Label": "Done Map Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shown on the map after the objective is complete."
+            },
+            {
+              "Field": "mappos",
+              "Label": "Map Position",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Objective icon position and size on the map (x y width height)."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "missionname",
+        "Header": "Mission",
+        "Format": "plain"
+      },
+      {
+        "Field": "mapgraphic",
+        "Header": "Map Graphic",
+        "Format": "plain"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Map",
+      "Fields": [
+        "missionname",
+        "mapgraphic",
+        "radartopleft",
+        "radarbottomright",
+        "roundbegin_target",
+        "countin_time"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

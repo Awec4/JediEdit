@@ -24,8 +24,8 @@ keep edits byte-stable.
   - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,
     and the dirty flag. `RevertToOriginal()` drops the document so the next access
     reparses the original bytes.
-  - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, and
-    other asset names from archives and loaded files for autocomplete.
+  - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, team,
+    and other asset names from archives and loaded files for autocomplete.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
   - `KnownFormats` lists editable text extensions and `GameKind`.
 - **`Services/` — stateless or file-backed logic.**
@@ -35,8 +35,8 @@ keep edits byte-stable.
     the profile so background row builds and forms share the same choices without
     changing another profile's lookups.
   - `GridValueResolver` computes grid cell values and entry display names.
-  - `MbchValidator` validates field values and the 16384-byte `.mbch`, 4096-byte
-    `.scl`, and 2048-byte `.team` parser limits.
+  - `MbchValidator` validates field values and the 16384-byte `.mbch`/`.siege`,
+    4096-byte `.scl`, and 2048-byte `.team` parser limits.
   - `FileDiagnosticsService` scans a document for structural and value issues and
     applies explicit fixes.
   - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`

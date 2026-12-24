@@ -49,10 +49,11 @@ public sealed class FaDocument
     }
 
     /// <summary>Lists top-level blocks whose key starts with the prefix
-    /// (blockList binding: WeaponInfo0, WeaponInfo1, ...).</summary>
-    public List<FaBlockToken> FindBlocksByPrefix(string prefix)
+    /// (blockList binding: WeaponInfo0, WeaponInfo1, ...). Pass a parent block
+    /// to search its direct child blocks instead of the document root.</summary>
+    public List<FaBlockToken> FindBlocksByPrefix(string prefix, FaBlockToken? parent = null)
     {
-        return Tokens
+        return (parent?.Children ?? Tokens)
             .OfType<FaBlockToken>()
             .Where(b => b.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -60,11 +61,12 @@ public sealed class FaDocument
 
     /// <summary>Appends a new named block styled after the last existing
     /// sibling block (indentation + line endings). Returns the created block.</summary>
-    public FaBlockToken AddBlock(string key)
+    public FaBlockToken AddBlock(string key, FaBlockToken? parent = null)
     {
-        var existing = FindBlocksByPrefix(key).LastOrDefault();
+        var scope = parent?.Children ?? Tokens;
+        var existing = scope.OfType<FaBlockToken>().LastOrDefault(b => b.Key.Length > 0);
 
-        string indent = existing?.LeadingWhitespace is { Length: > 0 } ws ? ws : string.Empty;
+        string indent = existing?.LeadingWhitespace is { Length: > 0 } ws ? ws : parent?.ChildIndent ?? string.Empty;
         string eol = existing?.HeaderLineEnding is { Length: > 0 } e ? e : "\r\n";
 
         var block = new FaBlockToken
@@ -77,13 +79,13 @@ public sealed class FaDocument
             CloseLineEnding = eol
         };
 
-        Tokens.Add(block);
+        scope.Add(block);
         return block;
     }
 
-    public void RemoveBlock(FaBlockToken block)
+    public void RemoveBlock(FaBlockToken block, FaBlockToken? parent = null)
     {
-        Tokens.Remove(block);
+        (parent?.Children ?? Tokens).Remove(block);
     }
 
     /// <summary>Appends a key/value pair to a block scope (or top level when

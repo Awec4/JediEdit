@@ -5,7 +5,7 @@ overhaul plan, the milestone notes, and the dependency upgrade plan. Completed
 milestones are not repeated here; see `CHANGELOG.md` for history.
 
 Status: core engine (M1), `.mbch` editing (M2), the `.mbtc` team editor and
-map/team linkage (M3), JA `.scl`/`.team` siege forms, the UX overhaul (bug-fix passes, settings, themes, grid
+map/team linkage (M3), JA `.scl`/`.team`/`.siege` siege forms, the UX overhaul (bug-fix passes, settings, themes, grid
 overhaul, diagnostics, conditional fields, power profile), and the Avalonia 12 /
 ReactiveUI 24 dependency upgrade are complete.
 
@@ -59,8 +59,7 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — `.siege`
-   (teams, objectives, `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry
+1. **Remaining JA formats** — `items.dat` / `weapons.dat` (multi-entry
    blocks, preserve comment headers, encoding fallback), and extras such as `.itm`,
    `.ent`, `.weather` (load-only first).
 2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
@@ -90,6 +89,15 @@ and `.sab`; multi-entry formats such as `.dat` can reuse the same template mecha
   `.team`/`.mbtc`/`.scl`/`.mbch` and a "show only classes used on this map" filter.
   The `.siege` `UseTeam` → `.mbtc`/`.team` → `.scl`/`.mbch` graph and the form's
   "Used by maps" line are in place (M3); map browsing and filtering remain.
+- **Map entity picker for `.siege` targets** — make objective `target`,
+  `roundbegin_target`, `roundover_target`, and HelpIcon `end0`/`end1` filterable
+  dropdowns populated from the associated map's entities. Resolve the map from the
+  `.siege` filename, read `targetname` values from sidecar `.ent` files and the
+  compiled BSP entities lump (preferring the BSP when both exist), pass map-scoped
+  suggestions through nested team/objective form fields, label entries with
+  classname/origin when useful, dedupe case-insensitively, and keep free-text entry
+  when the map is unavailable. List entities with a non-empty `targetname`, since
+  the engine resolves targets through `G_Find(FOFS(targetname))`.
 - **Advanced filters** — by class, model, origin pk3, format, and map link, in
   addition to the current extension/name/modified filters.
 - **Configurable grid** — column visibility and order in settings, saved per
@@ -119,7 +127,7 @@ packaged together from a shared project.
 - **[Map workspace](ui-design.md#planned-map-workspace)** — bring EmBeeMap's
   geometry, terrain, face painting, entity placement, objectives and scenario
   audio into a JediEdit tab. Preserve standalone, CLI and MCP workflows.
-- **Connected authoring** — use the planned siege support and existing team
+- **Connected authoring** — use the existing siege map support and team
   editor from the map. Create and balance a character from a roster. Open,
   duplicate or edit an NPC definition and its equipment from the viewport,
   find all instances and refresh them together.

@@ -241,20 +241,29 @@
                 BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
-          <ItemsControl ItemsSource="{Binding Fields}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="180,*" Margin="0,2"
-                      Classes.dirty="{Binding IsDirty}"
-                      Classes.error="{Binding HasError}"
-                      IsVisible="{Binding IsVisible}">
-                  <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                  <ContentControl Grid.Column="1" Content="{Binding}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <StackPanel>
+            <ItemsControl ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="180,*" Margin="0,2"
+                        Classes.dirty="{Binding IsDirty}"
+                        Classes.error="{Binding HasError}"
+                        IsVisible="{Binding IsVisible}">
+                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                    <ContentControl Grid.Column="1" Content="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding BlockLists}" Margin="0,6,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ContentControl Content="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </Border>
       </ScrollViewer>
     </DataTemplate>
@@ -265,7 +274,8 @@
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
           <StackPanel Spacing="6">
-            <Button Content="Add instance" Command="{Binding AddInstanceCommand}" HorizontalAlignment="Left" />
+            <Button Content="Add instance" Command="{Binding AddInstanceCommand}"
+                    IsVisible="{Binding CanModify}" HorizontalAlignment="Left" />
             <ItemsControl ItemsSource="{Binding Instances}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -277,7 +287,8 @@
                         <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="Remove"
                                 Command="{Binding $parent[ItemsControl].DataContext.RemoveInstanceCommand}"
-                                CommandParameter="{Binding}" />
+                                CommandParameter="{Binding}"
+                                IsVisible="{Binding $parent[ItemsControl].DataContext.CanModify}" />
                       </Grid>
                       <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0">
                         <ItemsControl.ItemTemplate>
@@ -290,6 +301,13 @@
                                          TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
                               <ContentControl Grid.Column="1" Content="{Binding}" />
                             </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <ItemsControl ItemsSource="{Binding BlockLists}" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <ContentControl Content="{Binding}" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>

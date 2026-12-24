@@ -221,7 +221,8 @@ Binary files show a byte comparison result without a text preview.
 
 For formats with a template, the form is split into section tabs plus instance
 lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
-`ForceInfo0`, …). Field editors depend on the field type:
+`ForceInfo0`, …; `.siege` team blocks also contain their own nested `Objective1..N`
+instance lists). Field editors depend on the field type:
 
 | Field type | Editor |
 | --- | --- |
@@ -405,8 +406,21 @@ files and `.siege` maps. Force power levels accept 0–5 in JA class files, and
 files the form edits the top-level **Team** fields and a **Classes** tab with
 class slots 1–16 naming loaded `.scl` classes; there are no subclass slots, and
 the Classes/Preview tabs open the matching `.scl` files. JA `.scl` files must be
-under 4096 bytes and `.team` files under 2048 bytes; the form header shows the
-byte count against that limit.
+under 4096 bytes, `.team` files under 2048 bytes, and `.siege` map files under
+16384 bytes; the form header shows the byte count against that limit.
+
+For `.siege` JA siege map files the form has a **Map** tab for `missionname`,
+`mapgraphic`, radar bounds, `roundbegin_target`, and `countin_time`; a **Team
+Names** tab for `Teams` `team1`/`team2`; **AutoMap**, **Help Icons**, and
+**Levelshot Descriptions** tabs with numbered block lists; and a **Teams** tab
+listing one section per team block named by `Teams` (`Rebels`, `Imperials`, or
+translated names such as `@SIEGE_*`). Each team section edits its objective
+count, timer, `UseTeam` theme (suggesting loaded `.team`/`.mbtc` names),
+`TeamIcon`, colors, round text/sounds, briefing, and its nested `Objective1..N`
+blocks (goal text, messages, target, graphics, map icons, and map position).
+Team sections themselves cannot be added or removed from the form; objectives
+can be added and removed. `UseTeam` references still feed the **Used by maps**
+linkage, and the `levelshot`/automap/help-icon graphics use shader suggestions.
 
 The `.mbch` **Identity** tab lists every `.mbtc` that references that class and
 every `.siege` map that uses it (through its teams), with clickable entries that

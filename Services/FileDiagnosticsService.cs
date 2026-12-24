@@ -101,14 +101,15 @@ public static class FileDiagnosticsService
 
         foreach (var blockList in template.Fields.Where(f => f.Type == "blockList"))
         {
-            var blocks = document.FindBlocksByPrefix(blockList.BlockName!);
+            string listName = blockList.BlockName ?? blockList.Field;
+            var blocks = TemplateBlocks.Find(document, blockList);
 
             foreach (var duplicate in blocks.GroupBy(b => b.Key, StringComparer.OrdinalIgnoreCase)
                          .Where(g => g.Count() > 1))
             {
                 issues.Add(new DiagnosticIssue(
                     DiagnosticSeverity.Error,
-                    blockList.BlockName!,
+                    listName,
                     $"Block '{duplicate.Key}' is defined {duplicate.Count()} times - the game reads only the first.",
                     null,
                     DiagnosticFixKind.RemoveDuplicateBlock,
@@ -259,6 +260,18 @@ public static class FileDiagnosticsService
                     Key: kv.Key,
                     CanonicalValue: canonical,
                     TargetBlock: targetBlock));
+            }
+        }
+
+        if (!ReferenceEquals(fields, template.Fields))
+        {
+            foreach (var nested in fields.Where(f => f.Type == "blockList"))
+            {
+                foreach (var child in TemplateBlocks.FindInScope(scope, nested))
+                {
+                    ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}",
+                        nested.Fields, template, enums, issues, child);
+                }
             }
         }
     }
