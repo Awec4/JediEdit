@@ -244,6 +244,21 @@ Templates describe fields and valid repetitions so diagnostics can distinguish
 legal repeated primitives from accidental duplicates. Only explicit editor
 commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 
+### MD3 geometry
+
+Pass the bytes returned by `AssetResolver.ReadBytes` to
+`Services/Preview/Md3Reader.Read`. The reader validates little-endian IDP3
+version 15 data, including section boundaries, surface-relative offsets,
+frame counts, finite coordinates and every triangle index before allocating
+mesh arrays. It observes cancellation between surfaces and poses.
+
+`Models/Preview/Models/Md3Model.cs` keeps immutable data in game coordinates.
+Surface indices, shader references and UVs are shared across poses. The same
+frame index selects the surface vertices and the model's bounds, local origin,
+radius and tags. Tag transforms place the local axes in matrix rows for
+`System.Numerics`. Tag-only weapon files can have inverted empty bounds.
+No viewer controls or GPU resources are involved in decoding.
+
 ### Preview data flow
 
 1. **Resolve.** AssetIndex tracks loose and PK3 sources. ShaderResolver indexes

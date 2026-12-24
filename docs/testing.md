@@ -75,6 +75,14 @@ with `EnumDataService.ForGame`.
 
 ## Writing tests
 
+`Md3ReaderTests` uses a synthetic two-frame model with two surfaces to
+verify vertex scaling, packed normals, UVs, winding and rotated attachment
+axes. It checks truncated files, invalid counts and offsets, non-finite
+values and out-of-range indices. With `ExampleFiles/base/assets1.pk3`
+present, the corpus test scans every MD3 and resolves the saber and a
+tag-only blaster hand through the profile. Run the focused tests with
+`dotnet test JediEdit.sln --filter FullyQualifiedName~Md3ReaderTests`.
+
 `FileComparisonTests` covers lazy duplicate details, filtered navigation,
 same-file shader definitions, line alignment, encoding differences, dirty
 state preservation and cancellation without requiring the corpus.

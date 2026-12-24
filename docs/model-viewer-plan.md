@@ -1,13 +1,13 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–03, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-The initial shader preview is complete. Independent follow-ups include
-MD3 geometry (03), Rend2 file selection (R3) and the effect grammar (E1).
+Next, connect MD3 geometry to the opt-in preview pane in 04.
+Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -268,6 +268,19 @@ data. Keep frame indexing available for playback. No UI changes.
 **Review** — assert known coordinates and tag axes on a two-frame fixture.
 Reject truncated offsets, overflowing counts and invalid triangle indices
 before allocation. Sample a weapon from assets1.pk3.
+
+Implemented in [Md3Reader](../Services/Preview/Md3Reader.cs) with
+[reader tests](../JediEdit.Tests/Md3ReaderTests.cs). All 595 MD3 entries
+in the local `base/assets1.pk3` decoded. The saber has two surfaces,
+`tag_blade1` and `tag_parent`. Twenty stock files have no mesh surfaces.
+Preserve their tags and avoid framing a camera from their empty bounds in 04.
+
+The local MBII scan decoded 1,241 of 1,248 entries. Six exceed the format
+limit of 4,096 vertices per surface. They are the three `people_*` crowd
+meshes, `car_ref.md3` and `jeep_ref.md3` in `01_MovieGameMappack.pk3`,
+and `energyshield.md3` in `MBAssets2.pk3`. The `packered_mortar/projectile.md3`
+entry in `FAMBModels.pk3` declares zero frames. Show reader errors locally
+when previewing these assets.
 
 ### 04. Connect the first preview (01–03, R1)
 
