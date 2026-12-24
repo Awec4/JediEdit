@@ -35,6 +35,7 @@ public readonly record struct PreviewFrame(
 public interface IGraphicsBackend : IDisposable
 {
     string Name { get; }
+    string? Warning => null;
     void Initialize();
     void Draw(in PreviewFrame frame);
 }
@@ -112,7 +113,8 @@ public sealed class PreviewSession
             return;
         }
 
-        StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px");
+        string warning = _backend.Warning is { } message ? $"   ·   {message}" : string.Empty;
+        StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px{warning}");
     }
 
     private void Fail(Exception ex)

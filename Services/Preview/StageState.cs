@@ -47,6 +47,7 @@ public static partial class MaterialCompiler
         var blend = BlendMode.Opaque;
         var depth = DepthComparison.LessOrEqual;
         bool write = false;
+        bool glow = false;
         var test = AlphaTest.None;
         var rgb = ColourSource.Identity;
         ColourSource? alpha = null;
@@ -65,6 +66,9 @@ public static partial class MaterialCompiler
 
             switch (directive.Key.ToLowerInvariant())
             {
+                case "glow":
+                    glow = true;
+                    break;
                 case "tcmod":
                     if (modifiers.Count == 4)
                         diagnostics.Add($"Stage {pass.Stage}: preview supports four tcMod directives.");
@@ -139,7 +143,7 @@ public static partial class MaterialCompiler
         return pass with
         {
             Blend = blend, Depth = depth, WriteDepth = write || blend == BlendMode.Opaque,
-            AlphaTest = test, Rgb = rgb, Tint = tint,
+            Glow = glow, AlphaTest = test, Rgb = rgb, Tint = tint,
             RgbWave = rgbWave, AlphaWave = alphaWave,
             Modifiers = modifiers.Count == 0 ? ReadOnlyMemory<TextureModifier>.Empty : modifiers.ToArray(),
             Alpha = alpha ?? (vertexAlpha ? ColourSource.Vertex : ColourSource.Identity)

@@ -9,7 +9,7 @@ using static Avalonia.OpenGL.GlConsts;
 
 namespace JediEdit.Rendering;
 
-internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphicsBackend
+internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphicsBackend
 {
     private Vector4[] _data = [];
     private int _program, _buffer, _array;
@@ -48,6 +48,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         string input = modern ? "in" : "attribute";
         string varying = modern ? "out" : "varying";
         string output = modern ? "out vec4 pixel;" : "";
+        string sample = modern ? "texture" : "texture2D";
         string pixel = modern ? "pixel" : "gl_FragColor";
 
         _program = gl.CreateProgram();
@@ -79,12 +80,23 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
             uniform sampler2D imageMap;
             uniform int mode;
             uniform int rgbSource, alphaSource, alphaTest;
-            uniform vec4 tint;
+            uniform vec4 tint, blur;
             {{output}}
             void main() {
                 if (mode == 0) { {{pixel}} = paint; return; }
+                if (mode == 3) {
+                    // Bilinear filtering combines adjacent Gaussian taps.
+                    vec2 d = blur.xy;
+                    vec3 sum = {{sample}}(imageMap, coords).rgb * 0.227027;
+                    sum += ({{sample}}(imageMap, coords + d * 1.384615).rgb +
+                            {{sample}}(imageMap, coords - d * 1.384615).rgb) * 0.316216;
+                    sum += ({{sample}}(imageMap, coords + d * 3.230769).rgb +
+                            {{sample}}(imageMap, coords - d * 3.230769).rgb) * 0.070270;
+                    {{pixel}} = vec4(sum * blur.z, 0.0);
+                    return;
+                }
                 vec2 uv = mode == 2 ? fract(coords) : coords;
-                vec4 c = {{(modern ? "texture" : "texture2D")}}(imageMap, uv) * tint;
+                vec4 c = {{sample}}(imageMap, uv) * tint;
                 if (rgbSource == {{(int)ColourSource.Vertex}}) c.rgb *= paint.rgb;
                 if (rgbSource == {{(int)ColourSource.InverseVertex}}) c.rgb *= 1.0 - paint.rgb;
                 if (alphaSource == {{(int)ColourSource.Vertex}}) c.a *= paint.a;
@@ -104,6 +116,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         _rgb = gl.GetUniformLocationString(_program, "rgbSource");
         _alpha = gl.GetUniformLocationString(_program, "alphaSource");
         _test = gl.GetUniformLocationString(_program, "alphaTest");
+        _blur = gl.GetUniformLocationString(_program, "blur");
         _tint = gl.GetUniformLocationString(_program, "tint");
         gl.UseProgram(_program);
         gl.Uniform1i(gl.GetUniformLocationString(_program, "imageMap"), 0);
@@ -125,6 +138,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 
     public void Draw(in PreviewFrame frame)
     {
+        Warning = null;
         var mesh = frame.Vertices.Span;
         if (_data.Length != 3 * mesh.Length) _data = new Vector4[3 * mesh.Length];
         var transform = frame.ModelTransform * frame.ViewProjection;
@@ -166,21 +180,8 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         if (frame.Material.Surface is { } surface)
         {
             RetainTextures(surface);
-            bool uploadedBase = false;
-            foreach (var pass in surface.Passes.Span)
-            {
-                var sample = pass.Sample(frame.SampleTime);
-                if (!sample.Modifiers.IsEmpty || !uploadedBase)
-                {
-                    // Each pass starts from the same authored UVs, including after a seek.
-                    for (int i = 0; i < mesh.Length; i++)
-                        _data[3 * i + 2] = new Vector4(sample.Transform(mesh[i].UV, mesh[i].Position), 0, 1);
-                    UploadVertices();
-                    uploadedBase = sample.Modifiers.IsEmpty;
-                }
-                BindPass(pass.Definition, sample);
-                gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
-            }
+            DrawPasses(frame, surface, false);
+            if (surface.HasGlow) DrawGlow(frame, surface);
             // Keep destination alpha available for blending, then present an opaque Avalonia surface.
             _colorMask(0, 0, 0, 1);
             gl.Clear(GL_COLOR_BUFFER_BIT);
@@ -188,7 +189,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         }
         else
         {
-            UploadVertices();
+            UploadVertices(_data);
             gl.Uniform1i(_mode, 0);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
         }
@@ -206,13 +207,36 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
         if (error != GL_NO_ERROR) throw new InvalidOperationException($"OpenGL error 0x{error:X}");
     }
 
-    private void UploadVertices()
+    private void DrawPasses(in PreviewFrame frame, PreparedMaterial surface, bool glowMask)
     {
-        var pin = GCHandle.Alloc(_data, GCHandleType.Pinned);
+        var mesh = frame.Vertices.Span;
+        bool uploadedBase = false;
+        foreach (var pass in surface.Passes.Span)
+        {
+            var sample = pass.Sample(frame.SampleTime);
+            if (!sample.Modifiers.IsEmpty || !uploadedBase)
+            {
+                // Each pass starts from the same authored UVs, including after a seek.
+                for (int i = 0; i < mesh.Length; i++)
+                    _data[3 * i + 2] = new Vector4(sample.Transform(mesh[i].UV, mesh[i].Position), 0, 1);
+                UploadVertices(_data);
+                uploadedBase = sample.Modifiers.IsEmpty;
+            }
+            // Non-emitting layers still occlude. A multiply layer attenuates the existing mask.
+            if (glowMask && !pass.EmitsGlow(sample.Image) && pass.Definition.Blend != BlendMode.Filter)
+                sample = sample with { Tint = new Vector4(0, 0, 0, sample.Tint.W) };
+            BindPass(pass.Definition, sample);
+            gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
+        }
+    }
+
+    private void UploadVertices(Vector4[] vertices)
+    {
+        var pin = GCHandle.Alloc(vertices, GCHandleType.Pinned);
         try
         {
             const int streamDraw = 0x88E0;
-            gl.BufferData(GL_ARRAY_BUFFER, _data.Length * 16, pin.AddrOfPinnedObject(), streamDraw);
+            gl.BufferData(GL_ARRAY_BUFFER, vertices.Length * 16, pin.AddrOfPinnedObject(), streamDraw);
         }
         finally
         {
@@ -309,6 +333,7 @@ internal sealed class OpenGlBackend(GlInterface gl, GlVersion version) : IGraphi
 
     public void Dispose()
     {
+        ReleaseGlow();
         foreach (int texture in _textures.Values) gl.DeleteTexture(texture);
         _textures.Clear();
         _resident = null;

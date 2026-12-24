@@ -31,6 +31,7 @@ public partial class ViewportWindow : Window
         Turntable.IsCheckedChanged += (_, _) => RefreshPlayback();
         PassSelector.SelectionChanged += (_, _) => UpdateShape();
         Solo.IsCheckedChanged += (_, _) => UpdateShape();
+        Glow.IsCheckedChanged += (_, _) => UpdateShape();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
         RendererSelector.SelectionChanged += (_, _) =>
         {
@@ -75,7 +76,8 @@ public partial class ViewportWindow : Window
         int count = _material.Passes.Count;
         string display = Solo.IsChecked == true ? "Solo stage"
             : count == 1 ? "1 pass" : $"{count} passes in shader order";
-        TargetInfo.Text = $"{Viewport.Target}   ·   Approximate preview   ·   {display}";
+        string support = string.IsNullOrEmpty(Warnings.Text) ? "Approximate preview" : "Partial preview";
+        TargetInfo.Text = $"{Viewport.Target}   ·   {support}   ·   {display}";
         if (_material.Faces == VisibleFaces.Back && ShapeSelector.SelectedItem is PreviewShape.Plane)
             TargetInfo.Text += "   ·   Orbit behind the plane to see its back face.";
     }
@@ -95,6 +97,7 @@ public partial class ViewportWindow : Window
         using var loading = new CancellationTokenSource();
         _loading = loading;
         _prepared = null;
+        Glow.IsVisible = material.Passes.Any(p => p.Glow);
         Solo.IsChecked = false;
         MaterialPanel.IsVisible = true;
         UpdateTargetInfo();
@@ -112,7 +115,7 @@ public partial class ViewportWindow : Window
             _prepared = prepared;
             var issues = prepared.Passes.ToArray().Where(p => p.Diagnostic != null)
                 .Select(p => $"Stage {p.Definition.Stage}: {p.Diagnostic}");
-            Warnings.Text = string.Join(Environment.NewLine, material.Diagnostics.Concat(issues));
+            Warnings.Text = string.Join(Environment.NewLine, material.Diagnostics.Concat(issues).Distinct());
             UpdateShape();
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested) { }
@@ -135,10 +138,15 @@ public partial class ViewportWindow : Window
         int index = PassSelector.SelectedIndex;
         if (_material == null || index < 0 || index >= _material.Passes.Count) return;
         _displayedFrame = -1;
+        Glow.IsEnabled = Solo.IsChecked != true || _material.Passes[index].Glow;
         UpdateImagePath();
         UpdateTargetInfo();
         if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
-            Viewport.SetPreview(Solo.IsChecked == true ? _prepared.Solo(index) : _prepared, shape, Tile.IsChecked == true);
+        {
+            var surface = Solo.IsChecked == true ? _prepared.Solo(index) : _prepared;
+            if (Glow.IsChecked != true) surface = surface with { GlowEnabled = false };
+            Viewport.SetPreview(surface, shape, Tile.IsChecked == true);
+        }
     }
 
     private void UpdateImagePath()

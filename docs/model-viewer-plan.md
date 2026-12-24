@@ -1,14 +1,14 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S6 are implemented.
+Status — 01, 02, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](architecture.md#planned-preview-architecture).
 
-Next, approximate glow and report unsupported shader inputs in S7.
-Prioritize shaders so models and effects share material rendering. Both text
-editors can ship before GPU support. The first combined demo should show a
+The initial shader preview is complete. Independent follow-ups include
+MD3 geometry (03), Rend2 file selection (R3) and the effect grammar (E1).
+The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
 ## Review rules
@@ -229,6 +229,19 @@ two-frame 2 fps sequence. A backward seek to 0.5 seconds returned green.
 Scroll, RGB sine and alpha triangle samples also matched the expected pixels.
 Noise and random use a deterministic preview table. Exact renderer lookup
 table values and entity-driven texture translation remain unverified.
+
+S7 adds a [screen-space glow approximation](../Rendering/OpenGlBackend.Glow.cs)
+and [partial preview warnings](../Services/Preview/MaterialCompiler.Limitations.cs).
+Windows ANGLE, OpenGL ES 3.0, Classic target, no game build. The synthetic
+`cut.png` fixture used two red texels (180) with alpha 255 and 0, `clampMap`,
+`alphaFunc GE128` and `glow` on a 128 × 128 plane. The expected halo fades
+into the discarded side. At 2, 7 and 16 pixels past the edge, red measured
+38, 9 and 0 with glow enabled and 0 throughout with it disabled. Fully
+discarded, occluded and zero-intensity passes gave no halo. Resizing and
+Solo also worked. [Regression tests](../JediEdit.Tests/ShaderGlowTests.cs)
+cover fallback images, mixed-case flags, skipped stages and byte preservation.
+This is a shared approximation. Matching game-specific bloom still needs
+reference captures.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

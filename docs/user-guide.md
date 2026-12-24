@@ -262,6 +262,20 @@ Turn on **2× UVs** to compare how the image behaves outside its edges.
 Missing textures use a magenta and black checkerboard with the path shown
 above the viewport.
 
+The **Glow** checkbox in a stage form edits the shader. When a supported
+stage has glow, a separate **Glow** checkbox in the preview toggles a soft
+halo for comparison. The preview toggle leaves the file unchanged. Use
+**Solo** to inspect a glowing stage by itself. Missing textures and white
+placeholders for unavailable lighting do not emit glow.
+
+**Partial preview** means the window has warnings above the viewport.
+JediEdit keeps the original stage numbers, skips surface sprite stages,
+and displays the shape without vertex deformation. It uses white for
+missing map lightmaps and base UVs for unsupported coordinate generators.
+Map effects such as sky, fog and portals require a game scene. Skipped
+directives remain in the shader. If no supported stage remains, the
+form explains why the material cannot be previewed.
+
 All three game renderer targets use the same approximate preview.
 It supports `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
 `depthFunc`, `depthWrite`, `cull`, and constant or vertex colour and alpha.

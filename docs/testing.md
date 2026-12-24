@@ -117,6 +117,13 @@ and seek to 0, 0.5, 1 and 0.5 seconds. The image and frame label should
 alternate together. With `rgbGen wave sin 0.5 0.5 0 1` on `$whiteimage`,
 expect white at 0.25 seconds and black at 0.75 seconds.
 
+`ShaderGlowTests` covers glow flags, isolation, fallback frames and unsupported
+map inputs. For the GPU check, use a red texture with an opaque left half
+and transparent right half. Apply `clampMap`, `alphaFunc GE128` and `glow`.
+Toggle **Glow** in the preview. A halo should extend into the transparent
+side only when enabled. Set `alphaGen const 0` or cover the emitter with
+an opaque black stage and verify the halo disappears. Resize and repeat.
+
 - Add a regression test for every bug fix and behavior change.
 - Use non-canonical inputs (lowercase tokens, spaces around `|`, omitted level
   suffixes) for dirty-tracking and round-trip tests. Real corpus files are often

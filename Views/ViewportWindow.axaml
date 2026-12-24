@@ -21,6 +21,8 @@
                     ToolTip.Tip="Inspect this stage’s image path or enable Solo to preview it by itself" />
           <CheckBox x:Name="Solo" Content="Solo" Margin="0,0,12,0"
                     ToolTip.Tip="Show only the selected stage without editing the material" />
+          <CheckBox x:Name="Glow" Content="Glow" Margin="0,0,12,0" IsChecked="True"
+                    ToolTip.Tip="Compare the approximate halo with the original passes. This control only changes the preview." />
           <CheckBox x:Name="Tile" Content="2× UVs" ToolTip.Tip="Extend the texture coordinates beyond the image edges" />
           <CheckBox x:Name="Turntable" Content="Rotate shape" Margin="12,0,0,0"
                     ToolTip.Tip="Rotate the geometry during playback" />

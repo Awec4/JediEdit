@@ -8,6 +8,7 @@ public sealed class PreviewSessionTests
     private sealed class RecordingBackend : IGraphicsBackend
     {
         public string Name => "Recording";
+        public string? Warning { get; set; }
         public List<PreviewFrame> Frames { get; } = [];
         public int Releases { get; private set; }
         public bool Unavailable { get; init; }
@@ -25,6 +26,24 @@ public sealed class PreviewSessionTests
         }
 
         public void Dispose() => Releases++;
+    }
+
+    [Fact]
+    public void BackendWarningLeavesTheSessionAvailableForTheNextFrame()
+    {
+        var session = new PreviewSession(PrototypeMesh.Create());
+        var backend = new RecordingBackend { Warning = "Glow buffer unavailable." };
+        string? status = null;
+        session.StatusChanged += message => status = message;
+        session.Open(backend);
+        session.Render(320, 240);
+        Assert.Contains("Glow buffer unavailable", status);
+        backend.Warning = null;
+        session.Render(640, 480);
+        Assert.Equal("Backend  Recording   ·   640 × 480 px", status);
+        Assert.Equal(2, backend.Frames.Count);
+        Assert.Equal(0, backend.Releases);
+        session.Close();
     }
 
     [Fact]

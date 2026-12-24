@@ -46,6 +46,25 @@ public sealed class ShaderEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task PartialPreviewAndAuthoredGlowEditsPreserveUnsupportedShaderText()
+    {
+        var original = Text.Replace(First, First.Replace("map gfx/base", "map gfx/base\r\n\t\tsurfaceSprites vertical 1 2 3 128"))
+            .Replace("CuLL", "deformVertexes  autoSprite // keep\r\n\tCuLL");
+        await Open(original);
+        Form.SelectedTab = Form.Blocks[1];
+        var preview = Form.CreateMaterialPreview()!.Value;
+        var pass = Assert.Single(preview.Material.Passes);
+        Assert.Equal(preview.Stage, pass.Stage);
+        Assert.True(pass.Glow);
+        Assert.Contains(preview.Material.Diagnostics, d => d.Contains("surfaceSprites"));
+        Assert.Equal(File.RawBytes, File.ToBytes());
+        Assert.False(File.HasPendingEdits);
+        Assert.IsType<BoolFieldViewModel>(Stage.Fields.Single(f => f.Key == "glow")).Checked = false;
+        Assert.False(Assert.Single(Form.CreateMaterialPreview()!.Value.Material.Passes).Glow);
+        Assert.Equal(original.Replace("\t\tglow\r\n", ""), _vm.Editor.Text);
+    }
+
+    [Fact]
     public async Task PreviewUsesTheSelectedStageAndCapturesPendingEditsOnlyOnRefresh()
     {
         await Open();

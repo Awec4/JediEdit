@@ -147,6 +147,18 @@ and restores opaque alpha for Avalonia presentation. It reuses uploads when the 
 image changes addressing or shape. On GLES 2, non-power-of-two images use
 clamped sampling with fractional UVs to approximate repeat.
 
+`MaterialCompiler.Limitations.cs` reports skipped directives and omits surface
+sprite passes while retaining source stage numbers. Deformation and scene
+inputs never change the preview mesh. The stage's authored `Glow` flag and
+the preview's temporary `GlowEnabled` setting remain separate.
+
+For visible glow passes, `OpenGlBackend.Glow.cs` replays the same timestamp,
+depth and alpha tests into a reduced-resolution emission mask. Non-emitting
+layers still occlude the mask. Two Gaussian blur passes spread the light
+before additive composition. The backend owns both textures, a depth
+renderbuffer and the framebuffer. It reuses them until resize or disposal.
+An incomplete glow framebuffer leaves the base preview visible with a warning.
+
 F2 uses one `Services/Preview/PlaybackClock` per viewport. It measures
 monotonic elapsed time through `TimeProvider`. The window timer only requests
 updates while playback is running. Suspension preserves play intent and

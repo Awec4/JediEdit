@@ -22,6 +22,8 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   Preview stages together on a plane, sphere or cube, or isolate one with
   **Solo**. Scrub animated maps, texture modifiers and colour or opacity
   waves alongside blending, alpha tests, depth, culling and vertex colours.
+  Toggle approximate glow and inspect warnings for skipped map effects,
+  deformations and surface sprites.
 - **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.scl`, `.team`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for

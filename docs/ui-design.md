@@ -271,6 +271,9 @@ unavailable. Pause on scrub and retain the selected frame until playback.
 
 List each named material in the file. Stage actions change authored order.
 Show repeated texture modifiers in sequence. Solo isolates a pass temporarily.
+The preview's Glow control compares the halo with the base render. The stage
+form's Glow checkbox edits the source. A partial preview lists skipped inputs
+above the geometry and keeps the authored stage numbers.
 Label approximations and link warnings to the affected stage in Diagnostics.
 
 ### Effect editor

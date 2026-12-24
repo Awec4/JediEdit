@@ -15,7 +15,8 @@ public sealed record MaterialPass(int Stage, string Path, TextureAddress Address
     public ShaderWave? RgbWave { get; init; }
     public ShaderWave? AlphaWave { get; init; }
     public ReadOnlyMemory<TextureModifier> Modifiers { get; init; }
-    public string Label => $"Stage {Stage} · {MapName}";
+    public bool Glow { get; init; }
+    public string Label => $"Stage {Stage} · {MapName}" + (Glow ? " · Glow" : "");
     private string MapName => Animation == null ? (Address == TextureAddress.Repeat ? "map" : "clampMap")
         : Animation.OneShot ? "oneShotAnimMap" : Address == TextureAddress.Repeat ? "animMap" : "clampAnimMap";
     public BlendMode Blend { get; init; } = BlendMode.Opaque;
@@ -39,6 +40,9 @@ public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, s
 {
     public ReadOnlyMemory<TextureImage> Frames { get; init; }
 
+    public bool EmitsGlow(TextureImage image) => Definition.Glow &&
+        !ReferenceEquals(image, TextureLoader.Missing) && !ReferenceEquals(image, MaterialCompiler.NeutralFallback);
+
     public PassSample Sample(TimeSpan time)
     {
         var tint = Definition.Tint;
@@ -57,19 +61,33 @@ public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, s
 
 public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<PreparedPass> Passes)
 {
+    public bool GlowEnabled { get; init; } = true;
+    public bool HasGlow
+    {
+        get
+        {
+            if (!GlowEnabled) return false;
+            foreach (var pass in Passes.Span)
+                if (pass.Definition.Glow) return true;
+            return false;
+        }
+    }
+
     public PreparedMaterial Solo(int index)
     {
         var pass = Passes.Span[index];
         // An isolated overlay has no earlier surface to match.
         if (pass.Definition.Depth == DepthComparison.Equal)
             pass = pass with { Definition = pass.Definition with { Depth = DepthComparison.LessOrEqual } };
-        return new(Faces, new[] { pass });
+        return this with { Passes = new[] { pass } };
     }
 }
 
 public static partial class MaterialCompiler
 {
     private static readonly TextureImage White = new(1, 1, new byte[] { 255, 255, 255, 255 });
+    // Share the pixels but keep a distinct identity so only authored $whiteimage can emit light.
+    internal static readonly TextureImage NeutralFallback = White with { };
 
     // Snapshot the exact selected block before any background texture work.
     public static CompiledMaterial Compile(FaBlockToken material)
@@ -77,15 +95,20 @@ public static partial class MaterialCompiler
         var passes = new List<MaterialPass>();
         var diagnostics = new List<string>();
         var faces = Faces(material, diagnostics);
+        CheckMaterialInputs(material, diagnostics);
         int number = 0;
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {
             number++;
+            if (SkipSpriteStage(stage, number, diagnostics)) continue;
             var maps = stage.Children.OfType<FaKeyValueToken>()
                 .Where(d => d.Key.ToLowerInvariant() is "map" or "clampmap" or "animmap" or "clampanimmap" or "oneshotanimmap").ToList();
             if (maps.Count == 0)
             {
-                diagnostics.Add($"Stage {number} has no supported image map.");
+                var video = stage.Children.OfType<FaKeyValueToken>()
+                    .FirstOrDefault(d => d.Key.Equals("videoMap", StringComparison.OrdinalIgnoreCase));
+                diagnostics.Add(video == null ? $"Stage {number} has no supported image map."
+                    : $"Stage {number}: skipped {Describe(video)}. Video playback is unavailable.");
                 continue;
             }
             if (maps.Count > 1) diagnostics.Add($"Stage {number} uses only its first map.");
@@ -104,6 +127,8 @@ public static partial class MaterialCompiler
             }
             var address = map.Key.StartsWith("clamp", StringComparison.OrdinalIgnoreCase)
                 ? TextureAddress.ClampToEdge : TextureAddress.Repeat;
+            if (animation == null && UnavailableInput(path) is { } warning)
+                diagnostics.Add($"Stage {number}: {warning}");
             passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
                 stage, diagnostics));
         }
@@ -163,8 +188,8 @@ public static partial class MaterialCompiler
     {
         if (pass.Path.Equals("$whiteimage", StringComparison.OrdinalIgnoreCase))
             return new(pass, White, null);
-        if (pass.Path.StartsWith('$') || pass.Path.StartsWith('*'))
-            return new(pass, White, $"{pass.Path} is unavailable on preview geometry. Using white.");
+        if (UnavailableInput(pass.Path) is { } warning)
+            return new(pass, NeutralFallback, warning);
         try
         {
             var texture = textures.Load(pass.Path, pass.Usage);
