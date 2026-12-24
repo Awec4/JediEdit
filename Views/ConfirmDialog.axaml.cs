@@ -17,4 +17,16 @@ public partial class ConfirmDialog : Window
         get => MessageText.Text ?? string.Empty;
         set => MessageText.Text = value;
     }
+
+    /// <summary>Hides the No button and labels the other OK.</summary>
+    public bool IsNotice
+    {
+        get => !NoButton.IsVisible;
+        set
+        {
+            NoButton.IsVisible = !value;
+            YesButton.Content = value ? "OK" : "Yes";
+            YesButton.IsCancel = value;
+        }
+    }
 }

@@ -2,6 +2,7 @@
   "Fields": [
     {
       "Field": "ForceToReplace",
+      "Required": true,
       "Label": "Force To Replace",
       "Type": "enum",
       "EnumRef": "force_powers",
@@ -9,6 +10,7 @@
     },
     {
       "Field": "Icon",
+      "Required": true,
       "Label": "Icon",
       "Type": "shaderRef",
       "Quoted": true,

@@ -51,7 +51,11 @@
         <ItemsControl ItemsSource="{Binding FlagItems}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}" />
+              <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}">
+                <ToolTip.Tip>
+                  <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
+                </ToolTip.Tip>
+              </CheckBox>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -342,7 +346,8 @@
                     <Border.ContextMenu>
                       <ContextMenu x:DataType="vm:FormClassItemViewModel">
                         <MenuItem Header="Add class" Command="{Binding AddClassCommand}" />
-                        <MenuItem Header="Add subclass" Command="{Binding AddSubclassCommand}" />
+                        <MenuItem Header="Add subclass" Command="{Binding AddSubclassCommand}"
+                                  IsVisible="{Binding ShowsSubclasses}" />
                         <MenuItem Header="Remove class" Command="{Binding RemoveCommand}" />
                       </ContextMenu>
                     </Border.ContextMenu>
@@ -355,14 +360,15 @@
                                                   Text="{Binding Value, Mode=TwoWay}"
                                                   ItemsSource="{Binding Suggestions}"
                                                   MaxDropDownHeight="240"
-                                                  PlaceholderText="Select .mbch" />
+                                                  PlaceholderText="{Binding ClassPlaceholder}" />
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
                           <Button Content="Add subclass"
                                   Command="{Binding AddSubclassCommand}"
-                                  IsEnabled="{Binding CanAddSubclass}" />
+                                  IsEnabled="{Binding CanAddSubclass}"
+                                  IsVisible="{Binding ShowsSubclasses}" />
                           <Button Content="Open"
                                   Command="{Binding OpenCommand}"
-                                  ToolTip.Tip="Open .mbch in form view" />
+                                  ToolTip.Tip="{Binding ClassOpenToolTip}" />
                           <Button Content="Remove" Command="{Binding RemoveCommand}" />
                         </StackPanel>
                       </Grid>
@@ -392,11 +398,11 @@
                                                           Text="{Binding Value, Mode=TwoWay}"
                                                           ItemsSource="{Binding Suggestions}"
                                                           MaxDropDownHeight="240"
-                                                          PlaceholderText="Select .mbch" />
+                                                          PlaceholderText="{Binding ClassPlaceholder}" />
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
                                   <Button Content="Open"
                                           Command="{Binding OpenCommand}"
-                                          ToolTip.Tip="Open .mbch in form view" />
+                                          ToolTip.Tip="{Binding ClassOpenToolTip}" />
                                   <Button Content="Remove" Command="{Binding RemoveCommand}" />
                                 </StackPanel>
                               </Grid>

@@ -185,7 +185,7 @@
     {
       "Value": "WP_MELEE",
       "Label": "Melee",
-      "Description": "Hand-to-hand combat.\n\n**Characteristics**\n* **Punch**: Standard attack.\n* **Kick**: Alt-fire (if class allows).\n* **Wookiee**: With \u0060MB_ATT_WOOKIE_STRENGTH\u0060, this becomes a lethal weapon.\n\n**Use Cases**\n* Last resort for most classes.\n* Primary weapon for Wookiees and SBDs."
+      "Description": "Hand-to-hand combat.\n\nCharacteristics:\n- Punch: Standard attack.\n- Kick: Alt-fire (if class allows).\n- Wookiee: With MB_ATT_WOOKIE_STRENGTH, this becomes a lethal weapon.\n\nUse Cases:\n- Last resort for most classes.\n- Primary weapon for Wookiees and SBDs."
     },
     {
       "Value": "WP_MGL",
@@ -237,7 +237,7 @@
     {
       "Value": "WP_ROCKET_LAUNCHER",
       "Label": "Rocket Launcher",
-      "Description": "PLX-1 Portable Missile System.\n\n**Characteristics**\n* **Primary**: Dumb-fire rocket. High explosive damage.\n* **Secondary**: Guided rocket (requires tracking/lock-on).\n\n**Use Cases**\n* Anti-vehicle, Anti-SBD, and crowd clearing.\n* Dangerous in close quarters."
+      "Description": "PLX-1 Portable Missile System.\n\nCharacteristics:\n- Primary: Dumb-fire rocket. High explosive damage.\n- Secondary: Guided rocket (requires tracking/lock-on).\n\nUse Cases:\n- Anti-vehicle, Anti-SBD, and crowd clearing.\n- Dangerous in close quarters."
     },
     {
       "Value": "WP_ROCK_NADE",
@@ -247,7 +247,7 @@
     {
       "Value": "WP_SABER",
       "Label": "Lightsaber",
-      "Description": "The elegant weapon of a more civilized age.\n\n** Damage Potential (Base)**\n* **Fast (Blue):** ~120\n* **Medium (Yellow):** ~240\n* **Strong (Red):** ~520 (Massive)\n* **Staff/Duals:** ~260\n* **Cyan:** ~120\n* **Purple (Desann):** ~400"
+      "Description": "The elegant weapon of a more civilized age.\n\nDamage Potential (Base):\n- Fast (Blue): ~120\n- Medium (Yellow): ~240\n- Strong (Red): ~520 (Massive)\n- Staff/Duals: ~260\n- Cyan: ~120\n- Purple (Desann): ~400"
     },
     {
       "Value": "WP_SBD",
@@ -272,18 +272,18 @@
     {
       "Value": "WP_STUN_BATON",
       "Label": "Stun Baton",
-      "Description": "A melee weapon that delivers an electric shock.\n\u003E **Default:** None.",
+      "Description": "A melee weapon that delivers an electric shock.\nDefault: None.",
       "Levels": [
         {
           "Level": 1,
           "Name": "Level 1",
-          "Effect": "**\n**Damage**: 25.\n**Pulse**: No shock pulse.",
+          "Effect": "Damage: 25.\nPulse: No shock pulse.",
           "FpCost": 0
         },
         {
           "Level": 2,
           "Name": "Level 2",
-          "Effect": "**\n**Damage**: 25.\n**Pulse**: Emits a shock pulse effect on hit.",
+          "Effect": "Damage: 25.\nPulse: Emits a shock pulse effect on hit.",
           "FpCost": 0
         }
       ]

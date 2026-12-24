@@ -336,6 +336,19 @@ onto another class, and items can be removed from the context menu or the Remove
 button; class and subclass rows also have an **Open** button for the matching
 `.mbch`. A **Preview** tab shows the resolved icon and name for every class and
 subclass in a grid; clicking an icon opens the matching `.mbch` in the form view.
+
+For `.scl` JA siege class files the form edits the `ClassInfo` fields in
+**Identity**, **Stats & Balance**, **Weapons**, **Force Powers**, **Saber**,
+**Class Flags**, and **Description** tabs; the top-level `description` string is
+edited in the Description tab, and the Identity tab lists referencing `.team`
+files and `.siege` maps. Force power levels accept 0–5 in JA class files, and
+`0` is accepted as the no-weapons/no-powers sentinel. For `.team` JA siege team
+files the form edits the top-level **Team** fields and a **Classes** tab with
+class slots 1–16 naming loaded `.scl` classes; there are no subclass slots, and
+the Classes/Preview tabs open the matching `.scl` files. JA `.scl` files must be
+under 4096 bytes and `.team` files under 2048 bytes; the form header shows the
+byte count against that limit.
+
 The `.mbch` **Identity** tab lists every `.mbtc` that references that class and
 every `.siege` map that uses it (through its teams), with clickable entries that
 open those files in the form view; the `.mbtc` **Team** tab shows the same
@@ -351,6 +364,9 @@ and through the team→class chain for `.mbch`/`.scl` files.
   `MB_ATT_SELFEXPLODE` has no class special binding. Set one of `special1`–`special4`
   or `meleeSpecial1`–`meleeSpecial4` to the value named in the warning. Default
   specials of the `MBClass` count as bindings.
+- Hover over a flag checkbox to see what it does. Class flags marked
+  **(incomplete)** are accepted by the game but have no effect in the checked source.
+  Clearing every box in an existing list writes `0`, meaning none.
 - The class special fields are dropdowns. Specials that do nothing or have known
   faults in the checked game source come last, marked **(incomplete)**. To go back
   to the default special of the `MBClass`, delete the line in the raw text.
@@ -407,9 +423,22 @@ exist, and **Changed only** filters the grid to them.
     target must not already exist; saves never write into an existing pk3.
   - If the file still has diagnostics errors, a confirmation warns you before
     saving.
+  - A file that would crash the game cannot be saved or overwritten. JediEdit lists
+    what to fix instead. For a pk3 this covers every edited file going into it.
 - **Overwrite** writes a loose file back over its original path after explicit
   confirmation. It is unavailable for pk3-sourced files.
 - Saves write atomically (temp file, then move).
+
+These problems block saving:
+
+| Format | Must not be blank or missing |
+| --- | --- |
+| `.mbch` | `name`; in each `WeaponInfo`: `WeaponToReplace`, `WeaponBasedOff`, `NewWorldModel`, `NewViewModel`, `Icon`; in each `ForceInfo`: `ForceToReplace`, `Icon`; in custom builds, `c_att_names_N` and `c_att_ranks_N` for every `c_att_skill_N` line |
+| `.mbtc`, `.team` | `name`, `class1`, and any other class or subclass slot that is present |
+| `.scl` | `name`, `weapons`, `uishader` |
+
+Saving is also blocked for a `.sab` `numBlades` outside 1-8, and in class and team
+files for a known key with no value at the very end of its block.
 
 Closing the window with unsaved edits asks whether to discard them. **Yes**
 reverts all edits and closes; **No** cancels the close and turns on **Changed

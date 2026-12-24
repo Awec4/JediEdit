@@ -1,7 +1,7 @@
 # JediEdit
 
 JediEdit is a desktop editor for Jedi Academy and Movie Battles II text game files
-(`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.siege`, shaders, configs, and more). It
+(`.mbch`, `.mbtc`, `.scl`, `.team`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.siege`, shaders, configs, and more). It
 opens loose files and `.pk3` archives, offers template-driven forms plus a raw-text
 view, validates across loaded files, and saves edits back as copies or new pk3s.
 
@@ -22,11 +22,11 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
   Preview static stages together on a plane, sphere or cube, or isolate one
   with **Solo**. The preview supports blending, alpha tests, depth, culling
   and vertex colours.
-- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
+- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.scl`, `.team`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for
-  weapon/force and subclass blocks, and an mbtc nested class list with drag-to-move
-  subclasses plus an icon preview grid.
+  weapon/force and subclass blocks, and a team/class list with drag-to-move
+  subclasses (`.mbtc`) or plain class slots (`.team`) plus an icon preview grid.
 - **Map/team linkage**: `.siege` `UseTeam` references resolve to `.mbtc`/`.team`
   configs and their `.mbch`/`.scl` classes, with **Used by maps** shown in the form.
 - **Raw text tab** alongside the form, kept in sync with form edits.

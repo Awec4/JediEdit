@@ -139,6 +139,15 @@ public static class InteractionHelper
         return await dialog.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Shows a message with only an OK button.</summary>
+    public static async Task NotifyAsync(string title, string message)
+    {
+        if (GetTopLevelProvider?.Invoke() is Window owner)
+        {
+            await new ConfirmDialog { Title = title, Message = message, IsNotice = true }.ShowDialog<bool>(owner);
+        }
+    }
+
     private static async Task<List<string>?> PickFilesAsync(
         string title, IReadOnlyList<FilePickerFileType> filter)
     {

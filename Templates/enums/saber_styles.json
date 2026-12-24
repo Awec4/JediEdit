@@ -5,17 +5,17 @@
     {
       "Value": "SS_DESANN",
       "Label": "Desann Style",
-      "Description": "A heavy, brutish style modeled after Desann.\n\n**Characteristics**\n*   **Speed**: Moderate-Slow.\n*   **Damage**: High.\n*   **Range**: Long.\n*   **Special**: Unique animations with wide hitboxes. Often used for \u0022Tank\u0022 Sith.\n\n**Use Cases**\n*   Boss characters or heavy Sith."
+      "Description": "A heavy, brutish style modeled after Desann.\n\nCharacteristics:\n- Speed: Moderate-Slow.\n- Damage: High.\n- Range: Long.\n- Special: Unique animations with wide hitboxes. Often used for \u0022Tank\u0022 Sith.\n\nUse Cases:\n- Boss characters or heavy Sith."
     },
     {
       "Value": "SS_DUAL",
       "Label": "Dual Style",
-      "Description": "Dual-wielding lightsaber style (two sabers).\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Offense**: High damage output (two blades hitting).\n*   **Defense**: Smaller block box than Staff, but good against blasters.\n*   **Special**: Can throw one saber while keeping the other.\n\n**Use Cases**\n*   Overwhelming offense and versatility."
+      "Description": "Dual-wielding lightsaber style (two sabers).\n\nCharacteristics:\n- Speed: Fast.\n- Offense: High damage output (two blades hitting).\n- Defense: Smaller block box than Staff, but good against blasters.\n- Special: Can throw one saber while keeping the other.\n\nUse Cases:\n- Overwhelming offense and versatility."
     },
     {
       "Value": "SS_FAST",
       "Label": "Fast Style",
-      "Description": "A lightsaber style focused on speed and defense.\n\n**Characteristics**\n*   **Speed**: High attack speed.\n*   **Damage**: Low damage per swing.\n*   **Range**: Short range.\n*   **Defense**: Low block drain (efficient blocking).\n*   **Special**: Can chain swings infinitely.\n\n**Use Cases**\n*   Defensive Jedi/Sith.\n*   Interrupting enemy attacks."
+      "Description": "A lightsaber style focused on speed and defense.\n\nCharacteristics:\n- Speed: High attack speed.\n- Damage: Low damage per swing.\n- Range: Short range.\n- Defense: Low block drain (efficient blocking).\n- Special: Can chain swings infinitely.\n\nUse Cases:\n- Defensive Jedi/Sith.\n- Interrupting enemy attacks."
     },
     {
       "Value": "SS_MEDIUM",
@@ -29,17 +29,17 @@
     {
       "Value": "SS_STAFF",
       "Label": "Staff Style",
-      "Description": "Double-bladed lightsaber style (Darth Maul).\n\n**Characteristics**\n*   **Speed**: Very Fast.\n*   **Defense**: Excellent all-around defense (large block box).\n*   **Special**: Can perform the \u0022Staff Twirl\u0022 and unique kicks.\n*   **Weakness**: Lower damage per hit compared to Strong style.\n\n**Use Cases**\n*   Crowd control and high defense."
+      "Description": "Double-bladed lightsaber style (Darth Maul).\n\nCharacteristics:\n- Speed: Very Fast.\n- Defense: Excellent all-around defense (large block box).\n- Special: Can perform the \u0022Staff Twirl\u0022 and unique kicks.\n- Weakness: Lower damage per hit compared to Strong style.\n\nUse Cases:\n- Crowd control and high defense."
     },
     {
       "Value": "SS_STRONG",
       "Label": "Strong Style",
-      "Description": "A lightsaber style focused on raw power and breaking defenses.\n\n**Characteristics**\n*   **Speed**: Slow, telegraphed swings.\n*   **Damage**: High damage (can 1-hit kill).\n*   **Range**: Long range.\n*   **Defense**: High block drain (inefficient blocking).\n*   **Special**: Breaks through weak blocks.\n\n**Use Cases**\n*   Aggressive duelists.\n*   Crushing turtle players."
+      "Description": "A lightsaber style focused on raw power and breaking defenses.\n\nCharacteristics:\n- Speed: Slow, telegraphed swings.\n- Damage: High damage (can 1-hit kill).\n- Range: Long range.\n- Defense: High block drain (inefficient blocking).\n- Special: Breaks through weak blocks.\n\nUse Cases:\n- Aggressive duelists.\n- Crushing turtle players."
     },
     {
       "Value": "SS_TAVION",
       "Label": "Tavion Style",
-      "Description": "A fast, acrobatic style modeled after Tavion.\n\n**Characteristics**\n*   **Speed**: Fast.\n*   **Damage**: Moderate.\n*   **Range**: Short-Medium.\n*   **Special**: Includes unique flip attacks and backstabs.\n\n**Use Cases**\n*   Assassins and agile Sith."
+      "Description": "A fast, acrobatic style modeled after Tavion.\n\nCharacteristics:\n- Speed: Fast.\n- Damage: Moderate.\n- Range: Short-Medium.\n- Special: Includes unique flip attacks and backstabs.\n\nUse Cases:\n- Assassins and agile Sith."
     }
   ]
 }

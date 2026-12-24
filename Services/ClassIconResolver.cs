@@ -18,7 +18,7 @@ public sealed record ResolvedClassIcon(string IconPath, string? ResolvedPath, by
 }
 
 /// <summary>
-/// Resolves .mbch class names to their UI icon: reads uishader from the loaded
+/// Resolves .mbch/.scl class names to their UI icon: reads uishader from the loaded
 /// class file, finds the matching image in a loaded pk3 (or loose game folder),
 /// and converts TGA images to displayable PNG bytes.
 /// </summary>
@@ -92,7 +92,8 @@ public sealed class ClassIconResolver
             {
                 foreach (var file in _profile.Files)
                 {
-                    if (!file.Extension.Equals(".mbch", StringComparison.OrdinalIgnoreCase))
+                    if (!file.Extension.Equals(".mbch", StringComparison.OrdinalIgnoreCase) &&
+                        !file.Extension.Equals(".scl", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }

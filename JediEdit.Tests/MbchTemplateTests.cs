@@ -19,7 +19,7 @@ public class MbchTemplateTests
         // Reviewed resolved template, including field and tab order.
         var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
         var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
-        Assert.Equal("23AE5640E7E65E3625CB8D697CC82160E6A9C5C67BCA9ED428032EBD4D0C680B", fingerprint);
+        Assert.Equal("11826386C30DBA2E92227F19EEE3FCD936410921E4B6E6FB841A0F16ED366E0D", fingerprint);
     }
 
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");

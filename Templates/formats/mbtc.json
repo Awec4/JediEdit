@@ -15,10 +15,11 @@
   "Fields": [
     {
       "Field": "name",
+      "Required": true,
       "Label": "Name",
       "Type": "string",
       "Quoted": true,
-      "Description": "Name of the MB team; should match the filename"
+      "Description": "Name of the MB team; should match the filename. Required; the game stops loading with an error without it."
     },
     {
       "Field": "ClassesAllowed",

@@ -81,6 +81,10 @@ public sealed class FieldTemplate
     public bool IsStandalone(string token) =>
         StandaloneValues?.Any(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)) == true;
 
+    /// <summary>Lowest level an <c>enumLevels</c> token may have; 1 when omitted.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MinLevel { get; set; }
     public int? MaxLevel { get; set; }
     public bool Multi { get; set; }
     public bool Quoted { get; set; }
@@ -95,6 +99,11 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool PerOccurrence { get; set; }
+    /// <summary>The game stops loading when this value is blank or missing, so
+    /// the file cannot be saved without it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Required { get; set; }
     public string? Default { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }

@@ -69,7 +69,7 @@
     {
       "Value": "MB_ATT_FAKE_WOOKIEE",
       "Label": "Wookalike (Fake Wookiee)",
-      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\n** Mechanics**\n* **Skeleton:** Wookiee animation skeleton and stances.\n* **Melee:** Wookiee Slap secondary melee attack.\n* **Fury:** Enables Wookiee Fury mechanics on non-Wookiee classes.",
+      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\nMechanics:\n- Skeleton: Wookiee animation skeleton and stances.\n- Melee: Wookiee Slap secondary melee attack.\n- Fury: Enables Wookiee Fury mechanics on non-Wookiee classes.",
       "Levels": [
         {
           "Level": 1,

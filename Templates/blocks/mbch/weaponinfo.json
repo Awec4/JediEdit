@@ -2,6 +2,7 @@
   "Fields": [
     {
       "Field": "WeaponToReplace",
+      "Required": true,
       "Label": "Weapon To Replace",
       "Type": "enum",
       "EnumRef": "weapons",
@@ -9,12 +10,14 @@
     },
     {
       "Field": "WeaponBasedOff",
+      "Required": true,
       "Label": "Weapon Based Off",
       "Type": "string",
       "Description": "REQUIRED: Base weapon behavior (WP_*)"
     },
     {
       "Field": "NewWorldModel",
+      "Required": true,
       "Label": "New World Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -22,6 +25,7 @@
     },
     {
       "Field": "NewViewModel",
+      "Required": true,
       "Label": "New View Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -29,6 +33,7 @@
     },
     {
       "Field": "Icon",
+      "Required": true,
       "Label": "Icon",
       "Type": "shaderRef",
       "Quoted": true,

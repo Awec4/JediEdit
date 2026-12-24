@@ -1,0 +1,292 @@
+{
+  "Format": "scl",
+  "Source": "Authored from Jedi Academy Siege class files (ExampleFiles/ext_data/Siege/Classes/*.scl) and OpenJK codemp/game/bg_saga.c BG_SiegeParseClassFile. Class fields mirror the shared .mbch class fields, with JA-only parser rules.",
+  "Games": [
+    "ja"
+  ],
+  "Extensions": [
+    ".scl"
+  ],
+  "EntryType": "file",
+  "EntryNameField": "name",
+  "Header": {
+    "Block": "ClassInfo"
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Required": true,
+      "Label": "Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Internal class name referenced by .team class slots. Required; the game stops loading with an error without it."
+    },
+    {
+      "Field": "model",
+      "Label": "Model",
+      "Type": "modelRef",
+      "RefKind": "model",
+      "Quoted": true,
+      "Description": "Optional forced player model."
+    },
+    {
+      "Field": "skin",
+      "Label": "Skin",
+      "Type": "skinRef",
+      "RefKind": "skin",
+      "Quoted": true,
+      "Description": "Optional forced player skin."
+    },
+    {
+      "Field": "uishader",
+      "Required": true,
+      "Label": "UI Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Portrait shader shown on the class selection screen. Required; the game stops loading with an error without it."
+    },
+    {
+      "Field": "class_shader",
+      "Label": "Class Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Class icon shader. Its suffix (infantry, vanguard, support, jedi_general, demolitionist, heavy_weapons) selects the base class."
+    },
+    {
+      "Field": "maxhealth",
+      "Label": "Max Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum health; defaults to 100 when omitted."
+    },
+    {
+      "Field": "starthealth",
+      "Label": "Start Health",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Health at spawn; defaults to maxhealth when omitted."
+    },
+    {
+      "Field": "maxarmor",
+      "Label": "Max Armor",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Maximum armor; defaults to 0 when omitted, or to startarmor if maxarmor is 0 and startarmor is set."
+    },
+    {
+      "Field": "startarmor",
+      "Label": "Start Armor",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Armor at spawn; defaults to maxarmor when omitted."
+    },
+    {
+      "Field": "speed",
+      "Label": "Speed",
+      "Type": "float",
+      "Min": 0,
+      "Description": "Movement speed multiplier; defaults to 1.0 when omitted."
+    },
+    {
+      "Field": "weapons",
+      "Required": true,
+      "Label": "Weapons",
+      "Type": "enumFlags",
+      "EnumRef": "weapons",
+      "Multi": true,
+      "Description": "Pipe-separated weapon table flags (WP_*). Required; the game stops loading with an error without it. 0 means none. Classes without WP_SABER are also given WP_MELEE."
+    },
+    {
+      "Field": "holdables",
+      "Label": "Holdables",
+      "Type": "enumFlags",
+      "EnumRef": "holdables",
+      "Multi": true,
+      "Description": "Pipe-separated holdable item flags (HI_*). 0 means none."
+    },
+    {
+      "Field": "powerups",
+      "Label": "Powerups",
+      "Type": "enumFlags",
+      "EnumRef": "powerups",
+      "Multi": true,
+      "Description": "Pipe-separated powerup flags (PW_*). 0 means none."
+    },
+    {
+      "Field": "forcepowers",
+      "Label": "Force Powers",
+      "Type": "enumLevels",
+      "EnumRef": "force_powers",
+      "StandaloneValues": [
+        {
+          "Value": "FP_ALL",
+          "Label": "All Force Powers",
+          "Description": "Grants every Force power at level 3."
+        },
+        {
+          "Value": "0",
+          "Label": "No Force Powers",
+          "Description": "Clears all Force powers."
+        }
+      ],
+      "MinLevel": 0,
+      "MaxLevel": 5,
+      "Multi": true,
+      "Description": "Pipe-separated Force powers (FP_*,level). Bare tokens default to level 3; levels are clamped to 0-5. FP_JUMP is an alias for FP_LEVITATION."
+    },
+    {
+      "Field": "forcealignment",
+      "Label": "Force Alignment",
+      "Type": "string",
+      "Description": "Authored light/dark alignment hint present in shipped files; the OpenJK siege class parser does not read it."
+    },
+    {
+      "Field": "saber1",
+      "Label": "Saber 1",
+      "Type": "fileRef",
+      "RefKind": "saber",
+      "Description": "Primary lightsaber hilt name (from a loaded .sab file)."
+    },
+    {
+      "Field": "saber2",
+      "Label": "Saber 2",
+      "Type": "fileRef",
+      "RefKind": "saber",
+      "Description": "Secondary lightsaber hilt name for dual wield."
+    },
+    {
+      "Field": "sabercolor",
+      "Label": "Saber Color",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Forced primary saber color index (parsed with atoi)."
+    },
+    {
+      "Field": "saber2color",
+      "Label": "Saber 2 Color",
+      "Type": "int",
+      "Min": 0,
+      "Description": "Forced secondary saber color index (parsed with atoi)."
+    },
+    {
+      "Field": "saberstyle",
+      "Label": "Saber Styles",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Description": "Pipe-separated saber stance flags (SS_*). The JA parser reads the first saberstyle occurrence."
+    },
+    {
+      "Field": "classflags",
+      "Label": "Class Flags",
+      "Type": "enumFlags",
+      "EnumRef": "class_flags",
+      "Multi": true,
+      "Description": "Pipe-separated siege class flags (CFL_*)."
+    },
+    {
+      "Field": "description",
+      "Label": "Description",
+      "Type": "multilineString",
+      "Quoted": true,
+      "Description": "Top-level description string (displayed on the class selection screen)."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Name",
+        "Format": "plain"
+      },
+      {
+        "Field": "model",
+        "Header": "Model",
+        "Format": "plain"
+      },
+      {
+        "Field": "skin",
+        "Header": "Skin",
+        "Format": "plain"
+      },
+      {
+        "Field": "maxhealth",
+        "Header": "HP",
+        "Format": "number"
+      },
+      {
+        "Field": "maxarmor",
+        "Header": "Armor",
+        "Format": "number"
+      },
+      {
+        "Field": "weapons",
+        "Header": "Weapons",
+        "Format": "count"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Identity",
+      "Fields": [
+        "name",
+        "model",
+        "skin",
+        "uishader",
+        "class_shader"
+      ]
+    },
+    {
+      "Title": "Stats & Balance",
+      "Fields": [
+        "maxhealth",
+        "starthealth",
+        "maxarmor",
+        "startarmor",
+        "speed"
+      ]
+    },
+    {
+      "Title": "Weapons",
+      "Fields": [
+        "weapons",
+        "holdables",
+        "powerups"
+      ]
+    },
+    {
+      "Title": "Force Powers",
+      "Fields": [
+        "forcepowers",
+        "forcealignment"
+      ]
+    },
+    {
+      "Title": "Saber",
+      "Fields": [
+        "saber1",
+        "saber2",
+        "sabercolor",
+        "saber2color",
+        "saberstyle"
+      ]
+    },
+    {
+      "Title": "Class Flags",
+      "Fields": [
+        "classflags"
+      ]
+    },
+    {
+      "Title": "Description",
+      "Fields": [
+        "description"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

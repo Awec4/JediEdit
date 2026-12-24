@@ -1,0 +1,86 @@
+{
+  "Format": "team",
+  "Source": "Authored from Jedi Academy Siege team files (ExampleFiles/ext_data/Siege/Teams/*.team) and OpenJK codemp/game/bg_saga.c BG_SiegeParseTeamFile. A team defines a name, optional FriendlyShader, and a Classes block of class1..class16 (.scl names).",
+  "Games": [
+    "ja"
+  ],
+  "Extensions": [
+    ".team"
+  ],
+  "EntryType": "file",
+  "EntryNameField": "name",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Required": true,
+      "Label": "Name",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Team theme name referenced by .siege UseTeam; should match the filename. Required; the game stops loading with an error without it."
+    },
+    {
+      "Field": "FriendlyShader",
+      "Label": "Friendly Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Quoted": true,
+      "Description": "Shader displayed above teammates' heads under CGAME."
+    },
+    {
+      "Field": "Classes",
+      "Label": "Classes",
+      "Type": "classList",
+      "BlockName": "Classes",
+      "Description": "Class slots 1-16 for this team (MAX_SIEGE_CLASSES_PER_TEAM=16); each value names a loaded .scl class. The parser stops at the first missing slot.",
+      "Fields": [
+        {
+          "Field": "class1",
+          "Label": "Class 1",
+          "Type": "fileRef",
+          "RefKind": "scl",
+          "Quoted": true,
+          "Description": "Default class; keep it unlimited so players can join when the team is full"
+        },
+        {
+          "Field": "class{i}",
+          "Label": "Class {i}",
+          "Type": "fileRef",
+          "RefKind": "scl",
+          "Quoted": true,
+          "Repeat": {
+            "From": 2,
+            "To": 16
+          }
+        }
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Team",
+        "Format": "plain"
+      },
+      {
+        "Field": "FriendlyShader",
+        "Header": "Friendly Shader",
+        "Format": "plain"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Team",
+      "Fields": [
+        "name",
+        "FriendlyShader"
+      ]
+    }
+  ],
+  "Computed": [],
+  "DynamicFields": []
+}

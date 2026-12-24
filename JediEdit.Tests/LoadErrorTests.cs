@@ -1,0 +1,186 @@
+using System.IO.Compression;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.ViewModels;
+
+namespace JediEdit.Tests;
+
+/// <summary>Values that crash the game are reported and block every save path.</summary>
+public sealed class LoadErrorTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
+
+    private static readonly TemplateService Templates = new(
+        Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
+        new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
+
+    public LoadErrorTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    private static string Find(string extension, string text) => string.Join(",",
+        LoadErrorCheck.Find(FaParser.Parse(text), Templates.FindForExtension(extension)!).Select(i => i.Field));
+
+    private const string Weapon =
+        "WeaponToReplace WP_BLASTER\nWeaponBasedOff WP_BLASTER\nNewWorldModel \"w\"\nNewViewModel \"v\"\nIcon \"i\"\n";
+
+    [Theory]
+    [InlineData(".mbch", "classinfo\n{\nNAME \"a\"\n}\n", "")]
+    [InlineData(".mbch", "ClassInfo\n{\nname \"\"\n}\n", "ClassInfo:name")]
+    [InlineData(".mbch", "ClassInfo\n{\nname \"  \"\n}\n", "ClassInfo:name")]
+    [InlineData(".mbch", "ClassInfo\n{\nname\n}\n", "ClassInfo:name")]
+    [InlineData(".mbch", "description \"x\"\n", "ClassInfo:name")]
+    [InlineData(".scl", "ClassInfo\n{\nname \"a\"\nweapons 0\nuishader \"u\"\n}\n", "")]
+    [InlineData(".scl", "ClassInfo\n{\nspeed 1\n}\n", "ClassInfo:name,ClassInfo:uishader,ClassInfo:weapons")]
+    [InlineData(".team", "name \"a\"\nClasses\n{\nclass1 \"c\"\n}\n", "")]
+    [InlineData(".team", "Classes\n{\n}\n", "name,Classes:class1")]
+    [InlineData(".team", "name \"a\"\nClasses\n{\nclass1 \"c\"\nclass2 \"\"\nclass4 \"\"\n}\n", "Classes:class2")]
+    [InlineData(".mbtc", "name \"a\"\n", "Classes:class1")]
+    [InlineData(".mbtc", "name \"a\"\nClasses\n{\nclass1 \"c\"\n}\nSubclassesForClass1\n{\nsubclass1 \"\"\n}\nSubclassesForClass2\n{\nSubclass1 \"\"\n}\n",
+        "SubclassesForClass1:Subclass1")]
+    [InlineData(".sab", "a\n{\nnumBlades 8\n}\nb\n{\nnumblades 9\n}\nc\n{\nnumBlades 0\n}\nd\n{\nnumBlades \"\"\n}\n",
+        "b:numblades,c:numBlades")]
+    public void RequiredValues_AreReported(string extension, string text, string expected) =>
+        Assert.Equal(expected, Find(extension, text));
+
+    [Fact]
+    public void Overrides_AreCheckedOnlyWhereTheGameReadsThem()
+    {
+        const string header = "ClassInfo\n{\nname \"a\"\n}\n";
+        Assert.Equal("", Find(".mbch", $"{header}WeaponInfo0\n{{\n{Weapon}}}\n"));
+        Assert.Equal("WeaponInfo0:NewViewModel",
+            Find(".mbch", $"{header}WeaponInfo0\n{{\n{Weapon.Replace("\"v\"", "\"\"")}}}\nWeaponInfo2\n{{\n}}\n"));
+        Assert.Equal("ForceInfo0:ForceToReplace,ForceInfo0:Icon", Find(".mbch", $"{header}ForceInfo0\n{{\n}}\n"));
+    }
+
+    [Fact]
+    public void CustomSkills_NeedNamesAndRanksOnlyInCustomBuilds()
+    {
+        const string skill = "c_att_skill_3 MB_ATT_JUMP\nc_att_names_3 \"\"\n";
+        Assert.Equal("ClassInfo:c_att_names_3,ClassInfo:c_att_ranks_3",
+            Find(".mbch", $"ClassInfo\n{{\nname \"a\"\nisCustomBuild 1\n{skill}}}\n"));
+        Assert.Equal("", Find(".mbch", $"ClassInfo\n{{\nname \"a\"\nisCustomBuild 0\n{skill}}}\n"));
+    }
+
+    [Theory]
+    [InlineData("model\n", "ClassInfo:model")]
+    [InlineData("model\n\n", "ClassInfo:model")]
+    [InlineData("model \"\"\n", "")]
+    [InlineData("model\nskin \"s\"\n", "")]
+    [InlineData("model // none\n", "")]
+    [InlineData("notAGameKey\n", "")]
+    public void KeyWithoutValueAtBlockEnd_IsReported(string line, string expected) =>
+        Assert.Equal(expected, Find(".mbch", $"ClassInfo\n{{\nname \"a\"\n{line}}}\n"));
+
+    [Fact]
+    public void LoadErrors_ShowInFormValidationAndDiagnostics()
+    {
+        var document = FaParser.Parse("ClassInfo\n{\nname \"\"\n}\n");
+        var template = Templates.FindForExtension(".mbch")!;
+        Assert.Contains(MbchValidator.Validate(document, template, Templates.Enums, document.Serialize()),
+            i => i.IsError && i.Field == "ClassInfo:name");
+        Assert.Contains(FileDiagnosticsService.Scan(document, template, Templates.Enums),
+            i => i.Severity == DiagnosticSeverity.Error && i.Location == "ClassInfo:name");
+    }
+
+    [CorpusFact]
+    public void ShippedClassAndTeamFiles_HaveNoLoadErrors()
+    {
+        var failures = new List<string>();
+        foreach (string path in Directory.EnumerateFiles(
+                     Path.Combine(TestPaths.RepoRoot, "ExampleFiles"), "*", SearchOption.AllDirectories))
+        {
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension is ".mbch" or ".mbtc" or ".scl" or ".team" or ".sab" &&
+                Find(extension, File.ReadAllText(path)) is { Length: > 0 } found)
+                failures.Add($"{path}: {found}");
+        }
+
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    private (MainViewModel Vm, GameProfile Profile, List<string> Notices, List<string> Confirms) Load(params string[] paths)
+    {
+        var notices = new List<string>();
+        var confirms = new List<string>();
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+            confirm: (title, _) => { confirms.Add(title); return Task.FromResult(true); },
+            settingsSaver: _ => true,
+            notify: (_, message) => { notices.Add(message); return Task.CompletedTask; });
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        vm.SetActiveProfile(profile);
+        var files = new FileService();
+        files.LoadLooseFiles(profile, paths.Where(p => !p.EndsWith(".pk3")).ToArray());
+        foreach (string pk3 in paths.Where(p => p.EndsWith(".pk3")))
+            files.LoadPk3(profile, pk3);
+        vm.RebuildRows();
+        return (vm, profile, notices, confirms);
+    }
+
+    private static Task Run<T>(IObservable<T> command)
+    {
+        var observer = new Completion<T>();
+        command.Subscribe(observer);
+        return observer.Task;
+    }
+
+    private sealed class Completion<T> : IObserver<T>
+    {
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task Task => _done.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        public void OnNext(T value) { }
+        public void OnError(Exception error) => _done.TrySetException(error);
+        public void OnCompleted() => _done.TrySetResult();
+    }
+
+    [Fact]
+    public async Task Overwrite_IsRefusedUntilTheFileIsFixed()
+    {
+        const string original = "ClassInfo\n{\n\tname \"a\"\n}\n";
+        string path = Path.Combine(_dir, "a.mbch");
+        File.WriteAllText(path, original);
+        var (vm, _, notices, confirms) = Load(path);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        vm.ApplyEditorText(original.Replace("\"a\"", "\"\""));
+        await Run(vm.OverwriteLooseCommand.Execute());
+        await Run(vm.SaveEntryCommand.Execute());
+
+        Assert.Equal(2, notices.Count);
+        Assert.All(notices, n => Assert.Contains("a.mbch - ClassInfo:name", n));
+        Assert.Empty(confirms);
+        Assert.Equal(original, File.ReadAllText(path));
+
+        vm.ApplyEditorText(original.Replace("\"a\"", "\"b\""));
+        await Run(vm.OverwriteLooseCommand.Execute());
+
+        Assert.Equal(2, notices.Count);
+        Assert.Equal(original.Replace("\"a\"", "\"b\""), File.ReadAllText(path));
+    }
+
+    [Fact]
+    public async Task Pk3Save_IsRefusedForAnotherEditedFileInTheArchive()
+    {
+        string pk3 = Path.Combine(_dir, "s.pk3");
+        using (var zip = ZipFile.Open(pk3, ZipArchiveMode.Create))
+        {
+            foreach (string name in new[] { "good", "bad", "untouched" })
+            {
+                using var writer = new StreamWriter(zip.CreateEntry($"ext_data/mb2/character/{name}.mbch").Open());
+                writer.Write(name == "untouched" ? "ClassInfo\n{\n}\n" : $"ClassInfo\n{{\n\tname \"{name}\"\n}}\n");
+            }
+        }
+
+        var (vm, _, notices, _) = Load(pk3);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "bad.mbch"));
+        vm.ApplyEditorText("ClassInfo\n{\n\tname \"\"\n}\n");
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "good.mbch"));
+        await Run(vm.SaveEntryCommand.Execute());
+
+        string notice = Assert.Single(notices);
+        Assert.Contains("bad.mbch", notice);
+        Assert.DoesNotContain("good.mbch", notice);
+        Assert.DoesNotContain("untouched.mbch", notice);
+    }
+}

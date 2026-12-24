@@ -66,8 +66,17 @@ public sealed class FormClassListViewModel : ViewModelBase
 
         (_classPrefix, _maxClassSlot, _classSlotTemplates) =
             ParseNumberedFields(template.Fields, "class", 6);
-        (_subclassPrefix, _maxSubclassSlot, _subclassSlotTemplates) = ParseNumberedFields(
-            _subclassTemplate?.Fields ?? [], "Subclass", 41);
+        if (_subclassTemplate != null)
+        {
+            (_subclassPrefix, _maxSubclassSlot, _subclassSlotTemplates) =
+                ParseNumberedFields(_subclassTemplate.Fields, "Subclass", 41);
+        }
+        else
+        {
+            _subclassPrefix = "Subclass";
+            _subclassSlotTemplates = [];
+            _maxSubclassSlot = 0;
+        }
 
         _subclassBlockPrefix = _subclassTemplate?.BlockName ?? "SubclassesForClass";
         if (string.IsNullOrWhiteSpace(_subclassBlockPrefix))
@@ -89,6 +98,15 @@ public sealed class FormClassListViewModel : ViewModelBase
     public string BlockName => _blockName;
 
     public string SubclassBlockPrefix => _subclassBlockPrefix;
+
+    public bool SupportsSubclasses => _subclassTemplate != null;
+
+    public string ClassExtension =>
+        (_classTemplate.Fields.FirstOrDefault()?.RefKind) switch
+        {
+            "scl" => ".scl",
+            _ => ".mbch"
+        };
 
     public IReadOnlyList<string> Suggestions => _suggestions;
 
@@ -288,7 +306,7 @@ public sealed class FormClassListViewModel : ViewModelBase
 
     private int? FindFirstMissingSubclassSlot(int classSlot)
     {
-        if (classSlot > _maxClassSlot)
+        if (!SupportsSubclasses || classSlot > _maxClassSlot)
         {
             return null;
         }
@@ -665,6 +683,12 @@ public sealed class FormClassItemViewModel : ViewModelBase
 
     public bool CanAddSubclass => Owner.CanAddSubclass(this);
 
+    public bool ShowsSubclasses => Owner.SupportsSubclasses;
+
+    public string ClassPlaceholder => $"Select {Owner.ClassExtension}";
+
+    public string ClassOpenToolTip => $"Open {Owner.ClassExtension} in form view";
+
     private string _value;
     public string Value
     {
@@ -791,6 +815,10 @@ public sealed class FormSubclassItemViewModel : ViewModelBase
     public ReactiveCommand<RxVoid, RxVoid> RemoveCommand { get; }
 
     public Task OpenAsync() => Owner.OpenClassAsync(Value);
+
+    public string ClassPlaceholder => $"Select {Owner.ClassExtension}";
+
+    public string ClassOpenToolTip => $"Open {Owner.ClassExtension} in form view";
 
     private string _value;
     public string Value

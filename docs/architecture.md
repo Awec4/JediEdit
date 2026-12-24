@@ -35,7 +35,8 @@ keep edits byte-stable.
     the profile so background row builds and forms share the same choices without
     changing another profile's lookups.
   - `GridValueResolver` computes grid cell values and entry display names.
-  - `MbchValidator` validates field values and the 16384-byte `.mbch` limit.
+  - `MbchValidator` validates field values and the 16384-byte `.mbch`, 4096-byte
+    `.scl`, and 2048-byte `.team` parser limits.
   - `FileDiagnosticsService` scans a document for structural and value issues and
     applies explicit fixes.
   - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`
@@ -296,7 +297,11 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
   top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes
   are explicit user actions and go through `FaDocument` so untouched bytes stay
   stable.
-- Save warns when errors remain.
+- `LoadErrorCheck` finds values that make the game stop loading or crash: fields
+  marked `Required` in the templates, blank class slots, incomplete custom skills,
+  a trailing key without a value, and illegal blade counts. They appear as errors,
+  and `MainViewModel` refuses to save or overwrite any file that has one.
+- Save warns when other errors remain.
 
 ## Templates and enum data
 

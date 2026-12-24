@@ -15,6 +15,11 @@ releases yet; changes are grouped under Unreleased.
   regeneration.
 - `.mbtc` team editing: top-level template, `Classes` block, `SubclassesForClassN`
   block list, `.mbch` class-name suggestions, `time_periods` enum, and grid columns.
+- `.scl` and `.team` JA siege forms: `.scl` class fields (weapons/holdables/powerups,
+  force powers with `FP_ALL`/`0`, saber styles, class flags including JA-only flags,
+  top-level description), `.team` top-level name/FriendlyShader and `Classes`
+  slots 1-16, `.scl` class suggestions and Open/Preview support, related
+  team/map lists, and the 4096-byte `.scl` / 2048-byte `.team` parser limits.
 - `.vwp` vehicle weapon form editing: block-entry rows, sections for identity,
   flight/targeting, damage/ammo, size, and visuals/effects, effect/shader/sound/model
   refs, and grid columns for damage, splash, speed, homing, and lifetime.
@@ -38,6 +43,9 @@ releases yet; changes are grouped under Unreleased.
   invalid values, and `.mbch` size limits.
 - Profile management, settings persistence, themes, and tunable power-estimate
   weights.
+- Files that would crash the game can no longer be saved. This covers blank or
+  missing required fields in `.mbch`, `.mbtc`, `.scl` and `.team` files, and `.sab`
+  blade counts outside 1-8.
 - Safe save flows: loose copies, confirmed overwrites, and new-pk3 saves.
 - Byte-exact round-trip parser and corpus-backed golden tests.
 
@@ -54,6 +62,13 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- Class flags are limited to the games that support them, and their descriptions
+  match the game source. `CFL_FASTFORCEREGEN` is no longer accepted for MB2.
+- Flag checkboxes show their description as a tooltip, and saber style,
+  weapon and attribute descriptions no longer contain Markdown markup.
+- Clearing the last flag of an authored `.mbch` or `.scl` list writes `0` instead of
+  a blank value, which the game could misread.
+- `.scl` Force power level 0 is accepted, matching the JA parser.
 - Untouched forms no longer mark files edited or rewrite authored token order,
   casing, spacing, or omitted levels.
 - Unsaved-changes dialogs and revert flows behave correctly on close and profile

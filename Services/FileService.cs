@@ -120,7 +120,8 @@ public sealed class FileService
             case ".team": profile.MapLinks.AddFromTeamDocument(file, file.Document); break;
             case ".mbtc": profile.MapLinks.AddFromMbtcDocument(file, file.Document); break;
             case ".sab": IndexSaberNames(profile, file.Document); break;
-            case ".mbch": IndexClassNames(profile, file); break;
+            case ".mbch":
+            case ".scl": IndexClassNames(profile, file); break;
         }
 
         if (file.LoosePath != null) IndexLooseAssetName(profile, file);
@@ -161,8 +162,8 @@ public sealed class FileService
         }
     }
 
-    /// <summary>Indexes .mbch class names (internal name and file stem) so mbtc
-    /// class-slot fileRef pickers can suggest loaded classes (plan M3).</summary>
+    /// <summary>Indexes .mbch/.scl class names (internal name and file stem) so
+    /// team class-slot pickers can suggest loaded classes (plan M3).</summary>
     private static void IndexClassNames(GameProfile profile, GameFile file)
     {
         string stem = Path.GetFileNameWithoutExtension(file.FileName);

@@ -246,6 +246,7 @@ public sealed partial class MainViewModel : ViewModelBase
         : _templateService.Enums;
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
     private readonly Func<AppSettings, bool> _settingsSaver;
+    private readonly Func<string, string, Task> _notify;
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly TimeSpan _transientStatusLifetime;
 
@@ -267,7 +268,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<IReadOnlyList<ProfileSettings>, bool>? profileSaver = null,
         Func<string, string, Task<bool>>? confirm = null,
         TimeSpan? transientStatusLifetime = null,
-        Func<AppSettings, bool>? settingsSaver = null)
+        Func<AppSettings, bool>? settingsSaver = null,
+        Func<string, string, Task>? notify = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
@@ -276,6 +278,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _profileSaver = profileSaver ?? ProfileStore.Save;
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
+        _notify = notify ?? InteractionHelper.NotifyAsync;
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
         Settings = settings ?? SettingsStore.Load();
@@ -1742,10 +1745,44 @@ public sealed partial class MainViewModel : ViewModelBase
     private static IEnumerable<string> MaterialNames(FaDocument document) =>
         document.Tokens.OfType<FaBlockToken>().Where(b => b.Key.Length > 0).Select(b => b.Key);
 
+    /// <summary>Refuses a save when any file it writes would crash the game.</summary>
+    private async Task<bool> RefuseCrashingFilesAsync(IEnumerable<GameFile> files)
+    {
+        const int shown = 8;
+        var problems = files
+            .Select(f => (File: f, Template: _templateService.FindForExtension(f.Extension)))
+            .Where(f => f.Template != null)
+            .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
+                .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))
+            .ToList();
+        if (problems.Count == 0)
+        {
+            return false;
+        }
+
+        string more = problems.Count > shown ? $"\n\n...and {problems.Count - shown} more." : string.Empty;
+        await _notify(
+            "Cannot save",
+            "Fix these problems first. Nothing was saved.\n\n" + string.Join("\n\n", problems.Take(shown)) + more);
+        return true;
+    }
+
     private async Task SaveSelectedAsync()
     {
         var file = SelectedRow?.Entry.File;
         if (file == null)
+        {
+            return;
+        }
+
+        // A new pk3 carries every edited file from its source archive.
+        var filesToWrite = file.LoosePath != null
+            ? [file]
+            : _activeProfile!.Files
+                .Where(f => string.Equals(f.SourcePk3Path, file.SourcePk3Path, StringComparison.OrdinalIgnoreCase) &&
+                            (f.HasPendingEdits || ReferenceEquals(f, file)))
+                .ToList();
+        if (await RefuseCrashingFilesAsync(filesToWrite))
         {
             return;
         }
@@ -1786,12 +1823,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
             try
             {
-                var editedInSamePk3 = _activeProfile!.Files
-                    .Where(f => string.Equals(f.SourcePk3Path, file.SourcePk3Path, StringComparison.OrdinalIgnoreCase) &&
-                                (f.HasPendingEdits || ReferenceEquals(f, file)))
-                    .ToList();
-
-                _saveService.SaveToNewPk3(file.SourcePk3Path!, target, editedInSamePk3);
+                _saveService.SaveToNewPk3(file.SourcePk3Path!, target, filesToWrite);
                 ShowTransientStatus($"Saved new pk3: {target}");
             }
             catch (InvalidOperationException ex)
@@ -1819,7 +1851,12 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        bool confirmed = await InteractionHelper.ConfirmAsync(
+        if (await RefuseCrashingFilesAsync([file]))
+        {
+            return;
+        }
+
+        bool confirmed = await _confirm(
             "Overwrite original",
             $"Overwrite the original file?\n\n{file.LoosePath}");
         if (!confirmed)

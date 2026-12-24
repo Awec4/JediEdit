@@ -173,9 +173,14 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         get
         {
             int bytes = MbchValidator.ByteCount(_file.CurrentText);
-            return _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
-                ? $"{bytes}/{MbchValidator.MbchCharacterLimit} bytes"
-                : $"{bytes} bytes";
+            int? limit = _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
+                ? MbchValidator.MbchCharacterLimit
+                : _template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase)
+                    ? MbchValidator.SclCharacterLimit
+                    : _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase)
+                        ? MbchValidator.TeamCharacterLimit
+                        : null;
+            return limit.HasValue ? $"{bytes}/{limit.Value} bytes" : $"{bytes} bytes";
         }
     }
 
@@ -596,10 +601,17 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             if (_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
                 sectionTemplate.Title.Equals("Identity", StringComparison.OrdinalIgnoreCase))
             {
-                PopulateRelatedMbtcFiles(section);
+                PopulateRelatedTeamFiles(section, ".mbtc");
                 PopulateRelatedSiegeFiles(section);
             }
-            else if (_template.Extensions.Contains(".mbtc", StringComparer.OrdinalIgnoreCase) &&
+            else if (_template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase) &&
+                     sectionTemplate.Title.Equals("Identity", StringComparison.OrdinalIgnoreCase))
+            {
+                PopulateRelatedTeamFiles(section, ".team");
+                PopulateRelatedSiegeFiles(section);
+            }
+            else if ((_template.Extensions.Contains(".mbtc", StringComparer.OrdinalIgnoreCase) ||
+                      _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase)) &&
                      sectionTemplate.Title.Equals("Team", StringComparison.OrdinalIgnoreCase))
             {
                 PopulateRelatedSiegeFiles(section);
@@ -615,16 +627,16 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         }
     }
 
-    private void PopulateRelatedMbtcFiles(FormSectionViewModel section)
+    private void PopulateRelatedTeamFiles(FormSectionViewModel section, string extension)
     {
         if (_profile == null)
         {
             return;
         }
 
-        foreach (var mbtcFile in FindMbtcFilesReferencing(_file))
+        foreach (var teamFile in FindTeamFilesReferencing(_file, extension))
         {
-            var target = mbtcFile;
+            var target = teamFile;
             section.RelatedFiles.Add(new FormRelatedFileViewModel(
                 target,
                 () => _openFile != null ? _openFile(target) : Task.CompletedTask));
@@ -674,7 +686,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             .ToList();
     }
 
-    private List<GameFile> FindMbtcFilesReferencing(GameFile classFile)
+    private List<GameFile> FindTeamFilesReferencing(GameFile classFile, string extension)
     {
         if (_profile == null)
         {
@@ -689,8 +701,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
         var entries = _profile.BuildEntries();
         return entries
-            .Where(e => e.Extension.Equals(".mbtc", StringComparison.OrdinalIgnoreCase) &&
-                        MbtcReferencesClass(e.File.Document, aliases))
+            .Where(e => e.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase) &&
+                        TeamReferencesClass(e.File.Document, aliases))
             .OrderBy(e => e.IsShadowed ? 1 : 0)
             .ThenBy(e => e.File.FileName, StringComparer.OrdinalIgnoreCase)
             .GroupBy(e => e.File.NormalizedPath, StringComparer.OrdinalIgnoreCase)
@@ -699,7 +711,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             .ToList();
     }
 
-    private static bool MbtcReferencesClass(FaDocument document, IReadOnlyList<string> aliases)
+    private static bool TeamReferencesClass(FaDocument document, IReadOnlyList<string> aliases)
     {
         static bool Matches(FaKeyValueToken token, IReadOnlyList<string> names)
         {
@@ -730,7 +742,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         return false;
     }
 
-    /// <summary>Opens a class .mbch file matching the given class name or alias.</summary>
+    /// <summary>Opens a class file matching the given class name or alias:
+    /// .mbch for MB2 teams, .scl for JA siege teams.</summary>
     public async Task<bool> OpenClassInFormAsync(string? className)
     {
         if (_profile == null || _openFile == null || string.IsNullOrWhiteSpace(className))
@@ -738,9 +751,13 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             return false;
         }
 
+        string extension = _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase) ||
+                           _template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase)
+            ? ".scl"
+            : ".mbch";
         string target = className.Trim();
         var match = _profile.BuildEntries()
-            .Where(e => e.Extension.Equals(".mbch", StringComparison.OrdinalIgnoreCase) &&
+            .Where(e => e.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase) &&
                         ClassFileMatches(e.File, target))
             .OrderBy(e => e.IsShadowed ? 1 : 0)
             .Select(e => e.File)
@@ -1578,28 +1595,37 @@ public sealed record EnumOptionViewModel(string Value, string Label, string? Des
 
 public sealed class FlagsFieldViewModel : FieldViewModel
 {
+    // The class parsers skip line breaks before a value, so a blank key would
+    // swallow the next line or hit the end of the block. "0" means no flags.
+    private readonly string _emptyValue;
+
     public FlagsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
         : base(template, value, isTopLevel, changed)
     {
         FlagItems = [];
+        _emptyValue = template.Repeated || string.IsNullOrWhiteSpace(value) ? string.Empty : "0";
         var data = enums.GetEnum(template.EnumRef);
 
         // Authored tokens in file order, deduplicated case-insensitively. The old
         // code enumerated a HashSet, which does not preserve file order and let
         // any toggle silently reorder the pipe list.
         var authored = new List<string>();
-        foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        bool zeroSentinel = string.Equals(value.Trim(), "0", StringComparison.Ordinal);
+        if (!zeroSentinel)
         {
-            if (!authored.Contains(token, StringComparer.OrdinalIgnoreCase))
+            foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                authored.Add(token);
+                if (!authored.Contains(token, StringComparer.OrdinalIgnoreCase))
+                {
+                    authored.Add(token);
+                }
             }
         }
 
         foreach (string token in authored)
         {
             var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
-            var item = new FlagItemViewModel(match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true);
+            var item = new FlagItemViewModel(match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true, match);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
@@ -1611,7 +1637,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
                 continue;
             }
 
-            var item = new FlagItemViewModel(enumValue.Value, enumValue.DisplayLabel, false);
+            var item = new FlagItemViewModel(enumValue.Value, enumValue.DisplayLabel, false, enumValue);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
@@ -1640,21 +1666,26 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
     private void OnFlagsChanged()
     {
-        Value = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
+        string joined = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
+        Value = joined.Length > 0 ? joined : _emptyValue;
     }
 }
 
 public sealed class FlagItemViewModel : ViewModelBase
 {
-    public FlagItemViewModel(string value, string label, bool isChecked)
+    public FlagItemViewModel(string value, string label, bool isChecked, EnumValue? documentation = null)
     {
         Value = value;
-        Label = label;
+        Label = documentation?.IsIncomplete == true ? $"{label} (incomplete)" : label;
+        HelpText = string.IsNullOrWhiteSpace(documentation?.Description)
+            ? value
+            : value + Environment.NewLine + documentation.Description;
         _isChecked = isChecked;
     }
 
     public string Value { get; }
     public string Label { get; }
+    public string HelpText { get; }
 
     private bool _isChecked;
     public bool IsChecked
@@ -1757,11 +1788,14 @@ public sealed class BitmaskBitViewModel : ViewModelBase
 /// </summary>
 public sealed class LevelsFieldViewModel : FieldViewModel
 {
+    private readonly string _emptyValue;
+
     public LevelsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
         : base(template, value, isTopLevel, changed)
     {
         var options = enums.GetFieldValues(template);
         Rows = [];
+        _emptyValue = !string.IsNullOrWhiteSpace(value) && template.IsStandalone("0") ? "0" : string.Empty;
 
         // Authored tokens in file order, deduplicated case-insensitively, with
         // whether each authored level was explicit (TOKEN,level) or omitted
@@ -1860,11 +1894,12 @@ public sealed class LevelsFieldViewModel : FieldViewModel
     {
         // Bare-authored tokens (and FP_ALL) stay bare unless the user edited
         // their level; explicit TOKEN,level forms are preserved as authored.
-        Value = string.Join("|", Rows
+        string joined = string.Join("|", Rows
             .Where(r => r.Enabled)
             .Select(r => !r.IsStandalone && (r.HasExplicitLevel || r.LevelEdited)
                 ? r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)
                 : r.Token));
+        Value = joined.Length > 0 ? joined : _emptyValue;
     }
 }
 
@@ -1971,7 +2006,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             "sound" => assets.GetNames(AssetKind.Sound),
             "effect" => assets.GetNames(AssetKind.Effect),
             "saber" => assets.GetNames(AssetKind.Saber),
-            "mbch" or "class" => assets.GetNames(AssetKind.Class),
+            "mbch" or "scl" or "class" => assets.GetNames(AssetKind.Class),
             "npc" => assets.GetNames(AssetKind.Npc),
             "veh" => assets.GetNames(AssetKind.Vehicle),
             "vwp" => assets.GetNames(AssetKind.VehicleWeapon),

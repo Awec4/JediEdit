@@ -184,6 +184,16 @@ a class file omits `special1` to `special4`. The values come from `classData` in
 `bg_misc.c`. Use `[]` for a class with no defaults. Omit the property when the
 defaults are unknown, and the check is skipped unless all four slots are set.
 
+## Class flags
+
+[class_flags.json](class_flags.json) lists the names each game's
+`bgSiegeClassFlagNames` table accepts. Scope a flag with `Games` unless both
+tables contain it. Both parsers silently ignore other names, so leave out flags
+that are commented out in the MB2 table, even if old `.mbch` files use them.
+Flags that are accepted but have no effect are in
+[incomplete.json](../enum-values/class_flags/incomplete.json) and are marked
+**(incomplete)**. Descriptions appear as plain-text tooltips, so avoid Markdown.
+
 ## How enums are used
 
 - `enum` fields validate a single value against `Values`.

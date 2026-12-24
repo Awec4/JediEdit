@@ -946,7 +946,7 @@
       {
         "Value": "MB_ATT_MIRV",
         "Label": "MIRV Cluster Volley",
-        "Description": "Increases the number of rockets fired in a single volley from the MIRV launcher: 1 + Rank.\n\n** Mechanics**\n* **Rank 1:** 2 rockets per volley.\n* **Rank 2:** 3 rockets per volley.\n* **Rank 3:** 4 rockets per volley.",
+        "Description": "Increases the number of rockets fired in a single volley from the MIRV launcher: 1 + Rank.\n\nMechanics:\n- Rank 1: 2 rockets per volley.\n- Rank 2: 3 rockets per volley.\n- Rank 3: 4 rockets per volley.",
         "Levels": [
           {
             "Level": 1,
@@ -965,7 +965,7 @@
       {
         "Value": "MB_ATT_ROCK_NADE",
         "Label": "Rock Ammo Capacity",
-        "Description": "Ammo capacity and grant count for WP_ROCK_NADE thrown stone projectiles.\n\n** Mechanics**\n* **Per Rank:** Grants +1 Rock projectile to the user's reserve pool.\n* **Slot:** Placed in the 4th Quick-Throw queue slot.",
+        "Description": "Ammo capacity and grant count for WP_ROCK_NADE thrown stone projectiles.\n\nMechanics:\n- Per Rank: Grants +1 Rock projectile to the user's reserve pool.\n- Slot: Placed in the 4th Quick-Throw queue slot.",
         "Levels": [
           {
             "Level": 1,
@@ -984,7 +984,7 @@
       {
         "Value": "MB_ATT_WELDER",
         "Label": "Welder / Repair Tool",
-        "Description": "Controls damage, burn effects, and armor/droid repair efficiency for WP_WELDER.\n\n** Mechanics**\n* **Rank 1:** Base cutting damage; secondary fire repairs ally armor and droid health.\n* **Rank 2:** High thermal output; primary fire lights victims on fire.\n* **Rank 3:** Maximum cutting speed and highest repair transfer rate.",
+        "Description": "Controls damage, burn effects, and armor/droid repair efficiency for WP_WELDER.\n\nMechanics:\n- Rank 1: Base cutting damage; secondary fire repairs ally armor and droid health.\n- Rank 2: High thermal output; primary fire lights victims on fire.\n- Rank 3: Maximum cutting speed and highest repair transfer rate.",
         "Levels": [
           {
             "Level": 1,
@@ -1005,7 +1005,7 @@
       {
         "Value": "MB_ATT_FA3_FLECHETTE",
         "Label": "FA3 Flechette Mastery",
-        "Description": "Controls pellet density, alternate fire explosive canister capacity, and cycling speed for WP_FA3_FLECHETTE.\n\n** Mechanics**\n* **Rank 1:** Base shotgun issue with standard flechette spread.\n* **Rank 2:** Tightened choke with increased reserve ammunition.\n* **Rank 3:** Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling.",
+        "Description": "Controls pellet density, alternate fire explosive canister capacity, and cycling speed for WP_FA3_FLECHETTE.\n\nMechanics:\n- Rank 1: Base shotgun issue with standard flechette spread.\n- Rank 2: Tightened choke with increased reserve ammunition.\n- Rank 3: Maximum pellet discharge, explosive alt-fire canister capability, and rapid cycling.",
         "Levels": [
           {
             "Level": 1,
@@ -1024,7 +1024,7 @@
       {
         "Value": "MB_ATT_CYCLER",
         "Label": "Tusken Cycler Tuning",
-        "Description": "Controls damage, ammunition capacity, and optical scoping accuracy for the Tusken Cycler rifle (WP_CYCLER).\n\n** Mechanics**\n* **Rank 1:** Standard kinetic slugthrower rifle with optical zoom targeting scope.",
+        "Description": "Controls damage, ammunition capacity, and optical scoping accuracy for the Tusken Cycler rifle (WP_CYCLER).\n\nMechanics:\n- Rank 1: Standard kinetic slugthrower rifle with optical zoom targeting scope.",
         "Levels": [
           {
             "Level": 1,

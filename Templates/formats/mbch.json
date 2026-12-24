@@ -15,10 +15,11 @@
   "Fields": [
     {
       "Field": "name",
+      "Required": true,
       "Label": "Name",
       "Type": "string",
       "Quoted": true,
-      "Description": "Internal class name (e.g., '_H_C1_JSage')"
+      "Description": "Internal class name (e.g., '_H_C1_JSage'). Required; the game stops loading with an error without it."
     },
     {
       "Field": "MBClass",

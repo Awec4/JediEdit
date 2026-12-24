@@ -18,6 +18,8 @@ public sealed record ValidationIssue(string Field, string Message, bool IsError)
 public static class MbchValidator
 {
     public const int MbchCharacterLimit = 16384;
+    public const int SclCharacterLimit = 4096;
+    public const int TeamCharacterLimit = 2048;
 
     /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
     /// (character counts undercount multi-byte text).</summary>
@@ -83,13 +85,56 @@ public static class MbchValidator
             }
         }
 
-        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
-        {
-            issues.AddRange(CheckSizes(document, serialized));
-            issues.AddRange(ClassSpecialBindings.Check(document, enums));
-        }
+        issues.AddRange(CheckFileLimits(template, document, serialized, enums));
 
         return issues;
+    }
+
+    internal static IEnumerable<ValidationIssue> CheckFileLimits(
+        FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
+    {
+        // Block-entry rows already report their own values.
+        IEnumerable<ValidationIssue> loadErrors = template.IsBlockEntries ? [] : LoadErrorCheck.Find(document, template);
+        return loadErrors.Concat(CheckFormatLimits(template, document, serialized, enums));
+    }
+
+    private static IEnumerable<ValidationIssue> CheckFormatLimits(
+        FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
+    {
+        if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
+        {
+            return CheckSizes(document, serialized).Concat(ClassSpecialBindings.Check(document, enums));
+        }
+
+        if (template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase))
+        {
+            return CheckSclSizes(serialized);
+        }
+
+        if (template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase))
+        {
+            return CheckTeamSizes(serialized);
+        }
+
+        return [];
+    }
+
+    internal static IEnumerable<ValidationIssue> CheckSclSizes(string serialized)
+    {
+        int bytes = ByteCount(serialized);
+        if (bytes >= SclCharacterLimit)
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {SclCharacterLimit} byte JA siege class limit.", true);
+        else if (bytes > SclCharacterLimit - 256)
+            yield return new("(file)", $"File is {bytes}/{SclCharacterLimit} bytes, approaching the JA siege class limit.", false);
+    }
+
+    internal static IEnumerable<ValidationIssue> CheckTeamSizes(string serialized)
+    {
+        int bytes = ByteCount(serialized);
+        if (bytes >= TeamCharacterLimit)
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {TeamCharacterLimit} byte JA siege team limit.", true);
+        else if (bytes > TeamCharacterLimit - 256)
+            yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, string serialized)
@@ -260,6 +305,12 @@ public static class MbchValidator
 
             case "enumFlags":
             {
+                // The class parsers read a lone 0 as "no flags". Repeated keys use other parsers.
+                if (trimmed == "0" && !field.Repeated)
+                {
+                    break;
+                }
+
                 var data = enums.GetEnum(field.EnumRef);
                 if (data == null)
                 {
@@ -302,10 +353,11 @@ public static class MbchValidator
                             continue;
                         }
 
-                        if (level < 1)
+                        int minLevel = field.MinLevel ?? 1;
+                        if (level < minLevel)
                         {
                             issues.Add(new ValidationIssue(fieldKey,
-                                $"'{id}' level {level} must be at least 1.", true));
+                                $"'{id}' level {level} must be at least {minLevel}.", true));
                             continue;
                         }
 

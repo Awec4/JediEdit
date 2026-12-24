@@ -3,8 +3,9 @@
 One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. Edit all templates directly. Alongside `mbch.json`, the files `mbtc.json`,
-`npc.json`, `veh.json`, `vwp.json`, `sab.json`, and `jkb.json` are authored templates
-(`.mbtc` team fields and class lists, multi-entry `.npc` and `.veh` vehicle blocks
+`npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, and `team.json` are authored templates
+(`.mbtc` team fields and class lists, `.scl` JA siege class fields and `.team` JA siege team
+class slots, multi-entry `.npc` and `.veh` vehicle blocks
 with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/model
 refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
 `.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
@@ -225,13 +226,15 @@ duplicate expanded names cause the affected format to be skipped.
 | `Field` | Key name in the FA document (matched case-insensitively). |
 | `Label` | Form label and grid header default. |
 | `Type` | Editor/validation type (see below). |
-| `StandaloneValues` | Optional array of enum values for an `enumLevels` field. Each replaces the entire list and takes no level. Only MBCH `forcepowers` declares `FP_ALL`. |
+| `StandaloneValues` | Optional array of enum values for an `enumLevels` field. Each replaces the entire list and takes no level. MBCH `.mbch` and JA `.scl` `forcepowers` declare `FP_ALL`; `.scl` also declares `0`. |
 | `EnumRef` | Id of an enum in `Templates/enums/` for enum-typed fields. |
+| `MinLevel` | Minimum level for `enumLevels`; defaults to 1. JA `.scl` `forcepowers` uses 0. |
 | `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
 | `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |
 | `PerOccurrence` | Create one numbered editor per authored occurrence of a key in the current scope. Each editor keeps the exact token and its quoting. Use this instead of `Repeated` for ordered directives. |
 | `Quoted` | New values are written quoted when the field is added. |
+| `Required` | The game stops loading when this value is blank or missing, so JediEdit reports an error and refuses to save the file. Applies to scalar header fields and `blockList` fields of file-entry formats. Set it only when the game code confirms it. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
@@ -241,7 +244,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`). |
+| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `mbch`, `scl`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |
@@ -256,8 +259,8 @@ duplicate expanded names cause the affected format to be skipped.
 | `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted |
 | `bool` | Checkbox | `0`, `1`, `true`, `false`, or any finite numeric qboolean token |
 | `enum` | Dropdown | Value must be in `EnumRef` |
-| `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef` |
-| `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= 1 and <= `MaxLevel` / `MaxRank` or one standalone value |
+| `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef`. Unless `Repeated`, a lone `0` means none and is written when the last box is cleared |
+| `enumLevels` | Checkbox list + level box | Token in `EnumRef`, level >= `MinLevel` (default 1) and <= `MaxLevel` / `MaxRank` or one standalone value |
 | `bitmask` | Checkbox per numeric enum bit | Integer, `Min`/`Max`; enum values must be powers of two |
 | `multilineString` | Multiline text box | No double quotes |
 | `modelRef`, `skinRef`, `shaderRef`, `soundRef`, `effectRef`, `fileRef` | Text box + autocomplete | No double quotes (`vwp` suggests `.vwp` vehicle weapon names, `npc` suggests `.npc` blocks, `veh` suggests `.veh` blocks, `sab` suggests `.sab` saber blocks) |

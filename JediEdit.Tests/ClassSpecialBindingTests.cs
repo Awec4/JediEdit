@@ -70,7 +70,7 @@ public class ClassSpecialBindingTests
     {
         var template = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums)
             .FindForExtension(".mbch")!;
-        const string raw = "ClassInfo\r\n{\r\nspecial1 eas_hi_dash\r\nmeleespecial2 \"EAS_HI_SBD_ZOOM\"\r\nspecial3 EAS_HI_MELEE\r\n}\r\n";
+        const string raw = "ClassInfo\r\n{\r\nname x\r\nspecial1 eas_hi_dash\r\nmeleespecial2 \"EAS_HI_SBD_ZOOM\"\r\nspecial3 EAS_HI_MELEE\r\n}\r\n";
         var doc = FaParser.Parse(raw);
 
         for (int slot = 1; slot <= 4; slot++)

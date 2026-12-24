@@ -5,7 +5,7 @@ overhaul plan, the milestone notes, and the dependency upgrade plan. Completed
 milestones are not repeated here; see `CHANGELOG.md` for history.
 
 Status: core engine (M1), `.mbch` editing (M2), the `.mbtc` team editor and
-map/team linkage (M3), the UX overhaul (bug-fix passes, settings, themes, grid
+map/team linkage (M3), JA `.scl`/`.team` siege forms, the UX overhaul (bug-fix passes, settings, themes, grid
 overhaul, diagnostics, conditional fields, power profile), and the Avalonia 12 /
 ReactiveUI 24 dependency upgrade are complete.
 
@@ -59,7 +59,7 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — `.scl` (reuses `.mbch` class fields), `.team`, `.siege`
+1. **Remaining JA formats** — `.siege`
    (teams, objectives, `UseTeam` refs), `items.dat` / `weapons.dat` (multi-entry
    blocks, preserve comment headers, encoding fallback), and extras such as `.itm`,
    `.ent`, `.weather` (load-only first).
