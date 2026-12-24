@@ -192,6 +192,11 @@ Required states:
 
 ## Planned preview workspace
 
+Step 04 adds **Model** beside **Raw** in the existing editor tabs. A searchable
+MD3 path and **Reset camera** sit above the viewport. The model summary or
+load error appears under the path. Compatibility warnings and backend details
+appear below the viewport. The larger workspace mockups remain future work.
+
 These mockups illustrate the [viewer and editor plan](model-viewer-plan.md).
 Keep the existing Form, Raw and Diagnostics tabs. Dock a collapsible preview
 beside the editor. On narrow windows let Expand open a larger view sharing

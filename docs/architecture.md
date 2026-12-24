@@ -198,6 +198,7 @@ Services/Preview/
   PlaybackClock.cs
   EffectResolver.cs      EffectSimulator.cs
 Rendering/
+  Md3Preview.cs          PreviewSession.cs      OpenGlBackend.cs
   PreviewRenderer.cs     OrbitCamera.cs         TextureCache.cs
   ModelRenderer.cs       MaterialRenderer.cs    ParticleRenderer.cs
   Shaders/               GPU programs maintained by JediEdit
@@ -206,7 +207,7 @@ Templates/formats/
 ViewModels/
   ModelPreviewViewModel.cs  ShaderEditorViewModel.cs  EffectEditorViewModel.cs
 Views/
-  ModelPreviewView.axaml    ShaderEditorView.axaml    EffectEditorView.axaml
+  MainView.axaml (Model tab)  ShaderEditorView.axaml    EffectEditorView.axaml
   PreviewViewport.cs
 ```
 
@@ -258,6 +259,20 @@ frame index selects the surface vertices and the model's bounds, local origin,
 radius and tags. Tag transforms place the local axes in matrix rows for
 `System.Numerics`. Tag-only weapon files can have inverted empty bounds.
 No viewer controls or GPU resources are involved in decoding.
+
+The reader warns above the game maxima of 999 vertices and 1,999 triangles
+per surface and separately above the nominal MD3 maxima of 4,096 and 8,192.
+Inspection budgets allow 65,536 vertices and 131,072 triangles per surface
+within the 64 MiB asset limit. The preview caps expansion at 524,288 triangles
+across all surfaces to bound CPU and GPU buffer sizes.
+
+The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets
+paths from `AssetIndex.GetMd3Paths` and follows direct MD3 references from
+the existing FA tokens. A cancellable worker resolves, decodes and prepares
+the mesh. Only the current request can publish its result. `Md3Preview`
+centres the first pose on referenced vertices, converts Z-up to Y-up and
+uses normals for neutral lighting. `PreviewSession.SetModel` resets the
+camera and submits double-sided triangles through the existing backend.
 
 ### Preview data flow
 

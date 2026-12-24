@@ -6,10 +6,25 @@ format has a template, and save changes without rewriting untouched text.
 
 ## 3D preview
 
+Open the **Model** tab beside **Raw** to inspect an MD3 without launching
+the game. Search loaded models by part of their path, use the dropdown arrow
+to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
+You can also use **Open File(s)…** with the **MD3 models** filter. Loose
+models appear in the picker by filename and have no editable text row.
+
+Selecting a block follows its first direct `.md3` value. Whole-file rows
+also search nested fields such as `WeaponInfo`. A missing or malformed model
+clears the previous mesh.
+The first frame uses neutral lighting. Textures, skins and model animation
+are still planned. Tag-only models show counts without drawing geometry.
+Each surface above 999 vertices or 1,999 triangles gets a compatibility
+warning. The game can reject these models even when JediEdit displays them.
+Browsing does not edit the model or its referring text.
+
 Select **3D Preview** on the ribbon to open the test scene in a separate
 window. The three crystals are built in. For a shader, select a material
-in the grid and use **Preview** in its stage toolbar. Both windows share
-the camera controls below. Game model loading is planned.
+in the grid and use **Preview** in its stage toolbar. All three previews
+share the camera controls below.
 
 | Action | Mouse | Keyboard with viewport focused |
 |---|---|---|
@@ -18,7 +33,7 @@ the camera controls below. Game model loading is planned.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
-The scene starts paused. **Play** advances the preview. The crystal display
+The separate preview windows start paused. **Play** advances the preview. The crystal display
 turns once every eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
 pause at a specific time. **Restart** plays from zero. Turn off **Loop** to
 stop at the end. Hiding or minimizing the window suspends playback until it
@@ -26,8 +41,8 @@ returns. Closing the window ends the session.
 
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
-New windows start on Classic. The crystals use vertex colours only, so all
-three targets look alike and report game shading as unsupported for this scene.
+Previews start on Classic. The crystals and MD3 models use vertex colours
+only, so all three targets look alike and report game shading as unsupported.
 
 **Backend** shows the actual graphics API, driver version and viewport size
 in pixels. Selecting Vulkan as the game target still uses the OpenGL backend.

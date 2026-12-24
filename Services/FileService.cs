@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 
@@ -208,7 +209,7 @@ public sealed class FileService
         }
     }
 
-    internal static byte[] ReadEntryBytes(ZipArchiveEntry entry, int limit)
+    internal static byte[] ReadEntryBytes(ZipArchiveEntry entry, int limit, CancellationToken cancellation = default)
     {
         if (entry.Length > limit)
         {
@@ -216,16 +217,17 @@ public sealed class FileService
         }
 
         using var stream = entry.Open();
-        return ReadBounded(stream, entry.FullName, limit);
+        return ReadBounded(stream, entry.FullName, limit, cancellation);
     }
 
-    internal static byte[] ReadBounded(Stream stream, string name, int limit)
+    internal static byte[] ReadBounded(Stream stream, string name, int limit, CancellationToken cancellation = default)
     {
         using var buffer = new MemoryStream();
         byte[] chunk = new byte[81920];
         int read;
         while ((read = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, limit - buffer.Length + 1))) > 0)
         {
+            cancellation.ThrowIfCancellationRequested();
             if (buffer.Length + read > limit)
             {
                 throw new InvalidDataException($"Asset '{name}' exceeds the {limit} byte limit.");

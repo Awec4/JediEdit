@@ -588,12 +588,15 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    public ModelPreviewViewModel ModelPreview { get; } = new();
+
     public EntryRowViewModel? SelectedRow
     {
         get => _selectedRow;
         private set
         {
             this.RaiseAndSetIfChanged(ref _selectedRow, value);
+            ModelPreview.SetContext(_activeProfile, value?.Entry);
             RefreshDuplicateDetails();
             RaiseEditorState();
         }
@@ -827,7 +830,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task OpenFilesAsync()
     {
         if (IsBusy || !await EnsureProfileAsync()) return;
-        if (await InteractionHelper.OpenTextFilesAsync() is { } paths)
+        if (await InteractionHelper.OpenFilesAsync() is { } paths)
         {
             await OpenPathsAsync([], paths);
         }
@@ -902,6 +905,11 @@ public sealed partial class MainViewModel : ViewModelBase
             }
 
             await RebuildRowsAsync();
+            if (loadedLoose.LastOrDefault(p => p.EndsWith(".md3", StringComparison.OrdinalIgnoreCase)) is { } model)
+            {
+                ModelPreview.Active = true;
+                ModelPreview.Path = Path.GetFileName(model);
+            }
             if (failures.Count > 0)
             {
                 ShowTransientStatus($"Failed to open {failures.Count} source(s): {string.Join("; ", failures)}");
@@ -1118,6 +1126,7 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 var loaded = _fileService.LoadLooseFiles(profile, loosePaths);
                 loadedLoose?.AddRange(loaded.Select(file => file.LoosePath!));
+                loadedLoose?.AddRange(loosePaths.Where(p => p.EndsWith(".md3", StringComparison.OrdinalIgnoreCase)));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -1356,6 +1365,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void InstallRows(List<EntryRowViewModel> rows)
     {
+        ModelPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
         EndRelatedView();
         _allRows = rows;
 

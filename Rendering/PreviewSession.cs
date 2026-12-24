@@ -20,9 +20,10 @@ public enum PreviewSupport
     Verified
 }
 
-public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMaterial? Surface = null)
+public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMaterial? Surface = null,
+    VisibleFaces GeometryFaces = VisibleFaces.Front)
 {
-    public VisibleFaces Faces => Surface?.Faces ?? VisibleFaces.Front;
+    public VisibleFaces Faces => Surface?.Faces ?? GeometryFaces;
     public PreviewSupport GameShading => Surface == null ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
 }
 
@@ -62,7 +63,18 @@ public sealed class PreviewSession
     }
 
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
-    public PreviewMaterial Material => new(Target, _surface);
+    private VisibleFaces _geometryFaces = VisibleFaces.Front;
+    public PreviewMaterial Material => new(Target, _surface, _geometryFaces);
+
+    public void SetModel(ReadOnlyMemory<PreviewVertex> vertices)
+    {
+        _vertices = vertices;
+        _surface = null;
+        _shape = null;
+        _geometryFaces = VisibleFaces.Both;
+        SetSample(TimeSpan.Zero, Matrix4x4.Identity);
+        Camera.Reset();
+    }
 
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {

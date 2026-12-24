@@ -80,8 +80,11 @@ verify vertex scaling, packed normals, UVs, winding and rotated attachment
 axes. It checks truncated files, invalid counts and offsets, non-finite
 values and out-of-range indices. With `ExampleFiles/base/assets1.pk3`
 present, the corpus test scans every MD3 and resolves the saber and a
-tag-only blaster hand through the profile. Run the focused tests with
-`dotnet test JediEdit.sln --filter FullyQualifiedName~Md3ReaderTests`.
+tag-only blaster hand through the profile. Synthetic surfaces test both
+game and format warning thresholds. `ModelPreviewTests` covers framing,
+late completions, missing assets, loose files, profile changes and browsing
+clean and dirty saber definitions. Run the focused tests with
+`dotnet test JediEdit.sln --filter "FullyQualifiedName~Md3ReaderTests|FullyQualifiedName~ModelPreviewTests"`.
 
 `FileComparisonTests` covers lazy duplicate details, filtered navigation,
 same-file shader definitions, line alignment, encoding differences, dirty

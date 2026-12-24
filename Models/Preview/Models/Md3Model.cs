@@ -5,7 +5,10 @@ namespace JediEdit.Models.Preview;
 
 /// <summary>Game-space geometry. Frame i indexes both the model metadata and every surface pose.</summary>
 public sealed record Md3Model(string Name, int Flags, ImmutableArray<Md3Frame> Frames,
-    ImmutableArray<Md3Surface> Surfaces);
+    ImmutableArray<Md3Surface> Surfaces)
+{
+    public ImmutableArray<string> CompatibilityWarnings { get; init; } = [];
+}
 
 public sealed record Md3Frame(string Name, Vector3 BoundsMin, Vector3 BoundsMax, Vector3 LocalOrigin,
     float Radius, ImmutableArray<Md3Tag> Tags);

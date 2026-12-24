@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Threading;
 using JediEdit.Models.Game;
 
 namespace JediEdit.Services.Preview;
@@ -61,22 +62,23 @@ public sealed class AssetResolver(GameProfile profile)
             : null;
     }
 
-    public byte[] ReadBytes(string gamePath, int limit = MaxAssetBytes)
+    public byte[] ReadBytes(string gamePath, int limit = MaxAssetBytes, CancellationToken cancellation = default)
     {
+        cancellation.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegative(limit);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, MaxAssetBytes);
         var source = Resolve(gamePath) ?? throw new FileNotFoundException("Asset not found.", gamePath);
-        return ReadSource(source, limit);
+        return ReadSource(source, limit, cancellation);
     }
 
-    internal static byte[] ReadSource(AssetSource source, int limit)
+    internal static byte[] ReadSource(AssetSource source, int limit, CancellationToken cancellation = default)
     {
         if (source.ArchivePath != null)
         {
             using var archive = ZipFile.OpenRead(source.ArchivePath);
             var entry = archive.GetEntry(source.EntryName)
                 ?? throw new FileNotFoundException("Archive entry no longer exists.", source.EntryName);
-            return FileService.ReadEntryBytes(entry, limit);
+            return FileService.ReadEntryBytes(entry, limit, cancellation);
         }
 
         using var stream = File.OpenRead(source.LoosePath!);
@@ -85,6 +87,6 @@ public sealed class AssetResolver(GameProfile profile)
             throw new InvalidDataException($"Asset '{source.EntryName}' exceeds the {limit} byte limit.");
         }
 
-        return FileService.ReadBounded(stream, source.EntryName, limit);
+        return FileService.ReadBounded(stream, source.EntryName, limit, cancellation);
     }
 }

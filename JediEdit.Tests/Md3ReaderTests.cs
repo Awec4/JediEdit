@@ -14,7 +14,7 @@ public sealed class Md3ReaderTests
     private const int Vertices = Uvs + 24, SurfaceSize = Vertices + 2 * 3 * 8;
     private const int End = Surfaces + 2 * SurfaceSize;
 
-    private static byte[] Fixture()
+    internal static byte[] Fixture()
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -121,14 +121,39 @@ public sealed class Md3ReaderTests
         Assert.Equal("tag_blade", Assert.Single(model.Frames[1].Tags).Name);
     }
 
-    [Fact]
-    public void OversizedSurfaceReportsTheFormatLimit()
+    [Theory]
+    [InlineData(999, 1999, false, false)]
+    [InlineData(1000, 1999, true, false)]
+    [InlineData(999, 2000, true, false)]
+    [InlineData(4096, 8192, true, false)]
+    [InlineData(4284, 100, true, true)]
+    [InlineData(999, 8193, true, true)]
+    public void LargeValidSurfacesRemainInspectable(int vertices, int triangles, bool runtime, bool format)
     {
         var bytes = Fixture();
-        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(Surfaces + 80), 4284);
-        var error = Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes));
-        Assert.Contains("vertex", error.Message);
-        Assert.Contains("4096", error.Message);
+        int uv = Triangles + triangles * 12;
+        int xyz = uv + vertices * 8;
+        int size = xyz + vertices * 16;
+        Array.Resize(ref bytes, Surfaces + size);
+        Array.Clear(bytes, Surfaces + Triangles, size - Triangles);
+        void Set(int offset, int value) => BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
+        Set(84, 1);
+        Set(104, bytes.Length);
+        Set(Surfaces + 76, 0);
+        Set(Surfaces + 80, vertices);
+        Set(Surfaces + 84, triangles);
+        Set(Surfaces + 96, uv);
+        Set(Surfaces + 100, xyz);
+        Set(Surfaces + 104, size);
+        Set(Surfaces + Triangles, vertices - 1);
+        var model = Md3Reader.Read(bytes);
+        Assert.Equal(vertices, Assert.Single(model.Surfaces).Frames[0].Length);
+        var preview = Rendering.Md3Preview.Create(model);
+        Assert.Equal(triangles * 3, preview.Vertices.Length);
+        Assert.Equal(runtime, preview.Warnings.Contains("Game maximum"));
+        Assert.Equal(format, preview.Warnings.Contains("MD3 format"));
+        if (runtime) Assert.Contains("Part_0", Assert.Single(model.CompatibilityWarnings));
+        else Assert.Empty(model.CompatibilityWarnings);
     }
 
     [Fact]
@@ -163,6 +188,7 @@ public sealed class Md3ReaderTests
     [InlineData(Surfaces + 72, 1)]
     [InlineData(Surfaces + 76, int.MaxValue)]
     [InlineData(Surfaces + 80, int.MaxValue)]
+    [InlineData(Surfaces + 80, 4284)] // Large counts still require a complete buffer.
     [InlineData(Surfaces + 84, int.MaxValue)]
     [InlineData(Surfaces + 88, -1)]
     [InlineData(Surfaces + 92, Triangles)]

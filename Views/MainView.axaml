@@ -52,6 +52,39 @@
         <TabItem Name="RawTab" Header="Raw">
           <views:EditorPane />
         </TabItem>
+        <TabItem Name="ModelTab" Header="Model" IsSelected="{Binding ModelPreview.Active, Mode=TwoWay}">
+          <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <views:FilterableDropdown Name="ModelPath" ItemsSource="{Binding ModelPreview.Paths}"
+                                        Text="{Binding ModelPreview.Path, Mode=TwoWay}"
+                                        PlaceholderText="Search models or enter an MD3 path" />
+              <Button Grid.Column="1" Content="Reset camera" Click="ResetModelCamera"
+                      IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Grid>
+            <StackPanel Grid.Row="1" Spacing="6">
+              <WrapPanel>
+                <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Name="ModelRenderer" MinWidth="104" />
+                <TextBlock Text="Untextured · Game shading unsupported" VerticalAlignment="Center"
+                           Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
+              </WrapPanel>
+              <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
+            </StackPanel>
+            <views:PreviewViewport Grid.Row="2" Name="ModelViewport" Focusable="True"
+                                   Model="{Binding ModelPreview.Preview}"
+                                   IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ScrollViewer Grid.Row="3" MaxHeight="108" HorizontalScrollBarVisibility="Disabled">
+              <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Warning}" />
+            </ScrollViewer>
+            <StackPanel Grid.Row="4" Spacing="3">
+              <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}"
+                         IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
+                         Foreground="{DynamicResource FgSecondary}" />
+            </StackPanel>
+          </Grid>
+        </TabItem>
         <TabItem Name="DiagnosticsTab" Header="Diagnostics"
                  IsVisible="{Binding ShowDiagnosticsTab}">
           <views:DiagnosticsPane />

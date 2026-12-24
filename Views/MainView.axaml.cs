@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using JediEdit.Rendering;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -14,10 +15,19 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        ModelViewport.StatusChanged += status => ModelBackend.Text = status;
+        ModelRenderer.ItemsSource = System.Enum.GetValues<GameRenderer>();
+        ModelRenderer.SelectedItem = ModelViewport.Target;
+        ModelRenderer.SelectionChanged += (_, _) =>
+        {
+            if (ModelRenderer.SelectedItem is GameRenderer target) ModelViewport.Target = target;
+        };
         AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
     }
+
+    private void ResetModelCamera(object? sender, RoutedEventArgs e) => ModelViewport.ResetCamera();
 
     private void OnShowDuplicates(object? sender, RoutedEventArgs e) => _vm?.ShowAllDuplicates();
 

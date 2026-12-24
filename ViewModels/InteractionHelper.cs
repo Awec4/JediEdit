@@ -42,9 +42,10 @@ public static class InteractionHelper
         return files;
     }
 
-    public static async Task<List<string>?> OpenTextFilesAsync()
+    public static async Task<List<string>?> OpenFilesAsync()
     {
-        var files = await PickFilesAsync("Open text files", TextFilter);
+        var files = await PickFilesAsync("Open text files or MD3 models",
+            [.. TextFilter, new FilePickerFileType("MD3 models") { Patterns = ["*.md3", "*.MD3"] }]);
         return files;
     }
 

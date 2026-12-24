@@ -11,6 +11,25 @@ namespace JediEdit.Views;
 
 public sealed class PreviewViewport : Border
 {
+    public static readonly StyledProperty<Md3Preview?> ModelProperty =
+        AvaloniaProperty.Register<PreviewViewport, Md3Preview?>(nameof(Model));
+
+    public Md3Preview? Model
+    {
+        get => GetValue(ModelProperty);
+        set => SetValue(ModelProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ModelProperty)
+        {
+            _session.SetModel(Model?.Vertices ?? ReadOnlyMemory<PreviewVertex>.Empty);
+            _requestFrame();
+        }
+    }
+
     private readonly PreviewSession _session = new(PrototypeMesh.Create());
     private readonly Action _requestFrame;
     private Point _last;

@@ -14,7 +14,8 @@ public static class Md3Reader
     private const int HeaderSize = 108, SurfaceHeaderSize = 108;
     private const int FrameSize = 56, TagSize = 112, ShaderSize = 68, VertexSize = 8;
     private const int MaxFrames = 1024, MaxTags = 16, MaxSurfaces = 64;
-    private const int MaxShaders = 256, MaxVertices = 4096, MaxTriangles = 8192;
+    // Inspection budgets keep all section products within Int32 even at 1024 frames.
+    private const int MaxShaders = 256, MaxVertices = 65536, MaxTriangles = 131072;
 
     private readonly record struct Region(int Offset, int Length);
 
@@ -22,7 +23,7 @@ public static class Md3Reader
         int Vertices, int IndexOffset, int ShaderOffset, int UvOffset, int VertexOffset);
 
     /// <summary>Reads a little-endian IDP3 v15 asset without retaining the source buffer.</summary>
-    /// <exception cref="InvalidDataException">The asset is malformed or exceeds the MD3 limits.</exception>
+    /// <exception cref="InvalidDataException">The asset is malformed or exceeds inspection limits.</exception>
     public static Md3Model Read(ReadOnlySpan<byte> bytes, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -88,9 +89,24 @@ public static class Md3Reader
         }
 
         var meshes = ImmutableArray.CreateBuilder<Md3Surface>(surfaces);
+        var warnings = ImmutableArray.CreateBuilder<string>();
         foreach (var layout in layouts[..surfaces])
-            meshes.Add(DecodeSurface(bytes.Slice(layout.Offset, layout.Length), layout, frames, cancellation));
-        return new(Name(bytes, 8), Int(bytes, 72), metadata.MoveToImmutable(), meshes.MoveToImmutable());
+        {
+            var mesh = DecodeSurface(bytes.Slice(layout.Offset, layout.Length), layout, frames, cancellation);
+            meshes.Add(mesh);
+            // R_LoadMD3 rejects equality with SHADER_MAX_VERTEXES and SHADER_MAX_INDEXES.
+            if (layout.Vertices >= 1000 || layout.Triangles >= 2000)
+            {
+                string format = layout.Vertices > 4096 || layout.Triangles > 8192
+                    ? " Also exceeds MD3 format limits (4096 vertices, 8192 triangles)." : "";
+                warnings.Add($"Surface {meshes.Count} '{mesh.Name}' has {layout.Vertices} vertices and " +
+                    $"{layout.Triangles} triangles. Game maximum per surface is 999 vertices and 1999 triangles.{format}");
+            }
+        }
+        return new(Name(bytes, 8), Int(bytes, 72), metadata.MoveToImmutable(), meshes.MoveToImmutable())
+        {
+            CompatibilityWarnings = warnings.ToImmutable()
+        };
     }
 
     private static SurfaceLayout ValidateSurface(ReadOnlySpan<byte> bytes, int start, int frames)
