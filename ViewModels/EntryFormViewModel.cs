@@ -668,10 +668,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         }
 
         List<FaToken>? scope = HeaderScope(_file.Document);
-        var kv = scope?
-            .OfType<JediEdit.Models.Fa.FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
-        return kv?.Value;
+        return scope == null ? null : FaDocument.FindEffective(scope, fieldKey, _template.LastValueWins)?.Value;
     }
 
     private void BuildSections(FaDocument document)
@@ -695,7 +692,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 bool isTopLevel = !_template.IsBlockEntries &&
                     (_template.IsTopLevel || fieldTemplate.Type == "multilineString");
                 List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
-                foreach (var created in FormFieldBinding.CreateFields(scope, fieldTemplate, _enums, _assets, isTopLevel, _changed))
+                foreach (var created in FormFieldBinding.CreateFields(scope, fieldTemplate, _enums, _assets, isTopLevel, _changed,
+                             _template.LastValueWins))
                 {
                     HookField(created, section.Fields);
                     section.Fields.Add(created);
@@ -904,7 +902,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 int index = 0;
                 foreach (var child in (HeaderScope(document) ?? []).OfType<FaBlockToken>().Where(b => b.IsAnonymous))
                 {
-                    AddTab(new FormBlockViewModel(_file, child, blockTemplate, _enums, _assets, _changed, ++index));
+                    AddTab(new FormBlockViewModel(_file, child, blockTemplate, _enums, _assets, _changed, ++index,
+                        _template.LastValueWins));
                 }
                 continue;
             }
@@ -918,7 +917,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                 continue;
             }
 
-            AddTab(new FormBlockViewModel(_file, block, blockTemplate, _enums, _assets, _changed));
+            AddTab(new FormBlockViewModel(_file, block, blockTemplate, _enums, _assets, _changed,
+                lastWins: _template.LastValueWins));
 
         }
 
@@ -975,7 +975,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         foreach (var blockList in _template.Fields.Where(f =>
                      f.Type == "blockList" && !f.HideInForm && IsForActiveGame(f)))
         {
-            var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
+            var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed,
+                lastWins: _template.LastValueWins);
             HookBlockList(vm);
             BlockLists.Add(vm);
             AllTabs.Add(vm);
@@ -1071,11 +1072,14 @@ public sealed class FormRelatedFileViewModel : ViewModelBase
 internal static class FormFieldBinding
 {
     public static IEnumerable<FieldViewModel> CreateFields(List<FaToken> scope, FieldTemplate field,
-        EnumDataService enums, AssetIndex assets, bool isTopLevel, Action changed)
+        EnumDataService enums, AssetIndex assets, bool isTopLevel, Action changed, bool lastWins)
     {
         if (!field.PerOccurrence)
         {
-            yield return FieldViewModelFactory.Create(field, ReadValue(scope, field), enums, assets, isTopLevel, changed);
+            var single = FieldViewModelFactory.Create(
+                field, ReadValue(scope, field, lastWins), enums, assets, isTopLevel, changed);
+            single.LastValueWins = lastWins;
+            yield return single;
             yield break;
         }
 
@@ -1095,7 +1099,7 @@ internal static class FormFieldBinding
         }
     }
 
-    public static string ReadValue(IEnumerable<FaToken> scope, FieldTemplate field)
+    public static string ReadValue(IReadOnlyCollection<FaToken> scope, FieldTemplate field, bool lastWins)
     {
         var tokens = scope
             .OfType<FaKeyValueToken>()
@@ -1107,7 +1111,7 @@ internal static class FormFieldBinding
             return string.Join("|", tokens.Select(t => t.Value));
         }
 
-        return tokens.FirstOrDefault()?.Value ?? field.Default ?? string.Empty;
+        return FaDocument.FindEffective(scope, field.Field, lastWins)?.Value ?? field.Default ?? string.Empty;
     }
 }
 
@@ -1137,6 +1141,9 @@ public abstract class FieldViewModel : ViewModelBase
         Label = $"{Label} {number}";
     }
     public bool IsTopLevel { get; }
+
+    /// <summary>Which duplicate of the key this editor shows and changes.</summary>
+    internal bool LastValueWins { get; set; }
 
     protected Action ChangedCallback { get; }
 
@@ -1273,6 +1280,8 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
+        // Reads, writes and removals must all resolve to the same scope.
+        blockKey = IsTopLevel ? null : blockKey ?? targetBlock?.Key ?? "ClassInfo";
         string commitValue = CommitValue(enums);
 
         // A raw double quote would terminate a quoted FA value and corrupt the
@@ -1305,7 +1314,7 @@ public abstract class FieldViewModel : ViewModelBase
             return CommitRepeated(document, blockKey, enums, targetBlock);
         }
 
-        var original = FindToken(document, Key, blockKey, IsTopLevel, targetBlock)?.Value;
+        var original = FindToken(document, blockKey, targetBlock)?.Value;
         if (string.Equals(original, commitValue, StringComparison.Ordinal))
         {
             // The user typed and reverted (or re-committed an already-written
@@ -1324,8 +1333,17 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        SetValue(document, blockKey, Key, commitValue, ResolveQuotes(document, blockKey, targetBlock), IsTopLevel, targetBlock,
-            FieldTemplate.Leading);
+        bool quoted = ResolveQuotes(document, blockKey, targetBlock);
+        if (string.IsNullOrWhiteSpace(commitValue) && (!quoted || !IsTextType(FieldTemplate.Type)))
+        {
+            // The class parsers skip line breaks before a value, so a bare key would
+            // take the next line as its value. Clearing the field unsets the key.
+            Error = string.Empty;
+            // All occurrences go, so that no shadowed line takes over.
+            return document.RemoveValueAll(blockKey, Key, targetBlock) > 0;
+        }
+
+        document.SetValue(blockKey, Key, commitValue, quoted, targetBlock, FieldTemplate.Leading, LastValueWins);
         var issue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums);
         Error = issue?.Message ?? string.Empty;
         return true;
@@ -1334,21 +1352,15 @@ public abstract class FieldViewModel : ViewModelBase
     private bool CommitDirective(FaBlockToken block)
     {
         Error = string.Empty;
-        var token = FieldTemplate.PerOccurrence ? _occurrence : block.Children.OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(Key, StringComparison.OrdinalIgnoreCase));
+        var token = FieldTemplate.PerOccurrence
+            ? _occurrence
+            : FaDocument.FindEffective(block.Children, Key, LastValueWins);
         if (token != null && !block.Children.Contains(token)) return false;
         bool flag = FieldTemplate.Type == "presence";
         if (flag ? Value != "1" : string.IsNullOrWhiteSpace(Value))
         {
             if (token == null) return false;
-            if (token.TrailingComment.Length > 0)
-            {
-                block.Children[block.Children.IndexOf(token)] = new FaCommentToken
-                {
-                    Text = token.LeadingWhitespace + token.TrailingComment, LineEnding = token.LineEnding
-                };
-            }
-            else block.Children.Remove(token);
+            FaDocument.RemoveLine(block.Children, block.Children.IndexOf(token));
             _occurrence = null;
             // A later focus change must not remove another line with the same key.
             IsDirty = false;
@@ -1443,49 +1455,18 @@ public abstract class FieldViewModel : ViewModelBase
 
     private List<FaToken>? ScopeTokens(FaDocument document, string? blockKey, FaBlockToken? targetBlock)
     {
-        if (IsTopLevel)
+        if (blockKey == null)
         {
             return document.Tokens;
         }
 
-        if (targetBlock != null)
-        {
-            return targetBlock.Children;
-        }
-
-        if (blockKey != null)
-        {
-            return document.FindBlock(blockKey)?.Children;
-        }
-
-        return document.FindBlock("ClassInfo")?.Children;
+        return targetBlock?.Children ?? document.FindBlock(blockKey)?.Children;
     }
 
-    private static FaKeyValueToken? FindToken(
-        FaDocument document, string key, string? blockKey, bool isTopLevel, FaBlockToken? targetBlock = null)
-    {
-        IEnumerable<FaToken>? tokens;
-        if (isTopLevel)
-        {
-            tokens = document.Tokens;
-        }
-        else if (targetBlock != null)
-        {
-            tokens = targetBlock.Children;
-        }
-        else if (blockKey != null)
-        {
-            tokens = document.FindBlock(blockKey)?.Children;
-        }
-        else
-        {
-            tokens = document.FindBlock("ClassInfo")?.Children;
-        }
-
-        return tokens?
-            .OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
-    }
+    private FaKeyValueToken? FindToken(FaDocument document, string? blockKey, FaBlockToken? targetBlock) =>
+        ScopeTokens(document, blockKey, targetBlock) is { } scope
+            ? FaDocument.FindEffective(scope, Key, LastValueWins)
+            : null;
 
     /// <summary>Chooses quoting for a commit: preserve the authored token's
     /// quoting (e.g. WeaponName "Sharp Claws"), otherwise use the template hint
@@ -1493,7 +1474,7 @@ public abstract class FieldViewModel : ViewModelBase
     /// contain whitespace/comment markers are quoted so they stay one token.</summary>
     private bool ResolveQuotes(FaDocument document, string? blockKey, FaBlockToken? targetBlock = null)
     {
-        var existing = FindToken(document, Key, blockKey, IsTopLevel, targetBlock);
+        var existing = FindToken(document, blockKey, targetBlock);
         if (existing?.IsValueQuoted == true)
         {
             return true;
@@ -1518,6 +1499,9 @@ public abstract class FieldViewModel : ViewModelBase
         type is "multilineString" or "modelRef" or "skinRef" or "shaderRef"
             or "soundRef" or "effectRef" or "fileRef" or "vector3";
 
+    /// <summary>Types for which the game accepts a quoted blank value.</summary>
+    private static bool IsTextType(string type) => type == "string" || MustQuoteType(type);
+
     private static bool RequiresQuoting(string value)
     {
         if (value.Length == 0)
@@ -1537,17 +1521,6 @@ public abstract class FieldViewModel : ViewModelBase
                value.StartsWith("/*", StringComparison.Ordinal);
     }
 
-    protected void ApplyValue(FaDocument document, string? blockKey, string value)
-    {
-        SetValue(document, blockKey, Key, value, ResolveQuotes(document, blockKey), IsTopLevel);
-    }
-
-    protected static void SetValue(
-        FaDocument document, string? blockKey, string key, string value, bool quoted, bool isTopLevel,
-        FaBlockToken? targetBlock = null, bool leading = false)
-    {
-        document.SetValue(isTopLevel ? null : blockKey, key, value, quoted, targetBlock, leading);
-    }
 }
 
 public static class FieldViewModelFactory
@@ -2273,7 +2246,7 @@ public sealed class RefFieldViewModel : FieldViewModel
 public sealed class FormBlockViewModel
 {
     public FormBlockViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
-        AssetIndex assets, Action changed, int? occurrence = null)
+        AssetIndex assets, Action changed, int? occurrence = null, bool lastWins = false)
     {
         Block = block;
         string label = string.IsNullOrWhiteSpace(template.Label) ? (block.IsAnonymous ? template.Field : block.Key) : template.Label;
@@ -2283,7 +2256,7 @@ public sealed class FormBlockViewModel
 
         foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar))
         {
-            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
+            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }, lastWins))
             {
                 Fields.Add(field);
             }
@@ -2291,7 +2264,7 @@ public sealed class FormBlockViewModel
 
         foreach (var listTemplate in template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
         {
-            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, block));
+            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, block, lastWins));
         }
     }
 
@@ -2326,10 +2299,12 @@ public sealed class FormBlockListViewModel : ViewModelBase
     private readonly AssetIndex _assets;
     private readonly Action _changed;
     private readonly FaBlockToken? _parent;
+    private readonly bool _lastWins;
 
     public FormBlockListViewModel(GameFile file, FieldTemplate template, EnumDataService enums, AssetIndex assets,
-        Action changed, FaBlockToken? parent = null)
+        Action changed, FaBlockToken? parent = null, bool lastWins = false)
     {
+        _lastWins = lastWins;
         _file = file;
         _template = template;
         _enums = enums;
@@ -2367,7 +2342,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
         Instances.Clear();
         foreach (var block in TemplateBlocks.Find(_file.Document, _template, _parent))
         {
-            Instances.Add(new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed));
+            Instances.Add(new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed, _lastWins));
         }
     }
 
@@ -2378,18 +2353,9 @@ public sealed class FormBlockListViewModel : ViewModelBase
             return;
         }
 
-        int next = Instances.Count;
-        string key;
-        do
-        {
-            key = BlockName + next;
-            next++;
-        }
-        while (_file.Document.FindBlocksByPrefix(key, _parent).Any() ||
-               Instances.Any(i => i.Title.Equals(key, StringComparison.OrdinalIgnoreCase)));
-
+        string key = BlockName + TemplateBlocks.FirstFreeNumber(Instances.Select(i => i.Block), _template);
         var block = _file.Document.AddBlock(key, _parent);
-        var instance = new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed);
+        var instance = new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed, _lastWins);
         Instances.Add(instance);
         InstanceAdded?.Invoke(instance);
         _file.MarkEdited();
@@ -2405,6 +2371,15 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
         _file.Document.RemoveBlock(instance.Block, _parent);
         Instances.Remove(instance);
+        if (TemplateBlocks.NumberOf(instance.Block, _template) is { } number)
+        {
+            TemplateBlocks.CloseGap(Instances.Select(i => i.Block), _template, number);
+            foreach (var remaining in Instances)
+            {
+                remaining.RefreshTitle();
+            }
+        }
+
         _file.MarkEdited();
         _changed();
     }
@@ -2421,19 +2396,18 @@ public sealed class FormBlockListViewModel : ViewModelBase
     }
 }
 
-public sealed class FormBlockInstanceViewModel
+public sealed class FormBlockInstanceViewModel : ViewModelBase
 {
     public FormBlockInstanceViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
-        AssetIndex assets, Action changed)
+        AssetIndex assets, Action changed, bool lastWins = false)
     {
         Block = block;
-        Title = block.Key;
         Fields = [];
         BlockLists = [];
 
         foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar))
         {
-            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }))
+            foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }, lastWins))
             {
                 Fields.Add(field);
             }
@@ -2441,12 +2415,15 @@ public sealed class FormBlockInstanceViewModel
 
         foreach (var listTemplate in template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
         {
-            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, Block));
+            BlockLists.Add(new FormBlockListViewModel(file, listTemplate, enums, assets, changed, Block, lastWins));
         }
     }
 
     public FaBlockToken Block { get; }
-    public string Title { get; }
+    public string Title => Block.Key;
+
+    internal void RefreshTitle() => this.RaisePropertyChanged(nameof(Title));
+
     public ObservableCollection<FieldViewModel> Fields { get; }
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
 

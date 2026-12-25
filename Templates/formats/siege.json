@@ -149,6 +149,7 @@
           "Label": "Icons",
           "Type": "blockList",
           "BlockName": "HelpIcon",
+          "Numbering": "sparse",
           "Description": "Numbered help icon entries (HelpIcon0 to HelpIcon63).",
           "Fields": [
             {
@@ -325,6 +326,7 @@
           "Label": "Descriptions",
           "Type": "blockList",
           "BlockName": "desc",
+          "StartIndex": 1,
           "Description": "Numbered levelshot description blocks (desc1..N).",
           "Fields": [
             {
@@ -459,6 +461,8 @@
           "Label": "Objectives",
           "Type": "blockList",
           "BlockName": "Objective",
+          "StartIndex": 1,
+          "Numbering": "fixed",
           "Description": "Numbered objectives (Objective1..N) shown for this team.",
           "Fields": [
             {

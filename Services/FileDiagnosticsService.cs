@@ -35,7 +35,9 @@ public sealed record DiagnosticIssue(
     string? Key,
     string? CanonicalValue,
     FaBlockToken? TargetBlock = null,
-    bool IsMajor = false);
+    bool IsMajor = false,
+    FaKeyValueToken? Token = null,
+    bool LastValueWins = false);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate
@@ -125,6 +127,8 @@ public static class FileDiagnosticsService
                     CanonicalValue: null));
             }
 
+            CheckNumbering(blocks, blockList, listName, issues);
+
             foreach (var block in blocks)
             {
                 ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues, block);
@@ -155,7 +159,45 @@ public static class FileDiagnosticsService
                 issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null, IsMajor: issue.IsMajor));
         }
 
+        // The load check already explains some blank keys in more detail.
+        var major = issues.Where(i => i.IsMajor).Select(i => i.Location).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        issues.RemoveAll(i => i.Message == BlankMessage(i.Key) &&
+                              major.Contains(i.BlockKey == null ? i.Key! : $"{i.BlockKey}:{i.Key}"));
+
         return issues;
+    }
+
+    private static string BlankMessage(string? key) =>
+        $"'{key}' has no value, so the game reads the next text in the file as its value. " +
+        "Enter a value or remove the key.";
+
+    /// <summary>Reports numbered blocks that the game never reaches because it counts up
+    /// from the first number and stops at the first missing one.</summary>
+    private static void CheckNumbering(
+        List<FaBlockToken> blocks, FieldTemplate list, string location, List<DiagnosticIssue> issues)
+    {
+        // Subclass blocks are numbered by class slot, so gaps are normal there.
+        if (list.BlockNamesFrom != null || list.HideInForm || list.Numbering == "sparse")
+        {
+            return;
+        }
+
+        int missing = TemplateBlocks.FirstFreeNumber(blocks, list);
+        var skipped = blocks.Where(b => TemplateBlocks.NumberOf(b, list) is { } n &&
+                                        (n > missing || n < list.StartIndex))
+            .Select(b => $"'{b.Key}'").ToList();
+        if (skipped.Count == 0)
+        {
+            return;
+        }
+
+        string prefix = list.BlockName ?? list.Field;
+        issues.Add(new DiagnosticIssue(
+            DiagnosticSeverity.Warning,
+            location,
+            $"The game counts up from '{prefix}{list.StartIndex}' and stops at the first missing number. " +
+            $"'{prefix}{missing}' is missing, so it skips {string.Join(", ", skipped)}.",
+            null, DiagnosticFixKind.None, BlockKey: null, Key: null, CanonicalValue: null));
     }
 
     private static void ScanScope(
@@ -196,13 +238,14 @@ public static class FileDiagnosticsService
             issues.Add(new DiagnosticIssue(
                 template.IsBlockEntries ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
                 $"{candidateScope} / {duplicate.Key}",
-                $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the last occurrence.",
+                $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the {(template.LastValueWins ? "last" : "first")} occurrence.",
                 null,
                 DiagnosticFixKind.RemoveDuplicateKey,
                 BlockKey: blockKey,
                 Key: duplicate.Key,
                 CanonicalValue: null,
-                TargetBlock: targetBlock));
+                TargetBlock: targetBlock,
+                LastValueWins: template.LastValueWins));
         }
 
         var leadingKeys = fields.Where(f => f.Leading).Select(f => f.Field).ToList();
@@ -266,6 +309,15 @@ public static class FileDiagnosticsService
                 continue;
             }
 
+            // Only the paired-value parsers are known to read on past a line break.
+            if (!template.IsBlockEntries && kv.Value.Length == 0 && !kv.IsValueQuoted)
+            {
+                issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
+                    BlankMessage(kv.Key), null, DiagnosticFixKind.RemoveKey, blockKey, kv.Key, null, targetBlock,
+                    Token: kv));
+                continue;
+            }
+
             // An argument list can contain individually quoted paths, e.g. animMap frames.
             if (field.Type == "directive" && !kv.IsValueQuoted) continue;
             var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
@@ -289,7 +341,8 @@ public static class FileDiagnosticsService
                     BlockKey: blockKey,
                     Key: kv.Key,
                     CanonicalValue: canonical,
-                    TargetBlock: targetBlock));
+                    TargetBlock: targetBlock,
+                    Token: kv));
             }
         }
 
@@ -297,7 +350,9 @@ public static class FileDiagnosticsService
         {
             foreach (var nested in fields.Where(f => f.Type == "blockList"))
             {
-                foreach (var child in TemplateBlocks.FindInScope(scope, nested))
+                var children = TemplateBlocks.FindInScope(scope, nested);
+                CheckNumbering(children, nested, $"{blockLabel} / {nested.BlockName ?? nested.Field}", issues);
+                foreach (var child in children)
                 {
                     ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}",
                         nested.Fields, template, enums, issues, child);
@@ -324,11 +379,15 @@ public static class FileDiagnosticsService
                 return document.RenameKey(issue.BlockKey, issue.Key!, target!, issue.TargetBlock) > 0;
             }
 
+            case DiagnosticFixKind.RemoveKey when issue.Token != null:
+                return document.RemoveToken(issue.BlockKey, issue.Token, issue.TargetBlock);
+
             case DiagnosticFixKind.RemoveKey:
                 return document.RemoveValueAll(issue.BlockKey, issue.Key!, issue.TargetBlock) > 0;
 
             case DiagnosticFixKind.RemoveDuplicateKey:
-                return document.RemoveDuplicateValues(issue.BlockKey, issue.Key!, issue.TargetBlock) > 0;
+                return document.RemoveDuplicateValues(
+                    issue.BlockKey, issue.Key!, issue.TargetBlock, issue.LastValueWins) > 0;
 
             case DiagnosticFixKind.RemoveDuplicateBlock:
             {
@@ -351,31 +410,15 @@ public static class FileDiagnosticsService
 
             case DiagnosticFixKind.ApplyCanonicalValue:
             {
-                if (string.IsNullOrEmpty(issue.CanonicalValue) || string.IsNullOrEmpty(issue.Key))
+                // Other occurrences of the key may hold valid values.
+                if (string.IsNullOrEmpty(issue.CanonicalValue) || issue.Token == null ||
+                    !document.Descendants().Contains(issue.Token))
                 {
                     return false;
                 }
 
-                FaKeyValueToken? existing;
-                if (issue.TargetBlock != null)
-                {
-                    existing = issue.TargetBlock.Children.OfType<FaKeyValueToken>()
-                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
-                }
-                else if (issue.BlockKey == null)
-                {
-                    existing = document.Tokens.OfType<FaKeyValueToken>()
-                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
-                }
-                else
-                {
-                    existing = document.FindBlock(issue.BlockKey)?.Children.OfType<FaKeyValueToken>()
-                        .FirstOrDefault(t => t.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase));
-                }
-
-                bool quoted = existing?.IsValueQuoted ?? false;
-                return document.SetValue(
-                    issue.BlockKey, issue.Key, issue.CanonicalValue, quoted, issue.TargetBlock);
+                issue.Token.SetValue(issue.CanonicalValue, issue.Token.IsValueQuoted);
+                return true;
             }
 
             default:

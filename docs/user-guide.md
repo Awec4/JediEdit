@@ -576,7 +576,15 @@ and through the team→class chain for `.mbch`/`.scl` files.
 - Conditional fields appear only when their rule holds; variant slots (for example
   `model_2`) appear only after the previous slot is filled. Hidden fields are not
   discarded and keep their values.
+- Clearing a number removes its line, because the game would read the next line as the
+  value. So does unticking everything in an attribute list. A comment on that line is kept.
+  Cleared text fields are written as `""`.
+- When a key appears twice, the form shows and edits the one the game uses: the first in
+  class, team, siege and bot files, and the last in files with one entry per block, such as `.npc`.
 - Block-list tabs have **Add instance** and **Remove** buttons for repeated blocks.
+  Adding uses the first free number. Removing a `WeaponInfo`, `ForceInfo`, `AutoMap` or
+  `desc` block renumbers the ones after it. `Objective` and `HelpIcon` blocks keep their
+  numbers, because maps and other files refer to them.
 
 Changing fields never rewrites tokens you did not edit. Authored casing, token
 order, spacing, and omitted level suffixes are preserved until you change that
@@ -600,7 +608,10 @@ instead of being parsed into a broken tree.
 Diagnostics show per-file issues with severity, location, and a fix button when
 available. The tab is hidden while the selected file has no issues:
 
-- duplicate keys inside a block or duplicate block instances,
+- duplicate keys inside a block or duplicate block instances; the fix keeps the one the
+  game uses,
+- keys without a value in class, team, siege and bot files,
+- gaps in numbered blocks, which make the game skip the blocks after the gap,
 - unknown keys (with a "did you mean" suggestion when close to a template key),
 - invalid values (enum tokens, numeric ranges, duplicate quotes, levels above the
   allowed maximum, invalid booleans),

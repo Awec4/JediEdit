@@ -429,7 +429,9 @@ use the same export path with a single game-relative entry.
   in the enum data (see `Templates/enums/README.md`).
 - `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
   block instances, unknown keys with closest-match suggestions, unrecognized
-  top-level text, and the `.mbch` byte limit. Each issue carries a fix kind; fixes
+  top-level text, blank keys, gaps in numbered blocks, and the `.mbch` byte limit.
+  `FormatTemplate.LastValueWins` decides which duplicate key counts; use
+  `FaDocument.FindEffective` for reads and writes. Each issue carries a fix kind; fixes
   are explicit user actions and go through `FaDocument` so untouched bytes stay
   stable.
 - `LoadErrorCheck` finds values that make the game stop loading or crash: fields

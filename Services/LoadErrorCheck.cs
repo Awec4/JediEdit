@@ -33,7 +33,9 @@ public static class LoadErrorCheck
             return issues;
         }
 
-        if (!RequiredFields(template.Fields).Any())
+        var requiredLists = template.Fields
+            .Where(f => f.Type == "blockList" && RequiredFields(f.Fields).Any()).ToList();
+        if (requiredLists.Count == 0 && !RequiredFields(template.Fields).Any())
             return issues;
 
         var header = template.IsTopLevel
@@ -41,10 +43,11 @@ public static class LoadErrorCheck
             : TopLevelBlock(document, template.HeaderBlock!)?.Children ?? [];
         CheckRequired(header, template.Fields, template.IsTopLevel ? null : template.HeaderBlock, issues);
 
-        foreach (var list in template.Fields.Where(f => f.Type == "blockList" && RequiredFields(f.Fields).Any()))
+        foreach (var list in requiredLists)
         {
-            // The parser counts up from 0 and stops at the first missing block.
-            for (int i = 0; TopLevelBlock(document, $"{list.BlockName}{i}") is { } block; i++)
+            // The parser counts up from the first number and stops at the first missing block.
+            string prefix = list.BlockName ?? list.Field;
+            for (int i = list.StartIndex; TopLevelBlock(document, $"{prefix}{i}") is { } block; i++)
                 CheckRequired(block.Children, list.Fields, block.Key, issues);
         }
 

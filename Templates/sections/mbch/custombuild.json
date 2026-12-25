@@ -32,7 +32,7 @@
         "Description": "Can only invest in one spec (0/1)",
         "VisibleWhen": {
           "Field": "hasCustomSpec",
-          "Equals": "1"
+          "OneOf": ["1", "2", "3"]
         }
       },
       {
@@ -44,7 +44,7 @@
         "Description": "Configured default specialization index",
         "VisibleWhen": {
           "Field": "hasCustomSpec",
-          "Equals": "1"
+          "OneOf": ["1", "2", "3"]
         }
       },
       {
@@ -55,7 +55,7 @@
         "Description": "Name for spec tab {i}",
         "VisibleWhen": {
           "Field": "hasCustomSpec",
-          "Equals": "1"
+          "OneOf": ["1", "2", "3"]
         },
         "Repeat": {
           "From": 1,
@@ -70,7 +70,7 @@
         "Description": "Icon shader for spec {i}",
         "VisibleWhen": {
           "Field": "hasCustomSpec",
-          "Equals": "1"
+          "OneOf": ["1", "2", "3"]
         },
         "Repeat": {
           "From": 1,
@@ -85,7 +85,7 @@
         "Description": "Description for spec {i}",
         "VisibleWhen": {
           "Field": "hasCustomSpec",
-          "Equals": "1"
+          "OneOf": ["1", "2", "3"]
         },
         "Repeat": {
           "From": 1,

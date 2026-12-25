@@ -152,7 +152,8 @@ public sealed class ShaderEditorTests : IDisposable
     [Fact]
     public async Task ClearingOneDirectiveOnlyRemovesOneLineAcrossCommits()
     {
-        await Open(Text.Replace("CuLL", "cull front\r\n\tCuLL"));
+        // The last cull line is the one in effect, so clearing removes that one.
+        await Open(Text.Replace("// global\r\n", "// global\r\n\tcull front\r\n"));
         Form.Sections.Single().Fields.Single(f => f.Key == "cull").Value = "";
         Form.Commit();
         Form.Commit();

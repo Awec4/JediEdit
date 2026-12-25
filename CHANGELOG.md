@@ -64,6 +64,17 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- **Remove duplicates** keeps the value the game uses. In class, team, siege and bot files that
+  is the first one, not the last. The form and grid now show and edit that value in every format.
+- **Apply value** changes the line the issue is about, not the first line with the same key.
+- Clearing a number or an attribute list removes the line. It used to leave a key without a
+  value, so the game read the next line as the value. Existing keys like that are reported.
+- Removing a key, by a fix or by clearing a field, keeps the comment on its line and the
+  indentation and line break of other keys on the same line.
+- Removing a `WeaponInfo`, `ForceInfo`, `AutoMap` or `desc` block renumbers the later ones, which the
+  game would otherwise skip. **Add instance** fills gaps and starts siege objectives at 1.
+  Diagnostics report gaps.
+- The `.mbch` specialization fields appear when `hasCustomSpec` is 2 or 3, not only 1.
 - Clicking the **Duplicates** column header sorts the list again.
 - Selecting another file no longer flashes **Loading form…**. Asset suggestion lists are
   now kept between forms, and the previous form stays until the next one is ready.

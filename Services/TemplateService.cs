@@ -61,6 +61,11 @@ public sealed class FormatTemplate
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsBlockEntries => EntryType.Equals("block", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Which duplicate of a key the game uses: the last in block-entry formats,
+    /// the first everywhere else.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool LastValueWins => IsBlockEntries;
+
     /// <summary>Name of the block that owns the header fields, or null when the
     /// template is top-level. Templates without an explicit Header default to
     /// the historical ClassInfo block.</summary>
@@ -202,6 +207,20 @@ public sealed class FieldTemplate
     public List<string>? Games { get; set; }
 
     public string? BlockName { get; set; }
+
+    /// <summary>For <c>blockList</c> fields: the number of the first block the game reads
+    /// (WeaponInfo0, but Objective1).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int StartIndex { get; set; }
+
+    /// <summary>For <c>blockList</c> fields: how block numbers behave. Omitted: the game stops
+    /// at the first gap, and removing a block renumbers the later ones. <c>fixed</c>: gaps are
+    /// reported, but other files refer to the numbers, so they are never changed.
+    /// <c>sparse</c>: numbers are never changed and gaps are not reported.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Numbering { get; set; }
 
     /// <summary>For <c>blockList</c> fields: the name of a top-level block whose
     /// key values name the blocks to list instead of matching a <c>BlockName</c>

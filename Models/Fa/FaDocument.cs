@@ -124,12 +124,63 @@ public sealed class FaDocument
         return token;
     }
 
+    /// <summary>The occurrence of a key that the game uses. Paired-value formats
+    /// (.mbch, .scl, .mbtc, .team, .siege, .jkb) search for the first match. Block-entry
+    /// formats assign each line as they read it, so the last one stays.</summary>
+    public static FaKeyValueToken? FindEffective(IEnumerable<FaToken> scope, string key, bool lastWins)
+    {
+        var matches = scope.OfType<FaKeyValueToken>()
+            .Where(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        return lastWins ? matches.LastOrDefault() : matches.FirstOrDefault();
+    }
+
+    /// <summary>Removes a pair without damaging what surrounds it: a trailing comment stays,
+    /// and other pairs on the same line keep their indentation and line break.</summary>
+    internal static void RemoveLine(List<FaToken> scope, int index)
+    {
+        var token = (FaKeyValueToken)scope[index];
+        if (token.TrailingComment.Length > 0)
+        {
+            scope[index] = new FaCommentToken
+            {
+                Text = token.LeadingWhitespace + token.TrailingComment, LineEnding = token.LineEnding
+            };
+            return;
+        }
+
+        // Several pairs can share a line when their values are quoted.
+        if (token.LineEnding.Length == 0 && index + 1 < scope.Count)
+        {
+            if (scope[index + 1] is FaKeyValueToken { LeadingWhitespace.Length: 0 } nextPair)
+            {
+                nextPair.LeadingWhitespace = token.LeadingWhitespace;
+            }
+            else if (scope[index + 1] is FaBlockToken { LeadingWhitespace.Length: 0 } nextBlock)
+            {
+                nextBlock.LeadingWhitespace = token.LeadingWhitespace;
+            }
+        }
+        else if (index > 0 && scope[index - 1] is FaKeyValueToken { LineEnding.Length: 0 } previous)
+        {
+            previous.LineEnding = token.LineEnding;
+        }
+
+        scope.RemoveAt(index);
+    }
+
     /// <summary>Removes one exact key/value token from a block scope (or top
     /// level when <paramref name="blockKey"/> is null).</summary>
     public bool RemoveToken(string? blockKey, FaKeyValueToken token, FaBlockToken? targetBlock = null)
     {
         var tokens = ScopeTokens(blockKey, targetBlock);
-        return tokens.Remove(token);
+        int index = tokens.IndexOf(token);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        RemoveLine(tokens, index);
+        return true;
     }
 
     /// <summary>Default indent for children appended to this block (used by the form editor).</summary>
@@ -143,10 +194,11 @@ public sealed class FaDocument
     /// <paramref name="targetBlock"/> targets that exact block instance (needed
     /// when duplicate block names exist). Returns true when an existing entry was
     /// updated in place; a missing named block is a no-op (never falls back to
-    /// top level). <paramref name="leading"/> puts a new pair first in the scope.</summary>
+    /// top level). <paramref name="leading"/> puts a new pair first in the scope, and
+    /// <paramref name="lastWins"/> selects which duplicate to update.</summary>
     public bool SetValue(
         string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null,
-        bool leading = false)
+        bool leading = false, bool lastWins = false)
     {
         List<FaToken> tokens;
         if (blockKey == null)
@@ -168,19 +220,16 @@ public sealed class FaDocument
             tokens = scope.Children;
         }
 
-        return SetValueInScope(tokens, key, value, quoted, leading);
+        return SetValueInScope(tokens, key, value, quoted, leading, lastWins);
     }
 
-    private static bool SetValueInScope(List<FaToken> tokens, string key, string value, bool quoted, bool leading)
+    private static bool SetValueInScope(
+        List<FaToken> tokens, string key, string value, bool quoted, bool leading, bool lastWins)
     {
-        foreach (var token in tokens)
+        if (FindEffective(tokens, key, lastWins) is { } existing)
         {
-            if (token is FaKeyValueToken kv &&
-                string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
-            {
-                kv.SetValue(value, quoted);
-                return true;
-            }
+            existing.SetValue(value, quoted);
+            return true;
         }
 
         // A leading key goes before the first existing pair, below any comments.
@@ -236,26 +285,26 @@ public sealed class FaDocument
         return targetBlock?.Children ?? FindBlock(blockKey)?.Children ?? new List<FaToken>();
     }
 
-    /// <summary>Removes all but the last occurrence of a key inside a block scope
-    /// (or top level when <paramref name="blockKey"/> is null). The game uses the
-    /// last occurrence, so the fix preserves that one. Returns the removal count.</summary>
-    public int RemoveDuplicateValues(string? blockKey, string key, FaBlockToken? targetBlock = null)
+    /// <summary>Removes all but the occurrence the game uses (see <see cref="FindEffective"/>)
+    /// inside a block scope, or at top level when <paramref name="blockKey"/> is null.
+    /// Returns the removal count.</summary>
+    public int RemoveDuplicateValues(
+        string? blockKey, string key, FaBlockToken? targetBlock = null, bool lastWins = false)
     {
         var scope = ScopeTokens(blockKey, targetBlock);
+        var kept = FindEffective(scope, key, lastWins);
         int removed = 0;
-        bool seenFirst = false;
         for (int i = scope.Count - 1; i >= 0; i--)
         {
             if (scope[i] is FaKeyValueToken kv &&
                 string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
             {
-                if (!seenFirst)
+                if (ReferenceEquals(kv, kept))
                 {
-                    seenFirst = true;
                     continue;
                 }
 
-                scope.RemoveAt(i);
+                RemoveLine(scope, i);
                 removed++;
             }
         }
@@ -274,7 +323,7 @@ public sealed class FaDocument
             if (scope[i] is FaKeyValueToken kv &&
                 string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
             {
-                scope.RemoveAt(i);
+                RemoveLine(scope, i);
                 removed++;
             }
         }

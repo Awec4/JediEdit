@@ -117,10 +117,7 @@ public static class GridValueResolver
 
             foreach (string field in nameFields)
             {
-                string? value = block.Children
-                    .OfType<FaKeyValueToken>()
-                    .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
-                    ?.Value;
+                string? value = FaDocument.FindEffective(block.Children, field, template.LastValueWins)?.Value;
                 if (!string.IsNullOrWhiteSpace(value))
                 {
                     return value;
@@ -160,10 +157,7 @@ public static class GridValueResolver
 
         foreach (string field in fileFields)
         {
-            string? value = scope
-                .OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
-                ?.Value;
+            string? value = FaDocument.FindEffective(scope, field, template.LastValueWins)?.Value;
             if (!string.IsNullOrWhiteSpace(value))
             {
                 return value;
@@ -188,19 +182,18 @@ public static class GridValueResolver
     }
 
     private static string GetColumnValue(
-        IEnumerable<FaToken> scope, string field, FormatTemplate? template = null)
+        List<FaToken> scope, string field, FormatTemplate template)
     {
-        var tokens = scope.OfType<FaKeyValueToken>()
-            .Where(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        var fieldTemplate = template?.Fields.FirstOrDefault(f =>
+        var fieldTemplate = template.Fields.FirstOrDefault(f =>
             f.Field.Equals(field, StringComparison.OrdinalIgnoreCase));
         if (fieldTemplate?.Repeated == true)
         {
-            return string.Join("|", tokens.Select(t => t.Value));
+            return string.Join("|", scope.OfType<FaKeyValueToken>()
+                .Where(t => t.Key.Equals(field, StringComparison.OrdinalIgnoreCase))
+                .Select(t => t.Value));
         }
 
-        return tokens.FirstOrDefault()?.Value ?? string.Empty;
+        return FaDocument.FindEffective(scope, field, template.LastValueWins)?.Value ?? string.Empty;
     }
 
     /// <summary>Counts real loadout tokens: excludes empties, "0" and WP_NONE so

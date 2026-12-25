@@ -269,6 +269,8 @@ duplicate expanded names cause the affected format to be skipped.
 | `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. On a top-level `block` or `blockList` it hides the whole tab. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
 | `BlockNamesFrom` | For top-level `blockList` fields: name of a block whose key values name the listed blocks instead of matching a `BlockName` prefix (`.siege` `Teams` `team1`/`team2` name the team blocks). Those blocks cannot be added or removed from the form. |
+| `StartIndex` | For `blockList` fields: number of the first block the game reads. Defaults to 0 (`WeaponInfo0`); siege objectives start at 1. |
+| `Numbering` | For `blockList` fields. Omit it when the game stops at the first missing number: removing a block renumbers the later ones, and gaps are reported. `fixed` reports gaps but never renumbers, for blocks that other files refer to by number (`Objective1`). `sparse` does neither. |
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
@@ -415,8 +417,9 @@ A `blockList` field describes repeated top-level blocks:
 
 Matching blocks use the `BlockName` prefix (`WeaponInfo0`, `WeaponInfo1`, ... or
 `SubclassesForClass1`, `SubclassesForClass2`, ...). The form lists existing
-instances in authored order and provides add/remove actions. New instances are
-appended as the next numbered block, styled after the last existing sibling.
+instances in authored order and provides add/remove actions. New instances take
+the first free number from `StartIndex` and are appended, styled after the last
+existing sibling. `Numbering` controls what happens to later blocks on removal.
 A `blockList` may also appear inside a `block` or another `blockList` field's
 `Fields`; its child blocks are matched within that parent block's direct
 children (`.siege` `AutoMap0..N` inside `AutoMap`, and `Objective1..N` inside each
