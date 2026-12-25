@@ -130,8 +130,31 @@ public sealed class GameProfile
         FileService.IndexTextFile(this, file);
     }
 
+    private bool _deferIndexes;
+    private bool _indexesOutdated;
+
+    /// <summary>Runs several installs. Replacing a source needs a full index rebuild,
+    /// so this does one at the end instead of one per source. Until then the indexes
+    /// can still describe replaced files.</summary>
+    internal void InstallTogether(Action install)
+    {
+        _deferIndexes = true;
+        try
+        {
+            install();
+        }
+        finally
+        {
+            _deferIndexes = false;
+            if (_indexesOutdated) RebuildIndexes();
+        }
+    }
+
     private void RebuildIndexes()
     {
+        _indexesOutdated = _deferIndexes;
+        if (_deferIndexes) return;
+
         Shaders.Clear();
         Vehicles.Clear();
         Assets = new();

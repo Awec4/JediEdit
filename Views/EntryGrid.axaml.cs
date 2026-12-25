@@ -53,6 +53,7 @@ public partial class EntryGrid : UserControl
             _vm.ScrollToRowRequested -= OnScrollToRowRequested;
             _vm.RowsReplacing -= OnRowsReplacing;
             _vm.RowsReplaced -= OnRowsReplaced;
+            _vm.RowsChecked -= OnRowsChecked;
             _vm.Rows.CollectionChanged -= OnRowsChanged;
         }
 
@@ -63,6 +64,7 @@ public partial class EntryGrid : UserControl
             _vm.ScrollToRowRequested += OnScrollToRowRequested;
             _vm.RowsReplacing += OnRowsReplacing;
             _vm.RowsReplaced += OnRowsReplaced;
+            _vm.RowsChecked += OnRowsChecked;
             _vm.Rows.CollectionChanged += OnRowsChanged;
         }
 
@@ -106,6 +108,17 @@ public partial class EntryGrid : UserControl
         {
             if (_vm?.Rows.Contains(top) == true) ScrollToTop(top);
         }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Restores a sort that the finished checks dropped, or that ran on
+    /// issues which were not known yet.</summary>
+    private void OnRowsChecked(bool sortDropped)
+    {
+        if (_vm is not { IsShowingRelated: false } vm || _mainSort is not { } sort) return;
+        if (!sortDropped && !(vm.IsSorted && sort.Header == "Issues")) return;
+        OnRowsReplacing();
+        SortBy(sort.Header, sort.Ascending);
+        OnRowsReplaced();
     }
 
     /// <summary>Runs before the click moves focus out of the raw editor. Applying

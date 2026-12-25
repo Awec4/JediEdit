@@ -64,6 +64,10 @@ releases yet; changes are grouped under Unreleased.
 
 ### Changed
 
+- Large profiles load much faster. The file list appears first, and files are checked
+  for issues in the background while you work. Adding or renaming blocks in **Raw**,
+  discarding edits and applying settings no longer freeze the window. Reopening
+  many archives that are already loaded is faster too.
 - JediEdit's original work moves from Apache-2.0 to GPL-3.0-or-later.
   Previously distributed Apache-2.0 copies retain their grants. Third-party
   licenses remain unchanged.

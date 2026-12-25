@@ -199,6 +199,9 @@ The grid on the left lists every loaded entry.
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
   for warnings only. Click the **Issues** header to list the worst files first.
+- After a profile loads, you can work while JediEdit checks the files for issues. The
+  status bar shows the progress. Badges, the **Major issues** and **Information**
+  filters and an **Issues** sort are complete once it disappears.
 - A red **MAJOR** tag beside the name marks a file that would crash the game when
   loaded. Hover over it for the reason, or choose **Major issues** in the filter list
   to show only these files. A file you fix stays listed until the list is refreshed,

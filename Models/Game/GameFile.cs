@@ -43,6 +43,11 @@ public sealed class GameFile
     public Encoding Encoding { get; }
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
+
+    /// <summary>Changes with every edit or revert, so results computed from an older
+    /// state of the file can be recognized.</summary>
+    internal int Revision { get; private set; }
+
     internal event Action? DocumentReplaced;
 
     /// <summary>Lazy text sanity check; false for binary/non-text payloads.</summary>
@@ -80,10 +85,18 @@ public sealed class GameFile
         DocumentReplaced?.Invoke();
     }
 
+    /// <summary>The edited text, or null while the content still equals <see cref="RawBytes"/>.</summary>
+    internal string? EditedText => _editedSinceLoad ? Document.Serialize() : null;
+
+    /// <summary>Parses a separate document that a worker can read while the user edits
+    /// <see cref="Document"/>. Pass the <see cref="EditedText"/> captured beforehand.</summary>
+    internal FaDocument ParseCopy(string? editedText) => ParseText(editedText ?? DecodedText);
+
     private string DecodedText => Encoding.GetString(RawBytes, BomLength, RawBytes.Length - BomLength);
 
     public void MarkEdited()
     {
+        Revision++;
         _editedSinceLoad = HasPendingEdits = true;
         _editedBytes = null;
         _contentHash = null;
@@ -113,6 +126,7 @@ public sealed class GameFile
     /// </summary>
     public void RevertToOriginal()
     {
+        Revision++;
         _document = null;
         _editedSinceLoad = false;
         _editedBytes = null;

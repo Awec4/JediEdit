@@ -22,7 +22,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     private readonly TextureLoader? _textures;
     private readonly VehicleDiagnostics? _vehicles;
 
-    private EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles)
+    internal EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles)
     {
         Entry = entry;
         _vehicles = vehicles;
@@ -134,25 +134,83 @@ public sealed class EntryRowViewModel : ViewModelBase
     /// <summary>Lower is worse, so the first click on Issues lists the worst rows first.</summary>
     public string IssueSortKey { get; private set; } = "0";
 
+    /// <summary>Columns or issues still have to be computed by the background pass.</summary>
+    internal bool NeedsColumns { get; set; }
+    internal bool NeedsChecks { get; set; }
+    internal bool IsPending => NeedsColumns || NeedsChecks;
+
+    /// <summary><see cref="GameFile.Revision"/> the current values belong to.</summary>
+    internal int Revision { get; private set; }
+
+    // Shader issues include being shadowed, which other files decide.
+    private string? _checkedShadow;
+    private string? ShadowState => Entry.IsShadowed ? Entry.DuplicateSummary : null;
+
     public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
         PowerProfile? power = null, TextureLoader? textures = null, VehicleDiagnostics? vehicles = null)
     {
         var row = new EntryRowViewModel(entry, textures, vehicles);
-
-        var template = templates.FindForFile(entry.File.EntryPath);
-        if (template != null)
-        {
-            row.ApplyTemplateColumns(entry.File.Document, template, enums, power);
-        }
-
+        row.RefreshTemplateColumns(templates, enums, power);
         return row;
     }
 
-    private void ApplyTemplateColumns(
-        JediEdit.Models.Fa.FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power)
+    /// <summary>Takes over the values of the row this one replaces. The file must be unchanged.</summary>
+    internal void CopyValues(EntryRowViewModel old, bool assetsChanged)
     {
-        var block = template.IsBlockEntries ? Entry.ResolveBlock() : null;
-        var values = GridValueResolver.Resolve(document, template, enums, power, block);
+        ApplyColumns(old._columns, old._entryName);
+        ApplyIssues(old._issues);
+        Revision = old.Revision;
+        _checkedShadow = old._checkedShadow;
+        NeedsColumns = old.NeedsColumns;
+        NeedsChecks = old.NeedsChecks || Extension switch
+        {
+            ".shader" => assetsChanged || _checkedShadow != ShadowState,
+            ".veh" => assetsChanged,
+            _ => false
+        };
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    /// <summary>Computes the row's values without changing the row, so a worker can call it.</summary>
+    internal RowValues Compute(FaDocument document, List<FaBlockToken> blocks, FormatTemplate template,
+        EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks)
+    {
+        var block = template.IsBlockEntries ? Entry.ResolveBlock(blocks) : null;
+        string? shadow = ShadowState;
+        return new RowValues(
+            columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
+            columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
+                ? GridValueResolver.ResolveEntryName(document, template, block) : null,
+            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage)) : null,
+            shadow);
+    }
+
+    internal void Apply(RowValues values, int revision)
+    {
+        if (values.Columns != null)
+        {
+            ApplyColumns(values.Columns, values.EntryName);
+            NeedsColumns = false;
+        }
+
+        if (values.Issues != null)
+        {
+            ApplyIssues(values.Issues);
+            _checkedShadow = values.Shadow;
+            NeedsChecks = false;
+        }
+
+        Revision = revision;
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    private IReadOnlyDictionary<string, string> _columns = new Dictionary<string, string>();
+    private string? _entryName;
+    private RowIssues _issues = RowIssues.None;
+
+    private void ApplyColumns(IReadOnlyDictionary<string, string> values, string? entryName)
+    {
+        _columns = values;
         // Keep the well-known properties in sync (sorting/tests) AND publish
         // every template column through the dynamic value bag.
         ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
@@ -164,54 +222,48 @@ public sealed class EntryRowViewModel : ViewModelBase
         WeaponsCount = values.GetValueOrDefault("weapons", string.Empty);
         PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
         GridValues.Replace(values);
-        RefreshDiagnosticsBadge(template, enums, block);
 
-        if (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
+        if (!string.IsNullOrWhiteSpace(entryName))
         {
-            string? entryName = GridValueResolver.ResolveEntryName(document, template, block);
-            if (!string.IsNullOrWhiteSpace(entryName))
-            {
-                _baseDisplayName = entryName;
-                DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
-            }
+            _entryName = entryName;
+            _baseDisplayName = entryName;
+            DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
         }
-
-        this.RaisePropertyChanged(nameof(AccessibleName));
     }
 
-    private void RefreshDiagnosticsBadge(
-        FormatTemplate template, EnumDataService enums, JediEdit.Models.Fa.FaBlockToken? block = null)
+    private void ApplyIssues(RowIssues issues)
     {
-        var diagnostics = ScanDiagnostics(template, enums, block);
-        HasInformation = diagnostics.Any(i => i.Severity == DiagnosticSeverity.Information);
-        var issues = HasInformation ? diagnostics.Where(i => i.Severity != DiagnosticSeverity.Information).ToList() : diagnostics;
-        int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
-        DiagnosticsBadge = errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty;
-
-        var major = issues.Where(i => i.IsMajor).ToList();
-        HasMajorIssue = major.Count > 0;
-        MajorIssueTooltip = string.Join("\n", major.Select(i => $"{i.Location}: {i.Message}"));
-        IssueSortKey = (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
-            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _issues = issues;
+        HasInformation = issues.HasInformation;
+        DiagnosticsBadge = issues.Badge;
+        HasMajorIssue = issues.HasMajor;
+        MajorIssueTooltip = issues.MajorTooltip;
+        IssueSortKey = issues.SortKey;
     }
 
-    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null)
+    /// <summary>Recomputes everything from the file's current document. Pass a scan probe
+    /// as <paramref name="resolveImage"/> when refreshing many rows.</summary>
+    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null,
+        Func<string, AssetSource?>? resolveImage = null)
     {
         var template = templates.FindForFile(Entry.File.EntryPath);
-        if (template != null)
-        {
-            ApplyTemplateColumns(Entry.File.Document, template, enums, power);
-        }
+        if (template == null) return;
+        var document = Entry.File.Document;
+        Apply(Compute(document, GameEntry.TopLevelBlocks(document), template, enums, power, resolveImage,
+            columns: true, checks: true), Entry.File.Revision);
     }
 
     internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
-        FaBlockToken? block)
+        FaBlockToken? block) => ScanDiagnostics(Entry.File.Document, template, enums, block, null);
+
+    private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
+        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage)
     {
-        var issues = FileDiagnosticsService.Scan(Entry.File.Document, template, enums, block);
+        var issues = FileDiagnosticsService.Scan(document, template, enums, block);
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension != ".shader" || _textures == null) return issues;
-        return issues.Concat(ShaderDiagnostics.Scan(Entry, block, _textures)).ToList();
+        return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
     }
 
     private static string ComposeDisplayName(string baseName, GameEntry entry)
@@ -255,6 +307,31 @@ public sealed class EntryRowViewModel : ViewModelBase
         string role = entry.IsShadowed ? "shadowed" : "winner";
         string label = entry.HasConflict ? $"{role} ({entry.DuplicateCount}) · conflict" : $"{role} ({entry.DuplicateCount})";
         return contents.Length == 0 ? label : $"{label} · {contents}";
+    }
+}
+
+/// <summary>Computed row values; a null part was not requested.</summary>
+internal sealed record RowValues(
+    IReadOnlyDictionary<string, string>? Columns, string? EntryName, RowIssues? Issues, string? Shadow);
+
+/// <summary>What the grid shows about a row's diagnostics.</summary>
+internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajor, string MajorTooltip, string SortKey)
+{
+    public static readonly RowIssues None = new(string.Empty, false, false, string.Empty, "0");
+
+    public static RowIssues From(IReadOnlyList<DiagnosticIssue> diagnostics)
+    {
+        if (diagnostics.Count == 0) return None;
+        var issues = diagnostics.Where(i => i.Severity != DiagnosticSeverity.Information).ToList();
+        int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
+        var major = issues.Where(i => i.IsMajor).ToList();
+        return new RowIssues(
+            errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty,
+            issues.Count < diagnostics.Count,
+            major.Count > 0,
+            string.Join("\n", major.Select(i => $"{i.Location}: {i.Message}")),
+            (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
+                .ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }
 
@@ -534,7 +611,9 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Message shown over the grid when no rows are visible.</summary>
     public string EmptyGridMessage => _activeProfile == null
         ? "No profile loaded. Create a profile or open a pk3 archive to get started."
-        : "No entries match the current filters.";
+        : IsCheckingRows && IsIssueFilter
+            ? "Checking files for issues. Matching entries appear when this is done."
+            : "No entries match the current filters.";
 
     private string GeneralEditorEmptyHint
     {
@@ -968,6 +1047,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
             var loadedArchives = new List<string>();
             var loadedLoose = new List<string>();
+            await StopRowChecksAsync();
             var failures = await Task.Run(() =>
                 LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
             if (!ReferenceEquals(profile, _activeProfile)) return;
@@ -980,7 +1060,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 SaveProfiles();
             }
 
-            await RebuildRowsAsync();
+            await ReplaceRowsAsync(_allRows, assetsChanged: true);
             if (loadedLoose.LastOrDefault(AssetIndex.IsPreviewModel) is { } model)
             {
                 ModelPreview.Active = true;
@@ -993,6 +1073,8 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            // Loading stopped the checks; an unexpected error must not leave rows unchecked.
+            if (!IsCheckingRows) StartRowChecks();
             IsBusy = false;
         }
     }
@@ -1099,7 +1181,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            await RebuildRowsAsync();
+            await ReplaceRowsAsync(null, assetsChanged: true);
             if (failures.Count > 0)
             {
                 ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
@@ -1145,7 +1227,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            await RebuildRowsAsync();
+            await ReplaceRowsAsync(null, assetsChanged: true);
             if (failures.Count > 0)
             {
                 ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
@@ -1171,6 +1253,14 @@ public sealed partial class MainViewModel : ViewModelBase
         IEnumerable<string> looseFiles, List<string>? loadedArchives = null, List<string>? loadedLoose = null)
     {
         var failures = new List<string>();
+        profile.InstallTogether(() => LoadPathsCore(
+            profile, archives, looseFiles, failures, loadedArchives, loadedLoose));
+        return failures;
+    }
+
+    private void LoadPathsCore(GameProfile profile, IEnumerable<string> archives, IEnumerable<string> looseFiles,
+        List<string> failures, List<string>? loadedArchives, List<string>? loadedLoose)
+    {
         foreach (string path in archives)
         {
             try
@@ -1210,8 +1300,6 @@ public sealed partial class MainViewModel : ViewModelBase
                 failures.Add($"Loose files: {ex.Message}");
             }
         }
-
-        return failures;
     }
 
     private async Task OpenSettingsAsync()
@@ -1288,7 +1376,16 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        RefreshRowsAfterSettings(activeProfile);
+        await StopRowChecksAsync();
+        UpdateProfileSettings(activeProfile);
+        // The power weights, game or game folder may differ, which can affect every row.
+        foreach (var row in _allRows)
+        {
+            row.NeedsColumns = row.NeedsChecks = _templateService.FindForFile(row.Entry.File.EntryPath) != null;
+        }
+
+        StartRowChecks();
+        UpdateStatus();
     }
 
     private bool ApplySettingsState(
@@ -1351,23 +1448,27 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void RefreshRowsAfterSettings(ProfileSettings? activeProfile)
     {
-        if (activeProfile != null &&
-            _activeProfile != null &&
-            !ReferenceEquals(activeProfile, _activeProfile.Settings))
-        {
-            // Same profile, edited metadata (name/kind/folder): keep its loaded
-            // files and pending edits, but point it at the updated settings.
-            _activeProfile.UpdateSettings(activeProfile);
-        }
-
+        CancelRowChecks();
+        UpdateProfileSettings(activeProfile);
         // M11: the power profile may have changed without a profile switch;
         // recompute the grid's Power column for every row (visible or not).
+        var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         foreach (var row in _allRows)
         {
-            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power);
+            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
         }
 
         UpdateStatus();
+    }
+
+    /// <summary>Same profile, edited metadata (name/kind/folder): keep its loaded
+    /// files and pending edits, but point it at the updated settings.</summary>
+    private void UpdateProfileSettings(ProfileSettings? settings)
+    {
+        if (settings != null && _activeProfile != null && !ReferenceEquals(settings, _activeProfile.Settings))
+        {
+            _activeProfile.UpdateSettings(settings);
+        }
     }
 
     private void SaveSettings()
@@ -1378,31 +1479,48 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    public void RebuildRows()
+    /// <summary>Recomputes and checks every row before returning. The app itself uses
+    /// <see cref="RebuildChangedRows"/> and <see cref="ReplaceRowsAsync"/> for loaded profiles.</summary>
+    public void RebuildRows() => RebuildRows(null);
+
+    /// <summary>Synchronous rebuild after edits: only rows of edited files are recomputed.</summary>
+    private void RebuildChangedRows() => RebuildRows(_allRows);
+
+    private void RebuildRows(IReadOnlyList<EntryRowViewModel>? previous)
     {
         _rowGeneration++;
         _formGeneration++;
-        var rows = CreateRowViewModels(_activeProfile, Power);
-        InstallRows(rows);
+        CancelRowChecks();
+        InstallRows(CreateRowViewModels(_activeProfile, Power, previous));
+        StartRowChecks();
         IsFormLoading = false;
         Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry, _activeProfile);
     }
 
-    /// <summary>Background version of <see cref="RebuildRows"/> used after
-    /// loading files so parsing, grid resolution, and diagnostics badges for
-    /// large profiles never block the UI thread.</summary>
+    /// <summary>Recomputes every row in the background and waits for their checks.</summary>
     public async Task RebuildRowsAsync()
     {
+        await ReplaceRowsAsync(null, assetsChanged: true);
+        await RowChecks;
+    }
+
+    /// <summary>Background rebuild used after loading files, so large profiles never
+    /// block the UI thread. Rows of files unchanged since <paramref name="previous"/> are
+    /// kept. Returns with the rows shown; <see cref="RowChecks"/> then adds their issues.</summary>
+    private async Task ReplaceRowsAsync(IReadOnlyList<EntryRowViewModel>? previous, bool assetsChanged)
+    {
         int rowGeneration = ++_rowGeneration;
+        CancelRowChecks();
         var profile = _activeProfile;
         var power = Power;
-        var rows = await Task.Run(() => CreateRowViewModels(profile, power));
+        var rows = await Task.Run(() => CreateRowViewModels(profile, power, previous, assetsChanged, checkNow: false));
         if (rowGeneration != _rowGeneration || !ReferenceEquals(profile, _activeProfile))
         {
             return;
         }
 
         InstallRows(rows);
+        StartRowChecks();
         if (_selectedRow == null)
         {
             _formGeneration++;
@@ -1431,13 +1549,6 @@ public sealed partial class MainViewModel : ViewModelBase
         Form = form;
         Editor.IsEnabled = IsRawEditableFor(row);
         IsFormLoading = false;
-    }
-
-    private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power)
-    {
-        return profile?.BuildEntries(_templateService)
-            .Select(e => EntryRowViewModel.Create(e, _templateService, _templateService.Enums.ForGame(profile.Kind), power, profile.Textures, profile.Vehicles))
-            .ToList() ?? new List<EntryRowViewModel>();
     }
 
     /// <summary>Raised before a rebuild replaces every row, so the grid can
@@ -1577,6 +1688,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 ? _activeProfile.Name
                 : $"{_activeProfile.Name} ({kindName})";
         string summary = $"Profile: {profileLabel} | Entries: {entries} | Modified: {modified}";
+        if (_checkedPercent is int percent) summary += $" | Checking for issues: {percent}%";
 
         // A fresh transient message (save confirmation, warning) wins over the
         // summary until it is replaced or expires.
@@ -1690,7 +1802,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        RebuildRows();
+        RebuildChangedRows();
     }
 
     public bool HasUnsavedChanges => _activeProfile?.Files.Any(f => f.HasPendingEdits) == true;
@@ -1795,6 +1907,8 @@ public sealed partial class MainViewModel : ViewModelBase
         var affected = DuplicateResolver.CompareContents(related.Select(r => r.Entry));
         _sortedRows = null;
 
+        var resolveImage = _activeProfile?.Textures.CreateScanProbe();
+
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.
@@ -1805,7 +1919,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
                 !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup))) continue;
             if (ReferenceEquals(row.Entry.File, file))
-                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power);
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
             row.Refresh();
         }
         RefreshDuplicateDetails();
@@ -1878,7 +1992,7 @@ public sealed partial class MainViewModel : ViewModelBase
             _movedBlockIndex = movedIndex;
             try
             {
-                RebuildRows();
+                RebuildChangedRows();
             }
             finally
             {
@@ -2081,7 +2195,7 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             await Task.Run(() => _saveService.OverwriteLoose(file));
-            await RebuildRowsAsync();
+            await ReplaceRowsAsync(_allRows, assetsChanged: false);
         }
         finally
         {

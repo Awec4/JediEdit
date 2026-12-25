@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -9,6 +11,15 @@ namespace JediEdit.Services.Preview;
 
 public sealed class AssetResolver(GameProfile profile)
 {
+    // Set only for bulk scans. Longer-lived resolvers must see files added on disk.
+    private ConcurrentDictionary<string, Dictionary<string, string>?>? _listings;
+    private string[]? _looseRoots;
+
+    /// <summary>A resolver for one bulk scan. It lists each loose directory once,
+    /// so discard it after the scan or it will miss later changes on disk.</summary>
+    internal static AssetResolver ForScan(GameProfile profile) =>
+        new(profile) { _listings = new(StringComparer.Ordinal), _looseRoots = profile.Assets.LooseRoots() };
+
     public const int MaxAssetBytes = 64 * 1024 * 1024;
 
     public AssetSource? Resolve(string gamePath)
@@ -21,7 +32,7 @@ public sealed class AssetResolver(GameProfile profile)
         }
 
         string[] parts = path.Split('/');
-        foreach (string root in profile.Assets.LooseRoots())
+        foreach (string root in _looseRoots ?? profile.Assets.LooseRoots())
         {
             if (FindLoose(root, parts) is { } loose)
             {
@@ -36,19 +47,12 @@ public sealed class AssetResolver(GameProfile profile)
     private static bool IsRegularFile(string path) =>
         File.Exists(path) && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
 
-    private static AssetSource? FindLoose(string root, string[] parts)
+    private AssetSource? FindLoose(string root, string[] parts)
     {
         string current = root;
         foreach (string part in parts)
         {
-            if (!Directory.Exists(current))
-            {
-                return null;
-            }
-
-            // Match actual directory entries, never append an untrusted path or follow links.
-            string? match = Directory.EnumerateFileSystemEntries(current)
-                .FirstOrDefault(item => string.Equals(Path.GetFileName(item), part, StringComparison.OrdinalIgnoreCase));
+            string? match = FindEntry(current, part);
             if (match == null || File.GetAttributes(match).HasFlag(FileAttributes.ReparsePoint))
             {
                 return null;
@@ -60,6 +64,25 @@ public sealed class AssetResolver(GameProfile profile)
         return File.Exists(current)
             ? new AssetSource(Path.GetRelativePath(root, current).Replace('\\', '/'), null, current)
             : null;
+    }
+
+    /// <summary>Matches actual directory entries, never appending an untrusted path.</summary>
+    private string? FindEntry(string directory, string name)
+    {
+        if (_listings == null)
+        {
+            return !Directory.Exists(directory) ? null : Directory.EnumerateFileSystemEntries(directory)
+                .FirstOrDefault(item => string.Equals(Path.GetFileName(item), name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var entries = _listings.GetOrAdd(directory, static path =>
+        {
+            if (!Directory.Exists(path)) return null;
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string item in Directory.EnumerateFileSystemEntries(path)) names.TryAdd(Path.GetFileName(item), item);
+            return names;
+        });
+        return entries != null && entries.TryGetValue(name, out string? match) ? match : null;
     }
 
     public byte[] ReadBytes(string gamePath, int limit = MaxAssetBytes, CancellationToken cancellation = default)

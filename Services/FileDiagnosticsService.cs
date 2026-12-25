@@ -144,8 +144,11 @@ public static class FileDiagnosticsService
                 CanonicalValue: null));
         }
 
+        // File size limits only apply to whole-file formats. Serializing here for every
+        // block of a large file would make scanning it quadratic.
+        string serialized = template.IsBlockEntries ? string.Empty : document.Serialize();
         foreach (var issue in MbchValidator.CheckFileLimits(
-                     template, document, document.Serialize(), enums, targetBlock))
+                     template, document, serialized, enums, targetBlock))
         {
             issues.Add(new DiagnosticIssue(
                 issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,

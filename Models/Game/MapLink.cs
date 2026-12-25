@@ -20,6 +20,9 @@ public sealed class MapLink
     private readonly object _gate = new();
     private readonly List<MapTeamLink> _links = new();
     private readonly List<TeamClassLink> _teamClasses = new();
+    // Neither name can contain a NUL, so the joined key is unambiguous.
+    private readonly HashSet<string> _linkKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _teamClassKeys = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<MapTeamLink> Links
     {
@@ -216,14 +219,10 @@ public sealed class MapLink
     {
         lock (_gate)
         {
-            if (_links.Any(l =>
-                    string.Equals(l.MapName, mapName, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(l.TeamName, teamName, StringComparison.OrdinalIgnoreCase)))
+            if (_linkKeys.Add($"{mapName}\0{teamName}"))
             {
-                return;
+                _links.Add(new MapTeamLink(mapName, teamName, source));
             }
-
-            _links.Add(new MapTeamLink(mapName, teamName, source));
         }
     }
 
@@ -231,14 +230,10 @@ public sealed class MapLink
     {
         lock (_gate)
         {
-            if (_teamClasses.Any(l =>
-                    string.Equals(l.TeamName, teamName, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(l.ClassName, className, StringComparison.OrdinalIgnoreCase)))
+            if (_teamClassKeys.Add($"{teamName}\0{className}"))
             {
-                return;
+                _teamClasses.Add(new TeamClassLink(teamName, className, source));
             }
-
-            _teamClasses.Add(new TeamClassLink(teamName, className, source));
         }
     }
 

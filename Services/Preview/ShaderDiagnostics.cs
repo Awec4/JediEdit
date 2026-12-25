@@ -9,7 +9,7 @@ namespace JediEdit.Services.Preview;
 
 internal static class ShaderDiagnostics
 {
-    public static IEnumerable<DiagnosticIssue> Scan(GameEntry entry, FaBlockToken? material, TextureLoader textures)
+    public static IEnumerable<DiagnosticIssue> Scan(GameEntry entry, FaBlockToken? material, Func<string, AssetSource?> resolveImage)
     {
         if (entry.IsShadowed)
         {
@@ -20,7 +20,7 @@ internal static class ShaderDiagnostics
         foreach (var directive in material.Children.OfType<FaKeyValueToken>())
         {
             if (directive.Key.ToLowerInvariant() is "qer_editorimage" or "q3map_lightimage" &&
-                CheckImage(material.Key, material, directive, directive.Value, textures) is { } issue)
+                CheckImage(material.Key, material, directive, directive.Value, resolveImage) is { } issue)
                 yield return issue;
         }
 
@@ -34,7 +34,7 @@ internal static class ShaderDiagnostics
                 {
                     case "map":
                     case "clampmap":
-                        if (CheckImage(location, stage, directive, directive.Value, textures) is { } issue)
+                        if (CheckImage(location, stage, directive, directive.Value, resolveImage) is { } issue)
                             yield return issue;
                         break;
                     case "animmap":
@@ -46,7 +46,7 @@ internal static class ShaderDiagnostics
                         foreach (var path in frames)
                         {
                             if (CheckImage($"{location} / Frame {++frame}", stage, directive,
-                                path, textures) is { } frameIssue)
+                                path, resolveImage) is { } frameIssue)
                                 yield return frameIssue;
                         }
                         if (frame == 0)
@@ -58,7 +58,7 @@ internal static class ShaderDiagnostics
     }
 
     private static DiagnosticIssue? CheckImage(string location, FaBlockToken scope, FaKeyValueToken directive,
-        string value, TextureLoader textures)
+        string value, Func<string, AssetSource?> resolveImage)
     {
         string path = value.Trim();
         if (path.StartsWith('$') || path.StartsWith('*')) return null;
@@ -66,7 +66,7 @@ internal static class ShaderDiagnostics
         string message;
         try
         {
-            if (textures.Resolve(path) != null) return null;
+            if (resolveImage(path) != null) return null;
             message = $"Missing image '{path}'.";
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)

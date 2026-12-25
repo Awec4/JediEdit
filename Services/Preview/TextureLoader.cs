@@ -31,6 +31,7 @@ public sealed class TextureLoader
     private readonly record struct Revision(long Length, DateTime LastWriteUtc);
     private sealed record Entry(Revision Revision, TextureImage Image, LinkedListNode<AssetSource> Node);
 
+    private readonly GameProfile _profile;
     private readonly AssetResolver _resolver;
     private readonly int _budget;
     private readonly object _gate = new();
@@ -41,6 +42,7 @@ public sealed class TextureLoader
     public TextureLoader(GameProfile profile, int byteBudget = 128 * 1024 * 1024)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(byteBudget);
+        _profile = profile;
         _resolver = new AssetResolver(profile);
         _budget = byteBudget;
     }
@@ -74,7 +76,17 @@ public sealed class TextureLoader
     }
 
     /// <summary>Probe the same candidates as Load without reading or decoding image bytes.</summary>
-    public AssetSource? Resolve(string path)
+    public AssetSource? Resolve(string path) => Resolve(_resolver, path);
+
+    /// <summary>Resolve for many images at once. Use the result for a single scan:
+    /// it remembers directory listings and does not notice later file changes.</summary>
+    internal Func<string, AssetSource?> CreateScanProbe()
+    {
+        var resolver = AssetResolver.ForScan(_profile);
+        return path => Resolve(resolver, path);
+    }
+
+    private static AssetSource? Resolve(AssetResolver resolver, string path)
     {
         path = AssetIndex.GamePath(path)
             ?? throw new ArgumentException("Expected a relative game path.", nameof(path));
@@ -83,14 +95,14 @@ public sealed class TextureLoader
         {
             if (!Array.Exists(Extensions, e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("Unsupported texture format.");
-            if (_resolver.Resolve(path) is { } exact) return exact;
+            if (resolver.Resolve(path) is { } exact) return exact;
             path = path[..^ext.Length];
         }
 
         foreach (string candidate in Extensions)
         {
             if (!candidate.Equals(ext, StringComparison.OrdinalIgnoreCase) &&
-                _resolver.Resolve(path + candidate) is { } source) return source;
+                resolver.Resolve(path + candidate) is { } source) return source;
         }
 
         return null;

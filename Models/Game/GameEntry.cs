@@ -29,7 +29,7 @@ public sealed class GameEntry
 
     internal static List<GameEntry> ForBlocks(GameFile file, bool includeEmpty, bool includeAnonymous = false)
     {
-        var blocks = file.Document.Tokens.OfType<JediEdit.Models.Fa.FaBlockToken>().ToList();
+        var blocks = TopLevelBlocks(file.Document);
         var entries = new List<GameEntry>();
         for (int i = 0; i < blocks.Count; i++)
         {
@@ -50,17 +50,22 @@ public sealed class GameEntry
         return entries;
     }
 
+    internal static List<JediEdit.Models.Fa.FaBlockToken> TopLevelBlocks(JediEdit.Models.Fa.FaDocument document) =>
+        document.Tokens.OfType<JediEdit.Models.Fa.FaBlockToken>().ToList();
+
     /// <summary>Resolves the top-level block this entry represents, if any.</summary>
-    public JediEdit.Models.Fa.FaBlockToken? ResolveBlock()
+    public JediEdit.Models.Fa.FaBlockToken? ResolveBlock() =>
+        BlockPath == null && BlockIndex < 0 ? null : ResolveBlock(TopLevelBlocks(File.Document));
+
+    /// <summary>Resolves this entry among the given top-level blocks. Use it for many
+    /// entries of one file, or for a copy of its document.</summary>
+    internal JediEdit.Models.Fa.FaBlockToken? ResolveBlock(List<JediEdit.Models.Fa.FaBlockToken> blocks)
     {
         if (BlockPath == null && BlockIndex < 0)
         {
             return null;
         }
 
-        var blocks = File.Document.Tokens
-            .OfType<JediEdit.Models.Fa.FaBlockToken>()
-            .ToList();
         if (BlockPath == null)
         {
             return BlockIndex < blocks.Count && blocks[BlockIndex].Key.Length == 0

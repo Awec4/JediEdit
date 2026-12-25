@@ -34,7 +34,7 @@ public sealed partial class MainViewModel
         // Structural edits can change row identity, including shader priority.
         if (_templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true)
         {
-            await RebuildRowsAsync();
+            await ReplaceRowsAsync(_allRows, assetsChanged: false);
             return;
         }
 

@@ -64,10 +64,19 @@ keep edits byte-stable.
    replacement of dirty sources before loading. Profiles identify sources by
    full path. `FileService` stages archive reads before installation, and
    `GameProfile` retains archive entry names to rebuild indexes on refresh
-   without rereading unrelated files.
+   without rereading unrelated files. Load several sources inside
+   `GameProfile.InstallTogether`, which rebuilds the indexes once at the end.
 2. **Build rows.** `GameProfile.BuildEntries()` resolves duplicates. For each row,
-   `EntryRowViewModel` resolves template grid columns through `GridValueResolver`
-   and scans diagnostics for the row badge.
+   `EntryRowViewModel` resolves template grid columns through `GridValueResolver`.
+   After loading, the grid shows these rows at once. `MainViewModel.RowChecks.cs`
+   then scans diagnostics for the row badges on worker threads:
+   - Workers parse their own copy of each file, because the user can already edit.
+     Results are applied on the UI thread, and only if `GameFile.Revision` has not
+     changed. Otherwise the file is checked again.
+   - Await `StopRowChecksAsync` before changing the profile's files or settings.
+   - Rebuilds after an edit reuse the rows of unchanged files. Loading more sources
+     rechecks shader and vehicle rows, whose issues depend on other files.
+   - Tests can await `MainViewModel.RowChecks`.
 3. **Select.** Selecting a row loads `GameFile.Document` (parsing on first access),
    fills the raw editor from `CurrentText`, builds the form, and refreshes
    diagnostics.
@@ -233,6 +242,8 @@ Stage edits stay visible through `GameEntry.ResolveBlock()`.
 `ShaderDiagnostics` uses `TextureLoader.Resolve` to probe image sources with
 the same extension fallback as preview loading. The grid badge and diagnostics
 pane share this scan. It never requests image bytes or allocates GPU resources.
+Scans of many rows use `TextureLoader.CreateScanProbe`, which lists each loose
+folder only once. Create a new probe for every scan so new files are noticed.
 
 S1 uses `GameFile.ParseText` for initial loading and raw edits. For
 `.shader` and `.mtr` it enables anonymous nested blocks in the shared
