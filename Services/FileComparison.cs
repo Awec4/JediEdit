@@ -11,6 +11,14 @@ public sealed record ComparisonLine(int? Number, string Text, string Marker)
     internal int Offset { get; init; }
     public bool Changed => Missing || Marker.Length > 0;
     public bool Missing => Number == null;
+
+    // Screen readers get the line from here; the marker alone is not readable.
+    public override string ToString()
+    {
+        if (Missing) return "Not in this file";
+        string state = Marker switch { "" => "", "~" => ", modified", _ => ", only in this file" };
+        return $"{Number}{state}, {(string.IsNullOrWhiteSpace(Text) ? "blank" : Text.Trim())}";
+    }
 }
 
 public sealed record ComparisonSide(string Metadata, IReadOnlyList<ComparisonLine> Lines);

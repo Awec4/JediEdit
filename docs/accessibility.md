@@ -91,14 +91,19 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 - **Settings, profile, vehicle editor and 3D preview windows** have named controls too.
   In Settings, each profile reads its name, game kind, whether it is active, and its
   folder. Errors in the profile and vehicle editor windows are announced.
+- **Status bar messages** are announced, including save confirmations, errors and warnings.
+  If a save fails or is refused, the message is read with its OK button.
+- **The file comparison window** reads each line's number, whether it is modified or only
+  in that file, and its text. Revert buttons include the field's name.
+  **Next change** and **Previous change** announce the line they reach in both files.
 
 ## Known limitations
 
 - The names above were checked through Windows' accessibility interface, not by
   using Narrator or NVDA. Linux and macOS are unchecked.
 - The 3D views are named but have no description of what they show.
-- The file comparison window is not named or checked yet.
-- Save results and status bar messages are not announced.
+- The status bar's profile summary, "Working…" and unsaved file count are not announced.
+  Questions such as "Overwrite original" announce their title, but may not read their text.
 - For sighted keyboard users, some explanations, such as flag descriptions,
   appear only in mouse tooltips.
 - Edited fields are marked on screen by color and bold labels only.

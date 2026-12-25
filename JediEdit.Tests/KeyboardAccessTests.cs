@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -585,6 +586,128 @@ public sealed class KeyboardAccessTests : IDisposable
         Find<StackPanel>(window, p => p.Name == "MaterialPanel").IsVisible = true;
         Assert.True(CheckNames(window, "3D preview") >= 12);
         window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ComparisonWindow_NamesLinesAndFields() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.mbtc",
+            "name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        vm.ApplyEditorText("name   \"other\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n// note\r\n");
+        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
+        window.Show();
+        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.IsType<FileComparison>(window.DataContext);
+        Assert.True(CheckTabs(window) > 20);
+
+        IEnumerable<string?> Lines(string list) => Find<ListBox>(window, l => l.Name == list)
+            .GetVisualDescendants().OfType<ListBoxItem>().Select(AccessibleName);
+        Assert.Equal(["1, modified, name   \"team\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
+            "6, only in this file, class2 \"b\"", "7, }", "Not in this file"], Lines("LeftLines"));
+        Assert.Equal(["1, modified, name   \"other\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
+            "Not in this file", "6, }", "7, only in this file, // note"], Lines("RightLines"));
+
+        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
+        Find<ListBox>(window, l => l.Name == "LeftLines").SelectedIndex = 1;
+        Assert.True(string.IsNullOrEmpty(announcer.Text));
+        var next = Find<Button>(window, b => b.Name == "Next");
+        next.Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Change 2 of 3. Original as loaded: 6, only in this file, class2 \"b\". Current edits: Not in this file",
+            AccessibleName(announcer));
+        Assert.True(next.IsFocused);
+        Find<Button>(window, b => b.Name == "Previous").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Change 1 of 3. Original as loaded: 1, modified, name   \"team\". Current edits: 1, modified, name   \"other\"",
+            AccessibleName(announcer));
+
+        Find<TabControl>(window).SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        var revert = window.GetVisualDescendants().OfType<Button>().Where(b => b.Content as string == "Revert").ToList();
+        var fields = ((FileComparison)window.DataContext!).Fields!;
+        Assert.Equal(fields.Select(f => $"Revert {f.Name}"), revert.Select(AccessibleName));
+        Assert.Equal(2, fields.Count);
+        window.Close();
+        vm.ApplyEditorText("name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n");
+        main.Hide();
+    });
+
+    [Fact]
+    public Task ComparisonWindow_AnnouncesASingleChangeEveryTime() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.mbtc", "name   \"team\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        vm.ApplyEditorText("name   \"other\"\r\n");
+        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
+        window.Show();
+        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Find<TabControl>(window).SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
+        int announced = 0;
+        announcer.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) announced++; };
+        Find<Button>(window, b => b.Name == "Next").Focus();
+        for (int i = 0; i < 3; i++) Press(window, PhysicalKey.Enter);
+        Assert.Equal(3, announced);
+        Assert.StartsWith("Change 1 of 1. ", announcer.Text);
+        window.Close();
+        vm.ApplyEditorText("name   \"team\"\r\n");
+        main.Hide();
+    });
+
+    [Fact]
+    public Task StatusMessages_AreAnnouncedWithoutTheSummary() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name   \"a\"\r\n"));
+        var announcer = Find<TextBlock>(window, t => t.Name == "StatusAnnouncer");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
+        var announced = new List<string?>();
+        announcer.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) announced.Add(announcer.Text); };
+
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        await WaitForForm(vm);
+        vm.ApplyEditorText("name   \"b\"\r\n");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Modified: 1", vm.StatusText);
+        Assert.Empty(announced);
+
+        vm.ShowTransientStatus("Saved copy: x");
+        vm.ShowTransientStatus("Saved copy: x");
+        vm.ApplyEditorText("name   \"a\"\r\n");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["Saved copy: x", "Saved copy: x"], announced.Select(a => a?.Trim()));
+        window.Close();
+    });
+
+    [Fact]
+    public Task Notice_FocusesItsButtonWithTheMessage() => Run(() =>
+    {
+        var notice = new ConfirmDialog { Title = "Save failed", Message = "The file exists.", IsNotice = true };
+        notice.Show();
+        var ok = Assert.IsType<Button>(Focused(notice));
+        Assert.Equal("OK", AccessibleName(ok));
+        Assert.Equal("The file exists.", AccessibleHelp(ok));
+        notice.Close();
+
+        var question = new ConfirmDialog { Title = "Overwrite", Message = "Overwrite?" };
+        question.Show();
+        Assert.IsNotType<Button>(Focused(question));
+        question.Close();
         return Task.CompletedTask;
     });
 }

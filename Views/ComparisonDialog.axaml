@@ -47,7 +47,7 @@
     <TextBlock Grid.Row="1" Text="{Binding Left.Metadata}" Foreground="{DynamicResource FgSecondary}" />
     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Right.Metadata}" Foreground="{DynamicResource FgSecondary}" />
     <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Name="Summary" Text="Comparing files…" TextWrapping="Wrap" />
-    <TabControl Grid.Row="3" Grid.ColumnSpan="2" Name="ComparisonTabs">
+    <TabControl Grid.Row="3" Grid.ColumnSpan="2" Name="ComparisonTabs" AutomationProperties.Name="Comparison views">
       <TabItem Name="FieldsTab" Header="Summary" IsVisible="False">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
           <TextBlock Name="FieldHint" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" />
@@ -57,13 +57,15 @@
             <TextBlock Grid.Column="2" Name="AfterHeading" Text="Right" FontWeight="SemiBold" />
           </Grid>
           <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl ItemsSource="{Binding Fields}">
+            <ItemsControl ItemsSource="{Binding Fields}" AutomationProperties.Name="Changed fields">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="services:FieldChange">
-                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,9">
+                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,9"
+                          AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Scope}">
                     <Grid ColumnDefinitions="3*,4*,4*,86" ColumnSpacing="12">
                       <StackPanel Spacing="2">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -72,10 +74,14 @@
                         <TextBlock Text="{Binding Kind}" FontSize="12" />
                       </StackPanel>
                       <SelectableTextBlock Grid.Column="1" Text="{Binding Before}" TextWrapping="Wrap"
+                                           AutomationProperties.HelpText="{Binding #BeforeHeading.Text}"
                                            FontFamily="{DynamicResource EditorFontFamily}" />
                       <SelectableTextBlock Grid.Column="2" Text="{Binding After}" TextWrapping="Wrap"
+                                           AutomationProperties.HelpText="{Binding #AfterHeading.Text}"
                                            FontFamily="{DynamicResource EditorFontFamily}" />
                       <Button Grid.Column="3" Content="Revert" Click="OnRevertField" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding Name, StringFormat='Revert {0}'}"
+                              AutomationProperties.HelpText="{Binding Scope}"
                               IsVisible="{Binding $parent[Window].((services:FileComparison)DataContext).CanRevert}" />
                     </Grid>
                   </Border>
@@ -89,6 +95,10 @@
         <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,*" RowSpacing="8" ColumnSpacing="10">
           <ListBox Name="LeftLines" ItemsSource="{Binding Left.Lines}" AutomationProperties.Name="Selected file" />
           <ListBox Grid.Column="1" Name="RightLines" ItemsSource="{Binding Right.Lines}" AutomationProperties.Name="Related file" />
+          <!-- Focus stays on the button, so the line it moves to is announced from here. -->
+          <TextBlock Name="ChangeAnnouncer" Grid.Row="1" AutomationProperties.LiveSetting="Polite"
+                     Opacity="0" IsHitTestVisible="False" Width="1" Height="1"
+                     HorizontalAlignment="Left" VerticalAlignment="Top" />
           <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal">
             <Button Name="Previous" Content="Previous change" Click="OnPrevious" IsEnabled="False" />
             <Button Name="Next" Content="Next change" Click="OnNext" IsEnabled="False" Margin="8,0" />

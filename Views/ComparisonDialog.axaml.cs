@@ -77,6 +77,7 @@ public partial class ComparisonDialog : Window
             _selecting = false;
             _change = -1;
             ChangePosition.Text = "";
+            ChangeAnnouncer.Text = "";
             RevertGroup.IsEnabled = RevertLine.IsEnabled = false;
             Summary.Text = result.Summary;
             Previous.IsEnabled = Next.IsEnabled = result.Changes.Count > 0;
@@ -197,5 +198,11 @@ public partial class ComparisonDialog : Window
         SelectLine(index);
         LeftLines.ScrollIntoView(index);
         RightLines.ScrollIntoView(index);
+
+        string text = $"Change {_change + 1} of {count}. " +
+            $"{AutomationProperties.GetName(LeftLines)}: {comparison.Left.Lines[index]}. " +
+            $"{AutomationProperties.GetName(RightLines)}: {comparison.Right.Lines[index]}";
+        // Only a different text is announced, and a single change is reached again and again.
+        ChangeAnnouncer.Text = ChangeAnnouncer.Text == text ? text + " " : text;
     }
 }

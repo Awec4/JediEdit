@@ -472,6 +472,7 @@ use the same export path with a single game-relative entry.
 - Field view models expose `AccessibleName` and `AccessibleHelp`, which every editor
   template binds. The file list keeps focus on the grid, so `RowAnnouncer` in
   `EntryGrid.axaml` is a live region that tells screen readers the selected row.
+  `StatusAnnouncer` in `MainView.axaml` does the same for `ShowTransientStatus` messages.
 - `Views/Shortcuts.cs` defines every app-wide key. `MainWindow`, button tooltips and
   the F1 list read it. Add new keys there and to `docs/accessibility.md`; a test
   compares the two. Save commands commit pending edits themselves, because a

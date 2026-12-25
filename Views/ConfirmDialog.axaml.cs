@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -10,6 +11,13 @@ public partial class ConfirmDialog : Window
         InitializeComponent();
         YesButton.Click += (_, _) => Close(true);
         NoButton.Click += (_, _) => Close(false);
+        Opened += (_, _) =>
+        {
+            // Screen readers read what has focus, so a notice's message goes with its button.
+            if (!IsNotice) return;
+            AutomationProperties.SetHelpText(YesButton, Message);
+            YesButton.Focus();
+        };
     }
 
     public string Message

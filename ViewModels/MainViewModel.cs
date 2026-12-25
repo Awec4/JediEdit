@@ -680,6 +680,20 @@ public sealed partial class MainViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _statusText, value);
     }
 
+    private string _announcement = "";
+
+    /// <summary>The current message for screen readers. Unlike <see cref="StatusText"/>
+    /// it leaves out the profile summary, which would be read after every message.</summary>
+    public string Announcement
+    {
+        get => _announcement;
+        private set => this.RaiseAndSetIfChanged(ref _announcement, value);
+    }
+
+    // Only a different text is announced, but saving twice gives the same message.
+    private void Announce(string message) =>
+        Announcement = Announcement == message ? message + " " : message;
+
     private const double TransientStatusLifetimeSeconds = 10;
 
     private string? _transientStatus;
@@ -699,6 +713,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _transientStatus = message;
         _transientStatusSetAtUtc = DateTime.UtcNow;
         StatusText = message;
+        Announce(message);
 
         _transientStatusCts?.Cancel();
         _transientStatusCts?.Dispose();
@@ -918,6 +933,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (paths.Count == 0)
         {
             StatusText = $"No text files found in {folder}";
+            Announce(StatusText);
             return;
         }
         await OpenPathsAsync([], paths);
@@ -1573,6 +1589,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             _transientStatus = null;
             StatusText = summary;
+            Announcement = "";
         }
 
         HasUnsavedFiles = modified > 0;
@@ -2023,7 +2040,7 @@ public sealed partial class MainViewModel : ViewModelBase
             }
             catch (InvalidOperationException ex)
             {
-                await InteractionHelper.ConfirmAsync("Save failed", ex.Message);
+                await _notify("Save failed", ex.Message);
             }
         }
 
@@ -2041,7 +2058,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         if (file.LoosePath == null)
         {
-            await InteractionHelper.ConfirmAsync(
+            await _notify(
                 "Overwrite",
                 "Only loose files can be overwritten in place. Pk3-sourced files are always saved into a new pk3.");
             return;
