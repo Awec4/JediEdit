@@ -1,6 +1,6 @@
 {
   "Format": "siege",
-  "Source": "Authored from OpenJK codemp/game/bg_saga.c BG_SiegeParseFile and the shipped .siege files under ExampleFiles. A .siege file holds top-level map/radar fields, a Teams block whose team1/team2 values name the two team blocks, per-team objectives, and AutoMap, HelpIcons and LevelshotDesc blocks with numbered child blocks.",
+  "Source": "Authored from OpenJK codemp/game/bg_saga.c BG_SiegeParseFile and the shipped .siege files under ExampleFiles. A .siege file holds top-level map/radar fields, a Teams block whose team1/team2 values name the two team blocks, per-team objectives, and AutoMap, HelpIcons and LevelshotDesc blocks with numbered child blocks. Fields marked Games [mb2] are not read by OpenJK and are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
     "mb2",
@@ -35,6 +35,9 @@
       "Label": "Radar Top Left",
       "Type": "string",
       "Quoted": true,
+      "Games": [
+        "mb2"
+      ],
       "Description": "Top-left radar edge in map coordinates (x, y)."
     },
     {
@@ -42,6 +45,9 @@
       "Label": "Radar Bottom Right",
       "Type": "string",
       "Quoted": true,
+      "Games": [
+        "mb2"
+      ],
       "Description": "Bottom-right radar edge in map coordinates (x, y)."
     },
     {
@@ -52,11 +58,17 @@
       "Description": "Target fired when a round begins."
     },
     {
+      "Field": "preround_state",
+      "Label": "Start In Game",
+      "Type": "bool",
+      "Description": "On: players joining before the round starts spawn in game. Off or missing: they start as spectators."
+    },
+    {
       "Field": "countin_time",
       "Label": "Count-in Time",
       "Type": "int",
       "Min": 0,
-      "Description": "Countdown time before a round starts, in seconds."
+      "Description": "Countdown time before a round starts, in seconds. Found in MB2 map files, but neither OpenJK nor MB2 reads it."
     },
     {
       "Field": "Teams",
@@ -84,6 +96,9 @@
       "Label": "AutoMap",
       "Type": "block",
       "BlockName": "AutoMap",
+      "Games": [
+        "mb2"
+      ],
       "Description": "Radar graphic layers. The game reads AutoMap0, AutoMap1, ... in order.",
       "Fields": [
         {
@@ -124,6 +139,9 @@
       "Label": "Help Icons",
       "Type": "block",
       "BlockName": "HelpIcons",
+      "Games": [
+        "mb2"
+      ],
       "Description": "Objective marker targets. The game reads HelpIcon0, HelpIcon1, ... in order.",
       "Fields": [
         {
@@ -131,7 +149,7 @@
           "Label": "Icons",
           "Type": "blockList",
           "BlockName": "HelpIcon",
-          "Description": "Numbered help icon entries (HelpIcon0..N).",
+          "Description": "Numbered help icon entries (HelpIcon0 to HelpIcon63).",
           "Fields": [
             {
               "Field": "origin",
@@ -145,6 +163,34 @@
               "Type": "float",
               "Min": 0,
               "Description": "Trigger radius around the marker."
+            },
+            {
+              "Field": "start0",
+              "Label": "Start Target 0",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Target that makes the marker appear when it fires. Without any start target the marker shows from the start."
+            },
+            {
+              "Field": "start1",
+              "Label": "Start Target 1",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Target that makes the marker appear when it fires. Without any start target the marker shows from the start."
+            },
+            {
+              "Field": "start2",
+              "Label": "Start Target 2",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Target that makes the marker appear when it fires. Without any start target the marker shows from the start."
+            },
+            {
+              "Field": "start3",
+              "Label": "Start Target 3",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Target that makes the marker appear when it fires. Without any start target the marker shows from the start."
             },
             {
               "Field": "end0",
@@ -163,11 +209,33 @@
               "Description": "Second target fired when the objective completes, pipe-separated when repeated."
             },
             {
+              "Field": "end2",
+              "Label": "End Target 2",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Another target that removes the marker when it fires."
+            },
+            {
+              "Field": "end3",
+              "Label": "End Target 3",
+              "Type": "string",
+              "Quoted": true,
+              "Description": "Another target that removes the marker when it fires."
+            },
+            {
               "Field": "redicon",
               "Label": "Red Icon",
               "Type": "enum",
               "EnumRef": "siege_help_icons",
               "Description": "Icon shown to the red team."
+            },
+            {
+              "Field": "redcustomicon",
+              "Label": "Red Custom Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shader used when redicon is HLP_CUSTOM."
             },
             {
               "Field": "blueicon",
@@ -177,11 +245,27 @@
               "Description": "Icon shown to the blue team."
             },
             {
+              "Field": "bluecustomicon",
+              "Label": "Blue Custom Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shader used when blueicon is HLP_CUSTOM."
+            },
+            {
               "Field": "specicon",
               "Label": "Spectator Icon",
               "Type": "enum",
               "EnumRef": "siege_help_icons",
               "Description": "Icon shown to spectators."
+            },
+            {
+              "Field": "speccustomicon",
+              "Label": "Spectator Custom Icon",
+              "Type": "shaderRef",
+              "RefKind": "shader",
+              "Quoted": true,
+              "Description": "Icon shader used when specicon is HLP_CUSTOM."
             },
             {
               "Field": "sideobjective",
@@ -194,6 +278,33 @@
               "Label": "Need Visible",
               "Type": "bool",
               "Description": "Whether the marker only shows while its target is visible (0/1)."
+            },
+            {
+              "Field": "dynamic",
+              "Label": "Dynamic",
+              "Type": "bool",
+              "Description": "The marker follows entities that use its number instead of a fixed origin (0/1). Do not set origin as well."
+            },
+            {
+              "Field": "parent",
+              "Label": "Parent",
+              "Type": "int",
+              "Min": -1,
+              "Description": "Number of the HelpIcon this marker belongs to."
+            },
+            {
+              "Field": "childradius",
+              "Label": "Child Radius",
+              "Type": "float",
+              "Min": 0,
+              "Description": "Within this distance the parent marker is replaced by its child markers."
+            },
+            {
+              "Field": "icontint",
+              "Label": "Icon Tint",
+              "Type": "int",
+              "Min": 0,
+              "Description": "Color index from the game's color table. 0 leaves the icon untinted."
             }
           ]
         }
@@ -204,6 +315,9 @@
       "Label": "Levelshot Descriptions",
       "Type": "block",
       "BlockName": "LevelshotDesc",
+      "Games": [
+        "mb2"
+      ],
       "Description": "Loading-screen map descriptions. The game reads desc1, desc2, ... in order.",
       "Fields": [
         {
@@ -281,14 +395,14 @@
           "Label": "Team Color On",
           "Type": "string",
           "Quoted": true,
-          "Description": "Active team color (r g b a)."
+          "Description": "Active team color (r g b a). Present in the stock JA files, but only MB2 reads it."
         },
         {
           "Field": "TeamColorOff",
           "Label": "Team Color Off",
           "Type": "string",
           "Quoted": true,
-          "Description": "Inactive team color (r g b a)."
+          "Description": "Inactive team color (r g b a). Present in the stock JA files, but neither OpenJK nor MB2 reads it."
         },
         {
           "Field": "attackers",
@@ -473,6 +587,7 @@
         "radartopleft",
         "radarbottomright",
         "roundbegin_target",
+        "preround_state",
         "countin_time"
       ]
     }

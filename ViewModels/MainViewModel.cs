@@ -749,7 +749,44 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _isFormLoading, value);
             RaiseEditorState();
+            UpdateDisplayedForm();
+            int request = ++_formLoadingRequest;
+            if (value) _ = ShowFormLoadingLaterAsync(request);
+            else ShowFormLoading = false;
         }
+    }
+
+    private static readonly TimeSpan FormLoadingDelay = TimeSpan.FromMilliseconds(250);
+    private int _formLoadingRequest;
+
+    private bool _showFormLoading;
+
+    /// <summary>True once reading an entry takes long enough to need a message.</summary>
+    public bool ShowFormLoading
+    {
+        get => _showFormLoading;
+        private set => this.RaiseAndSetIfChanged(ref _showFormLoading, value);
+    }
+
+    private async Task ShowFormLoadingLaterAsync(int request)
+    {
+        await Task.Delay(FormLoadingDelay);
+        if (request == _formLoadingRequest) ShowFormLoading = true;
+    }
+
+    private EntryFormViewModel? _displayedForm;
+
+    /// <summary>The form on screen. While the next entry loads this is still the previous
+    /// form, so the pane does not flash empty; <see cref="Form"/> is already null then.</summary>
+    public EntryFormViewModel? DisplayedForm
+    {
+        get => _displayedForm;
+        private set => this.RaiseAndSetIfChanged(ref _displayedForm, value);
+    }
+
+    private void UpdateDisplayedForm()
+    {
+        if (_form != null || !_isFormLoading) DisplayedForm = _form;
     }
 
     private string _statusText = "No profile loaded";
@@ -1950,6 +1987,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _form, value);
             RaiseEditorState();
+            UpdateDisplayedForm();
         }
     }
 

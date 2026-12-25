@@ -36,8 +36,8 @@ keep edits byte-stable.
     the profile so background row builds and forms share the same choices without
     changing another profile's lookups.
   - `GridValueResolver` computes grid cell values and entry display names.
-  - `MbchValidator` validates field values and the 16384-byte `.mbch`/`.siege`,
-    4096-byte `.scl`, and 2048-byte `.team` parser limits.
+  - `MbchValidator` validates field values and the 16384-byte `.mbch` and JA
+    `.siege`, 32768-byte MB2 `.siege`, 4096-byte `.scl`, and 2048-byte `.team` parser limits.
   - `FileDiagnosticsService` scans a document for structural and value issues and
     applies explicit fixes.
   - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`

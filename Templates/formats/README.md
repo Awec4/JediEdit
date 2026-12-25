@@ -213,6 +213,7 @@ duplicate expanded names cause the affected format to be skipped.
   "StoreEnumIndex": false,
   "Leading": false,
   "Required": false,
+  "AllowBlank": false,
   "RequiredWhen": null,
   "OptionalWhen": null,
   "Unique": false,
@@ -252,6 +253,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Quoted` | New values are written quoted when the field is added. |
 | `Unquoted` | Overrides type-driven quoting for new values. Use on `vector3` fields whose game loader reads three space-separated tokens from one unquoted line (`items.dat` `min`/`max`, `weapons.dat` `missileLightColor`). Existing authored quote style is still preserved. |
 | `Required` | The game stops loading when this value is blank or missing, so JediEdit reports an error and refuses to save the file. Applies to scalar header fields and `blockList` fields of file-entry formats, and to each block of a block-entry format. Set it only when the game code confirms it. |
+| `AllowBlank` | With `Required`: the key must be present, but the game accepts a quoted blank value (`Icon ""`). |
 | `RequiredWhen` | Conditional requirement using the same condition syntax as `VisibleWhen` (for example `weaponclass` is required while `ammo` is empty, i.e. on weapon blocks but not ammo blocks). |
 | `OptionalWhen` | Exempts a block from `Required` / `RequiredWhen` while the condition holds (for example the stock `WP_NONE` placeholder block). |
 | `Unique` | For block-entry templates: a non-empty value must be unique within the file (case-insensitive, compared across all top-level blocks). Duplicates and missing required names block saving. |
@@ -264,7 +266,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Optional value pattern metadata. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
-| `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. |
+| `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. On a top-level `block` or `blockList` it hides the whole tab. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
 | `BlockNamesFrom` | For top-level `blockList` fields: name of a block whose key values name the listed blocks instead of matching a `BlockName` prefix (`.siege` `Teams` `team1`/`team2` name the team blocks). Those blocks cannot be added or removed from the form. |
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |

@@ -305,6 +305,8 @@ public partial class EntryGrid : UserControl
             ? new DataGridTemplateColumn { CellStyleClasses = { "duplicates" }, CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
             : new DataGridTextColumn { Binding = new Binding(property) };
         column.Header = header;
+        // A template column has no binding to sort by and ignores header clicks without this.
+        column.SortMemberPath = property;
         column.Width = new DataGridLength(width);
         column.MinWidth = width;
         column.MaxWidth = width;

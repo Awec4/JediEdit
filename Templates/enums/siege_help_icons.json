@@ -1,6 +1,7 @@
 {
   "Id": "siege_help_icons",
-  "Source": "Jedi Academy siege help-icon types from OpenJK codemp/game/bg_saga.c (HLP_* values) and shipped .siege files.",
+  "Games": ["mb2"],
+  "Source": "Movie Battles II cgSiegeHelpIconTypes in cgame/cg_saga.c, confirmed against the R22.7 cgamex86.dll. Base Jedi Academy has no siege help icons.",
   "Values": [
     {
       "Value": "HLP_NONE",
@@ -36,6 +37,91 @@
       "Value": "HLP_HACK_SUB",
       "Label": "Hack (Secondary)",
       "Description": "Secondary objective icon for the team that must hack the target."
+    },
+    {
+      "Value": "HLP_CAPTURE",
+      "Label": "Capture",
+      "Description": "Primary objective icon for the team that must capture the target."
+    },
+    {
+      "Value": "HLP_CAPTURE_SUB",
+      "Label": "Capture (Secondary)",
+      "Description": "Secondary objective icon for the team that must capture the target."
+    },
+    {
+      "Value": "HLP_ESCORT",
+      "Label": "Escort",
+      "Description": "Icon for a target to escort."
+    },
+    {
+      "Value": "HLP_HACKDESTROY",
+      "Label": "Hack or Destroy",
+      "Description": "Icon for a target to hack or destroy."
+    },
+    {
+      "Value": "HLP_ITEM",
+      "Label": "Item",
+      "Description": "Objective item icon (hlp_item3)."
+    },
+    {
+      "Value": "HLP_ITEM_DROPOFF",
+      "Label": "Item Drop-off",
+      "Description": "Icon for where an objective item is delivered."
+    },
+    {
+      "Value": "HLP_ITEM_PICKUP",
+      "Label": "Item Pickup",
+      "Description": "Icon for where an objective item is picked up."
+    },
+    {
+      "Value": "HLP_PAYLOAD",
+      "Label": "Payload",
+      "Description": "Payload icon."
+    },
+    {
+      "Value": "HLP_FLAG_RED",
+      "Label": "Red Flag",
+      "Description": "Red CTF flag icon."
+    },
+    {
+      "Value": "HLP_FLAG_BLUE",
+      "Label": "Blue Flag",
+      "Description": "Blue CTF flag icon."
+    },
+    {
+      "Value": "HLP_FLAG",
+      "Label": "Neutral Flag",
+      "Description": "Neutral CTF flag icon."
+    },
+    {
+      "Value": "HLP_FLAG_RED_DROP",
+      "Label": "Red Flag (Dropped)",
+      "Description": "Dropped red CTF flag icon."
+    },
+    {
+      "Value": "HLP_FLAG_BLUE_DROP",
+      "Label": "Blue Flag (Dropped)",
+      "Description": "Dropped blue CTF flag icon."
+    },
+    {
+      "Value": "HLP_FLAG_DROP",
+      "Label": "Neutral Flag (Dropped)",
+      "Description": "Dropped neutral CTF flag icon."
+    },
+    {
+      "Value": "HLP_AMMO",
+      "Label": "Ammo Resupply",
+      "Description": "Ammo resupply icon."
+    },
+    {
+      "Value": "HLP_HEALTH",
+      "Label": "Health Resupply",
+      "Description": "Health resupply icon."
+    },
+    {
+      "Value": "HLP_CUSTOM",
+      "Label": "Custom",
+      "Description": "Uses the shader in the matching custom icon field, such as redcustomicon."
     }
   ]
 }

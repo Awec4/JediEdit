@@ -18,4 +18,20 @@ public class AssetIndexTests
         Assert.Contains("kyle", index.GetNames(AssetKind.PlayerModel));
         Assert.DoesNotContain("model.glm", index.GetNames(AssetKind.PlayerModel));
     }
+
+    [Fact]
+    public void NameLists_AreSharedUntilTheirAssetsChange()
+    {
+        var index = new AssetIndex();
+        index.Add(AssetKind.Image, "gfx/b.tga");
+        var images = index.GetNames(AssetKind.Image);
+        var shaders = index.GetShaderNames();
+        index.Add(AssetKind.Sound, "sound/a.wav");
+        Assert.Same(images, index.GetNames(AssetKind.Image));
+        Assert.Same(shaders, index.GetShaderNames());
+
+        index.Add(AssetKind.Image, "gfx/a.tga");
+        Assert.Equal(["gfx/b.tga"], images);
+        Assert.Equal(["gfx/a.tga", "gfx/b.tga"], index.GetShaderNames());
+    }
 }

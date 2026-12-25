@@ -62,9 +62,9 @@ public class SiegeEditorTests : IDisposable
             profile);
     }
 
-    private static GameProfile LoadText(string path)
+    private static GameProfile LoadText(string path, GameKind kind = GameKind.JA)
     {
-        var profile = new GameProfile(new ProfileSettings { Name = "ja" });
+        var profile = new GameProfile(new ProfileSettings { Name = "test", Kind = kind });
         new FileService().LoadLooseFiles(profile, [path]);
         return profile;
     }
@@ -308,7 +308,7 @@ public class SiegeEditorTests : IDisposable
     public void SiegeBlocks_ExposeAutoMapHelpIconAndLevelshotLists()
     {
         string path = Write("blocks.siege", SampleSiege);
-        var profile = LoadText(path);
+        var profile = LoadText(path, GameKind.MB2);
         var file = profile.Files.Single();
         var form = BuildForm(profile, file);
 
@@ -326,6 +326,34 @@ public class SiegeEditorTests : IDisposable
         Assert.Equal("desc1", Assert.Single(descriptions.Instances).Title);
     }
 
+    [Theory]
+    [InlineData(GameKind.JA, false)]
+    [InlineData(GameKind.SWGL, false)]
+    [InlineData(GameKind.MB2, true)]
+    public void Mb2SiegeAdditions_OnlyShowInMb2Profiles(GameKind kind, bool shown)
+    {
+        var profile = LoadText(Write("additions.siege", SampleSiege), kind);
+        var file = profile.Files.Single();
+        string before = file.Document.Serialize();
+        var form = BuildForm(profile, file);
+
+        foreach (string title in new[] { "AutoMap", "Help Icons", "Levelshot Descriptions" })
+            Assert.Equal(shown, form.Blocks.Any(b => b.Title == title));
+        var map = form.Sections.Single(s => s.Title == "Map").Fields;
+        Assert.Equal(shown, map.Single(f => f.Key == "radartopleft").IsVisible);
+        Assert.Equal(shown, map.Single(f => f.Key == "radarbottomright").IsVisible);
+        Assert.True(map.Single(f => f.Key == "preround_state").IsVisible);
+        Assert.Contains(form.Blocks, b => b.Title == "Team Names");
+        Assert.Contains(form.BlockLists, b => b.BlockName == "Team");
+        Assert.Equal(shown, Templates().Enums.ForGame(kind).GetEnum("siege_help_icons") != null);
+
+        form.Commit();
+        Assert.Equal(before, file.Document.Serialize());
+        Assert.DoesNotContain(FileDiagnosticsService.Scan(file.Document,
+            Templates().FindForExtension(".siege")!, Templates().Enums.ForGame(kind)),
+            i => i.Severity == DiagnosticSeverity.Error || i.Message.StartsWith("Unknown key", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void SiegeValidator_ReportsByteLimit()
     {
@@ -335,6 +363,33 @@ public class SiegeEditorTests : IDisposable
         Assert.Contains(
             MbchValidator.Validate(doc, templates.FindForExtension(".siege")!, templates.Enums, doc.Serialize()),
             i => i.IsError && i.Message.Contains("16384"));
+    }
+
+    [Theory]
+    [InlineData(GameKind.JA, 16383, false)]
+    [InlineData(GameKind.JA, 16384, true)]
+    [InlineData(GameKind.MB2, 32767, false)]
+    [InlineData(GameKind.MB2, 32768, true)]
+    public void SiegeByteLimit_DependsOnGame(GameKind game, int bytes, bool error)
+    {
+        var templates = Templates();
+        const string start = "missionname \"", end = "\"\r\n";
+        var doc = FaParser.Parse(start + new string('a', bytes - start.Length - end.Length) + end);
+        var issues = MbchValidator.Validate(doc, templates.FindForExtension(".siege")!,
+            templates.Enums.ForGame(game), doc.Serialize());
+        Assert.Equal(error, issues.Any(i => i.IsError && i.Field == "(file)"));
+    }
+
+    [Fact]
+    public void Mb2HelpIconKeysAndTypes_AreKnown()
+    {
+        var templates = Templates();
+        var doc = FaParser.Parse("HelpIcons\r\n{\r\nHelpIcon0\r\n{\r\nstart0 \"a\"\r\nEnd3 \"b\"\r\n" +
+            "redicon hlp_custom\r\nredcustomicon \"gfx/x\"\r\nblueicon HLP_PAYLOAD\r\nspecicon HLP_FLAG_DROP\r\n" +
+            "dynamic 1\r\nparent 2\r\nchildradius 300\r\nicontint 5\r\n}\r\n}\r\n");
+        Assert.DoesNotContain(FileDiagnosticsService.Scan(doc, templates.FindForExtension(".siege")!,
+            templates.Enums.ForGame(GameKind.MB2)), i => i.Severity != DiagnosticSeverity.Information);
+        Assert.Equal(24, templates.Enums.GetEnum("siege_help_icons")!.Values.Count);
     }
 
     [Fact]
@@ -384,7 +439,7 @@ public class SiegeEditorTests : IDisposable
     {
         var templates = Templates();
         var template = templates.FindForExtension(".siege")!;
-        var siegeFiles = Directory.EnumerateFiles(TestPaths.ExampleFiles, "*.siege", SearchOption.AllDirectories)
+        var siegeFiles = TestPaths.CleanExampleFiles("*.siege")
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToList();
         Assert.NotEmpty(siegeFiles);

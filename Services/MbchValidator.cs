@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
@@ -22,6 +23,12 @@ public static class MbchValidator
     public const int SclCharacterLimit = 4096;
     public const int TeamCharacterLimit = 2048;
     public const int SiegeCharacterLimit = 16384;
+    public const int Mb2SiegeCharacterLimit = 32768;
+
+    /// <summary>MB2 doubles MAX_SIEGE_INFO_SIZE. All three R22.7 DLLs load
+    /// maps/default.siege instead of a file that reaches it.</summary>
+    internal static int SiegeLimit(EnumDataService enums) =>
+        enums.Game == GameKind.MB2 ? Mb2SiegeCharacterLimit : SiegeCharacterLimit;
 
     /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
     /// (character counts undercount multi-byte text).</summary>
@@ -125,7 +132,7 @@ public static class MbchValidator
 
         if (template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase))
         {
-            return CheckSiegeSizes(serialized);
+            return CheckSiegeSizes(serialized, enums);
         }
 
         return [];
@@ -149,13 +156,15 @@ public static class MbchValidator
             yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", false);
     }
 
-    internal static IEnumerable<ValidationIssue> CheckSiegeSizes(string serialized)
+    internal static IEnumerable<ValidationIssue> CheckSiegeSizes(string serialized, EnumDataService enums)
     {
         int bytes = ByteCount(serialized);
-        if (bytes >= SiegeCharacterLimit)
-            yield return new("(file)", $"File is {bytes} bytes and must be under the {SiegeCharacterLimit} byte JA siege map limit.", true);
-        else if (bytes > SiegeCharacterLimit - 512)
-            yield return new("(file)", $"File is {bytes}/{SiegeCharacterLimit} bytes, approaching the JA siege map limit.", false);
+        int limit = SiegeLimit(enums);
+        string game = enums.Game == GameKind.MB2 ? "MB2" : "JA";
+        if (bytes >= limit)
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {limit} byte {game} siege map limit.", true);
+        else if (bytes > limit - 512)
+            yield return new("(file)", $"File is {bytes}/{limit} bytes, approaching the {game} siege map limit.", false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, string serialized)

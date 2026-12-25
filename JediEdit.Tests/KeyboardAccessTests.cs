@@ -110,6 +110,52 @@ public sealed class KeyboardAccessTests : IDisposable
     });
 
     [Fact]
+    public Task DuplicatesHeader_SortsWhenClicked() => Run(() =>
+    {
+        var (vm, window) = Open(
+            Write("a.mbtc", "name \"same\"\r\n"), Write("b.mbtc", "name \"b\"\r\n"), Write("c.mbtc", "name \"same\"\r\n"));
+        window.Width = 1800;
+        Dispatcher.UIThread.RunJobs();
+        var header = Find<DataGridColumnHeader>(window, h => h.Content as string == "Duplicates");
+        Click();
+        Assert.Equal([false, true, true], vm.Rows.Select(r => r.HasDuplicates));
+        Click();
+        Assert.Equal([true, true, false], vm.Rows.Select(r => r.HasDuplicates));
+        window.Close();
+        return Task.CompletedTask;
+
+        void Click()
+        {
+            var point = header.TranslatePoint(new Point(20, header.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+    });
+
+    [Fact]
+    public Task SelectingAnotherFile_KeepsTheOldFormUntilTheNextIsReady() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name \"a\"\r\n"), Write("b.mbtc", "name \"b\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        var first = vm.Form;
+        Assert.Same(first, vm.DisplayedForm);
+
+        var loading = vm.TrySelectRowAsync(vm.Rows[1]);
+        Assert.True(vm.IsFormLoading);
+        Assert.Null(vm.Form);
+        Assert.Same(first, vm.DisplayedForm);
+        Assert.False(vm.ShowFormLoading);
+        await loading;
+        Assert.NotSame(first, vm.DisplayedForm);
+        Assert.Same(vm.Form, vm.DisplayedForm);
+
+        await vm.TrySelectRowAsync(null);
+        Assert.Null(vm.DisplayedForm);
+        window.Close();
+    });
+
+    [Fact]
     public Task Splitter_TakesTabFocusAndMovesWithArrows() => Run(() =>
     {
         var (_, window) = Open(Write("a.mbtc", "name \"a\"\r\n"));

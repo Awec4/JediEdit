@@ -16,6 +16,15 @@ public static class TestPaths
 
     public static bool ExampleFilesAvailable => Directory.Exists(ExampleFiles);
 
+    /// <summary>Corpus files for tests that expect clean diagnostics. TextAssets holds bulk
+    /// extracts of shipped and community packs with real authoring faults, so it is left out.</summary>
+    public static IEnumerable<string> CleanExampleFiles(string pattern)
+    {
+        string textAssets = Path.Combine(ExampleFiles, "TextAssets") + Path.DirectorySeparatorChar;
+        return Directory.EnumerateFiles(ExampleFiles, pattern, SearchOption.AllDirectories)
+            .Where(path => !path.StartsWith(textAssets, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

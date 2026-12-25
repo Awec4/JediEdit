@@ -202,8 +202,8 @@ The grid on the left lists every loaded entry.
 - After a profile loads, you can work while JediEdit checks the files for issues. The
   status bar shows the progress. Badges, the **Major issues** and **Information**
   filters and an **Issues** sort are complete once it disappears.
-- A red **MAJOR** tag beside the name marks a file that would crash the game when
-  loaded. Hover over it for the reason, or choose **Major issues** in the filter list
+- A red **MAJOR** tag beside the name marks a file that would crash the game or stop
+  it with an error when loaded. Hover over it for the reason, or choose **Major issues** in the filter list
   to show only these files. A file you fix stays listed until the list is refreshed,
   so you can still save it.
 
@@ -529,10 +529,10 @@ files the form edits the top-level **Team** fields and a **Classes** tab with
 class slots 1–16 naming loaded `.scl` classes; there are no subclass slots, and
 the Classes/Preview tabs open the matching `.scl` files. JA `.scl` files must be
 under 4096 bytes, `.team` files under 2048 bytes, and `.siege` map files under
-16384 bytes; the form header shows the byte count against that limit.
+16384 bytes (32768 in MB2 profiles); the form header shows the byte count against that limit.
 
 For `.siege` JA siege map files the form has a **Map** tab for `missionname`,
-`mapgraphic`, radar bounds, `roundbegin_target`, and `countin_time`; a **Team
+`mapgraphic`, radar bounds, `roundbegin_target`, `preround_state`, and `countin_time`; a **Team
 Names** tab for `Teams` `team1`/`team2`; **AutoMap**, **Help Icons**, and
 **Levelshot Descriptions** tabs with numbered block lists; and a **Teams** tab
 listing one section per team block named by `Teams` (`Rebels`, `Imperials`, or
@@ -541,7 +541,9 @@ count, timer, `UseTeam` theme (suggesting loaded `.team`/`.mbtc` names),
 `TeamIcon`, colors, round text/sounds, briefing, and its nested `Objective1..N`
 blocks (goal text, messages, target, graphics, map icons, and map position).
 Team sections themselves cannot be added or removed from the form; objectives
-can be added and removed. `UseTeam` references still feed the **Used by maps**
+can be added and removed. The radar bounds and the **AutoMap**, **Help Icons** and
+**Levelshot Descriptions** tabs are Movie Battles II additions that Jedi Academy does
+not read, so they only show in MB2 profiles; other profiles can still edit them in **Raw**. `UseTeam` references still feed the **Used by maps**
 linkage, and the `levelshot`/automap/help-icon graphics use shader suggestions.
 
 The `.mbch` **Identity** tab lists every `.mbtc` that references that class and
@@ -636,6 +638,9 @@ These problems block saving:
 | `.mbch` | `name`; in each `WeaponInfo`: `WeaponToReplace`, `WeaponBasedOff`, `NewWorldModel`, `NewViewModel`, `Icon`; in each `ForceInfo`: `ForceToReplace`, `Icon`; in custom builds, `c_att_names_N` and `c_att_ranks_N` for every `c_att_skill_N` line |
 | `.mbtc`, `.team` | `name`, `class1`, and any other class or subclass slot that is present |
 | `.scl` | `name`, `weapons`, `uishader` |
+
+`NewWorldModel`, `NewViewModel`, `Icon`, `c_att_names_N` and `c_att_ranks_N` may be blank
+(`Icon ""`), but the line must be there. MB2 then shows no model, or the default icon.
 
 Saving is also blocked for a `.sab` `numBlades` outside 1-8, and in class and team
 files for a known key with no value at the very end of its block, or a block with

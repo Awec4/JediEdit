@@ -79,7 +79,17 @@ public sealed class ProfileLoadingTests : IDisposable
     private sealed class QueueContext : SynchronizationContext
     {
         public BlockingCollection<(SendOrPostCallback, object?)> Queue { get; } = new();
-        public override void Post(SendOrPostCallback d, object? state) => Queue.Add((d, state));
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try
+            {
+                Queue.Add((d, state));
+            }
+            catch (InvalidOperationException) when (Queue.IsAddingCompleted)
+            {
+                // A timer, such as the delayed form loading message, can outlive the test.
+            }
+        }
     }
 
     [Fact]

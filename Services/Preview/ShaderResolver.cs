@@ -49,7 +49,8 @@ public sealed class ShaderResolver
         }
     }
 
-    public IEnumerable<string> Names => Current.Winners.Keys;
+    /// <summary>The same instance until the index is rebuilt.</summary>
+    public IReadOnlyCollection<string> Names => Current.Winners.Keys;
 
     public GameEntry? Resolve(string name) => Current.Winners.GetValueOrDefault(Normalize(name));
 

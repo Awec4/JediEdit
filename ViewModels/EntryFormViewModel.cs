@@ -180,7 +180,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
                     : _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase)
                         ? MbchValidator.TeamCharacterLimit
                         : _template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase)
-                            ? MbchValidator.SiegeCharacterLimit
+                            ? MbchValidator.SiegeLimit(_enums)
                             : null;
             return limit.HasValue ? $"{bytes}/{limit.Value} bytes" : $"{bytes} bytes";
         }
@@ -526,15 +526,15 @@ public sealed partial class EntryFormViewModel : ViewModelBase
             "poison, being airborne, an active jetpack or cloak, and Rage gained from damage.";
     }
 
+    private bool IsForActiveGame(FieldTemplate template) =>
+        template.Games is not { Count: > 0 } games ||
+        _profile?.Kind.TemplateId() is { } gameId && games.Contains(gameId, StringComparer.OrdinalIgnoreCase);
+
     private bool IsFieldVisible(FieldViewModel field)
     {
-        if (field.FieldTemplate.Games is { Count: > 0 } games)
+        if (!IsForActiveGame(field.FieldTemplate))
         {
-            string? gameId = _profile?.Kind.TemplateId();
-            if (gameId == null || games.All(g => !g.Equals(gameId, StringComparison.OrdinalIgnoreCase)))
-            {
-                return false;
-            }
+            return false;
         }
 
         if (field.FieldTemplate.VisibleWhen != null && !IsConditionMet(field.FieldTemplate.VisibleWhen))
@@ -896,7 +896,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
     private void BuildBlocks(FaDocument document)
     {
-        foreach (var blockTemplate in _template.Fields.Where(f => f.Type is "block" or "anonymousBlocks"))
+        foreach (var blockTemplate in _template.Fields.Where(f =>
+                     (f.Type is "block" or "anonymousBlocks") && IsForActiveGame(f)))
         {
             if (blockTemplate.Type == "anonymousBlocks")
             {
@@ -971,7 +972,8 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
     private void BuildBlockLists(FaDocument document)
     {
-        foreach (var blockList in _template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
+        foreach (var blockList in _template.Fields.Where(f =>
+                     f.Type == "blockList" && !f.HideInForm && IsForActiveGame(f)))
         {
             var vm = new FormBlockListViewModel(_file, blockList, _enums, _assets, _changed);
             HookBlockList(vm);
@@ -2245,14 +2247,12 @@ public sealed class RefFieldViewModel : FieldViewModel
         EndInit();
     }
 
-    private static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets)
-    {
-        IReadOnlyCollection<string> names = refKind switch
+    private static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets) =>
+        refKind switch
         {
             "model" => assets.GetNames(AssetKind.PlayerModel),
             "skin" => assets.GetNames(AssetKind.Skin),
-            "shader" => assets.Shaders.Names.Union(assets.GetNames(AssetKind.Image), StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray(),
+            "shader" => assets.GetShaderNames(),
             "sound" => assets.GetNames(AssetKind.Sound),
             "effect" => assets.GetNames(AssetKind.Effect),
             "saber" => assets.GetNames(AssetKind.Saber),
@@ -2261,11 +2261,8 @@ public sealed class RefFieldViewModel : FieldViewModel
             "veh" => assets.GetNames(AssetKind.Vehicle),
             "vwp" => assets.GetNames(AssetKind.VehicleWeapon),
             "team" => assets.GetNames(AssetKind.Team),
-            _ => Array.Empty<string>()
+            _ => []
         };
-
-        return names.ToList();
-    }
 
     public IReadOnlyList<string> Suggestions { get; }
 

@@ -121,7 +121,8 @@ Required states:
 - **No profile / no files** — grid and editor show centered guidance
   (`EmptyGridMessage`, `EditorEmptyHint`); ribbon remains the entry point.
 - **Busy** — ribbon and main split disabled via `IsBusy`; status bar shows
-  `Working…`; form pane shows `Loading form…` while a form is parsed.
+  `Working…`; the form pane keeps the previous form until the next one is ready, and
+  shows `Loading file data…` only when that takes longer than 250 ms.
 - **Loaded, nothing selected** — grid populated, editor tabs show
   `Select an entry from the list to view and edit it.`
 - **Selected entry** — form sections or raw/diagnostics content for that row;

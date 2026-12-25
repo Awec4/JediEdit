@@ -82,7 +82,7 @@ public static class LoadErrorCheck
     {
         string location = block == null ? key : $"{block}:{key}";
         if (issues.All(i => !i.Field.Equals(location, StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new ValidationIssue(location, $"{problem} The game would crash, so this file cannot be saved.", true, IsMajor: true));
+            issues.Add(new ValidationIssue(location, $"{problem} The game would crash or stop with an error, so this file cannot be saved.", true, IsMajor: true));
     }
 
     private static void AddBlocking(List<ValidationIssue> issues, string? block, string key, string problem)
@@ -205,9 +205,24 @@ public static class LoadErrorCheck
     {
         foreach (var field in RequiredFields(fields))
         {
-            if (IsBlank(FirstValue(scope, field.Field)))
+            if (field.AllowBlank)
+                CheckPresent(scope, field.Field, block, "It can be blank (\"\"), but it must be there.", issues);
+            else if (IsBlank(FirstValue(scope, field.Field)))
                 Add(issues, block, field.Field, $"'{field.Field}' is required but is blank or missing.");
         }
+    }
+
+    /// <summary>For keys the game only requires to exist. Its value reader finds a quoted
+    /// blank, but reads past an unquoted one into the next line.</summary>
+    private static void CheckPresent(
+        IReadOnlyList<FaToken> scope, string key, string? block, string help, List<ValidationIssue> issues)
+    {
+        var token = FirstValue(scope, key);
+        if (token == null)
+            Add(issues, block, key, $"The '{key}' line is missing. {help}");
+        else if (IsBlank(token) && !token.IsValueQuoted)
+            AddBlocking(issues, block, key,
+                $"'{key}' has no value, so the game would read the next line instead. Use \"\" to leave it blank.");
     }
 
     private static void CheckClassSlots(
@@ -267,9 +282,8 @@ public static class LoadErrorCheck
 
             foreach (string key in new[] { $"c_att_names_{i}", $"c_att_ranks_{i}" })
             {
-                if (IsBlank(FirstValue(classInfo, key)))
-                    Add(issues, "ClassInfo", key,
-                        $"'{key}' is blank or missing but '{skill}' is present. Fill it in, or delete the '{skill}' line in the raw text.");
+                CheckPresent(classInfo, key, "ClassInfo",
+                    $"'{skill}' needs it. Add it, or delete the '{skill}' line in the raw text.", issues);
             }
         }
     }

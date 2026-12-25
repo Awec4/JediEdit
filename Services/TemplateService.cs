@@ -139,6 +139,12 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Required { get; set; }
 
+    /// <summary>With <see cref="Required"/>: the key must be present, but the game accepts
+    /// a quoted blank value (for example <c>Icon ""</c>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowBlank { get; set; }
+
     /// <summary>Conditional counterpart to <see cref="Required"/>: the value is
     /// required only while the condition holds (for example weaponclass is
     /// required on weapon blocks but absent from ammo blocks).</summary>
@@ -381,7 +387,14 @@ public sealed class EnumDataService
 
     private readonly Dictionary<GameKind, EnumDataService> _profiles;
 
-    private EnumDataService(Dictionary<GameKind, EnumDataService> profiles) => _profiles = profiles;
+    private EnumDataService(Dictionary<GameKind, EnumDataService> profiles, GameKind game)
+    {
+        _profiles = profiles;
+        Game = game;
+    }
+
+    /// <summary>The game these lookups belong to; null for the unscoped union of all games.</summary>
+    public GameKind? Game { get; }
 
     public EnumDataService ForGame(GameKind game) => _profiles[game];
 
@@ -390,7 +403,7 @@ public sealed class EnumDataService
         _profiles = new();
         foreach (var game in Enum.GetValues<GameKind>())
         {
-            _profiles.Add(game, new EnumDataService(_profiles));
+            _profiles.Add(game, new EnumDataService(_profiles, game));
         }
 
         var overrides = new List<EnumData>();

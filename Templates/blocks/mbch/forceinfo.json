@@ -11,10 +11,11 @@
     {
       "Field": "Icon",
       "Required": true,
+      "AllowBlank": true,
       "Label": "Icon",
       "Type": "shaderRef",
       "Quoted": true,
-      "Description": "REQUIRED: Force power icon shader"
+      "Description": "REQUIRED: Force power icon shader. The line must be present; \"\" uses the default icon."
     },
     {
       "Field": "ForcePowerName",

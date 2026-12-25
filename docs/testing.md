@@ -32,6 +32,9 @@ repository root. The corpus is gitignored and not part of the repository.
 - `ExampleFiles/botfiles/` — `.jkb` and related files used by parser/encoding
   tests.
 - `ExampleFiles/base/` — pk3 archives used by game-kind detection tests.
+- `ExampleFiles/TextAssets/` — optional bulk extracts of game and community packs.
+  Round-trip tests read them, but the `.siege` and `.mbtc` corpus diagnostics tests and
+  the `.mbch` key coverage test skip the folder because those packs contain real authoring faults.
 
 Tests that need the corpus use `[CorpusFact]` or `[CorpusTheory]` (defined in
 `JediEdit.Tests/TestAttributes.cs`). They are reported as skipped when the

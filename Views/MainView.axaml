@@ -45,10 +45,12 @@
       <TabControl Grid.Column="2" Name="EditorTabs" AutomationProperties.Name="Editor">
         <TabItem Name="FormTab" Header="Form" IsVisible="{Binding ShowFormTab}">
           <Panel>
-            <Panel IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <views:EntryFormPane DataContext="{Binding Form}" />
+            <Panel IsVisible="{Binding !ShowFormLoading}" IsHitTestVisible="{Binding !IsFormLoading}">
+              <Panel IsVisible="{Binding DisplayedForm, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <views:EntryFormPane DataContext="{Binding DisplayedForm}" />
+              </Panel>
             </Panel>
-            <TextBlock Text="Loading form…" IsVisible="{Binding IsFormLoading}"
+            <TextBlock Text="Loading file data…" IsVisible="{Binding ShowFormLoading}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Foreground="{DynamicResource FgSecondary}" />
             <TextBlock Text="{Binding EditorEmptyHint}"

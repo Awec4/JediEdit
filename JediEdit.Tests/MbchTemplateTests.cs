@@ -19,7 +19,7 @@ public class MbchTemplateTests
         // Reviewed resolved template, including field and tab order.
         var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
         var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
-        Assert.Equal("8B5C2EC3B9FD661BF594186C97339EBE547462934D4FB7002A53B33D19943B25", fingerprint);
+        Assert.Equal("D491C6847642511193E487F9FC992DF604AB8B5CC856D9BBAE9AC4700BC8332C", fingerprint);
     }
 
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
@@ -103,8 +103,7 @@ public class MbchTemplateTests
             .Select(f => f.Field).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var missing = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string file in ExampleFileLocator.FindTextFiles(TestPaths.ExampleFiles)
-                     .Where(f => f.EndsWith(".mbch", StringComparison.OrdinalIgnoreCase)))
+        foreach (string file in TestPaths.CleanExampleFiles("*.mbch"))
         {
             var document = JediEdit.Models.Fa.FaParser.Parse(File.ReadAllText(file));
             var classInfo = document.FindBlock("ClassInfo");

@@ -56,16 +56,30 @@ public sealed class LoadErrorTests : IDisposable
         const string header = "ClassInfo\n{\nname \"a\"\n}\n";
         Assert.Equal("", Find(".mbch", $"{header}WeaponInfo0\n{{\n{Weapon}}}\n"));
         Assert.Equal("WeaponInfo0:NewViewModel",
-            Find(".mbch", $"{header}WeaponInfo0\n{{\n{Weapon.Replace("\"v\"", "\"\"")}}}\nWeaponInfo2\n{{\n}}\n"));
+            Find(".mbch", $"{header}WeaponInfo0\n{{\n{Weapon.Replace("NewViewModel \"v\"\n", "")}}}\nWeaponInfo2\n{{\n}}\n"));
         Assert.Equal("ForceInfo0:ForceToReplace,ForceInfo0:Icon", Find(".mbch", $"{header}ForceInfo0\n{{\n}}\n"));
+    }
+
+    // Checked by calling the value reader inside the R22.7 cgamex86.dll: "" is found, an absent key is not.
+    [Theory]
+    [InlineData("newworldmodel \"\"\nNewViewModel \"\"\nICON \"\"\n", "")]
+    [InlineData("NewWorldModel \"\"\nNewViewModel \"\"\n", "WeaponInfo0:Icon")]
+    [InlineData("NewWorldModel \"\"\nIcon\nNewViewModel \"\"\n", "WeaponInfo0:Icon")]
+    public void OverrideAssets_MayBeBlankButNotMissing(string lines, string expected)
+    {
+        const string start = "ClassInfo\n{\nname \"a\"\n}\nWeaponInfo0\n{\nWeaponToReplace WP_PULSE_NADE\nWeaponBasedOff WP_PULSE_NADE\n";
+        Assert.Equal(expected, Find(".mbch", $"{start}{lines}}}\nForceInfo0\n{{\nForceToReplace FP_PUSH\nIcon \"\"\n}}\n"));
     }
 
     [Fact]
     public void CustomSkills_NeedNamesAndRanksOnlyInCustomBuilds()
     {
         const string skill = "c_att_skill_3 MB_ATT_JUMP\nc_att_names_3 \"\"\n";
-        Assert.Equal("ClassInfo:c_att_names_3,ClassInfo:c_att_ranks_3",
+        // A blank name is allowed, as in the disabled slots of shipped classes.
+        Assert.Equal("ClassInfo:c_att_ranks_3",
             Find(".mbch", $"ClassInfo\n{{\nname \"a\"\nisCustomBuild 1\n{skill}}}\n"));
+        Assert.Equal("ClassInfo:c_att_names_3,ClassInfo:c_att_ranks_3",
+            Find(".mbch", "ClassInfo\n{\nname \"a\"\nisCustomBuild 1\nC_Att_Skill_3 MB_ATT_JUMP\n}\n"));
         Assert.Equal("", Find(".mbch", $"ClassInfo\n{{\nname \"a\"\nisCustomBuild 0\n{skill}}}\n"));
     }
 

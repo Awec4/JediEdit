@@ -18,26 +18,29 @@
     {
       "Field": "NewWorldModel",
       "Required": true,
+      "AllowBlank": true,
       "Label": "New World Model",
       "Type": "modelRef",
       "Quoted": true,
-      "Description": "REQUIRED: World model path"
+      "Description": "REQUIRED: World model path. The line must be present; \"\" shows no model."
     },
     {
       "Field": "NewViewModel",
       "Required": true,
+      "AllowBlank": true,
       "Label": "New View Model",
       "Type": "modelRef",
       "Quoted": true,
-      "Description": "REQUIRED: First-person view model path"
+      "Description": "REQUIRED: First-person view model path. The line must be present; \"\" shows no model."
     },
     {
       "Field": "Icon",
       "Required": true,
+      "AllowBlank": true,
       "Label": "Icon",
       "Type": "shaderRef",
       "Quoted": true,
-      "Description": "REQUIRED: HUD icon shader path"
+      "Description": "REQUIRED: HUD icon shader path. The line must be present; \"\" uses the replaced weapon's icon."
     },
     {
       "Field": "WeaponName",

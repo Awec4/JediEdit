@@ -62,6 +62,18 @@ releases yet; changes are grouped under Unreleased.
 - Safe save flows: loose copies, confirmed overwrites, and new-pk3 saves.
 - Byte-exact round-trip parser and corpus-backed golden tests.
 
+### Fixed
+
+- Clicking the **Duplicates** column header sorts the list again.
+- Selecting another file no longer flashes **Loading form…**. Asset suggestion lists are
+  now kept between forms, and the previous form stays until the next one is ready.
+- A blank `NewWorldModel`, `NewViewModel` or `Icon` (`Icon ""`) in `WeaponInfo` or `ForceInfo`,
+  or a blank custom skill name or rank, no longer counts as a **MAJOR** issue. MB2 only stops when the line is missing.
+- `.siege` files: all 24 `HLP_*` help icons, the missing `HelpIcon` keys (`start0`-`start3`,
+  `end2`, `end3`, custom icons, `dynamic`, `parent`, `childradius`, `icontint`) and the
+  32768-byte limit in MB2 profiles. Fields and tabs that only MB2 reads (radar bounds, `AutoMap`,
+  `HelpIcons`, `LevelshotDesc`) are hidden in other profiles. Added `preround_state`.
+
 ### Changed
 
 - Large profiles load much faster. The file list appears first, and files are checked

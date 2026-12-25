@@ -1035,7 +1035,7 @@ public class MbtcEditorTests : IDisposable
     {
         var templates = Templates();
         var template = templates.FindForExtension(".mbtc")!;
-        var files = Directory.EnumerateFiles(TestPaths.ExampleFiles, "*.mbtc", SearchOption.AllDirectories).ToList();
+        var files = TestPaths.CleanExampleFiles("*.mbtc").ToList();
         Assert.NotEmpty(files);
 
         foreach (string path in files)

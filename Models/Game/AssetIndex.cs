@@ -36,6 +36,8 @@ public sealed class AssetIndex
     public ShaderResolver Shaders { get; } = new();
 
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
+    private readonly Dictionary<AssetKind, string[]> _snapshots = new();
+    private (IReadOnlyCollection<string> Shaders, string[] Images, string[] Merged)? _shaderNames;
     private readonly Dictionary<string, AssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetSource> _archiveSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _looseRoots = new();
@@ -43,16 +45,41 @@ public sealed class AssetIndex
     private readonly object _gate = new();
     private int _count;
 
-    /// <summary>Returns a snapshot so callers (including background form
-    /// builders) can enumerate safely while a pk3 load is adding assets.</summary>
-    public IReadOnlyCollection<string> GetNames(AssetKind kind)
+    /// <summary>Returns a sorted snapshot so callers (including background form
+    /// builders) can enumerate safely while a pk3 load is adding assets. The snapshot
+    /// is shared until a name of that kind is added; every form reads it many times.</summary>
+    public IReadOnlyList<string> GetNames(AssetKind kind) => Snapshot(kind);
+
+    private string[] Snapshot(AssetKind kind)
     {
         lock (_gate)
         {
-            return _names.TryGetValue(kind, out var set)
-                ? set.ToArray()
-                : Array.Empty<string>();
+            if (!_names.TryGetValue(kind, out var set)) return [];
+            if (!_snapshots.TryGetValue(kind, out var names)) _snapshots[kind] = names = set.ToArray();
+            return names;
         }
+    }
+
+    /// <summary>Shader and image names in one sorted list. Merging them is slow in a large
+    /// profile, so the list is kept until either source changes.</summary>
+    public IReadOnlyList<string> GetShaderNames()
+    {
+        // Outside the lock: building the shader index parses files.
+        var shaders = Shaders.Names;
+        var images = Snapshot(AssetKind.Image);
+        lock (_gate)
+        {
+            if (_shaderNames is { } cached && ReferenceEquals(cached.Shaders, shaders) &&
+                ReferenceEquals(cached.Images, images))
+            {
+                return cached.Merged;
+            }
+        }
+
+        var merged = shaders.Union(images, StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        lock (_gate) _shaderNames = (shaders, images, merged);
+        return merged;
     }
 
     public int Count
@@ -83,6 +110,7 @@ public sealed class AssetIndex
 
             if (set.Add(name))
             {
+                _snapshots.Remove(kind);
                 _count++;
             }
         }
