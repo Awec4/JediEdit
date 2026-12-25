@@ -79,11 +79,28 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 - **Editor font size** — 9 to 20 pt. It changes the Raw tab only. For larger text
   everywhere, use your system's display scaling.
 
+## Screen readers
+
+- **Form fields** give their label, then "Edited" and any error, then the field's
+  description. Fields in a weapon, force or similar block are grouped under its name.
+- **The file list** announces each row as you arrow through it, for example
+  "alpha, .mbch, edited, major issue, 4 errors". The current row is read again
+  when it changes, such as after an edit.
+- **Flags and attributes** include their description. Level boxes are named after
+  their attribute.
+- **Settings, profile, vehicle editor and 3D preview windows** have named controls too.
+  In Settings, each profile reads its name, game kind, whether it is active, and its
+  folder. Errors in the profile and vehicle editor windows are announced.
+
 ## Known limitations
 
-- JediEdit has not been tested with a screen reader. Many form fields have no
-  accessible name yet, so a reader may announce only the kind of control.
-- Some explanations, such as flag descriptions, appear only in mouse tooltips.
-- Edited fields are marked by color and bold labels only.
+- The names above were checked through Windows' accessibility interface, not by
+  using Narrator or NVDA. Linux and macOS are unchecked.
+- The 3D views are named but have no description of what they show.
+- The file comparison window is not named or checked yet.
+- Save results and status bar messages are not announced.
+- For sighted keyboard users, some explanations, such as flag descriptions,
+  appear only in mouse tooltips.
+- Edited fields are marked on screen by color and bold labels only.
 - Several themes fall below 4.5:1 contrast for some text, and there is no
   dedicated high-contrast theme.

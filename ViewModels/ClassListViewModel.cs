@@ -708,7 +708,11 @@ public sealed class FormClassItemViewModel : ViewModelBase
     public bool IsDirty
     {
         get => _isDirty;
-        private set => this.RaiseAndSetIfChanged(ref _isDirty, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
+        }
     }
 
     public string Error
@@ -721,11 +725,14 @@ public sealed class FormClassItemViewModel : ViewModelBase
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasError));
+                this.RaisePropertyChanged(nameof(AccessibleHelp));
             }
         }
     }
 
     public bool HasError => _error.Length > 0;
+
+    public string AccessibleHelp => AccessibleText.Help(IsDirty, Error);
 
     internal void NotifySubclassCountChanged() => this.RaisePropertyChanged(nameof(CanAddSubclass));
 
@@ -839,7 +846,11 @@ public sealed class FormSubclassItemViewModel : ViewModelBase
     public bool IsDirty
     {
         get => _isDirty;
-        private set => this.RaiseAndSetIfChanged(ref _isDirty, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
+        }
     }
 
     public string Error
@@ -852,11 +863,14 @@ public sealed class FormSubclassItemViewModel : ViewModelBase
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasError));
+                this.RaisePropertyChanged(nameof(AccessibleHelp));
             }
         }
     }
 
     public bool HasError => _error.Length > 0;
+
+    public string AccessibleHelp => AccessibleText.Help(IsDirty, Error);
 
     internal void SetError(string error) => Error = error;
 

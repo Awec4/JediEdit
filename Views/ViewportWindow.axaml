@@ -18,6 +18,7 @@
         <WrapPanel>
           <ComboBox x:Name="ShapeSelector" MinWidth="108" Margin="0,0,8,0" AutomationProperties.Name="Preview shape" />
           <ComboBox x:Name="PassSelector" MinWidth="180" Margin="0,0,12,0" AutomationProperties.Name="Texture pass"
+                    AutomationProperties.HelpText="{Binding #ImagePath.Text}"
                     ToolTip.Tip="Inspect this stage’s image path or enable Solo to preview it by itself" />
           <CheckBox x:Name="Solo" Content="Solo" Margin="0,0,12,0"
                     ToolTip.Tip="Show only the selected stage without editing the material" />
@@ -29,12 +30,13 @@
         </WrapPanel>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
         <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">
-          <TextBlock x:Name="Warnings" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
+          <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
         </ScrollViewer>
       </StackPanel>
     </StackPanel>
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
-                           AutomationProperties.Name="3D preview" />
+                           AutomationProperties.Name="3D preview"
+                           AutomationProperties.HelpText="Arrows orbit, Shift and arrows pan, plus and minus zoom, Home resets" />
     <Border Grid.Row="1" x:Name="Loading" IsVisible="False" Background="{DynamicResource BgPanel}">
       <TextBlock Text="Loading material…" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>

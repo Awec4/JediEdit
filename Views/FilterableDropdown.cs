@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -38,6 +39,7 @@ public sealed class FilterableDropdown : AutoCompleteBox
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = new Cursor(StandardCursorType.Hand)
         };
+        AutomationProperties.SetName(_arrowButton, "Show options");
         ToolTip.SetTip(_arrowButton, "Show options (Alt+Down)");
         _arrowButton.Click += (_, _) => ToggleAllOptions();
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
@@ -93,6 +95,9 @@ public sealed class FilterableDropdown : AutoCompleteBox
         if (_textBox != null)
         {
             _textBox.PropertyChanged += OnTextBoxPropertyChanged;
+            // Focus lands on the inner text box, so it needs the name and state.
+            _textBox[!AutomationProperties.NameProperty] = this[!AutomationProperties.NameProperty];
+            _textBox[!AutomationProperties.HelpTextProperty] = this[!AutomationProperties.HelpTextProperty];
         }
     }
 

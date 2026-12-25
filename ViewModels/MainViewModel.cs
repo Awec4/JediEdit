@@ -111,6 +111,17 @@ public sealed class EntryRowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
     }
 
+    /// <summary>The row as one phrase, including state the grid shows by color or badge.</summary>
+    public string AccessibleName => string.Join(", ", new[]
+    {
+        DisplayName,
+        Extension,
+        IsModified ? "edited" : "",
+        HasMajorIssue ? "major issue" : "",
+        DiagnosticsBadge switch { "" => "", "!" => "warnings", "1!" => "1 error", var b => $"{b.TrimEnd('!')} errors" },
+        DuplicateDisplay
+    }.Where(part => part.Length > 0));
+
     public bool HasInformation { get; private set; }
     private bool _hasMajorIssue;
 
@@ -164,6 +175,8 @@ public sealed class EntryRowViewModel : ViewModelBase
                 DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
             }
         }
+
+        this.RaisePropertyChanged(nameof(AccessibleName));
     }
 
     private void RefreshDiagnosticsBadge(
@@ -224,6 +237,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(IsWinner));
         IsShadowed = Entry.IsShadowed;
         IsModified = Entry.File.HasPendingEdits;
+        this.RaisePropertyChanged(nameof(AccessibleName));
     }
 
     private static string DuplicateDetails(GameEntry entry) =>
@@ -245,7 +259,11 @@ public sealed class EntryRowViewModel : ViewModelBase
 }
 
 /// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
-public sealed record FileTypeTab(string Id, string Label, int Count);
+public sealed record FileTypeTab(string Id, string Label, int Count)
+{
+    // Screen readers get the tab's name from here.
+    public override string ToString() => $"{Label}, {Count}";
+}
 
 /// <summary>Minimal raw-text editor for M1 (template-driven forms land in M2).</summary>
 public sealed class EditorViewModel : ViewModelBase

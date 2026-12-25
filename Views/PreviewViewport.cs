@@ -1,6 +1,8 @@
 using System;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -12,6 +14,13 @@ namespace JediEdit.Views;
 
 public sealed class PreviewViewport : Border
 {
+    static PreviewViewport()
+    {
+        // Screen readers skip a Border, even though this one takes keyboard focus.
+        AutomationProperties.AccessibilityViewProperty.OverrideDefaultValue<PreviewViewport>(AccessibilityView.Control);
+        AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue<PreviewViewport>(AutomationControlType.Image);
+    }
+
     private readonly DispatcherTimer _materialTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     public static readonly StyledProperty<bool> AnimateMaterialsProperty =
         AvaloniaProperty.Register<PreviewViewport, bool>(nameof(AnimateMaterials));

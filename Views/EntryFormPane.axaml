@@ -12,27 +12,38 @@
   </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:TextFieldViewModel}">
-      <TextBox Text="{Binding Value, Mode=TwoWay}" />
+      <TextBox Text="{Binding Value, Mode=TwoWay}"
+               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:NumberFieldViewModel}">
-      <TextBox Text="{Binding Value, Mode=TwoWay}" />
+      <TextBox Text="{Binding Value, Mode=TwoWay}"
+               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:Vector3FieldViewModel}">
       <Grid ColumnDefinitions="*,6,*,6,*">
-        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="X" />
-        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="Y" />
-        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="Z" />
+        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="X"
+                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} X'}"
+                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
+        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="Y"
+                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} Y'}"
+                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
+        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="Z"
+                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} Z'}"
+                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
       </Grid>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
       <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}"
-                                ItemsSource="{Binding Suggestions}" />
+                                ItemsSource="{Binding Suggestions}"
+                                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BoolFieldViewModel}">
-      <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" />
+      <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}"
+                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:EnumFieldViewModel}">
       <ComboBox MinWidth="260"
+                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
                 ItemsSource="{Binding Options}"
                 SelectedItem="{Binding Selected, Mode=TwoWay}">
         <ComboBox.ItemTemplate>
@@ -44,21 +55,26 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:MultilineFieldViewModel}">
       <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True" MinHeight="150"
+               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
                TextWrapping="Wrap" FontFamily="{DynamicResource EditorFontFamily}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:FlagsFieldViewModel}">
-      <StackPanel Spacing="4">
+      <StackPanel Spacing="4"
+                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
         <ToggleButton IsVisible="{Binding IsCollapsible}"
                       IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                      ToolTip.Tip="{Binding FieldTemplate.Description}">
+                      ToolTip.Tip="{Binding FieldTemplate.Description}"
+                      AutomationProperties.Name="{Binding Summary}">
           <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
         </ToggleButton>
         <ScrollViewer MaxHeight="260">
           <ItemsControl ItemsSource="{Binding VisibleFlagItems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}">
+                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}"
+                          AutomationProperties.HelpText="{Binding HelpText}">
                   <ToolTip.Tip>
                     <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
                   </ToolTip.Tip>
@@ -70,7 +86,9 @@
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BitmaskFieldViewModel}">
-      <ItemsControl ItemsSource="{Binding Bits}">
+      <ItemsControl ItemsSource="{Binding Bits}"
+                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:BitmaskBitViewModel">
             <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
@@ -82,7 +100,9 @@
       </ItemsControl>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:LevelsFieldViewModel}">
-      <StackPanel>
+      <StackPanel
+                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
         <CheckBox Content="Show incomplete attributes" IsVisible="{Binding HasIncompleteOptions}"
                   IsChecked="{Binding ShowIncomplete, Mode=TwoWay}" />
         <ScrollViewer MaxHeight="260">
@@ -90,12 +110,14 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LevelRowViewModel">
                 <Grid ColumnDefinitions="*,80" Margin="0,1" IsVisible="{Binding IsVisible}">
-                  <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}"
+                            AutomationProperties.HelpText="{Binding HelpText}">
                     <ToolTip.Tip>
                       <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
                     </ToolTip.Tip>
                   </CheckBox>
-                  <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}" />
+                  <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}"
+                           AutomationProperties.Name="{Binding Label, StringFormat='{}{0} level'}" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -104,13 +126,16 @@
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ForceInfoFieldViewModel}">
-      <StackPanel Spacing="8" MaxWidth="640">
+      <StackPanel Spacing="8" MaxWidth="640"
+                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12"
                    Foreground="{DynamicResource FgSecondary}"
                    IsVisible="{Binding HasDescription}" />
         <Grid ColumnDefinitions="110,*,12,90,*">
           <TextBlock Grid.Column="0" Text="Force rank" VerticalAlignment="Center" />
           <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Force rank"
                     ItemsSource="{Binding RankOptions}"
                     SelectedItem="{Binding SelectedRank, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
@@ -121,6 +146,7 @@
           </ComboBox>
           <TextBlock Grid.Column="3" Text="Side" VerticalAlignment="Center" />
           <ComboBox Grid.Column="4" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Side"
                     ItemsSource="{Binding SideOptions}"
                     SelectedItem="{Binding SelectedSide, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
@@ -150,6 +176,7 @@
                       <TextBlock Grid.Column="1" Text="{Binding Alignment}" VerticalAlignment="Center"
                                  FontSize="12" Foreground="{DynamicResource FgSecondary}" />
                       <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="{Binding Label, StringFormat='{}{0} level'}"
                                 ItemsSource="{Binding LevelOptions}"
                                 SelectedItem="{Binding SelectedLevel, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
@@ -283,11 +310,14 @@
                 <DataTemplate>
                   <Border Background="{DynamicResource BgWindow}"
                           BorderBrush="{DynamicResource BorderSubtle}"
-                          BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,2">
+                          BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,2"
+                          AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                          AutomationProperties.Name="{Binding Title}">
                     <StackPanel>
                       <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="Remove"
+                                AutomationProperties.Name="{Binding Title, StringFormat='Remove {0}'}"
                                 Command="{Binding $parent[ItemsControl].DataContext.RemoveInstanceCommand}"
                                 CommandParameter="{Binding}"
                                 IsVisible="{Binding $parent[ItemsControl].DataContext.CanModify}" />
@@ -343,6 +373,8 @@
                       <Grid Classes.dirty="{Binding IsDirty}">
                         <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True"
                                  MinHeight="72" TextWrapping="Wrap"
+                                 AutomationProperties.Name="{Binding Title}"
+                                 AutomationProperties.HelpText="{Binding AccessibleHelp}"
                                  FontFamily="{DynamicResource EditorFontFamily}" />
                       </Grid>
                     </StackPanel>
@@ -394,16 +426,19 @@
                                                   Text="{Binding Value, Mode=TwoWay}"
                                                   ItemsSource="{Binding Suggestions}"
                                                   MaxDropDownHeight="240"
-                                                  PlaceholderText="{Binding ClassPlaceholder}" />
+                                                  PlaceholderText="{Binding ClassPlaceholder}"
+                                                  AutomationProperties.Name="{Binding Title}"
+                                                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
-                          <Button Content="Add subclass"
+                          <Button Content="Add subclass" AutomationProperties.Name="{Binding Title, StringFormat='Add subclass to {0}'}"
                                   Command="{Binding AddSubclassCommand}"
                                   IsEnabled="{Binding CanAddSubclass}"
                                   IsVisible="{Binding ShowsSubclasses}" />
-                          <Button Content="Open"
+                          <Button Content="Open" AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}"
                                   Command="{Binding OpenCommand}"
                                   ToolTip.Tip="{Binding ClassOpenToolTip}" />
-                          <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                          <Button Content="Remove" Command="{Binding RemoveCommand}"
+                                  AutomationProperties.Name="{Binding Title, StringFormat='Remove {0}'}" />
                         </StackPanel>
                       </Grid>
                       <ItemsControl ItemsSource="{Binding Subclasses}">
@@ -423,7 +458,7 @@
                                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                         Foreground="{DynamicResource FgSecondary}" Cursor="SizeAll"
-                                        AutomationProperties.Name="Move to another class"
+                                        AutomationProperties.Name="{Binding Title, StringFormat='Move {0} to another class'}"
                                         ToolTip.Tip="Drag to another class, or focus and press Enter to choose one"
                                         Click="OnMoveSubclassMenu" />
                                 <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12"
@@ -434,12 +469,15 @@
                                                           Text="{Binding Value, Mode=TwoWay}"
                                                           ItemsSource="{Binding Suggestions}"
                                                           MaxDropDownHeight="240"
-                                                          PlaceholderText="{Binding ClassPlaceholder}" />
+                                                          PlaceholderText="{Binding ClassPlaceholder}"
+                                                  AutomationProperties.Name="{Binding Title}"
+                                                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
-                                  <Button Content="Open"
+                                  <Button Content="Open" AutomationProperties.Name="{Binding Title, StringFormat='Open {0}'}"
                                           Command="{Binding OpenCommand}"
                                           ToolTip.Tip="{Binding ClassOpenToolTip}" />
-                                  <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                                  <Button Content="Remove" Command="{Binding RemoveCommand}"
+                                  AutomationProperties.Name="{Binding Title, StringFormat='Remove {0}'}" />
                                 </StackPanel>
                               </Grid>
                             </Border>
@@ -473,7 +511,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:FormPreviewItemViewModel">
-                  <Button Classes="previewCard"
+                  <Button Classes="previewCard" AutomationProperties.Name="{Binding Title}"
                           Command="{Binding OpenCommand}"
                           ToolTip.Tip="{Binding Tooltip}">
                     <StackPanel Spacing="3">
@@ -637,7 +675,7 @@
       <StackPanel>
         <TextBlock Text="{Binding BlockPath}" IsVisible="{Binding ShowStages}" Margin="10,4"
                    FontWeight="SemiBold" TextWrapping="Wrap" />
-        <ListBox Name="SectionTabs"
+        <ListBox Name="SectionTabs" AutomationProperties.Name="Form sections"
                  ItemsSource="{Binding AllTabs}"
                  SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                  x:CompileBindings="False"

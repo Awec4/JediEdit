@@ -19,6 +19,11 @@
             <Setter Property="Margin" Value="0,0,2,0" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <!-- Focus lands on the inner text box, so it needs the name. -->
+        <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+            <Setter Property="AutomationProperties.Name"
+                    Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
+        </Style>
     </Application.Styles>
 
     <Application.Resources>

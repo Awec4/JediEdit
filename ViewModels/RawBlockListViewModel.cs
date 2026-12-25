@@ -136,8 +136,14 @@ public sealed class FormRawBlockViewModel : ViewModelBase
     public bool IsDirty
     {
         get => _isDirty;
-        private set => this.RaiseAndSetIfChanged(ref _isDirty, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
+        }
     }
+
+    public string AccessibleHelp => AccessibleText.Help(IsDirty);
 
     public bool Commit()
     {

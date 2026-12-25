@@ -27,20 +27,23 @@
       <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" Margin="0,0,10,10" />
       <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name}"
                Classes="nameField" Classes.error="{Binding ShowValidationError}"
+               AutomationProperties.Name="Name" AutomationProperties.HelpText="{Binding VisibleValidationError}"
                PlaceholderText="e.g. Movie Battles II" Margin="0,0,0,10" />
 
       <TextBlock Grid.Row="1" Grid.Column="0" Text="Game folder" VerticalAlignment="Center" Margin="0,0,10,10" />
       <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding GameDirectory}"
+               AutomationProperties.Name="Game folder"
                PlaceholderText="Optional folder containing pk3 files" Margin="0,0,4,10" />
-      <Button Grid.Row="1" Grid.Column="2" Content="Browse…" x:Name="BrowseButton" Margin="0,0,0,10" />
+      <Button Grid.Row="1" Grid.Column="2" Content="Browse…" x:Name="BrowseButton" AutomationProperties.Name="Browse for game folder" Margin="0,0,0,10" />
 
       <TextBlock Grid.Row="2" Grid.Column="0" Text="Kind" VerticalAlignment="Center" Margin="0,0,10,8" />
       <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Kinds}"
+                AutomationProperties.Name="Kind"
                 SelectedItem="{Binding Kind, Mode=TwoWay}"
                 HorizontalAlignment="Stretch" Margin="0,0,0,8" />
     </Grid>
 
-    <TextBlock Grid.Row="2" Text="{Binding VisibleValidationError}"
+    <TextBlock Grid.Row="2" Text="{Binding VisibleValidationError}" AutomationProperties.LiveSetting="Polite"
                Foreground="{DynamicResource Danger}" MinHeight="18" Margin="0,6,0,0"
                VerticalAlignment="Top" TextWrapping="Wrap" />
 

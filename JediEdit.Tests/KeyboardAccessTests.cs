@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -361,4 +362,229 @@ public sealed class KeyboardAccessTests : IDisposable
         });
         Assert.StartsWith("name \"y\"\r\n", File.ReadAllText(path));
     }
+
+    private static string? AccessibleName(Control control) =>
+        ControlAutomationPeer.CreatePeerForElement(control).GetName();
+
+    private static string? AccessibleHelp(Control control) =>
+        ControlAutomationPeer.CreatePeerForElement(control).GetHelpText();
+
+    private static async Task WaitForForm(MainViewModel vm)
+    {
+        for (int i = 0; i < 200 && vm.Form == null; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.NotNull(vm.Form);
+    }
+
+    private static int CheckNames(Window window, string where)
+    {
+        Dispatcher.UIThread.RunJobs();
+        int count = 0;
+        foreach (var control in window.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible &&
+            c is TextBox or ComboBox or CheckBox or Button or ListBoxItem or ListBox or TabControl or TabItem or Slider or
+                NumericUpDown or PreviewViewport or DataGrid or DataGridRow or DataGridCell))
+        {
+            // Avalonia's own spare cell at the end of each row, and parts of a control that has a name.
+            if (control is DataGridCell { Content: null } || control is Button { TemplatedParent: not null }) continue;
+            string? name = AccessibleName(control);
+            Assert.True(ControlAutomationPeer.CreatePeerForElement(control).IsControlElement(), $"{where}: {name} is hidden");
+            Assert.False(string.IsNullOrWhiteSpace(name), $"{where}: {control.GetType().Name} has no name");
+            Assert.False(name!.Contains("ViewModel") || name.Contains("Avalonia.") || name.Contains("{ "), $"{where}: {name}");
+            count++;
+        }
+
+        return count;
+    }
+
+    private static int CheckTabs(Window window)
+    {
+        var tabs = Find<TabControl>(window);
+        int count = 0;
+        foreach (var tab in tabs.Items.OfType<TabItem>().ToList())
+        {
+            tabs.SelectedItem = tab;
+            count += CheckNames(window, $"{window.Title}, {tab.Header}");
+        }
+
+        return count;
+    }
+
+    [Fact]
+    public Task EveryControl_HasAReadableName() => Run(async () =>
+    {
+        var (vm, window) = Open(
+            Write("a.mbch", "ClassInfo\r\n{\r\n\tname \"alpha\"\r\n\tmbclass mb_class_soldier\r\n\tweapons wp_blaster | wp_melee\r\n" +
+                "\tattributes mb_att_blaster\r\n}\r\nWeaponInfo0\r\n{\r\n\tweapontoreplace wp_blaster\r\n}\r\n"),
+            Write("t.mbtc", "name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"alpha\"\r\n}\r\n" +
+                "SubclassesForClass1\r\n{\r\n\tsubclass1 \"_s\"\r\n}\r\n"),
+            Write("s.sab", "saber\r\n{\r\n\tnumblades 2\r\n}\r\n"));
+        var tabs = Find<TabControl>(window, t => t.Name == "EditorTabs");
+        int checkedControls = 0;
+
+        foreach (var row in vm.Rows.ToList())
+        {
+            await vm.TrySelectRowAsync(row);
+            await WaitForForm(vm);
+            foreach (var tab in tabs.Items.OfType<TabItem>().Where(t => t.IsVisible))
+            {
+                tabs.SelectedItem = tab;
+                if (tab.Name != "FormTab")
+                {
+                    Check($"{row.DisplayName}, {tab.Name}");
+                    continue;
+                }
+
+                foreach (object section in vm.Form!.AllTabs)
+                {
+                    vm.Form.SelectedTab = section;
+                    Check($"{row.DisplayName}, {section.GetType().GetProperty("Title")?.GetValue(section)}");
+                }
+            }
+        }
+
+        Assert.True(checkedControls > 200);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+
+        void Check(string where) => checkedControls += CheckNames(window, where);
+    });
+
+    [Fact]
+    public Task FormField_ReportsEditsAndErrors() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("t.mbtc", "name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        Dispatcher.UIThread.RunJobs();
+        var box = Find<EntryFormPane>(window).GetVisualDescendants().OfType<TextBox>().First(t => t.Text == "team");
+        Assert.Equal("Name", AccessibleName(box));
+        Assert.DoesNotContain("Edited", AccessibleHelp(box) ?? "");
+
+        box.Text = "te\"am";
+        Assert.StartsWith("Edited", AccessibleHelp(box));
+        vm.CommitPendingEditorEdits();
+        Assert.Contains("cannot contain a double quote", AccessibleHelp(box));
+
+        box.Text = "team2";
+        vm.CommitPendingEditorEdits();
+        Assert.DoesNotContain("double quote", AccessibleHelp(box));
+
+        // Focus lands on the text box inside a dropdown, so that is what needs the name.
+        vm.Form!.SelectedTab = vm.Form.ClassList;
+        Dispatcher.UIThread.RunJobs();
+        var dropdown = Find<FilterableDropdown>(Find<EntryFormPane>(window));
+        var inner = Find<TextBox>(dropdown);
+        Assert.Equal("Class 1", AccessibleName(inner));
+        dropdown.Text = "b";
+        Assert.StartsWith("Edited", AccessibleHelp(inner));
+        vm.ApplyEditorText("name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n");
+        window.Hide();
+    });
+
+    [Fact]
+    public Task FileList_AnnouncesSelectedRowAndItsState() => Run(async () =>
+    {
+        var (vm, window) = Open(
+            Write("a.mbtc", "name \"a\"\r\nclasses\r\n{\r\n\tclass1 \"x\"\r\n}\r\n"), Write("b.mbtc", "name \"b\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        Dispatcher.UIThread.RunJobs();
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        var announcer = Find<TextBlock>(window, t => t.Name == "RowAnnouncer");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
+        Assert.Equal("a, .mbtc", AccessibleName(announcer));
+
+        grid.Focus();
+        Press(window, PhysicalKey.ArrowDown);
+        Assert.Equal("b, .mbtc, major issue, 1 error", AccessibleName(announcer));
+        Assert.Equal("b, .mbtc, major issue, 1 error", AccessibleHelp(grid));
+
+        Press(window, PhysicalKey.ArrowUp);
+        vm.ApplyEditorText(vm.Editor.Text!.Replace("\"x\"", "\"y\""));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("a, .mbtc, edited", AccessibleName(announcer));
+        Assert.Contains("a, .mbtc, edited", window.GetVisualDescendants().OfType<DataGridRow>().Select(AccessibleName));
+        window.Hide();
+    });
+
+    [Fact]
+    public Task SettingsWindow_NamesControlsAndDescribesProfiles() => Run(() =>
+    {
+        var active = new ProfileSettings { Name = "main", Kind = GameKind.MB2, GameDirectory = "C:/games" };
+        var vm = new SettingsDialogViewModel(new AppSettings(), [active, new ProfileSettings { Name = "other" }], active,
+            applyPreview: (_, _) => { });
+        var window = new SettingsDialog { DataContext = vm };
+        window.Show();
+        Assert.True(CheckTabs(window) > 40);
+
+        var items = Find<ListBox>(window, l => l.Name == "ProfilesList").GetVisualDescendants().OfType<ListBoxItem>().ToList();
+        Assert.Equal(["main, MB2, active, C:/games", "other, JA, No game folder"], items.Select(AccessibleName));
+        vm.Profiles[1].Name = "renamed";
+        vm.Profiles[1].IsActive = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("renamed, JA, active, No game folder", AccessibleName(items[1]));
+        Assert.Equal("Dark", vm.Themes.Single(t => t.Id == "dark").ToString());
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ProfileWindow_NamesControlsAndReportsMissingName() => Run(() =>
+    {
+        var window = new ProfileDialog { DataContext = new ProfileDialogViewModel(null) };
+        window.Show();
+        Assert.True(CheckNames(window, "Profile") >= 6);
+        var name = Find<TextBox>(window, t => t.Classes.Contains("nameField"));
+        Assert.Equal("Name", AccessibleName(name));
+        Assert.DoesNotContain("required", AccessibleHelp(name) ?? "");
+
+        Find<Button>(window, b => b.Name == "OkButton").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("A profile name is required.", AccessibleHelp(name));
+        var error = Find<TextBlock>(window, t => t.Text == "A profile name is required.");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(error));
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task VehicleWindow_NamesControlsAndAnnouncesErrors() => Run(() =>
+    {
+        const string model = "models/players/ship/model.glm";
+        string path = Path.Combine(_dir, model);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, GlmReaderTests.Fixture(third: "*muzzle1"));
+        var vm = new VehicleEditorViewModel(new(new GameProfile(new ProfileSettings { GameDirectory = _dir }), model, 2));
+        var window = new VehicleEditorWindow { DataContext = vm };
+        window.Show();
+        Assert.True(CheckTabs(window) > 20);
+        Assert.Contains(vm.SurfaceDetails, window.GetVisualDescendants().OfType<ComboBox>().Select(AccessibleHelp));
+
+        vm.Tab = 0;
+        Dispatcher.UIThread.RunJobs();
+        var offset = Find<NumericUpDown>(window, n => n.Name == "XOffset");
+        Assert.Equal("Move X forward", AccessibleName(Find<TextBox>(offset)));
+        offset.Value = null;
+        Find<Button>(window, b => b.Content as string == "Apply transform").Focus();
+        Press(window, PhysicalKey.Enter);
+        var message = Find<TextBlock>(window, t => t.Text == "Enter a number in each field.");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(message));
+        Assert.False(vm.Modified);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task PreviewWindow_NamesControls() => Run(() =>
+    {
+        var window = new ViewportWindow();
+        window.Show();
+        Find<StackPanel>(window, p => p.Name == "MaterialPanel").IsVisible = true;
+        Assert.True(CheckNames(window, "3D preview") >= 12);
+        window.Close();
+        return Task.CompletedTask;
+    });
 }

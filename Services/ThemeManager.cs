@@ -9,7 +9,11 @@ using Avalonia.Styling;
 namespace JediEdit.Services;
 
 /// <summary>Metadata for one selectable theme palette.</summary>
-public sealed record ThemeInfo(string Id, string DisplayName, ThemeVariant Variant);
+public sealed record ThemeInfo(string Id, string DisplayName, ThemeVariant Variant)
+{
+    // Screen readers get a dropdown's value from here.
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>
 /// Applies theme palettes (M6): each theme is a ResourceDictionary of semantic

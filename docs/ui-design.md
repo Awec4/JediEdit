@@ -443,6 +443,9 @@ Designs must not imply behavior that violates `AGENTS.md`:
       DataTemplates live in `UserControl.DataTemplates`.
 - [ ] Complies with the invariants above and the save/close policies.
 - [ ] Keyboard reachable: tab order, default/cancel buttons, focus visibility.
+- [ ] Every control has an accessible name, and state shown by color is in its help
+      text (`AccessibleHelp`). `KeyboardAccessTests` checks most windows;
+      add new windows there.
 - [ ] New keys are in `Views/Shortcuts.cs` and `docs/accessibility.md`, never hidden.
 - [ ] User-facing behavior is reflected in `docs/user-guide.md`; architecture
       changes in `docs/architecture.md`.

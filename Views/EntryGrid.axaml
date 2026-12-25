@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             xmlns:views="clr-namespace:JediEdit.Views"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="500"
              x:Class="JediEdit.Views.EntryGrid"
              x:DataType="vm:MainViewModel">
@@ -29,6 +30,18 @@
     </DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="DataGridRow" x:DataType="vm:EntryRowViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+    </Style>
+    <Style Selector="DataGridCell" x:CompileBindings="False">
+      <Setter Property="AutomationProperties.Name" Value="{Binding $self.Content.Text, Converter={x:Static views:EntryGrid.CellName}}" />
+    </Style>
+    <Style Selector="DataGridCell.name" x:DataType="vm:EntryRowViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+    </Style>
+    <Style Selector="DataGridCell.duplicates" x:DataType="vm:EntryRowViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding DuplicateDisplay, Converter={x:Static views:EntryGrid.CellName}}" />
+    </Style>
     <Style Selector="Border.major">
       <Setter Property="Background" Value="#B3261E" />
       <Setter Property="CornerRadius" Value="4" />
@@ -70,7 +83,7 @@
     </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
-    <ListBox Grid.Row="0" Name="FileTypeTabs"
+    <ListBox Grid.Row="0" Name="FileTypeTabs" AutomationProperties.Name="File types"
              IsVisible="{Binding !IsShowingRelated}"
              ItemsSource="{Binding FileTypeTabs}"
              SelectedItem="{Binding SelectedFileTypeTab, Mode=TwoWay}"
@@ -113,7 +126,12 @@
       <Button Grid.Column="1" Content="Clear (Esc)" Click="OnClearRelated" />
     </Grid>
     <Panel Grid.Row="2">
-      <DataGrid Name="EntriesGrid"
+      <!-- Focus stays on the grid while arrowing, so rows are announced from here. -->
+      <TextBlock Name="RowAnnouncer" Text="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
+                 AutomationProperties.LiveSetting="Polite" Opacity="0" IsHitTestVisible="False"
+                 HorizontalAlignment="Left" VerticalAlignment="Top" Width="1" Height="1" />
+      <DataGrid Name="EntriesGrid" AutomationProperties.Name="Files"
+                AutomationProperties.HelpText="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
                 ItemsSource="{Binding Rows}"
                 SelectedItem="{Binding SelectedRow, Mode=OneWay}"
                 ContextRequested="OnGridContextRequested"

@@ -28,7 +28,11 @@ public sealed class ProfileListItemViewModel : ViewModelBase
     public string Name
     {
         get => _name;
-        set => this.RaiseAndSetIfChanged(ref _name, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _name, value);
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
     }
 
     private string _gameDirectory;
@@ -39,6 +43,7 @@ public sealed class ProfileListItemViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _gameDirectory, value);
             this.RaisePropertyChanged(nameof(GameDirectoryDisplay));
+            this.RaisePropertyChanged(nameof(AccessibleName));
         }
     }
 
@@ -49,15 +54,26 @@ public sealed class ProfileListItemViewModel : ViewModelBase
     public GameKind Kind
     {
         get => _kind;
-        set => this.RaiseAndSetIfChanged(ref _kind, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _kind, value);
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
     }
 
     private bool _isActive;
     public bool IsActive
     {
         get => _isActive;
-        set => this.RaiseAndSetIfChanged(ref _isActive, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isActive, value);
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
     }
+
+    public string AccessibleName =>
+        $"{Name}, {Kind}{(IsActive ? ", active" : "")}, {GameDirectoryDisplay}";
 
     /// <summary>Reloads the row after the profile dialog edited the settings.</summary>
     public void ReloadFromSettings()

@@ -19,7 +19,8 @@
     <TextBlock Text="{Binding Location}" FontWeight="SemiBold" TextWrapping="Wrap"/>
     <Grid Grid.Row="1" ColumnDefinitions="*,350" ColumnSpacing="16">
       <Grid RowDefinitions="*,Auto,Auto" RowSpacing="6">
-        <views:PreviewViewport Name="Viewport" Model="{Binding Preview}" ShowDamage="True"
+        <views:PreviewViewport Name="Viewport" AutomationProperties.Name="3D model view"
+                               AutomationProperties.HelpText="Arrows orbit, Shift and arrows pan, plus and minus zoom, Home resets" Model="{Binding Preview}" ShowDamage="True"
                                ShowTags="{Binding #TagLabels.IsChecked}" ShowMuzzles="{Binding #Rays.IsChecked}" Focusable="True"/>
         <WrapPanel Grid.Row="1">
           <CheckBox x:Name="TagLabels" Content="Tag labels" IsChecked="True" Margin="0,0,14,0"/>
@@ -37,23 +38,24 @@
           <TextBlock Text="{Binding Preview.Warnings}" Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
         </StackPanel>
       </Grid>
-      <TabControl Grid.Column="1" SelectedIndex="{Binding Tab, Mode=TwoWay}">
+      <TabControl Grid.Column="1" AutomationProperties.Name="Edit" SelectedIndex="{Binding Tab, Mode=TwoWay}">
         <TabItem Header="Tags" IsEnabled="{Binding HasTags}">
           <ScrollViewer>
             <StackPanel Spacing="10" Margin="4,12,8,4">
-              <ComboBox ItemsSource="{Binding Tags}" SelectedIndex="{Binding TagIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox AutomationProperties.Name="Tag" AutomationProperties.HelpText="{Binding TagDetails}"
+                        ItemsSource="{Binding Tags}" SelectedIndex="{Binding TagIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
               <TextBlock Text="{Binding TagDetails}" TextWrapping="Wrap"/>
               <TextBlock Text="Move by (model units)" FontWeight="SemiBold"/>
               <Grid ColumnDefinitions="*,*,*" ColumnSpacing="5">
-                <StackPanel><TextBlock Text="X forward"/><NumericUpDown x:Name="XOffset"/></StackPanel>
-                <StackPanel Grid.Column="1"><TextBlock Text="Y left"/><NumericUpDown x:Name="YOffset"/></StackPanel>
-                <StackPanel Grid.Column="2"><TextBlock Text="Z up"/><NumericUpDown x:Name="ZOffset"/></StackPanel>
+                <StackPanel><TextBlock Text="X forward"/><NumericUpDown x:Name="XOffset" AutomationProperties.Name="Move X forward"/></StackPanel>
+                <StackPanel Grid.Column="1"><TextBlock Text="Y left"/><NumericUpDown x:Name="YOffset" AutomationProperties.Name="Move Y left"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Z up"/><NumericUpDown x:Name="ZOffset" AutomationProperties.Name="Move Z up"/></StackPanel>
               </Grid>
               <TextBlock Text="Rotate by (degrees)" FontWeight="SemiBold"/>
               <Grid ColumnDefinitions="*,*,*" ColumnSpacing="5">
-                <StackPanel><TextBlock Text="Yaw left"/><NumericUpDown x:Name="Yaw"/></StackPanel>
-                <StackPanel Grid.Column="1"><TextBlock Text="Pitch up"/><NumericUpDown x:Name="Pitch"/></StackPanel>
-                <StackPanel Grid.Column="2"><TextBlock Text="Roll"/><NumericUpDown x:Name="Roll"/></StackPanel>
+                <StackPanel><TextBlock Text="Yaw left"/><NumericUpDown x:Name="Yaw" AutomationProperties.Name="Rotate yaw left"/></StackPanel>
+                <StackPanel Grid.Column="1"><TextBlock Text="Pitch up"/><NumericUpDown x:Name="Pitch" AutomationProperties.Name="Rotate pitch up"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Roll"/><NumericUpDown x:Name="Roll" AutomationProperties.Name="Rotate roll"/></StackPanel>
               </Grid>
               <Button Content="Apply transform" Click="ApplyTransform" HorizontalAlignment="Stretch" Classes="accent"/>
               <Button Content="Point straight forward" Click="Align" HorizontalAlignment="Stretch"/>
@@ -66,11 +68,13 @@
           <ScrollViewer>
             <StackPanel Spacing="10" Margin="4,12,8,4">
               <TextBlock Text="Original surface" FontWeight="SemiBold"/>
-              <ComboBox ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox AutomationProperties.Name="Original surface" AutomationProperties.HelpText="{Binding SurfaceDetails}"
+                        ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
               <TextBlock Text="{Binding SurfaceDetails}" TextWrapping="Wrap"/>
               <CheckBox Content="Highlight selected surface in white" IsChecked="{Binding Highlight, Mode=TwoWay}"/>
               <TextBlock Text="Assign hit region" FontWeight="SemiBold"/>
-              <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding Region, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox AutomationProperties.Name="Assign hit region" AutomationProperties.HelpText="{Binding Rename, StringFormat='New surface name: {0}'}"
+                        ItemsSource="{Binding Regions}" SelectedItem="{Binding Region, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
               <TextBlock Text="New surface name" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding Rename}" TextWrapping="Wrap"/>
               <TextBlock Text="The game uses name prefixes for direct hits. Renaming may break skins, scripts or surface destruction that use the original name. Check those references separately."
@@ -84,14 +88,14 @@
     <StackPanel Grid.Row="2">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsLoose}">
         <TextBlock Text="Model path in PK3" VerticalAlignment="Center"/>
-        <TextBox Grid.Column="1" Text="{Binding LooseEntry, Mode=TwoWay}" PlaceholderText="models/players/ship/model.glm"/>
+        <TextBox Grid.Column="1" AutomationProperties.Name="Model path in PK3" Text="{Binding LooseEntry, Mode=TwoWay}" PlaceholderText="models/players/ship/model.glm"/>
       </Grid>
       <TextBlock Text="{Binding SaveDescription}" TextWrapping="Wrap"/>
-      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource Warning}"/>
+      <TextBlock Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Warning}"/>
     </StackPanel>
     <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
       <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo"/>
-      <TextBlock Grid.Column="1" Text="{Binding ChangeCount}" VerticalAlignment="Center"/>
+      <TextBlock Grid.Column="1" Text="{Binding ChangeCount}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
       <Button Grid.Column="2" Content="Close" Click="Dismiss"/>
       <Button Grid.Column="3" Content="Save new PK3..." Classes="accent" IsEnabled="{Binding Modified}" Click="Export"/>
     </Grid>

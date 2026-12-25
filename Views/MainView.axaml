@@ -42,7 +42,7 @@
       <GridSplitter Grid.Column="1" Classes="mainSplit"
                     AutomationProperties.Name="Resize file list and editor"
                     ToolTip.Tip="Drag, or focus and press Left or Right" />
-      <TabControl Grid.Column="2" Name="EditorTabs">
+      <TabControl Grid.Column="2" Name="EditorTabs" AutomationProperties.Name="Editor">
         <TabItem Name="FormTab" Header="Form" IsVisible="{Binding ShowFormTab}">
           <Panel>
             <Panel IsVisible="{Binding Form, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -64,7 +64,7 @@
         <TabItem Name="ModelTab" Header="Model" IsSelected="{Binding ModelPreview.Active, Mode=TwoWay}">
           <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <views:FilterableDropdown Name="ModelPath" ItemsSource="{Binding ModelPreview.Paths}"
+              <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" ItemsSource="{Binding ModelPreview.Paths}"
                                         Text="{Binding ModelPreview.Path, Mode=TwoWay}"
                                         PlaceholderText="Search models or enter an MD3 or GLM path" />
               <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
@@ -75,7 +75,7 @@
             <StackPanel Grid.Row="1" Spacing="6">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                 <TextBlock Text="Skin" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" Name="ModelSkin" HorizontalAlignment="Stretch"
+                <ComboBox Grid.Column="1" Name="ModelSkin" AutomationProperties.Name="Skin" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding ModelPreview.Skins}" SelectedItem="{Binding ModelPreview.Skin, Mode=TwoWay}"
                           ToolTip.Tip="Automatic tries the model's _default.skin and then its .skin file." />
                 <CheckBox Grid.Column="2" Content="Animate materials" Name="AnimateMaterials"
@@ -83,16 +83,16 @@
               </Grid>
               <WrapPanel>
                 <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox Name="ModelRenderer" MinWidth="104" />
+                <ComboBox Name="ModelRenderer" AutomationProperties.Name="Game renderer" MinWidth="104" />
                 <TextBlock Text="Approximate materials" VerticalAlignment="Center"
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
               <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}">
                 <WrapPanel>
-                  <ComboBox ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"
+                  <ComboBox AutomationProperties.Name="Pose" ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"
                             SelectedIndex="{Binding ModelPreview.PoseIndex, Mode=TwoWay}" />
-                  <NumericUpDown Minimum="0" Maximum="{Binding ModelPreview.LastFrame}" Increment="1"
+                  <NumericUpDown AutomationProperties.Name="Frame" Minimum="0" Maximum="{Binding ModelPreview.LastFrame}" Increment="1"
                                  FormatString="0" Width="100" Margin="0,0,8,0" IsVisible="{Binding ModelPreview.CustomFrame}"
                                  Value="{Binding ModelPreview.Frame, Mode=TwoWay}" />
                   <CheckBox Content="Tags" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowTags}" />
@@ -120,7 +120,7 @@
                 </WrapPanel>
               </StackPanel>
             </StackPanel>
-            <views:PreviewViewport Grid.Row="2" Name="ModelViewport" Focusable="True"
+            <views:PreviewViewport Grid.Row="2" Name="ModelViewport" AutomationProperties.Name="3D model view" Focusable="True"
                                    Model="{Binding ModelPreview.Preview}"
                                    AnimateMaterials="{Binding #AnimateMaterials.IsChecked, TargetNullValue=False}"
                                    ShowTags="{Binding ModelPreview.ShowTags}"

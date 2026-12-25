@@ -8,6 +8,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -19,6 +20,10 @@ namespace JediEdit.Views;
 
 public partial class EntryGrid : UserControl
 {
+    /// <summary>Without a name, a screen reader reads a cell's control type instead.</summary>
+    public static readonly FuncValueConverter<string?, string> CellName =
+        new(text => string.IsNullOrEmpty(text) ? "empty" : text);
+
     private MainViewModel? _vm;
     private EntryRowViewModel? _firstVisible;
 
@@ -219,6 +224,7 @@ public partial class EntryGrid : UserControl
         EntriesGrid.Columns.Clear();
         EntriesGrid.Columns.Add(new DataGridTemplateColumn
         {
+            CellStyleClasses = { "name" },
             Header = "Name",
             CellTemplate = (IDataTemplate)Resources["NameCell"]!,
             SortMemberPath = nameof(EntryRowViewModel.DisplayName),
@@ -283,7 +289,7 @@ public partial class EntryGrid : UserControl
     {
         double width = MeasureColumnWidth(header, selector, min, max);
         DataGridColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
-            ? new DataGridTemplateColumn { CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
+            ? new DataGridTemplateColumn { CellStyleClasses = { "duplicates" }, CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
             : new DataGridTextColumn { Binding = new Binding(property) };
         column.Header = header;
         column.Width = new DataGridLength(width);

@@ -1164,7 +1164,11 @@ public abstract class FieldViewModel : ViewModelBase
     public bool IsDirty
     {
         get => _isDirty;
-        private set => this.RaiseAndSetIfChanged(ref _isDirty, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
+        }
     }
 
     /// <summary>Called by subclasses at the end of their constructor: editor values
@@ -1182,7 +1186,11 @@ public abstract class FieldViewModel : ViewModelBase
     public string? TagRestriction
     {
         get => _tagRestriction;
-        internal set => this.RaiseAndSetIfChanged(ref _tagRestriction, value);
+        internal set
+        {
+            this.RaiseAndSetIfChanged(ref _tagRestriction, value);
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
+        }
     }
 
     private string _error = string.Empty;
@@ -1196,6 +1204,7 @@ public abstract class FieldViewModel : ViewModelBase
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasError));
+                this.RaisePropertyChanged(nameof(AccessibleHelp));
             }
         }
     }
@@ -1214,6 +1223,7 @@ public abstract class FieldViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _note, value);
             this.RaisePropertyChanged(nameof(HasNote));
+            this.RaisePropertyChanged(nameof(AccessibleHelp));
         }
     }
 
@@ -1232,6 +1242,11 @@ public abstract class FieldViewModel : ViewModelBase
         get => _isVisible;
         set => this.RaiseAndSetIfChanged(ref _isVisible, value);
     }
+
+    public string AccessibleName => string.IsNullOrWhiteSpace(Label) ? Key : Label;
+
+    public string AccessibleHelp =>
+        AccessibleText.Help(IsDirty, Error, TagRestriction, Note, FieldTemplate.Description);
 
     public abstract string EditorKind { get; }
 
@@ -1795,7 +1810,11 @@ public sealed class EnumFieldViewModel : FieldViewModel
     public override string EditorKind => "enum";
 }
 
-public sealed record EnumOptionViewModel(string Value, string Label, string? Description);
+public sealed record EnumOptionViewModel(string Value, string Label, string? Description)
+{
+    // Screen readers get a dropdown's value from here.
+    public override string ToString() => Label;
+}
 
 public sealed class FlagsFieldViewModel : FieldViewModel
 {

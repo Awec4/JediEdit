@@ -242,6 +242,9 @@ public sealed class ForceChoiceViewModel
     public string Value { get; }
 
     public string Label { get; }
+
+    // Screen readers get a dropdown's value from here.
+    public override string ToString() => Label;
 }
 
 public sealed class ForcePowerRowViewModel : ViewModelBase

@@ -168,7 +168,9 @@ an opaque black stage and verify the halo disappears. Resize and repeat.
 
 `KeyboardAccessTests` opens the real views on Avalonia's headless platform and
 uses only key presses to sort, resize panes, open dropdowns, clear related
-files and move subclasses. Keep view tests in its non-parallel `Headless UI`
+files and move subclasses. It also checks that every control in the main,
+Settings, profile, vehicle editor and 3D preview windows
+has a readable accessible name. Keep view tests in its non-parallel `Headless UI`
 collection because the app owns the process-wide UI dispatcher.
 
 - Add a regression test for every bug fix and behavior change.

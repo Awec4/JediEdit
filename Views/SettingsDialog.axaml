@@ -21,14 +21,15 @@
       <Setter Property="Foreground" Value="{DynamicResource FgSecondary}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="ListBox#ProfilesList ListBoxItem">
+    <Style Selector="ListBox#ProfilesList ListBoxItem" x:DataType="vm:ProfileListItemViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="8,6" />
     </Style>
   </Window.Styles>
 
   <Grid Margin="14" RowDefinitions="*,Auto" ColumnDefinitions="*">
-    <TabControl Grid.Row="0" Grid.Column="0">
+    <TabControl Grid.Row="0" Grid.Column="0" AutomationProperties.Name="Settings sections">
       <TabItem Header="Appearance">
         <ScrollViewer>
           <StackPanel Margin="12,10" Spacing="12">
@@ -43,6 +44,7 @@
               <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Theme" VerticalAlignment="Center" Margin="0,0,10,10" />
                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Themes}"
+                          AutomationProperties.Name="Theme"
                           SelectedValue="{Binding ThemeId}"
                           SelectedValueBinding="{Binding Id}"
                           DisplayMemberBinding="{Binding DisplayName}"
@@ -50,6 +52,7 @@
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Editor font size" VerticalAlignment="Center" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Slider Minimum="9" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                          AutomationProperties.Name="Editor font size"
                           Value="{Binding EditorFontSize}" MinWidth="200" />
                   <TextBlock Text="{Binding EditorFontSize, StringFormat={}{0:0} pt}"
                              VerticalAlignment="Center" MinWidth="34" />
@@ -121,12 +124,15 @@
                            Margin="0,0,10,10" />
                 <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
                   <TextBox Grid.Column="0" Text="{Binding DefaultRootFolder}" x:Name="RootFolderBox"
+                           AutomationProperties.Name="Default root folder"
                            PlaceholderText="Folder containing pk3 files" Margin="0,0,6,0" />
-                  <Button Grid.Column="1" Content="Browse…" x:Name="BrowseRootFolderButton" />
+                  <Button Grid.Column="1" Content="Browse…" x:Name="BrowseRootFolderButton"
+                          AutomationProperties.Name="Browse for default root folder" />
                 </Grid>
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Default game kind" VerticalAlignment="Center"
                            Margin="0,0,10,0" />
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GameKinds}"
+                          AutomationProperties.Name="Default game kind"
                           SelectedItem="{Binding SelectedDefaultKind}"
                           MinWidth="180" HorizontalAlignment="Left" />
               </Grid>
@@ -177,10 +183,13 @@
                       <Grid ColumnDefinitions="176,104,104,88" Margin="0,2">
                         <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" />
-                        <TextBox Grid.Column="1" Text="{Binding Weight}" Margin="4,0" MinHeight="28" />
+                        <TextBox Grid.Column="1" Text="{Binding Weight}" Margin="4,0" MinHeight="28"
+                                 AutomationProperties.Name="{Binding Label, StringFormat='{}{0} weight'}" />
                         <TextBox Grid.Column="2" Text="{Binding Cap}" Margin="4,0" MinHeight="28"
+                                 AutomationProperties.Name="{Binding Label, StringFormat='{}{0} cap'}"
                                  PlaceholderText="no cap" />
                         <TextBox Grid.Column="3" Text="{Binding DefaultLevel}" Margin="4,0" MinHeight="28"
+                                 AutomationProperties.Name="{Binding Label, StringFormat='{}{0} default level'}"
                                  IsEnabled="{Binding UsesLevels}" />
                       </Grid>
                     </DataTemplate>
@@ -200,7 +209,7 @@
           </StackPanel>
 
           <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-            <ListBox Grid.Column="0" x:Name="ProfilesList" ItemsSource="{Binding Profiles}"
+            <ListBox Grid.Column="0" x:Name="ProfilesList" AutomationProperties.Name="Profiles" ItemsSource="{Binding Profiles}"
                      SelectedItem="{Binding SelectedProfile}" MinHeight="230">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ProfileListItemViewModel">
@@ -222,10 +231,10 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Grid.Column="1" Margin="8,0,0,0" Spacing="6" VerticalAlignment="Top">
-              <Button Content="Add…" x:Name="AddProfileButton" HorizontalAlignment="Stretch" MinWidth="96" />
-              <Button Content="Edit…" x:Name="EditProfileButton" HorizontalAlignment="Stretch" />
+              <Button Content="Add…" x:Name="AddProfileButton" AutomationProperties.Name="Add profile" HorizontalAlignment="Stretch" MinWidth="96" />
+              <Button Content="Edit…" x:Name="EditProfileButton" AutomationProperties.Name="Edit profile" HorizontalAlignment="Stretch" />
               <Button Content="Make active" x:Name="MakeActiveButton" HorizontalAlignment="Stretch" />
-              <Button Content="Remove" x:Name="RemoveProfileButton" HorizontalAlignment="Stretch" />
+              <Button Content="Remove" x:Name="RemoveProfileButton" AutomationProperties.Name="Remove profile" HorizontalAlignment="Stretch" />
             </StackPanel>
           </Grid>
 
