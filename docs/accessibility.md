@@ -32,6 +32,11 @@ change folders. **Enter** applies the path and **Esc** cancels. An invalid
 path keeps focus in the field for correction. The error is a polite live
 region and is also available as the destination field's help text.
 
+In **Inspect…**, use **Tab** to reach **Previous**, **Next** or the page
+number field. Press **Enter** in that field to jump to a page. When
+**Edit as text…** opens, focus moves to the text. **Tab** to **Stage text**
+and press **Enter** to return to the asset browser.
+
 ### Move around
 
 | Keys | Action |

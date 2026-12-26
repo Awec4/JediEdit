@@ -134,6 +134,13 @@ public sealed partial class AssetBrowserDialog : Window
             TryEdit(Browser.Delete);
     }
 
+    private async void OnInspect(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanInspect) return;
+        using var asset = Browser.Inspect();
+        await new AssetInspectorDialog { DataContext = asset }.ShowDialog(this);
+    }
+
     private async void OnReplace(object? sender, RoutedEventArgs e)
     {
         if (!Browser.CanReplace) return;

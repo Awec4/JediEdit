@@ -32,6 +32,206 @@ public sealed class AssetBrowserTests : TempFolderTests
     }
 
     [Fact]
+    public async Task UnknownTextStagesAlongsideProfileEditsAndCanBeReopened()
+    {
+        byte[] data = [0xef, 0xbb, 0xbf, .. "é\r\nb\nc\r"u8];
+        string path = Pack("mixed.pk3", ("models/a.skin", data), ("notes.txt", "old"u8.ToArray()),
+            ("opaque", [0, 255]));
+        var notes = Assert.Single(new FileService().LoadPk3(_profile, path).TextFiles);
+        notes.ReplaceDocument(FaParser.Parse("new"));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(default);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "notes.txt");
+        using (var pending = browser.Inspect())
+        {
+            pending.Page(0, default);
+            Assert.False(pending.CanEdit);
+        }
+        browser.Selected = browser.Rows.Single(r => r.GamePath.EndsWith(".skin"));
+        browser.RenameOrMove("models/b.skin");
+        using (var asset = browser.Inspect())
+        {
+            asset.Page(0, default);
+            Assert.True(asset.CanEdit);
+            string original = asset.ReadText(default);
+            Assert.Equal("é\r\nb\nc\r", original);
+            Assert.False(asset.StageText(original));
+            Assert.True(asset.StageText(original.Replace("b", "ñ")));
+        }
+        Assert.Contains("text edit", browser.Review());
+        browser.Duplicate("models/c.skin");
+        using (var asset = browser.Inspect())
+        {
+            asset.Page(0, default);
+            Assert.Equal("é\r\nñ\nc\r", asset.ReadText(default));
+        }
+        string target = Path.Combine(_dir, "output.pk3");
+        await browser.SaveAsync(target, default);
+        using var archive = ZipFile.OpenRead(target);
+        byte[] expected = [0xef, 0xbb, 0xbf, .. "é\r\nñ\nc\r"u8];
+        Assert.Equal(expected, Read(archive, "models/b.skin"));
+        Assert.Equal(expected, Read(archive, "models/c.skin"));
+        Assert.Equal("new"u8.ToArray(), Read(archive, "notes.txt"));
+        Assert.Equal(new byte[] { 0, 255 }, Read(archive, "opaque"));
+        using var originalArchive = ZipFile.OpenRead(path);
+        Assert.Equal(data, Read(originalArchive, "models/a.skin"));
+    }
+
+    [Fact]
+    public async Task HexPagesRespectEntryIndexAndPartialFinalRow()
+    {
+        byte[] bytes = new byte[AssetInspector.PageSize * 2 + 3];
+        bytes[AssetInspector.PageSize] = 42;
+        "A~"u8.CopyTo(bytes.AsSpan(bytes.Length - 3));
+        string path = Pack("binary.pk3", ("same", [1]), ("same", bytes));
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, default);
+        browser.Selected = browser.Rows.Single(r => r.Member.Index == 2);
+        using var asset = browser.Inspect();
+        Assert.Equal(2, asset.LastPage);
+        Assert.StartsWith("00000000  00", asset.Page(0, default));
+        Assert.False(asset.CanEdit);
+        Assert.Throws<OperationCanceledException>(() => asset.Page(1, new CancellationToken(true)));
+        string last = asset.Page(2, default);
+        Assert.StartsWith("00002000  41 7E 00", last);
+        Assert.EndsWith("A~.", last);
+        Assert.StartsWith("00001000  2A", asset.Page(1, default));
+        Assert.Throws<ArgumentOutOfRangeException>(() => asset.Page(3, default));
+        Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
+    public async Task TextProbeChecksEntireInputOnlyOnRequest()
+    {
+        string path = Pack("probe.pk3", ("early", [0]), ("late", [.. Enumerable.Repeat((byte)65, 4096), 0]),
+            ("bad", [0xff, 0xfe, 65]), ("other.dat", "text"u8.ToArray()), ("items.dat", "ok"u8.ToArray()));
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, default);
+        foreach (var row in browser.Rows)
+        {
+            browser.Selected = row;
+            using var asset = browser.Inspect();
+            asset.Page(0, default);
+            Assert.Equal(row.GamePath is "late" or "bad" or "items.dat", asset.CanEdit);
+            if (!asset.CanEdit)
+                Assert.Throws<InvalidOperationException>(() => asset.ReadText(default));
+            else if (row.GamePath != "items.dat")
+                Assert.Throws<InvalidDataException>(() => asset.ReadText(default));
+        }
+        Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
+    public async Task InspectAddedFileRetainsUtf8AcrossAsciiOnlyStagedVersion()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("empty.pk3"), true, default);
+        Assert.False(browser.CanInspect);
+        await browser.AddAsync(WriteText("external", "é"), "scripts/new.script", default);
+        using (var first = browser.Inspect())
+        {
+            first.Page(0, default);
+            Assert.Equal("é", first.ReadText(default));
+            Assert.True(first.StageText("ascii"));
+        }
+        using (var second = browser.Inspect())
+        {
+            second.Page(0, default);
+            Assert.Equal("ascii", second.ReadText(default));
+            Assert.True(second.StageText("漢"));
+        }
+        string target = Path.Combine(_dir, "new.pk3");
+        await browser.SaveAsync(target, default);
+        using var archive = ZipFile.OpenRead(target);
+        Assert.Equal("漢"u8.ToArray(), Read(archive, "scripts/new.script"));
+    }
+
+    [Fact]
+    public async Task StaleSourceReleasesOpenReplacementBeforeInspectorCloses()
+    {
+        string path = WriteText("source", "original");
+        string input = WriteText("input", "replacement");
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, false, default);
+        await browser.ReplaceAsync(input, default);
+        using var asset = browser.Inspect();
+        asset.Page(0, default);
+        File.AppendAllText(path, "changed");
+        Assert.Throws<IOException>(() => asset.Page(0, default));
+        using var exclusive = File.Open(input, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RepeatedStagingTracksCurrentBytesAndRestoresOpeningChanges(bool priorChanges)
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("edit.pk3", ("file", "source"u8.ToArray())), true, default);
+        if (priorChanges)
+        {
+            browser.RenameOrMove("renamed");
+            await browser.ReplaceAsync(WriteText("input", "replacement"), default);
+        }
+        string details = browser.Selected!.Details;
+        using var asset = browser.Inspect();
+        asset.Page(0, default);
+        string original = asset.ReadText(default);
+        Assert.True(asset.StageText("X"));
+        Assert.Equal("X", asset.OriginalText);
+        Assert.False(asset.StageText("X"));
+        Assert.Equal(1L, asset.Length);
+        Assert.StartsWith("00000000  58", asset.Page(0, default));
+        Assert.Equal("X", asset.ReadText(default));
+        Assert.True(asset.StageText(original));
+        Assert.False(asset.StageText(original));
+        Assert.Equal(original, asset.ReadText(default));
+        Assert.Equal(priorChanges, browser.HasChanges);
+        Assert.Equal(details, browser.Selected!.Details);
+    }
+
+    [Fact]
+    public async Task OversizedLooseFileAllowsDirectJumpToLastByteAndRejectsStaleReads()
+    {
+        string path = WriteText("large", new string('x', AssetInspector.PageSize));
+        using (var stream = File.OpenWrite(path))
+        {
+            stream.Position = FileService.MaxTextEntryBytes;
+            stream.WriteByte(255);
+        }
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, false, default);
+        using (var asset = browser.Inspect())
+        {
+            asset.Page(0, default);
+            Assert.False(asset.CanEdit);
+            Assert.StartsWith("01000000  FF", asset.Page(asset.LastPage, default));
+        }
+        File.AppendAllText(path, "changed");
+        using var stale = browser.Inspect();
+        Assert.Throws<IOException>(() => stale.Page(0, default));
+    }
+
+    [Fact]
+    public async Task LooseUnknownTextEnforcesLegacyEncodingAndSavesOnlyToCopy()
+    {
+        string path = WriteText("readme", "text");
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, false, default);
+        using (var asset = browser.Inspect())
+        {
+            asset.Page(0, default);
+            Assert.Equal("text", asset.ReadText(default));
+            Assert.Throws<System.Text.EncoderFallbackException>(() => asset.StageText("漢"));
+            Assert.True(asset.StageText("café"));
+        }
+        string target = Path.Combine(_dir, "copy");
+        await browser.SaveAsync(target, default);
+        Assert.Equal(new byte[] { 99, 97, 102, 233 }, File.ReadAllBytes(target));
+        Assert.Equal("text", File.ReadAllText(path));
+    }
+
+    [Fact]
     public async Task StructuralEditsRoundTripTogetherWithoutChangingSource()
     {
         byte[] intact = [0, 255, 128, 42];

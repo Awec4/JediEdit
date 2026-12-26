@@ -208,6 +208,27 @@ changes available. If you try to close the browser during an operation,
 the status message prompts you to wait or choose **Cancel operation**.
 Close again when it finishes. The browser asks before discarding staged changes.
 
+### Inspecting and editing an asset
+
+Select **Inspect…** for a loose file or PK3 member. The read-only hex view
+shows byte offsets, hexadecimal values and printable ASCII in 4 KiB pages.
+Use **Previous**, **Next** or enter a page number and choose **Go**.
+Jumping backwards in a compressed member can take time because JediEdit
+restarts decompression. You can cancel the read.
+
+The inspector uses staged replacements when present and otherwise reads
+the source bytes. Pending edits in the main editor stay separate.
+Choose **Edit as text…** for plausible text, including unfamiliar extensions
+and extensionless files. JediEdit checks the entire file before opening it.
+Binary data, files over 16 MiB, ambiguous rows, members with pending editor
+changes and DAT files other than items.dat and weapons.dat stay read-only.
+
+**Stage text** keeps the detected encoding and BOM. Plain ASCII uses
+Windows-1252. If a character cannot be saved, correct it in the editor.
+Closing without staging leaves the asset unchanged. Use **Save copy…** or
+**Save new PK3…** to write the staged bytes. **Revert** undoes all staged
+changes to the row, including any move.
+
 ### Organizing a PK3
 
 Select a row from the archive you want to change. These actions apply to

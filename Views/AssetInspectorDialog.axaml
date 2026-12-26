@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.AssetInspectorDialog" Title="Inspect asset"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
+        Width="890" Height="640" MinWidth="560" MinHeight="380">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+    <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+    <WrapPanel Grid.Row="1" Name="Navigation">
+      <Button Name="Previous" Content="Previous" Click="OnPrevious" IsEnabled="False" />
+      <TextBox Name="PageNumber" Width="100" Margin="8,0" AutomationProperties.Name="Page number" KeyDown="OnPageKey" />
+      <TextBlock Name="PageCount" VerticalAlignment="Center" />
+      <Button Content="Go" Margin="8,0" Click="OnGo" />
+      <Button Name="Next" Content="Next" Click="OnNext" IsEnabled="False" />
+    </WrapPanel>
+    <TextBox Grid.Row="2" Name="Hex" AutomationProperties.Name="Hex offsets, bytes and ASCII"
+             FontFamily="{DynamicResource EditorFontFamily}" IsReadOnly="True" AcceptsReturn="True" />
+    <TextBox Grid.Row="2" Name="Editor" AutomationProperties.Name="Asset text" IsVisible="False"
+             FontFamily="{DynamicResource EditorFontFamily}" AcceptsReturn="True" />
+    <TextBlock Grid.Row="3" Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Edit" Content="Edit as text…" Click="OnEdit" IsEnabled="False" />
+      <Button Name="Stage" Content="Stage text" Click="OnStage" IsVisible="False" />
+      <Button Name="Dismiss" Content="Close" Click="OnClose" />
+    </StackPanel>
+  </Grid>
+</Window>

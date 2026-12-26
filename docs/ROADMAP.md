@@ -100,11 +100,14 @@ entry identity and priority for every member. It supports original export,
 staged replacement, loose copies and fresh PK3s with pending text edits.
 [PK3 organization](user-guide.md#organizing-a-pk3) covers adding, duplicating,
 renaming, moving and deleting members, projected winners and revert by member
-or source. Remaining work includes the following.
+or source. The [asset inspector](user-guide.md#inspecting-and-editing-an-asset)
+offers paged hex viewing and explicit text editing for plausible text,
+including unknown formats. It probes the first page and checks the complete
+input on request without executing package content. Remaining work includes
+the following.
 
-1. **Inspect members.** Choose handlers by profile, path, filename and bounded
-   content probes. Offer explicit text mode for plausible unrecognized text
-   and a paged hex inspector for opaque data. Never execute package content.
+1. **Connect native handlers.** Use profile, path, filename and bounded
+   content probes to route supported assets to specialized editors.
 2. **Review mixed changes.** Show text diffs, binary hashes and affected
    references alongside the archive change list. Offer reviewed reference
    updates for renamed paths. Extend the [asset save flow](../Services/SaveService.Assets.cs)

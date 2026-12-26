@@ -23,14 +23,16 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public string GamePath => Change?.Destination ?? (IsRoot ? "(Empty PK3)" : Member.GamePath);
     public string Origin => IsNew ? Path.GetFileName(Member.Source) : Member.Origin;
     public string SizeText => IsRoot || Deleted ? "—" : Change?.Payload is { } payload
-        ? $"{payload.Stamp.Length:N0} B" : Member.SizeText;
+        ? $"{payload.Length:N0} B" : Member.SizeText;
     public string State => Change switch
     {
         null => IsRoot ? "Empty" : Priority,
         { Destination: null } => "Delete",
         { DuplicatedFrom: not null } => "Duplicate",
         { IsNew: true } => "Add",
-        _ => GamePath != Member.GamePath ? "Move/rename" : "Replace"
+        _ when GamePath != Member.GamePath => "Move/rename",
+        { Payload: TextReplacement } => "Edit text",
+        _ => "Replace"
     };
     public string Description
     {
@@ -39,13 +41,14 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             string? from = Change?.DuplicatedFrom ??
                 (!Member.IsArchiveRoot && GamePath != Member.GamePath ? Member.GamePath : null);
             string path = from == null ? GamePath : $"{from} → {GamePath}";
-            string suffix = Change?.Payload != null && (IsNew || from != null) ? " (replacement)" : "";
+            string suffix = Change?.Payload != null && (IsNew || from != null)
+                ? Change.Payload is TextReplacement ? " (text edit)" : " (replacement)" : "";
             return $"{State} {path}{suffix}";
         }
     }
     public string Details => $"{Member.Source}  ·  {Priority}" +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
-        $"\n{file.Path}  ·  {file.Stamp.Length:N0} B\nSHA-256: {file.Sha256}" : "");
+        $"\n{(file is FileReplacement input ? input.Path : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
     internal void SetChange(AssetEdit? change)
     {
@@ -110,6 +113,7 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
     }
 
     public bool CanExport => Selected is { IsNew: false, IsRoot: false };
+    public bool CanInspect => Selected is { Deleted: false, IsRoot: false };
     public bool CanAdd => Selected?.Member.Archived == true;
     public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
@@ -124,6 +128,7 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
     private void UpdateActions()
     {
         this.RaisePropertyChanged(nameof(CanExport));
+        this.RaisePropertyChanged(nameof(CanInspect));
         this.RaisePropertyChanged(nameof(CanAdd));
         this.RaisePropertyChanged(nameof(CanEditPath));
         this.RaisePropertyChanged(nameof(CanDuplicate));
@@ -366,11 +371,30 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
         Status = $"{row.Description} staged. Save to a new file to apply changes.";
     }
 
+    private bool HasTextConflict(AssetRow row) =>
+        !row.IsNew && Dirty(row.Member).Any(f => !row.Member.Archived ||
+            f.NormalizedPath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase));
+
     private void CheckTextConflict(AssetRow row)
     {
-        if (!row.IsNew && Dirty(row.Member).Any(f => !row.Member.Archived ||
-                f.NormalizedPath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase)))
+        if (HasTextConflict(row))
             throw new InvalidOperationException("Resolve unsaved text edits to this member first.");
+    }
+
+    public AssetInspector Inspect()
+    {
+        if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
+        var row = Selected!;
+        var expected = row.Change;
+        return new(row.Member, expected, profile?.Kind, CanReplace && !HasTextConflict(row), change =>
+        {
+            if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
+                throw new InvalidOperationException("Asset changed. Reopen the inspector.");
+            CheckTextConflict(row);
+            if (change == null) RevertRow(row);
+            else Stage(row, change);
+            expected = change;
+        });
     }
 
     public async Task ReplaceAsync(string path, CancellationToken token)

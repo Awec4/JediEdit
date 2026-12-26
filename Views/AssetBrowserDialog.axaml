@@ -54,6 +54,7 @@
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Delete…" Click="OnDelete" IsEnabled="{Binding CanEditPath}" />
+        <Button Content="Inspect…" Click="OnInspect" IsEnabled="{Binding CanInspect}" />
       </StackPanel>
       <Grid Grid.Row="6" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
         <Button Content="Export original…" Click="OnExport" IsEnabled="{Binding CanExport}" />

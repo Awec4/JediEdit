@@ -5,11 +5,16 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
-internal sealed record AssetReplacement(string Path, AssetStamp Stamp, string Sha256);
+internal abstract record AssetReplacement(long Length, string Sha256);
+internal sealed record FileReplacement(string Path, AssetStamp Stamp, string Sha256)
+    : AssetReplacement(Stamp.Length, Sha256);
+internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding)
+    : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
 
 // A new row reads either a staged file or an existing member by index. A null destination
 // omits an original member. No operation changes the identity used to read source bytes.
@@ -24,7 +29,7 @@ public sealed partial class SaveService
         path = Path.GetFullPath(path);
         var stamp = AssetStamp.Read(path);
         string hash = CopyFile(path, stamp, Stream.Null, token);
-        return new(path, stamp, hash);
+        return new FileReplacement(path, stamp, hash);
     }
 
     internal static void ExportOriginal(AssetMember member, string target, CancellationToken token)
@@ -171,7 +176,7 @@ public sealed partial class SaveService
         }
     }
 
-    private static void CheckMember(AssetMember member, ZipArchive archive)
+    internal static void CheckMember(AssetMember member, ZipArchive archive)
     {
         if (member.Index is not int i || i >= archive.Entries.Count ||
             archive.Entries[i].FullName != member.Name || archive.Entries[i].Length != member.Size ||
@@ -181,8 +186,15 @@ public sealed partial class SaveService
 
     private static void WriteReplacement(AssetReplacement change, Stream output, CancellationToken token)
     {
-        if (CopyFile(change.Path, change.Stamp, output, token) != change.Sha256)
-            throw new IOException($"Replacement changed. Select it again: {change.Path}");
+        if (change is TextReplacement text)
+        {
+            token.ThrowIfCancellationRequested();
+            output.Write(text.Bytes);
+            return;
+        }
+        var file = (FileReplacement)change;
+        if (CopyFile(file.Path, file.Stamp, output, token) != file.Sha256)
+            throw new IOException($"Replacement changed. Select it again: {file.Path}");
     }
 
     private static string CopyFile(string path, AssetStamp stamp, Stream output, CancellationToken token)

@@ -67,6 +67,80 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
+    public Task AssetBrowser_FailedInitialReadKeepsPageButtonsDisabled() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        string path = Write("stale", "one page");
+        await browser.BrowseAsync(path, false, default);
+        File.AppendAllText(path, "changed");
+        using var asset = browser.Inspect();
+        var dialog = new AssetInspectorDialog { DataContext = asset };
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+        var number = Find<TextBox>(dialog, b => b.Name == "PageNumber");
+        for (int i = 0; i < 200 && number.Text != "1"; i++) await Task.Delay(10);
+        Assert.Contains("File changed", Find<TextBlock>(dialog, b => b.Name == "Status").Text);
+        Assert.False(Find<Button>(dialog, b => b.Name == "Previous").IsEnabled);
+        Assert.False(Find<Button>(dialog, b => b.Name == "Next").IsEnabled);
+        dialog.Close();
+    });
+
+    [Fact]
+    public Task AssetBrowser_JumpToLastHexPageByKeyboard() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Write("binary", new string('\0', AssetInspector.PageSize) + "Z"), false, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Find<Button>(window, b => Equals(b.Content, "Inspect…")).Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<AssetInspectorDialog>(Assert.Single(window.OwnedWindows));
+        var number = Find<TextBox>(dialog, b => b.Name == "PageNumber");
+        var hex = Find<TextBox>(dialog, b => b.Name == "Hex");
+        for (int i = 0; i < 200 && number.Text != "1"; i++) await Task.Delay(10);
+        Assert.True(number.Focus());
+        number.Text = "2";
+        Press(dialog, PhysicalKey.Enter);
+        for (int i = 0; i < 200 && !number.IsEffectivelyEnabled; i++) await Task.Delay(10);
+        Assert.StartsWith("00001000  5A", hex.Text);
+        Assert.True(hex.IsReadOnly);
+        Assert.False(Find<Button>(dialog, b => b.Name == "Edit").IsEnabled);
+        Assert.False(Find<Button>(dialog, b => b.Name == "Next").IsEnabled);
+        dialog.Close();
+        window.Close();
+    });
+
+    [Fact]
+    public Task AssetBrowser_InspectAndStageUnrecognizedTextByKeyboard() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Write("test.skin", "a\r\nb\nc"), false, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Find<Button>(window, b => Equals(b.Content, "Inspect…")).Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<AssetInspectorDialog>(Assert.Single(window.OwnedWindows));
+        var edit = Find<Button>(dialog, b => b.Name == "Edit");
+        for (int i = 0; i < 200 && !edit.IsEnabled; i++) await Task.Delay(10);
+        Assert.True(edit.Focus());
+        Press(dialog, PhysicalKey.Enter);
+        var editor = Find<TextBox>(dialog, b => b.Name == "Editor");
+        for (int i = 0; i < 200 && !editor.IsFocused; i++) await Task.Delay(10);
+        Assert.True(editor.IsFocused);
+        Assert.Equal("a\r\nb\nc", editor.Text);
+        Assert.False(browser.HasChanges);
+        editor.Text += "!";
+        Find<Button>(dialog, b => b.Name == "Stage").Focus();
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await Task.Yield();
+        Assert.True(browser.HasChanges);
+        browser.Revert();
+        window.Close();
+    });
+
+    [Fact]
     public Task AssetBrowser_CloseDuringInventoryShowsFeedbackAndAllowsLaterClose() => Run(() =>
     {
         var browser = new AssetBrowserViewModel(null);

@@ -54,9 +54,11 @@ public static class EncodingDetector
     /// <summary>Heuristic text check: rejects NUL bytes and control characters
     /// other than tab/newline/carriage return. Used to keep binary data (for
     /// example non-text .dat files) out of the text parser and raw editor.</summary>
-    public static bool IsTextContent(Encoding encoding, int bomLength, byte[] bytes)
+    public static bool IsTextContent(Encoding encoding, int bomLength, byte[] bytes) =>
+        IsTextContent(encoding.GetString(bytes, bomLength, bytes.Length - bomLength));
+
+    internal static bool IsTextContent(string text)
     {
-        string text = encoding.GetString(bytes, bomLength, bytes.Length - bomLength);
         foreach (char c in text)
         {
             if (c == '\0')
