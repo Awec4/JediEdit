@@ -22,6 +22,9 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public ImmutableArray<RegionSurfaces> Regions { get; private init; } = [];
     public string? Selection { get; private init; }
     public int FrameCount { get; private init; }
+    public Md3Animation? Md3 { get; private init; }
+    public bool CanPlayMd3 => Md3 != null && FrameCount > 1;
+    public bool HasMd3Tags => Md3 != null && !Markers.IsEmpty;
     public bool IsVehicle => !Regions.IsEmpty;
     public ImmutableArray<ModelSurface> Surfaces { get; private init; } = [];
     public ReadOnlyMemory<MaterialBatch> Batches { get; init; }
@@ -29,13 +32,13 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public bool HasAnimation => MaterialDuration > TimeSpan.Zero;
 
     private readonly record struct Mesh(ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
-        ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader);
+        ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null);
 
     public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null) =>
         Build(model.Surfaces.Select(s => new Mesh(s.Indices, s.Frames[0], s.TextureCoordinates,
-                s.Name, s.Shaders.FirstOrDefault().Name ?? "")).ToArray(),
-            $"Tags {model.Frames[0].Tags.Length} · Frame 1 of {model.Frames.Length}",
-            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin);
+                s.Name, s.Shaders.FirstOrDefault().Name ?? "", s)).ToArray(),
+            $"Tags {model.Frames[0].Tags.Length} · Frames {model.Frames.Length}",
+            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model);
 
     public static ModelPreviewScene Create(GlmModel model, CancellationToken cancellation = default, SkinResolver? skin = null) =>
         Build(model.Surfaces.Where(s => s.VisibleByDefault)
@@ -94,7 +97,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
 
     private static ModelPreviewScene Build(Mesh[] meshes, string details, string warnings,
         CancellationToken cancellation, bool ghoul2 = false, ImmutableArray<VehicleMarker> markers = default,
-        string? selected = null, SkinResolver? skin = null)
+        string? selected = null, SkinResolver? skin = null, Md3Model? md3 = null)
     {
         if (skin != null)
         {
@@ -114,25 +117,40 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
         foreach (var surface in meshes)
         {
             cancellation.ThrowIfCancellationRequested();
-            var pose = surface.Vertices;
-            foreach (int index in surface.Indices)
+            if (surface.Source is { Frames.Length: > 1 } source)
             {
-                min = Vector3.Min(min, pose[index].Position);
-                max = Vector3.Max(max, pose[index].Position);
+                // Fit the entire clip once. Repeated triangle indices need only one visit per pose.
+                var indices = surface.Indices.Distinct().ToArray();
+                foreach (var pose in source.Frames)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    foreach (int index in indices) Include(pose[index].Position);
+                }
             }
+            else foreach (int index in surface.Indices) Include(surface.Vertices[index].Position);
         }
 
+        void Include(Vector3 position)
+        {
+            min = Vector3.Min(min, position);
+            max = Vector3.Max(max, position);
+        }
+
+        if (count == 0 && md3 != null)
+            foreach (var frame in md3.Frames)
+                foreach (var tag in frame.Tags) Include(tag.Origin);
+        var center = float.IsFinite(min.X) ? (min + max) * 0.5f : Vector3.Zero;
+        float scale = 3f / Math.Max(Vector3.Distance(min, max), 0.001f);
+        var animation = md3 == null ? null : new Md3Animation(md3.Frames,
+            meshes.Select(m => m.Source!).ToImmutableArray(), center, scale);
         var vertices = new PreviewVertex[count];
         var damage = markers.IsDefault ? Array.Empty<PreviewVertex>() : new PreviewVertex[count];
-        var sceneMarkers = ImmutableArray<VehicleMarker>.Empty;
+        var sceneMarkers = animation?.Markers(default) ?? ImmutableArray<VehicleMarker>.Empty;
         if (count > 0)
         {
-            var center = (min + max) * 0.5f;
-            float scale = 3f / Math.Max(Vector3.Distance(min, max), 0.001f);
             if (!markers.IsDefault)
                 sceneMarkers = markers.Select(m => new VehicleMarker(m.Name, Display((m.Origin - center) * scale),
                     m.FiringDirection is { } d ? Display(d) : null, m.TagDirection is { } axis ? Display(axis) : null)).ToImmutableArray();
-            var light = Vector3.Normalize(new Vector3(-1, -2, 3));
             int cursor = 0;
             foreach (var surface in meshes)
             {
@@ -152,9 +170,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
                         p = new(-p.Y, p.X, p.Z);
                         normal = new(-normal.Y, normal.X, normal.Z);
                     }
-                    float diffuse = Math.Max(0, Vector3.Dot(light, normal));
-                    var color = new Vector3(0.83f, 0.9f, 1f) * (0.32f + 0.68f * diffuse);
-                    vertices[cursor] = new(new(p.X, p.Z, -p.Y), color, surface.TextureCoordinates[index]);
+                    vertices[cursor] = LitVertex(p, normal, surface.TextureCoordinates[index], out float diffuse);
                     if (damage.Length != 0)
                         damage[cursor] = vertices[cursor] with { Color = tint * (0.55f + 0.45f * diffuse) };
                     cursor++;
@@ -167,11 +183,22 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
         return new(vertices, $"{geometry} · {details}", warnings)
         {
             DamageVertices = damage,
+            Md3 = animation,
+            FrameCount = md3?.Frames.Length ?? 0,
             Surfaces = ranges.ToImmutable(),
             Markers = sceneMarkers,
             Regions = markers.IsDefault ? [] : Enum.GetValues<DamageRegion>().Select(region =>
                 new RegionSurfaces(region, string.Join(", ", meshes.Where(m => VehiclePose.Region(m.Name) == region)
                     .Select(m => m.Name)))).ToImmutableArray()
         };
+    }
+
+    private static readonly Vector3 Light = Vector3.Normalize(new Vector3(-1, -2, 3));
+
+    internal static PreviewVertex LitVertex(Vector3 p, Vector3 normal, Vector2 uv, out float diffuse)
+    {
+        diffuse = Math.Max(0, Vector3.Dot(Light, normal));
+        var color = new Vector3(0.83f, 0.9f, 1f) * (0.32f + 0.68f * diffuse);
+        return new(new(p.X, p.Z, -p.Y), color, uv);
     }
 }

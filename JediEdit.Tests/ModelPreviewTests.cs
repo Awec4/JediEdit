@@ -47,7 +47,7 @@ public sealed class ModelPreviewTests
         var model = Md3Reader.Read(Md3ReaderTests.Fixture());
         var scene = ModelPreviewScene.Create(model);
         Assert.Equal(6, scene.Vertices.Length);
-        Assert.Contains("Frame 1 of 2", scene.Summary);
+        Assert.Equal(2, scene.FrameCount);
         Assert.All(scene.Vertices.ToArray(), vertex => Assert.InRange(vertex.Position.Length(), 0, 1.501f));
         var vertices = scene.Vertices.Span;
         Assert.Equal(model.Surfaces[0].TextureCoordinates[2], vertices[0].UV);

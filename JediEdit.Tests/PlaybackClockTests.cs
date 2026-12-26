@@ -1,3 +1,5 @@
+using System.Numerics;
+using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 
 namespace JediEdit.Tests;
@@ -16,6 +18,95 @@ public sealed class PlaybackClockTests
     private readonly PlaybackClock _clock;
 
     public PlaybackClockTests() => _clock = new(TimeSpan.FromSeconds(8), _time);
+
+    [Fact]
+    public void Md3MidpointAndLoopSeamMoveVerticesAndRotateTagsOnTheSameClock()
+    {
+        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture()));
+        var animation = scene.Md3!;
+        var timeline = new Md3Timeline(_time);
+        timeline.Reset(scene.FrameCount);
+        timeline.Toggle();
+        _time.Advance(.05);
+        timeline.Tick();
+        Assert.Equal(new Md3Sample(0, 1, .5f), timeline.Sample);
+        var middle = new PreviewVertex[scene.Vertices.Length];
+        var last = new PreviewVertex[middle.Length];
+        animation.WriteVertices(timeline.Sample, middle);
+        animation.WriteVertices(new(1, 1, 0), last);
+        Assert.NotEqual(scene.Vertices.Span[0].Position, last[0].Position);
+        for (int i = 0; i < middle.Length; i++)
+        {
+            var first = scene.Vertices.Span[i];
+            Assert.Equal(first.UV, middle[i].UV);
+            Assert.InRange(Vector3.Distance(Vector3.Lerp(first.Position, last[i].Position, .5f),
+                middle[i].Position), 0, .00001f);
+            Assert.True(float.IsFinite(middle[i].Color.Length()));
+        }
+        var tag = animation.Tag(timeline.Sample, 0);
+        Assert.Equal(new Vector3(2.5f, 3.5f, 4.5f), tag.Origin);
+        Assert.InRange(Vector3.Distance(Vector3.Normalize(new(1, 1, 0)), tag.AxisX), 0, .00001f);
+        Assert.InRange(Vector3.Distance(Vector3.Cross(tag.AxisX, tag.AxisY), tag.AxisZ), 0, .00001f);
+        _time.Advance(.1);
+        timeline.Tick();
+        Assert.Equal(new Md3Sample(1, 0, .5f), timeline.Sample);
+        Assert.Equal(tag.Origin, animation.Tag(timeline.Sample, 0).Origin);
+        var seam = new PreviewVertex[middle.Length];
+        animation.WriteVertices(timeline.Sample, seam);
+        Assert.Equal(middle, seam);
+        _time.Advance(.05);
+        timeline.Tick();
+        Assert.Equal(new Md3Sample(0, 1, 0), timeline.Sample);
+    }
+
+    [Fact]
+    public void Md3ScrubAndStepPauseAndNonLoopStopsExactlyAtLastPose()
+    {
+        var timeline = new Md3Timeline(_time) { Loop = false, Speed = 2 };
+        timeline.Reset(4);
+        timeline.Toggle();
+        _time.Advance(.025);
+        timeline.SetSuspended(true);
+        _time.Advance(100);
+        timeline.SetSuspended(false);
+        timeline.Tick();
+        Assert.Equal(.5, timeline.Frame);
+        timeline.Step(1);
+        Assert.False(timeline.IsPlaying);
+        Assert.Equal(1, timeline.Frame);
+        timeline.Seek(2.6);
+        timeline.Step(-1);
+        Assert.Equal(2, timeline.Frame);
+        timeline.Toggle();
+        _time.Advance(1);
+        timeline.Tick();
+        Assert.False(timeline.IsRunning);
+        Assert.Equal(new Md3Sample(3, 3, 0), timeline.Sample);
+        timeline.Toggle();
+        Assert.Equal(0, timeline.Frame);
+        timeline.Seek(1.25);
+        Assert.Equal(new Md3Sample(1, 2, .25f), timeline.Sample);
+        Assert.False(timeline.IsPlaying);
+    }
+
+    [Fact]
+    public void Md3SwitchResetsAndSinglePoseCannotStart()
+    {
+        var timeline = new Md3Timeline(_time);
+        timeline.Reset(8);
+        timeline.Seek(7);
+        timeline.Toggle();
+        _time.Advance(.025);
+        timeline.Reset(1);
+        timeline.Toggle();
+        timeline.Step(1);
+        timeline.Tick();
+        Assert.False(timeline.IsPlaying);
+        Assert.Equal(default, timeline.Sample);
+        Assert.Equal(0, timeline.Frame);
+        timeline.Reset(2);
+        Assert.Equal(new Md3Sample(0, 1, 0), timeline.Sample);
+    }
 
     [Fact]
     public void PauseAndSpeedChangesSampleElapsedTimeAtPreviousRate()

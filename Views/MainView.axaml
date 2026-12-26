@@ -91,10 +91,27 @@
               <WrapPanel>
                 <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox Name="ModelRenderer" AutomationProperties.Name="Game renderer" MinWidth="104" />
+                <CheckBox Content="Tags" Margin="8,0,0,0" IsChecked="{Binding ModelPreview.ShowTags}"
+                          IsVisible="{Binding ModelPreview.Preview.HasMd3Tags, FallbackValue=False}" />
                 <TextBlock Text="Approximate materials" VerticalAlignment="Center"
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
+              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlayMd3, FallbackValue=False}">
+                <WrapPanel>
+                  <Button Name="Md3First" Content="First" Margin="0,0,4,0" />
+                  <Button Name="Md3Previous" Content="Previous" Margin="0,0,4,0" />
+                  <Button Name="Md3Play" Content="Play" MinWidth="64" Margin="0,0,4,0" />
+                  <Button Name="Md3Next" Content="Next" Margin="0,0,4,0" />
+                  <Button Name="Md3Last" Content="Last" Margin="0,0,8,0" />
+                  <CheckBox Name="Md3Loop" Content="Loop" IsChecked="True" Margin="0,0,8,0" />
+                  <ComboBox Name="Md3Speed" AutomationProperties.Name="MD3 playback speed" MinWidth="82" />
+                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <Slider Name="Md3Slider" AutomationProperties.Name="MD3 frame" Minimum="0" SmallChange="1" />
+                  <TextBlock Grid.Column="1" Name="Md3Frame" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
               <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}">
                 <WrapPanel>
                   <ComboBox AutomationProperties.Name="Pose" ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"

@@ -109,7 +109,17 @@ to the same named meshes. Each pose is fitted to the viewport independently.
 Edits change the shared model across animations. A tag aligned in one pose
 can point elsewhere in another. The editor leaves the GLA unchanged.
 
-**MD3** shows the first frame. Tag-only models show counts without drawing geometry.
+**MD3** opens paused on frame 1. For a model with multiple frames, press
+**Play** to see the poses blend at 10 frames per second at **1×**. Use the
+speed menu to slow down or speed up the preview. **Loop** blends the last
+pose back into the first. Clear it to stop on the last pose.
+
+Drag the frame slider to pause between poses. **Previous** and **Next** step
+to whole frames. **First** and **Last** jump to the ends. Switching models
+resets playback. **Animate materials** runs independently, so you can inspect
+a moving shader on a paused pose. **Tags** shows attachment names and forward
+directions, including on models that contain only tags.
+
 Each MD3 surface above 999 vertices or 1,999 triangles gets a compatibility
 warning. The game can reject these models even when JediEdit displays them.
 

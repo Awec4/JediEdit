@@ -62,6 +62,8 @@ public sealed class PreviewSession
         ModelTransform = transform;
     }
 
+    internal void SetPose(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
+
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
     private VisibleFaces _geometryFaces = VisibleFaces.Front;
     private ReadOnlyMemory<MaterialBatch> _batches;

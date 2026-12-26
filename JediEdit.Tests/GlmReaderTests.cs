@@ -176,6 +176,13 @@ public sealed class GlmReaderTests
     public void Md3AndGlmPreviewsShareScaleAndOrientation()
     {
         var md3 = Md3Reader.Read(Md3ReaderTests.Fixture());
+        // Compare identical static bounds. An animated MD3 fits all poses together.
+        md3 = md3 with
+        {
+            Frames = [md3.Frames[0]],
+            Surfaces = [.. md3.Surfaces.Select(s => s with { Frames = [s.Frames[0]] })]
+        };
+        Assert.False(ModelPreviewScene.Create(md3).CanPlayMd3);
         var parts = md3.Surfaces.Select(s => s.Frames[0].Select(v => new Vector3(v.Position.Y, -v.Position.X, v.Position.Z)).ToArray())
             .Select((v, i) => new ModelFixtures.Part($"part{i}", v[0], v[1], v[2])).ToArray();
         var glm = GlmReader.Read(ModelFixtures.Glm("models/test/rig", parts));

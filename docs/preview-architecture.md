@@ -80,13 +80,13 @@ before additive composition. The backend owns both textures, a depth
 renderbuffer and the framebuffer. It reuses them until resize or disposal.
 An incomplete glow framebuffer leaves the base preview visible with a warning.
 
-F2 uses one `Services/Preview/PlaybackClock` per viewport. It measures
+F2 uses one `Services/Preview/PlaybackClock` per independent timeline. It measures
 monotonic elapsed time through `TimeProvider`. The window timer only requests
 updates while playback is running. Suspension preserves play intent and
 excludes hidden time. Seeking pauses. The prototype samples a turntable
 transform independently of the camera and passes both sample time and model
-transform through `PreviewFrame`. Future animations, materials and effects
-should sample that same timestamp.
+transform through `PreviewFrame`. The Model tab drives its material and pose
+clocks from one timer. Either can run while the other is paused.
 
 R2 stores the game target in the preview session. Changing it requests a
 frame and changes the material key while retaining the mesh and camera.
@@ -182,6 +182,16 @@ frame index selects the surface vertices and the model's bounds, local origin,
 radius and tags. Tag transforms place the local axes in matrix rows for
 `System.Numerics`. Tag-only weapon files can have inverted empty bounds.
 No viewer controls or GPU resources are involved in decoding.
+
+`Md3Timeline` converts clock ticks into a pair of frame indices and a blend
+fraction. At 1× each interval lasts 100 ms. A looping clip has one extra
+interval to interpolate back to frame zero. `Md3Animation` uses one fit
+across all visible indexed poses, or tag origins for a tag-only file. It
+linearly interpolates positions and normals, normalizes the result for
+lighting, and uses spherical quaternion interpolation for tag orientations.
+The viewport reuses its triangle buffer and updates the session pose without
+replacing material batches or resetting the camera. The overlay uses the
+same sample for attachment labels and forward axes.
 
 The reader warns above the game maxima of 999 vertices and 1,999 triangles
 per surface and separately above the nominal MD3 maxima of 4,096 and 8,192.

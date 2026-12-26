@@ -301,6 +301,42 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task Md3ControlsPauseOnScrubSuspendWhenHiddenAndResetOnModelSwitch() => Run(async () =>
+    {
+        var path = Path.Combine(_dir, "test.md3");
+        File.WriteAllBytes(path, Md3ReaderTests.Fixture());
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([], [path]);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
+        var slider = Find<Slider>(window, c => c.Name == "Md3Slider");
+        var play = Find<Button>(window, c => c.Name == "Md3Play");
+        Assert.True(slider.IsEffectivelyVisible);
+        Assert.Equal(1, slider.Maximum);
+        play.Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.True(viewport.Timeline.IsRunning);
+        var parent = (Control)viewport.Parent!;
+        parent.IsVisible = false;
+        Assert.False(viewport.Timeline.IsRunning);
+        Assert.True(viewport.Timeline.IsPlaying);
+        parent.IsVisible = true;
+        Assert.True(viewport.Timeline.IsRunning);
+        slider.Value = .5;
+        Assert.False(viewport.Timeline.IsPlaying);
+        Assert.Equal(.5, viewport.Timeline.Frame);
+        Find<Button>(window, c => c.Name == "Md3Next").Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Equal(1, viewport.Timeline.Frame);
+        vm.ModelPreview.Path = "missing.md3";
+        await vm.ModelPreview.Loading;
+        Assert.Equal(0, viewport.Timeline.Frame);
+        Assert.False(slider.IsEffectivelyVisible);
+        window.Close();
+    });
+
+    [Fact]
     public Task ModelAppearanceFollowsKeyboardSelectionWithoutEditingTheClass() => Run(async () =>
     {
         var (vm, window) = Open(Write("test.mbch", "ClassInfo\n{\n name test\n model pilot\n skin red\n skin_2 blue\n}\n"));

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Immutable;
+using System.Linq;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 using Avalonia;
 using Avalonia.Automation;
@@ -7,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 
@@ -21,7 +24,13 @@ public sealed class PreviewViewport : Border
         AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue<PreviewViewport>(AutomationControlType.Image);
     }
 
-    private readonly DispatcherTimer _materialTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly DispatcherTimer _animationTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private Window? _window;
+    private Visual[] _ancestors = [];
+    private PreviewVertex[] _pose = [];
+    internal ImmutableArray<VehicleMarker> Markers { get; private set; } = [];
+    public Md3Timeline Timeline { get; } = new();
+    public event Action? TimelineChanged;
     public static readonly StyledProperty<bool> AnimateMaterialsProperty =
         AvaloniaProperty.Register<PreviewViewport, bool>(nameof(AnimateMaterials));
     public bool AnimateMaterials
@@ -32,17 +41,50 @@ public sealed class PreviewViewport : Border
 
     private void UpdateAnimation()
     {
-        if (Model?.HasAnimation == true && AnimateMaterials && IsEffectivelyVisible &&
-            !(ShowDamage && Model.IsVehicle) && VisualRoot != null)
+        if (Model == null)
         {
+            _animationTimer.Stop();
+            return;
+        }
+        bool visible = VisualRoot != null && IsEffectivelyVisible && _window?.WindowState != WindowState.Minimized;
+        Timeline.SetSuspended(!visible);
+        if (visible && Model.HasAnimation && AnimateMaterials && !(ShowDamage && Model.IsVehicle))
             Playback.Play();
-            _materialTimer.Start();
-        }
-        else
+        else Playback.Pause();
+        _animationTimer.IsEnabled = Timeline.IsRunning || Playback.IsRunning;
+    }
+
+    public void RefreshTimeline()
+    {
+        if (Model?.Md3 is not { } md3) return;
+        var sample = Timeline.Sample;
+        if (_pose.Length != Model.Vertices.Length) _pose = new PreviewVertex[Model.Vertices.Length];
+        md3.WriteVertices(sample, _pose);
+        _session.SetPose(_pose);
+        Markers = md3.Markers(sample);
+        TimelineChanged?.Invoke();
+        UpdateAnimation();
+        _requestFrame();
+    }
+
+    private void VisibilityChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowStateProperty || e.Property == IsVisibleProperty) UpdateAnimation();
+    }
+
+    private void Animate()
+    {
+        if (Playback.IsRunning)
         {
-            _materialTimer.Stop();
-            Playback.Pause();
+            Playback.Tick();
+            _session.SetSample(Playback.Position, Matrix4x4.Identity);
         }
+        if (Timeline.IsRunning)
+        {
+            Timeline.Tick();
+            RefreshTimeline();
+        }
+        else _requestFrame();
     }
 
     public static readonly StyledProperty<ModelPreviewScene?> ModelProperty =
@@ -76,6 +118,10 @@ public sealed class PreviewViewport : Border
                 damage ? default : Model?.Batches ?? default);
             if (change.Property == ModelProperty)
             {
+                _pose = [];
+                Markers = Model?.Markers ?? [];
+                Timeline.Reset(Model?.Md3 == null ? 0 : Model.FrameCount);
+                TimelineChanged?.Invoke();
                 Playback.Seek(TimeSpan.Zero);
                 if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
             }
@@ -84,7 +130,7 @@ public sealed class PreviewViewport : Border
                 _session.Camera.Reset(vehicle: true);
             _requestFrame();
         }
-        if (change.Property == AnimateMaterialsProperty || (change.Property == IsVisibleProperty && Model != null))
+        if (change.Property == AnimateMaterialsProperty)
             UpdateAnimation();
         if (change.Property == ShowTagsProperty || change.Property == ShowMuzzlesProperty)
             _overlay.InvalidateVisual();
@@ -108,16 +154,23 @@ public sealed class PreviewViewport : Border
             _overlay.InvalidateVisual();
         };
         _session.TargetChanged += _requestFrame;
-        _materialTimer.Tick += (_, _) =>
+        _animationTimer.Tick += (_, _) => Animate();
+        PropertyChanged += VisibilityChanged;
+        AttachedToVisualTree += (_, _) =>
         {
-            Playback.Tick();
-            SamplePlayback(rotate: false);
+            _window = VisualRoot as Window;
+            _ancestors = this.GetVisualAncestors().ToArray();
+            foreach (var ancestor in _ancestors) ancestor.PropertyChanged += VisibilityChanged;
+            UpdateAnimation();
         };
-        AttachedToVisualTree += (_, _) => { if (Model != null) UpdateAnimation(); };
         DetachedFromVisualTree += (_, _) =>
         {
-            if (!_materialTimer.IsEnabled) return;
-            _materialTimer.Stop();
+            foreach (var ancestor in _ancestors) ancestor.PropertyChanged -= VisibilityChanged;
+            _ancestors = [];
+            _window = null;
+            _animationTimer.Stop();
+            Timeline.SetSuspended(true);
+            if (Model == null) return;
             Playback.Pause();
         };
     }

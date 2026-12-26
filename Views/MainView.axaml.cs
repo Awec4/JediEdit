@@ -17,6 +17,7 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        ConfigureMd3Playback();
         ModelViewport.StatusChanged += status => ModelBackend.Text = status;
         ModelRenderer.ItemsSource = System.Enum.GetValues<GameRenderer>();
         ModelRenderer.SelectedItem = ModelViewport.Target;
@@ -28,6 +29,51 @@ public partial class MainView : UserControl
         AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Bubble);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
+    }
+
+    private void ConfigureMd3Playback()
+    {
+        var timeline = ModelViewport.Timeline;
+        bool updating = false;
+        ModelViewport.TimelineChanged += () =>
+        {
+            updating = true;
+            try
+            {
+                Md3Slider.Maximum = System.Math.Max(0, timeline.Count - 1);
+                Md3Slider.Value = System.Math.Min(Md3Slider.Maximum, timeline.Frame);
+                Md3Frame.Text = $"Frame {(int)timeline.Frame + 1} / {timeline.Count}";
+                Md3Play.Content = timeline.IsPlaying ? "Pause" : "Play";
+            }
+            finally { updating = false; }
+        };
+
+        void Seek(double frame)
+        {
+            timeline.Seek(frame);
+            ModelViewport.RefreshTimeline();
+        }
+
+        Md3Slider.ValueChanged += (_, _) => { if (!updating) Seek(Md3Slider.Value); };
+        Md3First.Click += (_, _) => Seek(0);
+        Md3Previous.Click += (_, _) => { timeline.Step(-1); ModelViewport.RefreshTimeline(); };
+        Md3Play.Click += (_, _) => { timeline.Toggle(); ModelViewport.RefreshTimeline(); };
+        Md3Next.Click += (_, _) => { timeline.Step(1); ModelViewport.RefreshTimeline(); };
+        Md3Last.Click += (_, _) => Seek(timeline.Count - 1);
+        Md3Loop.IsCheckedChanged += (_, _) =>
+        {
+            timeline.Loop = Md3Loop.IsChecked == true;
+            ModelViewport.RefreshTimeline();
+        };
+        double[] rates = [0.25, 0.5, 1, 1.5, 2, 4];
+        Md3Speed.ItemsSource = System.Array.ConvertAll(rates, rate => $"{rate}×");
+        Md3Speed.SelectedIndex = 2;
+        Md3Speed.SelectionChanged += (_, _) =>
+        {
+            if (Md3Speed.SelectedIndex < 0) return;
+            timeline.Speed = rates[Md3Speed.SelectedIndex];
+            ModelViewport.RefreshTimeline();
+        };
     }
 
     public bool IsFileListFocused => FileList.IsKeyboardFocusWithin;

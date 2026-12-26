@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–07, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–08, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Next, connect MD3 interpolation in 08.
+Next, decode GLA skeletons and frame samples in 09.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -370,8 +370,15 @@ and existing unsaved changes survive. Document supported field mappings.
 
 ### 08. Connect MD3 interpolation (04, F2)
 
-Bind frame stepping and scrubbing to the shared clock.
-Interpolate MD3 frames and tags. Stop scheduling frames while paused or hidden.
+Implemented in [Md3Timeline](../Services/Preview/Md3Timeline.cs) and
+[Md3Animation](../Rendering/Md3Animation.cs). Frame stepping and scrubbing
+pause the shared playback clock. Vertices and tags use the same sample.
+The viewport stops its timer when hidden or when both timelines are paused.
+
+On Windows with Avalonia Headless, Classic target, default speed and loop,
+and no running game, the synthetic two-frame `test.md3` paused at the
+midpoint, stepped to the last pose and reset on model change as expected.
+Hiding its parent suspended playback. This check did not render GPU output.
 
 **Review** — use a fake clock for midpoint, wrap, last frame and single-frame
 cases. Switching models must reset the timeline.

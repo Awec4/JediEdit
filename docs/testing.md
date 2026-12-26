@@ -167,6 +167,11 @@ data, cancellation and loose GLM selection. The same shape stored as MD3 and GLM
 must give the same preview after the Ghoul2 root rotation. Run
 `dotnet test JediEdit.sln --filter FullyQualifiedName~GlmReaderTests`.
 
+Run `./tools/test.ps1 Md3` for the reader, fake-clock interpolation and
+headless timeline checks. `PlaybackClockTests` covers midpoint and loop
+samples, tag rotation, pause, stepping, the last frame and single-frame
+models. `KeyboardAccessTests` checks scrubbing, hiding and switching models.
+
 `Md3ReaderTests` uses a synthetic two-frame model with two surfaces to
 verify vertex scaling, packed normals, UVs, winding and rotated attachment
 axes. It checks truncated files, invalid counts and offsets, non-finite

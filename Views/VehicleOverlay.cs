@@ -20,7 +20,7 @@ internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camer
 
     public override void Render(DrawingContext context)
     {
-        if (viewport.Model is not { IsVehicle: true } scene || Bounds.Width < 1 || Bounds.Height < 1) return;
+        if (viewport.Model is not { } scene || viewport.Markers.IsEmpty || Bounds.Width < 1 || Bounds.Height < 1) return;
         var projection = camera.ViewProjection((float)(Bounds.Width / Bounds.Height));
         Point? Project(Vector3 position)
         {
@@ -32,13 +32,13 @@ internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camer
         var area = new Rect(Bounds.Size);
         var labels = new List<(Point Anchor, FormattedText Text, bool Firing)>();
         var rays = new List<(Point Start, Point Tip)>();
-        foreach (var marker in scene.Markers)
+        foreach (var marker in viewport.Markers)
         {
             if (Project(marker.Origin) is not { } point || !area.Contains(point)) continue;
             bool selected = scene.Selection == marker.Name;
-            if (selected)
+            if (selected || (scene.Md3 != null && viewport.ShowTags))
             {
-                context.DrawEllipse(null, new Pen(Brushes.Cyan, 2), point, 8, 8);
+                if (selected) context.DrawEllipse(null, new Pen(Brushes.Cyan, 2), point, 8, 8);
                 if (marker.FiringDirection == null && marker.TagDirection is { } axis &&
                     Project(marker.Origin + axis * .72f) is { } end)
                     Arrow(context, point, end);
