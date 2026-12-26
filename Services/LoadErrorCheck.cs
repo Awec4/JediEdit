@@ -9,8 +9,9 @@ namespace JediEdit.Services;
 /// <summary>
 /// Finds values that make the game stop loading or crash: blank or missing
 /// <c>Required</c> fields, blank class slots, incomplete custom skills, a key
-/// left without a value at the end of its block, a missing closing brace, and
-/// illegal blade counts.
+/// left without a value at the end of its block, a missing closing brace, a
+/// closing brace that touches a value, a missing closing quote, and illegal
+/// blade counts.
 /// Files with any of these cannot be saved. Rules follow bg_saga.c and
 /// bg_saberLoad.c.
 /// </summary>
@@ -32,6 +33,11 @@ public static class LoadErrorCheck
             CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues);
             return issues;
         }
+
+        var known = ScalarNames(template.Fields).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (block, key, message) in LineLayout.FindFatalValues(document, template,
+                     k => known.Contains(k) || MbchValidator.FindField(template, k) != null))
+            Add(issues, block, key, message);
 
         var requiredLists = template.Fields
             .Where(f => f.Type == "blockList" && RequiredFields(f.Fields).Any()).ToList();
@@ -73,6 +79,9 @@ public static class LoadErrorCheck
             .Select(b => new ValidationIssue(BlockLabel(blocks, b),
                 $"'{BlockLabel(blocks, b)}' has no closing brace, so the rest of the file is read as part of it.", true));
     }
+
+    private static IEnumerable<string> ScalarNames(IEnumerable<FieldTemplate> fields) =>
+        fields.SelectMany(f => f.IsScalar ? [f.Field] : ScalarNames(f.Fields));
 
     private static IEnumerable<FieldTemplate> RequiredFields(IEnumerable<FieldTemplate> fields) =>
         fields.Where(f => f.Required && f.IsScalar);

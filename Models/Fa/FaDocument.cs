@@ -120,6 +120,45 @@ public sealed class FaDocument
         scope.Insert(index, token);
     }
 
+    /// <summary>Puts the given keys, and a closing brace that follows a value, on lines of their own.
+    /// Other text that shares a line stays where it is.</summary>
+    internal void SplitLines(FaBlockToken? block, Func<FaToken, bool> startsLine)
+    {
+        var scope = block?.Children ?? Tokens;
+        string lineEnding = FileLineEnding();
+        string indent = scope.Where((t, i) => i > 0 && scope[i - 1] is not FaKeyValueToken { LineEnding.Length: 0 })
+                            .OfType<FaKeyValueToken>().FirstOrDefault()?.LeadingWhitespace
+                        ?? (block == null ? string.Empty : block.LeadingWhitespace + "\t");
+
+        for (int i = 0; i < scope.Count; i++)
+        {
+            if (scope[i] is not FaKeyValueToken pair || !startsLine(pair))
+            {
+                continue;
+            }
+
+            if (i > 0 && scope[i - 1] is FaKeyValueToken { LineEnding.Length: 0 } previous)
+            {
+                previous.TrailingWhitespace = string.Empty;
+                previous.LineEnding = lineEnding;
+                pair.LeadingWhitespace = indent;
+            }
+            else if (i == 0 && block is { BraceLineEnding.Length: 0 })
+            {
+                block.BraceTrailing = block.BraceTrailing.TrimEnd();
+                block.BraceLineEnding = lineEnding;
+                pair.LeadingWhitespace = indent;
+            }
+        }
+
+        if (block is { IsClosed: true } && scope.LastOrDefault() is FaKeyValueToken { LineEnding.Length: 0 } last)
+        {
+            last.TrailingWhitespace = string.Empty;
+            last.LineEnding = lineEnding;
+            block.CloseLeadingWhitespace = block.LeadingWhitespace;
+        }
+    }
+
     private static void EndLine(FaToken token, string lineEnding)
     {
         switch (token)
@@ -281,7 +320,7 @@ public sealed class FaDocument
                         ?? "\t";
 
         string separator =
-            styled.Select(t => t.KeySeparator).Where(s => s.Length > 0)
+            styled.Select(t => t.KeySeparator).Where(s => s.Length > 0 && s.IndexOfAny(['\r', '\n']) < 0)
                 .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault()
             ?? " ";
 

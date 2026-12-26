@@ -92,6 +92,7 @@ Check here before searching. Every app source file over 500 lines is listed.
 | Template loading, `EnumDataService` | `Services/TemplateService.cs` |
 | Expanding shared template sections / enum values | `Services/TemplateComposer.cs` / `Services/EnumComposer.cs` |
 | Diagnostics / field validation / load-blocking errors | `Services/FileDiagnosticsService.cs` / `Services/MbchValidator.cs` / `Services/LoadErrorCheck.cs` |
+| Line layout: shared lines, touching comments and braces, per game loader | `Services/LineLayout.cs` |
 | 3D preview: readers and materials / drawing / design | `Services/Preview/` / `Rendering/` / `docs/preview-architecture.md` |
 | Format schemas, shared sections and blocks | `Templates/formats/`, `Templates/sections/`, `Templates/blocks/` |
 | Enums, shared enum values | `Templates/enums/`, `Templates/enum-values/` (some files are very large) |

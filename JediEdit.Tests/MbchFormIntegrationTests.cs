@@ -214,8 +214,10 @@ public class MbchFormIntegrationTests : TempFolderTests
             .Single(t => t.Key.Equals("clipSize", StringComparison.OrdinalIgnoreCase)).Value);
     }
 
-    [Fact]
-    public void FormEdit_NewStringWithWhitespace_IsQuoted()
+    [Theory]
+    [InlineData("New Blaster")]
+    [InlineData("Blaster}")]
+    public void FormEdit_NewStringThatWouldNotStayOneToken_IsQuoted(string value)
     {
         var (file, form) = OpenLoose("new_string.mbch",
             "ClassInfo\r\n" +
@@ -230,15 +232,15 @@ public class MbchFormIntegrationTests : TempFolderTests
         var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
         var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
         Assert.Equal(string.Empty, weaponName.Value);
-        weaponName.Value = "New Blaster";
+        weaponName.Value = value;
         form.Commit();
 
         Assert.False(weaponName.HasError);
         var token = file.Document.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
             .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
         Assert.True(token.IsValueQuoted);
-        Assert.Equal("New Blaster", token.Value);
-        Assert.Contains("\"New Blaster\"", file.Document.Serialize());
+        Assert.Equal(value, token.Value);
+        Assert.Contains($"\"{value}\"", file.Document.Serialize());
     }
 
     [Fact]

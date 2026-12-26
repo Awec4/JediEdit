@@ -15,22 +15,31 @@ public sealed class FaParser
 
     private readonly string _s;
     private readonly bool _anonymousNestedBlocks;
+    private readonly bool _commentsEndWords;
+    private readonly bool _valuesOnNextLine;
     private bool InDirectiveScope => _anonymousNestedBlocks && _depth > 0;
     private int _pos;
     private int _depth;
 
-    private FaParser(string text, bool anonymousNestedBlocks = false)
+    private FaParser(string text, bool anonymousNestedBlocks = false, bool commentsEndWords = false,
+        bool valuesOnNextLine = false)
     {
         _s = text;
+        _valuesOnNextLine = valuesOnNextLine;
+        _commentsEndWords = commentsEndWords;
         _anonymousNestedBlocks = anonymousNestedBlocks;
     }
 
     public static FaDocument Parse(string text) => Parse(text, anonymousNestedBlocks: false);
 
-    /// <summary>When nested blocks are anonymous, only root lines can introduce named blocks.</summary>
-    public static FaDocument Parse(string text, bool anonymousNestedBlocks)
+    /// <summary>When nested blocks are anonymous, only root lines can introduce named blocks.
+    /// When comments end words, <c>100//note</c> is the value 100 and a comment; otherwise
+    /// <c>//</c> needs whitespace before it, as in the game's plain tokenizer.
+    /// When values can be on the next line, a quoted text below a key without a value belongs to it.</summary>
+    public static FaDocument Parse(string text, bool anonymousNestedBlocks, bool commentsEndWords = false,
+        bool valuesOnNextLine = false)
     {
-        var parser = new FaParser(text, anonymousNestedBlocks);
+        var parser = new FaParser(text, anonymousNestedBlocks, commentsEndWords, valuesOnNextLine);
         var document = new FaDocument();
         try
         {
@@ -193,7 +202,7 @@ public sealed class FaParser
         else
         {
             int keyStart = _pos;
-            while (_pos < _s.Length && !IsBoundary(_s[_pos]) && !(InDirectiveScope && _s[_pos] == '}'))
+            while (_pos < _s.Length && !IsBoundary(_s[_pos]) && !(_depth > 0 && _s[_pos] == '}'))
             {
                 _pos++;
             }
@@ -207,6 +216,11 @@ public sealed class FaParser
     private void ParseAfterKey(List<FaToken> tokens, string leading, string key, bool isKeyQuoted)
     {
         string separator = ReadWhitespaceRun();
+        if (_valuesOnNextLine && !isKeyQuoted && FindValueOnNextLine() is { } valueStart)
+        {
+            separator += _s[_pos..valueStart];
+            _pos = valueStart;
+        }
 
         if (!InDirectiveScope && _pos < _s.Length && _s[_pos] == '{')
         {
@@ -215,7 +229,8 @@ public sealed class FaParser
             return;
         }
 
-        if (_pos >= _s.Length || _s[_pos] is '\r' or '\n' || (InDirectiveScope && _s[_pos] is '{' or '}'))
+        if (_pos >= _s.Length || _s[_pos] is '\r' or '\n' ||
+            (_depth > 0 && _s[_pos] == '}') || (InDirectiveScope && _s[_pos] == '{'))
         {
             string eol = ReadLineEnding();
 
@@ -288,6 +303,43 @@ public sealed class FaParser
         }
 
         ParseValueTail(tokens, leading, key, isKeyQuoted, separator, value, isValueQuoted);
+    }
+
+    /// <summary>The start of a quoted text that stands alone below a key without a value, or null.
+    /// Unquoted text there is more likely the next key, and a name above "{" is a block.</summary>
+    private int? FindValueOnNextLine()
+    {
+        if (_pos >= _s.Length || _s[_pos] is not ('\r' or '\n'))
+        {
+            return null;
+        }
+
+        int start = _pos;
+        while (start < _s.Length && _s[start] is (' ' or '\t' or '\r' or '\n'))
+        {
+            start++;
+        }
+
+        if (start >= _s.Length || _s[start] != '"')
+        {
+            return null;
+        }
+
+        int end = _s.IndexOf('"', start + 1);
+        if (end < 0)
+        {
+            return null;
+        }
+
+        int saved = _pos;
+        _pos = end + 1;
+        ReadWhitespaceRun();
+        bool standsAlone = _pos >= _s.Length || _s[_pos] is '\r' or '\n' or '}' || (_s[_pos] == '/' && PeekChar(1) == '/');
+        SkipUntilLineEnding();
+        ReadLineEnding();
+        bool isValue = standsAlone && !TryConsumeBlockOpen(out _, out _);
+        _pos = saved;
+        return isValue ? start : null;
     }
 
     private void ParseValueTail(List<FaToken> tokens, string leading, string key, bool isKeyQuoted,
@@ -495,19 +547,32 @@ public sealed class FaParser
         return false;
     }
 
+    /// <summary>Reads to the end of the line, a comment, or the brace that closes the surrounding
+    /// block. Braces that open inside the value ("Clan {EXE}") stay part of it.</summary>
     private string ReadUnquotedValue()
     {
         int start = _pos;
+        int openBraces = 0;
         while (_pos < _s.Length)
         {
             char c = _s[_pos];
-            if (c == '\r' || c == '\n' || (InDirectiveScope && c is '{' or '}'))
+            if (c == '\r' || c == '\n' || (InDirectiveScope && c == '{') ||
+                (c == '}' && _depth > 0 && openBraces == 0))
             {
                 break;
             }
 
+            if (c == '{')
+            {
+                openBraces++;
+            }
+            else if (c == '}' && openBraces > 0)
+            {
+                openBraces--;
+            }
+
             if (c == '/' && PeekChar(1) == '/' &&
-                (_pos == start || _s[_pos - 1] == ' ' || _s[_pos - 1] == '\t'))
+                (_commentsEndWords || _pos == start || _s[_pos - 1] == ' ' || _s[_pos - 1] == '\t'))
             {
                 break;
             }

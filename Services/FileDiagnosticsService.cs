@@ -20,7 +20,9 @@ public enum DiagnosticFixKind
     RemoveKey,
     RemoveDuplicateKey,
     RemoveDuplicateBlock,
-    ApplyCanonicalValue
+    ApplyCanonicalValue,
+    SplitLines,
+    SeparateComment
 }
 
 /// <summary>One detected problem in a file (M9). Fix actions operate on the
@@ -37,7 +39,8 @@ public sealed record DiagnosticIssue(
     FaBlockToken? TargetBlock = null,
     bool IsMajor = false,
     FaKeyValueToken? Token = null,
-    bool LastValueWins = false);
+    bool LastValueWins = false,
+    IReadOnlyCollection<string>? SharedLineKeys = null);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate
@@ -87,14 +90,13 @@ public static class FileDiagnosticsService
         }
         else
         {
-            List<FaToken>? headerScope = template.IsTopLevel
-                ? document.Tokens
-                : document.FindBlock(template.HeaderBlock!)?.Children;
+            var headerBlock = template.IsTopLevel ? null : document.FindBlock(template.HeaderBlock!);
+            List<FaToken>? headerScope = template.IsTopLevel ? document.Tokens : headerBlock?.Children;
             if (headerScope != null)
             {
                 string headerLabel = template.IsTopLevel ? "(top level)" : template.HeaderBlock!;
                 ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
-                    template.Fields, template, enums, issues, null);
+                    template.Fields, template, enums, issues, null, layoutBlock: headerBlock);
             }
 
             if (!template.IsTopLevel)
@@ -105,6 +107,8 @@ public static class FileDiagnosticsService
                 {
                     CheckQuotedComment(kv, "(top level)", null, null, issues);
                 }
+
+                CheckTopLevelLayout(document, template, enums, issues);
             }
         }
 
@@ -145,6 +149,8 @@ public static class FileDiagnosticsService
             }
         }
 
+        LineLayout.CheckBlockHeaders(document, template, issues);
+
         foreach (var unknown in document.Tokens.OfType<FaUnknownToken>())
         {
             issues.Add(new DiagnosticIssue(
@@ -164,6 +170,14 @@ public static class FileDiagnosticsService
         foreach (var issue in MbchValidator.CheckFileLimits(
                      template, document, serialized, enums, targetBlock))
         {
+            // The layout check reports a brace that touches this value, with a fix. The load check
+            // has at most one issue per block and key.
+            if (issue.IsMajor && issues.Any(i => i.IsMajor && i.FixKind == DiagnosticFixKind.SplitLines &&
+                    issue.Field.Equals($"{i.BlockKey}:{i.Key}", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
             issues.Add(new DiagnosticIssue(
                 issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
                 issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null, IsMajor: issue.IsMajor));
@@ -175,6 +189,43 @@ public static class FileDiagnosticsService
                               major.Contains(i.BlockKey == null ? i.Key! : $"{i.BlockKey}:{i.Key}"));
 
         return issues;
+    }
+
+    /// <summary>Checks the layout of fields outside the header block, such as the class description.
+    /// Names of header fields mean nothing to the game there.</summary>
+    private static void CheckTopLevelLayout(
+        FaDocument document, FormatTemplate template, EnumDataService enums, List<DiagnosticIssue> issues)
+    {
+        const string location = "(top level)";
+        FieldTemplate? FieldFor(string key) => template.Fields.FirstOrDefault(f =>
+            f.Type == "multilineString" && f.Field.Equals(key, StringComparison.OrdinalIgnoreCase));
+        bool IsKey(string key) => FieldFor(key) != null;
+
+        var stray = LineLayout.FindStrayText(document.Tokens, template, IsKey);
+        var ignored = stray.Values.SelectMany(t => t).ToHashSet();
+        foreach (var token in stray.Keys.Where(t => IsKey(t.Key) && !ignored.Contains(t)))
+        {
+            issues.Add(LineLayout.StrayTextIssue(token, location, null, null));
+        }
+
+        foreach (var duplicate in document.Tokens.OfType<FaKeyValueToken>()
+                     .Where(t => IsKey(t.Key) && !ignored.Contains(t))
+                     .GroupBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{location} / {duplicate.Key}",
+                $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the first occurrence.",
+                null, DiagnosticFixKind.RemoveDuplicateKey, null, duplicate.Key, null));
+        }
+
+        LineLayout.CheckScope(document.Tokens, location, null, null, template, IsKey, ignored, issues);
+        foreach (var token in document.Tokens.OfType<FaKeyValueToken>().Where(t => !ignored.Contains(t)))
+        {
+            if (FieldFor(token.Key) is { } field)
+            {
+                LineLayout.CheckValue(token, field, location, null, null, template, IsKey,
+                    text => MbchValidator.ValidateValue(token.Key, text, field, enums, false) is not { IsError: true }, issues);
+            }
+        }
     }
 
     private static void CheckQuotedComment(
@@ -224,7 +275,8 @@ public static class FileDiagnosticsService
     private static void ScanScope(
         List<FaToken> scope, string? blockKey, string blockLabel,
         List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
-        List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false)
+        List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false,
+        FaBlockToken? layoutBlock = null)
     {
         string candidateScope = targetBlock?.IsAnonymous == true ? blockLabel : blockKey ?? "(top level)";
         foreach (var group in fields.Where(f => f.Type == "anonymousBlocks"))
@@ -242,10 +294,20 @@ public static class FileDiagnosticsService
                                        f.IsScalar)
             ?? (scopeIsEntryFields || fields == template.Fields ? MbchValidator.FindField(template, key) : null);
 
+        bool IsKey(string key) => ResolveField(key) != null;
+        var strayText = LineLayout.FindStrayText(scope, template, IsKey);
+        var ignored = strayText.Values.SelectMany(t => t).ToHashSet();
+        foreach (var token in strayText.Keys.Where(t => !ignored.Contains(t)))
+        {
+            issues.Add(LineLayout.StrayTextIssue(token, candidateScope, blockKey, targetBlock));
+        }
+
+        LineLayout.CheckScope(scope, candidateScope, blockKey, targetBlock ?? layoutBlock, template, IsKey, ignored, issues);
+
         // Duplicated keys inside the same block. Repeated-key fields are legal
         // (.npc weapon / saberStyle); block-entry files commonly override an
         // earlier line, so report those as warnings instead of hard errors.
-        foreach (var duplicate in scope.OfType<FaKeyValueToken>()
+        foreach (var duplicate in scope.OfType<FaKeyValueToken>().Where(k => !ignored.Contains(k))
                      .GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
                      .Where(g => g.Count() > 1))
         {
@@ -285,7 +347,7 @@ public static class FileDiagnosticsService
         var knownKeys = fields.Where(f => f.IsScalar)
             .Select(f => f.Field).ToList();
 
-        foreach (var kv in scope.OfType<FaKeyValueToken>())
+        foreach (var kv in scope.OfType<FaKeyValueToken>().Where(k => !ignored.Contains(k)))
         {
             // Search the passed field list first (blockList/block scopes carry
             // their own child fields), then the template's named/dynamic fields.
@@ -345,9 +407,17 @@ public static class FileDiagnosticsService
                 CheckQuotedComment(kv, candidateScope, blockKey, targetBlock, issues);
             }
 
+            string? value = LineLayout.CheckValue(
+                kv, field, candidateScope, blockKey, targetBlock, template, IsKey,
+                text => MbchValidator.ValidateValue(kv.Key, text, field, enums, false) is not { IsError: true }, issues);
+            if (value == null)
+            {
+                continue;
+            }
+
             // An argument list can contain individually quoted paths, e.g. animMap frames.
             if (field.Type == "directive" && !kv.IsValueQuoted) continue;
-            var valueIssue = MbchValidator.ValidateValue(kv.Key, kv.Value, field, enums, kv.IsValueQuoted);
+            var valueIssue = MbchValidator.ValidateValue(kv.Key, value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {
                 // LoadErrorCheck reports the overflow of every occurrence of an entry
@@ -358,7 +428,8 @@ public static class FileDiagnosticsService
                 }
 
                 // Key-based fixes cannot address one specific occurrence.
-                string? canonical = field.PerOccurrence ? null : BuildCanonicalFullValue(kv.Value, field, enums);
+                string? canonical = field.PerOccurrence || value != kv.Value
+                    ? null : BuildCanonicalFullValue(kv.Value, field, enums);
                 issues.Add(new DiagnosticIssue(
                     valueIssue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
                     $"{candidateScope} / {kv.Key}",
@@ -448,9 +519,65 @@ public static class FileDiagnosticsService
                 return true;
             }
 
+            case DiagnosticFixKind.SplitLines:
+                return SplitLines(document, issue);
+
+            case DiagnosticFixKind.SeparateComment:
+            {
+                if (issue.Token is not { } token || !document.Descendants().Contains(token))
+                {
+                    return false;
+                }
+
+                int comment = token.Value.IndexOf("//", StringComparison.Ordinal);
+                if (comment > 0)
+                {
+                    token.TrailingComment = token.Value[comment..] + token.TrailingWhitespace + token.TrailingComment;
+                    token.Value = token.Value[..comment].TrimEnd();
+                }
+
+                token.TrailingWhitespace = " ";
+                return true;
+            }
+
             default:
                 return false;
         }
+    }
+
+    private static bool SplitLines(FaDocument document, DiagnosticIssue issue)
+    {
+        var block = issue.TargetBlock ?? (issue.BlockKey == null ? null : document.FindBlock(issue.BlockKey));
+        if (block == null ? issue.BlockKey != null : !document.Descendants().Contains(block))
+        {
+            return false;
+        }
+
+        var keys = issue.SharedLineKeys ?? [];
+        var scope = block?.Children ?? document.Tokens;
+        for (int i = scope.Count - 1; i >= 0; i--)
+        {
+            if (scope[i] is not FaKeyValueToken token || !LineLayout.IsPairList(token, keys))
+            {
+                continue;
+            }
+
+            var (first, pairs) = LineLayout.SplitValue(token.Value);
+            var added = pairs.Select(p => new FaKeyValueToken
+            {
+                LeadingWhitespace = " ", Key = p.Key, KeySeparator = " ", Value = p.Value, IsValueQuoted = p.Quoted
+            }).ToList();
+            var last = added[^1];
+            (last.TrailingWhitespace, last.TrailingComment, last.LineEnding) =
+                (token.TrailingWhitespace, token.TrailingComment, token.LineEnding);
+            token.Value = first;
+            token.TrailingWhitespace = token.TrailingComment = token.LineEnding = string.Empty;
+            scope.InsertRange(i + 1, added);
+        }
+
+        document.SplitLines(block, t => t is FaKeyValueToken kv && keys.Contains(kv.Key, StringComparer.OrdinalIgnoreCase) ||
+                                        ReferenceEquals(t, scope[0]));
+        return true;
     }
 
     private static string? FindClosest(string token, IReadOnlyList<string> candidates)

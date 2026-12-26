@@ -57,6 +57,60 @@ public class ParserEdgeCaseTests
         Assert.Equal("1", child.Value);
     }
 
+    [Theory]
+    [InlineData("ClassInfo { name \"a\" maxhealth 100 }", "maxhealth", "100")]
+    [InlineData("ClassInfo { name \"a\" maxhealth 100}\n", "maxhealth", "100")]
+    [InlineData("classinfo\r\n{\r\n\tmaxhealth  100\t} // note\r\n", "maxhealth", "100")]
+    [InlineData("ClassInfo { flags A | B }\r\n", "flags", "A | B")]
+    [InlineData("ClassInfo { name \"a\" flag }\r\n", "flag", "")]
+    [InlineData("ClassInfo { flag}\r\n", "flag", "")]
+    [InlineData("ClassInfo { name Clan {EXE} Noob }\r\n", "name", "Clan {EXE} Noob")]
+    public void ClosingBraceAfterUnquotedText_ClosesTheBlock(string text, string key, string value)
+    {
+        AssertRoundTrips(text);
+        AssertRoundTrips(text + "after 2\r\n");
+
+        var block = Assert.IsType<FaBlockToken>(Assert.Single(FaParser.Parse(text).Tokens));
+        Assert.True(block.IsClosed);
+        Assert.Equal(value, block.Children.OfType<FaKeyValueToken>().Single(t => t.Key == key).Value);
+    }
+
+    [Fact]
+    public void OneLineNestedBlocks_CloseInOrder()
+    {
+        const string text = "Outer { Inner { a 1 } b 2 }\r\nafter 3\r\n";
+        AssertRoundTrips(text);
+
+        var doc = FaParser.Parse(text);
+        var outer = doc.Tokens.OfType<FaBlockToken>().Single();
+        var inner = outer.Children.OfType<FaBlockToken>().Single();
+        Assert.True(outer.IsClosed && inner.IsClosed);
+        Assert.Equal("1", inner.Children.OfType<FaKeyValueToken>().Single().Value);
+        Assert.Equal("2", outer.Children.OfType<FaKeyValueToken>().Single().Value);
+        Assert.Equal("3", doc.Tokens.OfType<FaKeyValueToken>().Single().Value);
+    }
+
+    [Fact]
+    public void ClosingBraceInTopLevelValue_StaysInTheValue()
+    {
+        const string text = "name x } y\r\n";
+        AssertRoundTrips(text);
+        Assert.Equal("x } y", FaParser.Parse(text).Tokens.OfType<FaKeyValueToken>().Single().Value);
+    }
+
+    [Fact]
+    public void OneLineBlock_CanBeEditedAndExtended()
+    {
+        var doc = FaParser.Parse("ClassInfo { name \"a\" maxhealth 100 }");
+        doc.SetValue("ClassInfo", "maxhealth", "200", quoted: false);
+        Assert.Equal("ClassInfo { name \"a\" maxhealth 200 }", doc.Serialize());
+
+        doc.SetValue("ClassInfo", "maxarmor", "50", quoted: false);
+        var block = Assert.IsType<FaBlockToken>(Assert.Single(FaParser.Parse(doc.Serialize()).Tokens));
+        Assert.True(block.IsClosed);
+        Assert.Equal(["a", "200", "50"], block.Children.OfType<FaKeyValueToken>().Select(t => t.Value));
+    }
+
     [Fact]
     public void BlockCommentContainingBrace_DoesNotCloseTheBlock()
     {

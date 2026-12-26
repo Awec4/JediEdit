@@ -632,6 +632,12 @@ available. The tab is hidden while the selected file has no issues:
 - names the game does not know in `WeaponBasedOff`, custom skill slots and animation
   fields (animation names are checked in Jedi Academy and MB2 profiles),
 - a block with no closing brace,
+- line layout: a warning when the game still reads the file as intended, such as `100//note`, and
+  an error when it does not, such as a second key on a line of a class or vehicle file, an
+  unquoted value with spaces, or text after a closing quote. **Split lines** and **Add space** fix
+  the layout,
+- a comment between a block's name and its `{` in a class, team or siege file, because the game
+  then ignores the block, and a value there with no closing quote, which stops the game,
 - `//` inside a quoted value of a class, team, siege or bot file, because the game cuts
   the value off there,
 - unrecognized top-level text, which is preserved verbatim.
@@ -727,8 +733,13 @@ Balance**.
 - Shader directives without a dedicated form field remain editable in **Raw**.
 - `[ ... ]` lists (for example in `.efx` files) are preserved verbatim as
   unrecognized raw token text and are not shown in a form.
-- In unquoted values, `//` preceded by whitespace starts a trailing comment;
-  `//` without preceding whitespace stays part of the value.
+- In unquoted values, `//` preceded by whitespace starts a trailing comment. Without the
+  space (`100//note`) it is also a comment in class, team, siege, `.sab`, `.npc`, `.shader` and
+  `.mtr` files. In other formats it stays part of the value, as in the game.
+- Inside a block, an unquoted value ends at the closing brace. Paired braces such as
+  `{EXE}` stay part of the value.
+- Several keys on one line, such as `maxhealth 100 maxarmor 50`, are read as one value until
+  you use **Split lines** in **Diagnostics**.
 - Quoted values do not support escape sequences, matching the game parsers. A
   missing closing quote treats the rest of the file as part of the value.
 - Mid-line braces such as `} else {` in C-like content are preserved as raw text

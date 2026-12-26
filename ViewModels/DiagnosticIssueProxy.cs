@@ -36,6 +36,8 @@ public sealed class DiagnosticIssueProxy
         DiagnosticFixKind.RemoveDuplicateKey => "Remove duplicates",
         DiagnosticFixKind.RemoveDuplicateBlock => "Remove duplicate blocks",
         DiagnosticFixKind.ApplyCanonicalValue => "Apply value",
+        DiagnosticFixKind.SplitLines => "Split lines",
+        DiagnosticFixKind.SeparateComment => "Add space",
         _ => string.Empty
     };
 

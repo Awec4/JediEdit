@@ -68,7 +68,7 @@ public sealed partial class EntryFormViewModel
     public void DuplicateStage()
     {
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
-        var copy = FaParser.Parse(stage.RawText, anonymousNestedBlocks: true).Tokens.OfType<FaBlockToken>().Single();
+        var copy = FaParser.Parse(stage.RawText, anonymousNestedBlocks: true, commentsEndWords: true).Tokens.OfType<FaBlockToken>().Single();
         var children = _targetBlock!.Children;
         children.Insert(children.IndexOf(stage) + 1, copy);
         FinishStageEdit(copy);

@@ -19,6 +19,7 @@ public sealed class LoadErrorTests : TempFolderTests
 
     [Theory]
     [InlineData(".mbch", "classinfo\n{\nNAME \"a\"\n}\n", "")]
+    [InlineData(".mbch", "ClassInfo { name \"a\" maxhealth 100 }", "")]
     [InlineData(".mbch", "ClassInfo\n{\nname \"\"\n}\n", "ClassInfo:name")]
     [InlineData(".mbch", "ClassInfo\n{\nname \"  \"\n}\n", "ClassInfo:name")]
     [InlineData(".mbch", "ClassInfo\n{\nname\n}\n", "ClassInfo:name")]

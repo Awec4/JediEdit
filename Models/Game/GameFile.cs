@@ -80,7 +80,17 @@ public sealed class GameFile
     public FaDocument Document => _document ??= ParseText(DecodedText);
 
     public FaDocument ParseText(string text) =>
-        FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr");
+        FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr",
+            CommentsEndWords(Extension), ValuesOnNextLine(Extension));
+
+    /// <summary>Formats read by BG_SiegeGetPairedValue, which skips line breaks before a value.</summary>
+    private static bool ValuesOnNextLine(string extension) =>
+        extension is ".mbch" or ".mbtc" or ".scl" or ".team" or ".siege";
+
+    /// <summary>Formats whose loader looks for <c>//</c> inside words (BG_SiegeGetPairedValue), or
+    /// removes comments before it reads words (COM_Compress).</summary>
+    private static bool CommentsEndWords(string extension) => extension is
+        ".mbch" or ".mbtc" or ".scl" or ".team" or ".siege" or ".sab" or ".npc" or ".shader" or ".mtr";
 
     /// <summary>Swaps in a newly parsed document (used by raw-text editing).</summary>
     public void ReplaceDocument(FaDocument document)

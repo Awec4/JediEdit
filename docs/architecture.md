@@ -164,9 +164,14 @@ materials, model readers, rendering, and the Model tab.
   `FaDocument.FindEffective` for reads and writes. Each issue carries a fix kind; fixes
   are explicit user actions and go through `FaDocument` so untouched bytes stay
   stable.
+- `LineLayout` compares line layout with the loader of each format (`BG_SiegeGetPairedValue`,
+  or `COM_ParseExt` with or without `COM_Compress`). A layout the game reads as intended is a
+  warning; lost or changed values are errors. The rules match OpenJK, Moviebattles-III and the
+  functions in MB2's shipped `jampgamex86.dll`. `GameFile` tells `FaParser` whether `//` ends a word.
 - `LoadErrorCheck` finds values that make the game stop loading or crash: fields
   marked `Required` in the templates, blank class slots, incomplete custom skills,
-  a trailing key without a value, a missing closing brace, illegal blade counts,
+  a trailing key without a value, a missing closing brace, a closing brace that touches
+  a value or a missing closing quote in a class or siege file, illegal blade counts,
   and block-entry rules: required/conditional names, duplicate `Unique` names
   within one file, and fixed-allocation `MaxLength` overflow. Only these set
   `IsMajor`, which drives the **MAJOR** tag and **Major issues** filter, and

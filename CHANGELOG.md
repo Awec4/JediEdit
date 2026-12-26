@@ -64,6 +64,18 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- A block written on one line, such as `ClassInfo { name "a" maxhealth 100 }`, is read correctly.
+  The closing brace used to become part of the last value, which blocked saving.
+- A quoted value on the line below its key is shown and edited in class, team and siege files, as
+  the game reads it. Descriptions in `.scl` files written this way used to look empty.
+- `100//note` is read as a value and a comment in the formats where the game does so.
+- Diagnostics compares line layout with how the game reads each format. Layout that still loads
+  correctly is a warning. Ignored keys, cut-off values and lost closing braces are errors, and a
+  brace that touches a value blocks saving where it stops the game. **Split lines** and
+  **Add space** fix the layout.
+- Diagnostics reports a comment between a block's name and its `{` in class, team and siege files,
+  which makes the game ignore the block. A missing closing quote there blocks saving, because it
+  stops the game.
 - A key or block added after a line without a line break starts its own line. It used to merge
   with that line or disappear into its comment. New lines use the file's own line endings.
 - A character that the file's encoding cannot store blocks saving and is named with its line,

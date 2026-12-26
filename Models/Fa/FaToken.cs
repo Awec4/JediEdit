@@ -30,7 +30,8 @@ public sealed class FaKeyValueToken : FaToken
     public bool IsKeyQuoted { get; set; }
     public string Key { get; set; } = string.Empty;
 
-    /// <summary>Whitespace between key and value. Empty when the entry has no value.</summary>
+    /// <summary>Whitespace between key and value. Empty when the entry has no value. Contains line
+    /// breaks when the value is on a line below the key.</summary>
     public string KeySeparator { get; set; } = string.Empty;
     public bool IsValueQuoted { get; set; }
 

@@ -364,7 +364,7 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>Chooses quoting for a commit: preserve the authored token's
     /// quoting (e.g. WeaponName "Sharp Claws"), otherwise use the template hint
     /// or the field type's required quoting. New unquoted string values that
-    /// contain whitespace/comment markers are quoted so they stay one token.</summary>
+    /// contain whitespace, closing braces or comment markers are quoted so they stay one token.</summary>
     private bool ResolveQuotes(FaDocument document, string? blockKey, FaBlockToken? targetBlock = null)
     {
         var existing = FindToken(document, blockKey, targetBlock);
@@ -404,13 +404,14 @@ public abstract class FieldViewModel : ViewModelBase
 
         foreach (char c in value)
         {
-            if (char.IsWhiteSpace(c))
+            // An unquoted closing brace would end the surrounding block.
+            if (char.IsWhiteSpace(c) || c == '}')
             {
                 return true;
             }
         }
 
-        return value.StartsWith("//", StringComparison.Ordinal) ||
+        return value.Contains("//", StringComparison.Ordinal) ||
                value.StartsWith("/*", StringComparison.Ordinal);
     }
 
