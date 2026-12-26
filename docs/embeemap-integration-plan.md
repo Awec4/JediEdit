@@ -131,6 +131,50 @@ from both views, undo and verify the same class order. Confirm clean browsing
 and unrelated edits preserve authored bytes. Test conflicting raw edits and
 the team file byte limit using encoded output.
 
+### Map entity and weather files
+
+The `.ent` form needs only the existing template system, so it can be built and
+tested before the embedded editor. Linking it to a map project requires the
+ownership rules above.
+
+**`.ent`** is a list of anonymous `{ "key" "value" }` blocks. OpenJK reads
+`maps/<map>.ent` in place of the BSP entity lump, in SP and MP. Its MP renderer
+still reads the BSP. The editor already loads these files as raw text.
+
+- [ ] Verify how MBII and SWGL load `.ent` and which entity keys they add.
+- [ ] Add an `ent.json` template with anonymous rows named by `classname`. In 78
+  sampled BSPs, 80 of 192 keys cover 99.5% of all pairs.
+- [ ] Let a template accept unknown keys. The current warnings offer to remove
+  or rename them, which is wrong for keys that a mod or map tool reads.
+- [ ] Show `spawnflags` as an integer first. Its bits depend on `classname`,
+  so named checkboxes need per-class field definitions.
+- [ ] Report what stops the map from loading: a first entity other than
+  `worldspawn` (confirmed in MP), a missing brace or value, more than 64 pairs or more than
+  4096 characters in an entity. For a repeated key, explain that the game
+  uses the first or the last value depending on the key.
+- [ ] Replace the `.ent` word scan in `ReferenceIndex` with template fields for
+  `NPC_type`, `fxFile` and SWGL's `NPC_Weapon`. The scan stops once a template
+  exists, so the reference tests must cover the change.
+- [ ] Export the entity lump of a BSP to a new `.ent` file. Few maps ship one:
+  the sample has 78 BSPs and a single `.ent`.
+- [ ] In an integrated project, keep the map document authoritative for entities.
+  Treat its `.ent` as an export, and warn when an `.ent` overrides a newer BSP.
+- [ ] Add round-trip and corpus tests, and measure the grid with 2300 entities,
+  the size of the largest sampled map.
+
+**`.weather`** is a binary cache that OpenJK's SP renderer writes, so it gets no
+form. MP does not use it. It holds version 1 and the map checksum (4 bytes
+each), then one flag byte and a bitmap of 32-unit cells per `misc_weather_zone`.
+Zone sizes come from the map. This layout matches the size of all five sampled files.
+Weather itself is set by `fx_rain`, `fx_snow` and `fx_wind` entities.
+
+- [ ] Optionally show version, checksum and size in the asset inspector.
+- [ ] Check whether changing zones through an `.ent` leaves a cache whose checksum
+  still matches. If so, warn that the `.weather` file must be deleted.
+
+**Exit check.** Export the entities of a BSP, edit one in the form and confirm
+that the game loads the change. Untouched entities keep their bytes.
+
 ## Phase 5 — Resolve and inspect dependencies
 
 Start indexing after phase 2. Complete map links after phase 4.
@@ -157,7 +201,8 @@ Requires migrated ownership and dependency resolution.
 
 - [ ] Freeze a validated revision after resolving unsaved edits. Export map
   source to staging and run a configured external q3map2 with captured logs,
-  cancellation and exit checks. Mark the BSP stale when compile inputs change.
+  cancellation and exit checks. Mark the BSP stale when compile inputs change,
+  along with any `.ent` and `.weather` file made from it.
 - [ ] Compare against `src/lib/pack.ts` and `src/hooks/usePackBuild.ts`.
   Preserve arena, optional map source, scripts, generated skies, presets,
   audio and model choices. Use authored siege/team bytes exactly once.

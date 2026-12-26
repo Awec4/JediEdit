@@ -59,20 +59,16 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — extras such as `.ent`, `.weather` (load-only
-   first). `items.dat` and `weapons.dat` are complete: filename-scoped anonymous
-   block templates, OpenJK field/enum metadata, comment/whitespace preservation,
-   unquoted vector fields, conditional weapon/ammo fields, and encoding fallback.
-2. **SWGL weapons** — `.wpn` and `.itm` forms are complete. Still open are values inherited from the
+1. **SWGL weapons** — `.wpn` and `.itm` forms are complete. Still open are values inherited from the
    base weapon, a damage/rate power heuristic, and `attackDefinition` blocks in SWGL's
    `weapons.dat`.
-3. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
+2. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
    templates, including bracket lists. `.shader` forms are complete, with anonymous
    stages and repeated keys.
-4. **Help library** — field tooltips from `Templates/definitions/*.md`, with an info
+3. **Help library** — field tooltips from `Templates/definitions/*.md`, with an info
    panel for longer help. The glossary already covers enum values.
    JA and SWGL weapons, holdables, powerups and NPC classes still need descriptions.
-5. **[Game menus and HUDs](ui-editing-plan.md)** — start with lossless source
+4. **[Game menus and HUDs](ui-editing-plan.md)** — start with lossless source
    editing and a single movable HUD item. Expand to menu sets, interaction
    states, script diagnostics and profile-specific previews. The file loader
    currently excludes `.menu` even though the tokenizer can retain unknown text.
@@ -81,6 +77,9 @@ and relevant grid/section definitions.
 and `.sab`. The same mechanism handles anonymous top-level blocks in
 `items.dat` and `weapons.dat`, with `FileNames` distinguishing templates
 that share the `.dat` extension.
+
+The map formats `.ent` and `.weather` are planned with the other map features, in the
+[EmBeeMap integration plan](embeemap-integration-plan.md#map-entity-and-weather-files).
 
 ### Editing every asset
 
@@ -189,8 +188,9 @@ literals and extension defines. Assessment of the remaining ones:
 - **Map entity picker for `.siege` targets** — make objective `target`,
   `roundbegin_target`, `roundover_target`, and HelpIcon `end0`/`end1` filterable
   dropdowns populated from the associated map's entities. Resolve the map from the
-  `.siege` filename, read `targetname` values from sidecar `.ent` files and the
-  compiled BSP entities lump (preferring the BSP when both exist), pass map-scoped
+  `.siege` filename, read `targetname` values from the sidecar `.ent` file, or
+  from the compiled BSP entities lump when there is none (OpenJK ignores the lump
+  when an `.ent` exists; verify this for MBII), pass map-scoped
   suggestions through nested team/objective form fields, label entries with
   classname/origin when useful, dedupe case-insensitively, and keep free-text entry
   when the map is unavailable. List entities with a non-empty `targetname`, since
