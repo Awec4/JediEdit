@@ -1,0 +1,18 @@
+# Run real helper commands, including empty searches and an unmatched xUnit filter.
+$ErrorActionPreference = 'Stop'
+
+function Test-HelperOutput([string]$script, [hashtable]$arguments, [int]$expected, [string]$pattern) {
+    $result = & (Join-Path $PSScriptRoot $script) @arguments | Out-String
+    if ($LASTEXITCODE -ne $expected -or $result -notmatch $pattern) {
+        throw "$script $arguments returned $LASTEXITCODE. Output was $result"
+    }
+}
+
+Test-HelperOutput build.ps1 @{} 0 'Build succeeded'
+Test-HelperOutput inspect-template.ps1 @{Name='mbch'; Field='maxhealth'} 0 '(?s)maxhealth \| int .*1 of 1 matches'
+Test-HelperOutput inspect-enum.ps1 @{Name='animations'; Search='BOTH_RUN'; Limit=1} 0 '(?s)^BOTH_RUN[^\r\n]*\r?\n1 of \d+ matches'
+Test-HelperOutput inspect-enum.ps1 @{Name='animations'; Search='__missing_token__'} 1 '0 of 0 matches'
+Test-HelperOutput test.ps1 @{Class='SaveServiceTests'} 0 'PASS [1-9]\d* tests'
+Test-HelperOutput test.ps1 @{Class='NoSuchJediEditTestClass'} 1 'FAIL 0 tests matched the selection'
+& (Join-Path $PSScriptRoot 'check-regressions.ps1')
+'Helper checks passed'

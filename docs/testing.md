@@ -1,5 +1,14 @@
 # Testing
 
+PowerShell users can run `./tools/test.ps1 VehEditorTests` for a class,
+`./tools/test.ps1 -Fast` to exclude corpus scans and `./tools/test.ps1 -Full`
+for the complete suite. See [Compact project commands](../tools/README.md)
+for log locations and helper checks. The DatEditorTests, MbtcEditorTests and
+KeyboardAccessTests partial files share their original class filters.
+
+For changes to the PowerShell helpers, also run `pwsh -NoProfile -File ./tools/check-tools.ps1`.
+Its isolated regression checks include intentionally failing and aborted test runs.
+
 `VehEditorTests` checks vehicle tag restrictions, model changes, unreadable
 assets, muzzle fallback and angular diagnostics with synthetic GLMs. Animated
 fighters from `ModelFixtures` check flight and idle pose selection and diagnostics.

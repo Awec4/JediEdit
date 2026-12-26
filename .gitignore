@@ -2,6 +2,8 @@
 /JediEdit.Tests/bin
 /.vs
 /obj
+/tools/Inspector/bin
+/tools/Inspector/obj
 /JediEdit.Tests/obj
 /JediEdit.Tests/ParseProbe
 /JediEdit.Tests/TestResults

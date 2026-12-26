@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="JediEdit.Tests\**" />
+    <Compile Remove="JediEdit.Tests\**;tools\**" />
   </ItemGroup>
 
   <ItemGroup>

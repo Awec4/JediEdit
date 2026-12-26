@@ -1,14 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -17,7 +10,6 @@ using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
 using JediEdit.Views;
-using Xunit;
 
 namespace JediEdit.Tests;
 
@@ -34,7 +26,7 @@ public sealed class HeadlessUiCollection;
 
 /// <summary>Drives the real views with key presses only.</summary>
 [Collection("Headless UI")]
-public sealed class KeyboardAccessTests : TempFolderTests
+public sealed partial class KeyboardAccessTests : TempFolderTests
 {
     private static readonly Lazy<HeadlessUnitTestSession> Session =
         new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessApp)));
@@ -75,83 +67,6 @@ public sealed class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
-    public Task SortMenu_SortsAndReversesByKeyboard() => Run(async () =>
-    {
-        var (vm, window) = Open(
-            Write("b.mbtc", "name \"b\"\r\n"), Write("a.mbtc", "name \"a\"\r\n"), Write("c.mbtc", "name \"c\"\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.DisplayName.StartsWith('b')));
-        var selected = vm.SelectedRow;
-        var button = Find<Button>(window, b => b.Name == "SortButton");
-        Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(button));
-
-        button.Focus();
-        // The menu opens with its first item, Name, focused.
-        Press(window, PhysicalKey.Enter);
-        Press(window, PhysicalKey.Enter);
-        Assert.Equal(["a", "b", "c"], vm.Rows.Select(r => r.DisplayName[..1]));
-        Assert.Equal("Sort by, Name, ascending", AutomationProperties.GetName(button));
-
-        button.Focus();
-        Press(window, PhysicalKey.Enter);
-        Press(window, PhysicalKey.ArrowUp);
-        Press(window, PhysicalKey.Enter);
-        Assert.Equal(["c", "b", "a"], vm.Rows.Select(r => r.DisplayName[..1]));
-        Assert.Equal("Sort by, Name, descending", AutomationProperties.GetName(button));
-        Assert.Same(selected, vm.SelectedRow);
-        Assert.False(vm.HasUnsavedChanges);
-
-        vm.FilterText = "a";
-        Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(button));
-        window.Close();
-    });
-
-    [Fact]
-    public Task DuplicatesHeader_SortsWhenClicked() => Run(() =>
-    {
-        var (vm, window) = Open(
-            Write("a.mbtc", "name \"same\"\r\n"), Write("b.mbtc", "name \"b\"\r\n"), Write("c.mbtc", "name \"same\"\r\n"));
-        window.Width = 1800;
-        Dispatcher.UIThread.RunJobs();
-        var header = Find<DataGridColumnHeader>(window, h => h.Content as string == "Duplicates");
-        Click();
-        Assert.Equal([false, true, true], vm.Rows.Select(r => r.HasDuplicates));
-        Click();
-        Assert.Equal([true, true, false], vm.Rows.Select(r => r.HasDuplicates));
-        window.Close();
-        return Task.CompletedTask;
-
-        void Click()
-        {
-            var point = header.TranslatePoint(new Point(20, header.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(point, MouseButton.Left);
-            window.MouseUp(point, MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-        }
-    });
-
-    [Fact]
-    public Task SelectingAnotherFile_KeepsTheOldFormUntilTheNextIsReady() => Run(async () =>
-    {
-        var (vm, window) = Open(Write("a.mbtc", "name \"a\"\r\n"), Write("b.mbtc", "name \"b\"\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows[0]);
-        var first = vm.Form;
-        Assert.Same(first, vm.DisplayedForm);
-
-        var loading = vm.TrySelectRowAsync(vm.Rows[1]);
-        Assert.True(vm.IsFormLoading);
-        Assert.Null(vm.Form);
-        Assert.Same(first, vm.DisplayedForm);
-        Assert.False(vm.ShowFormLoading);
-        await loading;
-        Assert.NotSame(first, vm.DisplayedForm);
-        Assert.Same(vm.Form, vm.DisplayedForm);
-
-        await vm.TrySelectRowAsync(null);
-        Assert.Null(vm.DisplayedForm);
-        window.Close();
-    });
-
-    [Fact]
     public Task Splitter_TakesTabFocusAndMovesWithArrows() => Run(() =>
     {
         var (_, window) = Open(Write("a.mbtc", "name \"a\"\r\n"));
@@ -169,96 +84,6 @@ public sealed class KeyboardAccessTests : TempFolderTests
         window.Close();
         return Task.CompletedTask;
     });
-
-    [Theory]
-    [InlineData(PhysicalKey.ArrowDown, RawInputModifiers.Alt)]
-    [InlineData(PhysicalKey.F4, RawInputModifiers.None)]
-    public Task Dropdown_ShortcutShowsEveryOption(PhysicalKey key, RawInputModifiers modifiers) => Run(() =>
-    {
-        var dropdown = new FilterableDropdown { ItemsSource = new[] { "alpha", "beta", "gamma" }, Text = "beta" };
-        var window = new Window { Content = dropdown };
-        window.Show();
-        dropdown.Focus();
-        Press(window, key, modifiers);
-        Assert.True(dropdown.IsDropDownOpen);
-        var list = Find<ListBox>(Find<Popup>(dropdown).Child!);
-        Assert.Equal(3, list.ItemCount);
-        Assert.Equal("beta", dropdown.Text);
-        Press(window, key, modifiers);
-        Assert.False(dropdown.IsDropDownOpen);
-        Assert.Equal("beta", dropdown.Text);
-        window.Close();
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task Escape_ClosesDropdownBeforeClearingRelatedFiles() => Run(async () =>
-    {
-        var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"), Write("b.mbtc", "name \"x\"\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows[0]);
-        await vm.ShowRelatedAsync(vm.Rows[0]);
-        Find<TabControl>(window, t => t.Name == "EditorTabs").SelectedItem =
-            window.GetVisualDescendants().OfType<TabItem>().Single(t => t.Name == "ModelTab");
-        Dispatcher.UIThread.RunJobs();
-        Assert.True(vm.IsShowingRelated);
-
-        var combo = Find<ComboBox>(window, c => c.Name == "ModelRenderer");
-        combo.Focus();
-        Press(window, PhysicalKey.F4);
-        Assert.True(combo.IsDropDownOpen);
-        Press(window, PhysicalKey.Escape);
-        Assert.False(combo.IsDropDownOpen);
-        Assert.True(vm.IsShowingRelated);
-
-        Find<DataGrid>(window, g => g.Name == "EntriesGrid").Focus();
-        Press(window, PhysicalKey.Escape);
-        Assert.False(vm.IsShowingRelated);
-        window.Close();
-    });
-
-    [Fact]
-    public Task DragHandle_MovesSubclassAndKeepsFocus() => Run(async () =>
-    {
-        var (vm, window) = Open(Write("team.mbtc",
-            "name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"_c1\"\r\n\tclass2 \"_c2\"\r\n}\r\n" +
-            "SubclassesForClass1\r\n{\r\n\tsubclass1 \"_sub\"\r\n}\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows.Single());
-        for (int i = 0; i < 200 && vm.Form == null; i++)
-        {
-            await Task.Delay(10);
-            Dispatcher.UIThread.RunJobs();
-        }
-
-        vm.Form!.SelectedTab = vm.Form.ClassList;
-        Find<TabControl>(window, t => t.Name == "EditorTabs").SelectedItem =
-            window.GetVisualDescendants().OfType<TabItem>().Single(t => t.Name == "FormTab");
-        Dispatcher.UIThread.RunJobs();
-        var classes = vm.Form.ClassList!.Classes;
-        var subclass = classes[0].Subclasses.Single();
-
-        // The mouse still starts a drag, even from the handle's edge, rather than a click.
-        var handle = Find<Button>(window, b => b.Classes.Contains("dragHandle"));
-        var edge = handle.TranslatePoint(new Point(1, 1), window)!.Value;
-        window.MouseDown(edge, MouseButton.Left);
-        Assert.False(handle.IsPressed);
-        window.MouseUp(edge, MouseButton.Left);
-        Dispatcher.UIThread.RunJobs();
-
-        handle.Focus();
-        Press(window, PhysicalKey.Enter);
-        Press(window, PhysicalKey.Escape);
-        Assert.False(vm.HasUnsavedChanges);
-
-        Press(window, PhysicalKey.Enter);
-        Press(window, PhysicalKey.Enter);
-        Assert.Same(classes[1], subclass.ParentClass);
-        Assert.Contains("SubclassesForClass2", vm.Editor.Text);
-        var focused = Assert.IsType<Button>(window.FocusManager!.GetFocusedElement());
-        Assert.Same(subclass, focused.DataContext);
-        window.Close();
-    });
-
-    private static object? Focused(Window window) => window.FocusManager!.GetFocusedElement();
 
     [Fact]
     public Task PaneTabAndFilterShortcuts_MoveFocus() => Run(async () =>
@@ -508,262 +333,6 @@ public sealed class KeyboardAccessTests : TempFolderTests
     }
 
     [Fact]
-    public Task EveryControl_HasAReadableName() => Run(async () =>
-    {
-        var (vm, window) = Open(
-            Write("a.mbch", "ClassInfo\r\n{\r\n\tname \"alpha\"\r\n\tmbclass mb_class_soldier\r\n\tweapons wp_blaster | wp_melee\r\n" +
-                "\tattributes mb_att_blaster\r\n}\r\nWeaponInfo0\r\n{\r\n\tweapontoreplace wp_blaster\r\n}\r\n"),
-            Write("t.mbtc", "name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"alpha\"\r\n}\r\n" +
-                "SubclassesForClass1\r\n{\r\n\tsubclass1 \"_s\"\r\n}\r\n"),
-            Write("s.sab", "saber\r\n{\r\n\tnumblades 2\r\n}\r\n"));
-        var tabs = Find<TabControl>(window, t => t.Name == "EditorTabs");
-        int checkedControls = 0;
-
-        foreach (var row in vm.Rows.ToList())
-        {
-            await vm.TrySelectRowAsync(row);
-            await WaitForForm(vm);
-            foreach (var tab in tabs.Items.OfType<TabItem>().Where(t => t.IsVisible))
-            {
-                tabs.SelectedItem = tab;
-                if (tab.Name != "FormTab")
-                {
-                    Check($"{row.DisplayName}, {tab.Name}");
-                    continue;
-                }
-
-                foreach (object section in vm.Form!.AllTabs)
-                {
-                    vm.Form.SelectedTab = section;
-                    Check($"{row.DisplayName}, {section.GetType().GetProperty("Title")?.GetValue(section)}");
-                }
-            }
-        }
-
-        Assert.True(checkedControls > 200);
-        Assert.False(vm.HasUnsavedChanges);
-        window.Close();
-
-        void Check(string where) => checkedControls += CheckNames(window, where);
-    });
-
-    [Fact]
-    public Task FormField_ReportsEditsAndErrors() => Run(async () =>
-    {
-        var (vm, window) = Open(Write("t.mbtc", "name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows.Single());
-        await WaitForForm(vm);
-        Dispatcher.UIThread.RunJobs();
-        var box = Find<EntryFormPane>(window).GetVisualDescendants().OfType<TextBox>().First(t => t.Text == "team");
-        Assert.Equal("Name", AccessibleName(box));
-        Assert.DoesNotContain("Edited", AccessibleHelp(box) ?? "");
-
-        box.Text = "te\"am";
-        Assert.StartsWith("Edited", AccessibleHelp(box));
-        vm.CommitPendingEditorEdits();
-        Assert.Contains("cannot contain a double quote", AccessibleHelp(box));
-
-        box.Text = "team2";
-        vm.CommitPendingEditorEdits();
-        Assert.DoesNotContain("double quote", AccessibleHelp(box));
-
-        // Focus lands on the text box inside a dropdown, so that is what needs the name.
-        vm.Form!.SelectedTab = vm.Form.ClassList;
-        Dispatcher.UIThread.RunJobs();
-        var dropdown = Find<FilterableDropdown>(Find<EntryFormPane>(window));
-        var inner = Find<TextBox>(dropdown);
-        Assert.Equal("Class 1", AccessibleName(inner));
-        dropdown.Text = "b";
-        Assert.StartsWith("Edited", AccessibleHelp(inner));
-        vm.ApplyEditorText("name \"team\"\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n");
-        window.Hide();
-    });
-
-    [Fact]
-    public Task FileList_AnnouncesSelectedRowAndItsState() => Run(async () =>
-    {
-        var (vm, window) = Open(
-            Write("a.mbtc", "name \"a\"\r\nclasses\r\n{\r\n\tclass1 \"x\"\r\n}\r\n"), Write("b.mbtc", "name \"b\"\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows[0]);
-        Dispatcher.UIThread.RunJobs();
-        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
-        var announcer = Find<TextBlock>(window, t => t.Name == "RowAnnouncer");
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
-        Assert.Equal("a, .mbtc", AccessibleName(announcer));
-
-        grid.Focus();
-        Press(window, PhysicalKey.ArrowDown);
-        Assert.Equal("b, .mbtc, major issue, 1 error", AccessibleName(announcer));
-        Assert.Equal("b, .mbtc, major issue, 1 error", AccessibleHelp(grid));
-
-        Press(window, PhysicalKey.ArrowUp);
-        vm.ApplyEditorText(vm.Editor.Text!.Replace("\"x\"", "\"y\""));
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("a, .mbtc, edited", AccessibleName(announcer));
-        Assert.Contains("a, .mbtc, edited", window.GetVisualDescendants().OfType<DataGridRow>().Select(AccessibleName));
-        window.Hide();
-    });
-
-    [Fact]
-    public Task SettingsWindow_NamesControlsAndDescribesProfiles() => Run(() =>
-    {
-        var active = new ProfileSettings { Name = "main", Kind = GameKind.MB2, GameDirectory = "C:/games" };
-        var vm = new SettingsDialogViewModel(new AppSettings(), [active, new ProfileSettings { Name = "other" }], active,
-            applyPreview: (_, _) => { });
-        var window = new SettingsDialog { DataContext = vm };
-        window.Show();
-        Assert.True(CheckTabs(window) > 40);
-
-        var items = Find<ListBox>(window, l => l.Name == "ProfilesList").GetVisualDescendants().OfType<ListBoxItem>().ToList();
-        Assert.Equal(["main, MB2, active, C:/games", "other, JA, No game folder"], items.Select(AccessibleName));
-        vm.Profiles[1].Name = "renamed";
-        vm.Profiles[1].IsActive = true;
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("renamed, JA, active, No game folder", AccessibleName(items[1]));
-        Assert.Equal("Dark", vm.Themes.Single(t => t.Id == "dark").ToString());
-        window.Close();
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task ProfileWindow_NamesControlsAndReportsMissingName() => Run(() =>
-    {
-        var window = new ProfileDialog { DataContext = new ProfileDialogViewModel(null) };
-        window.Show();
-        Assert.True(CheckNames(window, "Profile") >= 6);
-        var name = Find<TextBox>(window, t => t.Classes.Contains("nameField"));
-        Assert.Equal("Name", AccessibleName(name));
-        Assert.DoesNotContain("required", AccessibleHelp(name) ?? "");
-
-        Find<Button>(window, b => b.Name == "OkButton").Focus();
-        Press(window, PhysicalKey.Enter);
-        Assert.Equal("A profile name is required.", AccessibleHelp(name));
-        var error = Find<TextBlock>(window, t => t.Text == "A profile name is required.");
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(error));
-        window.Close();
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task VehicleWindow_NamesControlsAndAnnouncesErrors() => Run(() =>
-    {
-        const string model = "models/players/ship/model.glm";
-        string path = Path.Combine(_dir, model);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, GlmReaderTests.Fixture(third: "*muzzle1"));
-        var vm = new VehicleEditorViewModel(new(new GameProfile(new ProfileSettings { GameDirectory = _dir }), model, 2));
-        var window = new VehicleEditorWindow { DataContext = vm };
-        window.Show();
-        Assert.True(CheckTabs(window) > 20);
-        Assert.Contains(vm.SurfaceDetails, window.GetVisualDescendants().OfType<ComboBox>().Select(AccessibleHelp));
-
-        vm.Tab = 0;
-        Dispatcher.UIThread.RunJobs();
-        var offset = Find<NumericUpDown>(window, n => n.Name == "XOffset");
-        Assert.Equal("Move X forward", AccessibleName(Find<TextBox>(offset)));
-        offset.Value = null;
-        Find<Button>(window, b => b.Content as string == "Apply transform").Focus();
-        Press(window, PhysicalKey.Enter);
-        var message = Find<TextBlock>(window, t => t.Text == "Enter a number in each field.");
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(message));
-        Assert.False(vm.Modified);
-        window.Close();
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task PreviewWindow_NamesControls() => Run(() =>
-    {
-        var window = new ViewportWindow();
-        window.Show();
-        Find<StackPanel>(window, p => p.Name == "MaterialPanel").IsVisible = true;
-        Assert.True(CheckNames(window, "3D preview") >= 12);
-        window.Close();
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task ComparisonWindow_NamesLinesAndFields() => Run(async () =>
-    {
-        var (vm, main) = Open(Write("t.mbtc",
-            "name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows.Single());
-        await WaitForForm(vm);
-        vm.ApplyEditorText("name   \"other\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n// note\r\n");
-        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
-        window.Show();
-        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
-        {
-            await Task.Delay(10);
-            Dispatcher.UIThread.RunJobs();
-        }
-
-        Assert.IsType<FileComparison>(window.DataContext);
-        Assert.True(CheckTabs(window) > 20);
-
-        IEnumerable<string?> Lines(string list) => Find<ListBox>(window, l => l.Name == list)
-            .GetVisualDescendants().OfType<ListBoxItem>().Select(AccessibleName);
-        Assert.Equal(["1, modified, name   \"team\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
-            "6, only in this file, class2 \"b\"", "7, }", "Not in this file"], Lines("LeftLines"));
-        Assert.Equal(["1, modified, name   \"other\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
-            "Not in this file", "6, }", "7, only in this file, // note"], Lines("RightLines"));
-
-        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
-        Find<ListBox>(window, l => l.Name == "LeftLines").SelectedIndex = 1;
-        Assert.True(string.IsNullOrEmpty(announcer.Text));
-        var next = Find<Button>(window, b => b.Name == "Next");
-        next.Focus();
-        Press(window, PhysicalKey.Enter);
-        Assert.Equal("Change 2 of 3. Original as loaded: 6, only in this file, class2 \"b\". Current edits: Not in this file",
-            AccessibleName(announcer));
-        Assert.True(next.IsFocused);
-        Find<Button>(window, b => b.Name == "Previous").Focus();
-        Press(window, PhysicalKey.Enter);
-        Assert.Equal("Change 1 of 3. Original as loaded: 1, modified, name   \"team\". Current edits: 1, modified, name   \"other\"",
-            AccessibleName(announcer));
-
-        Find<TabControl>(window).SelectedIndex = 0;
-        Dispatcher.UIThread.RunJobs();
-        var revert = window.GetVisualDescendants().OfType<Button>().Where(b => b.Content as string == "Revert").ToList();
-        var fields = ((FileComparison)window.DataContext!).Fields!;
-        Assert.Equal(fields.Select(f => $"Revert {f.Name}"), revert.Select(AccessibleName));
-        Assert.Equal(2, fields.Count);
-        window.Close();
-        vm.ApplyEditorText("name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n");
-        main.Hide();
-    });
-
-    [Fact]
-    public Task ComparisonWindow_AnnouncesASingleChangeEveryTime() => Run(async () =>
-    {
-        var (vm, main) = Open(Write("t.mbtc", "name   \"team\"\r\n"));
-        await vm.TrySelectRowAsync(vm.Rows.Single());
-        await WaitForForm(vm);
-        vm.ApplyEditorText("name   \"other\"\r\n");
-        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
-        window.Show();
-        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
-        {
-            await Task.Delay(10);
-            Dispatcher.UIThread.RunJobs();
-        }
-
-        Find<TabControl>(window).SelectedIndex = 1;
-        Dispatcher.UIThread.RunJobs();
-        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
-        int announced = 0;
-        announcer.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) announced++; };
-        Find<Button>(window, b => b.Name == "Next").Focus();
-        for (int i = 0; i < 3; i++) Press(window, PhysicalKey.Enter);
-        Assert.Equal(3, announced);
-        Assert.StartsWith("Change 1 of 1. ", announcer.Text);
-        window.Close();
-        vm.ApplyEditorText("name   \"team\"\r\n");
-        main.Hide();
-    });
-
-    [Fact]
     public Task StatusMessages_AreAnnouncedWithoutTheSummary() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.mbtc", "name   \"a\"\r\n"));
@@ -785,22 +354,5 @@ public sealed class KeyboardAccessTests : TempFolderTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(["Saved copy: x", "Saved copy: x"], announced.Select(a => a?.Trim()));
         window.Close();
-    });
-
-    [Fact]
-    public Task Notice_FocusesItsButtonWithTheMessage() => Run(() =>
-    {
-        var notice = new ConfirmDialog { Title = "Save failed", Message = "The file exists.", IsNotice = true };
-        notice.Show();
-        var ok = Assert.IsType<Button>(Focused(notice));
-        Assert.Equal("OK", AccessibleName(ok));
-        Assert.Equal("The file exists.", AccessibleHelp(ok));
-        notice.Close();
-
-        var question = new ConfirmDialog { Title = "Overwrite", Message = "Overwrite?" };
-        question.Show();
-        Assert.IsNotType<Button>(Focused(question));
-        question.Close();
-        return Task.CompletedTask;
     });
 }

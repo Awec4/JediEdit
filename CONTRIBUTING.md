@@ -21,6 +21,9 @@ dotnet test JediEdit.sln
 No game files are needed. Optional: place some under `ExampleFiles/`, or point the tests at
 installed games, to run extra scans over them (see `docs/testing.md`).
 
+For compact build and test output, template lookups and an example agent prompt,
+see [Compact project commands](tools/README.md).
+
 ## Before opening a pull request
 
 1. Build and run the test suite.

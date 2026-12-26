@@ -1,0 +1,190 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.ViewModels;
+using JediEdit.Views;
+
+namespace JediEdit.Tests;
+
+public sealed partial class KeyboardAccessTests
+{
+    [Fact]
+    public Task SettingsWindow_NamesControlsAndDescribesProfiles() => Run(() =>
+    {
+        var active = new ProfileSettings { Name = "main", Kind = GameKind.MB2, GameDirectory = "C:/games" };
+        var vm = new SettingsDialogViewModel(new AppSettings(), [active, new ProfileSettings { Name = "other" }], active,
+            applyPreview: (_, _) => { });
+        var window = new SettingsDialog { DataContext = vm };
+        window.Show();
+        Assert.True(CheckTabs(window) > 40);
+
+        var items = Find<ListBox>(window, l => l.Name == "ProfilesList").GetVisualDescendants().OfType<ListBoxItem>().ToList();
+        Assert.Equal(["main, MB2, active, C:/games", "other, JA, No game folder"], items.Select(AccessibleName));
+        vm.Profiles[1].Name = "renamed";
+        vm.Profiles[1].IsActive = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("renamed, JA, active, No game folder", AccessibleName(items[1]));
+        Assert.Equal("Dark", vm.Themes.Single(t => t.Id == "dark").ToString());
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ProfileWindow_NamesControlsAndReportsMissingName() => Run(() =>
+    {
+        var window = new ProfileDialog { DataContext = new ProfileDialogViewModel(null) };
+        window.Show();
+        Assert.True(CheckNames(window, "Profile") >= 6);
+        var name = Find<TextBox>(window, t => t.Classes.Contains("nameField"));
+        Assert.Equal("Name", AccessibleName(name));
+        Assert.DoesNotContain("required", AccessibleHelp(name) ?? "");
+
+        Find<Button>(window, b => b.Name == "OkButton").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("A profile name is required.", AccessibleHelp(name));
+        var error = Find<TextBlock>(window, t => t.Text == "A profile name is required.");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(error));
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task VehicleWindow_NamesControlsAndAnnouncesErrors() => Run(() =>
+    {
+        const string model = "models/players/ship/model.glm";
+        string path = Path.Combine(_dir, model);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, GlmReaderTests.Fixture(third: "*muzzle1"));
+        var vm = new VehicleEditorViewModel(new(new GameProfile(new ProfileSettings { GameDirectory = _dir }), model, 2));
+        var window = new VehicleEditorWindow { DataContext = vm };
+        window.Show();
+        Assert.True(CheckTabs(window) > 20);
+        Assert.Contains(vm.SurfaceDetails, window.GetVisualDescendants().OfType<ComboBox>().Select(AccessibleHelp));
+
+        vm.Tab = 0;
+        Dispatcher.UIThread.RunJobs();
+        var offset = Find<NumericUpDown>(window, n => n.Name == "XOffset");
+        Assert.Equal("Move X forward", AccessibleName(Find<TextBox>(offset)));
+        offset.Value = null;
+        Find<Button>(window, b => b.Content as string == "Apply transform").Focus();
+        Press(window, PhysicalKey.Enter);
+        var message = Find<TextBlock>(window, t => t.Text == "Enter a number in each field.");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(message));
+        Assert.False(vm.Modified);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task PreviewWindow_NamesControls() => Run(() =>
+    {
+        var window = new ViewportWindow();
+        window.Show();
+        Find<StackPanel>(window, p => p.Name == "MaterialPanel").IsVisible = true;
+        Assert.True(CheckNames(window, "3D preview") >= 12);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ComparisonWindow_NamesLinesAndFields() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.mbtc",
+            "name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        vm.ApplyEditorText("name   \"other\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n}\r\n// note\r\n");
+        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
+        window.Show();
+        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.IsType<FileComparison>(window.DataContext);
+        Assert.True(CheckTabs(window) > 20);
+
+        IEnumerable<string?> Lines(string list) => Find<ListBox>(window, l => l.Name == list)
+            .GetVisualDescendants().OfType<ListBoxItem>().Select(AccessibleName);
+        Assert.Equal(["1, modified, name   \"team\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
+            "6, only in this file, class2 \"b\"", "7, }", "Not in this file"], Lines("LeftLines"));
+        Assert.Equal(["1, modified, name   \"other\"", "2, blank", "3, classes", "4, {", "5, class1 \"a\"",
+            "Not in this file", "6, }", "7, only in this file, // note"], Lines("RightLines"));
+
+        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
+        Find<ListBox>(window, l => l.Name == "LeftLines").SelectedIndex = 1;
+        Assert.True(string.IsNullOrEmpty(announcer.Text));
+        var next = Find<Button>(window, b => b.Name == "Next");
+        next.Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Change 2 of 3. Original as loaded: 6, only in this file, class2 \"b\". Current edits: Not in this file",
+            AccessibleName(announcer));
+        Assert.True(next.IsFocused);
+        Find<Button>(window, b => b.Name == "Previous").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Change 1 of 3. Original as loaded: 1, modified, name   \"team\". Current edits: 1, modified, name   \"other\"",
+            AccessibleName(announcer));
+
+        Find<TabControl>(window).SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        var revert = window.GetVisualDescendants().OfType<Button>().Where(b => b.Content as string == "Revert").ToList();
+        var fields = ((FileComparison)window.DataContext!).Fields!;
+        Assert.Equal(fields.Select(f => $"Revert {f.Name}"), revert.Select(AccessibleName));
+        Assert.Equal(2, fields.Count);
+        window.Close();
+        vm.ApplyEditorText("name   \"team\"\r\n\r\nclasses\r\n{\r\n\tclass1 \"a\"\r\n\tclass2 \"b\"\r\n}\r\n");
+        main.Hide();
+    });
+
+    [Fact]
+    public Task ComparisonWindow_AnnouncesASingleChangeEveryTime() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.mbtc", "name   \"team\"\r\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        vm.ApplyEditorText("name   \"other\"\r\n");
+        var window = new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
+        window.Show();
+        for (int i = 0; i < 200 && window.DataContext is not FileComparison; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Find<TabControl>(window).SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        var announcer = Find<TextBlock>(window, t => t.Name == "ChangeAnnouncer");
+        int announced = 0;
+        announcer.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) announced++; };
+        Find<Button>(window, b => b.Name == "Next").Focus();
+        for (int i = 0; i < 3; i++) Press(window, PhysicalKey.Enter);
+        Assert.Equal(3, announced);
+        Assert.StartsWith("Change 1 of 1. ", announcer.Text);
+        window.Close();
+        vm.ApplyEditorText("name   \"team\"\r\n");
+        main.Hide();
+    });
+
+    [Fact]
+    public Task Notice_FocusesItsButtonWithTheMessage() => Run(() =>
+    {
+        var notice = new ConfirmDialog { Title = "Save failed", Message = "The file exists.", IsNotice = true };
+        notice.Show();
+        var ok = Assert.IsType<Button>(Focused(notice));
+        Assert.Equal("OK", AccessibleName(ok));
+        Assert.Equal("The file exists.", AccessibleHelp(ok));
+        notice.Close();
+
+        var question = new ConfirmDialog { Title = "Overwrite", Message = "Overwrite?" };
+        question.Show();
+        Assert.IsNotType<Button>(Focused(question));
+        question.Close();
+        return Task.CompletedTask;
+    });
+}
