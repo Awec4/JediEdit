@@ -29,7 +29,7 @@ public sealed class GameProfile
     {
         settings.NormalizePaths();
         Settings = settings;
-        Vehicles.Clear();
+        ClearModelCaches();
         Textures.Clear();
     }
 
@@ -39,6 +39,7 @@ public sealed class GameProfile
     public List<GameFile> Files { get; } = new();
 
     public AssetIndex Assets { get; private set; } = new();
+    internal GlaCache Animations { get; } = new();
     public VehicleDiagnostics Vehicles { get; }
     public TextureLoader Textures { get; }
     public ShaderResolver Shaders => Assets.Shaders;
@@ -94,9 +95,15 @@ public sealed class GameProfile
     internal IEnumerable<AssetMember> ArchiveMembers => _archives.Values.SelectMany(entries => entries);
     internal IReadOnlyDictionary<string, int> LooseSources => _looseSources;
 
+    private void ClearModelCaches()
+    {
+        Animations.Clear();
+        Vehicles.Clear();
+    }
+
     internal void RegisterLooseAsset(string path)
     {
-        Vehicles.Clear();
+        ClearModelCaches();
         if (_looseSources.TryAdd(path, _addOrderCounter))
         {
             Assets.RegisterLooseFile(path, _addOrderCounter++);
@@ -112,7 +119,7 @@ public sealed class GameProfile
         file.SetAddOrder(_addOrderCounter++);
         if (file.LoosePath != null)
         {
-            Vehicles.Clear();
+            ClearModelCaches();
             _looseSources[file.LoosePath] = file.AddOrder;
             Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
@@ -124,7 +131,7 @@ public sealed class GameProfile
 
     internal void InstallArchive(string path, List<AssetMember> entries, List<GameFile> files)
     {
-        Vehicles.Clear();
+        ClearModelCaches();
         if (_archives.TryAdd(path, entries))
         {
             foreach (var entry in entries)
@@ -207,7 +214,7 @@ public sealed class GameProfile
         if (_deferIndexes) return;
 
         Shaders.Clear();
-        Vehicles.Clear();
+        ClearModelCaches();
         Assets = new();
         foreach (var (path, entries) in _archives)
         {

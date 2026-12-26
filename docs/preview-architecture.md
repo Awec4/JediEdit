@@ -230,6 +230,20 @@ With a zero final weight, a total of 1,024 is normalized with a warning.
 The reader also warns when a single LOD excludes exactly its offset table
 from the byte count and all surface boundaries still agree.
 
+## GLA skeletons and samples
+
+`AssetResolver.ResolveGla` resolves the GLM animation path using normal loose
+and PK3 precedence. Each profile caches the immutable `GlaAnimation` by
+resolved source and checks file length and modification time on reuse.
+Profile settings and asset changes clear the cache. Each mesh must match
+the skeleton's bone count, including on a cache hit.
+
+`GlaReader` reads MDXA v6 names, flags, parent indices and both bind matrices.
+It checks reciprocal child links and reachability from bone zero. A separate
+parent-first traversal preserves GLM indices when parents occur later in the
+file. `Sample(frame)` decodes only the requested frame's 24-bit indices into
+local rotations and translations. Playback state belongs to the caller.
+
 ## Model tab
 
 The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets

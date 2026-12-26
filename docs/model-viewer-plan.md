@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–08, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–09, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Next, decode GLA skeletons and frame samples in 09.
+Next, evaluate and display skeletal poses in 10.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -385,12 +385,16 @@ cases. Switching models must reset the timeline.
 
 ### 09. Decode GLA skeletons and frame samples (01, 05)
 
-Resolve the GLM's skeleton, validate parent links and decode compressed
-transforms on demand. Cache by resolved source and invalidate on profile change.
+Implemented in [GlaReader](../Services/Preview/GlaReader.cs) and
+`AssetResolver.ResolveGla`. The profile shares compressed animation data by
+resolved source. Each caller chooses its own frame. Vehicle previews and
+diagnostics use the same reader. Character rendering stays in bind pose until 10.
 
 **Review** — check a two-bone fixture, malformed indices and missing GLA.
-Sample first, middle and last frames of the local shared humanoid GLA.
-Confirm two characters reuse the skeleton without sharing playback state.
+The [reader tests](../JediEdit.Tests/GlaReaderTests.cs) cover these cases and
+two characters sampling one skeleton independently. Local checks decoded all
+53 bones at frames 0, 10688 and 21375 of the base shared humanoid GLA and
+0, 13083 and 26165 of the MBII version. Both store bone 52 after its children.
 
 ### 10. Evaluate and display skeletal poses (05, 08, 09)
 

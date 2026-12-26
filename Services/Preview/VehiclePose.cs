@@ -21,8 +21,8 @@ internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? War
         int frames = 0;
         try
         {
-            var data = resolver.ReadBytes(path, cancellation: token);
-            frames = GlaReader.FrameCount(data);
+            var animation = resolver.ResolveGla(mesh, token);
+            frames = animation.FrameCount;
             if (selection == 2) return new(null, "GLM bind pose", null, frames);
             string sequence = "GLA";
             int frame = selection - 3;
@@ -32,7 +32,7 @@ internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? War
                 var cfg = Encoding.UTF8.GetString(resolver.ReadBytes(cfgPath, 1024 * 1024, token));
                 (sequence, frame) = SelectFrame(cfg, selection == 1);
             }
-            return new(GlaReader.ReadFrame(data, mesh.BoneCount, frame), $"{sequence} frame {frame}", null, frames);
+            return new(animation.SkinMatrices(frame), $"{sequence} frame {frame}", null, frames);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
             or UnauthorizedAccessException or OverflowException or NotSupportedException)

@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading;
 using JediEdit.Models.Game;
+using JediEdit.Models.Preview;
 
 namespace JediEdit.Services.Preview;
 
@@ -23,6 +24,9 @@ public sealed class AssetResolver(GameProfile profile)
             _rankedRoots = new(StringComparer.OrdinalIgnoreCase) };
 
     public const int MaxAssetBytes = 64 * 1024 * 1024;
+
+    public GlaAnimation ResolveGla(GlmModel mesh, CancellationToken cancellation = default) =>
+        profile.Animations.Load(this, mesh, cancellation);
 
     public AssetSource? Resolve(string gamePath)
     {
