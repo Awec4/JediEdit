@@ -67,6 +67,8 @@ public sealed partial class MainViewModel
         return new AssetBrowserViewModel(_activeProfile, initial);
     }
 
+    internal GlossaryViewModel CreateGlossary(GlossaryTarget? target = null) => new(_templateService, ActiveEnums, target);
+
     private async Task OpenFolderAsync()
     {
         if (IsBusy || !await EnsureProfileAsync()) return;

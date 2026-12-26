@@ -41,6 +41,8 @@ public partial class EntryFormPane : UserControl
         AddHandler(PointerPressedEvent, OnFormPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        // Bubbling lets text boxes show their own menu.
+        AddHandler(ContextRequestedEvent, OnFormContextRequested, RoutingStrategies.Bubble);
         RegenerateButton.Click += OnRegenerateDescription;
     }
 
@@ -184,6 +186,20 @@ public partial class EntryFormPane : UserControl
         }
 
         if (menu.Items.Count > 0) menu.ShowAt(button);
+    }
+
+    private async void OnShowGlossary(object? sender, RoutedEventArgs e) =>
+        await GlossaryDialog.OpenAsync(this, GlossaryDialog.TargetOf(sender));
+
+    private void OnFormContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (e.Source is not Control control || GlossaryDialog.TargetOf(control) is not { } target) return;
+        e.Handled = true;
+        var item = new MenuItem { Header = "Show in glossary" };
+        item.Click += async (_, _) => await GlossaryDialog.OpenAsync(this, target);
+        var menu = new MenuFlyout();
+        menu.Items.Add(item);
+        menu.ShowAt(control, showAtPointer: e.TryGetPosition(control, out _));
     }
 
     private void OnRegenerateDescription(object? sender, RoutedEventArgs e)

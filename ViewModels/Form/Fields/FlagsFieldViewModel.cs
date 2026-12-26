@@ -105,6 +105,8 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
     public override string EditorKind => "flags";
 
+    protected override string? GlossaryValue => FlagItems.FirstOrDefault(f => f.IsChecked)?.Value;
+
     private void OnFlagsChanged()
     {
         string joined = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));

@@ -1,0 +1,233 @@
+{
+  "Id": "force_powers",
+  "Source": "OpenJK-SWGL FPTable. Descriptions follow the OpenJK-SWGL single-player code (see Templates/enums/README.md).",
+  "Games": [
+    "swgl"
+  ],
+  "Values": [
+    {
+      "Value": "FP_ABSORB",
+      "Label": "Absorb",
+      "Description": "Costs 30 Force and lasts 20 seconds. Weakens hostile Push, Pull, Grip, Lightning, Drain, Grasp, Destruction, Stasis, Blast and Lightning Strike, and turns part of their cost into Force for you.",
+      "LevelEffects": [
+        "Lowers the hostile power by one level.",
+        "Lowers the hostile power by two levels.",
+        "Lowers the hostile power by three levels."
+      ]
+    },
+    {
+      "Value": "FP_BLAST",
+      "Label": "Blast",
+      "Description": "Costs 40 Force. Fires an explosive Force projectile. NPCs deal 10, 20 or 30 damage depending on the difficulty, at any level.",
+      "LevelEffects": [
+        "Player damage 20, blast radius 80 units.",
+        "Player damage 40, blast radius 120 units.",
+        "Player damage 60, blast radius 160 units."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_DESTRUCTION",
+      "Label": "Destruction",
+      "Description": "Needs 70 Force and uses all the Force you have. Fires an explosive projectile. Player damage is your current Force multiplied by the level. NPCs deal 10, 20 or 30 damage depending on the difficulty.",
+      "LevelEffects": [
+        "Blast radius about 107 units.",
+        "Projectile is 50% faster. Blast radius 160 units.",
+        "Projectile is twice as fast. Blast radius about 213 units."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_DRAIN",
+      "Label": "Drain",
+      "Description": "Takes Force from the target, or health once its Force is gone, and heals you by the same amount.",
+      "LevelEffects": [
+        "Takes 2 per tick.",
+        "Takes 3 per tick.",
+        "Takes 4 per tick and affects targets in front of you within 512 units. Can heal you to 25% above your maximum health."
+      ]
+    },
+    {
+      "Value": "FP_FEAR",
+      "Label": "Fear",
+      "Description": "Makes an NPC lose its enemy and stop siding with any team for a while. Costs 50 Force when it works and 20 when the target is immune. Droids, bosses and several other NPC classes are immune.",
+      "LevelEffects": [
+        "Lasts 5 seconds.",
+        "Lasts 10 seconds.",
+        "Lasts 20 seconds."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_GRASP",
+      "Label": "Grasp",
+      "Description": "Holds a target in place without damaging it.",
+      "LevelEffects": [
+        "Holds the target for up to 5 seconds.",
+        "Lifts the target while you hold the button.",
+        "Carries the target while you hold the button. Can make it drop its weapon."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_GRIP",
+      "Label": "Grip",
+      "Description": "Holds and chokes a target.",
+      "LevelEffects": [
+        "Holds the target without damage.",
+        "Lifts the target and deals 6 damage per hit while you hold the button.",
+        "Carries the target and deals 9 damage per hit while you hold the button. Can make it drop its weapon."
+      ]
+    },
+    {
+      "Value": "FP_HEAL",
+      "Label": "Heal",
+      "Description": "Restores health over time. The player regains up to 75, 50 or 25 health on easy, medium or hard. NPCs regain up to 25.",
+      "LevelEffects": [
+        "You must stand still. Moving, attacking or taking a hit stops it.",
+        "You can move. Attacking or taking a hit stops it.",
+        "Heals four times as fast, and attacking or taking a hit does not stop it."
+      ]
+    },
+    {
+      "Value": "FP_LEVITATION",
+      "Label": "Levitation",
+      "Description": "Force Jump. Raises how high you can jump.",
+      "LevelEffects": [
+        "Jump up to 130 units high, about twice the normal jump.",
+        "Jump up to 226 units high.",
+        "Jump up to 418 units high."
+      ]
+    },
+    {
+      "Value": "FP_LIGHTNING",
+      "Label": "Lightning",
+      "Description": "Shoots lightning that damages enemies.",
+      "LevelEffects": [
+        "Short burst at one target, 1 to 3 damage per hit.",
+        "Can be held on one target, 1 to 3 damage per hit.",
+        "Can be held and hits targets in front of you within 512 units. Deals more damage to targets that are closer and nearer the center."
+      ]
+    },
+    {
+      "Value": "FP_LIGHTNING_STRIKE",
+      "Label": "Lightning Strike",
+      "Description": "Instantly hits the target you aim at. NPCs deal 10, 20 or 30 damage depending on the difficulty, at any level.",
+      "LevelEffects": [
+        "Costs 30 Force. Player damage 10.",
+        "Costs 15 Force. Player damage 20.",
+        "Costs 10 Force. Player damage 50."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "Value": "FP_PROTECT",
+      "Label": "Protect",
+      "Description": "Costs 30 Force. Reduces damage from weapons, explosions, falls and other physical sources.",
+      "LevelEffects": [
+        "Lasts 10 seconds. You take 75% of the damage.",
+        "Lasts 15 seconds. You take 50% of the damage.",
+        "Lasts 20 seconds. You take 25% of the damage."
+      ]
+    },
+    {
+      "Value": "FP_PULL",
+      "Label": "Pull",
+      "Description": "Pulls targets toward you.",
+      "LevelEffects": [
+        "Affects the target you aim at within 384 units.",
+        "Affects the target you aim at within 448 units.",
+        "Affects targets in a cone within 512 units."
+      ]
+    },
+    {
+      "Value": "FP_PUSH",
+      "Label": "Push",
+      "Description": "Pushes targets away from you.",
+      "LevelEffects": [
+        "Affects the target you aim at within 384 units.",
+        "Affects targets in a cone within 448 units.",
+        "Affects targets in a wider cone within 512 units."
+      ]
+    },
+    {
+      "Value": "FP_RAGE",
+      "Label": "Rage",
+      "Description": "Costs 50 Force. The player needs at least 25 health to start it. You take less damage and your saber hits harder, but you lose health. During recovery afterward, saber damage is halved and attacks are slower.",
+      "LevelEffects": [
+        "Take half damage. Lose 2 health every 100 ms.",
+        "Take a quarter of the damage. Lose 2 health every 250 ms.",
+        "Take a sixth of the damage. Lose 2 health every 500 ms."
+      ]
+    },
+    {
+      "Value": "FP_SABERTHROW",
+      "Label": "Saber Throw",
+      "Description": "Costs 20 Force. Throws the saber, which then returns to you.",
+      "LevelEffects": [
+        "Reaches 256 units and flies straight.",
+        "Reaches 400 units. You can steer it for up to 3 seconds.",
+        "Reaches 400 units and can home in on enemies. You can keep it out while you have Force."
+      ]
+    },
+    {
+      "Value": "FP_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "Description": "Lets you block with the saber. Higher levels recover faster between parries.",
+      "LevelEffects": [
+        "300 ms base parry delay.",
+        "150 ms base parry delay.",
+        "50 ms base parry delay."
+      ]
+    },
+    {
+      "Value": "FP_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "Description": "Adds its level to your strength in saber locks."
+    },
+    {
+      "Value": "FP_SEE",
+      "Label": "See",
+      "Description": "Force Sight. Costs 20 Force and highlights what is in front of you.",
+      "LevelEffects": [
+        "Lasts 5 seconds. Shows characters within 1024 units.",
+        "Lasts 10 seconds. Shows characters and other marked objects within 2048 units.",
+        "Lasts 20 seconds. Shows characters and other marked objects within 4096 units."
+      ]
+    },
+    {
+      "Value": "FP_SPEED",
+      "Label": "Speed",
+      "Description": "Costs 50 Force. When the player uses it, the game slows down around them.",
+      "LevelEffects": [
+        "Slows the game to 75%.",
+        "Slows the game to 50%.",
+        "Slows the game to 25%."
+      ]
+    },
+    {
+      "Value": "FP_STASIS",
+      "Label": "Stasis",
+      "Description": "Costs 20 Force. Freezes the target in place. Droids, vehicles and several other NPC classes are immune. Jedi and bosses usually resist, less often at higher levels.",
+      "LevelEffects": [
+        "Lasts 5 seconds.",
+        "Lasts 10 seconds.",
+        "Lasts 15 seconds."
+      ],
+      "Mode": "sp"
+    },
+    {
+      "ValuesRef": "force_powers_team"
+    },
+    {
+      "Value": "FP_TELEPATHY",
+      "Label": "Telepathy",
+      "Description": "Mind Trick. Costs 20 Force. Confuses an enemy so it loses track of its target. Saber users, droids and some other NPCs are immune.",
+      "LevelEffects": [
+        "Lasts 10 seconds.",
+        "Lasts 15 seconds. Aimed at the surroundings, it creates a distraction there.",
+        "Lasts 30 seconds and makes most armed enemies fight for you, which costs 50 Force. Also creates distractions."
+      ]
+    }
+  ]
+}

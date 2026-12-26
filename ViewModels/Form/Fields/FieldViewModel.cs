@@ -66,6 +66,25 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>False while the field is blank or holds a built-in name such as $lightmap.</summary>
     public bool CanGoToReference => AssetReferences.Parse(FieldTemplate, Key, Value).Count > 0;
 
+    /// <summary>The enum list that explains this field's values, or null if there is none.</summary>
+    public string? GlossaryId { get; internal set; }
+
+    public bool HasGlossary => GlossaryId != null;
+
+    /// <summary>The value to explain first. Fields with several values use the first selected one.</summary>
+    protected virtual string? GlossaryValue => Value;
+
+    /// <summary>Where the glossary explains <paramref name="item"/>, one of this field's options,
+    /// or the field's current value when it is not an option.</summary>
+    public GlossaryTarget? GlossaryTargetFor(object? item = null) => GlossaryId == null ? null : new(GlossaryId, item switch
+    {
+        FlagItemViewModel flag => flag.Value,
+        LevelRowViewModel row => row.Token,
+        BitmaskBitViewModel bit => bit.Value,
+        EnumOptionViewModel option => option.Value,
+        _ => GlossaryValue
+    });
+
     private bool _isDirty;
 
     /// <summary>True once the user (or a generator) changed this editor after load.

@@ -17,6 +17,7 @@ internal sealed class EnumComposer(string root)
         Entry[] Values, LabelRule[]? LabelRules);
 
     private sealed record Fragment(Entry[]? Values, Dictionary<string, Entry[]>? Groups, bool Incomplete);
+    private sealed record Help(string? Description, EnumLevelDoc[]? Levels, bool Incomplete);
     private sealed record LabelRule(string Prefix, string ReplaceWith, string Case);
 
     private sealed class Entry
@@ -25,6 +26,7 @@ internal sealed class EnumComposer(string root)
         public string? Value { get; init; }
         public string? Label { get; init; }
         public string? Description { get; init; }
+        public string? DescribedBy { get; init; }
         public int? MaxRank { get; init; }
         public EnumLevelDoc[]? Levels { get; init; }
         public string[]? LevelEffects { get; init; }
@@ -72,7 +74,7 @@ internal sealed class EnumComposer(string root)
                 if (entry.ValuesRef is string reference)
                 {
                     if (entry.Value != null || entry.Label != null || entry.Description != null ||
-                        entry.MaxRank != null || entry.Levels != null || entry.LevelEffects != null ||
+                        entry.DescribedBy != null || entry.MaxRank != null || entry.Levels != null || entry.LevelEffects != null ||
                         entry.Games != null || entry.Mode != null ||
                         entry.SpecialBinding != null || entry.DefaultSpecials != null ||
                         entry.DefaultResource != null || entry.Regeneration != null)
@@ -89,11 +91,14 @@ internal sealed class EnumComposer(string root)
                     throw new JsonException($"Missing or duplicate enum token: {entry.Value}");
                 ValidateSpecials(entry);
                 ValidateRegeneration(entry);
+                var help = entry.DescribedBy is string source
+                    ? Describe(entry, source)
+                    : new Help(entry.Description, Levels(entry), incomplete);
                 var label = entry.Label ?? GenerateLabel(entry.Value, rules);
-                values.Add(new EnumValue(entry.Value, label, entry.Description, entry.MaxRank,
-                    Levels(entry), entry.Games, entry.Mode)
+                values.Add(new EnumValue(entry.Value, label, help.Description, entry.MaxRank,
+                    help.Levels, entry.Games, entry.Mode)
                 {
-                    IsIncomplete = incomplete,
+                    IsIncomplete = incomplete || help.Incomplete,
                     SpecialBinding = entry.SpecialBinding,
                     DefaultSpecials = entry.DefaultSpecials,
                     DefaultResource = entry.DefaultResource,
@@ -107,6 +112,17 @@ internal sealed class EnumComposer(string root)
     {
         int separator = reference.IndexOf('#');
         string id = separator < 0 ? reference : reference[..separator];
+        var fragment = LoadFragment(id);
+        if (separator < 0 && fragment.Values != null)
+            return (fragment.Values, fragment.Incomplete);
+        if (separator >= 0 && separator < reference.Length - 1 && fragment.Groups != null &&
+            fragment.Groups.TryGetValue(reference[(separator + 1)..], out var entries) && entries != null)
+            return (entries, fragment.Incomplete);
+        throw new JsonException($"Missing enum value group: {reference}");
+    }
+
+    private Fragment LoadFragment(string id)
+    {
         if (!_fragments.TryGetValue(id, out var fragment))
         {
             var path = TemplateComposer.FragmentPath(root, "enum-values", id);
@@ -115,13 +131,31 @@ internal sealed class EnumComposer(string root)
                 throw new JsonException($"Expected either Values or Groups in {id}.");
             _fragments.Add(id, fragment);
         }
+        return fragment;
+    }
 
-        if (separator < 0 && fragment.Values != null)
-            return (fragment.Values, fragment.Incomplete);
-        if (separator >= 0 && separator < reference.Length - 1 && fragment.Groups != null &&
-            fragment.Groups.TryGetValue(reference[(separator + 1)..], out var entries) && entries != null)
-            return (entries, fragment.Incomplete);
-        throw new JsonException($"Missing enum value group: {reference}");
+    /// <summary>Find the value in another list whose help text applies to <paramref name="entry"/> too.</summary>
+    private Help Describe(Entry entry, string source)
+    {
+        if (entry.Description != null || entry.Levels != null || entry.LevelEffects != null)
+            throw new JsonException($"DescribedBy replaces the description and levels of {entry.Value}.");
+        int separator = source.IndexOf('#');
+        if (separator > 0)
+        {
+            var fragment = LoadFragment(source[..separator]);
+            string token = source[(separator + 1)..];
+            // Lists elsewhere in the fragment may be malformed, so skip their nulls.
+            var match = (fragment.Values ?? fragment.Groups!.Values.SelectMany(group => group ?? []))
+                .FirstOrDefault(value => value?.Value == token);
+            if (match?.Description != null)
+            {
+                var levels = Levels(match);
+                if (entry.MaxRank is { } maxRank)
+                    levels = levels?.Where(level => level.Level <= maxRank).ToArray();
+                return new Help(match.Description, levels, fragment.Incomplete);
+            }
+        }
+        throw new JsonException($"Missing description source for {entry.Value}: {source}");
     }
 
     private static string GenerateLabel(string token, LabelRule[] rules)

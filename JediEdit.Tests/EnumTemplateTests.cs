@@ -87,6 +87,32 @@ public class EnumTemplateTests
     }
 
     [Fact]
+    public void ForcePowers_AreDescribedForEachGame()
+    {
+        var enums = TestApp.Enums();
+        Dictionary<string, EnumValue> Powers(GameKind game) =>
+            enums.ForGame(game).GetEnum("force_powers")!.Values.ToDictionary(v => v.Value);
+
+        var (ja, swgl, mb) = (Powers(GameKind.JA), Powers(GameKind.SWGL), Powers(GameKind.MB2));
+        Assert.All([.. ja.Values, .. swgl.Values, .. mb.Values],
+            v => Assert.False(string.IsNullOrWhiteSpace(v.Description), v.Value));
+        // The same power works differently in each game.
+        Assert.Equal(3, new[] { ja, swgl, mb }.Select(p => p["FP_HEAL"].Levels![0].Effect).Distinct().Count());
+        Assert.Equal(ja["FP_TEAM_HEAL"].Description, swgl["FP_TEAM_HEAL"].Description);
+
+        // MB2 reuses the attribute text. Force power levels stop at 3, while the attribute has a fourth rank.
+        var attributes = enums.GetEnum("attributes")!.Values.ToDictionary(v => v.Value);
+        Assert.Equal(attributes["MB_ATT_FP_GRIP"].Description, mb["FP_GRIP"].Description);
+        Assert.Equal(attributes["MB_ATT_FP_GRIP"].Levels, mb["FP_GRIP"].Levels);
+        Assert.Equal("Grip", mb["FP_GRIP"].Label);
+        Assert.Equal(4, attributes["MB_ATT_FP_STASIS"].Levels!.Count);
+        Assert.Equal(3, mb["FP_STASIS"].Levels!.Count);
+        Assert.Equal(["FP_BATTLEMED", "FP_PROJECTION"], mb.Values.Where(v => v.IsIncomplete).Select(v => v.Value));
+        // Level 0 is a valid choice with its own effect.
+        Assert.Equal([0, 1, 2, 3], mb["FP_SABER_DEFENSE"].Levels!.Select(l => l.Level));
+    }
+
+    [Fact]
     public void GameLists_ResolveIndependentlyAndKeepModeHints()
     {
         var enums = TestApp.Enums();

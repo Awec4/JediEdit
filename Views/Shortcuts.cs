@@ -9,7 +9,7 @@ namespace JediEdit.Views;
 
 public enum ShortcutAction
 {
-    None, ShowShortcuts, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
+    None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
     FormTab, RawTab, ModelTab, DiagnosticsTab, DuplicatesTab, ReferencesTab
 }
 
@@ -47,6 +47,7 @@ public static class Shortcuts
     public static IReadOnlyList<Shortcut> All { get; } = MarkSections(
     [
         new(General, "F1", "Show this list", ShortcutAction.ShowShortcuts, Key.F1),
+        new(General, "Shift+F1", "Open the glossary, at the focused form value if there is one", ShortcutAction.ShowGlossary, Key.F1, KeyModifiers.Shift),
         new(General, "Ctrl+O", "Open files", ShortcutAction.OpenFiles, Key.O, KeyModifiers.Control),
         new(General, "Ctrl+Shift+O", "Open a folder", ShortcutAction.OpenFolder, Key.O, KeyModifiers.Control | KeyModifiers.Shift),
         new(General, "Ctrl+S", "Save the selected file as a copy or new pk3", ShortcutAction.Save, Key.S, KeyModifiers.Control),

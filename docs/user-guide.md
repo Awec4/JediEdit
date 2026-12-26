@@ -432,6 +432,23 @@ the copy the game uses. Models, skins, sounds and images open in the **Assets** 
 file selected. A sound set shows its first sound. If a field names several assets, such as an animated map or a three-part
 skin, choose one from the menu. The status bar says if the asset is not in the profile.
 
+### Look up a value in the glossary
+
+**Glossary…** on the toolbar explains the values that forms offer, such as saber styles, classes,
+attributes and class flags. It lists what the active profile's game uses, or every game's values
+without a profile. Search looks in names, game tokens and explanations. Choose a topic to see one list.
+
+To open it at a particular value, use one of these:
+
+- the **?** button beside a field. If several values are checked, it starts at the first one.
+- **Shift+F1** on a dropdown, checkbox, level box or text field that has a list of values.
+- **Show in glossary** in the right-click menu of a dropdown or checkbox.
+
+Values marked **No description** have no explanation in JediEdit's data yet. This includes every
+animation name. Force powers are described for each game: JA values are those of multiplayer, and
+SWGL values those of single player, apart from the two team powers. Check **With a description only** to hide unexplained values.
+The glossary never changes your files.
+
 ### Form tab
 
 For formats with a template, the form is split into section tabs plus instance
@@ -462,9 +479,9 @@ the values.
 The **Saber** tab has one perk list per saber style, such as **Fast Style Perks**
 (`SS_FastPerks`). These fields require MB2 R22.7 or later.
 
-In the `.mbch` **Attributes** tab, check **Show incomplete attributes** to
+In the `.mbch` **Attributes** and **Force Powers** tabs, check **Show incomplete options** to
 see options with documented implementation issues or no effect in the checked
-game source. Support varies by game build. Selected attributes always stay visible and editable, including those
+game source. Support varies by game build. Selected options always stay visible and editable, including those
 marked **(incomplete)**. Changing the filter leaves the file untouched. The
 filter resets when the form is rebuilt.
 

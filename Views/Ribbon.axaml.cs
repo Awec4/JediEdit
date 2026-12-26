@@ -41,10 +41,14 @@ public partial class Ribbon : UserControl
         Shortcuts.Describe(OpenFilesButton, ShortcutAction.OpenFiles);
         Shortcuts.Describe(OpenFolderButton, ShortcutAction.OpenFolder);
         Shortcuts.Describe(SaveButton, ShortcutAction.Save);
+        Shortcuts.Describe(GlossaryButton, ShortcutAction.ShowGlossary);
         Shortcuts.Describe(ShortcutsButton, ShortcutAction.ShowShortcuts);
     }
 
     public void FocusFirst() => FirstButton.Focus(Avalonia.Input.NavigationMethod.Tab);
+
+    private async void OnShowGlossary(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        await GlossaryDialog.OpenAsync(this);
 
     private async void OnShowShortcuts(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

@@ -15,6 +15,7 @@ On macOS, use **Cmd** instead of **Ctrl** for the shortcuts in the first three t
 | Keys | Action |
 |---|---|
 | F1 | Show this list |
+| Shift+F1 | Open the glossary, at the focused form value if there is one |
 | Ctrl+O | Open files |
 | Ctrl+Shift+O | Open a folder |
 | Ctrl+S | Save the selected file as a copy or new pk3 |
@@ -31,6 +32,11 @@ the filename is selected. Type to rename it or select the entire path to
 change folders. **Enter** applies the path and **Esc** cancels. An invalid
 path keeps focus in the field for correction. The error is a polite live
 region and is also available as the destination field's help text.
+
+In the glossary, type to search and press **Down** to move to the results. Each result reads its
+name, token, topic and explanation. **Tab** moves on to the explanation as text you can read line by
+line. **Esc** closes the glossary and returns to the field. The **Menu** key on a dropdown or
+checkbox in the form also offers **Show in glossary**.
 
 In **Inspect…**, use **Tab** to reach **Previous**, **Next** or the page
 number field. Press **Enter** in that field to jump to a page. When
@@ -119,8 +125,8 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 - The 3D views are named but have no description of what they show.
 - The status bar's profile summary, "Working…" and unsaved file count are not announced.
   Questions such as "Overwrite original" announce their title, but may not read their text.
-- For sighted keyboard users, some explanations, such as flag descriptions,
-  appear only in mouse tooltips.
+- For sighted keyboard users, some explanations, such as notes about a field, appear only
+  in mouse tooltips. Press **Shift+F1** to read about a field's values in the glossary.
 - Edited fields are marked on screen by color and bold labels only.
 - Several themes fall below 4.5:1 contrast for some text, and there is no
   dedicated high-contrast theme.

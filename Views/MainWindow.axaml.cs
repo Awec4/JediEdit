@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         if (vm.IsBusy) return;
         switch (shortcut.Action)
         {
+            case ShortcutAction.ShowGlossary: await GlossaryDialog.OpenAsync(this, GlossaryDialog.TargetOf(e.Source)); break;
             case ShortcutAction.OpenFiles: Execute(vm.OpenFilesCommand); break;
             case ShortcutAction.OpenFolder: Execute(vm.OpenFolderCommand); break;
             case ShortcutAction.Save: Execute(vm.SaveEntryCommand); break;

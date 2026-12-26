@@ -237,6 +237,9 @@ known keys.
   template binds. The file list keeps focus on the grid, so `RowAnnouncer` in
   `EntryGrid.axaml` is a live region that tells screen readers the selected row.
   `StatusAnnouncer` in `MainView.axaml` does the same for `ShowTransientStatus` messages.
+- `GlossaryViewModel` reads the active game's enum data directly, limited to the lists its
+  templates use, so there is no second copy of the text. Fields carry a `GlossaryId` set by
+  `FieldViewModelFactory`. It is unrelated to `RefKind` and **Go to**, which are for assets.
 - `Views/Shortcuts.cs` defines every app-wide key. `MainWindow`, button tooltips and
   the F1 list read it. Add new keys there and to `docs/accessibility.md`; a test
   compares the two. Save commands commit pending edits themselves, because a

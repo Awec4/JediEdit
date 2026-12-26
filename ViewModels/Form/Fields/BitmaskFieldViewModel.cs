@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using JediEdit.Services;
 using ReactiveUI;
 
@@ -52,6 +53,8 @@ public sealed class BitmaskFieldViewModel : FieldViewModel
     public string Description => FieldTemplate.Description ?? string.Empty;
 
     public override string EditorKind => "bitmask";
+
+    protected override string? GlossaryValue => Bits.FirstOrDefault(b => b.IsChecked)?.Value;
 
     private void OnBitsChanged()
     {

@@ -109,6 +109,35 @@ public class TemplateServiceTests : TempFolderTests
     }
 
     [Fact]
+    public void DescribedBy_CopiesHelpUpToTheRankLimit()
+    {
+        WriteTemplate("enum-values/source.json", """
+            {"Incomplete":true,"Groups":{"empty":null,"values":[null,
+                {"Value":"short","Label":"Source","Description":"Short text","LevelEffects":["One","Two"]},
+                {"Value":"full","Description":"Full text","Levels":[
+                    {"Level":0,"Name":"Level 0","Effect":"None","FpCost":0},
+                    {"Level":1,"Name":"Level 1","Effect":"One","FpCost":0},
+                    {"Level":2,"Name":"Level 2","Effect":"Two","FpCost":0}]}]}}
+            """);
+        WriteTemplate("enums/example.json", """
+            {"Id":"example","Values":[
+                {"Value":"a","MaxRank":1,"DescribedBy":"source#short"},
+                {"Value":"b","MaxRank":1,"DescribedBy":"source#full"},
+                {"Value":"c","DescribedBy":"source#full"}]}
+            """);
+        WriteTemplate("enums/missing.json", """{"Id":"missing","Values":[{"Value":"a","DescribedBy":"source#other"}]}""");
+        var enums = LoadTemplates().Enums;
+        var values = enums.GetEnum("example")!.Values;
+        Assert.Equal(["Short text", "Full text", "Full text"], values.Select(v => v.Description));
+        Assert.Equal("a", values[0].Label);
+        Assert.Equal([1], values[0].Levels!.Select(l => l.Level));
+        Assert.Equal([0, 1], values[1].Levels!.Select(l => l.Level));
+        Assert.Equal(3, values[2].Levels!.Count);
+        Assert.All(values, v => Assert.True(v.IsIncomplete));
+        Assert.Null(enums.GetEnum("missing"));
+    }
+
+    [Fact]
     public void SharedEnumLists_AreReadOnlyAndUnscopedUnionDoesNotMutateProfiles()
     {
         WriteTemplate("enums/base.json", """
@@ -136,6 +165,9 @@ public class TemplateServiceTests : TempFolderTests
     [InlineData("""{"ValuesRef":"group#ok"},{"Value":"DUP"}""")]
     [InlineData("""{"Value":"x","Levels":[],"LevelEffects":["x"]}""")]
     [InlineData("""{"Value":"x","LevelEffects":[null]}""")]
+    [InlineData("""{"Value":"x","DescribedBy":"group"}""")]
+    [InlineData("""{"Value":"x","DescribedBy":"group#dup"}""")]
+    [InlineData("""{"Value":"x","Description":"x","DescribedBy":"group#dup"}""")]
     [InlineData("""{"ValuesRef":"group#ok","DefaultSpecials":[]}""")]
     [InlineData("""{"Value":"x","SpecialBinding":{}}""")]
     [InlineData("""{"Value":"x","SpecialBinding":{"Specials":["EAS_X"],"Unless":[{}]}}""")]

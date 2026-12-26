@@ -69,8 +69,9 @@ and relevant grid/section definitions.
 3. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
    templates, including bracket lists. `.shader` forms are complete, with anonymous
    stages and repeated keys.
-4. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
-   data overviews, with an info panel for longer help.
+4. **Help library** — field tooltips from `Templates/definitions/*.md`, with an info
+   panel for longer help. The glossary already covers enum values.
+   JA and SWGL weapons, holdables, powerups and NPC classes still need descriptions.
 5. **[Game menus and HUDs](ui-editing-plan.md)** — start with lossless source
    editing and a single movable HUD item. Expand to menu sets, interaction
    states, script diagnostics and profile-specific previews. The file loader

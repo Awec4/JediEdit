@@ -7,6 +7,10 @@ releases yet; changes are grouped under Unreleased.
 
 ### Added
 
+- A **Glossary** explains saber styles, classes, attributes, weapons, flags and the other values
+  that the active game's forms offer. Search it from the toolbar, or open it at a field's value with
+  the **?** button, **Shift+F1** or the right-click menu. Values without a description are marked.
+- Force powers have descriptions and level effects, checked against each game's source.
 - A **References** tab lists the entries that refer to the selected one, with the fields they do so in.
 - Form fields that name another asset have a **Go to** button. It selects the entry in the file list,
   or shows a model, skin, sound or image in the **Assets** window.

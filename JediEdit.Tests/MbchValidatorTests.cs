@@ -106,7 +106,11 @@ public class MbchValidatorTests
         vm.Rows.Single(r => r.Token == "MB_ATT_PISTOL").Enabled = true;
         Assert.Equal("MB_ATT_GLOP_NADE|MB_ATT_DATA_SPIKES,2|MB_ATT_PISTOL", vm.Value);
         var powers = template.Fields.Single(f => f.Field == "forcepowers");
-        Assert.False(new LevelsFieldViewModel(powers, "", enums, false, () => { }).HasIncompleteOptions);
+        var editor = new LevelsFieldViewModel(powers, "FP_PROJECTION,1", enums, false, () => { });
+        Assert.True(editor.HasIncompleteOptions);
+        Assert.True(editor.Rows.Single(r => r.Token == "FP_PROJECTION").IsVisible);
+        Assert.False(editor.Rows.Single(r => r.Token == "FP_BATTLEMED").IsVisible);
+        Assert.False(new LevelsFieldViewModel(powers, "", enums.ForGame(GameKind.JA), false, () => { }).HasIncompleteOptions);
     }
 
     [Fact]

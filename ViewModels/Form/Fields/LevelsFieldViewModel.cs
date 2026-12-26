@@ -117,6 +117,8 @@ public sealed class LevelsFieldViewModel : FieldViewModel
 
     public override string EditorKind => "levels";
 
+    protected override string? GlossaryValue => Rows.FirstOrDefault(r => r.Enabled)?.Token;
+
     private void OnLevelsChanged()
     {
         // Bare-authored tokens (and FP_ALL) stay bare unless the user edited
@@ -149,21 +151,8 @@ public sealed class LevelRowViewModel : ViewModelBase
     public bool IsIncomplete { get; }
     internal EnumValue? Documentation { get; init; }
 
-    public string HelpText
-    {
-        get
-        {
-            var lines = new List<string> { Token };
-            if (!string.IsNullOrWhiteSpace(Documentation?.Description))
-                lines.Add(Documentation.Description);
-            foreach (var level in Documentation?.Levels ?? [])
-            {
-                if (!string.IsNullOrWhiteSpace(level.Effect))
-                    lines.Add($"{level.Name ?? $"Level {level.Level}"} — {level.Effect}");
-            }
-            return string.Join(Environment.NewLine, lines);
-        }
-    }
+    public string HelpText =>
+        string.Join(Environment.NewLine, (Documentation?.HelpLines() ?? []).Prepend(Token));
 
     private bool _isVisible;
     public bool IsVisible

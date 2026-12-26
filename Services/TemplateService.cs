@@ -389,6 +389,17 @@ public sealed record EnumValue(
         "mp" => $"{Label} (MP only)",
         _ => Label
     };
+
+    /// <summary>The description followed by one line for each documented level.</summary>
+    internal IEnumerable<string> HelpLines()
+    {
+        if (!string.IsNullOrWhiteSpace(Description)) yield return Description;
+        foreach (var level in Levels ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(level.Effect))
+                yield return $"{level.Name ?? $"Level {level.Level}"} — {level.Effect}";
+        }
+    }
 }
 
 public sealed class EnumData

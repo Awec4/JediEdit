@@ -1,0 +1,145 @@
+{
+  "Id": "force_powers",
+  "Source": "mbii-foundry schemas/enums/force_powers.json, MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Games": [
+    "mb2"
+  ],
+  "Values": [
+    {
+      "Value": "FP_ABSORB",
+      "Label": "Absorb",
+      "DescribedBy": "attributes/force#MB_ATT_FP_ABSORB"
+    },
+    {
+      "Value": "FP_BATTLEMED",
+      "Label": "Battle Meditation",
+      "DescribedBy": "attributes/incomplete#MB_ATT_FP_BATTLEMED"
+    },
+    {
+      "Value": "FP_BLIND",
+      "Label": "Blind",
+      "DescribedBy": "attributes/force#MB_ATT_FP_BLIND"
+    },
+    {
+      "Value": "FP_DARKRAGE",
+      "Label": "Dark Rage",
+      "Description": "Appears in shipped FA files, but the checked source only recognizes FP_RAGE."
+    },
+    {
+      "Value": "FP_DEADLYSIGHT",
+      "Label": "Deadly Sight",
+      "DescribedBy": "attributes/force#MB_ATT_FP_DEADLYSIGHT"
+    },
+    {
+      "Value": "FP_DESTRUCTION",
+      "Label": "Destruction",
+      "DescribedBy": "attributes/force#MB_ATT_FP_DESTRUCTION"
+    },
+    {
+      "Value": "FP_DOMINATION",
+      "Label": "Domination",
+      "DescribedBy": "attributes/force#MB_ATT_FP_DOMINATION"
+    },
+    {
+      "Value": "FP_DRAIN",
+      "Label": "Drain",
+      "DescribedBy": "attributes/force#MB_ATT_FP_DRAIN"
+    },
+    {
+      "Value": "FP_GRIP",
+      "Label": "Grip",
+      "DescribedBy": "attributes/force#MB_ATT_FP_GRIP"
+    },
+    {
+      "Value": "FP_HEAL",
+      "Label": "Heal",
+      "DescribedBy": "attributes/force#MB_ATT_FP_HEAL"
+    },
+    {
+      "Value": "FP_LEVITATION",
+      "Label": "Levitation",
+      "DescribedBy": "attributes/force#MB_ATT_FP_LEVITATION"
+    },
+    {
+      "Value": "FP_LIGHTNING",
+      "Label": "Lightning",
+      "DescribedBy": "attributes/force#MB_ATT_FP_LIGHTNING"
+    },
+    {
+      "Value": "FP_PROJECTION",
+      "Label": "Projection",
+      "DescribedBy": "attributes/incomplete#MB_ATT_FP_PROJECTION"
+    },
+    {
+      "Value": "FP_PROTECT",
+      "Label": "Protect",
+      "DescribedBy": "attributes/force#MB_ATT_FP_PROTECT"
+    },
+    {
+      "Value": "FP_PULL",
+      "Label": "Pull",
+      "DescribedBy": "attributes/force#MB_ATT_FP_PULL"
+    },
+    {
+      "Value": "FP_PUSH",
+      "Label": "Push",
+      "DescribedBy": "attributes/force#MB_ATT_FP_PUSH"
+    },
+    {
+      "Value": "FP_RAGE",
+      "Label": "Rage",
+      "DescribedBy": "attributes/force#MB_ATT_FP_RAGE"
+    },
+    {
+      "Value": "FP_SABERTHROW",
+      "Label": "Saber Throw",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SABERTHROW"
+    },
+    {
+      "Value": "FP_SABER_DEFENSE",
+      "Label": "Saber Defense",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SABER_DEFENSE"
+    },
+    {
+      "Value": "FP_SABER_OFFENSE",
+      "Label": "Saber Offense",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SABER_OFFENSE"
+    },
+    {
+      "Value": "FP_SEE",
+      "Label": "See",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SEE"
+    },
+    {
+      "Value": "FP_SPEED",
+      "Label": "Speed",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SPEED"
+    },
+    {
+      "Value": "FP_STASIS",
+      "Label": "Stasis",
+      "DescribedBy": "attributes/force#MB_ATT_FP_STASIS",
+      "MaxRank": 3
+    },
+    {
+      "Value": "FP_SUMMON",
+      "Label": "Summon",
+      "DescribedBy": "attributes/force#MB_ATT_FP_SUMMON"
+    },
+    {
+      "Value": "FP_TEAM_FORCE",
+      "Label": "Team Force",
+      "DescribedBy": "attributes/force#MB_ATT_FP_TEAM_FORCE"
+    },
+    {
+      "Value": "FP_TEAM_HEAL",
+      "Label": "Team Heal",
+      "DescribedBy": "attributes/force#MB_ATT_FP_TEAM_HEAL"
+    },
+    {
+      "Value": "FP_TELEPATHY",
+      "Label": "Telepathy",
+      "DescribedBy": "attributes/force#MB_ATT_FP_TELEPATHY"
+    }
+  ]
+}

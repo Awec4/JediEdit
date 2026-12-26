@@ -44,6 +44,7 @@ Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `cla
 | `LabelRules` | Ordered prefix rules on the parent list for values without labels. |
 | `ValuesRef` | An entry that inserts a fragment or named group at this position. |
 | `Description` | Optional long description/tooltip; may contain Markdown from the source data. |
+| `DescribedBy` | Takes the description and levels from another value. See below. |
 | `MaxRank` | Optional maximum level used when a field has no `MaxLevel`. |
 | `Levels` | Optional per-level documentation entries. |
 | `LevelEffects` | Shorthand for standard levels starting at 1 with zero cost. |
@@ -101,6 +102,22 @@ Copy the entire `Templates/` tree when deploying.
 [color records](../enum-values/saber_colors.json). SAB places `random` first.
 NPC places it after the standard and MB2 colors. Edit the shared records once
 and keep the ordering in each parent.
+
+### Shared descriptions
+
+`DescribedBy` reuses the help text of a value that means the same thing under another
+name. Write the fragment and the exact token, for example
+`"DescribedBy": "attributes/force#MB_ATT_FP_HEAL"`. It takes the `Description`, the
+levels and the fragment's `Incomplete` flag, so labels, limits and other metadata stay separate.
+The entry cannot also have its own description or levels. All levels are copied, including a
+level 0, unless the entry sets `MaxRank`. Levels above that rank are then left out.
+
+MB2 copies each `MB_ATT_FP_*` rank to the matching Force power level, so
+[force_powers_mb2.json](force_powers_mb2.json) uses the attribute text.
+[force_powers.json](force_powers.json) is the JA list and describes the OpenJK multiplayer code.
+[force_powers_swgl.json](force_powers_swgl.json) describes the OpenJK-SWGL single-player code.
+Both share the team powers, which only exist in multiplayer. Add a new power to every list
+whose game supports it.
 
 ### Weapon and incomplete attributes
 
@@ -330,8 +347,8 @@ and descriptions across games.
 
 `Mode` on a value can be `sp` or `mp`. This adds a label in Jedi Academy and
 SWGL forms. Both modes are available for editing. MB2 uses its own multiplayer
-parser and ignores OpenJK mode hints. The `force_powers` enum
-supplies individual powers for `.sab` restrictions, `.mbch` overrides and class
+parser and ignores OpenJK mode hints. The `force_powers` lists
+supply individual powers for `.sab` restrictions, `.mbch` overrides and class
 loadouts. Only `ClassInfo.forcepowers` declares `FP_ALL` in its `StandaloneValues`.
 The shorthand never belongs to the shared list.
 
@@ -345,7 +362,8 @@ The MB2 lists exclude sentinels and include additions documented in the
 and [R22.7](https://community.moviebattles.org/threads/moviebattles-ii-r22-7-00-released.20207/)
 release notes. `WP_CR1_BLAST`, `WP_ADHESIVE_NADE` and their `MB_ATT_*` attributes come
 from the R22.7 DLLs instead.
-The spelling `FP_DARKRAGE` also appears in shipped FA files.
+The spelling `FP_DARKRAGE` also appears in shipped FA files, but the checked MB2 source only
+recognizes `FP_RAGE`.
 
 ## Adding an enum
 

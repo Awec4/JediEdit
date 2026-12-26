@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -71,6 +72,103 @@ public sealed partial class KeyboardAccessTests
         Assert.NotNull(list.ContainerFromItem(selected));
         dialog.Close();
         window.Close();
+    });
+
+    [Fact]
+    public Task Glossary_OpensAtTheFocusedValueAndReturnsFocus() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbch",
+            "ClassInfo\n{\n\tname One\n\tmbclass MB_CLASS_JEDI\n\tsaberstyle SS_FAST|SS_STAFF\n\tattributes MB_ATT_BLASTER,2\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+
+        void Show(string key)
+        {
+            vm.Form!.SelectedTab = vm.Form.Sections.Single(s => s.Fields.Any(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase)));
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        GlossaryDialog Dialog() => Assert.IsType<GlossaryDialog>(Assert.Single(window.OwnedWindows));
+        void Close(GlossaryDialog dialog)
+        {
+            // The key press closes the dialog, so there is no release to send.
+            dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(window.OwnedWindows);
+        }
+
+        // A checkbox explains itself, not the field's first value.
+        Show("saberstyle");
+        var staff = Find<CheckBox>(window, c => c.DataContext is JediEdit.ViewModels.FlagItemViewModel { Value: "SS_STAFF" });
+        staff.Focus();
+        Press(window, PhysicalKey.F1, RawInputModifiers.Shift);
+        var dialog = Dialog();
+        var item = Assert.IsType<ListBoxItem>(Focused(dialog));
+        Assert.Contains("SS_STAFF, Saber styles", AccessibleName(item));
+        Assert.Equal(Find<TextBox>(dialog, t => t.Name == "Explanation").Text, AccessibleHelp(item));
+        Assert.True(CheckNames(dialog, "Glossary") > 8);
+        Close(dialog);
+        Assert.Same(staff, Focused(window));
+        Assert.True(staff.IsChecked);
+
+        // The menu key offers the same without changing the value.
+        Press(window, PhysicalKey.ContextMenu);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        dialog = Dialog();
+        Assert.Contains("SS_STAFF", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
+        Close(dialog);
+
+        Show("attributes");
+        var level = Find<TextBox>(window, t => t.DataContext is JediEdit.ViewModels.LevelRowViewModel { Token: "MB_ATT_BLASTER" });
+        level.Focus();
+        Press(window, PhysicalKey.F1, RawInputModifiers.Shift);
+        dialog = Dialog();
+        Assert.Contains("MB_ATT_BLASTER", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
+        Close(dialog);
+
+        Show("mbclass");
+        var combo = Find<ComboBox>(window, c => c.DataContext is JediEdit.ViewModels.FieldViewModel f &&
+            f.Key.Equals("mbclass", StringComparison.OrdinalIgnoreCase));
+        combo.Focus();
+        Press(window, PhysicalKey.F1, RawInputModifiers.Shift);
+        dialog = Dialog();
+        Assert.Contains("MB_CLASS_JEDI", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
+        Close(dialog);
+
+        var button = Find<Button>(window, b => b.Classes.Contains("glossary") && b.DataContext == combo.DataContext);
+        Assert.StartsWith("Explain ", AccessibleName(button));
+        button.Focus();
+        Press(window, PhysicalKey.Enter);
+        dialog = Dialog();
+        Assert.Contains("MB_CLASS_JEDI", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
+        Close(dialog);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("glossary") &&
+            b.IsVisible && b.DataContext is JediEdit.ViewModels.FieldViewModel { HasGlossary: false });
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+    });
+
+    [Fact]
+    public Task Glossary_SearchesByKeyboardFromTheToolbar() => Run(() =>
+    {
+        var (_, window) = Open();
+        Find<Button>(window, b => b.Name == "GlossaryButton").Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<GlossaryDialog>(Assert.Single(window.OwnedWindows));
+        var search = Find<TextBox>(dialog, t => t.Name == "Search");
+        Assert.True(search.IsFocused);
+        dialog.KeyTextInput("ss_staff");
+        Dispatcher.UIThread.RunJobs();
+        Press(dialog, PhysicalKey.ArrowDown);
+        Assert.Contains("SS_STAFF", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
+        var summary = Find<TextBlock>(dialog, t => t.Name == "Summary");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(summary));
+        Press(dialog, PhysicalKey.Tab);
+        Assert.Equal("Explanation", Assert.IsType<TextBox>(Focused(dialog)).Name);
+        dialog.Close();
+        window.Close();
+        return Task.CompletedTask;
     });
 
     [Theory]
