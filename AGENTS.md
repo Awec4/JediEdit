@@ -28,6 +28,27 @@ dotnet run --project JediEdit.csproj
   `docs/testing.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`, and the
   `Templates/*/README.md` schema references. Keep them in sync with behavior changes.
 
+## Keeping output small
+
+Everything a command prints stays in context for the rest of the session.
+
+- **Search:** list files first (`rg -l pattern ViewModels`), then search the few that
+  matter (`rg -n -M 200 pattern path`). Limit broad results to about 50 lines.
+- Use `rg` or `git grep`, not `grep -r`: they skip `bin/`, `obj/`, and `ExampleFiles/`
+  (several GB). To search the corpus, name one of its subfolders and use `-l`
+  first.
+- **Read:** find the member with `rg -n`, then read that line range. Do not print whole
+  files over about 300 lines, and do not re-read a file you just edited.
+- **Git:** run `git diff --stat` first, then diff only the files you need.
+- **Test:** while working, run only the affected classes. Run the full suite once before
+  finishing; both commands print little when tests pass. If many tests fail, fix the
+  first failure before printing the rest.
+
+```powershell
+dotnet test JediEdit.sln --nologo --filter "FullyQualifiedName~SaveServiceTests"
+dotnet test JediEdit.sln --nologo
+```
+
 ## Architecture
 
 - `Models/Fa/`: one generic parser/serializer for all formats. `FaToken` keeps exact raw
@@ -48,6 +69,28 @@ dotnet run --project JediEdit.csproj
 Avalonia/XAML views bind via compiled bindings; keep `x:DataType` valid when adding
 views or DataTemplates. DataTemplates for VM-typed content go in
 `UserControl.DataTemplates`.
+
+## Where things live
+
+Check here before searching. Every app source file over 500 lines is listed.
+
+| Looking for | File |
+|---|---|
+| Profile loading, selection, row filtering, status, save/close | `ViewModels/MainViewModel.cs` |
+| Grid row and raw editor view models | `EntryRowViewModel`, `EditorViewModel` at the top of `MainViewModel.cs` |
+| Comparison, duplicates, filter state, row issue checks | `ViewModels/MainViewModel.{Comparison,Duplicates,Filters,RowChecks}.cs` |
+| Form building, sections, visibility conditions | `EntryFormViewModel`, first half of `ViewModels/EntryFormViewModel.cs` |
+| Field editors (`*FieldViewModel`), block lists (`FormBlock*`) | second half of `ViewModels/EntryFormViewModel.cs` |
+| Class and subclass lists (`.mbtc`) | `ViewModels/ClassListViewModel.cs` |
+| Form layout / grid behavior | `Views/EntryFormPane.axaml` / `Views/EntryGrid.axaml.cs` |
+| Tokenizing / structural edits | `Models/Fa/FaParser.cs` / `Models/Fa/FaDocument.cs` |
+| Template loading, `EnumDataService` | `Services/TemplateService.cs` |
+| Expanding shared template sections / enum values | `Services/TemplateComposer.cs` / `Services/EnumComposer.cs` |
+| Diagnostics / field validation / load-blocking errors | `Services/FileDiagnosticsService.cs` / `Services/MbchValidator.cs` / `Services/LoadErrorCheck.cs` |
+| 3D preview: readers and materials / drawing | `Services/Preview/` / `Rendering/` |
+| Format schemas, shared sections and blocks | `Templates/formats/`, `Templates/sections/`, `Templates/blocks/` |
+| Enums, shared enum values | `Templates/enums/`, `Templates/enum-values/` (some files are very large) |
+| Tests | `JediEdit.Tests/<Area>Tests.cs`, such as `SaveServiceTests.cs` or `SabEditorTests.cs` |
 
 ## Invariants (do not break)
 
