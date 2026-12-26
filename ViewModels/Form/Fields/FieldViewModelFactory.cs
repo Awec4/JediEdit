@@ -1,0 +1,28 @@
+using System;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+
+namespace JediEdit.ViewModels;
+
+public static class FieldViewModelFactory
+{
+    public static FieldViewModel Create(
+        FieldTemplate template, string value, EnumDataService enums, AssetIndex assets, bool isTopLevel, Action changed)
+    {
+        return template.Type switch
+        {
+            "bool" or "presence" => new BoolFieldViewModel(template, value, isTopLevel, changed),
+            "enum" => new EnumFieldViewModel(template, value, enums, isTopLevel, changed),
+            "enumFlags" => new FlagsFieldViewModel(template, value, enums, isTopLevel, changed),
+            "enumLevels" => new LevelsFieldViewModel(template, value, enums, isTopLevel, changed),
+            "bitmask" => new BitmaskFieldViewModel(template, value, enums, isTopLevel, changed),
+            "multilineString" => new MultilineFieldViewModel(template, value, isTopLevel, changed),
+            "modelRef" or "skinRef" or "shaderRef" or "soundRef" or "effectRef" or "fileRef" =>
+                new RefFieldViewModel(template, value, assets, isTopLevel, changed),
+            "vector3" => new Vector3FieldViewModel(template, value, isTopLevel, changed),
+            "forceInfo" => new ForceInfoFieldViewModel(template, value, isTopLevel, changed),
+            "int" or "float" => new NumberFieldViewModel(template, value, isTopLevel, changed),
+            _ => new TextFieldViewModel(template, value, isTopLevel, changed)
+        };
+    }
+}

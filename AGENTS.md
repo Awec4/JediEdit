@@ -25,7 +25,7 @@ dotnet run --project JediEdit.csproj
   changes against game code and update the corresponding template tests.
 - Settings persist in `%AppData%/JediEdit/settings.json`.
 - Docs live in `README.md`, `docs/user-guide.md`, `docs/accessibility.md`, `docs/architecture.md`,
-  `docs/testing.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`, and the
+  `docs/preview-architecture.md`, `docs/testing.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`, and the
   `Templates/*/README.md` schema references. Keep them in sync with behavior changes.
 
 ## Keeping output small
@@ -79,15 +79,16 @@ Check here before searching. Every app source file over 500 lines is listed.
 | Profile loading, selection, row filtering, status, save/close | `ViewModels/MainViewModel.cs` |
 | Grid row and raw editor view models | `EntryRowViewModel`, `EditorViewModel` at the top of `MainViewModel.cs` |
 | Comparison, duplicates, filter state, row issue checks | `ViewModels/MainViewModel.{Comparison,Duplicates,Filters,RowChecks}.cs` |
-| Form building, sections, visibility conditions | `EntryFormViewModel`, first half of `ViewModels/EntryFormViewModel.cs` |
-| Field editors (`*FieldViewModel`), block lists (`FormBlock*`) | second half of `ViewModels/EntryFormViewModel.cs` |
+| Form building, sections, visibility conditions | `ViewModels/EntryFormViewModel.cs` |
+| Field editors, one file each; shared commit logic in `FieldViewModel.cs` | `ViewModels/Form/Fields/` |
+| Block lists (`FormBlock*`) | `ViewModels/Form/BlockListViewModels.cs` |
 | Class and subclass lists (`.mbtc`) | `ViewModels/ClassListViewModel.cs` |
 | Form layout / grid behavior | `Views/EntryFormPane.axaml` / `Views/EntryGrid.axaml.cs` |
 | Tokenizing / structural edits | `Models/Fa/FaParser.cs` / `Models/Fa/FaDocument.cs` |
 | Template loading, `EnumDataService` | `Services/TemplateService.cs` |
 | Expanding shared template sections / enum values | `Services/TemplateComposer.cs` / `Services/EnumComposer.cs` |
 | Diagnostics / field validation / load-blocking errors | `Services/FileDiagnosticsService.cs` / `Services/MbchValidator.cs` / `Services/LoadErrorCheck.cs` |
-| 3D preview: readers and materials / drawing | `Services/Preview/` / `Rendering/` |
+| 3D preview: readers and materials / drawing / design | `Services/Preview/` / `Rendering/` / `docs/preview-architecture.md` |
 | Format schemas, shared sections and blocks | `Templates/formats/`, `Templates/sections/`, `Templates/blocks/` |
 | Enums, shared enum values | `Templates/enums/`, `Templates/enum-values/` (some files are very large) |
 | Tests | `JediEdit.Tests/<Area>Tests.cs`, such as `SaveServiceTests.cs` or `SabEditorTests.cs` |

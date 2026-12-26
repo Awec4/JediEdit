@@ -4,7 +4,7 @@ Status — 01–06, R1, the R2 prototype selector, F1, F2 and S1–S7 are implem
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
-[architecture](architecture.md#planned-preview-architecture).
+[architecture](preview-architecture.md).
 
 Next, connect editor fields in 07.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
@@ -326,7 +326,7 @@ Selecting a missing GLM cleared the viewport.
 The local scan decoded all 127 base GLMs and 914 of 917 MBII GLMs.
 In `mb2_pb_assets.pk3`, `gibson_w.glm` declares 65,536 LODs, and
 `Talon.glm` and `Luciendar2.glm` contain non-finite normals. These
-files report errors in the pane. See [GLM geometry](architecture.md#glm-geometry)
+files report errors in the pane. See [GLM geometry](preview-architecture.md#glm-geometry)
 for the two exporter variations accepted with warnings.
 
 ### 06. Resolve skins and materials (04, 05, S4)

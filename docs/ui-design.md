@@ -449,7 +449,7 @@ Designs must not imply behavior that violates `AGENTS.md`:
       add new windows there.
 - [ ] New keys are in `Views/Shortcuts.cs` and `docs/accessibility.md`, never hidden.
 - [ ] User-facing behavior is reflected in `docs/user-guide.md`; architecture
-      changes in `docs/architecture.md`.
+      changes in `docs/architecture.md` or `docs/preview-architecture.md`.
 
 ## Open design targets
 
