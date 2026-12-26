@@ -1,6 +1,6 @@
 {
   "Id": "sab_saber_types",
-  "Source": "Saber type parser bounds in OpenJK and SWGL wp_saberLoad.cpp / bg_saberLoad.c and Movie Battles III bg_saberLoad.c (single or staff).",
+  "Source": "Saber type parser bounds in OpenJK and SWGL wp_saberLoad.cpp / bg_saberLoad.c and MB2 bg_saberLoad.c (single or staff).",
   "Values": [
     { "Value": "SABER_SINGLE", "Label": "Single", "Description": "Single-bladed lightsaber." },
     { "Value": "SABER_STAFF", "Label": "Staff", "Description": "Double-bladed staff lightsaber." },

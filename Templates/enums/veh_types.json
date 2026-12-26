@@ -1,6 +1,6 @@
 {
   "Id": "veh_types",
-  "Source": "VehicleTable in OpenJK and Movie Battles III bg_vehicleLoad.c.",
+  "Source": "VehicleTable in OpenJK and MB2 bg_vehicleLoad.c.",
   "Values": [
     { "Value": "VH_NONE", "Label": "None", "Description": "Unset vehicle type." },
     { "Value": "VH_DEKA", "Label": "Droideka", "Description": "Movie Battles II droideka: a walker that strafes, has distinct walk/run animations, and carries shields.", "Games": ["mb2"] },

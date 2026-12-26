@@ -1,6 +1,6 @@
 {
   "Id": "saber_style_perks",
-  "Source": "MB2 R22.7 saber style perks (SSPERK_*), from the supplied value list. Absent from the checked Movie Battles III source.",
+  "Source": "MB2 R22.7 saber style perks (SSPERK_*), from the supplied value list. Absent from the checked MB2 source.",
   "Values": [
     {
       "Value": "SSPERK_PB_BPREGEN_DELAY",

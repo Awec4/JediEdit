@@ -22,7 +22,7 @@ public class MbchValidatorTests
         var (_, template, enums) = Setup();
         var field = template.Fields.Single(f => f.Field == "resource");
         Assert.Equal("enum", field.Type);
-        // Order and names from resourceTable in Movie Battles III bg_saga.c.
+        // Order and names from resourceTable in MB2 .dll.
         Assert.Equal(
             ["RESOURCE_NONE", "RESOURCE_FORCE", "RESOURCE_ENERGY", "RESOURCE_BATTERY", "RESOURCE_RAGE", "RESOURCE_STAMINA",
              "RESOURCE_FUEL", "RESOURCE_SUPPLY", "RESOURCE_DEKASHIELD", "RESOURCE_DURABILITY", "RESOURCE_AGILITY"],

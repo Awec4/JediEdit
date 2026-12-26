@@ -1,6 +1,6 @@
 {
   "Id": "class_specials",
-  "Source": "Moviebattles-III source/game: gEntityActionSkillTable in bg_saga.c, handlers in WP_SkillAction (w_force.c); R22 release notes (see Templates/enums/README.md)",
+  "Source": "MB2 source/game: gEntityActionSkillTable in bg_saga.c, handlers in WP_SkillAction (w_force.c); R22 release notes (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "EAS_NONE",

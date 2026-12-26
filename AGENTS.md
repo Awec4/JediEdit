@@ -44,6 +44,33 @@ directly can overwrite real settings in %AppData%/JediEdit/settings.json.
   preview-architecture.md for Services/Preview and Rendering, testing.md for tests.
   See `Templates/*/README.md` for schemas and `tools/README.md` for helper usage.
 
+## Source references
+
+Moviebattles-III (also MBIII or Movie Battles III) is the upstream MB2 game source cited
+by template, test and diagnostic notes. Do not mention Moviebattles-III, MBIII or
+Movie Battles III in any future change outside AGENTS.md; use the MB2 .dlls.
+Moved provenance:
+
+- `source/game/bg_saga.c`: `bgSiegeClassFlagNames` (class flags), `gEntityActionSkillTable`
+  and `WP_SkillAction` in `w_force.c` (class specials), `resourceTable` (mbch resource),
+  `NPC_stats` ClassTable (npc classes), and `BG_SiegeParseClassFile`, `ParseWeaponOverrides`,
+  `ParseForceOverrides`, `BG_SiegeParseTeamFile` (mbch/mbtc; `ClassesAllowed` is not read
+  by the current team parser).
+- `source/game`: `bgWeaponClassFlagNames` and `G_DoWeaponFlagEffects` (weapon flags,
+  release notes through R22.7).
+- `NPC_stats.c` and `TranslateSaberColor` (npc classes, npc/sab saber colors); `saberStyle`
+  1-8 bounds and `saber_styles_t` (npc saber styles); `bg_saberLoad.c` `.sab` tokens and
+  saber type bounds; `bg_vehicleLoad.c` `VehicleTable`, `vehicleFields` and `vehWeaponFields`.
+- R22.7 saber style perks (`SSPERK_*`) are absent from the checked source.
+- `tutorial.dat` (`ui_local.h`, `ui_main.c`, `TUTORIAL_STUFF`) stores `tutorial_data_t`.
+- Rend2 revision `3c48e1f`: default Rend2 in `CMakeLists.txt`, vanilla
+  `codemp/client/cl_main.cpp`; `shared/rd-rend2/tr_shader.cpp` lookup rules lines
+  4897-4930 and 3101-3185 and HDR fog conversion near line 2771;
+  `glsl/lightall.glsl` `u_EnableTextures.x`; `CollapseStagesToGLSL`/`FinishShader`
+  blend and depth differences; stage parsers agree on blend shortcuts and implicit
+  depth writes.
+- `LineLayout` rules match OpenJK, this source and MB2's shipped `jampgamex86.dll`.
+
 ## Invariants
 
 1. Preserve untouched bytes including encoding, BOM, whitespace, quoting, unknown tokens

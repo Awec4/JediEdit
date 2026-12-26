@@ -1,6 +1,6 @@
 {
   "Id": "class_flags",
-  "Source": "MB2: bgSiegeClassFlagNames in Moviebattles-III source/game/bg_saga.c. JA/SWGL: bgSiegeClassFlagNames in OpenJK codemp/game/bg_saga.c (see Templates/enums/README.md)",
+  "Source": "MB2: bgSiegeClassFlagNames in source/game/bg_saga.c. JA/SWGL: bgSiegeClassFlagNames in OpenJK codemp/game/bg_saga.c (see Templates/enums/README.md)",
   "Values": [
     {
       "Value": "CFL_ACIDBLOOD",

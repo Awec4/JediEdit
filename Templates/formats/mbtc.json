@@ -1,6 +1,6 @@
 {
   "Format": "mbtc",
-  "Source": "Authored from the legacy Templates/mbtc.json sketch and checked against Movie Battles III source/game/bg_saga.c BG_SiegeParseTeamFile (top-level team definition, Classes block limited to MAX_SIEGE_CLASSES_PER_TEAM=6, SubclassesForClass blocks with Subclass1..41, and FriendlyShader under CGAME). ClassesAllowed is retained for shipped files but is not read by the current MB2 team parser.",
+  "Source": "Authored from the legacy Templates/mbtc.json sketch and checked against MB2 source/game/bg_saga.c BG_SiegeParseTeamFile (top-level team definition, Classes block limited to MAX_SIEGE_CLASSES_PER_TEAM=6, SubclassesForClass blocks with Subclass1..41, and FriendlyShader under CGAME). ClassesAllowed is retained for shipped files but is not read by the current MB2 team parser.",
   "Games": [
     "mb2"
   ],
@@ -28,7 +28,7 @@
       "EnumRef": "classes_allowed",
       "Min": 0,
       "Max": 255,
-      "Description": "Legacy class-limitation bitmask present in shipped .mbtc files; the current Movie Battles III team parser does not read it (use the Classes and SubclassesForClass blocks instead)."
+      "Description": "Legacy class-limitation bitmask present in shipped .mbtc files; the current MB2 team parser does not read it (use the Classes and SubclassesForClass blocks instead)."
     },
     {
       "Field": "TimePeriod",

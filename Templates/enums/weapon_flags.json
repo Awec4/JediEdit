@@ -1,6 +1,6 @@
 {
   "Id": "weapon_flags",
-  "Source": "Names: jampgamex86.dll string table in the R22.7 MBII.pk3. Effects: bgWeaponClassFlagNames and G_DoWeaponFlagEffects in Moviebattles-III source/game, with release notes up to R22.7 (see Templates/enums/README.md)",
+  "Source": "Names: jampgamex86.dll string table in the R22.7 MBII.pk3. Effects: bgWeaponClassFlagNames and G_DoWeaponFlagEffects in MB2 source/game, with release notes up to R22.7 (see Templates/enums/README.md)",
   "Games": [
     "mb2"
   ],

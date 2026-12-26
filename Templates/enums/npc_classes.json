@@ -1,6 +1,6 @@
 {
   "Id": "npc_classes",
-  "Source": "NPC_stats ClassTable in OpenJK and SWGL (SP and MP), Movie Battles III source/game and MB2 R22.2 CLASS_ADEPT.",
+  "Source": "NPC_stats ClassTable in OpenJK and SWGL (SP and MP), MB2 source/game and MB2 R22.2 CLASS_ADEPT.",
   "Values": [
     { "Value": "CLASS_ADEPT", "Label": "Adept", "Games": ["mb2"] },
     { "Value": "CLASS_ALORA", "Label": "Alora", "Mode": "sp" },

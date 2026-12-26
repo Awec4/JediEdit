@@ -1,6 +1,6 @@
 {
   "Format": "sab",
-  "Source": "Authored from Jedi OpenJK (code/game/wp_saberLoad.cpp, codemp/game/bg_saberLoad.c) and Movie Battles III (source/game/bg_saberLoad.c) .sab loading tables, cross-checked against ExampleFiles/ext_data/sabers/*.sab. Each top-level named block is one saber entry. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
+  "Source": "Authored from Jedi OpenJK (code/game/wp_saberLoad.cpp, codemp/game/bg_saberLoad.c) and MB2 (source/game/bg_saberLoad.c) .sab loading tables, cross-checked against ExampleFiles/ext_data/sabers/*.sab. Each top-level named block is one saber entry. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
     "swgl",

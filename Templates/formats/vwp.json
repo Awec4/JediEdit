@@ -1,6 +1,6 @@
 {
   "Format": "vwp",
-  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and Movie Battles III (source/game/bg_vehicleLoad.c) vehWeaponFields tables, cross-checked against ExampleFiles/ext_data/vehicles/weapons/*.vwp. Each .vwp file defines one top-level named weapon block. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
+  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and MB2 (source/game/bg_vehicleLoad.c) vehWeaponFields tables, cross-checked against ExampleFiles/ext_data/vehicles/weapons/*.vwp. Each .vwp file defines one top-level named weapon block. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
     "swgl",

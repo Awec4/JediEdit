@@ -1,6 +1,6 @@
 {
   "Format": "mbch",
-  "Source": "Originally based on mbii-foundry schemas/mbch_schema.json v2.0.0. Checked against Movie Battles III source/game/bg_saga.c (BG_SiegeParseClassFile, ParseWeaponOverrides, ParseForceOverrides, BG_SiegeParseTeamFile). Includes MB2 FA release notes through R22.7.00.",
+  "Source": "Originally based on mbii-foundry schemas/mbch_schema.json v2.0.0. Checked against MB2 source/game/bg_saga.c (BG_SiegeParseClassFile, ParseWeaponOverrides, ParseForceOverrides, BG_SiegeParseTeamFile). Includes MB2 FA release notes through R22.7.00.",
   "Games": [
     "mb2"
   ],

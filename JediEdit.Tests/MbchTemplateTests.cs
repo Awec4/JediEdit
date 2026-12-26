@@ -19,7 +19,7 @@ public class MbchTemplateTests
         // Reviewed resolved template, including field and tab order.
         var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(template);
         var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(json));
-        Assert.Equal("2BEE8E4D6E71D027CCC5F2D1A1D22E877F7E0C56BAC0EA8F8BB60DEB65112B7C", fingerprint);
+        Assert.Equal("2F01938C0C00120F1EA7FD2121896CBC7A45E47F41205138DF01041005437768", fingerprint);
     }
 
     private static string TemplatePath => Path.Combine(TestPaths.RepoRoot, "Templates", "formats", "mbch.json");
@@ -66,7 +66,7 @@ public class MbchTemplateTests
         Assert.Contains(forceInfo.Fields, f => f.Field == "ForceToReplace" && f.EnumRef == "force_powers");
         Assert.DoesNotContain(forceInfo.Fields, f => f.Field == "FlashSound0");
 
-        // Code-verified types and ranges from Movie Battles III bg_saga.c.
+        // Code-verified types and ranges from MB2 .dll.
         Assert.Contains(template.Fields, f => f.Field == "rankModelScale" && f.Type == "string");
         Assert.Contains(template.Fields, f => f.Field == "sabercolor" && f.Type == "float");
         Assert.Contains(template.Fields, f => f.Field == "saberstyle_1" && f.Type == "enumFlags");

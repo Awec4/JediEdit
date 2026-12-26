@@ -1,6 +1,6 @@
 {
   "Id": "npc_saber_colors",
-  "Source": "TranslateSaberColor in OpenJK, SWGL SP NPC_stats.cpp and Movie Battles III.",
+  "Source": "TranslateSaberColor in OpenJK, SWGL SP NPC_stats.cpp and MB2.",
   "Values": [
     {
       "ValuesRef": "saber_colors#standard"

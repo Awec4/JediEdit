@@ -1,6 +1,6 @@
 {
   "Format": "npc",
-  "Source": "Authored from Jedi OpenJK (code/game/NPC_stats.cpp, codemp/game/NPC_stats.c) and Movie Battles III (source/game/NPC_stats.c) .npc loading tokens, cross-checked against ExampleFiles/ext_data/npcs/*.npc. Each top-level named block is one NPC entry; repeated weapon/saberStyle lines are bound as pipe lists and committed back as separate lines. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
+  "Source": "Authored from Jedi OpenJK (code/game/NPC_stats.cpp, codemp/game/NPC_stats.c) and MB2 (source/game/NPC_stats.c) .npc loading tokens, cross-checked against ExampleFiles/ext_data/npcs/*.npc. Each top-level named block is one NPC entry; repeated weapon/saberStyle lines are bound as pipe lists and committed back as separate lines. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
     "swgl",

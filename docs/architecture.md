@@ -188,7 +188,7 @@ known keys.
   stable.
 - `LineLayout` compares line layout with the loader of each format (`BG_SiegeGetPairedValue`,
   or `COM_ParseExt` with or without `COM_Compress`). A layout the game reads as intended is a
-  warning; lost or changed values are errors. The rules match OpenJK, Moviebattles-III and the
+  warning; lost or changed values are errors. The rules match OpenJK and the
   functions in MB2's shipped `jampgamex86.dll`. `GameFile` tells `FaParser` whether `//` ends a word.
 - `LoadErrorCheck` finds values that make the game stop loading or crash: fields
   marked `Required` in the templates, blank class slots, incomplete custom skills,

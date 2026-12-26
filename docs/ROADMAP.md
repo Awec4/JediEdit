@@ -167,7 +167,7 @@ literals and extension defines. Assessment of the remaining ones:
   `common.cpp`), `servercache.dat` (client `cl_lan.cpp`), and the `.index.dat`
   sidecar written beside AVI captures (client `cl_avi.cpp`). Generated binary or
   runtime state, not shipped authoring assets. **Skip.**
-- **Outside OpenJK** — Movie Battles III's `tutorial.dat` (`ui_local.h`,
+- **Outside OpenJK** — MB2's `tutorial.dat` (`ui_local.h`,
   `ui_main.c`, behind `TUTORIAL_STUFF`) stores tutorial progress as a raw binary
   `tutorial_data_t` struct. Runtime state, **not suitable for form/text editing**.
 

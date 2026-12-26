@@ -1,6 +1,6 @@
 {
   "Format": "veh",
-  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, code/game/g_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and Movie Battles III (source/game/bg_vehicleLoad.c) vehicleFields tables, cross-checked against ExampleFiles/ext_data/vehicles/*.veh. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
+  "Source": "Authored from Jedi OpenJK (code/game/bg_vehicleLoad.cpp, code/game/g_vehicleLoad.cpp, codemp/game/bg_vehicleLoad.c) and MB2 (source/game/bg_vehicleLoad.c) vehicleFields tables, cross-checked against ExampleFiles/ext_data/vehicles/*.veh. Each .veh file defines one top-level named vehicle block; weapon and turret fields are grouped into their own form tabs. Fields marked Games [mb2] are only shown when a Movie Battles II profile is active.",
   "Games": [
     "ja",
     "swgl",
