@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services.Preview;
 
@@ -29,11 +30,11 @@ public static class AssetReferences
 
     /// <summary>The assets a field value names. <paramref name="sibling"/> reads another field
     /// of the same block, because a skin name only has a meaning next to its model.</summary>
-    public static IReadOnlyList<AssetReference> Parse(
-        FieldTemplate field, string key, string value, Func<string, string?>? sibling = null)
+    public static IReadOnlyList<AssetReference> Parse(FieldTemplate field, string key, string value,
+        Func<string, string?>? sibling = null, string? gameId = null)
     {
         value = value.Trim();
-        if (value.Length == 0 || KindOf(field) is not { } kind) return [];
+        if (value.Length == 0 || !field.IsReferenceForGame(gameId) || KindOf(field) is not { } kind) return [];
         switch (kind)
         {
             case "skin":
@@ -54,12 +55,18 @@ public static class AssetReferences
                 return [new AssetReference("veh", value)];
             case "saber" when value.Equals("none", StringComparison.OrdinalIgnoreCase):
                 return [];
+            // Lists take built-in tokens too. A base weapon is always a class.
+            case WeaponNames.RefKind when field.Type is "enum" or "enumFlags":
+                return Weapons(Split(value, '|').SelectMany(token => WeaponNames.Classes(field, token)));
             case "shader":
                 return IsBuiltIn(value) ? [] : [new AssetReference(kind, value)];
             default:
                 return [new AssetReference(kind, value)];
         }
     }
+
+    internal static List<AssetReference> Weapons(IEnumerable<string> classes) =>
+        classes.Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new AssetReference(WeaponNames.RefKind, name)).ToList();
 
     private static List<AssetReference> Images(IEnumerable<string> names) =>
         names.Where(name => name.Length > 0 && !IsBuiltIn(name)).Select(name => new AssetReference("image", name)).ToList();
@@ -127,7 +134,7 @@ public static class AssetReferences
 
     /// <summary>The kind of reference that can point at a file, or null when nothing the editor
     /// reads refers to files of this type.</summary>
-    private static string? TargetKind(string extension) => extension switch
+    private static string? TargetKind(GameFile file) => file.Extension switch
     {
         ".mbch" => "mbch",
         ".scl" => "scl",
@@ -138,31 +145,42 @@ public static class AssetReferences
         ".vwp" => "vwp",
         ".shader" => "shader",
         ".efx" => "effect",
+        ".wpn" => WeaponNames.RefKind,
+        ".dat" when KnownFormats.IsWeaponData(file.EntryPath) => WeaponNames.RefKind,
         _ => null
     };
 
     /// <summary>True for references to entries of the file list, false for models, sounds and images.</summary>
     internal static bool PointsAtEntry(string kind) =>
-        kind is "mbch" or "scl" or "team" or "saber" or "npc" or "veh" or "vwp" or "shader" or "effect";
+        kind is "mbch" or "scl" or "team" or "saber" or "npc" or "veh" or "vwp" or "weapon" or "shader" or "effect";
 
     /// <summary>True for references that <see cref="FindSource"/> looks up. A material name can also
     /// be an image, so "shader" is in both groups.</summary>
     private static bool PointsAtSource(string kind) =>
         kind is "model" or "modelPath" or "skin" or "sound" or "shader" or "image" or "images" or "sky";
 
-    /// <summary>The references that point at an entry: one per name it is known by.</summary>
-    public static IReadOnlyList<AssetReference> To(GameEntry entry)
+    /// <summary>The references that point at an entry in this game: one per name it is known by.</summary>
+    public static IReadOnlyList<AssetReference> To(GameEntry entry, string? gameId) =>
+        // Other games only have built-in weapon names.
+        TargetKind(entry.File) == WeaponNames.RefKind && gameId != GameKind.SWGL.TemplateId() ? [] : To(entry);
+
+    private static List<AssetReference> To(GameEntry entry)
     {
         var file = entry.File;
-        if (TargetKind(file.Extension) is not { } kind) return [];
+        if (TargetKind(file) is not { } kind) return [];
         IEnumerable<string> names = kind switch
         {
             "mbch" or "scl" or "team" => MapLink.FileAliases(file, file.Document),
             "effect" => [EffectName(file)],
+            WeaponNames.RefKind => WeaponClass(entry.ResolveBlock()) is { } name ? [name] : [],
             _ => entry.BlockPath is { Length: > 0 } block ? [block] : []
         };
         return names.Select(name => new AssetReference(kind, name)).ToList();
     }
+
+    internal static string? WeaponClass(FaBlockToken? block) =>
+        block != null && FaDocument.FindEffective(block.Children, "weaponclass", true)?.Value.Trim() is { Length: > 0 } name
+            ? name : null;
 
     private static string EffectName(GameFile file)
     {
@@ -196,11 +214,14 @@ public static class AssetReferences
     {
         if (!PointsAtEntry(reference.Kind)) return null;
         var key = KeyOf(reference);
-        var matches = entries.Where(e => TargetKind(e.Extension) == reference.Kind && To(e).Any(r => KeyOf(r) == key))
+        var matches = entries.Where(e => TargetKind(e.File) == reference.Kind && To(e).Any(r => KeyOf(r) == key))
             .ToList();
         if (matches.Count < 2) return matches.FirstOrDefault();
         var active = matches.Where(e => !e.IsShadowed).ToList();
         if (active.Count > 0) matches = active;
+        // The game reads .wpn files after weapons.dat, so they have the final say.
+        if (reference.Kind == WeaponNames.RefKind && matches.Any(e => e.Extension == ".wpn"))
+            matches = matches.Where(e => e.Extension == ".wpn").ToList();
         var file = DuplicateResolver.ByPriority(matches.Select(e => e.File).Distinct()).First();
         return matches.First(e => e.File == file);
     }

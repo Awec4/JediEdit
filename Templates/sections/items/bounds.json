@@ -1,0 +1,18 @@
+{
+  "Fields": [
+    {
+      "Field": "min",
+      "Label": "Min Bounds",
+      "Type": "vector3",
+      "Unquoted": true,
+      "Description": "Pickup bounding box minimum (unquoted X Y Z integers, e.g. -16 -16 -2)."
+    },
+    {
+      "Field": "max",
+      "Label": "Max Bounds",
+      "Type": "vector3",
+      "Unquoted": true,
+      "Description": "Pickup bounding box maximum (unquoted X Y Z integers, e.g. 16 16 16)."
+    }
+  ]
+}

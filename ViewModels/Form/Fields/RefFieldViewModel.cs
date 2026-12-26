@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 
@@ -7,11 +8,35 @@ namespace JediEdit.ViewModels;
 
 public sealed class RefFieldViewModel : FieldViewModel
 {
-    public RefFieldViewModel(FieldTemplate template, string value, AssetIndex assets, bool isTopLevel, Action changed)
+    public RefFieldViewModel(FieldTemplate template, string value, AssetIndex assets, bool isTopLevel, Action changed,
+        EnumDataService? enums = null)
         : base(template, value, isTopLevel, changed)
     {
         Suggestions = BuildSuggestions(template.RefKind, assets);
+        if (enums?.GetEnum(template.EnumRef) is { } known)
+        {
+            Suggestions = Suggestions.Union(known.Values.Select(v => v.Value), StringComparer.OrdinalIgnoreCase)
+                .Order(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        if (template.RefKind == WeaponNames.RefKind)
+        {
+            UpdateNote();
+            PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(Value)) UpdateNote();
+            };
+        }
+
         EndInit();
+    }
+
+    /// <summary>The form knows the loaded weapons, file checks do not.</summary>
+    private void UpdateNote()
+    {
+        string name = Value.Trim();
+        Note = name.Length == 0 || Suggestions.Contains(name, StringComparer.OrdinalIgnoreCase)
+            ? string.Empty : WeaponNames.NotLoaded;
     }
 
     private static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets) =>
@@ -28,6 +53,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             "npc" => assets.GetNames(AssetKind.Npc),
             "veh" => assets.GetNames(AssetKind.Vehicle),
             "vwp" => assets.GetNames(AssetKind.VehicleWeapon),
+            WeaponNames.RefKind => assets.GetNames(AssetKind.Weapon),
             "team" => assets.GetNames(AssetKind.Team),
             _ => []
         };

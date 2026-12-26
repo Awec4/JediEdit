@@ -35,7 +35,7 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
   waves alongside blending, alpha tests, depth, culling and vertex colours.
   Toggle approximate glow and inspect warnings for skipped map effects,
   deformations and surface sprites.
-- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.scl`, `.team`, `.siege`, `.npc`, `.veh`, `.vwp`, `.sab`, `.jkb`, `.shader`
+- **Template-driven forms** for formats with a template (`.mbch`, `.mbtc`, `.scl`, `.team`, `.siege`, `.npc`, `.veh`, `.vwp`, `.wpn`, `.itm`, `.sab`, `.jkb`, `.shader`
   today): section tabs, typed field editors (enum, flags, levels, bitmasks, vectors,
   refs, raw block text editors), conditional and variant fields, computed values, add/remove for
   weapon/force, objective and subclass blocks, and a team/class list with drag-to-move

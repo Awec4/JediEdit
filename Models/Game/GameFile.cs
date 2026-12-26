@@ -82,7 +82,7 @@ public sealed class GameFile
     public FaDocument ParseText(string text)
     {
         var document = FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr",
-            CommentsEndWords(Extension), ValuesOnNextLine(Extension));
+            CommentsEndWords(Extension), ValuesOnNextLine(Extension), namedBlocks: Extension == ".wpn");
         document.Encoding = Encoding;
         document.BomLength = BomLength;
         return document;

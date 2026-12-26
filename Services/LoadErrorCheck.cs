@@ -11,9 +11,9 @@ namespace JediEdit.Services;
 /// <c>Required</c> fields, blank class slots, incomplete custom skills, a key
 /// left without a value at the end of its block, a missing closing brace, a
 /// closing brace that touches a value, a missing closing quote, and illegal
-/// blade counts.
+/// blade counts, and unknown or incomplete .wpn attacks.
 /// Files with any of these cannot be saved. Rules follow bg_saga.c and
-/// bg_saberLoad.c.
+/// bg_saberLoad.c, and SWGL's g_weaponLoad.cpp.
 /// </summary>
 public static class LoadErrorCheck
 {
@@ -30,6 +30,8 @@ public static class LoadErrorCheck
             var selectedBlocks = targetBlock != null ? [targetBlock] : allBlocks;
             if (template.Format.Equals("sab", StringComparison.OrdinalIgnoreCase))
                 CheckBladeCounts(selectedBlocks, issues);
+            if (template.Format.Equals("wpn", StringComparison.OrdinalIgnoreCase))
+                CheckAttacks(template, allBlocks, selectedBlocks, issues);
             CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues);
             return issues;
         }
@@ -332,6 +334,43 @@ public static class LoadErrorCheck
                 } last && (known.Contains(last.Key) || MbchValidator.FindField(template, last.Key) != null))
             {
                 Add(issues, block, last.Key, $"'{last.Key}' has no value at the end of its block.");
+            }
+        }
+    }
+
+    /// <summary>The weapon loader raises a fatal error for an attack without a known name or brace,
+    /// and never returns when it reaches the end of the file inside a block.</summary>
+    private static void CheckAttacks(FormatTemplate template, List<FaBlockToken> allBlocks,
+        IEnumerable<FaBlockToken> weapons, List<ValidationIssue> issues)
+    {
+        var attacks = TemplateBlocks.NamedBlocks(template.Fields).ToList();
+        string names = string.Join(", ", attacks.Select(a => $"'{a.HeaderValue}'"));
+        foreach (var weapon in weapons)
+        {
+            string label = BlockLabel(allBlocks, weapon);
+            if (!weapon.IsClosed)
+                Add(issues, null, label, $"'{label}' has no closing brace.");
+
+            foreach (var token in weapon.Children)
+            {
+                if (token is FaBlockToken block && TemplateBlocks.IsNamedBlockKey(attacks, block.Key) &&
+                    !attacks.Any(a => TemplateBlocks.IsBlockOf(block, a)))
+                {
+                    Add(issues, label, $"{block.Key} {block.HeaderValue}".TrimEnd(), block.HeaderValue.Length == 0
+                        ? $"'{block.Key}' has no attack name. Use one of {names}."
+                        : $"'{block.HeaderValue}' is not an attack. Use one of {names}.");
+                }
+                else if (token is FaKeyValueToken { Value.Length: > 0 } pair && TemplateBlocks.IsNamedBlockKey(attacks, pair.Key))
+                {
+                    Add(issues, label, $"{pair.Key} {pair.Value}",
+                        $"'{pair.Key} {pair.Value}' must be followed by '{{', with a space or line break before it.");
+                }
+                else if (token is FaKeyValueToken { Value.Length: 0 } bare && TemplateBlocks.IsNamedBlockKey(attacks, bare.Key) &&
+                         !TemplateBlocks.HasNameBelow(weapon.Children, bare, attacks))
+                {
+                    Add(issues, label, bare.Key,
+                        $"'{bare.Key}' must be followed by {names} and then '{{', with a space or line break before it.");
+                }
             }
         }
     }

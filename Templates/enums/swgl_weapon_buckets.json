@@ -1,0 +1,14 @@
+{
+  "Id": "swgl_weapon_buckets",
+  "Games": ["swgl"],
+  "Source": "OpenJK-SWGL code/game/g_weaponLoad.cpp WPN_WeaponBucket and code/game/weapons.h",
+  "Values": [
+    { "Value": "WB_PISTOLS", "Label": "Pistols", "Description": "One-handed weapons." },
+    { "Value": "WB_BLASTERS", "Label": "Blasters", "Description": "Light blasters." },
+    { "Value": "WB_SPECIALISTS", "Label": "Specialists", "Description": "Weapons such as the flechette, bowcaster and disruptor." },
+    { "Value": "WB_HEAVY_WEAPONS", "Label": "Heavy Weapons", "Description": "Weapons such as the rocket launcher and concussion rifle." },
+    { "Value": "WB_MELEE", "Label": "Melee", "Description": "Lightsaber, melee and stun baton." },
+    { "Value": "WB_THROWABLES", "Label": "Throwables", "Description": "Grenades and explosives." },
+    { "Value": "WB_OTHERS", "Label": "Others", "Description": "Vehicle and NPC weapons that belong in no other group." }
+  ]
+}

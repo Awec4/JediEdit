@@ -1,0 +1,331 @@
+{
+  "Format": "wpn",
+  "Source": "OpenJK-SWGL commit 31d2a0c, code/game/g_weaponLoad.h (WpnParms, AttackDataParms) and g_weaponLoad.cpp (bounds and inheritance).",
+  "Games": [
+    "swgl"
+  ],
+  "Extensions": [
+    ".wpn"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameFields": [
+    "weaponclass",
+    "ammo"
+  ],
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "weaponclass",
+      "Label": "Weapon Class",
+      "Type": "string",
+      "Leading": true,
+      "RequiredWhen": {
+        "Field": "ammo",
+        "Empty": true
+      },
+      "Unique": true,
+      "WarningLength": 31,
+      "MaxLength": 31,
+      "WarningPrefix": "weapon_",
+      "Description": "Classname that items, NPCs and other weapons use (up to 31 characters). A stock classname changes that weapon; any other name adds a new one. It must come before the other values. The game loads names without weapon_ at the start, but items.dat cannot use them, and weapons based on the thermal detonator, trip mine or det pack get a wrong ammo name."
+    },
+    {
+      "Field": "baseweapon",
+      "Label": "Base Weapon",
+      "Type": "string",
+      "EnumRef": "swgl_weapon_classes",
+      "RefKind": "weapon",
+      "WarningLength": 31,
+      "Description": "Weapon Class of the weapon that supplies the values left out here: a stock weapon or one from any loaded .wpn file. WP_* names do not work. If that weapon has a base weapon of its own, its inherited values are only passed on when the game loaded it before this one."
+    },
+    {
+      "Field": "playerUsable",
+      "Label": "Player Usable",
+      "Type": "bool",
+      "Description": "Players can use the weapon. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "weaponCategory",
+      "Label": "Category",
+      "Type": "enum",
+      "EnumRef": "swgl_weapon_categories",
+      "Description": "How characters hold and use the weapon (WC_*). Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "weaponBucket",
+      "Label": "Weapon Slot",
+      "Type": "enum",
+      "EnumRef": "swgl_weapon_buckets",
+      "Description": "Group in the weapon selection (WB_*). Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "weaponmodel",
+      "Label": "Weapon Model",
+      "Type": "modelRef",
+      "RefKind": "modelPath",
+      "WarningLength": 63,
+      "Description": "Weapon model. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "weaponmodel2",
+      "Label": "Second Weapon Model",
+      "Type": "modelRef",
+      "RefKind": "modelPath",
+      "WarningLength": 63,
+      "Description": "Second weapon model. The game shows it instead of the first when it is set. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "weaponicon",
+      "Label": "Weapon Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Icon in the HUD. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "barrelcount",
+      "Label": "Barrel Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 4,
+      "Description": "Number of barrels on the model (0-4). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "scopeType",
+      "Label": "Scope Type",
+      "Type": "enum",
+      "EnumRef": "swgl_scope_types",
+      "Description": "Scope of the weapon (ST_*). The scoped attacks apply while it is in use. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "scopeMask",
+      "Label": "Scope Mask",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Image around the scope view. Not taken from the base weapon."
+    },
+    {
+      "Field": "scopeFullMask",
+      "Label": "Full Screen Mask",
+      "Type": "bool",
+      "Description": "The mask covers the whole screen. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "scopeInsert",
+      "Label": "Scope Insert",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Image inside the scope view. Not taken from the base weapon."
+    },
+    {
+      "Field": "scopeFov",
+      "Label": "Scope Field Of View",
+      "Type": "float",
+      "Description": "Field of view while zoomed. 0 keeps the scope's own. Not taken from the base weapon."
+    },
+    {
+      "Field": "ammotype",
+      "Label": "Ammo Type",
+      "Type": "enum",
+      "EnumRef": "ammo_types",
+      "StoreEnumIndex": true,
+      "Description": "Ammo the weapon uses. The file stores its number. 0 or no value uses the base weapon's. Weapons based on the thermal detonator, trip mine or det pack get their own ammo instead."
+    },
+    {
+      "Field": "ammolowcount",
+      "Label": "Low Ammo Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 200,
+      "Description": "Ammo left when the low ammo warning appears (0-200). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "selectsound",
+      "Label": "Select Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound of selecting the weapon. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "readySound",
+      "Label": "Ready Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound of the idle weapon. Not taken from the base weapon."
+    },
+    {
+      "Field": "stopsound",
+      "Label": "Stop Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound played when firing stops. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "ammo",
+      "Label": "Ammo Pool",
+      "Type": "enum",
+      "EnumRef": "ammo_types",
+      "Leading": true,
+      "Description": "Ammo pool that the next two values change, for every weapon that uses it."
+    },
+    {
+      "Field": "ammoicon",
+      "Label": "Ammo Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "HUD icon of the ammo pool."
+    },
+    {
+      "Field": "ammomax",
+      "Label": "Max Ammo",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Most ammo a player can carry in the pool (0-1000)."
+    },
+    {
+      "Field": "weapontype",
+      "Label": "Weapon Type (Legacy)",
+      "Type": "string",
+      "Leading": true,
+      "Description": "Old key that the game skips."
+    },
+    {
+      "Field": "firingforce",
+      "Label": "Firing Force (Legacy)",
+      "Type": "string",
+      "Description": "Old key that the game skips."
+    },
+    {
+      "Field": "chargeforce",
+      "Label": "Charge Force (Legacy)",
+      "Type": "string",
+      "Description": "Old key that the game skips."
+    },
+    {
+      "Field": "altchargeforce",
+      "Label": "Alt Charge Force (Legacy)",
+      "Type": "string",
+      "Description": "Old key that the game skips."
+    },
+    {
+      "Field": "selectforce",
+      "Label": "Select Force (Legacy)",
+      "Type": "string",
+      "Description": "Old key that the game skips."
+    },
+    {
+      "Field": "main",
+      "Label": "Main Attack",
+      "Type": "block",
+      "BlockName": "attackDefinition",
+      "HeaderValue": "main",
+      "FieldsRef": "wpn/attack",
+      "Description": "Primary fire."
+    },
+    {
+      "Field": "alt",
+      "Label": "Alt Attack",
+      "Type": "block",
+      "BlockName": "attackDefinition",
+      "HeaderValue": "alt",
+      "FieldsRef": "wpn/attack",
+      "Description": "Alternate fire."
+    },
+    {
+      "Field": "scoped_main",
+      "Label": "Scoped Main Attack",
+      "Type": "block",
+      "BlockName": "attackDefinition",
+      "HeaderValue": "scoped_main",
+      "FieldsRef": "wpn/attack",
+      "Description": "Primary fire while using the scope."
+    },
+    {
+      "Field": "scoped_alt",
+      "Label": "Scoped Alt Attack",
+      "Type": "block",
+      "BlockName": "attackDefinition",
+      "HeaderValue": "scoped_alt",
+      "FieldsRef": "wpn/attack",
+      "Description": "Alternate fire while using the scope."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "baseweapon",
+        "Header": "Base Weapon",
+        "Format": "enum"
+      },
+      {
+        "Field": "weaponCategory",
+        "Header": "Category",
+        "Format": "enum"
+      },
+      {
+        "Field": "weaponBucket",
+        "Header": "Slot",
+        "Format": "enum"
+      },
+      {
+        "Field": "scopeType",
+        "Header": "Scope",
+        "Format": "enum"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Weapon",
+      "Fields": [
+        "weaponclass",
+        "baseweapon",
+        "playerUsable",
+        "weaponCategory",
+        "weaponBucket",
+        "weaponmodel",
+        "weaponmodel2",
+        "weaponicon",
+        "barrelcount"
+      ]
+    },
+    {
+      "Title": "Scope",
+      "Fields": [
+        "scopeType",
+        "scopeMask",
+        "scopeFullMask",
+        "scopeInsert",
+        "scopeFov"
+      ]
+    },
+    {
+      "Title": "Ammo & Sounds",
+      "Fields": [
+        "ammotype",
+        "ammolowcount",
+        "selectsound",
+        "readySound",
+        "stopsound"
+      ]
+    },
+    {
+      "Title": "Ammo Pool",
+      "Fields": [
+        "ammo",
+        "ammoicon",
+        "ammomax"
+      ]
+    }
+  ]
+}

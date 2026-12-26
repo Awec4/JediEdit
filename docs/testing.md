@@ -125,7 +125,7 @@ suggestions and the 16384-byte limit.
 `EnumTemplateTests` checks enum values, rank metadata, game-specific lists
 and attribute hover help. The attribute fingerprint includes the reviewed
 labels, descriptions and effects.
-`ResolvedEnumTests` compares all 30 enum IDs across unscoped, JA, SWGL
+`ResolvedEnumTests` compares all 43 enum IDs across unscoped, JA, SWGL
 and MB2 lookups against `JediEdit.Tests/EnumFingerprints.txt`. After the ID,
 each column in that order is a SHA-256 of the serialized enum and its display
 labels. A dash repeats the unscoped hash and `missing` records an unavailable

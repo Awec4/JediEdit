@@ -1331,6 +1331,15 @@
 .vwp - splashDamage 0 10000
 .vwp - splashRadius 0 5000
 .vwp - width 1 256
+.itm - classname
+.itm - count 150 400
+.itm - icon
+.itm - itemname ITM_AMMO_FLAMER_PICKUP ITM_NOGHRI_STICK_PICKUP ITM_TUSKEN_RIFLE_PICKUP
+.itm - max
+.itm - min
+.itm - tag AMMO_FLAMER WP_NOGHRI_STICK
+.itm - type IT_AMMO IT_WEAPON
+.itm - worldmodel
 items.dat - classname
 items.dat - count 1 1000
 items.dat - icon

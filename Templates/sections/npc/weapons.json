@@ -6,9 +6,11 @@
         "Label": "Weapons",
         "Type": "enumFlags",
         "EnumRef": "weapons",
+        "RefKind": "weapon",
+        "RefGames": ["swgl"],
         "Multi": true,
         "Repeated": true,
-        "Description": "Weapons carried by the NPC; authored as repeated weapon lines."
+        "Description": "Weapons carried by the NPC; authored as repeated weapon lines. SWGL also takes the weapon class of any loaded weapon, such as weapon_z6."
       },
       {
         "Field": "altFire",

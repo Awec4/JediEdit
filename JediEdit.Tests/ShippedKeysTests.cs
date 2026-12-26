@@ -82,6 +82,7 @@ public sealed class ShippedKeysTests
     [InlineData("a.scl", "ClassInfo\n{\n\tname \"Scout\"\n\tweapons WP_MELEE\n\tuishader \"gfx/a\"\n\tclass_shader \"gfx/b\"\n}\n")]
     [InlineData("a.siege", "Teams\n{\n\tteam1 A\n\tteam2 B\n}\nA\n{\n\tRequiredObjectives 1\n}\nB\n{\n\tRequiredObjectives 1\n}\n")]
     [InlineData("items.dat", "{\n\titemname ITM_MEDPAK_PICKUP\n\tclassname item_medpak\n}\n")]
+    [InlineData("a.itm", "{\n\titemname ITM_TUSKEN_RIFLE_PICKUP\n\ticon gfx/a\n}\n")]
     [InlineData("weapons.dat", "{\n\tweapontype WP_MELEE\n\tweaponclass weapon_melee\n}\n{\n\tammo AMMO_FORCE\n\tammomax 100\n}\n")]
     public void MinimalFiles_HaveNoErrors(string name, string text)
     {

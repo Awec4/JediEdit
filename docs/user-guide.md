@@ -278,7 +278,7 @@ The grid on the left lists every loaded entry.
   `.vwp` each vehicle weapon block is its own row; for `.sab` each lightsaber
   block is its own row; for `items.dat` each anonymous block is named by its
   `itemname`; for `weapons.dat` each anonymous block is named by `weapontype`,
-  `ammo`, or `weaponclass`),
+  `ammo`, or `weaponclass`; for `.wpn` by `weaponclass` or `ammo`; for `.itm` by `itemname`),
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
@@ -418,7 +418,7 @@ Binary files show a byte comparison result without a text preview.
 ### Find what refers to an entry
 
 Open **References** to list every entry that names the selected class, team, saber, NPC,
-vehicle, vehicle weapon, material or effect. Each result shows the fields that contain the
+vehicle, vehicle weapon, SWGL weapon, material or effect. Each result shows the fields that contain the
 name. **Go to file** selects that entry and clears filters that hide it. Unsaved edits count.
 
 The search covers the text files in the profile that have a form, plus `.efx` effects and `.ent`
@@ -461,7 +461,7 @@ Field editors depend on the field type:
 | Field type | Editor |
 | --- | --- |
 | `string`, `int`, `float` | Text box with validation |
-| `vector3` | Three `X` / `Y` / `Z` text boxes (for example `.veh` `centerOfGravity`) |
+| `vector3` | Three `X` / `Y` / `Z` text boxes (for example `.veh` `centerOfGravity`), or named ones such as **Easy**, **Medium** and **Hard** in `.wpn` |
 | `bool` | Checkbox (`1` / `0`; existing numeric qboolean values are accepted) |
 | `enum` | Dropdown with labels and descriptions |
 | `enumFlags` | Checkbox list of pipe-separated tokens |
@@ -690,6 +690,30 @@ can be added and removed. The radar bounds and the **AutoMap**, **Help Icons** a
 **Levelshot Descriptions** tabs are Movie Battles II additions that Jedi Academy does
 not read, so they only show in MB2 profiles; other profiles can still edit them in **Raw**. `UseTeam` references still feed the **Used by maps**
 linkage, and the `levelshot`/automap/help-icon graphics use shader suggestions.
+
+For SWGL `.wpn` files each weapon is one row. **Weapon**, **Scope**, **Ammo & Sounds** and
+**Ammo Pool** hold the weapon's own values. **Main Attack**, **Alt Attack**, **Scoped Main Attack**
+and **Scoped Alt Attack** each edit one `attackDefinition` block. A tab for an attack that the file
+does not have is empty, and its first value adds the block. To remove an attack, delete its block in
+**Raw**. An empty field usually means that the game takes the value from the **Base Weapon**.
+The form does not show inherited values. JediEdit does not save a weapon with an unknown attack name, a missing brace or no
+**Weapon Class**. SWGL's own `weapons.dat` can also contain `attackDefinition` blocks. Edit those in **Raw**.
+
+In SWGL profiles, other forms can use these weapons by their **Weapon Class**. NPC **Weapons**, the
+`items.dat` **Tag** and the `.wpn` **Base Weapon** list the classes from loaded `.wpn` files and
+`weapons.dat`. A weapon that already has a `WP_*` name is listed under that name only. A class marked
+**(not loaded)** is in the file you are editing, but no loaded file defines it. **Base Weapon** shows a
+note instead. Start a **Weapon Class** with `weapon_`: the game loads other names, and NPCs and base weapons
+can use them, but `items.dat` cannot. JediEdit warns about them. **Go to** opens the
+weapon. If a `.wpn` file changes a weapon from `weapons.dat`, it opens the `.wpn` file. **References** on a
+weapon lists its NPCs, items and dependent weapons, and the `NPC_Weapon` keys of `.ent` files.
+
+SWGL reads `.itm` files after `items.dat`, and both have the same form. A built-in **Item Name** changes
+that item, so the block only needs the values that differ. Any other name adds an item, which needs a
+**Classname**. A `.wpn` weapon gets a warning when no loaded `.itm` file or `items.dat` has an item with
+the **Type** `IT_WEAPON` and the weapon's class or `WP_*` name as its **Tag**. NPCs can use such a weapon,
+but maps and the `give` command cannot refer to it by name. Load the mod's item files together with
+its weapons. Stock weapons are only checked when an `items.dat` is loaded.
 
 The `.mbch` **Identity** tab lists every `.mbtc` that references that class and
 every `.siege` map that uses it (through its teams), with clickable entries that

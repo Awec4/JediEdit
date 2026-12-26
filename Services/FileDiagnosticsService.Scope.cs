@@ -24,6 +24,23 @@ public static partial class FileDiagnosticsService
             }
         }
 
+        foreach (var named in TemplateBlocks.NamedBlocks(fields))
+        {
+            string name = $"{named.BlockName ?? named.Field} {named.HeaderValue}";
+            var children = scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)).ToList();
+            if (children.Count > 1)
+            {
+                issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{blockLabel} / {name}",
+                    $"'{name}' appears {children.Count} times. The game applies them in order, and the form shows only the last. " +
+                    "Merge them in Raw.", null, DiagnosticFixKind.None, blockKey, null, null, targetBlock));
+            }
+
+            foreach (var child in children)
+            {
+                ScanScope(child.Children, name, $"{blockLabel} / {name}", named.Fields, template, enums, issues, child);
+            }
+        }
+
         FieldTemplate? ResolveField(string key) =>
             fields.FirstOrDefault(f => f.Field.Equals(key, StringComparison.OrdinalIgnoreCase) &&
                                        f.IsScalar)
@@ -87,6 +104,19 @@ public static partial class FileDiagnosticsService
             // Search the passed field list first (blockList/block scopes carry
             // their own child fields), then the template's named/dynamic fields.
             var field = ResolveField(kv.Key);
+            if (field == null && TemplateBlocks.IsNamedBlockKey(fields, kv.Key))
+            {
+                // The load check reports a missing name or block.
+                if (TemplateBlocks.HasNameBelow(scope, kv, fields))
+                {
+                    issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
+                        $"Put the name on the same line as '{kv.Key}'. The form cannot show it otherwise.",
+                        null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
+                }
+
+                continue;
+            }
+
             if (field == null)
             {
                 if (template.Fields.Any(f => f.Type == "anonymousBlocks"))
@@ -151,7 +181,7 @@ public static partial class FileDiagnosticsService
             }
 
             // An argument list can contain individually quoted paths, e.g. animMap frames.
-            if (field.Type == "directive" && !kv.IsValueQuoted) continue;
+            if (field.Type == "directive" && !kv.IsValueQuoted && field.Regex == null) continue;
             var valueIssue = MbchValidator.ValidateValue(kv.Key, value, field, enums, kv.IsValueQuoted);
             if (valueIssue != null)
             {

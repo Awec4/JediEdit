@@ -207,6 +207,14 @@ public static class MbchValidator
             }
         }
 
+        foreach (var named in TemplateBlocks.NamedBlocks(blockFields))
+        {
+            foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
+            {
+                ValidateBlockChildren(child, named.Fields, enums, issues, $"{blockName}:{child.Key} {named.HeaderValue}");
+            }
+        }
+
         foreach (var kv in block.Children.OfType<FaKeyValueToken>())
         {
             var field = blockFields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
@@ -261,6 +269,12 @@ public static class MbchValidator
         return null;
     }
 
+    /// <summary>Checks a value against the pattern of its field.</summary>
+    internal static ValidationIssue? PatternIssue(string fieldKey, string value, FieldTemplate field) =>
+        field.Regex == null || Regex.IsMatch(value.Trim(), $"^(?:{field.Regex})$", RegexOptions.IgnoreCase)
+            ? null
+            : new ValidationIssue(fieldKey, $"The game cannot read '{value.Trim()}' here. {field.Description}".TrimEnd(), true);
+
     /// <summary>Validates a single value against its template field.</summary>
     public static ValidationIssue? ValidateValue(
         string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true)
@@ -293,6 +307,16 @@ public static class MbchValidator
             issues.Add(lengthIssue);
         }
 
+        if (PatternIssue(fieldKey, trimmed, field) is { } patternIssue)
+        {
+            issues.Add(patternIssue);
+        }
+
+        if (field.WarningPrefix is { } prefix && !trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' should start with '{prefix}'. {field.Description}".TrimEnd(), false));
+        }
+
         switch (field.Type)
         {
             case "int":
@@ -313,6 +337,14 @@ public static class MbchValidator
                 }
 
                 issues.AddRange(RangeCheck(fieldKey, trimmed, field));
+                break;
+
+            // The game stops at the suffix of a C number, so it reads the value as intended.
+            case "float" when trimmed.EndsWith("f", StringComparison.OrdinalIgnoreCase) &&
+                              float.TryParse(trimmed[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out float suffixed) &&
+                              float.IsFinite(suffixed):
+                issues.Add(new ValidationIssue(fieldKey, $"The game ignores the 'f' in '{trimmed}'. Remove it.", false));
+                issues.AddRange(RangeCheck(fieldKey, trimmed[..^1], field));
                 break;
 
             case "float":
@@ -338,6 +370,13 @@ public static class MbchValidator
 
                 for (int i = 0; i < components.Length; i++)
                 {
+                    if (field.WholeNumbers && !int.TryParse(components[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                    {
+                        issues.Add(new ValidationIssue(fieldKey,
+                            $"'{components[i]}' is not a whole number. The game drops everything after the leading digits.", true));
+                        break;
+                    }
+
                     if (!float.TryParse(components[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float component) ||
                         float.IsNaN(component) || float.IsInfinity(component))
                     {
@@ -363,10 +402,16 @@ public static class MbchValidator
             }
 
             // Free text with a list of known names. The list may be incomplete, so only warn.
-            case "string" when field.EnumRef != null:
+            case "string" when field.EnumRef != null && WeaponNames.Accepts(field, trimmed, enums.Game):
+                if (WeaponNames.UnusualClass(fieldKey, trimmed) is { } unusual) issues.Add(unusual);
+                break;
+
+            case "string" when field.EnumRef != null && !field.AllowOtherValues:
                 if (enums.GetEnum(field.EnumRef) is { } known && !known.Contains(trimmed) && !field.IsStandalone(trimmed))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a known {field.EnumRef} value.", false));
+                    issues.Add(new ValidationIssue(fieldKey, field.RefKind == WeaponNames.RefKind
+                        ? $"'{trimmed}' does not work here. Use a Weapon Class such as weapon_blaster."
+                        : $"'{trimmed}' is not a known {field.EnumRef} value.", false));
                 }
 
                 break;
@@ -390,7 +435,8 @@ public static class MbchValidator
                     break;
                 }
 
-                if (data != null && data.Values.All(v => !v.Value.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+                if (data != null && !WeaponNames.Accepts(field, trimmed, enums.Game) &&
+                    data.Values.All(v => !v.Value.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
                     issues.Add(new ValidationIssue(fieldKey,
                         $"'{trimmed}' is not an allowed {field.EnumRef} value.", true));
@@ -415,7 +461,12 @@ public static class MbchValidator
 
                 foreach (string token in trimmed.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
-                    if (data.Values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
+                    if (data.Contains(token)) continue;
+                    if (WeaponNames.Accepts(field, token, enums.Game))
+                    {
+                        if (WeaponNames.UnusualClass(fieldKey, token) is { } unusualToken) issues.Add(unusualToken);
+                    }
+                    else if (data.Values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
                             $"'{token}' is not an allowed {field.EnumRef} value.", true));

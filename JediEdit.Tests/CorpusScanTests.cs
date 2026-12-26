@@ -20,7 +20,7 @@ public sealed class CorpusScanTests
     ];
 
     private static readonly string[] FormExtensions =
-        [".mbch", ".mbtc", ".npc", ".veh", ".sab", ".jkb", ".scl", ".team", ".siege", ".vwp"];
+        [".mbch", ".mbtc", ".npc", ".veh", ".sab", ".jkb", ".scl", ".team", ".siege", ".vwp", ".wpn", ".itm"];
 
     /// <summary>Loose files that have a form, by format. The base game ships one items.dat and one
     /// weapons.dat, so those also come from archives and are grouped by file name.</summary>

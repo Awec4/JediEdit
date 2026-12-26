@@ -17,14 +17,16 @@ public sealed class FaParser
     private readonly bool _anonymousNestedBlocks;
     private readonly bool _commentsEndWords;
     private readonly bool _valuesOnNextLine;
+    private readonly bool _namedBlocks;
     private bool InDirectiveScope => _anonymousNestedBlocks && _depth > 0;
     private int _pos;
     private int _depth;
 
     private FaParser(string text, bool anonymousNestedBlocks = false, bool commentsEndWords = false,
-        bool valuesOnNextLine = false)
+        bool valuesOnNextLine = false, bool namedBlocks = false)
     {
         _s = text;
+        _namedBlocks = namedBlocks;
         _valuesOnNextLine = valuesOnNextLine;
         _commentsEndWords = commentsEndWords;
         _anonymousNestedBlocks = anonymousNestedBlocks;
@@ -35,11 +37,13 @@ public sealed class FaParser
     /// <summary>When nested blocks are anonymous, only root lines can introduce named blocks.
     /// When comments end words, <c>100//note</c> is the value 100 and a comment; otherwise
     /// <c>//</c> needs whitespace before it, as in the game's plain tokenizer.
-    /// When values can be on the next line, a quoted text below a key without a value belongs to it.</summary>
+    /// When values can be on the next line, a quoted text below a key without a value belongs to it.
+    /// With named blocks, <c>attackDefinition main {</c> opens a block on one line, and a comment may
+    /// stand between the name and the brace.</summary>
     public static FaDocument Parse(string text, bool anonymousNestedBlocks, bool commentsEndWords = false,
-        bool valuesOnNextLine = false)
+        bool valuesOnNextLine = false, bool namedBlocks = false)
     {
-        var parser = new FaParser(text, anonymousNestedBlocks, commentsEndWords, valuesOnNextLine);
+        var parser = new FaParser(text, anonymousNestedBlocks, commentsEndWords, valuesOnNextLine, namedBlocks);
         var document = new FaDocument();
         try
         {
@@ -346,6 +350,14 @@ public sealed class FaParser
         string separator, string value, bool isValueQuoted)
     {
         string trailing = ReadWhitespaceRun();
+        if (_namedBlocks && trailing.Length > 0 && _pos < _s.Length && _s[_pos] == '{')
+        {
+            var named = ParseBlock(leading, key, isKeyQuoted, braceSeparator: trailing, value, isValueQuoted);
+            named.KeySeparator = separator;
+            tokens.Add(named);
+            return;
+        }
+
         string trailingComment = string.Empty;
         if (_pos < _s.Length && _s[_pos] == '/' && PeekChar(1) == '/')
         {
@@ -356,7 +368,7 @@ public sealed class FaParser
 
         // "NAME // comment" above a brace is still a header; a key with a value is not.
         // In an anonymous scope a following brace belongs to a sibling, even after a bare flag.
-        bool commentedHeader = value.Length == 0;
+        bool commentedHeader = value.Length == 0 || _namedBlocks;
         if (!InDirectiveScope && (trailingComment.Length == 0 || commentedHeader) &&
             TryConsumeBlockOpen(out string gapRaw, out string braceLeading))
         {
@@ -558,6 +570,12 @@ public sealed class FaParser
             char c = _s[_pos];
             if (c == '\r' || c == '\n' || (InDirectiveScope && c == '{') ||
                 (c == '}' && _depth > 0 && openBraces == 0))
+            {
+                break;
+            }
+
+            // The game splits words at spaces, so a brace that touches the name is part of it.
+            if (_namedBlocks && c == '{' && _pos > start && _s[_pos - 1] is ' ' or '\t')
             {
                 break;
             }

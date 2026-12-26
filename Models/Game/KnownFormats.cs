@@ -76,6 +76,9 @@ public static class KnownFormats
                !ReadOnlyRawExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
+    internal static bool IsWeaponData(string entryName) =>
+        Path.GetFileName(entryName).Equals("weapons.dat", StringComparison.OrdinalIgnoreCase);
+
     public static bool IsDatFormat(string entryName)
     {
         return Path.GetExtension(entryName).Equals(".dat", StringComparison.OrdinalIgnoreCase);

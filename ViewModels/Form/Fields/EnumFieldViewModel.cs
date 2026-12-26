@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
 
@@ -9,14 +10,15 @@ namespace JediEdit.ViewModels;
 
 public sealed class EnumFieldViewModel : FieldViewModel
 {
-    public EnumFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+    public EnumFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed,
+        AssetIndex? assets = null)
         : base(template, value, isTopLevel, changed)
     {
         var data = enums.GetEnum(template.EnumRef);
         Options = [];
         if (data != null)
         {
-            foreach (var enumValue in data.Values)
+            foreach (var enumValue in WeaponNames.Options(template, value, enums, assets))
             {
                 Options.Add(new EnumOptionViewModel(enumValue.Value,
                     enumValue.IsIncomplete ? enumValue.DisplayLabel + " (incomplete)" : enumValue.DisplayLabel,

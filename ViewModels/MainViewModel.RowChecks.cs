@@ -62,7 +62,7 @@ public sealed partial class MainViewModel
 
             var old = known.GetValueOrDefault((file, entry.BlockIndex));
             if (old?.Revision != file.Revision) old = null;
-            var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles);
+            var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems);
             rows.Add(row);
             if (template == null) continue;
 
@@ -156,6 +156,7 @@ public sealed partial class MainViewModel
                         size += files[next].Count;
                     }
 
+                    var weaponItems = profile.WeaponItems(enums);
                     var results = new List<(EntryRowViewModel Row, RowValues Values)>[batch.Count];
                     await Task.Run(() => Parallel.For(0, batch.Count, options, i =>
                     {
@@ -167,7 +168,7 @@ public sealed partial class MainViewModel
                         {
                             token.ThrowIfCancellationRequested();
                             values.Add((row, row.Compute(document, blocks, check.Template, enums, power, resolveImage,
-                                columns: row.NeedsColumns, checks: true)));
+                                columns: row.NeedsColumns, checks: true, weaponItems)));
                         }
                         results[i] = values;
                     }), token);
@@ -176,6 +177,8 @@ public sealed partial class MainViewModel
                     for (int i = 0; i < batch.Count; i++)
                     {
                         if (batch[i].File.Revision != batch[i].Revision) continue;
+                        // An edited item file already updated these rows, or they are still waiting.
+                        if (batch[i].File.Extension == ".wpn" && profile.WeaponItems(enums) != weaponItems) continue;
                         foreach (var (row, values) in results[i]) row.Apply(values, batch[i].Revision);
                     }
 

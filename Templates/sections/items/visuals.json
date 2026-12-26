@@ -1,0 +1,25 @@
+{
+  "Fields": [
+    {
+      "Field": "icon",
+      "Label": "Icon",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "Description": "HUD icon shader name."
+    },
+    {
+      "Field": "worldmodel",
+      "Label": "World Model",
+      "Type": "modelRef",
+      "RefKind": "modelPath",
+      "Description": "World model shown for the pickup (max 63 characters)."
+    },
+    {
+      "Field": "pickupsound",
+      "Label": "Pickup Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "Description": "Sound played when the item is picked up."
+    }
+  ]
+}

@@ -76,7 +76,7 @@ public sealed class ReferenceIndex(TemplateService templates)
         var found = new List<FoundReference>();
         if (template == null)
         {
-            ScanWords(extension, document.Serialize(), found);
+            ScanWords(extension, document.Serialize(), gameId, found);
             return found;
         }
 
@@ -108,6 +108,12 @@ public sealed class ReferenceIndex(TemplateService templates)
         int blockIndex, string location, string? gameId, List<FoundReference> found)
     {
         ScanFields(scope, fields, template, blockIndex, location, gameId, found);
+        foreach (var named in TemplateBlocks.NamedBlocks(fields).Where(f => f.IsForGame(gameId)))
+        {
+            foreach (var block in scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
+                ScanScope(block.Children, named.Fields, null, blockIndex, $"{location}{named.Label} / ", gameId, found);
+        }
+
         foreach (var list in fields.Where(f => f.Type == "blockList" && f.IsForGame(gameId)))
         {
             foreach (var block in TemplateBlocks.FindInScope(scope, list))
@@ -130,7 +136,7 @@ public sealed class ReferenceIndex(TemplateService templates)
             // The label of a dynamic field describes a group of keys.
             string label = field.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase) && field.Label.Length > 0
                 ? field.Label : token.Key;
-            foreach (var reference in AssetReferences.Parse(field, token.Key, token.Value, Sibling))
+            foreach (var reference in AssetReferences.Parse(field, token.Key, token.Value, Sibling, gameId))
             {
                 if (AssetReferences.PointsAtEntry(reference.Kind))
                     found.Add(new FoundReference(blockIndex, location + label, reference));
@@ -139,7 +145,7 @@ public sealed class ReferenceIndex(TemplateService templates)
     }
 
     /// <summary>Effects and map entities have no template. Only keys with a known meaning count.</summary>
-    private static void ScanWords(string extension, string text, List<FoundReference> found)
+    private static void ScanWords(string extension, string text, string? gameId, List<FoundReference> found)
     {
         var words = AssetReferences.Words(text).ToList();
         for (int i = 0; i + 1 < words.Count; i++)
@@ -150,6 +156,7 @@ public sealed class ReferenceIndex(TemplateService templates)
                 (".efx", "shader" or "shaders") => "shader",
                 (".efx", "playfx" or "impactfx" or "deathfx" or "emitfx") => "effect",
                 (".ent", "npc_type") => "npc",
+                (".ent", "npc_weapon") when gameId == GameKind.SWGL.TemplateId() => WeaponNames.RefKind,
                 (".ent", "fxfile") => "effect",
                 _ => null
             };
@@ -165,7 +172,10 @@ public sealed class ReferenceIndex(TemplateService templates)
             i += list ? 2 : 1;
             for (; i < words.Count && words[i] is not ("]" or "{" or "}"); i++)
             {
-                if (words[i].Length > 0) found.Add(new FoundReference(-1, key, new AssetReference(kind, words[i])));
+                if (kind == WeaponNames.RefKind)
+                    found.AddRange(AssetReferences.Weapons(WeaponNames.SpawnerClasses(words[i].Trim()))
+                        .Select(reference => new FoundReference(-1, key, reference)));
+                else if (words[i].Length > 0) found.Add(new FoundReference(-1, key, new AssetReference(kind, words[i])));
                 if (!list) break;
             }
         }

@@ -7,6 +7,15 @@ releases yet; changes are grouped under Unreleased.
 
 ### Added
 
+- SWGL `.wpn` files have a form for the weapon, its scope, ammo and sounds, and a tab for each attack
+  (main, alt and the two scoped ones). Entering the first value of a missing attack creates it.
+  Checks cover the value limits of the game's loader and attacks that would stop it from loading.
+- SWGL `.itm` files have the same form as `items.dat`. They can add items under new names or change
+  some values of a built-in item. A new item without a classname is reported.
+- In SWGL profiles, a `.wpn` weapon that no loaded `.itm` file or `items.dat` has an item for gets a warning.
+- In SWGL profiles, the NPC **Weapons**, `items.dat` **Tag** and `.wpn` **Base Weapon** fields offer the
+  weapons of loaded `.wpn` files. **Go to** and **References** connect weapons with the files that use them.
+  Weapon classes that do not start with `weapon_` get a warning, because `items.dat` cannot use them.
 - A **Glossary** explains saber styles, classes, attributes, weapons, flags and the other values
   that the active game's forms offer. Search it from the toolbar, or open it at a field's value with
   the **?** button, **Shift+F1** or the right-click menu. Values without a description are marked.

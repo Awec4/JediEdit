@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 
 namespace JediEdit.Services;
 
 /// <summary>Resolves blockList fields to their document blocks, including
 /// name-sourced lists (.siege teams) and lists nested inside another block.</summary>
-public static class TemplateBlocks
+public static partial class TemplateBlocks
 {
     public static List<FaBlockToken> Find(FaDocument document, FieldTemplate list, FaBlockToken? parent = null)
     {
@@ -30,6 +31,40 @@ public static class TemplateBlocks
         return scope.OfType<FaBlockToken>()
             .Where(b => b.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             .ToList();
+    }
+
+    /// <summary>Whether a block is the one a <c>block</c> field edits, by key and, if the field has one, header value.</summary>
+    public static bool IsBlockOf(FaBlockToken block, FieldTemplate field) =>
+        block.Key.Equals(field.BlockName ?? field.Field, StringComparison.OrdinalIgnoreCase) &&
+        (field.HeaderValue == null || HeaderName(block).Equals(field.HeaderValue, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The name after a block's key, without the comments that the game skips around it.</summary>
+    private static string HeaderName(FaBlockToken block) => block.IsHeaderValueQuoted || !block.HeaderValue.Contains("/*")
+        ? block.HeaderValue : HeaderComment().Replace(block.HeaderValue, " ").Trim();
+
+    [GeneratedRegex(@"(?<!\S)/\*.*?\*/")]
+    private static partial Regex HeaderComment();
+
+    /// <summary>Fields for blocks inside an entry that are told apart by a name after their key (.wpn attacks).</summary>
+    public static IEnumerable<FieldTemplate> NamedBlocks(IEnumerable<FieldTemplate> fields) =>
+        fields.Where(f => f.Type == "block" && f.HeaderValue != null);
+
+    /// <summary>Whether a key opens such a block, whatever name follows it.</summary>
+    public static bool IsNamedBlockKey(IEnumerable<FieldTemplate> fields, string key) =>
+        NamedBlocks(fields).Any(f => key.Equals(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether the name for a named block's key without a value is on a later line, with its
+    /// brace. The game accepts that, but the parser keeps the two apart as a key and a block.</summary>
+    public static bool HasNameBelow(List<FaToken> scope, FaKeyValueToken key, IEnumerable<FieldTemplate> fields)
+    {
+        // A quoted blank is a name to the game, and not a valid one.
+        if (key.Value.Length > 0 || key.IsValueQuoted) return false;
+        var next = scope.Skip(scope.IndexOf(key) + 1).FirstOrDefault(t => t is not (FaBlankToken or FaCommentToken));
+        // The game reads main{ as one word.
+        return next is FaBlockToken { HeaderValue.Length: 0 } block &&
+            (block.IsKeyQuoted || !block.BraceOnSameLine || block.KeySeparator.Length + block.BraceSeparator.Length > 0) &&
+            NamedBlocks(fields).Any(f => key.Key.Equals(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase) &&
+                block.Key.Equals(f.HeaderValue, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Number of a list block such as WeaponInfo2, or null when the key is not

@@ -1,0 +1,18 @@
+{
+  "Id": "swgl_weapon_categories",
+  "Games": ["swgl"],
+  "Source": "OpenJK-SWGL code/game/g_weaponLoad.cpp WPN_WeaponCategory and code/game/weapons.h",
+  "Values": [
+    { "Value": "WC_NONE", "Label": "None", "Description": "Uses the base weapon's category." },
+    { "Value": "WC_MELEE", "Label": "Melee", "Description": "Unarmed combat." },
+    { "Value": "WC_MELEE_1H", "Label": "One-Handed Melee", "Description": "Held like the Tusken staff." },
+    { "Value": "WC_PISTOL", "Label": "Pistol", "Description": "Held like the Bryar pistol." },
+    { "Value": "WC_LIGHT", "Label": "Light", "Description": "Held like the E-11 blaster." },
+    { "Value": "WC_HEAVY", "Label": "Heavy", "Description": "Held like the bowcaster or rocket launcher." },
+    { "Value": "WC_GRENADE", "Label": "Grenade", "Description": "Thrown like a thermal detonator." },
+    { "Value": "WC_EXPLOSIVE", "Label": "Explosive", "Description": "Placed like a det pack." },
+    { "Value": "WC_MINIGUN", "Label": "Minigun", "Description": "Held like the Z-6." },
+    { "Value": "WC_SNIPER", "Label": "Sniper", "Description": "Held like the disruptor." },
+    { "Value": "WC_STUN_BATON", "Label": "Stun Baton", "Description": "Only for the stun baton." }
+  ]
+}

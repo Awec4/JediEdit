@@ -1,0 +1,31 @@
+{
+  "Id": "swgl_attack_types",
+  "Games": ["swgl"],
+  "Source": "OpenJK-SWGL code/game/g_weaponLoad.cpp ATK_FiringLogic and code/game/weapons.h",
+  "Values": [
+    { "Value": "FL_MELEE", "Label": "Melee" },
+    { "Value": "FL_BLASTER", "Label": "Blaster" },
+    { "Value": "FL_FLAMETHROWER", "Label": "Flamethrower" },
+    { "Value": "FL_BLASTER_CHARGED", "Label": "Blaster Charged" },
+    { "Value": "FL_BOWCASTER", "Label": "Bowcaster" },
+    { "Value": "FL_BEAM", "Label": "Beam" },
+    { "Value": "FL_FULL_BEAM", "Label": "Full Beam" },
+    { "Value": "FL_BEAM_CHARGED", "Label": "Beam Charged" },
+    { "Value": "FL_GRENADE_LAUNCHER", "Label": "Grenade Launcher" },
+    { "Value": "FL_DEMP2", "Label": "DEMP2" },
+    { "Value": "FL_DEMP2_ALT", "Label": "DEMP2 Alt" },
+    { "Value": "FL_FLECHETTE", "Label": "Flechette" },
+    { "Value": "FL_FLECHETTE_ALT", "Label": "Flechette Alt" },
+    { "Value": "FL_NOGHRI", "Label": "Noghri" },
+    { "Value": "FL_MISSILE", "Label": "Missile" },
+    { "Value": "FL_MISSILE_AIMED", "Label": "Missile Aimed" },
+    { "Value": "FL_LASER_TRAP", "Label": "Laser Trap" },
+    { "Value": "FL_PROXIMITY_TRAP", "Label": "Proximity Trap" },
+    { "Value": "FL_EXPLOSIVES", "Label": "Explosives" },
+    { "Value": "FL_GRENADE", "Label": "Grenade" },
+    { "Value": "FL_IMPACT_GRENADE", "Label": "Impact Grenade" },
+    { "Value": "FL_STUNBATON", "Label": "Stun Baton" },
+    { "Value": "FL_SBD", "Label": "SBD" },
+    { "Value": "FL_OTHER", "Label": "Other", "Description": "For weapons without their own attack type yet." }
+  ]
+}

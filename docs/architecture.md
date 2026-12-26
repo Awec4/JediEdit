@@ -121,6 +121,12 @@ read only edited files. Fields for other games are skipped as in the form, so ch
 profile's game reads all files again. Formats without a template (`.efx`, `.ent`) are searched for a few
 known keys.
 
+`RefGames` limits a field's `RefKind` to some games. SWGL weapon fields use it: they combine an
+`EnumRef` of built-in `WP_*` tokens with `"RefKind": "weapon"`, which adds the `weaponclass` names of loaded
+`.wpn` files and `weapons.dat`. `WeaponNames` holds the game's lookup rules for the options, checks and references.
+`WeaponItems` lists the weapons that an `items.dat` or `.itm` item gives. `GameProfile` caches it by file
+`Revision`; background row checks take it on the UI thread, and editing an item file rechecks the `.wpn` rows.
+
 ## Invariants
 
 1. **Byte-exact round-trip.** Untouched files serialize to identical bytes,
@@ -199,9 +205,10 @@ known keys.
   - `Templates/formats/*.json` implement schema v1 (see
     `Templates/formats/README.md`). Templates are block-scoped by default
     (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc` and
-    anonymous top-level block files such as `items.dat`/`weapons.dat`.
+    anonymous top-level block files such as `items.dat`/`weapons.dat`, `.wpn` and `.itm` (`AnonymousEntries`).
     Filename-scoped templates (`FileNames`) resolve through `TemplateService.FindForFile`
-    so formats can share an extension. `block` fields bind one named block,
+    so formats can share an extension. `block` fields bind one named block
+    (with `HeaderValue`, a block inside the entry such as `attackDefinition main`),
     `blockList` fields bind numbered
     families, and `classList` fields own a nested class/subclass list plus its
     icon `Preview` tab (using `ClassIconResolver` and `GameImageDecoder`).

@@ -108,6 +108,26 @@ public sealed class FaDocument
         return block;
     }
 
+    /// <summary>Adds a block built outside the document as the last child of <paramref name="parent"/>,
+    /// with the layout of the blocks already there.</summary>
+    internal void AttachBlock(FaBlockToken block, FaBlockToken parent)
+    {
+        var sibling = parent.Children.OfType<FaBlockToken>().LastOrDefault(b => b.Children.Count > 0);
+        string eol = FileLineEnding();
+        string indent = parent.ChildIndent;
+        block.LeadingWhitespace = block.BraceLeadingWhitespace = block.CloseLeadingWhitespace = indent;
+        block.KeySeparator = sibling is { KeySeparator.Length: > 0 } ? sibling.KeySeparator : " ";
+        block.BraceOnSameLine = false;
+        block.HeaderLineEnding = block.BraceLineEnding = block.CloseLineEnding = eol;
+        foreach (var pair in block.Children.OfType<FaKeyValueToken>())
+        {
+            pair.LeadingWhitespace = sibling?.ChildIndent ?? indent + "\t";
+            pair.LineEnding = eol;
+        }
+
+        InsertLine(parent.Children, parent.Children.Count, block, parent, eol);
+    }
+
     /// <summary>Adds an existing token as the last line of a block.</summary>
     internal void AppendTo(FaBlockToken block, FaToken token) =>
         InsertLine(block.Children, block.Children.Count, token, block, FileLineEnding());

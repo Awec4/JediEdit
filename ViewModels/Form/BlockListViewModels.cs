@@ -9,12 +9,16 @@ using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
-/// <summary>One named block or one exact anonymous child in authored order.</summary>
+/// <summary>One named block or one exact anonymous child in authored order. A block that is not in its
+/// <c>parent</c> yet is added there with the first value.</summary>
 public sealed class FormBlockViewModel
 {
+    private readonly FaBlockToken? _parent;
+
     public FormBlockViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
-        AssetIndex assets, Action changed, int? occurrence = null, bool lastWins = false)
+        AssetIndex assets, Action changed, int? occurrence = null, bool lastWins = false, FaBlockToken? parent = null)
     {
+        _parent = parent;
         Block = block;
         string label = string.IsNullOrWhiteSpace(template.Label) ? (block.IsAnonymous ? template.Field : block.Key) : template.Label;
         Title = occurrence.HasValue ? $"{label} {occurrence}" : label;
@@ -51,6 +55,11 @@ public sealed class FormBlockViewModel
         foreach (var list in BlockLists)
         {
             changed |= list.Commit(document, enums);
+        }
+
+        if (_parent != null && Block.Children.Count > 0 && !_parent.Children.Contains(Block))
+        {
+            document.AttachBlock(Block, _parent);
         }
 
         return changed;

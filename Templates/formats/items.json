@@ -46,7 +46,9 @@
       "Label": "Tag",
       "Type": "enum",
       "EnumRef": "item_tags",
-      "Description": "Weapon, ammo, force power, inventory or pickup tag associated with this item."
+      "RefKind": "weapon",
+      "RefGames": ["swgl"],
+      "Description": "Weapon, ammo, force power, inventory or pickup tag associated with this item. SWGL also takes the weapon class of any loaded weapon, such as weapon_z6."
     },
     {
       "Field": "count",
@@ -55,41 +57,6 @@
       "Min": 0,
       "Max": 1000,
       "Description": "Amount given by one pickup (OpenJK warns outside 0-1000)."
-    },
-    {
-      "Field": "icon",
-      "Label": "Icon",
-      "Type": "shaderRef",
-      "RefKind": "shader",
-      "Description": "HUD icon shader name."
-    },
-    {
-      "Field": "worldmodel",
-      "Label": "World Model",
-      "Type": "modelRef",
-      "RefKind": "modelPath",
-      "Description": "World model shown for the pickup (max 63 characters)."
-    },
-    {
-      "Field": "pickupsound",
-      "Label": "Pickup Sound",
-      "Type": "soundRef",
-      "RefKind": "sound",
-      "Description": "Sound played when the item is picked up."
-    },
-    {
-      "Field": "min",
-      "Label": "Min Bounds",
-      "Type": "vector3",
-      "Unquoted": true,
-      "Description": "Pickup bounding box minimum (unquoted X Y Z integers, e.g. -16 -16 -2)."
-    },
-    {
-      "Field": "max",
-      "Label": "Max Bounds",
-      "Type": "vector3",
-      "Unquoted": true,
-      "Description": "Pickup bounding box maximum (unquoted X Y Z integers, e.g. 16 16 16)."
     }
   ],
   "Grid": {
@@ -134,18 +101,11 @@
     },
     {
       "Title": "Visuals",
-      "Fields": [
-        "icon",
-        "worldmodel",
-        "pickupsound"
-      ]
+      "FieldsRef": "items/visuals"
     },
     {
       "Title": "Bounds",
-      "Fields": [
-        "min",
-        "max"
-      ]
+      "FieldsRef": "items/bounds"
     }
   ]
 }

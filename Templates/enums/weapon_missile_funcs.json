@@ -22,6 +22,10 @@
     { "Value": "atst_side_alt_func", "Label": "AT-ST Side Alt Projectile" },
     { "Value": "atst_side_main_func", "Label": "AT-ST Side Main Projectile" },
     { "Value": "tusk_shot_func", "Label": "Tusken Shot Projectile" },
-    { "Value": "noghri_shot_func", "Label": "Noghri Shot Projectile" }
+    { "Value": "noghri_shot_func", "Label": "Noghri Shot Projectile" },
+    { "Value": "clone_func", "Label": "Clone Projectile", "Games": ["swgl"] },
+    { "Value": "clone_alt_func", "Label": "Clone Alt Projectile", "Games": ["swgl"] },
+    { "Value": "clone_pistol_alt_func", "Label": "Clone Pistol Alt Projectile", "Games": ["swgl"] },
+    { "Value": "clone_commando_alt_func", "Label": "Clone Commando Alt Projectile", "Games": ["swgl"] }
   ]
 }

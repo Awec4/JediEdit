@@ -59,13 +59,13 @@ ReactiveUI 24 dependency upgrade are complete.
 Planned order; each format needs a template, validation, corpus round-trip tests,
 and relevant grid/section definitions.
 
-1. **Remaining JA formats** — extras such as `.itm`, `.ent`, `.weather` (load-only
+1. **Remaining JA formats** — extras such as `.ent`, `.weather` (load-only
    first). `items.dat` and `weapons.dat` are complete: filename-scoped anonymous
    block templates, OpenJK field/enum metadata, comment/whitespace preservation,
    unquoted vector fields, conditional weapon/ammo fields, and encoding fallback.
-2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
-   list, refs from the asset index, and a damage/rate/clip power heuristic;
-   integrate `.itm`/`.vwp`.
+2. **SWGL weapons** — `.wpn` and `.itm` forms are complete. Still open are values inherited from the
+   base weapon, a damage/rate power heuristic, and `attackDefinition` blocks in SWGL's
+   `weapons.dat`.
 3. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
    templates, including bracket lists. `.shader` forms are complete, with anonymous
    stages and repeated keys.

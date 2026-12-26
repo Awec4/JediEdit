@@ -76,6 +76,16 @@ public sealed class Vector3FieldViewModel : FieldViewModel
         }
     }
 
+    public string XLabel => ComponentLabel(0, "X");
+    public string YLabel => ComponentLabel(1, "Y");
+    public string ZLabel => ComponentLabel(2, "Z");
+    public string XName => $"{AccessibleName} {XLabel}";
+    public string YName => $"{AccessibleName} {YLabel}";
+    public string ZName => $"{AccessibleName} {ZLabel}";
+
+    private string ComponentLabel(int index, string fallback) =>
+        FieldTemplate.ComponentLabels is { Count: 3 } labels ? labels[index] : fallback;
+
     public override string EditorKind => "vector3";
 
     private void UpdateValue()

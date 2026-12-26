@@ -23,7 +23,8 @@ public sealed partial class MainViewModel
     private readonly ReferenceIndex _references;
     private int _referenceGeneration;
 
-    public bool ShowReferencesTab => SelectedRow != null && AssetReferences.To(SelectedRow.Entry).Count > 0;
+    public bool ShowReferencesTab => SelectedRow != null &&
+        AssetReferences.To(SelectedRow.Entry, _activeProfile?.Kind.TemplateId()).Count > 0;
 
     private bool _referencesActive;
     public bool ReferencesActive
@@ -69,9 +70,9 @@ public sealed partial class MainViewModel
     {
         try
         {
+            string? gameId = _activeProfile?.Kind.TemplateId();
             var found = await _references.FindAsync(
-                _allRows.Select(r => r.Entry.File), AssetReferences.To(selected.Entry),
-                _activeProfile?.Kind.TemplateId());
+                _allRows.Select(r => r.Entry.File), AssetReferences.To(selected.Entry, gameId), gameId);
             if (generation != _referenceGeneration) return;
 
             var byEntry = found.ToLookup(f => (f.File, f.Found.BlockIndex), f => f.Found.Location);

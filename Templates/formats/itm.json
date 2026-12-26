@@ -1,0 +1,106 @@
+{
+  "Format": "itm",
+  "Source": "OpenJK-SWGL commit 31d2a0c, code/game/g_itemLoad.cpp (ItemParms, IT_Name, IT_LoadItemParms). The game reads these files after items.dat, with the same keys.",
+  "Games": ["swgl"],
+  "Extensions": [
+    ".itm"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameField": "itemname",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "itemname",
+      "Label": "Item Name",
+      "Type": "string",
+      "EnumRef": "item_names",
+      "AllowOtherValues": true,
+      "Leading": true,
+      "Required": true,
+      "Description": "Item that this block sets up. A built-in ITM_* name changes that item, and values left out here stay as they are, except the pickup sound and bounds, which return to their defaults. Any other name adds a new item. It must come before the other values, because they go to the item named last."
+    },
+    {
+      "Field": "classname",
+      "Label": "Classname",
+      "Type": "string",
+      "Unique": true,
+      "WarningLength": 31,
+      "Description": "Name that maps and the give command use for the item. A new item needs one: the game stops looking for items at the first one without it."
+    },
+    {
+      "Field": "type",
+      "Label": "Type",
+      "Type": "enum",
+      "EnumRef": "item_types",
+      "Description": "Item category (IT_* enum)."
+    },
+    {
+      "Field": "tag",
+      "Label": "Tag",
+      "Type": "enum",
+      "EnumRef": "item_tags",
+      "RefKind": "weapon",
+      "Description": "What the item gives: a weapon, ammo, force power or inventory item. For a weapon from a .wpn file, use its Weapon Class, such as weapon_z6, and the Type Weapon."
+    },
+    {
+      "Field": "count",
+      "Label": "Count",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Amount given by one pickup (OpenJK warns outside 0-1000)."
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "itemname",
+        "Header": "Item",
+        "Format": "enum"
+      },
+      {
+        "Field": "type",
+        "Header": "Type",
+        "Format": "enum"
+      },
+      {
+        "Field": "tag",
+        "Header": "Tag",
+        "Format": "enum"
+      },
+      {
+        "Field": "classname",
+        "Header": "Classname",
+        "Format": "plain"
+      },
+      {
+        "Field": "count",
+        "Header": "Count",
+        "Format": "number"
+      }
+    ]
+  },
+  "Sections": [
+    {
+      "Title": "Item",
+      "Fields": [
+        "itemname",
+        "classname",
+        "type",
+        "tag",
+        "count"
+      ]
+    },
+    {
+      "Title": "Visuals",
+      "FieldsRef": "items/visuals"
+    },
+    {
+      "Title": "Bounds",
+      "FieldsRef": "items/bounds"
+    }
+  ]
+}

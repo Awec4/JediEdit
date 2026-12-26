@@ -194,6 +194,11 @@ public static partial class FileDiagnosticsService
 
                 replacement = exact.Value + suffix; // canonical casing only
             }
+            else if (WeaponNames.Accepts(field, id, enums.Game))
+            {
+                corrected.Add(rawToken);
+                continue;
+            }
             else
             {
                 int threshold = id.Length >= 8 ? 3 : 2;

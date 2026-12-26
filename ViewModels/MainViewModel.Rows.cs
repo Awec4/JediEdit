@@ -310,6 +310,13 @@ public sealed partial class MainViewModel
 
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
 
+        // Other files decide whether a weapon has an item.
+        if (WeaponItems.IsSource(file))
+        {
+            foreach (var row in _allRows.Where(r => r.Extension == ".wpn"))
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+        }
+
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.

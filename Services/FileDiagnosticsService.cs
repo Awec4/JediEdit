@@ -85,6 +85,8 @@ public static partial class FileDiagnosticsService
                 string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
                 ScanScope(block.Children, block.Key, label, template.Fields, template, enums,
                     issues, block, scopeIsEntryFields: true);
+                if (template.Format.Equals("itm", StringComparison.OrdinalIgnoreCase))
+                    issues.AddRange(WeaponItems.ScanItem(block, label, enums));
             }
         }
         else

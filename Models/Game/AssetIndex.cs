@@ -22,6 +22,7 @@ public enum AssetKind
     VehicleWeapon,
     Npc,
     Team,
+    Weapon,
     Other
 }
 

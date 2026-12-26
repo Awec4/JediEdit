@@ -145,6 +145,8 @@ public sealed class FileService
             case ".vwp": IndexBlockKeys(profile, file, AssetKind.VehicleWeapon); break;
             case ".veh": IndexBlockKeys(profile, file, AssetKind.Vehicle); break;
             case ".npc": IndexBlockKeys(profile, file, AssetKind.Npc); break;
+            case ".wpn": IndexWeaponClasses(profile, file); break;
+            case ".dat" when KnownFormats.IsWeaponData(file.EntryPath): IndexWeaponClasses(profile, file); break;
         }
     }
 
@@ -154,6 +156,14 @@ public sealed class FileService
     private static bool ShouldSkipUnsupportedDat(GameFile file)
     {
         return KnownFormats.IsDatFormat(file.EntryPath) && !file.IsTextContent;
+    }
+
+    private static void IndexWeaponClasses(GameProfile profile, GameFile file)
+    {
+        foreach (var block in file.Document.Tokens.OfType<FaBlockToken>())
+        {
+            if (AssetReferences.WeaponClass(block) is { } name) profile.Assets.Add(AssetKind.Weapon, name);
+        }
     }
 
     private static void IndexBlockKeys(GameProfile profile, GameFile file, AssetKind kind)

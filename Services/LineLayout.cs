@@ -10,8 +10,8 @@ namespace JediEdit.Services;
 /// Compares how a file is spread over lines with how the game's loaders read it. A layout that the
 /// game reads as intended gets a warning, and one where it loses or changes a value gets an error.
 /// Rules follow OpenJK: BG_SiegeGetPairedValue (class and siege files), COM_ParseExt after
-/// COM_Compress (.sab, .npc, .shader) and COM_ParseExt on the raw text (.veh, .vwp, items.dat, weapons.dat).
-/// For .dat files and shaders the rules rest on the source; the other parser functions gave the same
+/// COM_Compress (.sab, .npc, .shader) and COM_ParseExt on the raw text (.veh, .vwp, .wpn, .itm, items.dat, weapons.dat).
+/// For .dat and .wpn files and shaders the rules rest on the source; the other parser functions gave the same
 /// results when called in MB2's own jampgamex86.dll.
 /// </summary>
 internal static partial class LineLayout
@@ -21,7 +21,7 @@ internal static partial class LineLayout
     private static Loader LoaderFor(FormatTemplate template) => template.Format.ToLowerInvariant() switch
     {
         "mbch" or "mbtc" or "scl" or "team" or "siege" => Loader.PairedValue,
-        "sab" or "npc" or "items" or "weapons" => Loader.Tokens,
+        "sab" or "npc" or "items" or "itm" or "weapons" or "wpn" => Loader.Tokens,
         // Skips the rest of the line after "{" and after each value.
         "veh" or "vwp" => Loader.TokenPerLine,
         "shader" => Loader.Directives,

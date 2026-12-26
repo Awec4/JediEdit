@@ -21,14 +21,14 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:Vector3FieldViewModel}">
       <Grid ColumnDefinitions="*,6,*,6,*">
-        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="X"
-                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} X'}"
+        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="{Binding XLabel}"
+                 AutomationProperties.Name="{Binding XName}"
                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="Y"
-                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} Y'}"
+        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="{Binding YLabel}"
+                 AutomationProperties.Name="{Binding YName}"
                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="Z"
-                 AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0} Z'}"
+        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="{Binding ZLabel}"
+                 AutomationProperties.Name="{Binding ZName}"
                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
       </Grid>
     </DataTemplate>

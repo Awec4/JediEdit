@@ -51,6 +51,21 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task WeaponAttack_ShowsNamedValuesPerDifficulty() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.wpn",
+            "{\n\tweaponclass weapon_a\n\tattackDefinition main\n\t{\n\t\tnpcDamage 6 12 16\n\t}\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        vm.Form!.SelectedTab = vm.Form.Blocks.Single(b => b.Title == "Main Attack");
+        Dispatcher.UIThread.RunJobs();
+
+        var hard = Find<TextBox>(window, b => AutomationProperties.GetName(b) == "NPC Damage Hard");
+        Assert.True(hard.IsEffectivelyVisible);
+        Assert.Equal(("16", "Hard"), (hard.Text, hard.PlaceholderText));
+        window.Close();
+    });
+
+    [Fact]
     public Task GoToButton_ShowsTheAssetInTheAssetsWindow() => Run(async () =>
     {
         string pk3 = Path.Combine(_dir, "a.pk3");

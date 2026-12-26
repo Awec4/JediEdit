@@ -4,7 +4,7 @@ One JSON file per format, loaded by `Services/TemplateService.cs` (schema v1).
 Formats without a template still load in the raw editor and grid, but show no
 form fields. Edit all templates directly. Alongside `mbch.json`, the files `mbtc.json`,
 `npc.json`, `veh.json`, `vwp.json`, `sab.json`, `jkb.json`, `scl.json`, `team.json`,
-`siege.json`, `items.json`, and `weapons.json` are authored templates
+`siege.json`, `items.json`, `weapons.json`, and `wpn.json` are authored templates
 (`.mbtc` team fields and class lists, `.scl` JA siege class fields, `.team` JA siege team
 class slots, `.siege` JA siege map fields with named team blocks, nested objectives,
 and numbered AutoMap/HelpIcons/LevelshotDesc blocks, multi-entry `.npc` and `.veh` vehicle blocks
@@ -12,7 +12,7 @@ with typed weapon/turret fields, `.vwp` vehicle weapon blocks with effect/sound/
 refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound fields,
 `.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
 raw-text attachment/chat blocks, `vector3` fields, and asset refs; `.dat` `items.json`
-and `weapons.json` are filename-scoped anonymous top-level block formats). Malformed
+and `weapons.json` are filename-scoped anonymous top-level block formats; SWGL `.wpn` weapons with one block per attack, and `.itm` items). Malformed
 template and enum JSON is skipped at load time and listed in a dialog at startup;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
@@ -44,6 +44,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Extensions` | Extensions matched case-insensitively to entries. |
 | `FileNames` | Optional file names (for example `["items.dat"]`) that scope a template when several formats share an extension. Matched case-insensitively against the entry's file name; templates without `FileNames` keep extension-only matching. |
 | `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`; with `FileNames`, anonymous blocks too, e.g. `items.dat`, `weapons.dat`). |
+| `AnonymousEntries` | Marks a `block` format whose rows are anonymous top-level blocks (`.wpn`, `.itm`). Formats with `FileNames` always work this way. |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
 | `EntryNameFields` | Additional entry-name keys tried in order when `EntryNameField` is unset or empty (for example `weapons.dat` checks `weapontype`, `ammo`, then `weaponclass`). |
 | `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`) or at the root of each entry block (`EntryType: "block"`). |
@@ -259,22 +260,28 @@ duplicate expanded names cause the affected format to be skipped.
 | `Unique` | For block-entry templates: a non-empty value must be unique within the file (case-insensitive, compared across all top-level blocks). Duplicates and missing required names block saving. |
 | `UniqueIgnoreWhen` | Skips a block when checking `Unique` while the condition holds (for example the stock `WP_BOT_LASER` block that reuses `weapon_bryar_pistol`). |
 | `WarningLength` | Emit a warning when the trimmed value exceeds this character count (for example OpenJK's warning above 31 characters). Warnings do not block saving. |
+| `AllowOtherValues` | For `string` fields with an `EnumRef`: the enum values are suggestions, and other values get no warning (`.itm` `itemname`). |
+| `WarningPrefix` | Emit a warning when the value does not start with this text, for names that the parser accepts but later steps of the game do not handle (`.wpn` `weaponclass`). The message ends with the field's `Description`. |
 | `MaxLength` | Hard character limit for a fixed OpenJK allocation. Exceeding it is a major error that blocks saving (for example `weaponData.classname[32]` holds 31 characters plus the NUL terminator). Supersedes `WarningLength` when both are exceeded. |
 | `StoreEnumIndex` | For `enum` fields: the editor shows `EnumRef` tokens, but the document stores the selected option's zero-based index (profile-filtered enum order). Used by `weapons.dat` `ammotype`, which displays `AMMO_*` values and writes the numeric `ammo_t` index. |
 | `Leading` | The game expects this key first in its block (`weapons.dat` `weapontype` / `ammo`). A new value is inserted before the existing keys, and diagnostics warn when another key comes first. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
-| `Regex` | Optional value pattern metadata. |
+| `Regex` | Pattern that the whole value must match, ignoring case. Other values are errors that quote the `Description`, so describe the format there. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
 | `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. On a top-level `block` or `blockList` it hides the whole tab. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
 | `BlockNamesFrom` | For top-level `blockList` fields: name of a block whose key values name the listed blocks instead of matching a `BlockName` prefix (`.siege` `Teams` `team1`/`team2` name the team blocks). Those blocks cannot be added or removed from the form. |
+| `HeaderValue` | For `block` fields inside an entry: the name after the block's key, such as `main` in `attackDefinition main { }`. See [Named blocks](#named-blocks-inside-an-entry). |
+| `ComponentLabels` | For `vector3` fields: three names shown instead of X, Y and Z. |
+| `WholeNumbers` | For `vector3` fields: the game reads integers, so decimals are errors. |
 | `StartIndex` | For `blockList` fields: number of the first block the game reads. Defaults to 0 (`WeaponInfo0`); siege objectives start at 1. |
 | `Numbering` | For `blockList` fields. Omit it when the game stops at the first missing number: removing a block renumbers the later ones, and gaps are reported. `fixed` reports gaps but never renumbers, for blocks that other files refer to by number (`Objective1`). `sparse` does neither. |
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model` for player model names, `modelPath` for full model paths, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). Also `image`, `images` (animated maps: a frame rate, then images) and `sky` for shader directives. Every kind except `file` gives the field a **Go to** button, whatever its type. The References tab only searches kinds that name an entry of the file list: `mbch`, `scl`, `team`, `saber`, `npc`, `veh`, `vwp`, `shader` and `effect`. Enum values are not references, use `EnumRef` for them. Without `RefKind`, `modelRef`, `skinRef`, `shaderRef`, `soundRef` and `effectRef` use the kind their type implies. |
+| `RefKind` | Asset kind for ref fields (`model` for player model names, `modelPath` for full model paths, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `weapon`, `team`, `mbch`, `scl`). Also `image`, `images` (animated maps: a frame rate, then images) and `sky` for shader directives. Every kind except `file` gives the field a **Go to** button, whatever its type. The References tab only searches kinds that name an entry of the file list: `mbch`, `scl`, `team`, `saber`, `npc`, `veh`, `vwp`, `weapon`, `shader` and `effect`. Enum values are not references, use `EnumRef` for them. `weapon` is the exception: with an `EnumRef`, the field takes the listed tokens and the `weaponclass` of any loaded weapon. An `enum` only takes classes that start with `weapon_`, like the game's item tags. Without `RefKind`, `modelRef`, `skinRef`, `shaderRef`, `soundRef` and `effectRef` use the kind their type implies. |
+| `RefGames` | Games in which `RefKind` applies. Elsewhere the field works as if it had none. |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |
@@ -309,7 +316,7 @@ their authored quoting and formatting.
 
 Anonymous top-level blocks are rows only when a `block` template sets
 `FileNames`, as `items.dat` and `weapons.dat` do so both can share the `.dat`
-extension. Such a file keeps one row while it has no blocks. Row identity uses the
+extension, or `AnonymousEntries`, as `.wpn` does. Such a file keeps one row while it has no blocks. Row identity uses the
 top-level block index; edits target the exact block and preserve surrounding
 comments and whitespace.
 
@@ -375,6 +382,28 @@ A `block` field edits a single named top-level block:
   ]
 }
 ```
+
+### Named blocks inside an entry
+
+In a block-entry format, `HeaderValue` binds a `block` field to a child block by the name after
+its key. [wpn.json](wpn.json) has one such field per attack, all with the fields of
+[attack.json](../blocks/wpn/attack.json):
+
+```json
+{
+  "Field": "scoped_main",
+  "Label": "Scoped Main Attack",
+  "Type": "block",
+  "BlockName": "attackDefinition",
+  "HeaderValue": "scoped_main",
+  "FieldsRef": "wpn/attack"
+}
+```
+
+Each field always has a tab. Without a matching block the tab is empty, and its first value adds
+the block to the entry. If a name appears more than once, the form edits the last one. Conditions
+such as `VisibleWhen` look a field up by key only, so do not use them on fields that several of
+these blocks share.
 
 A `classList` field edits a class block and its numbered subclass blocks as one
 nested list (`.mbtc` `Classes` / `SubclassesForClassN`):

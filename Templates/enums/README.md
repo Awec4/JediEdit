@@ -10,7 +10,8 @@ Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `cla
 `saber_style_perks`, `siege_help_icons`, `swgl_attributes`, `swgl_lightning_colors`,
 `time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`,
 `item_names`, `item_tags`, `item_types`, `ammo_types`, `weapon_types`,
-`weapon_missile_funcs`.
+`weapon_missile_funcs`, and for `.wpn` files `swgl_attack_types`, `swgl_means_of_death`,
+`swgl_scope_types`, `swgl_weapon_buckets`, `swgl_weapon_categories`, `swgl_weapon_classes`.
 
 ## Shape
 

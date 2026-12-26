@@ -33,6 +33,15 @@ public sealed class FormatTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? FileNames { get; set; }
 
+    /// <summary>Marks a block-entry format whose rows are anonymous top-level blocks (.wpn).
+    /// Formats scoped with <see cref="FileNames"/> always work this way.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AnonymousEntries { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasAnonymousEntries => AnonymousEntries || FileNames is { Count: > 0 };
+
     public string EntryType { get; set; } = "file";
     public string? EntryNameField { get; set; }
 
@@ -102,6 +111,12 @@ public sealed class FieldTemplate
     public string Type { get; set; } = "string";
     public string? EnumRef { get; set; }
     public List<EnumValue>? StandaloneValues { get; set; }
+
+    /// <summary>For <c>string</c> fields with an <see cref="EnumRef"/>: the list holds suggestions, and
+    /// other values are just as valid (new items in .itm files).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowOtherValues { get; set; }
 
     public bool IsStandalone(string token) =>
         StandaloneValues?.Any(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)) == true;
@@ -185,6 +200,12 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? WarningLength { get; set; }
 
+    /// <summary>Start that values should have because later steps of the game rely on it, although
+    /// its parser accepts others. Validation reports a warning.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? WarningPrefix { get; set; }
+
     /// <summary>Hard character limit derived from a fixed OpenJK allocation.
     /// Exceeding it is a blocking save error (for example weaponData.classname[32]
     /// holds 31 characters plus a terminator).</summary>
@@ -202,6 +223,7 @@ public sealed class FieldTemplate
     public string? Default { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
+    /// <summary>Pattern for the whole value, ignoring case. Other values are errors.</summary>
     public string? Regex { get; set; }
     public string? Description { get; set; }
 
@@ -211,6 +233,22 @@ public sealed class FieldTemplate
     public List<string>? Games { get; set; }
 
     public string? BlockName { get; set; }
+
+    /// <summary>For <c>block</c> fields inside an entry: the name after the block's key, such as
+    /// <c>main</c> in <c>attackDefinition main { }</c>. The form creates the block when it is first edited.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? HeaderValue { get; set; }
+
+    /// <summary>For <c>vector3</c> fields: names of the three components instead of X, Y and Z.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? ComponentLabels { get; set; }
+
+    /// <summary>For <c>vector3</c> fields: the game reads the components as integers.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WholeNumbers { get; set; }
 
     /// <summary>For <c>blockList</c> fields: the number of the first block the game reads
     /// (WeaponInfo0, but Objective1).</summary>
@@ -248,8 +286,17 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool HideInForm { get; set; }
 
-    /// <summary>What a ref-typed field points at (model/skin/shader/sound/effect/file/saber/npc/veh/vwp/mbch).</summary>
+    /// <summary>What a field points at (model/skin/shader/sound/effect/file/saber/npc/veh/vwp/weapon/mbch).</summary>
     public string? RefKind { get; set; }
+
+    /// <summary>Optional game ids in which <see cref="RefKind"/> applies. Elsewhere the field
+    /// works as if it had none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? RefGames { get; set; }
+
+    internal bool IsReferenceForGame(string? gameId) => RefGames is not { Count: > 0 } ||
+        gameId != null && RefGames.Contains(gameId, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Conditional visibility rule (M10): the field shows in the form only
     /// while the condition holds. Hidden fields keep their document values.</summary>
@@ -608,6 +655,7 @@ public sealed class TemplateService
                     EnumRef = dynamic.Field.EnumRef,
                     StandaloneValues = dynamic.Field.StandaloneValues,
                     RefKind = dynamic.Field.RefKind,
+                    RefGames = dynamic.Field.RefGames,
                     Multi = dynamic.Field.Multi,
                     Unquoted = dynamic.Field.Unquoted,
                     Description = dynamic.Field.Description,

@@ -67,6 +67,21 @@ public sealed partial class EntryFormViewModel
                 continue;
             }
 
+            if (blockTemplate.HeaderValue != null)
+            {
+                if (HeaderScope(document) == null || _targetBlock == null) continue;
+                // The game applies every block with this name in order, so the last one decides.
+                var named = _targetBlock.Children.OfType<FaBlockToken>()
+                                .LastOrDefault(b => TemplateBlocks.IsBlockOf(b, blockTemplate))
+                            ?? new FaBlockToken
+                            {
+                                Key = blockTemplate.BlockName ?? blockTemplate.Field, HeaderValue = blockTemplate.HeaderValue
+                            };
+                AddTab(new FormBlockViewModel(_file, named, blockTemplate, _enums, _assets, _changed,
+                    lastWins: _template.LastValueWins, parent: _targetBlock));
+                continue;
+            }
+
             string blockName = blockTemplate.BlockName ?? blockTemplate.Field;
             var block = document.Tokens
                 .OfType<FaBlockToken>()

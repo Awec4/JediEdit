@@ -185,11 +185,13 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
                         (f.BlockNamesFrom != null
                             ? TemplateBlocks.IsListBlock(tokens, f, key)
                             : key.StartsWith(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase)),
-                    "block" or "classList" => Same(f.BlockName ?? f.Field, key),
+                    "block" => TemplateBlocks.IsBlockOf((FaBlockToken)token, f),
+                    "classList" => Same(f.BlockName ?? f.Field, key),
                     _ => false
                 });
                 if (!main && descriptor == null) continue;
-                label = key.Length == 0 ? "Stage" : key;
+                if (descriptor?.HeaderValue is { } name) key = $"{key} {name}";
+                label = key.Length > 0 ? key : root ? "Block" : "Stage";
             }
             else
             {

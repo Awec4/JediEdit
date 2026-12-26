@@ -61,10 +61,13 @@ public abstract class FieldViewModel : ViewModelBase
     }
 
     /// <summary>True when the field names another asset.</summary>
-    public bool IsReference => AssetReferences.KindOf(FieldTemplate) != null;
+    public bool IsReference => AssetReferences.KindOf(FieldTemplate) != null && FieldTemplate.IsReferenceForGame(GameId);
+
+    /// <summary>The game whose rules apply, or null without a profile.</summary>
+    internal string? GameId { get; set; }
 
     /// <summary>False while the field is blank or holds a built-in name such as $lightmap.</summary>
-    public bool CanGoToReference => AssetReferences.Parse(FieldTemplate, Key, Value).Count > 0;
+    public bool CanGoToReference => AssetReferences.Parse(FieldTemplate, Key, Value, gameId: GameId).Count > 0;
 
     /// <summary>The enum list that explains this field's values, or null if there is none.</summary>
     public string? GlossaryId { get; internal set; }
@@ -286,12 +289,19 @@ public abstract class FieldViewModel : ViewModelBase
             return true;
         }
 
-        if (token != null && (flag || token.Value == Value)) return false;
+        if (token != null && (flag || token.Value == Value))
+        {
+            Error = flag ? string.Empty : MbchValidator.PatternIssue(Key, Value, FieldTemplate)?.Message ?? string.Empty;
+            return false;
+        }
+
         if (!flag && (Value.IndexOfAny(['{', '}', '\r', '\n']) >= 0 || Value.Contains("//")))
         {
             Error = "Enter one directive value without braces or comments.";
             return false;
         }
+
+        Error = MbchValidator.PatternIssue(Key, Value, FieldTemplate)?.Message ?? string.Empty;
         if (token == null)
             _occurrence = block.InsertDirective(Key, flag ? "" : Value);
         else

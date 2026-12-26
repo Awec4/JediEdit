@@ -15,7 +15,7 @@ public sealed partial class EntryFormViewModel
     {
         var scope = FieldScopes().FirstOrDefault(fields => fields.Contains(field)) ?? [];
         return AssetReferences.Parse(field.FieldTemplate, field.Key, field.Value, key =>
-            scope.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value);
+            scope.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value, field.GameId);
     }
 
     public Task GoToReferenceAsync(AssetReference reference) => _openReference?.Invoke(reference) ?? Task.CompletedTask;

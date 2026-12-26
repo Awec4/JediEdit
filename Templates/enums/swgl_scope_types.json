@@ -1,0 +1,15 @@
+{
+  "Id": "swgl_scope_types",
+  "Games": ["swgl"],
+  "Source": "OpenJK-SWGL code/game/g_weaponLoad.cpp WPN_ScopeType and code/game/weapons.h",
+  "Values": [
+    { "Value": "ST_DISRUPTOR", "Label": "Disruptor" },
+    { "Value": "ST_PROGRESSIVE", "Label": "Progressive" },
+    { "Value": "ST_A280", "Label": "A280" },
+    { "Value": "ST_DC17M", "Label": "DC-17m" },
+    { "Value": "ST_E5", "Label": "E-5" },
+    { "Value": "ST_EE3", "Label": "EE-3" },
+    { "Value": "ST_F11D", "Label": "F-11D" },
+    { "Value": "ST_CUSTOM", "Label": "Custom" }
+  ]
+}

@@ -14,12 +14,13 @@ public sealed class FlagsFieldViewModel : FieldViewModel
     // swallow the next line or hit the end of the block. "0" means no flags.
     private readonly string _emptyValue;
 
-    public FlagsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
+    public FlagsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed,
+        AssetIndex? assets = null)
         : base(template, value, isTopLevel, changed)
     {
         FlagItems = [];
         _emptyValue = template.Repeated || string.IsNullOrWhiteSpace(value) ? string.Empty : "0";
-        var data = enums.GetEnum(template.EnumRef);
+        var options = WeaponNames.Options(template, value, enums, assets);
 
         // Authored tokens in file order, deduplicated case-insensitively. The old
         // code enumerated a HashSet, which does not preserve file order and let
@@ -39,13 +40,13 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
         foreach (string token in authored)
         {
-            var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
+            var match = options.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
             var item = new FlagItemViewModel(match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true, match);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
 
-        foreach (var enumValue in data?.Values ?? [])
+        foreach (var enumValue in options)
         {
             if (authored.Any(t => t.Equals(enumValue.Value, StringComparison.OrdinalIgnoreCase)))
             {

@@ -1,0 +1,409 @@
+{
+  "Fields": [
+    {
+      "Field": "attackType",
+      "Label": "Attack Type",
+      "Type": "enum",
+      "EnumRef": "swgl_attack_types",
+      "Description": "How the attack fires (FL_*). Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "damage",
+      "Label": "Damage",
+      "Type": "int",
+      "Description": "Damage per shot. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "npcDamage",
+      "Label": "NPC Damage",
+      "Type": "vector3",
+      "Min": 0,
+      "Unquoted": true,
+      "WholeNumbers": true,
+      "ComponentLabels": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "Description": "Damage per shot for most NPCs, by difficulty. Taken from the base weapon when omitted, otherwise 30%, 60% and 90% of Damage."
+    },
+    {
+      "Field": "fireTime",
+      "Label": "Fire Time",
+      "Type": "int",
+      "Min": 0,
+      "Max": 10000,
+      "Description": "Milliseconds between shots (0-10000). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "fireOptions",
+      "Label": "Fire Options",
+      "Type": "directive",
+      "Regex": "FT_(?:AUTOMATIC|SEMI|BURST|HIGH_POWERED)(?:\\s+(?:10000|\\d{1,4})){0,2}",
+      "Description": "Firing type, then optional shots per burst and burst delay (0-10000 each), for example FT_BURST 3 100. Types: FT_AUTOMATIC, FT_SEMI, FT_BURST, FT_HIGH_POWERED. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "energypershot",
+      "Label": "Energy Per Shot",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1000,
+      "Description": "Ammo used per shot (0-1000). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "range",
+      "Label": "Range",
+      "Type": "int",
+      "Min": 0,
+      "Max": 16777216,
+      "Description": "Reach of the attack (0-16777216). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "spread",
+      "Label": "Spread",
+      "Type": "float",
+      "Description": "Inaccuracy of the shots. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "npcSpread",
+      "Label": "NPC Spread",
+      "Type": "vector3",
+      "Min": 0,
+      "Unquoted": true,
+      "WholeNumbers": true,
+      "ComponentLabels": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "Description": "Inaccuracy for most NPCs, by difficulty. The game reads whole numbers, so 0.5 becomes 0."
+    },
+    {
+      "Field": "velocity",
+      "Label": "Velocity",
+      "Type": "float",
+      "Description": "Projectile speed. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "npcVelocity",
+      "Label": "NPC Velocity",
+      "Type": "vector3",
+      "Min": 0,
+      "Unquoted": true,
+      "WholeNumbers": true,
+      "ComponentLabels": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "Description": "Projectile speed for most NPCs, by difficulty. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "splashDamage",
+      "Label": "Splash Damage",
+      "Type": "int",
+      "Description": "Damage of the explosion. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "splashRadius",
+      "Label": "Splash Radius",
+      "Type": "float",
+      "Description": "Radius of the explosion. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "methodOfDeath",
+      "Label": "Means Of Death",
+      "Type": "enum",
+      "EnumRef": "swgl_means_of_death",
+      "Description": "Damage type of a direct hit (MOD_*). Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "splashMethodOfDeath",
+      "Label": "Splash Means Of Death",
+      "Type": "enum",
+      "EnumRef": "swgl_means_of_death",
+      "Description": "Damage type of the explosion (MOD_*). Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "blockability",
+      "Label": "Lightsaber Defense",
+      "Type": "directive",
+      "Regex": "B_(?:BLOCKABLE|PASSTHROUGH|DEFLECTABLE)(?:\\s+B_(?:BLOCKABLE|PASSTHROUGH|DEFLECTABLE)){0,2}",
+      "Description": "How lightsabers meet the shot on easy, medium and hard. Values: B_BLOCKABLE, B_DEFLECTABLE, B_PASSTHROUGH. For example B_DEFLECTABLE B_DEFLECTABLE B_BLOCKABLE. Without a value here or in the base weapon, shots are deflectable."
+    },
+    {
+      "Field": "effectDuration",
+      "Label": "Effect Duration",
+      "Type": "int",
+      "Min": 0,
+      "Max": 2147483647,
+      "Description": "How long the attack's effect lasts, for flamethrowers. Not taken from the base weapon."
+    },
+    {
+      "Field": "chargeUnitTime",
+      "Label": "Charge Unit Time",
+      "Type": "float",
+      "Description": "Milliseconds needed for one unit of charge. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "maxChargeUnits",
+      "Label": "Max Charge Units",
+      "Type": "int",
+      "Description": "Highest number of charge units. 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "chargesound",
+      "Label": "Charge Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound played while charging. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "chargeMuzzleShader",
+      "Label": "Charge Muzzle Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Shader shown at the muzzle while charging. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "chargeMuzzleScale",
+      "Label": "Charge Muzzle Scale",
+      "Type": "float",
+      "Description": "Size of the charge effect at the muzzle. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "startsound",
+      "Label": "Start Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound played when firing starts. Not taken from the base weapon."
+    },
+    {
+      "Field": "firingsound",
+      "Label": "Firing Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound played while firing. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "muzzleEffect",
+      "Label": "Muzzle Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Effect at the muzzle. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "projectileEffect",
+      "Label": "Projectile Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Effect that replaces the base projectile. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileFuncName",
+      "Label": "Missile Function",
+      "Type": "enum",
+      "EnumRef": "weapon_missile_funcs",
+      "Description": "Function that draws the projectile in flight. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileModel",
+      "Label": "Missile Model",
+      "Type": "modelRef",
+      "RefKind": "modelPath",
+      "WarningLength": 63,
+      "Description": "Projectile model. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileSize",
+      "Label": "Missile Size",
+      "Type": "int",
+      "Description": "Collision size of the projectile. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileMass",
+      "Label": "Missile Mass",
+      "Type": "int",
+      "Description": "Mass of the projectile. Not taken from the base weapon."
+    },
+    {
+      "Field": "missileSound",
+      "Label": "Missile Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound of the projectile in flight. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileHitSound",
+      "Label": "Missile Hit Sound",
+      "Type": "soundRef",
+      "RefKind": "sound",
+      "WarningLength": 63,
+      "Description": "Sound of the projectile's impact. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileLight",
+      "Label": "Missile Light",
+      "Type": "float",
+      "Min": 0,
+      "Max": 255,
+      "Description": "Light given off by the projectile (0-255). 0 or no value uses the base weapon's."
+    },
+    {
+      "Field": "missileLightColor",
+      "Label": "Missile Light Color",
+      "Type": "vector3",
+      "Min": 0,
+      "Max": 1,
+      "Unquoted": true,
+      "ComponentLabels": [
+        "Red",
+        "Green",
+        "Blue"
+      ],
+      "Description": "Color of the projectile's light. Red, green and blue from 0 to 1. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "missileDFlags",
+      "Label": "Missile Damage Flags",
+      "Type": "directive",
+      "Regex": "(?:(?:DAMAGE_RADIUS|DAMAGE_NO_ARMOR|DAMAGE_NO_KNOCKBACK|DAMAGE_NO_HIT_LOC|DAMAGE_NO_PROTECTION|DAMAGE_EXTRA_KNOCKBACK|DAMAGE_DEATH_KNOCKBACK|DAMAGE_IGNORE_TEAM|DAMAGE_NO_DAMAGE|DAMAGE_DISMEMBER|DAMAGE_NO_KILL|DAMAGE_HEAVY_WEAP_CLASS)\\s+)*;",
+      "Description": "DAMAGE_* flags separated by spaces and ended by a separate semicolon, for example DAMAGE_EXTRA_KNOCKBACK ; Without the semicolon the game reads past the line and can hang. Flags: DAMAGE_RADIUS, DAMAGE_NO_ARMOR, DAMAGE_NO_KNOCKBACK, DAMAGE_NO_HIT_LOC, DAMAGE_NO_PROTECTION, DAMAGE_EXTRA_KNOCKBACK, DAMAGE_DEATH_KNOCKBACK, DAMAGE_IGNORE_TEAM, DAMAGE_NO_DAMAGE, DAMAGE_DISMEMBER, DAMAGE_NO_KILL, DAMAGE_HEAVY_WEAP_CLASS. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "bounceWall",
+      "Label": "Bounce Off Walls",
+      "Type": "bool",
+      "Description": "Shots bounce off walls. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "bounceCount",
+      "Label": "Bounce Count",
+      "Type": "int",
+      "Description": "Number of bounces. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "hitWallEffect",
+      "Label": "Wall Hit Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Effect of hitting a wall. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "hitWallEffect2",
+      "Label": "Wall Hit Effect 2",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Second wall hit effect. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "hitWallEffect3",
+      "Label": "Wall Hit Effect 3",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Third wall hit effect. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "hitFleshEffect",
+      "Label": "Flesh Hit Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Effect of hitting a living target. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "hitDroidEffect",
+      "Label": "Droid Hit Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Effect of hitting a droid. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "explosionEffect",
+      "Label": "Explosion Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Explosion of a grenade or other explosive. Not taken from the base weapon."
+    },
+    {
+      "Field": "shockwaveEffect",
+      "Label": "Shockwave Effect",
+      "Type": "effectRef",
+      "RefKind": "effect",
+      "WarningLength": 63,
+      "Description": "Shockwave of a grenade or other explosive. Not taken from the base weapon."
+    },
+    {
+      "Field": "beamShader",
+      "Label": "Beam Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Shader of a beam attack. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "beamColor",
+      "Label": "Beam Color",
+      "Type": "vector3",
+      "Min": 0,
+      "Max": 1,
+      "Unquoted": true,
+      "ComponentLabels": [
+        "Red",
+        "Green",
+        "Blue"
+      ],
+      "Description": "Color of the beam. Red, green and blue from 0 to 1. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "fullBeamShader",
+      "Label": "Full Beam Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Shader of a full beam attack. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "fullBeamColor",
+      "Label": "Full Beam Color",
+      "Type": "vector3",
+      "Min": 0,
+      "Max": 1,
+      "Unquoted": true,
+      "ComponentLabels": [
+        "Red",
+        "Green",
+        "Blue"
+      ],
+      "Description": "Color of the full beam. Red, green and blue from 0 to 1. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "dempDetonateShader",
+      "Label": "DEMP2 Blast Shader",
+      "Type": "shaderRef",
+      "RefKind": "shader",
+      "WarningLength": 63,
+      "Description": "Shader of the DEMP2 detonation. Taken from the base weapon when omitted."
+    },
+    {
+      "Field": "dempDetonateModel",
+      "Label": "DEMP2 Blast Model",
+      "Type": "modelRef",
+      "RefKind": "modelPath",
+      "WarningLength": 63,
+      "Description": "Model of the DEMP2 detonation. Taken from the base weapon when omitted."
+    }
+  ]
+}

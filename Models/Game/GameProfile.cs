@@ -60,6 +60,25 @@ public sealed class GameProfile
         }
     }
 
+    /// <summary>The weapons with a pickup item, or null in games other than SWGL. As <see cref="MapLinks"/>, it
+    /// is rebuilt on access after an edit: call it on the UI thread and hand the result to workers.</summary>
+    public WeaponItems? WeaponItems(EnumDataService enums)
+    {
+        if (Kind != GameKind.SWGL) return null;
+        if (_weaponItems == null || _weaponItems.Sources.Exists(s => s.File.Revision != s.Revision))
+        {
+            var sources = Files.Where(Services.WeaponItems.IsSource).Select(f => (File: f, f.Revision)).ToList();
+            _weaponItems = new(new WeaponItems(sources.Select(s => s.File), enums), sources);
+        }
+
+        return _weaponItems.Items;
+    }
+
+    private sealed record ItemSnapshot(WeaponItems Items, List<(GameFile File, int Revision)> Sources);
+
+    // Null after the list of files changed.
+    private ItemSnapshot? _weaponItems;
+
     private static bool IsLinkSource(GameFile file) => file.Extension is ".siege" or ".team" or ".mbtc";
 
     private sealed record LinkSnapshot(MapLink Links, List<(GameFile File, int Revision)> Sources);
@@ -99,6 +118,7 @@ public sealed class GameProfile
         }
         Files.Add(file);
         if (IsLinkSource(file)) _mapLinks = null;
+        if (Services.WeaponItems.IsSource(file)) _weaponItems = null;
         if (file.Extension == ".shader") Shaders.Register(file);
     }
 
@@ -182,6 +202,7 @@ public sealed class GameProfile
     private void RebuildIndexes()
     {
         _mapLinks = null;
+        _weaponItems = null;
         _indexesOutdated = _deferIndexes;
         if (_deferIndexes) return;
 
@@ -219,10 +240,10 @@ public sealed class GameProfile
             else if (template?.IsBlockEntries == true)
             {
                 bool staged = template.Fields.Any(f => f.Type == "anonymousBlocks");
-                // File-name scoped formats (items.dat) consist of anonymous blocks and must
+                // Formats such as items.dat and .wpn consist of anonymous blocks and must
                 // stay reachable while empty. Elsewhere anonymous blocks have no usable name.
-                bool fileScoped = template.FileNames is { Count: > 0 };
-                entries.AddRange(GameEntry.ForBlocks(file, includeEmpty: staged || fileScoped, includeAnonymous: fileScoped));
+                bool anonymous = template.HasAnonymousEntries;
+                entries.AddRange(GameEntry.ForBlocks(file, includeEmpty: staged || anonymous, includeAnonymous: anonymous));
             }
             else
             {

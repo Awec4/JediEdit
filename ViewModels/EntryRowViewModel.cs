@@ -16,9 +16,13 @@ public sealed class EntryRowViewModel : ViewModelBase
     private readonly TextureLoader? _textures;
     private readonly VehicleDiagnostics? _vehicles;
 
-    internal EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles)
+    private readonly Func<EnumDataService, WeaponItems?>? _weaponItems;
+
+    internal EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles,
+        Func<EnumDataService, WeaponItems?>? weaponItems = null)
     {
         Entry = entry;
+        _weaponItems = weaponItems;
         _vehicles = vehicles;
         _textures = textures;
         // _baseDisplayName holds the un-suffixed name; template entry names set it
@@ -160,14 +164,18 @@ public sealed class EntryRowViewModel : ViewModelBase
         {
             ".shader" => assetsChanged || _checkedShadow != ShadowState,
             ".veh" => assetsChanged,
+            // Items in other files decide about a warning. There are only a few weapons.
+            ".wpn" => true,
             _ => false
         };
         this.RaisePropertyChanged(nameof(AccessibleName));
     }
 
-    /// <summary>Computes the row's values without changing the row, so a worker can call it.</summary>
+    /// <summary>Computes the row's values without changing the row, so a worker can call it. A worker
+    /// has to pass <paramref name="weaponItems"/>.</summary>
     internal RowValues Compute(FaDocument document, List<FaBlockToken> blocks, FormatTemplate template,
-        EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks)
+        EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks,
+        WeaponItems? weaponItems = null)
     {
         var block = template.IsBlockEntries ? Entry.ResolveBlock(blocks) : null;
         string? shadow = ShadowState;
@@ -175,7 +183,7 @@ public sealed class EntryRowViewModel : ViewModelBase
             columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
             columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
                 ? GridValueResolver.ResolveEntryName(document, template, block) : null,
-            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage)) : null,
+            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems)) : null,
             shadow);
     }
 
@@ -252,11 +260,13 @@ public sealed class EntryRowViewModel : ViewModelBase
         ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage);
 
     private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
-        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage)
+        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage, WeaponItems? weaponItems = null)
     {
         var issues = FileDiagnosticsService.Scan(document, template, enums, block);
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
+        if (Entry.Extension == ".wpn" && block != null && (weaponItems ?? _weaponItems?.Invoke(enums)) is { } items)
+            return issues.Concat(items.Scan(block, enums)).ToList();
         if (Entry.Extension != ".shader" || _textures == null) return issues;
         return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
     }
