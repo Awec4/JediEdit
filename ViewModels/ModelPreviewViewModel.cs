@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
-using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
@@ -14,13 +13,12 @@ namespace JediEdit.ViewModels;
 
 public sealed record DamageLegendItem(string Label, IBrush Color, string Surfaces);
 
-public sealed class ModelPreviewViewModel : ReactiveObject
+public sealed partial class ModelPreviewViewModel : ReactiveObject
 {
     private readonly Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? _load;
     private CancellationTokenSource? _pending;
     private GameProfile? _profile;
     private GameEntry? _entry;
-    private string? _reference;
     private bool _active;
     private string _path = "";
     private string _status = "";
@@ -131,12 +129,20 @@ public sealed class ModelPreviewViewModel : ReactiveObject
 
     private void ResetSkin()
     {
-        this.RaiseAndSetIfChanged(ref _skin, SkinResolver.Automatic, nameof(Skin));
-        if (!AssetIndex.IsPreviewModel(Path)) return;
+        var selected = ReferenceSkin();
+        if (!AssetIndex.IsPreviewModel(Path))
+        {
+            this.RaiseAndSetIfChanged(ref _skin, selected, nameof(Skin));
+            return;
+        }
         string normalized = Path.Replace('\\', '/');
         string directory = normalized[..(normalized.LastIndexOf('/') + 1)];
         Skins = [SkinResolver.Automatic, SkinResolver.Embedded,
-            .. _skinPaths.OrderByDescending(p => p.StartsWith(directory, StringComparison.OrdinalIgnoreCase))];
+            .. (selected == SkinResolver.Automatic ? Array.Empty<string>() : new[] { selected }),
+            .. _skinPaths.Where(p => !p.Equals(selected, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(p => p.StartsWith(directory, StringComparison.OrdinalIgnoreCase))];
+        // Avalonia clears SelectedItem if it arrives before the new item list.
+        _skin = selected;
         this.RaisePropertyChanged(nameof(Skin));
     }
 
@@ -177,13 +183,18 @@ public sealed class ModelPreviewViewModel : ReactiveObject
         }
         if (changed || entryChanged)
         {
+            _choices = [];
             _reference = null;
+            this.RaisePropertyChanged(nameof(Variants));
+            this.RaisePropertyChanged(nameof(HasVariants));
+            this.RaisePropertyChanged(nameof(Variant));
             Path = "";
         }
-        if (Active) Refresh();
+        // During row selection the editors still belong to the previous row.
+        if (Active) Refresh(readEditors: !entryChanged && !changed);
     }
 
-    private void Refresh()
+    private void Refresh(bool readEditors = true)
     {
         if (Active && _profile != null)
         {
@@ -193,23 +204,7 @@ public sealed class ModelPreviewViewModel : ReactiveObject
                 _skinPaths = _profile.Assets.GetSkinPaths();
                 ResetSkin();
             }
-            var fields = _entry is not { } entry || (entry.BlockPath == null && entry.BlockIndex < 0)
-                ? _entry?.File.Document.Descendants()
-                : entry.ResolveBlock()?.Children;
-            string? reference = fields?.OfType<FaKeyValueToken>().Select(t => t.Value.Trim())
-                .FirstOrDefault(AssetIndex.IsPreviewModel);
-            if (_entry?.Extension == ".veh")
-            {
-                var model = fields?.OfType<FaKeyValueToken>()
-                    .LastOrDefault(t => t.Key.Equals("model", StringComparison.OrdinalIgnoreCase))?.Value.Trim();
-                if (!string.IsNullOrEmpty(model)) reference = $"models/players/{model}/model.glm";
-            }
-            if (reference != _reference)
-            {
-                _reference = reference;
-                this.RaiseAndSetIfChanged(ref _path, reference ?? "", nameof(Path));
-                ResetSkin();
-            }
+            UpdateReferences(readEditors);
         }
         Loading = LoadAsync();
     }
@@ -235,7 +230,7 @@ public sealed class ModelPreviewViewModel : ReactiveObject
             var profile = _profile;
             var path = Path;
             var skin = Skin;
-            bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference, StringComparison.OrdinalIgnoreCase);
+            bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference?.Path, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
             var result = _load != null ? await _load(profile, path, request.Token)
                 : await Task.Run(() => Load(profile, path, skin, vehicle, selection, request.Token), request.Token);

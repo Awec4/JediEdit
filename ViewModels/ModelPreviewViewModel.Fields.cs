@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.Services.Preview;
+using ReactiveUI;
+
+namespace JediEdit.ViewModels;
+
+public sealed partial class ModelPreviewViewModel
+{
+    private sealed record Reference(string Label, string Path, string Skin = "");
+
+    private Reference[] _choices = [];
+    private Reference? _reference;
+    internal Func<(EditorViewModel Editor, EntryFormViewModel? Form)>? CurrentEditors { get; init; }
+
+    public string[] Variants => _choices.Select(c => c.Label).ToArray();
+    public bool HasVariants => _choices.Length > 1;
+    public string? Variant
+    {
+        get => _reference?.Label;
+        set
+        {
+            if (value == null || value == Variant) return;
+            if (_choices.FirstOrDefault(c => c.Label == value) is not { } choice) return;
+            Follow(choice);
+            Loading = LoadAsync();
+        }
+    }
+
+    private void Follow(Reference? choice)
+    {
+        _reference = choice;
+        this.RaisePropertyChanged(nameof(Variant));
+        this.RaiseAndSetIfChanged(ref _path, choice?.Path ?? "", nameof(Path));
+        ResetSkin();
+    }
+
+    internal void RefreshEditor()
+    {
+        if (Active && _profile != null && UpdateReferences(true)) Loading = LoadAsync();
+    }
+
+    private bool UpdateReferences(bool readEditors)
+    {
+        var choices = _entry == null ? [] : ReadReferences(_entry, readEditors);
+        if (_choices.SequenceEqual(choices)) return false;
+        _choices = choices;
+        var next = choices.FirstOrDefault(c => c.Label == Variant) ?? choices.FirstOrDefault();
+        this.RaisePropertyChanged(nameof(Variants));
+        this.RaisePropertyChanged(nameof(HasVariants));
+        Follow(next);
+        return true;
+    }
+
+    private Reference[] ReadReferences(GameEntry entry, bool readEditors)
+    {
+        var file = entry.File;
+        var document = file.Document;
+        var (editor, form) = readEditors ? CurrentEditors?.Invoke() ?? default : default;
+        if (editor is { IsEnabled: true, Text: { } text } && text != file.CurrentText)
+        {
+            document = file.ParseText(text);
+            form = null;
+        }
+
+        bool whole = entry.BlockPath == null && entry.BlockIndex < 0;
+        var tokens = whole ? document.Descendants()
+            : entry.ResolveBlock(GameEntry.TopLevelBlocks(document))?.Children ?? [];
+        var fields = tokens.OfType<FaKeyValueToken>();
+        if (entry.Extension is not (".mbch" or ".sab" or ".wpn" or ".veh"))
+            return FirstModel(fields);
+
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var direct = entry.Extension == ".mbch"
+            ? (document.FindBlock("ClassInfo")?.Children ?? document.Tokens).OfType<FaKeyValueToken>()
+            : fields;
+        foreach (var token in direct) values[token.Key] = token.Value.Trim();
+        if (form != null)
+        {
+            foreach (var field in form.Sections.SelectMany(section => section.Fields).Where(f => f.IsDirty))
+                values[field.Key] = field.Value.Trim();
+        }
+
+        string Get(string key) => values.GetValueOrDefault(key, "");
+        string model = Get("model");
+        switch (entry.Extension)
+        {
+            case ".mbch":
+                var variants = new List<Reference>();
+                if (model.Length > 0) variants.Add(new("Primary", PlayerPath(model), Get("skin")));
+                for (int i = 1; i <= 20; i++)
+                {
+                    string alternate = Get($"model_{i}");
+                    string skin = Get($"skin_{i}");
+                    if (alternate.Length == 0 && (skin.Length == 0 || model.Length == 0)) continue;
+                    variants.Add(new($"Variant {i}", PlayerPath(alternate.Length == 0 ? model : alternate), skin));
+                }
+                if (variants.Count > 0) return variants.ToArray();
+                break;
+            case ".sab" when values.ContainsKey("saberModel"):
+                return [new("Hilt", Get("saberModel"), Get("customSkin"))];
+            case ".wpn" when values.ContainsKey("weaponModel"):
+                return [new("Weapon", Get("weaponModel"))];
+            case ".veh" when model.Length > 0:
+                return [new("Vehicle", PlayerPath(model))];
+        }
+
+        return FirstModel(fields);
+    }
+
+    private static Reference[] FirstModel(IEnumerable<FaKeyValueToken> fields)
+    {
+        var path = fields.Select(t => t.Value.Trim()).FirstOrDefault(AssetIndex.IsPreviewModel);
+        return path == null ? [] : [new("Model", path)];
+    }
+
+    private static string PlayerPath(string model) =>
+        AssetIndex.IsPreviewModel(model) ? model : $"models/players/{model}/model.glm";
+
+    private string ReferenceSkin()
+    {
+        if (_profile == null || _reference is not { Skin.Length: > 0 } choice || choice.Path != Path)
+            return SkinResolver.Automatic;
+        var parts = choice.Skin.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string model = Path.Replace('\\', '/');
+        string directory = model[..(model.LastIndexOf('/') + 1)];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string name = parts[i].Replace('\\', '/');
+            if (name.EndsWith(".skin", StringComparison.OrdinalIgnoreCase))
+                parts[i] = name.Contains('/') ? name : directory + name;
+            else
+                parts[i] = AssetReferences.FindSource(_profile, new("skin", name, model))?.EntryName
+                    ?? $"{directory}model_{name}.skin";
+        }
+        return parts.Length == 0 ? SkinResolver.Automatic : string.Join('|', parts);
+    }
+}

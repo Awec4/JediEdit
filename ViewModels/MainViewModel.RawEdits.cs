@@ -54,6 +54,7 @@ public sealed partial class MainViewModel
         IsFormLoading = false;
         Form = BuildFormCore(row!.Entry, _activeProfile);
         Editor.IsEnabled = IsRawEditableFor(row);
+        ModelPreview.RefreshEditor();
         RefreshDiagnostics();
         WarnIfShadowed(row);
         RefreshFilteredMembership();

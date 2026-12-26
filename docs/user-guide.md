@@ -15,10 +15,23 @@ to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
 You can also use **Open File(s)…** with the **Models and skins** filter. Loose
 models appear in the picker by filename and have no editable text row.
 
-Selecting a block follows its first direct `.md3` or `.glm` value. Whole-file rows
-also search nested fields such as `WeaponInfo`. A missing or malformed model
-clears the previous mesh.
-Browsing leaves the model, skins, shaders and referring text untouched.
+The Model tab follows the selected row, including unsaved form and raw edits.
+Browsing leaves the model, skins, shaders and referring text untouched. A missing
+or malformed model clears the previous mesh.
+
+| File | Fields used for preview |
+| --- | --- |
+| MBCH | In `ClassInfo`, `model pilot` opens `models/players/pilot/model.glm`. An explicit MD3 or GLM path also works. `skin red` looks for `model_red.skin` then `red.skin` beside the mesh. Separate skin parts with `\|`. |
+| SAB | The selected hilt's `saberModel` and optional `customSkin`. |
+| WPN | The selected block's explicit `weaponModel` path. Inherited base weapon models are not looked up. |
+| VEH | The vehicle's `model` selects its player model folder. |
+
+When a class offers multiple appearances, use **Appearance** to switch between
+the primary pair and numbered `model_1` / `skin_1` through `model_20` / `skin_20`.
+A skin alone uses the primary model. A model alone uses **Automatic**.
+Changing the picker never changes the class. Without a mapped reference, the
+viewer follows the first direct MD3 or GLM value in the block. Whole-file rows
+also search nested fields such as `WeaponInfo`.
 
 **Skin** controls which materials appear on the model. **Automatic** tries
 `<model>_default.skin` and then `<model>.skin` beside the mesh. For example,
@@ -26,7 +39,8 @@ open `models/players/kyle/model.glm` and compare `model_default.skin` with
 `model_red.skin`. The dropdown lists loaded skins from the same directory
 first. You can also load a loose `.skin` and select it by filename.
 **Embedded materials** skips the skin entirely. Selecting a different model
-resets the choice to **Automatic**.
+manually resets the choice to **Automatic**. Returning to the referenced path
+restores its specified skin.
 
 Skin entries marked `*off` hide the corresponding surface. Other mappings
 override the embedded shader. JediEdit uses the winning shader definition

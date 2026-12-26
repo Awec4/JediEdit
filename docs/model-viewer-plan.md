@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–06, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–07, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Next, connect editor fields in 07.
+Next, connect MD3 interpolation in 08.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -351,9 +351,16 @@ errors. Damage overlays remain available separately on vehicles.
 
 ### 07. Connect editor fields (04–06)
 
-Resolve character model and skin variants from MBCH, saberModel from SAB and
-weaponModel from WPN where supported. Use the current form or raw editor state
-without writing it back. Keep selection logic in the view model.
+Implemented in [ModelPreviewViewModel](../ViewModels/ModelPreviewViewModel.Fields.cs).
+The [Model tab](user-guide.md#3d-preview) follows MBCH appearances, SAB hilts
+and explicit WPN models from the current form or raw editor without writing
+back. [Regression tests](../JediEdit.Tests/EditorModelPreviewTests.cs) cover
+pending edits, selection, revert and loose and archive round trips.
+
+On Windows with Avalonia Headless, default Classic settings and no running
+game, selecting Variant 2 by keyboard changed the displayed skin from
+`models/players/pilot/model_red.skin` to `model_blue.skin` as expected.
+The synthetic class stayed clean. This check covers the controls only.
 
 **Review** — change a skin, undo, switch tabs and close the pane. Exercise
 noncanonical casing and spacing. Verify untouched bytes remain identical

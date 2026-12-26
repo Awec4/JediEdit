@@ -224,7 +224,12 @@ from the byte count and all surface boundaries still agree.
 
 The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets
 paths from `AssetIndex.GetModelPaths` and follows MD3 and GLM references from
-the existing FA tokens. A cancellable worker resolves, decodes and prepares
+the existing FA tokens. `ModelPreviewViewModel.Fields` reads the selected block
+or MBCH ClassInfo and overlays dirty form values. Pending raw text takes
+precedence and is parsed separately. Changing an appearance selects a model
+and skin together without committing either editor. Pipe-separated skin parts
+share a surface map, with the first mapping for each surface taking priority.
+A cancellable worker resolves, decodes and prepares
 the mesh. Only the current request can publish its result. `ModelPreviewScene`
 centres visible geometry on referenced vertices, applies the Ghoul2 root
 rotation to GLM positions and normals, converts Z-up to Y-up and

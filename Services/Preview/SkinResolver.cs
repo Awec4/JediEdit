@@ -21,6 +21,20 @@ public sealed class SkinResolver
     {
         var skin = new SkinResolver();
         if (selection == Embedded) return skin;
+        if (selection.Contains('|'))
+        {
+            var warnings = new List<string>();
+            foreach (string part in selection.Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var layer = Load(assets, modelPath, part, cancellation);
+                foreach (var mapping in layer._mappings)
+                    skin._mappings.TryAdd(mapping.Key, mapping.Value);
+                if (layer.Warning != null) warnings.Add(layer.Warning);
+            }
+            skin.Path = selection;
+            if (warnings.Count > 0) skin.Warning = string.Join(Environment.NewLine, warnings);
+            return skin;
+        }
         string path = selection;
         try
         {

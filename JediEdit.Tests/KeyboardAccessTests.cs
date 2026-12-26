@@ -301,6 +301,29 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task ModelAppearanceFollowsKeyboardSelectionWithoutEditingTheClass() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("test.mbch", "ClassInfo\n{\n name test\n model pilot\n skin red\n skin_2 blue\n}\n"));
+        await vm.TrySelectRowAsync(Assert.Single(vm.Rows));
+        await WaitForForm(vm);
+        Press(window, PhysicalKey.Digit3, RawInputModifiers.Control);
+        var variant = Find<ComboBox>(window, c => c.Name == "ModelVariant");
+        var skin = Find<ComboBox>(window, c => c.Name == "ModelSkin");
+        Assert.Equal("Primary", variant.SelectedItem);
+        Assert.Equal("models/players/pilot/model_red.skin", skin.SelectedItem);
+        variant.Focus();
+        Press(window, PhysicalKey.ArrowDown, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Variant 2", vm.ModelPreview.Variant);
+        Assert.Equal("models/players/pilot/model_blue.skin", skin.SelectedItem);
+        Press(window, PhysicalKey.Digit2, RawInputModifiers.Control);
+        Assert.False(vm.ModelPreview.Active);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+    });
+
+    [Fact]
     public Task PaneTabAndFilterShortcuts_MoveFocus() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"), Write("b.mbtc", "name \"x\"\r\n"));

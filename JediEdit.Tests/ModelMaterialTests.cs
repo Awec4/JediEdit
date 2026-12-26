@@ -39,6 +39,22 @@ public sealed class ModelMaterialTests : TempFolderTests
     }
 
     [Fact]
+    public async Task CharacterSkinPartsApplyTogetherToTheSelectedModel()
+    {
+        Pack("parts", ("models/players/test/mesh.md3", Md3ReaderTests.Fixture()),
+            ("models/players/test/model_head.skin", "part_0,*off\n"u8.ToArray()),
+            ("models/players/test/body.skin", "part_1,paint/blue\n"u8.ToArray()));
+        var file = new GameFile("ClassInfo\n{\n model models/players/test/mesh.md3\n skin \"head | body\"\n}\n"u8.ToArray(),
+            "test.mbch", null, null, 0);
+        var vm = new ModelPreviewViewModel();
+        vm.SetContext(_profile, new GameEntry(file));
+        vm.Active = true;
+        await vm.Loading;
+        Assert.True(vm.Preview != null, vm.Status);
+        Assert.Equal("paint/blue", Assert.Single(vm.Preview.Surfaces).Shader);
+    }
+
+    [Fact]
     public async Task WinningSkinHidesSurfaceAndCompilesWinningShaderWithAlphaGlowAndAnimation()
     {
         const string skin = "models/test_default.skin";
