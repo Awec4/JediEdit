@@ -46,8 +46,9 @@ public readonly record struct MaterialPreview(CompiledMaterial Material, Texture
         MaterialVersion Selected(string note)
         {
             // Keep the instance when nothing changes, so switching renderers does not reload the images.
-            var version = rend2 && MaterialCompiler.Rend2Inputs(block).Any()
-                ? MaterialCompiler.Compile(block, target: target) : material;
+            var version = rend2 ? MaterialCompiler.Compile(block, target: target) : material;
+            if (version.Passes.All(p => p.Lighting == null) && version.Diagnostics.SequenceEqual(material.Diagnostics))
+                version = material;
             return new(version, ShaderResolver.Describe(file), note, true);
         }
     }

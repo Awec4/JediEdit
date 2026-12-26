@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, R3, F1, F2 and S1–S7 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Independent follow-ups include Rend2 lighting (R4) and the effect grammar (E1).
+The effect grammar (E1) is the next independent step.
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -107,8 +107,21 @@ cover orphans, empty files, omitted names and changed stages, and link to the
 other definition. [Rend2 tests](../JediEdit.Tests/Rend2MaterialTests.cs) use
 synthetic pairs across archives. [Shader editor tests](../JediEdit.Tests/ShaderEditorTests.cs)
 cover repeated stages, unknown directives and saving for both extensions.
-Lighting inputs such as `normalMap` and `rmoMap` stay in the file and are
-listed as skipped until R4. Selection has not been compared with a running game.
+Selection has not been compared with a running game.
+
+**R4 results** — stages are lit on ordinary `.shader` files and `.mtr` files, with
+authored maps and maps found by name. See the
+[user guide](user-guide.md#rend2-lighting) for the inputs and their limits.
+[Lighting tests](../JediEdit.Tests/Rend2LightingTests.cs) cover stage selection,
+directive order, name lookup, missing maps, mirrored and degenerate UVs, and poses.
+On Windows ANGLE (OpenGL ES 3.0), Rend2 target, no running game, framebuffer
+readback of synthetic one-pixel maps matched a CPU reference of the same formulas
+within 3 of 255 levels at four light angles for the constant, `rmoMap`, `moxrMap` and
+`specularMap` inputs. With a normal leaning towards +U on mirrored halves and the
+light at 60°, green measured 114 on the left and 37 on the right. At −60° the values
+swapped. Back faces, a turned model, glow and unlit frames after lit ones also
+passed. No game captures have been compared. Reflections, shadows, parallax, cloth
+and dynamic lights are not modelled.
 
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.

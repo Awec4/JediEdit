@@ -160,6 +160,19 @@ material name. The result is stored on each `GameEntry` on the UI thread,
 because it reads two documents, and row checks on workers only read it. Editing
 one file refreshes rows for the same names in its counterpart.
 
+R4 lights Rend2 stages. `MaterialCompiler.Lighting.cs` selects them in the order
+in which the renderer swaps, folds and converts stages, because that decides
+whether it searches for maps by name. `StageLighting` holds the authored inputs.
+`Prepare` loads them as linear data within the shared texture budget and searches
+for the others. A folded `$lightmap` stage has no pass of its own.
+
+`TangentSpace` finds shared corners once per mesh and updates the tangents for each
+pose. `PreviewSession` only computes them for materials with a normal map.
+`PreviewFrame` also carries the eye and light. `OpenGlBackend.Lighting.cs` has its
+own program and vertex buffer. If that program does not compile, the backend shows
+the same passes unlit with a warning. The light split matches the model vertex
+colours, so a rough surface without maps looks alike in Classic and Rend2.
+
 `MaterialPreview` captures the selected definition and the one each target
 uses. `ModelPreviewViewModel` keeps the loaded scene without its materials, so
 changing the target prepares materials again without reading the mesh.

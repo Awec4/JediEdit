@@ -29,6 +29,8 @@
                     ToolTip.Tip="Rotate the geometry during playback" />
         </WrapPanel>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="LightingInputs" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+        <views:LightControls x:Name="LightPanel" IsVisible="False" Viewport="{Binding #Viewport}" />
         <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">
           <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
         </ScrollViewer>

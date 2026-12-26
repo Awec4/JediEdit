@@ -11,23 +11,24 @@ public static class PreviewGeometry
     public static PreviewVertex[] Create(PreviewShape shape, bool tile = false)
     {
         var vertices = new List<PreviewVertex>();
-        void Add(Vector3 position, float u, float v)
+        void Add(Vector3 position, Vector3 normal, float u, float v)
         {
             var uv = new Vector2(u, v);
             if (tile) uv = uv * 2 - new Vector2(0.5f);
             // Synthetic vertex paint stays attached to the mesh when UV tiling changes.
             var colour = Vector3.Clamp(new Vector3(0.65f) + position * 0.24f, Vector3.Zero, Vector3.One);
-            vertices.Add(new(position, colour, uv, Math.Clamp(0.65f + position.Y * 0.24f, 0, 1)));
+            vertices.Add(new(position, colour, uv, Math.Clamp(0.65f + position.Y * 0.24f, 0, 1), normal));
         }
 
         void Face(Vector3 center, Vector3 right, Vector3 up)
         {
-            Add(center - right + up, 0, 0);
-            Add(center - right - up, 0, 1);
-            Add(center + right - up, 1, 1);
-            Add(center - right + up, 0, 0);
-            Add(center + right - up, 1, 1);
-            Add(center + right + up, 1, 0);
+            var normal = Vector3.Normalize(Vector3.Cross(right, up));
+            Add(center - right + up, normal, 0, 0);
+            Add(center - right - up, normal, 0, 1);
+            Add(center + right - up, normal, 1, 1);
+            Add(center - right + up, normal, 0, 0);
+            Add(center + right - up, normal, 1, 1);
+            Add(center + right + up, normal, 1, 0);
         }
 
         var x = Vector3.UnitX;
@@ -55,7 +56,7 @@ public static class PreviewGeometry
                     float radius = MathF.Sin(phi);
                     var normal = j == 0 ? y : j == rings ? -y :
                         new Vector3(radius * MathF.Sin(theta), MathF.Cos(phi), radius * MathF.Cos(theta));
-                    Add(1.45f * normal, u, v);
+                    Add(1.45f * normal, normal, u, v);
                 }
                 for (int j = 0; j < rings; j++)
                 for (int i = 0; i < slices; i++)

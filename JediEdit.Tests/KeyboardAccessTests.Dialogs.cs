@@ -132,6 +132,42 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task PreviewWindow_TurnsTheLightByKeyboard() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.shader", "gfx/a { { map $whiteimage\nrgbGen lightingDiffuse\n} }\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        var window = new ViewportWindow();
+        window.Show();
+        await window.SetPreviewAsync(vm.Form!.CreateMaterialPreview()!.Value);
+        var panel = Find<LightControls>(window, _ => true);
+        var info = Find<TextBlock>(window, t => t.Name == "TargetInfo");
+        Assert.False(panel.IsVisible);
+        Assert.DoesNotContain("Experimental", info.Text);
+
+        Find<ComboBox>(window, c => c.Name == "RendererSelector").SelectedItem = GameRenderer.Rend2;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(panel.IsVisible);
+        Assert.Contains("Experimental lighting", info.Text);
+        CheckNames(window, "Light direction in degrees");
+        var viewport = Find<PreviewViewport>(window, _ => true);
+        var slider = Find<Slider>(window, s => AccessibleName(s) == "Light direction in degrees");
+        Assert.Equal(viewport.LightYaw, slider.Value);
+        double start = viewport.LightYaw;
+        slider.Focus();
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Equal(start + 5, viewport.LightYaw);
+        var reset = Find<Button>(window, b => AccessibleName(b) == "Reset light");
+        reset.Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(start, viewport.LightYaw);
+        Assert.Equal(start, slider.Value);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+        main.Close();
+    });
+
+    [Fact]
     public Task ComparisonWindow_NamesLinesAndFields() => Run(async () =>
     {
         var (vm, main) = Open(Write("t.mbtc",

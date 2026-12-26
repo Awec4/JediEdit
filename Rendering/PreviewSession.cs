@@ -4,7 +4,8 @@ using JediEdit.Services.Preview;
 
 namespace JediEdit.Rendering;
 
-public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color, Vector2 UV = default, float Alpha = 1);
+public readonly record struct PreviewVertex(Vector3 Position, Vector3 Color, Vector2 UV = default, float Alpha = 1,
+    Vector3 Normal = default);
 
 public enum GameRenderer
 {
@@ -24,6 +25,24 @@ public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMater
     VisibleFaces GeometryFaces = VisibleFaces.Front, ReadOnlyMemory<MaterialBatch> Batches = default)
 {
     public VisibleFaces Faces => Surface?.Faces ?? GeometryFaces;
+    internal bool HasNormalMaps => Any(static pass => pass.Lighting?.Normal != null);
+    internal bool IsLit => Any(static pass => pass.Lighting != null);
+
+    private bool Any(Func<PreparedPass, bool> condition)
+    {
+        if (Surface != null) return AnyPass(Surface);
+        foreach (var batch in Batches.Span)
+            if (AnyPass(batch.Material)) return true;
+        return false;
+
+        bool AnyPass(PreparedMaterial material)
+        {
+            foreach (var pass in material.Passes.Span)
+                if (condition(pass)) return true;
+            return false;
+        }
+    }
+
     public PreviewSupport GameShading => Surface == null && Batches.IsEmpty ? PreviewSupport.Unsupported : PreviewSupport.Approximate;
 }
 
@@ -31,7 +50,14 @@ public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMater
 public readonly record struct PreviewFrame(
     int Width, int Height, Matrix4x4 ViewProjection, Vector4 Background,
     ReadOnlyMemory<PreviewVertex> Vertices, PreviewMaterial Material,
-    TimeSpan SampleTime, Matrix4x4 ModelTransform);
+    TimeSpan SampleTime, Matrix4x4 ModelTransform)
+{
+    public Vector3 Eye { get; init; }
+    /// <summary>Points from the scene to the light. It stays still while the model turns.</summary>
+    public Vector3 Light { get; init; }
+    /// <summary>One per vertex when a material has normal maps, otherwise empty.</summary>
+    public ReadOnlyMemory<Vector4> Tangents { get; init; }
+}
 
 public interface IGraphicsBackend : IDisposable
 {
@@ -50,7 +76,7 @@ public sealed class PreviewSession
     private bool _tile;
     private IGraphicsBackend? _backend;
 
-    public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
+    public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = _mesh = vertices;
 
     public OrbitCamera Camera { get; } = new();
     public TimeSpan SampleTime { get; private set; }
@@ -62,7 +88,45 @@ public sealed class PreviewSession
         ModelTransform = transform;
     }
 
-    internal void SetPose(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = vertices;
+    // Shared corners come from the first pose and stay the same for the others.
+    private ReadOnlyMemory<PreviewVertex> _mesh;
+    private TangentSpace? _tangentSpace;
+    private bool _tangentsCurrent;
+
+    // Close to the light in the model vertex colours, so switching renderers compares only the materials.
+    public const double DefaultLightYaw = -27, DefaultLightPitch = 53;
+    public Vector3 Light { get; private set; } = Direction(DefaultLightYaw, DefaultLightPitch);
+
+    public void SetLight(double yaw, double pitch) => Light = Direction(yaw, pitch);
+
+    private static Vector3 Direction(double yaw, double pitch)
+    {
+        var (sinYaw, cosYaw) = Math.SinCos(yaw * Math.PI / 180);
+        var (sin, cos) = Math.SinCos(pitch * Math.PI / 180);
+        return new((float)(sinYaw * cos), (float)sin, (float)(cosYaw * cos));
+    }
+
+    internal void SetPose(ReadOnlyMemory<PreviewVertex> vertices)
+    {
+        _vertices = vertices;
+        _tangentsCurrent = false;
+    }
+
+    private void SetMesh(ReadOnlyMemory<PreviewVertex> vertices)
+    {
+        if (!vertices.Equals(_mesh)) _tangentSpace = null;
+        _mesh = _vertices = vertices;
+        _tangentsCurrent = false;
+    }
+
+    private ReadOnlyMemory<Vector4> Tangents()
+    {
+        if (!Material.HasNormalMaps) return default;
+        _tangentSpace ??= new(_mesh.Span);
+        if (!_tangentsCurrent) _tangentSpace.Update(_vertices.Span);
+        _tangentsCurrent = true;
+        return _tangentSpace.Tangents;
+    }
 
     public GameRenderer Target { get; private set; } = GameRenderer.Classic;
     private VisibleFaces _geometryFaces = VisibleFaces.Front;
@@ -73,7 +137,7 @@ public sealed class PreviewSession
         ReadOnlyMemory<MaterialBatch> batches = default)
     {
         _batches = batches;
-        _vertices = vertices;
+        SetMesh(vertices);
         _surface = null;
         _shape = null;
         _geometryFaces = VisibleFaces.Both;
@@ -85,7 +149,7 @@ public sealed class PreviewSession
     {
         _batches = default;
         if (shape != _shape || tile != _tile)
-            _vertices = PreviewGeometry.Create(shape, tile);
+            SetMesh(PreviewGeometry.Create(shape, tile));
         _shape = shape;
         _tile = tile;
         _surface = surface;
@@ -120,7 +184,8 @@ public sealed class PreviewSession
         if (_backend == null || width < 1 || height < 1) return;
 
         var frame = new PreviewFrame(width, height, Camera.ViewProjection((float)width / height),
-            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material, SampleTime, ModelTransform);
+            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material, SampleTime, ModelTransform)
+            { Eye = Camera.Eye, Light = Light, Tangents = Tangents() };
         try
         {
             _backend.Draw(frame);

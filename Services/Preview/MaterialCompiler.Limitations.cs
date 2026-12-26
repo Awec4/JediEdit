@@ -30,13 +30,13 @@ public static partial class MaterialCompiler
     }
 
     /// <summary>The stage directives that only Rend2 reads, as spelled in the file.</summary>
-    internal static IEnumerable<string> Rend2Inputs(FaBlockToken material) =>
-        material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous)
-            .SelectMany(stage => stage.Children.OfType<FaKeyValueToken>())
+    private static IEnumerable<string> Rend2Inputs(FaBlockToken stage) =>
+        stage.Children.OfType<FaKeyValueToken>()
             .Select(d => d.Key)
             .Where(key => key.ToLowerInvariant() is "normalmap" or "bumpmap" or "normalheightmap" or "bumpheightmap"
                 or "normalscale" or "parallaxdepth" or "specularmap" or "specularscale" or "specularreflectance"
                 or "specmap" or "specglossmap" or "gloss" or "glossmap" or "rmomap" or "rmosmap" or "ormmap"
+                or "ormsmap" or "moxrmap" or "mosrmap" or "specularexponent" or "parallaxbias" or "cloth"
                 or "roughness" or "deluxemap")
             .Distinct(StringComparer.OrdinalIgnoreCase);
 

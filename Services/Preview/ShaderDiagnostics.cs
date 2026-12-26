@@ -40,6 +40,8 @@ internal static class ShaderDiagnostics
                 {
                     case "map":
                     case "clampmap":
+                    case "normalmap" or "normalheightmap" or "specmap" or "specularmap" or "rmomap" or "rmosmap"
+                        or "ormmap" or "ormsmap" or "moxrmap" or "mosrmap":
                         if (CheckImage(location, stage, directive, directive.Value, resolveImage) is { } issue)
                             yield return issue;
                         break;

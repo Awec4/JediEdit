@@ -84,6 +84,7 @@ public partial class ViewportWindow : Window
             : count == 1 ? "1 pass" : $"{count} passes in shader order";
         string support = string.IsNullOrEmpty(Warnings.Text) ? "Approximate preview" : "Partial preview";
         TargetInfo.Text = $"{Viewport.Target}   ·   {support}   ·   {display}";
+        if (_material.Passes.Any(p => p.Lighting != null)) TargetInfo.Text += "   ·   Experimental lighting";
         if (_material.Faces == VisibleFaces.Back && ShapeSelector.SelectedItem is PreviewShape.Plane)
             TargetInfo.Text += "   ·   Orbit behind the plane to see its back face.";
         if (_preview?.For(Viewport.Target) is { } version)
@@ -119,6 +120,8 @@ public partial class ViewportWindow : Window
         _loading = loading;
         _prepared = null;
         Glow.IsVisible = material.Passes.Any(p => p.Glow);
+        LightPanel.IsVisible = material.Passes.Any(p => p.Lighting != null);
+        LightingInputs.IsVisible = false;
         Solo.IsChecked = false;
         MaterialPanel.IsVisible = true;
         UpdateTargetInfo();
@@ -164,6 +167,8 @@ public partial class ViewportWindow : Window
         UpdateTargetInfo();
         if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
         {
+            LightingInputs.Text = _prepared.Passes.Span[index].Lighting?.Summary;
+            LightingInputs.IsVisible = !string.IsNullOrEmpty(LightingInputs.Text);
             var surface = Solo.IsChecked == true ? _prepared.Solo(index) : _prepared;
             if (Glow.IsChecked != true) surface = surface with { GlowEnabled = false };
             Viewport.SetPreview(surface, shape, Tile.IsChecked == true);

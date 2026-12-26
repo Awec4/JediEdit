@@ -32,6 +32,15 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     public ImmutableArray<ModelSurface> Surfaces { get; private init; } = [];
     public ReadOnlyMemory<MaterialBatch> Batches { get; init; }
     public TimeSpan MaterialDuration { get; init; }
+    public bool IsLit
+    {
+        get
+        {
+            foreach (var batch in Batches.Span)
+                if (batch.Material.IsLit) return true;
+            return false;
+        }
+    }
     internal (int First, int Count) BladeRange { get; private init; }
     public bool HasAnimation => MaterialDuration > TimeSpan.Zero;
 
@@ -228,6 +237,6 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     {
         diffuse = Math.Max(0, Vector3.Dot(Light, normal));
         var color = new Vector3(0.83f, 0.9f, 1f) * (0.32f + 0.68f * diffuse);
-        return new(new(p.X, p.Z, -p.Y), color, uv);
+        return new(new(p.X, p.Z, -p.Y), color, uv, 1, new(normal.X, normal.Z, -normal.Y));
     }
 }

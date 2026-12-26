@@ -228,6 +228,10 @@ and seek to 0, 0.5, 1 and 0.5 seconds. The image and frame label should
 alternate together. With `rgbGen wave sin 0.5 0.5 0 1` on `$whiteimage`,
 expect white at 0.25 seconds and black at 0.75 seconds.
 
+`Rend2LightingTests` covers which stages Rend2 lights, its texture inputs, maps found
+by name, tangents and the light. It does not run the GPU program. After changing
+`OpenGlBackend.Lighting.cs`, open a lit material on Rend2 and move the light.
+
 `ShaderGlowTests` covers glow flags, isolation, fallback frames and unsupported
 map inputs. For the GPU check, use a red texture with an opaque left half
 and transparent right half. Apply `clampMap`, `alphaFunc GE128` and `glow`.

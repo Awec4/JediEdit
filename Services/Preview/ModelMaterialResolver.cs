@@ -34,6 +34,9 @@ public static class ModelMaterialResolver
                 if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
                 var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
                     TextureAddress.Repeat, TextureUsage.SrgbColor) { Rgb = ColourSource.Vertex };
+                // Rend2 lights a bare image like a stage with rgbGen lightingDiffuse.
+                if (target == GameRenderer.Rend2)
+                    pass = pass with { Rgb = ColourSource.Identity, Lighting = MaterialCompiler.ImageLighting };
                 material = new(path, [pass], diagnostics, material?.Faces ?? VisibleFaces.Front);
             }
             materials.Add(path, material);
@@ -53,6 +56,7 @@ public static class ModelMaterialResolver
         var budget = new MaterialCompiler.TextureBudget();
         var prepared = new Dictionary<string, PreparedMaterial>(StringComparer.OrdinalIgnoreCase);
         var warnings = new List<string>();
+        var inputs = new List<string>();
         if (scene.Warnings.Length != 0) warnings.Add(scene.Warnings);
         var batches = new List<MaterialBatch>();
         var duration = TimeSpan.Zero;
@@ -65,6 +69,9 @@ public static class ModelMaterialResolver
                 material = MaterialCompiler.Prepare(compiled, textures, cancellation, budget);
                 prepared.Add(surface.Shader, material);
                 string prefix = surface.Shader.Length == 0 ? surface.Name : $"{surface.Name} · {surface.Shader}";
+                foreach (var pass in material.Passes.Span)
+                    if (pass.Lighting is { } lighting && (lighting.Normal != null || lighting.Specular != null))
+                        inputs.Add($"{surface.Name}: {lighting.Summary}");
                 foreach (string warning in compiled.Diagnostics) warnings.Add($"{prefix} · {warning}");
                 foreach (var pass in material.Passes.Span)
                     if (pass.Diagnostic != null)
@@ -87,7 +94,9 @@ public static class ModelMaterialResolver
         {
             Batches = batches.OrderBy(b => !b.Material.Passes.Span[0].Definition.WriteDepth).ToArray(),
             Warnings = string.Join(Environment.NewLine, warnings.Distinct()),
-            MaterialDuration = duration
+            MaterialDuration = duration,
+            Summary = inputs.Count == 0 ? scene.Summary
+                : $"{scene.Summary}{Environment.NewLine}Rend2 inputs{Environment.NewLine}{string.Join(Environment.NewLine, inputs)}"
         };
     }
 }

@@ -25,7 +25,7 @@ internal sealed partial class OpenGlBackend
         {
             if (!EnsureGlowTargets(frame.Width, frame.Height))
             {
-                Warning = "Glow buffer unavailable. Showing the base material.";
+                Warning = $"{Warning} Glow buffer unavailable. Showing the base material.".Trim();
                 return;
             }
             gl.BindFramebuffer(GL_FRAMEBUFFER, _glowFramebuffer);
@@ -42,7 +42,7 @@ internal sealed partial class OpenGlBackend
             gl.DepthMask(0);
             gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _horizontal, 0);
             gl.BindTexture(GL_TEXTURE_2D, _mask);
-            gl.Uniform1i(_mode, 3);
+            gl.Uniform1i(_uniforms.Mode, 3);
             _uniform4f(_blur, 1f / _glowWidth, 0, 1, 0);
             UploadVertices(ScreenTriangle);
             gl.DrawArrays(GL_TRIANGLES, 0, 3);

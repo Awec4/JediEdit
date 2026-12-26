@@ -178,8 +178,8 @@ returns. Closing the window ends the session.
 Switching preserves the camera and leaves game settings and files untouched.
 Previews start on Classic. The crystals use vertex colours only. Rend2 previews
 use definitions from `.mtr` files where the game would, see
-[Rend2 materials](#rend2-materials). All three targets share the same
-approximate shader rendering.
+[Rend2 materials](#rend2-materials), and light them with an adjustable light.
+Classic and Vulkan share the same approximate shader rendering.
 
 **Backend** shows the actual graphics API, driver version and viewport size
 in pixels. Selecting Vulkan as the game target still uses the OpenGL backend.
@@ -585,8 +585,8 @@ Map effects such as sky, fog and portals require a game scene. Skipped
 directives remain in the shader. If no supported stage remains, the
 form explains why the material cannot be previewed.
 
-All three game renderer targets use the same approximate preview.
-It supports `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
+Classic and Vulkan use the same approximate preview. Rend2 adds
+[lighting](#rend2-lighting). All three support `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
 `depthFunc`, `depthWrite`, `cull`, and constant or vertex colour and alpha.
 The shapes use a synthetic colour and opacity gradient for vertex inputs.
 For `cull back`, orbit behind the plane to see the material.
@@ -833,8 +833,35 @@ definition. JediEdit never creates or merges the counterpart for you.
 **Preview** starts with the selected definition, on Rend2 for a `.mtr` file.
 Change **Game renderer** to see the definition another renderer uses for the
 same name. The file it comes from appears below the renderer. In the Model
-tab, the status lists materials taken from `.mtr` files. Rend2 lighting inputs
-such as `normalMap` and `rmoMap` are listed as skipped. Edit them in **Raw**.
+tab, the status lists materials taken from `.mtr` files.
+
+#### Rend2 lighting
+
+Lighting is experimental and has not been compared with the game. On Rend2, the
+preview lights stages with `rgbGen lightingDiffuse`, `vertex` or `exactVertex`,
+stages combined with `$lightmap`, and model surfaces without a shader. This also
+applies to ordinary `.shader` files. Use **Light direction** and **Light height**
+to move the light and **Reset light** to restore it. The files stay untouched.
+
+| Input | Directive in the stage | Found by name |
+|---|---|---|
+| Normal | `normalMap`, `normalHeightMap` | `_nh`, then `_n` |
+| Specular and gloss | `specularMap`, `specMap` | `_specGloss` |
+| Roughness, metalness, occlusion | `rmoMap`, `rmosMap` | `_rmo` |
+| Occlusion, roughness, metalness | `ormMap`, `ormsMap` | `_orm` |
+| Metalness, occlusion, unused, roughness | `moxrMap`, `mosrMap` | |
+
+For `gfx/hilt.tga`, Rend2 looks for `gfx/hilt_n`. The preview window lists the
+maps of the selected stage and says which ones were found by name. The Model tab
+lists them below the model. A missing map that the stage names is a warning in
+**Diagnostics** and the preview uses a neutral value. A missing optional map is not.
+
+`normalScale` belongs after `normalMap`. Values such as `roughness`, `gloss` and
+`specularScale` only count after `specularMap`, or with a packed map set to
+`$whiteimage`. A warning names values that Rend2 ignores.
+
+The preview light replaces baked map lighting. Reflections, shadows, parallax and
+dynamic lights are not shown. Edit the inputs in **Raw**.
 
 ### Raw tab
 

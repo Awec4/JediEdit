@@ -147,6 +147,11 @@ public sealed class PreviewViewport : Border
                 _session.Camera.Reset(vehicle: true);
             _requestFrame();
         }
+        if (change.Property == LightYawProperty || change.Property == LightPitchProperty)
+        {
+            _session.SetLight(LightYaw, LightPitch);
+            _requestFrame();
+        }
         if (change.Property == AnimateMaterialsProperty)
             UpdateAnimation();
         if (change.Property == ShowTagsProperty || change.Property == ShowMuzzlesProperty)
@@ -191,6 +196,13 @@ public sealed class PreviewViewport : Border
             Playback.Pause();
         };
     }
+
+    public static readonly StyledProperty<double> LightYawProperty =
+        AvaloniaProperty.Register<PreviewViewport, double>(nameof(LightYaw), PreviewSession.DefaultLightYaw);
+    public static readonly StyledProperty<double> LightPitchProperty =
+        AvaloniaProperty.Register<PreviewViewport, double>(nameof(LightPitch), PreviewSession.DefaultLightPitch);
+    public double LightYaw { get => GetValue(LightYawProperty); set => SetValue(LightYawProperty, value); }
+    public double LightPitch { get => GetValue(LightPitchProperty); set => SetValue(LightPitchProperty, value); }
 
     public GameRenderer Target
     {

@@ -106,6 +106,8 @@
                 <TextBlock Text="Approximate materials" VerticalAlignment="Center"
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
+              <views:LightControls Name="ModelLight" Viewport="{Binding #ModelViewport}"
+                                   IsVisible="{Binding ModelPreview.Preview.IsLit, FallbackValue=False}" />
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
               <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlay, FallbackValue=False}">
                 <Grid Name="ClipBrowser" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="8">

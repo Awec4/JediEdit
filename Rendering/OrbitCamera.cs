@@ -38,10 +38,11 @@ public sealed class OrbitCamera
     public void Zoom(float steps) =>
         Distance = Math.Clamp(Distance * MathF.Pow(0.86f, steps), 1.6f, 30);
 
+    public Vector3 Eye => _target + Vector3.Transform(Vector3.UnitZ, Rotation) * Distance;
+
     public Matrix4x4 ViewProjection(float aspect)
     {
-        var eye = _target + Vector3.Transform(Vector3.UnitZ, Rotation) * Distance;
-        var view = Matrix4x4.CreateLookAt(eye, _target, Vector3.UnitY);
+        var view = Matrix4x4.CreateLookAt(Eye, _target, Vector3.UnitY);
         var projection = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, aspect, 0.05f, 100);
         return view * projection;
     }

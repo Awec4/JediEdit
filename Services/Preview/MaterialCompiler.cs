@@ -27,6 +27,8 @@ public sealed record MaterialPass(int Stage, string Path, TextureAddress Address
     public ColourSource Rgb { get; init; }
     public ColourSource Alpha { get; init; }
     public Vector4 Tint { get; init; } = Vector4.One;
+    /// <summary>Set on stages that Rend2 lights per pixel.</summary>
+    public StageLighting? Lighting { get; init; }
 }
 
 public sealed record CompiledMaterial(string Name, IReadOnlyList<MaterialPass> Passes,
@@ -40,6 +42,7 @@ public sealed record CompiledMaterial(string Name, IReadOnlyList<MaterialPass> P
 public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, string? Diagnostic)
 {
     public ReadOnlyMemory<TextureImage> Frames { get; init; }
+    public PreparedLighting? Lighting { get; init; }
 
     public bool EmitsGlow(TextureImage image) => Definition.Glow &&
         !ReferenceEquals(image, TextureLoader.Missing) && !ReferenceEquals(image, MaterialCompiler.NeutralFallback);
@@ -74,6 +77,16 @@ public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<Prepare
         }
     }
 
+    public bool IsLit
+    {
+        get
+        {
+            foreach (var pass in Passes.Span)
+                if (pass.Lighting != null) return true;
+            return false;
+        }
+    }
+
     public PreparedMaterial Solo(int index)
     {
         var pass = Passes.Span[index];
@@ -94,17 +107,18 @@ public static partial class MaterialCompiler
     public static CompiledMaterial Compile(FaBlockToken material, bool modelLighting = false,
         GameRenderer target = GameRenderer.Classic)
     {
-        var passes = new List<MaterialPass>();
+        var compiled = new Dictionary<FaBlockToken, MaterialPass>();
         var diagnostics = new List<string>();
         var faces = Faces(material, diagnostics);
         CheckMaterialInputs(material, diagnostics);
-        if (target == GameRenderer.Rend2 && Rend2Inputs(material).ToList() is { Count: > 0 } inputs)
-            diagnostics.Add($"Rend2 lighting is not previewed yet. Skipped {string.Join(", ", inputs)}.");
+        var litStages = target == GameRenderer.Rend2 ? FindLitStages(material) : [];
         int number = 0;
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {
             number++;
             if (SkipSpriteStage(stage, number, diagnostics)) continue;
+            var lit = litStages.GetValueOrDefault(stage);
+            if (target == GameRenderer.Rend2) CheckLighting(stage, number, lit, diagnostics);
             var maps = stage.Children.OfType<FaKeyValueToken>()
                 .Where(d => d.Key.ToLowerInvariant() is "map" or "clampmap" or "animmap" or "clampanimmap" or "oneshotanimmap").ToList();
             if (maps.Count == 0)
@@ -133,9 +147,25 @@ public static partial class MaterialCompiler
                 ? TextureAddress.ClampToEdge : TextureAddress.Repeat;
             if (animation == null && UnavailableInput(path) is { } warning)
                 diagnostics.Add($"Stage {number}: {warning}");
-            passes.Add(ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
-                stage, diagnostics, modelLighting));
+            var pass = ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
+                stage, diagnostics, modelLighting || lit != null);
+            if (lit != null)
+            {
+                pass = pass with { Lighting = lit.Lighting };
+                // Model vertex colours already hold the preview light, so they would apply it twice.
+                if (pass.Rgb == ColourSource.Vertex && (modelLighting ||
+                        Last(stage, "rgbGen").StartsWith("lightingdiffuse", StringComparison.Ordinal)))
+                    pass = pass with { Rgb = ColourSource.Identity };
+            }
+            compiled.Add(stage, pass);
         }
+        foreach (var (stage, lit) in litStages)
+        {
+            if (lit.Lightmap == null || !compiled.ContainsKey(stage) || !compiled.Remove(lit.Lightmap, out var lightmap)) continue;
+            if (lit.Swapped)
+                compiled[stage] = compiled[stage] with { Blend = lightmap.Blend, Depth = lightmap.Depth, WriteDepth = lightmap.WriteDepth };
+        }
+        var passes = compiled.Values.OrderBy(p => p.Stage).ToList();
         return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces);
     }
 
@@ -187,6 +217,19 @@ public static partial class MaterialCompiler
             }
             passes[i] = new(pass, frames[0], warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings))
                 { Frames = frames };
+        }
+        for (int i = 0; i < passes.Length; i++)
+        {
+            if (material.Passes[i].Lighting is not { } lighting) continue;
+            cancellation.ThrowIfCancellationRequested();
+            var warnings = new List<string>();
+            if (passes[i].Diagnostic is { } problem) warnings.Add(problem);
+            var prepared = PrepareLighting(material.Passes[i], lighting, textures, budget, warnings);
+            passes[i] = passes[i] with
+            {
+                Lighting = prepared,
+                Diagnostic = warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings)
+            };
         }
         return new(material.Faces, passes);
     }

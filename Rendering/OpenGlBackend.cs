@@ -13,7 +13,16 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
 {
     private Vector4[] _data = [];
     private int _program, _buffer, _array;
-    private int _mode, _rgb, _alpha, _test, _tint;
+    private PassUniforms _uniforms;
+
+    private readonly record struct PassUniforms(int Mode, int Rgb, int Alpha, int Test, int Tint)
+    {
+        public static PassUniforms Find(GlInterface gl, int program) => new(
+            gl.GetUniformLocationString(program, "mode"), gl.GetUniformLocationString(program, "rgbSource"),
+            gl.GetUniformLocationString(program, "alphaSource"), gl.GetUniformLocationString(program, "alphaTest"),
+            gl.GetUniformLocationString(program, "tint"));
+    }
+
     private readonly Dictionary<TextureImage, int> _textures = new(ReferenceEqualityComparer.Instance);
     private PreparedMaterial? _resident;
     private ReadOnlyMemory<MaterialBatch> _residentBatches;
@@ -39,13 +48,11 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         _cullFace = Function<CullFace>("glCullFace");
         _colorMask = Function<ColorMask>("glColorMask");
         _uniform4f = Function<Uniform4f>("glUniform4f");
+        _disableAttribute = Function<DisableAttribute>("glDisableVertexAttribArray");
         string? driver = gl.GetString(GL_VERSION);
         Name = driver is null ? "OpenGL" : driver.StartsWith("OpenGL", StringComparison.OrdinalIgnoreCase)
             ? driver : $"OpenGL {driver}";
-        bool es = version.Type == GlProfileType.OpenGLES;
-        bool modern = !es && version.Major >= 3;
-        string header = es ? "#version 100\nprecision mediump float;\n"
-            : modern ? "#version 130\n" : "#version 120\n";
+        bool modern = Dialect.Modern;
         string input = modern ? "in" : "attribute";
         string varying = modern ? "out" : "varying";
         string output = modern ? "out vec4 pixel;" : "";
@@ -53,21 +60,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         string pixel = modern ? "pixel" : "gl_FragColor";
 
         _program = gl.CreateProgram();
-        void Attach(int type, string body)
-        {
-            int shader = gl.CreateShader(type);
-            try
-            {
-                Check(gl.CompileShaderAndGetError(shader, header + body));
-                gl.AttachShader(_program, shader);
-            }
-            finally
-            {
-                gl.DeleteShader(shader);
-            }
-        }
-
-        Attach(GL_VERTEX_SHADER, $$"""
+        AttachShader(_program, GL_VERTEX_SHADER, $$"""
             {{input}} vec4 position;
             {{input}} vec4 color;
             {{input}} vec2 texCoord;
@@ -75,7 +68,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             {{varying}} vec2 coords;
             void main() { gl_Position = position; paint = color; coords = texCoord; }
             """);
-        Attach(GL_FRAGMENT_SHADER, $$"""
+        AttachShader(_program, GL_FRAGMENT_SHADER, $$"""
             {{(modern ? "in" : "varying")}} vec4 paint;
             {{(modern ? "in" : "varying")}} vec2 coords;
             uniform sampler2D imageMap;
@@ -113,12 +106,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         gl.BindAttribLocationString(_program, 1, "color");
         gl.BindAttribLocationString(_program, 2, "texCoord");
         Check(gl.LinkProgramAndGetError(_program));
-        _mode = gl.GetUniformLocationString(_program, "mode");
-        _rgb = gl.GetUniformLocationString(_program, "rgbSource");
-        _alpha = gl.GetUniformLocationString(_program, "alphaSource");
-        _test = gl.GetUniformLocationString(_program, "alphaTest");
+        _uniforms = PassUniforms.Find(gl, _program);
         _blur = gl.GetUniformLocationString(_program, "blur");
-        _tint = gl.GetUniformLocationString(_program, "tint");
         gl.UseProgram(_program);
         gl.Uniform1i(gl.GetUniformLocationString(_program, "imageMap"), 0);
         gl.UseProgram(0);
@@ -127,6 +116,32 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             _array = gl.GenVertexArray();
         }
         _buffer = gl.GenBuffer();
+    }
+
+    private (bool Es, bool Modern) Dialect
+    {
+        get
+        {
+            bool es = version.Type == GlProfileType.OpenGLES;
+            return (es, !es && version.Major >= 3);
+        }
+    }
+
+    private void AttachShader(int program, int type, string body)
+    {
+        var (es, modern) = Dialect;
+        string header = es ? "#version 100\nprecision mediump float;\n"
+            : modern ? "#version 130\n" : "#version 120\n";
+        int shader = gl.CreateShader(type);
+        try
+        {
+            Check(gl.CompileShaderAndGetError(shader, header + body));
+            gl.AttachShader(program, shader);
+        }
+        finally
+        {
+            gl.DeleteShader(shader);
+        }
     }
 
     private static void Check(string? error)
@@ -173,6 +188,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         gl.EnableVertexAttribArray(1);
         gl.EnableVertexAttribArray(2);
         RetainTextures(frame.Material);
+        PrepareLighting(frame);
         if (frame.Material.Surface != null || !frame.Material.Batches.IsEmpty)
         {
             if (DrawMaterials(frame, false)) DrawGlow(frame);
@@ -184,7 +200,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         else
         {
             UploadVertices(_data);
-            gl.Uniform1i(_mode, 0);
+            gl.Uniform1i(_uniforms.Mode, 0);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
         }
         gl.DepthMask(1);
@@ -216,7 +232,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
     {
         if (frame.Material.Surface is { } surface)
         {
-            DrawPasses(frame, surface, glowMask, 0, frame.Vertices.Length);
+            DrawPasses(frame, surface, glowMask, 0, frame.Vertices.Length, false);
             return surface.HasGlow;
         }
         bool glow = false;
@@ -224,13 +240,14 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         {
             // MD3 and Ghoul2 triangles wind clockwise, unlike the generated preview shapes.
             SetFaces(batch.Material.Faces, clockwise: true);
-            DrawPasses(frame, batch.Material, glowMask, batch.First, batch.Count);
+            DrawPasses(frame, batch.Material, glowMask, batch.First, batch.Count, true);
             glow |= batch.Material.HasGlow;
         }
         return glow;
     }
 
-    private void DrawPasses(in PreviewFrame frame, PreparedMaterial surface, bool glowMask, int first, int count)
+    private void DrawPasses(in PreviewFrame frame, PreparedMaterial surface, bool glowMask, int first, int count,
+        bool clockwise)
     {
         var mesh = frame.Vertices.Span.Slice(first, count);
         bool uploadedBase = false;
@@ -248,8 +265,12 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             // Non-emitting layers still occlude. A multiply layer attenuates the existing mask.
             if (glowMask && !pass.EmitsGlow(sample.Image) && pass.Definition.Blend != BlendMode.Filter)
                 sample = sample with { Tint = new Vector4(0, 0, 0, sample.Tint.W) };
-            BindPass(pass.Definition, sample);
+            var lighting = _lightingReady ? pass.Lighting : null;
+            if (lighting != null) gl.UseProgram(_litProgram);
+            BindPass(pass.Definition, sample, lighting != null ? _litUniforms : _uniforms);
+            if (lighting != null) BindLighting(lighting, pass.Definition.Address, first, clockwise);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
+            if (lighting != null) UnbindLighting();
         }
     }
 
@@ -277,6 +298,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             {
                 keep.Add(pass.Image);
                 foreach (var frame in pass.Frames.Span) keep.Add(frame);
+                if (pass.Lighting?.Normal is { } normal) keep.Add(normal);
+                if (pass.Lighting?.Specular is { } specular) keep.Add(specular);
             }
         }
         if (material.Surface != null) Retain(material.Surface);
@@ -306,7 +329,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         _ => throw new ArgumentOutOfRangeException(nameof(factor))
     };
 
-    private void BindPass(MaterialPass state, PassSample sample)
+    private void BindPass(MaterialPass state, PassSample sample, PassUniforms uniforms)
     {
         if (state.Blend == BlendMode.Opaque) gl.Disable(Blend);
         else
@@ -319,11 +342,16 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         else gl.Enable(GL_DEPTH_TEST);
         gl.DepthFunc(state.Depth == DepthComparison.Equal ? equal : lessOrEqual);
         gl.DepthMask(state.WriteDepth ? 1 : 0);
-        gl.Uniform1i(_rgb, (int)state.Rgb);
-        gl.Uniform1i(_alpha, (int)state.Alpha);
-        gl.Uniform1i(_test, (int)state.AlphaTest);
-        _uniform4f(_tint, sample.Tint.X, sample.Tint.Y, sample.Tint.Z, sample.Tint.W);
-        var image = sample.Image;
+        gl.Uniform1i(uniforms.Rgb, (int)state.Rgb);
+        gl.Uniform1i(uniforms.Alpha, (int)state.Alpha);
+        gl.Uniform1i(uniforms.Test, (int)state.AlphaTest);
+        _uniform4f(uniforms.Tint, sample.Tint.X, sample.Tint.Y, sample.Tint.Z, sample.Tint.W);
+        gl.Uniform1i(uniforms.Mode, BindTexture(sample.Image, state.Address) ? 2 : 1);
+    }
+
+    /// <summary>Returns true when the shader has to wrap the coordinates itself.</summary>
+    private bool BindTexture(TextureImage image, TextureAddress mode)
+    {
         if (_textures.TryGetValue(image, out int texture))
             gl.BindTexture(GL_TEXTURE_2D, texture);
         else
@@ -350,19 +378,20 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         }
 
         const int repeat = 0x2901;
-        bool wrap = state.Address == TextureAddress.Repeat;
+        bool wrap = mode == TextureAddress.Repeat;
         // GLES 2 requires clamp-to-edge on non-power-of-two textures.
         bool emulate = wrap && version.Type == GlProfileType.OpenGLES && version.Major < 3 &&
             (!int.IsPow2(image.Width) || !int.IsPow2(image.Height));
         int address = wrap && !emulate ? repeat : GL_CLAMP_TO_EDGE;
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, address);
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, address);
-        gl.Uniform1i(_mode, emulate ? 2 : 1);
+        return emulate;
     }
 
     public void Dispose()
     {
         ReleaseGlow();
+        ReleaseLighting();
         foreach (int texture in _textures.Values) gl.DeleteTexture(texture);
         _textures.Clear();
         _resident = null;

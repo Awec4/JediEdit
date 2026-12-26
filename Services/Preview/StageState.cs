@@ -116,7 +116,7 @@ public static partial class MaterialCompiler
                     else rgb = value switch
                     {
                         "identity" or "identitylighting" => ColourSource.Identity,
-                        "lightingdiffuse" when modelLighting => ColourSource.Vertex,
+                        "lightingdiffuse" or "lightingdiffuseentity" when modelLighting => ColourSource.Vertex,
                         "vertex" or "exactvertex" => ColourSource.Vertex,
                         "oneminusvertex" => ColourSource.InverseVertex,
                         _ => Unsupported(ColourSource.Identity)
