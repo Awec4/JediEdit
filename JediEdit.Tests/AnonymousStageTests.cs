@@ -139,7 +139,10 @@ public sealed class AnonymousStageTests
         {
             string extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension is ".shader" or ".mtr") Check(File.ReadAllBytes(path), path);
-            if (extension != ".pk3") continue;
+        }
+
+        foreach (string path in CorpusArchives.All)
+        {
             using var archive = ZipFile.OpenRead(path);
             foreach (var entry in archive.Entries)
             {

@@ -19,7 +19,7 @@ dotnet test JediEdit.sln
 ```
 
 Optional: place the sample game files under `ExampleFiles/` so corpus-backed tests
-run instead of skipping (see `docs/testing.md`).
+run instead of skipping. Its pk3 archives can come from installed games (see `docs/testing.md`).
 
 ## Before opening a pull request
 
@@ -41,7 +41,7 @@ run instead of skipping (see `docs/testing.md`).
 - Add format support through templates in `Templates/formats/` and validation or
   diagnostics hooks, not hard-coded UI or per-format parsers.
 - Never commit secrets, machine-specific paths, or files ignored by `.gitignore`
-  (`ExampleFiles/`, `bin/`, `obj/`, `.vs/`, `.kilo/`).
+  (`ExampleFiles/`, `corpus.local.json`, `bin/`, `obj/`, `.vs/`, `.kilo/`).
 
 ## Invariants to preserve
 

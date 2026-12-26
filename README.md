@@ -76,7 +76,8 @@ dotnet test JediEdit.sln
 
 Tests that need the sample corpus under `ExampleFiles/` (gitignored) use
 `[CorpusFact]` / `[CorpusTheory]` and are reported as skipped when it is absent. A
-full checkout of the corpus is required for complete coverage. See
+full checkout of the corpus is required for complete coverage. Its pk3 archives can be read
+from installed games through a local `corpus.local.json`. See
 [docs/testing.md](docs/testing.md).
 
 ### Editing templates and enums

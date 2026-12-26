@@ -213,11 +213,10 @@ public sealed class Md3ReaderTests
         Assert.Throws<OperationCanceledException>(() => Md3Reader.Read(bytes, new CancellationToken(true)));
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "assets1.pk3")]
     public void BaseArchiveModelsDecodeAndSaberHasKnownGeometry()
     {
-        string path = Path.Combine(TestPaths.ExampleFiles, "base", "assets1.pk3");
-        if (!File.Exists(path)) return;
+        string path = CorpusArchives.Get("assets1.pk3");
         var profile = new GameProfile(new ProfileSettings());
         using var archive = ZipFile.OpenRead(path);
         foreach (var entry in archive.Entries.Where(e => e.Name.EndsWith(".md3", StringComparison.OrdinalIgnoreCase)))

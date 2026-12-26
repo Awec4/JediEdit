@@ -399,11 +399,10 @@ public class VehEditorTests : IDisposable
         Assert.All(vm.Form!.Sections.SelectMany(s => s.Fields), f => Assert.True(f.CanEdit));
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "FAMBModels.pk3")]
     public async Task BWingDamageTagsDifferFromEngineNames()
     {
-        string path = Path.Combine(TestPaths.RepoRoot, "ExampleFiles", "MBII", "FAMBModels.pk3");
-        if (!File.Exists(path)) return;
+        string path = CorpusArchives.Get("FAMBModels.pk3");
         using var archive = System.IO.Compression.ZipFile.OpenRead(path);
         using var stream = archive.GetEntry("models/players/b-wing/model.glm")!.Open();
         using var bytes = new MemoryStream();
@@ -416,11 +415,10 @@ public class VehEditorTests : IDisposable
         Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "weapMuzzle1");
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "zzzzz_MOO_Original_Trilogy_v2.2.pk3")]
     public async Task OriginalTrilogyBWingChecksArchiveModelAndActiveWeaponAssignments()
     {
-        string path = Path.Combine(TestPaths.RepoRoot, "ExampleFiles", "MBII", "zzzzz_MOO_Original_Trilogy_v2.2.pk3");
-        if (!File.Exists(path)) return;
+        string path = CorpusArchives.Get("zzzzz_MOO_Original_Trilogy_v2.2.pk3");
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadPk3(profile, path);
         var vm = new MainViewModel(TestPaths.RepoRoot);
@@ -474,13 +472,12 @@ public class VehEditorTests : IDisposable
             i.Message.Contains("Only two pilot weapons")));
     }
 
-    [CorpusTheory]
+    [CorpusTheory(Archive = "zzzzz_MOO_Prequels_v2.2.pk3")]
     [InlineData("mini_arc", "pt_rep.veh")]
     [InlineData("trifighter", "pt_cis.veh")]
     public async Task PrequelsFighterChecksActiveBlockAndAnimatedBolts(string vehicle, string file)
     {
-        string path = Path.Combine(TestPaths.RepoRoot, "ExampleFiles", "MBII", "zzzzz_MOO_Prequels_v2.2.pk3");
-        if (!File.Exists(path)) return;
+        string path = CorpusArchives.Get("zzzzz_MOO_Prequels_v2.2.pk3");
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadPk3(profile, path);
         var vm = new MainViewModel(TestPaths.RepoRoot);

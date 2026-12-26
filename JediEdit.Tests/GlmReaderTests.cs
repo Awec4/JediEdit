@@ -172,11 +172,10 @@ public sealed class GlmReaderTests
         finally { folder.Delete(true); }
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "assets1.pk3")]
     public void StockSaberMatchesMd3ScaleAndOrientation()
     {
-        string archive = Path.Combine(TestPaths.ExampleFiles, "base", "assets1.pk3");
-        if (!File.Exists(archive)) return;
+        string archive = CorpusArchives.Get("assets1.pk3");
         var profile = new GameProfile(new ProfileSettings());
         const string stem = "models/weapons2/saber/saber_w";
         profile.Assets.AddFromArchiveEntry(stem + ".glm", archive);

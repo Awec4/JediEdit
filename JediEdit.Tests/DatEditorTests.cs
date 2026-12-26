@@ -802,10 +802,10 @@ public class DatEditorTests : IDisposable
         Assert.Empty(FileDiagnosticsService.Scan(document, template, enums));
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "assets1.pk3")]
     public void CorpusItemsAndWeapons_ScanCleanAndRoundTrip()
     {
-        string archivePath = Path.Combine(TestPaths.ExampleFiles, "base", "assets1.pk3");
+        string archivePath = CorpusArchives.Get("assets1.pk3");
         using var archive = ZipFile.OpenRead(archivePath);
         var templates = Templates();
 

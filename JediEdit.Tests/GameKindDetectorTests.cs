@@ -5,19 +5,37 @@ namespace JediEdit.Tests;
 
 public class GameKindDetectorTests
 {
-    private static string Base(string sub) => System.IO.Path.Combine(TestPaths.ExampleFiles, sub);
-
-    [CorpusFact]
+    [Fact]
     public void DetectsJa_FromAssetsPaks()
     {
-        // ExampleFiles/base contains assets0-3.pk3.
-        Assert.Equal(GameKind.JA, GameKindDetector.Detect(Base("base")));
+        string root = Path.Combine(Path.GetTempPath(), "jediedit-tests", "ja-folder-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(root, "base");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "assets0.pk3"), "placeholder");
+            Assert.Equal(GameKind.JA, GameKindDetector.Detect(dir));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
-    [CorpusFact]
+    [Fact]
     public void DetectsMb2_FromModFolderName()
     {
-        Assert.Equal(GameKind.MB2, GameKindDetector.Detect(Base("MBII")));
+        string root = Path.Combine(Path.GetTempPath(), "jediedit-tests", "mb2-folder-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(root, "MBII");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            Assert.Equal(GameKind.MB2, GameKindDetector.Detect(dir));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

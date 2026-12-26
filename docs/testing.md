@@ -2,7 +2,7 @@
 
 `VehEditorTests` checks vehicle tag restrictions, model changes, unreadable
 assets, muzzle fallback and angular diagnostics with synthetic GLMs. Optional
-cases use FAMBModels and both MOO v2.2 archives under `ExampleFiles/MBII`
+cases use the FAMBModels and both MOO v2.2 archives from the corpus
 to check B-wing, mini_arc and trifighter animation selection and diagnostics.
 `GlaReaderTests` checks compressed frame indexing, parent transforms and malformed data.
 Vehicle preview tests check tag origins, muzzle vectors, region colors and
@@ -31,20 +31,45 @@ repository root. The corpus is gitignored and not part of the repository.
   diagnostics, and save tests.
 - `ExampleFiles/botfiles/` — `.jkb` and related files used by parser/encoding
   tests.
-- `ExampleFiles/base/` — pk3 archives used by game-kind detection tests.
+- `ExampleFiles/**/*.pk3` — base game and MB2 archives used by the model, vehicle, item and
+  shader tests. These can be read from installed games instead; see below.
 - `ExampleFiles/TextAssets/` — optional bulk extracts of game and community packs.
   Round-trip tests read them, but the `.siege` and `.mbtc` corpus diagnostics tests and
   the `.mbch` key coverage test skip the folder because those packs contain real authoring faults.
 
 Tests that need the corpus use `[CorpusFact]` or `[CorpusTheory]` (defined in
 `JediEdit.Tests/TestAttributes.cs`). They are reported as skipped when the
-directory is missing. Golden round-trip tests enumerate every recognized text file
+directory is missing. A test that needs a specific pk3 names it, as in
+`[CorpusFact(Archive = "assets1.pk3")]`, and is also skipped when that archive is missing. Golden round-trip tests enumerate every recognized text file
 under `ExampleFiles/` and assert parse/serialize byte identity.
 
 To run with the corpus, place the sample files under `ExampleFiles/` in the repo
 root. `TestPaths` (in `JediEdit.Tests/FaRoundTripTests.cs`) locates the repo root
 by walking up from the test binary until it finds `JediEdit.sln`. CI (which has no
 corpus) runs the same suite; corpus tests report as skipped there.
+
+### Reading archives from installed games
+
+To avoid copying large pk3 files, create `corpus.local.json` in the repo root. It is
+gitignored, and tests only read from the folders it names:
+
+```json
+{
+  "Folders": [
+    "C:/Games/SWGL/GameData/base",
+    "C:/Games/MovieBattles 2/GameData/MBII"
+  ],
+  "Archives": ["assets0.pk3", "assets1.pk3", "FAMBModels.pk3"]
+}
+```
+
+`CorpusArchives` looks for each listed archive in `Folders`, in order, and then in
+`ExampleFiles/`. Archives that are not listed are ignored in `Folders`, because the shader
+and material tests scan every corpus archive. pk3 files left in `ExampleFiles/` are always
+included. `ConfiguredArchives_Exist` fails when a listed archive cannot be found. A game
+update can change the listed files and so the test results.
+
+`ExampleFiles/` itself is still required for the loose text files.
 
 ## Template and enum tests
 

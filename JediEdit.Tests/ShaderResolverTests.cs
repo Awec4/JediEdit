@@ -140,7 +140,7 @@ public sealed class ShaderResolverTests : IDisposable
     [CorpusFact]
     public async Task ArchivedMaterialRowsAndLookupAgreeWithoutRewritingFiles()
     {
-        foreach (string path in Directory.EnumerateFiles(TestPaths.ExampleFiles, "*.pk3", SearchOption.AllDirectories))
+        foreach (string path in CorpusArchives.All)
         {
             using var archive = ZipFile.OpenRead(path);
             foreach (var entry in archive.Entries)

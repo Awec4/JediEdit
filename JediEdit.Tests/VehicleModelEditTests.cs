@@ -131,13 +131,12 @@ public sealed class VehicleModelEditTests : IDisposable
         Assert.Empty(_root.GetFiles("*.tmp"));
     }
 
-    [CorpusTheory]
+    [CorpusTheory(Archive = "zzzzz_MOO_Prequels_v2.2.pk3")]
     [InlineData("mini_arc")]
     [InlineData("trifighter_if")]
     public async Task AnimatedArchiveEditsSurviveFreshLoad(string model)
     {
-        string moo = Path.Combine(TestPaths.RepoRoot, "ExampleFiles", "MBII", "zzzzz_MOO_Prequels_v2.2.pk3");
-        if (!File.Exists(moo)) return;
+        string moo = CorpusArchives.Get("zzzzz_MOO_Prequels_v2.2.pk3");
         string path = Path.Combine(_root.FullName, "source.pk3");
         string target = Path.Combine(_root.FullName, "target.pk3");
         string folder = $"models/players/{model}/";
@@ -194,11 +193,10 @@ public sealed class VehicleModelEditTests : IDisposable
             Assert.Equal(Read(before, entry.FullName), Read(after, entry.FullName));
     }
 
-    [CorpusFact]
+    [CorpusFact(Archive = "zzzzz_MOO_Original_Trilogy_v2.2.pk3")]
     public void RotatedWingPoseUsesInverseSkinningForPositionAndYaw()
     {
-        var path = Path.Combine(TestPaths.RepoRoot, "ExampleFiles", "MBII", "zzzzz_MOO_Original_Trilogy_v2.2.pk3");
-        if (!File.Exists(path)) return;
+        var path = CorpusArchives.Get("zzzzz_MOO_Original_Trilogy_v2.2.pk3");
         var edit = new VehicleModelEdit(Load(path), "models/players/b-wing/model.glm");
         Assert.Contains("BOTH_GEARS_CLOSE", edit.Pose);
         var tag = edit.Model.Surfaces.Single(s => s.Name == "*muzzle2");

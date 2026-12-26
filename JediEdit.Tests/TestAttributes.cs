@@ -6,24 +6,40 @@ namespace JediEdit.Tests;
 /// gitignored ExampleFiles corpus is not available on the machine.</summary>
 public sealed class CorpusFactAttribute : FactAttribute
 {
-    public CorpusFactAttribute()
+    private string? _archive;
+
+    public CorpusFactAttribute() => Skip = CorpusSkip.Reason(null);
+
+    /// <summary>A pk3 the test needs; the test is also skipped when it is missing.</summary>
+    public string? Archive
     {
-        if (!TestPaths.ExampleFilesAvailable)
-        {
-            Skip = "ExampleFiles corpus is not present (gitignored).";
-        }
+        get => _archive;
+        set => Skip = CorpusSkip.Reason(_archive = value);
     }
 }
 
 /// <summary>Theory counterpart of <see cref="CorpusFactAttribute"/>.</summary>
 public sealed class CorpusTheoryAttribute : TheoryAttribute
 {
-    public CorpusTheoryAttribute()
+    private string? _archive;
+
+    public CorpusTheoryAttribute() => Skip = CorpusSkip.Reason(null);
+
+    /// <inheritdoc cref="CorpusFactAttribute.Archive"/>
+    public string? Archive
     {
-        if (!TestPaths.ExampleFilesAvailable)
-        {
-            Skip = "ExampleFiles corpus is not present (gitignored).";
-        }
+        get => _archive;
+        set => Skip = CorpusSkip.Reason(_archive = value);
     }
 }
 
+internal static class CorpusSkip
+{
+    public static string? Reason(string? archive)
+    {
+        if (!TestPaths.ExampleFilesAvailable) return "ExampleFiles corpus is not present (gitignored).";
+        return archive != null && CorpusArchives.Find(archive) == null
+            ? $"Corpus archive {archive} was not found in ExampleFiles or {CorpusArchives.SettingsFileName}."
+            : null;
+    }
+}

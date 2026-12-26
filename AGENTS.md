@@ -129,7 +129,9 @@ Check here before searching. Every app source file over 500 lines is listed.
   bugs.
 - On Windows with the `ExampleFiles/` corpus present, corpus-backed golden tests cover
   round-tripping.
-- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`.
+- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`. Get corpus pk3 files
+  through `CorpusArchives`, not `ExampleFiles/` paths: `corpus.local.json` can point them at
+  installed games.
 - `MainViewModel` accepts a templates base directory in its constructor for tests.
 
 ## Conventions
@@ -143,5 +145,5 @@ Check here before searching. Every app source file over 500 lines is listed.
   `Description`, and optional `Lengths`/rank data.
 - New format support should be added through a template file in `Templates/formats/`
   and diagnostics/validation hooks, not hard-coded UI.
-- Do not commit secrets or machine-specific paths; `ExampleFiles/`, `bin/`, `obj/`,
+- Do not commit secrets or machine-specific paths; `ExampleFiles/`, `corpus.local.json`, `bin/`, `obj/`,
   `.vs/`, and `.kilo/` are gitignored.
