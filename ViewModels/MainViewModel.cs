@@ -374,7 +374,6 @@ public sealed class EditorViewModel : ViewModelBase
 public sealed partial class MainViewModel : ViewModelBase
 {
     private readonly FileService _fileService = new();
-    private readonly SaveService _saveService = new();
     private readonly TemplateService _templateService;
     private EnumDataService ActiveEnums => _activeProfile is { } profile
         ? _templateService.Enums.ForGame(profile.Kind)
@@ -382,7 +381,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
     private readonly Func<AppSettings, bool> _settingsSaver;
     private readonly Func<string, string, Task> _notify;
-    private readonly Func<string, string, bool, Task<string?>> _pickSaveTarget;
+    private readonly SaveCoordinator _saves;
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly TimeSpan _transientStatusLifetime;
 
@@ -416,8 +415,14 @@ public sealed partial class MainViewModel : ViewModelBase
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
         _notify = notify ?? InteractionHelper.NotifyAsync;
-        _pickSaveTarget = pickSaveTarget ??
-            ((title, suggestedName, isPk3) => InteractionHelper.SaveFileAsync(title, suggestedName, isPk3));
+        _saves = new SaveCoordinator(
+            _templateService,
+            _confirm,
+            _notify,
+            pickSaveTarget ??
+                ((title, suggestedName, isPk3) => InteractionHelper.SaveFileAsync(title, suggestedName, isPk3)),
+            RunBusyAsync,
+            () => ReplaceRowsAsync(_allRows, assetsChanged: false));
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
         string? settingsProblem = null;
@@ -2120,167 +2125,44 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private int? _movedBlockIndex;
 
-    /// <summary>Refuses a save when any file it writes would crash the game or lose characters.</summary>
-    private async Task<bool> RefuseUnsafeFilesAsync(IReadOnlyList<GameFile> files)
-    {
-        const int shown = 8;
-        var problems = files
-            .Select(f => (File: f, Template: _templateService.FindForFile(f.EntryPath)))
-            .Where(f => f.Template != null)
-            .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
-                .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))
-            .Concat(files.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
-                .Where(f => f.Problem != null)
-                .Select(f => $"{f.File.FileName} - {f.Problem}"))
-            .ToList();
-        if (problems.Count == 0)
-        {
-            return false;
-        }
-
-        string more = problems.Count > shown ? $"\n\n...and {problems.Count - shown} more." : string.Empty;
-        await _notify(
-            "Cannot save",
-            "Fix these problems first. Nothing was saved.\n\n" + string.Join("\n\n", problems.Take(shown)) + more);
-        return true;
-    }
-
     private async Task SaveSelectedAsync()
     {
         // A shortcut saves without moving focus, so nothing has committed the
         // field being typed in. This can replace the rows; read them afterwards.
         CommitPendingEditorEdits();
-        var file = SelectedRow?.Entry.File;
-        if (file == null)
+        if (SelectedRow?.Entry.File is not { } file)
         {
             return;
         }
 
-        // A new pk3 carries every edited file from its source archive.
-        var filesToWrite = file.LoosePath != null
-            ? [file]
-            : _activeProfile!.Files
-                .Where(f => string.Equals(f.SourcePk3Path, file.SourcePk3Path, StringComparison.OrdinalIgnoreCase) &&
-                            (f.HasPendingEdits || ReferenceEquals(f, file)))
-                .ToList();
-        if (await RefuseUnsafeFilesAsync(filesToWrite))
+        int errors = DiagnosticIssues.Count(i => i.Severity == DiagnosticSeverity.Error);
+        if (await _saves.SaveAsync(file, _activeProfile?.Files ?? [], errors) is { } message)
         {
-            return;
+            ShowTransientStatus(message);
+            UpdateStatus();
         }
-
-        // Save-time gate (M9): warn when the file still has hard diagnostics.
-        var errors = DiagnosticIssues.Where(i => i.Severity == DiagnosticSeverity.Error).ToList();
-        if (errors.Count > 0 &&
-            !await _confirm(
-                "File has errors",
-                $"The file has {errors.Count} validation error(s) (see the Diagnostics tab). Save anyway?"))
-        {
-            return;
-        }
-
-        if (file.LoosePath != null)
-        {
-            // Loose files: "Save as copy" is the default flow (feature 12).
-            string stem = Path.GetFileNameWithoutExtension(file.FileName);
-            string suggested = $"{stem}_edited{file.Extension}";
-            string? target = await _pickSaveTarget("Save as copy", suggested, false);
-            if (target == null)
-            {
-                return;
-            }
-
-            if (SaveService.IsOriginalPath(file, target))
-            {
-                await OverwriteAsync(file);
-                return;
-            }
-
-            _saveService.SaveLooseAsCopy(file, target);
-            ShowTransientStatus($"Saved copy: {target}");
-        }
-        else
-        {
-            string sourceName = Path.GetFileNameWithoutExtension(file.SourcePk3Path!);
-            string suggested = $"{sourceName}_edited.pk3";
-            string? target = await _pickSaveTarget("Save into new pk3", suggested, true);
-            if (target == null)
-            {
-                return;
-            }
-
-            try
-            {
-                _saveService.SaveToNewPk3(file.SourcePk3Path!, target, filesToWrite);
-                ShowTransientStatus($"Saved new pk3: {target}");
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException)
-            {
-                await _notify("Save failed", ex.Message);
-            }
-        }
-
-        UpdateStatus();
     }
 
     private async Task OverwriteSelectedAsync()
     {
         CommitPendingEditorEdits();
-        var file = SelectedRow?.Entry.File;
-        if (file == null)
+        if (SelectedRow?.Entry.File is { } file && await _saves.OverwriteAsync(file) is { } message)
         {
-            return;
+            ShowTransientStatus(message);
         }
-
-        if (file.LoosePath == null)
-        {
-            await _notify(
-                "Overwrite",
-                "Only loose files can be overwritten in place. Pk3-sourced files are always saved into a new pk3.");
-            return;
-        }
-
-        if (await RefuseUnsafeFilesAsync([file]))
-        {
-            return;
-        }
-
-        await OverwriteAsync(file);
     }
 
-    private async Task OverwriteAsync(GameFile file)
+    private async Task RunBusyAsync(Func<Task> work)
     {
-        string question = await Task.Run(() => _saveService.CheckOriginal(file)) switch
-        {
-            OriginalFileState.Changed =>
-                "Another program changed this file after JediEdit loaded it. Overwriting discards those changes. Overwrite anyway?",
-            OriginalFileState.Missing =>
-                "The original file no longer exists. It was moved or deleted after JediEdit loaded it. Overwriting creates it again. Continue?",
-            OriginalFileState.Unreadable =>
-                "The original file could not be read, so JediEdit cannot tell whether another program changed it. Overwrite anyway?",
-            _ => "Overwrite the original file?"
-        };
-        if (!await _confirm("Overwrite original", $"{question}\n\n{file.LoosePath}"))
-        {
-            return;
-        }
-
         IsBusy = true;
         try
         {
-            await Task.Run(() => _saveService.OverwriteLoose(file));
-            await ReplaceRowsAsync(_allRows, assetsChanged: false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            await _notify("Save failed", ex.Message);
-            return;
+            await work();
         }
         finally
         {
             IsBusy = false;
         }
-
-        ShowTransientStatus($"Overwritten: {file.LoosePath}");
     }
 
     /// <summary>Commits both pending form field edits and pending raw-editor

@@ -54,7 +54,9 @@ keep edits byte-stable.
     persistence and presentation.
 - **`ViewModels/` — presentation state.**
   - `MainViewModel` owns profiles, rows, filters, selection, editor tabs, status
-    messages, diagnostics, and save/close flows.
+    messages, diagnostics, and the close flow.
+  - `SaveCoordinator` checks files, asks the save and overwrite questions, and calls
+    `SaveService`. `MainViewModel` commits pending edits first and shows the result.
   - `EntryFormViewModel` builds and commits typed field editors, block lists,
     conditional visibility, validation summaries, and description regeneration.
   - Dialog view models drive profile and settings dialogs.
@@ -165,7 +167,7 @@ materials, model readers, rendering, and the Model tab.
   and block-entry rules: required/conditional names, duplicate `Unique` names
   within one file, and fixed-allocation `MaxLength` overflow. Only these set
   `IsMajor`, which drives the **MAJOR** tag and **Major issues** filter, and
-  `MainViewModel` refuses to save or overwrite any file that has one.
+  `SaveCoordinator` refuses to save or overwrite any file that has one.
 - Save warns when other errors remain.
 
 ## Templates and enum data

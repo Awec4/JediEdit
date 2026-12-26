@@ -62,8 +62,9 @@ dotnet test JediEdit.sln --nologo
   `GridValueResolver`, `FileDiagnosticsService`, `MbchValidator`, `PowerEstimate`,
   `PowerProfile`, `DescriptionGenerator`, `FileService`, `SaveService`, `AppSettings`,
   `ThemeManager`.
-- `ViewModels/`: `MainViewModel` (selection, filters, rows, status, save/close flows),
-  `EntryFormViewModel` (typed field editors, dirty tracking, block lists), dialogs.
+- `ViewModels/`: `MainViewModel` (selection, filters, rows, status, close flow),
+  `SaveCoordinator` (save checks and prompts), `EntryFormViewModel` (typed field
+  editors, dirty tracking, block lists), dialogs.
 - `Views/`: Avalonia XAML with code-behind limited to view concerns.
 
 Avalonia/XAML views bind via compiled bindings; keep `x:DataType` valid when adding
@@ -76,7 +77,8 @@ Check here before searching. Every app source file over 500 lines is listed.
 
 | Looking for | File |
 |---|---|
-| Profile loading, selection, row filtering, status, save/close | `ViewModels/MainViewModel.cs` |
+| Profile loading, selection, row filtering, status, close and profile-switch prompts | `ViewModels/MainViewModel.cs` |
+| Save and overwrite checks, prompts, writing | `ViewModels/SaveCoordinator.cs` (file output in `Services/SaveService.cs`) |
 | Grid row and raw editor view models | `EntryRowViewModel`, `EditorViewModel` at the top of `MainViewModel.cs` |
 | Comparison, duplicates, filter state, row issue checks | `ViewModels/MainViewModel.{Comparison,Duplicates,Filters,RowChecks}.cs` |
 | Form building, sections, visibility conditions | `ViewModels/EntryFormViewModel.cs` |

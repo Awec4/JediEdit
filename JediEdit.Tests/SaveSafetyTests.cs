@@ -25,22 +25,33 @@ public sealed class SaveSafetyTests : IDisposable
 
     private static GameFile FileOf(byte[] bytes) => new(bytes, "a.mbch", null, "a.mbch", 0);
 
-    private sealed record Session(MainViewModel Vm, GameFile File, List<string> Notices, List<string> Confirms);
+    private sealed record Session(MainViewModel Vm, GameFile File, List<string> Notices, List<string> Confirms,
+        List<string> Events);
 
     private static async Task<Session> Open(string path, bool confirm = true, string? saveTarget = null)
     {
         var notices = new List<string>();
         var confirms = new List<string>();
+        var events = new List<string>();
         var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings { AutoLoadLastProfile = false }, [], _ => true,
             confirm: (_, message) => { confirms.Add(message); return Task.FromResult(confirm); },
             settingsSaver: _ => true,
-            notify: (_, message) => { notices.Add(message); return Task.CompletedTask; },
-            pickSaveTarget: (_, _, _) => Task.FromResult(saveTarget));
+            notify: (_, message) => { notices.Add(message); events.Add("notice"); return Task.CompletedTask; },
+            pickSaveTarget: (title, suggested, _) =>
+            {
+                events.Add($"pick {title}: {suggested}");
+                return Task.FromResult(saveTarget);
+            });
         var profile = new GameProfile(new ProfileSettings());
-        new FileService().LoadLooseFiles(profile, [path]);
+        if (path.EndsWith(".pk3", StringComparison.Ordinal)) new FileService().LoadPk3(profile, path);
+        else new FileService().LoadLooseFiles(profile, [path]);
         vm.SetActiveProfile(profile);
-        await vm.TrySelectRowAsync(vm.Rows.Single());
-        return new(vm, profile.Files.Single(), notices, confirms);
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.IsBusy)) events.Add(vm.IsBusy ? "busy" : "idle");
+        };
+        return new(vm, vm.Rows[0].Entry.File, notices, confirms, events);
     }
 
     private static Task Overwrite(MainViewModel vm) => Run(vm.OverwriteLooseCommand);
@@ -215,6 +226,126 @@ public sealed class SaveSafetyTests : IDisposable
         Assert.Equal(text, File.ReadAllText(path));
         Assert.Contains("\"b\"", File.ReadAllText(copy));
         Assert.True(session.File.HasPendingEdits);
+    }
+
+    private static string ClassText(string name) => $"ClassInfo\n{{\n\tname \"{name}\"\n}}\n";
+
+    private string WritePk3(params string[] names)
+    {
+        string path = Path.Combine(_dir, "source.pk3");
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (string name in names)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry($"ext_data/mb2/character/{name}.mbch").Open());
+            writer.Write(ClassText(name));
+        }
+
+        return path;
+    }
+
+    private static string ReadEntry(string pk3, string name)
+    {
+        using var zip = ZipFile.OpenRead(pk3);
+        using var reader = new StreamReader(zip.GetEntry($"ext_data/mb2/character/{name}.mbch")!.Open());
+        return reader.ReadToEnd();
+    }
+
+    [Fact]
+    public async Task Pk3Save_WritesEveryEditedFileIntoANewArchive()
+    {
+        string pk3 = WritePk3("one", "two", "three");
+        byte[] source = File.ReadAllBytes(pk3);
+        string target = Path.Combine(_dir, "new.pk3");
+        var session = await Open(pk3, saveTarget: target);
+        foreach (string name in new[] { "one", "two" })
+        {
+            await session.Vm.TrySelectRowAsync(session.Vm.Rows.Single(r => r.Entry.File.FileName == name + ".mbch"));
+            session.Vm.ApplyEditorText(ClassText(name + "_edited"));
+        }
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Equal(["pick Save into new pk3: source_edited.pk3"], session.Events);
+        Assert.Equal(ClassText("one_edited"), ReadEntry(target, "one"));
+        Assert.Equal(ClassText("two_edited"), ReadEntry(target, "two"));
+        Assert.Equal(ClassText("three"), ReadEntry(target, "three"));
+        Assert.Equal(source, File.ReadAllBytes(pk3));
+        Assert.Equal($"Saved new pk3: {target}", session.Vm.StatusText);
+        Assert.Equal(2, session.Vm.Rows.Count(r => r.IsModified));
+        Assert.Empty(session.Notices);
+    }
+
+    [Fact]
+    public async Task Pk3Save_OntoAnExistingFile_ReportsTheFailure()
+    {
+        string pk3 = WritePk3("one");
+        string target = Write("existing.pk3", "keep");
+        var session = await Open(pk3, saveTarget: target);
+        session.Vm.ApplyEditorText(ClassText("edited"));
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Single(session.Notices);
+        Assert.Equal("keep", File.ReadAllText(target));
+        Assert.DoesNotContain("Saved", session.Vm.StatusText);
+        Assert.True(session.File.HasPendingEdits);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Save_CancelledInTheFilePicker_ChangesNothing(bool archive)
+    {
+        string path = archive ? WritePk3("one") : Write("one.mbch", ClassText("one"));
+        byte[] source = File.ReadAllBytes(path);
+        var session = await Open(path);
+        session.Vm.ApplyEditorText(ClassText("edited"));
+        string status = session.Vm.StatusText;
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.StartsWith("pick ", Assert.Single(session.Events));
+        Assert.Equal(source, File.ReadAllBytes(path));
+        Assert.Single(Directory.GetFiles(_dir));
+        Assert.Equal(status, session.Vm.StatusText);
+        Assert.True(session.File.HasPendingEdits);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Save_AsksBeforeWritingAFileWithErrors(bool saveAnyway)
+    {
+        string path = Write("a.mbch", ClassText("a"));
+        string copy = Path.Combine(_dir, "copy.mbch");
+        var session = await Open(path, confirm: saveAnyway, saveTarget: copy);
+        session.Vm.ApplyEditorText("ClassInfo\n{\n\tname \"a\"\n\tmaxhealth abc\n}\n");
+        Assert.Contains(session.Vm.DiagnosticIssues, i => i.Severity == DiagnosticSeverity.Error);
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Contains("1 validation error(s)", Assert.Single(session.Confirms));
+        Assert.Equal(saveAnyway, File.Exists(copy));
+        Assert.Equal(saveAnyway ? ["pick Save as copy: a_edited.mbch"] : [], session.Events);
+        Assert.Empty(session.Notices);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Overwrite_StaysBusyUntilRowsOrFailureAreShown(bool locked)
+    {
+        string path = Write("a.mbch", ClassText("a"));
+        var session = await Open(path);
+        session.Vm.ApplyEditorText(ClassText("b"));
+        session.Vm.RowsReplaced += () => session.Events.Add("rows");
+        using (var hold = locked ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None) : null)
+        {
+            await Overwrite(session.Vm);
+        }
+
+        Assert.Equal(["busy", locked ? "notice" : "rows", "idle"], session.Events);
+        Assert.Equal(!locked, session.Vm.StatusText == $"Overwritten: {path}");
     }
 
     [Theory]
