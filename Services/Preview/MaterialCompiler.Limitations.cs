@@ -29,6 +29,17 @@ public static partial class MaterialCompiler
         }
     }
 
+    /// <summary>The stage directives that only Rend2 reads, as spelled in the file.</summary>
+    internal static IEnumerable<string> Rend2Inputs(FaBlockToken material) =>
+        material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous)
+            .SelectMany(stage => stage.Children.OfType<FaKeyValueToken>())
+            .Select(d => d.Key)
+            .Where(key => key.ToLowerInvariant() is "normalmap" or "bumpmap" or "normalheightmap" or "bumpheightmap"
+                or "normalscale" or "parallaxdepth" or "specularmap" or "specularscale" or "specularreflectance"
+                or "specmap" or "specglossmap" or "gloss" or "glossmap" or "rmomap" or "rmosmap" or "ormmap"
+                or "roughness" or "deluxemap")
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
     private static bool SkipSpriteStage(FaBlockToken stage, int number, List<string> diagnostics)
     {
         var directives = stage.Children.OfType<FaKeyValueToken>();

@@ -31,7 +31,9 @@ public sealed partial class MainViewModel
 
         var document = file.ParseText(text);
         bool blocksChanged = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
-            !BlockKeys(file.Document).SequenceEqual(BlockKeys(document));
+            (!BlockKeys(file.Document).SequenceEqual(BlockKeys(document)) ||
+             // Rend2 ignores an empty .mtr, but comments alone replace the whole .shader file.
+             (file.Extension == ".mtr" && text.Length == 0 != (file.CurrentText.Length == 0)));
         int? movedIndex = blocksChanged ? MovedBlockIndex(file.Document, document, row!.Entry.BlockIndex) : null;
         file.ReplaceDocument(document);
         if (blocksChanged)

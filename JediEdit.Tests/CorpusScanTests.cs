@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.IO.Compression;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Rendering;
 using JediEdit.Services;
 using JediEdit.Services.Preview;
 
@@ -144,15 +145,19 @@ public sealed class CorpusScanTests
         {
             using (var zip = ZipFile.OpenRead(archive))
                 foreach (var entry in zip.Entries) profile.Assets.AddFromArchiveEntry(entry.FullName, archive);
-            foreach (var (name, bytes) in Corpus.ReadArchive(archive, ".shader"))
+            foreach (var (name, bytes) in Corpus.ReadArchive(archive, ".shader", ".mtr"))
                 profile.AddFile(new GameFile(bytes, name[(name.IndexOf('/') + 1)..], archive, null, 0));
         }
         var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         await vm.RebuildRowsAsync();
-        var active = vm.Rows.Where(r => !r.IsShadowed && r.Entry.BlockPath != null).ToList();
+        var named = vm.Rows.Where(r => !r.IsShadowed && r.Entry.BlockPath != null).ToLookup(r => r.Extension);
+        var active = named[".shader"].ToList();
         Assert.Equal(profile.Shaders.Names.Count(), active.Count);
         Assert.All(active, row => Assert.Same(row.Entry, profile.Shaders.Resolve(row.Entry.BlockPath!)));
+        // Rend2 reads an .mtr file completely or not at all.
+        Assert.All(named[".mtr"].GroupBy(r => r.Entry.File), file => Assert.Single(file.Select(r =>
+            profile.Shaders.Resolve(r.Entry.BlockPath!, GameRenderer.Rend2) == r.Entry).Distinct()));
         Assert.DoesNotContain(profile.Files, f => f.HasPendingEdits);
     }
 

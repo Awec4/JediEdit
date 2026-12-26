@@ -60,8 +60,7 @@ public sealed partial class MainViewModel
         var items = new List<DuplicateItem>();
         foreach (var file in related.GroupBy(r => r.Entry.File))
         {
-            var definitions = file.Where(r => anchor.MaterialGroup != null &&
-                anchor.MaterialGroup == r.Entry.MaterialGroup).ToList();
+            var definitions = file.Where(r => anchor.DefinesSameMaterial(r.Entry)).ToList();
             if (definitions.Count > 0)
             {
                 foreach (var definition in definitions)

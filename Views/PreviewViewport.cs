@@ -137,7 +137,9 @@ public sealed class PreviewViewport : Border
                     Timeline.Reset(Model?.CanPlay == true ? Model.FrameCount : 0);
                     TimelineChanged?.Invoke();
                 }
-                Playback.Seek(TimeSpan.Zero);
+                // Another game renderer changes the materials of the same mesh. Keep the time to compare them.
+                if (change.OldValue is not ModelPreviewScene last || Model == null || !last.Vertices.Equals(Model.Vertices))
+                    Playback.Seek(TimeSpan.Zero);
                 if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
             }
             UpdateAnimation();

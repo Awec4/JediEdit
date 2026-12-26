@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using JediEdit.Models.Fa;
+using JediEdit.Rendering;
 
 namespace JediEdit.Services.Preview;
 
@@ -90,12 +91,15 @@ public static partial class MaterialCompiler
     internal static readonly TextureImage NeutralFallback = White with { };
 
     // Snapshot the exact selected block before any background texture work.
-    public static CompiledMaterial Compile(FaBlockToken material, bool modelLighting = false)
+    public static CompiledMaterial Compile(FaBlockToken material, bool modelLighting = false,
+        GameRenderer target = GameRenderer.Classic)
     {
         var passes = new List<MaterialPass>();
         var diagnostics = new List<string>();
         var faces = Faces(material, diagnostics);
         CheckMaterialInputs(material, diagnostics);
+        if (target == GameRenderer.Rend2 && Rend2Inputs(material).ToList() is { Count: > 0 } inputs)
+            diagnostics.Add($"Rend2 lighting is not previewed yet. Skipped {string.Join(", ", inputs)}.");
         int number = 0;
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {

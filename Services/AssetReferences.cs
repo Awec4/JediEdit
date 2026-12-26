@@ -143,7 +143,7 @@ public static class AssetReferences
         ".npc" => "npc",
         ".veh" => "veh",
         ".vwp" => "vwp",
-        ".shader" => "shader",
+        ".shader" or ".mtr" => "shader",
         ".efx" => "effect",
         ".wpn" => WeaponNames.RefKind,
         ".dat" when KnownFormats.IsWeaponData(file.EntryPath) => WeaponNames.RefKind,
@@ -219,6 +219,9 @@ public static class AssetReferences
         if (matches.Count < 2) return matches.FirstOrDefault();
         var active = matches.Where(e => !e.IsShadowed).ToList();
         if (active.Count > 0) matches = active;
+        // The default renderer reads only .shader files.
+        if (reference.Kind == "shader" && matches.Any(e => e.Extension == ".shader"))
+            matches = matches.Where(e => e.Extension == ".shader").ToList();
         // The game reads .wpn files after weapons.dat, so they have the final say.
         if (reference.Kind == WeaponNames.RefKind && matches.Any(e => e.Extension == ".wpn"))
             matches = matches.Where(e => e.Extension == ".wpn").ToList();

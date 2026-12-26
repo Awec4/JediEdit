@@ -67,6 +67,9 @@ public sealed class GameFile
 
     public string Extension => System.IO.Path.GetExtension(EntryPath).ToLowerInvariant();
 
+    /// <summary>True for files of named materials: .shader and its Rend2 replacement .mtr.</summary>
+    public bool IsMaterialFile => Extension is ".shader" or ".mtr";
+
     public string FileName => System.IO.Path.GetFileName(EntryPath);
 
     public string SourceLocation => SourcePk3Path != null
@@ -81,7 +84,7 @@ public sealed class GameFile
 
     public FaDocument ParseText(string text)
     {
-        var document = FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr",
+        var document = FaParser.Parse(text, anonymousNestedBlocks: IsMaterialFile,
             CommentsEndWords(Extension), ValuesOnNextLine(Extension), namedBlocks: Extension == ".wpn");
         document.Encoding = Encoding;
         document.BomLength = BomLength;

@@ -140,9 +140,11 @@ public sealed class EntryRowViewModel : ViewModelBase
     /// <summary><see cref="GameFile.Revision"/> the current values belong to.</summary>
     internal int Revision { get; private set; }
 
-    // Shader issues include being shadowed, which other files decide.
+    // Material issues include being shadowed and renderer differences, which other files decide.
     private string? _checkedShadow;
-    private string? ShadowState => Entry.IsShadowed ? Entry.DuplicateSummary : null;
+    internal string? ShadowState => Entry.RendererNotes.Count > 0
+        ? string.Join("\n", Entry.RendererNotes.Select(n => n.Message).Prepend(Entry.IsShadowed ? Entry.DuplicateSummary : ""))
+        : Entry.IsShadowed ? Entry.DuplicateSummary : null;
 
     public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
         PowerProfile? power = null, TextureLoader? textures = null, VehicleDiagnostics? vehicles = null)
@@ -162,7 +164,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         NeedsColumns = old.NeedsColumns;
         NeedsChecks = old.NeedsChecks || Extension switch
         {
-            ".shader" => assetsChanged || _checkedShadow != ShadowState,
+            ".shader" or ".mtr" => assetsChanged || _checkedShadow != ShadowState,
             ".veh" => assetsChanged,
             // Items in other files decide about a warning. There are only a few weapons.
             ".wpn" => true,
@@ -267,7 +269,7 @@ public sealed class EntryRowViewModel : ViewModelBase
             return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension == ".wpn" && block != null && (weaponItems ?? _weaponItems?.Invoke(enums)) is { } items)
             return issues.Concat(items.Scan(block, enums)).ToList();
-        if (Entry.Extension != ".shader" || _textures == null) return issues;
+        if (!Entry.File.IsMaterialFile || _textures == null) return issues;
         return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
     }
 

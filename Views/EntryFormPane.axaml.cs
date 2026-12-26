@@ -28,7 +28,7 @@ public partial class EntryFormPane : UserControl
             _materialWindow = new ViewportWindow();
             _materialWindow.Closed += (_, _) => _materialWindow = null;
         }
-        var loading = _materialWindow.SetMaterialAsync(preview.Material, preview.Textures, preview.Stage);
+        var loading = _materialWindow.SetPreviewAsync(preview);
         if (_materialWindow.IsVisible) _materialWindow.Activate();
         else _materialWindow.Show(owner);
         await loading;

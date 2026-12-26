@@ -21,20 +21,20 @@ public sealed class ShaderEditorTests : TempFolderTests
     private EntryFormViewModel Form => Assert.IsType<EntryFormViewModel>(_vm.Form);
     private FormBlockViewModel Stage => Assert.IsType<FormBlockViewModel>(Form.SelectedTab);
 
-    private async Task Open(string text = Text, bool archive = false)
+    private async Task Open(string text = Text, bool archive = false, string extension = ".shader")
     {
         _vm.SetActiveProfile(_profile);
         if (archive)
         {
             string source = Path.Combine(_dir, "input.pk3");
             using (var zip = ZipFile.Open(source, ZipArchiveMode.Create))
-            using (var entry = zip.CreateEntry("shaders/input.shader").Open())
+            using (var entry = zip.CreateEntry("shaders/input" + extension).Open())
                 entry.Write(Encoding.UTF8.GetBytes(text));
             new FileService().LoadPk3(_profile, source);
         }
         else
         {
-            string path = Path.Combine(_dir, "input.shader");
+            string path = Path.Combine(_dir, "input" + extension);
             System.IO.File.WriteAllText(path, text, Encoding.UTF8);
             new FileService().LoadLooseFiles(_profile, [path]);
         }
@@ -158,11 +158,13 @@ public sealed class ShaderEditorTests : TempFolderTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task StageOperationsPreserveUnknownDataAndSaveIndependently(bool archive)
+    [InlineData(false, ".shader")]
+    [InlineData(true, ".shader")]
+    [InlineData(false, ".mtr")]
+    [InlineData(true, ".MTR")]
+    public async Task StageOperationsPreserveUnknownDataAndSaveIndependently(bool archive, string extension)
     {
-        await Open(archive: archive);
+        await Open(archive: archive, extension: extension);
         Form.SelectedTab = Form.Blocks.First();
         Stage.Fields.Single(f => f.Key == "map").Value = "gfx/pending";
         Form.DuplicateStage();
@@ -188,7 +190,7 @@ public sealed class ShaderEditorTests : TempFolderTests
         }
         else
         {
-            string target = Path.Combine(_dir, "out.shader");
+            string target = Path.Combine(_dir, "out" + extension);
             save.SaveLooseAsCopy(File, target);
             new FileService().LoadLooseFiles(reopened, [target]);
         }

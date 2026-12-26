@@ -14,7 +14,7 @@ public sealed partial class EntryFormViewModel
     public bool CanMoveStageUp => HasSelectedStage && SelectedStage != Stages.FirstOrDefault();
     public bool CanMoveStageDown => HasSelectedStage && SelectedStage != Stages.LastOrDefault();
 
-    public (CompiledMaterial Material, TextureLoader Textures, int Stage)? CreateMaterialPreview()
+    public MaterialPreview? CreateMaterialPreview()
     {
         if (_profile == null || !ShowStages || !_file.Document.Tokens.Contains(_targetBlock!)) return null;
         Commit();
@@ -25,7 +25,7 @@ public sealed partial class EntryFormViewModel
             Error = "No supported map, clampMap or animMap stages to preview. " + string.Join(" ", material.Diagnostics);
             return null;
         }
-        return (material, _profile.Textures, System.Array.IndexOf(Stages, SelectedStage) + 1);
+        return MaterialPreview.Create(_profile, _file, _targetBlock!, material, System.Array.IndexOf(Stages, SelectedStage) + 1);
     }
 
     private bool PrepareStageEdit()

@@ -5,7 +5,8 @@
     "mb2"
   ],
   "Extensions": [
-    ".shader"
+    ".shader",
+    ".mtr"
   ],
   "EntryType": "block",
   "Header": {

@@ -201,6 +201,10 @@ and stale form commits.
 shader suggestions, selection after raw edits, reverts and image warnings. Run the focused tests with
 `dotnet test JediEdit.sln --filter FullyQualifiedName~ShaderResolverTests`.
 
+`Rend2MaterialTests` covers `.mtr` files that replace a `.shader` file across
+archives, empty and orphan files, omitted materials, comparisons after edits
+and switching the renderer of material and model previews.
+
 `MaterialCompilerTests` covers pass order, image fallback, shared checkerboard
 pixels, UVs and triangle winding. `PreviewSessionTests` checks textured frames
 across device loss. For a graphics smoke test, use two stages referencing

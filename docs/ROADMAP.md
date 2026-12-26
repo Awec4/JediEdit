@@ -62,9 +62,9 @@ and relevant grid/section definitions.
 1. **SWGL weapons** — `.wpn` and `.itm` forms are complete. Still open are values inherited from the
    base weapon, a damage/rate power heuristic, and `attackDefinition` blocks in SWGL's
    `weapons.dat`.
-2. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
-   templates, including bracket lists. `.shader` forms are complete, with anonymous
-   stages and repeated keys.
+2. **`.efx`** — structured editing through generic FA tokens and templates,
+   including bracket lists. `.shader` and Rend2 `.mtr` forms are complete, with
+   anonymous stages and repeated keys. Rend2 lighting inputs have no fields yet.
 3. **Help library** — field tooltips from `Templates/definitions/*.md`, with an info
    panel for longer help. The glossary already covers enum values.
    JA and SWGL weapons, holdables, powerups and NPC classes still need descriptions.

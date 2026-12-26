@@ -179,7 +179,12 @@ public sealed partial class MainViewModel
                         if (batch[i].File.Revision != batch[i].Revision) continue;
                         // An edited item file already updated these rows, or they are still waiting.
                         if (batch[i].File.Extension == ".wpn" && profile.WeaponItems(enums) != weaponItems) continue;
-                        foreach (var (row, values) in results[i]) row.Apply(values, batch[i].Revision);
+                        foreach (var (row, values) in results[i])
+                        {
+                            // An edit in another file already updated this row, or it is still waiting.
+                            if (batch[i].File.IsMaterialFile && values.Shadow != row.ShadowState) continue;
+                            row.Apply(values, batch[i].Revision);
+                        }
                     }
 
                     SetCheckedPercent(100 * next / files.Count);

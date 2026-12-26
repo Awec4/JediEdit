@@ -108,6 +108,8 @@ public sealed partial class MainViewModel : ViewModelBase
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
         OpenSettingsCommand = ReactiveCommand.CreateFromTask(OpenSettingsAsync);
         ApplyDiagnosticFixCommand = ReactiveCommand.Create<DiagnosticIssue>(ApplyDiagnosticFix);
+        OpenRelatedEntryCommand = ReactiveCommand.CreateFromTask<DiagnosticIssue>(OpenRelatedEntryAsync);
+        OpenRelatedEntryCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
 
         // Unhandled command exceptions previously crashed the app (no observer);
         // surface them in the status bar instead.
@@ -119,6 +121,16 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Applies one diagnostics fix (M9); explicit user action only.</summary>
     public ReactiveCommand<DiagnosticIssue, RxVoid> ApplyDiagnosticFixCommand { get; }
+
+    /// <summary>Selects the definition a diagnostic compares the entry with.</summary>
+    public ReactiveCommand<DiagnosticIssue, RxVoid> OpenRelatedEntryCommand { get; }
+
+    public async Task OpenRelatedEntryAsync(DiagnosticIssue issue)
+    {
+        if (issue.Related is not { } related) return;
+        var row = _allRows.FirstOrDefault(r => ShaderResolver.IsSame(r.Entry, related));
+        if (row != null) await OpenEntryAsync(row);
+    }
 
     private IReadOnlyList<DiagnosticIssue> _diagnosticIssues = Array.Empty<DiagnosticIssue>();
 

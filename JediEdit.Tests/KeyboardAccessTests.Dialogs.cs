@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using JediEdit.Models.Game;
+using JediEdit.Rendering;
 using JediEdit.Services;
 using JediEdit.ViewModels;
 using JediEdit.Views;
@@ -89,6 +90,45 @@ public sealed partial class KeyboardAccessTests
         Assert.True(CheckNames(window, "3D preview") >= 12);
         window.Close();
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task PreviewWindow_SwitchesDefinitionsWithTheRenderer() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.shader", "gfx/a { { map $whiteimage } }\n"),
+            Write("t.mtr", "gfx/a { { map $whiteimage } { map $whiteimage } }\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mtr"));
+        await WaitForForm(vm);
+        var window = new ViewportWindow();
+        window.Show();
+        var renderer = Find<ComboBox>(window, c => c.Name == "RendererSelector");
+        var passes = Find<ComboBox>(window, c => c.Name == "PassSelector");
+        var info = Find<TextBlock>(window, t => t.Name == "TargetInfo");
+        Assert.Equal(GameRenderer.Classic, renderer.SelectedItem);
+
+        await window.SetPreviewAsync(vm.Form!.CreateMaterialPreview()!.Value);
+        Assert.Equal(GameRenderer.Rend2, renderer.SelectedItem);
+        Assert.Equal(2, passes.ItemCount);
+        Assert.Contains("t.mtr", info.Text);
+        renderer.SelectedItem = GameRenderer.Vulkan;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, passes.ItemCount);
+        Assert.Contains("t.shader", info.Text);
+        window.Close();
+
+        main.UpdateLayout();
+        ShowDiagnostics();
+        var link = Find<Button>(main, b => AccessibleName(b) == "Go to t.shader");
+        link.Focus();
+        Press(main, PhysicalKey.Enter);
+        Assert.Equal(".shader", vm.SelectedRow!.Extension);
+        main.Close();
+
+        void ShowDiagnostics()
+        {
+            main.GetVisualDescendants().OfType<MainView>().Single().ShowTab(ShortcutAction.DiagnosticsTab);
+            Dispatcher.UIThread.RunJobs();
+        }
     });
 
     [Fact]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
@@ -39,7 +40,8 @@ public sealed record DiagnosticIssue(
     bool IsMajor = false,
     FaKeyValueToken? Token = null,
     bool LastValueWins = false,
-    IReadOnlyCollection<string>? SharedLineKeys = null);
+    IReadOnlyCollection<string>? SharedLineKeys = null,
+    GameEntry? Related = null);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate

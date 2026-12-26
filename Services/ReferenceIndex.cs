@@ -67,7 +67,7 @@ public sealed class ReferenceIndex(TemplateService templates)
 
     // Materials refer to images only, and there can be thousands of them.
     private static bool IsScannable(GameFile file, FormatTemplate? template) =>
-        file.Extension is ".efx" or ".ent" || (template != null && file.Extension != ".shader");
+        file.Extension is ".efx" or ".ent" || (template != null && !file.IsMaterialFile);
 
     /// <summary>All references to entries in one document.</summary>
     internal static List<FoundReference> Scan(string extension, FormatTemplate? template, FaDocument document,

@@ -24,7 +24,9 @@ public partial class MainView : UserControl
         ModelRenderer.SelectedItem = ModelViewport.Target;
         ModelRenderer.SelectionChanged += (_, _) =>
         {
-            if (ModelRenderer.SelectedItem is GameRenderer target) ModelViewport.Target = target;
+            if (ModelRenderer.SelectedItem is not GameRenderer target) return;
+            ModelViewport.Target = target;
+            if (_vm != null) _vm.ModelPreview.Target = target;
         };
         // Bubbling lets an open dropdown or menu consume Escape first.
         AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Bubble);
@@ -190,6 +192,7 @@ public partial class MainView : UserControl
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
             _vm.AssetRequested += OnAssetRequested;
+            _vm.ModelPreview.Target = ModelViewport.Target;
         }
     }
 

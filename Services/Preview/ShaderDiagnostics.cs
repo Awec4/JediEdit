@@ -15,6 +15,12 @@ internal static class ShaderDiagnostics
         {
             yield return Warning(entry.DisplayName, entry.DuplicateSummary, material, null);
         }
+        foreach (var note in entry.RendererNotes)
+        {
+            yield return new DiagnosticIssue(note.IsWarning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Information,
+                $"{entry.DisplayName} / Rend2", note.Message, null, DiagnosticFixKind.None, material?.Key, null, null,
+                material, Related: note.Related);
+        }
         if (material == null) yield break;
 
         foreach (var directive in material.Children.OfType<FaKeyValueToken>())

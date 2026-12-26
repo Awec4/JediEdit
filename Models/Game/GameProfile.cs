@@ -126,7 +126,7 @@ public sealed class GameProfile
         Files.Add(file);
         if (IsLinkSource(file)) _mapLinks = null;
         if (Services.WeaponItems.IsSource(file)) _weaponItems = null;
-        if (file.Extension == ".shader") Shaders.Register(file);
+        if (file.IsMaterialFile) Shaders.Register(file);
     }
 
     internal void InstallArchive(string path, List<AssetMember> entries, List<GameFile> files)
@@ -227,7 +227,7 @@ public sealed class GameProfile
         }
         foreach (var file in Files)
         {
-            if (file.Extension == ".shader") Shaders.Register(file);
+            if (file.IsMaterialFile) Shaders.Register(file);
             FileService.IndexTextFile(this, file);
         }
         Textures.Clear();
@@ -240,7 +240,7 @@ public sealed class GameProfile
         foreach (var file in Files)
         {
             var template = templates?.FindForFile(file.EntryPath);
-            if (file.Extension == ".shader" && materialRows)
+            if (file.IsMaterialFile && materialRows)
             {
                 entries.AddRange(Shaders.EntriesFor(file));
             }
@@ -259,7 +259,12 @@ public sealed class GameProfile
         }
 
         // Shader rows have already been ranked by both file path and material name.
-        DuplicateResolver.ResolvePaths(entries.Where(e => !materialRows || e.Extension != ".shader"));
+        DuplicateResolver.ResolvePaths(entries.Where(e => !materialRows || !e.File.IsMaterialFile));
+        if (materialRows)
+        {
+            foreach (var entry in entries.Where(e => e.File.IsMaterialFile))
+                entry.RendererNotes = Shaders.CompareRenderers(entry);
+        }
         DuplicateResolver.CompareContents(entries);
         return entries;
     }

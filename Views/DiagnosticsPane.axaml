@@ -44,6 +44,11 @@
                   <TextBlock Text="{Binding SuggestionText}" Foreground="{DynamicResource FgSecondary}"
                              VerticalAlignment="Center" />
                 </StackPanel>
+                <Button IsVisible="{Binding HasRelated}" AutomationProperties.Name="{Binding RelatedLabel}"
+                        Command="{Binding $parent[ItemsControl].DataContext.OpenRelatedEntryCommand}"
+                        CommandParameter="{Binding Issue}">
+                  <TextBlock Text="{Binding RelatedLabel}" TextWrapping="Wrap" />
+                </Button>
               </StackPanel>
             </Border>
           </DataTemplate>

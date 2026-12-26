@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
+Independent follow-ups include Rend2 lighting (R4) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -99,6 +99,17 @@ camera and mesh retention, material identity and device recovery. Repeat
 with paused animation, effect seed, compiled passes and document state as
 those integrations land. The prototype has no game material passes yet.
 
+**R3 results** — `.mtr` files open as material rows with the shared shader
+form. [ShaderResolver](../Services/Preview/ShaderResolver.cs) ranks each
+extension separately, then replaces whole files for Rend2. Material and model
+previews follow the selected target and name the source file. Diagnostics
+cover orphans, empty files, omitted names and changed stages, and link to the
+other definition. [Rend2 tests](../JediEdit.Tests/Rend2MaterialTests.cs) use
+synthetic pairs across archives. [Shader editor tests](../JediEdit.Tests/ShaderEditorTests.cs)
+cover repeated stages, unknown directives and saving for both extensions.
+Lighting inputs such as `normalMap` and `rmoMap` stay in the file and are
+listed as skipped until R4. Selection has not been compared with a running game.
+
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.
 
@@ -187,8 +198,7 @@ end with looping disabled. Reuse the timeline for S6, 08 and P1.
 S1 provides [anonymous stage and occurrence bindings](../Templates/formats/README.md#anonymous-stages-and-ordered-directives).
 S2 uses [shader.json](../Templates/formats/shader.json) for material rows,
 global properties and ordered stage tabs. [Shader editor tests](../JediEdit.Tests/ShaderEditorTests.cs)
-cover stage operations and reopening loose and PK3 saves. Editable Rend2
-file registration belongs to R3.
+cover stage operations and reopening loose and PK3 saves.
 
 S3 adds [ShaderResolver](../Services/Preview/ShaderResolver.cs) to each profile.
 It resolves whole-file replacements before comparing material names. The grid

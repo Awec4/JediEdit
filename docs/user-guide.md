@@ -176,8 +176,10 @@ returns. Closing the window ends the session.
 
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
-Previews start on Classic. The crystals use vertex colours only. Model previews
-share the same approximate shader rendering across all three targets.
+Previews start on Classic. The crystals use vertex colours only. Rend2 previews
+use definitions from `.mtr` files where the game would, see
+[Rend2 materials](#rend2-materials). All three targets share the same
+approximate shader rendering.
 
 **Backend** shows the actual graphics API, driver version and viewport size
 in pixels. Selecting Vulkan as the game target still uses the OpenGL backend.
@@ -225,7 +227,7 @@ load order, so it cannot take priority over a later copy in another folder.
 Selecting another row never prompts and never discards pending edits.
 
 Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
-`.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.dat`,
+`.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.mtr`, `.dat`,
 `.ent`, `.cfg`, `.txt`.
 
 ## Asset browser
@@ -542,7 +544,7 @@ game source. Support varies by game build. Selected options always stay visible 
 marked **(incomplete)**. Changing the filter leaves the file untouched. The
 filter resets when the form is rebuilt.
 
-For `.shader` files, select a material in the grid. **General** edits global
+For `.shader` and `.mtr` files, select a material in the grid. **General** edits global
 properties such as culling and surface parameters. Each numbered **Stage**
 tab edits one pass. Enter just the arguments in a text field, for example
 `scroll 1 0` for a texture modifier. Use the last empty field to add another
@@ -815,6 +817,24 @@ and through the team→class chain for `.mbch`/`.scl` files. These links include
 Changing fields never rewrites tokens you did not edit. Authored casing, token
 order, spacing, and omitted level suffixes are preserved until you change that
 field.
+
+#### Rend2 materials
+
+Rend2 can read a `.mtr` file instead of the `.shader` file with the same path
+and name. The two can come from different archives. The `.mtr` replaces the
+**whole** file, so materials it leaves out do not exist in Rend2. An empty
+`.mtr` is ignored. One without a matching `.shader` is never loaded, but you
+can still edit it. Classic and Vulkan read only `.shader` files.
+
+**Diagnostics** on either file shows which definition Rend2 uses, whether its
+stages differ and which materials are missing. **Go to** opens the other
+definition. JediEdit never creates or merges the counterpart for you.
+
+**Preview** starts with the selected definition, on Rend2 for a `.mtr` file.
+Change **Game renderer** to see the definition another renderer uses for the
+same name. The file it comes from appears below the renderer. In the Model
+tab, the status lists materials taken from `.mtr` files. Rend2 lighting inputs
+such as `normalMap` and `rmoMap` are listed as skipped. Edit them in **Raw**.
 
 ### Raw tab
 

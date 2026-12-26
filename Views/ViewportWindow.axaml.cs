@@ -17,6 +17,8 @@ public partial class ViewportWindow : Window
     private PlaybackClock Clock => Viewport.Playback;
     private bool _updatingTimeline;
     private CompiledMaterial? _material;
+    private MaterialPreview? _preview;
+    private bool _openingPreview;
     private PreparedMaterial? _prepared;
     private CancellationTokenSource? _loading;
     private int _displayedFrame = -1;
@@ -33,11 +35,15 @@ public partial class ViewportWindow : Window
         Solo.IsCheckedChanged += (_, _) => UpdateShape();
         Glow.IsCheckedChanged += (_, _) => UpdateShape();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
-        RendererSelector.SelectionChanged += (_, _) =>
+        RendererSelector.SelectionChanged += async (_, _) =>
         {
             if (RendererSelector.SelectedItem is not GameRenderer target) return;
             Viewport.Target = target;
             UpdateTargetInfo();
+            if (_openingPreview || _preview is not { } preview || preview.For(target).Material == _material) return;
+            int pass = PassSelector.SelectedIndex;
+            int stage = _material != null && pass >= 0 ? _material.Passes[pass].Stage : preview.Stage;
+            await SetMaterialAsync(preview.For(target).Material, preview.Textures, stage);
         };
         RendererSelector.SelectedItem = Viewport.Target;
         ConfigurePlayback();
@@ -80,9 +86,24 @@ public partial class ViewportWindow : Window
         TargetInfo.Text = $"{Viewport.Target}   ·   {support}   ·   {display}";
         if (_material.Faces == VisibleFaces.Back && ShapeSelector.SelectedItem is PreviewShape.Plane)
             TargetInfo.Text += "   ·   Orbit behind the plane to see its back face.";
+        if (_preview?.For(Viewport.Target) is { } version)
+            TargetInfo.Text += $"{Environment.NewLine}{version.Source}" + (version.Note.Length == 0 ? "" : $"   ·   {version.Note}");
     }
 
-    public async Task SetMaterialAsync(CompiledMaterial material, TextureLoader textures, int stage)
+    /// <summary>Opens the selected definition, in a renderer that reads its file if the current one does not.</summary>
+    public Task SetPreviewAsync(MaterialPreview preview)
+    {
+        _preview = preview;
+        if (!preview.For(Viewport.Target).IsSelected)
+        {
+            _openingPreview = true;
+            try { RendererSelector.SelectedItem = preview.OwnTarget; }
+            finally { _openingPreview = false; }
+        }
+        return SetMaterialAsync(preview.For(Viewport.Target).Material, preview.Textures, preview.Stage);
+    }
+
+    private async Task SetMaterialAsync(CompiledMaterial material, TextureLoader textures, int stage)
     {
         if (material.Passes.Count == 0) throw new ArgumentException("A texture pass is required.", nameof(material));
         Title = $"JediEdit · {material.Name}";

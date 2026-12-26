@@ -317,6 +317,8 @@ public sealed partial class MainViewModel
                 row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
         }
 
+        if (file.IsMaterialFile && _activeProfile is { } profile) RefreshRendererNotes(profile, file, resolveImage);
+
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.
@@ -325,13 +327,33 @@ public sealed partial class MainViewModel
             var entry = row.Entry;
             if (entry.ComparedLength != oldLength && entry.ComparedLength != newLength &&
                 !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
-                !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup))) continue;
+                !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup)) &&
+                !(entry.Rend2Group != null && affected.Contains(entry.Rend2Group))) continue;
             if (ReferenceEquals(row.Entry.File, file))
                 row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
             row.Refresh();
         }
         RefreshDuplicateDetails();
         RefreshReferences();
+    }
+
+    /// <summary>The other renderer's definitions of the edited materials compare themselves with this file.</summary>
+    private void RefreshRendererNotes(GameProfile profile, GameFile file, Func<string, AssetSource?>? resolveImage)
+    {
+        var rows = _allRows.Where(r => r.Entry.File.IsMaterialFile).ToList();
+        if (!rows.Exists(r => r.Extension == ".mtr")) return;
+        var names = rows.Where(r => r.Entry.File == file && r.Entry.BlockPath != null)
+            .Select(r => ShaderResolver.Normalize(r.Entry.BlockPath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            if (row.Entry.File != file &&
+                (row.Entry.BlockPath == null || !names.Contains(ShaderResolver.Normalize(row.Entry.BlockPath)))) continue;
+            string? before = row.ShadowState;
+            row.Entry.RendererNotes = profile.Shaders.CompareRenderers(row.Entry);
+            // The caller refreshes the rows of the edited file.
+            if (row.Entry.File != file && row.ShadowState != before)
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+        }
     }
 
     private string _filterText = string.Empty;

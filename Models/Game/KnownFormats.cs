@@ -40,7 +40,7 @@ public static class KnownFormats
     public static readonly string[] TextExtensions =
     [
         ".mbch", ".mbtc", ".npc", ".veh", ".sab", ".jkb", ".scl", ".team", ".siege",
-        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".dat", ".ent", ".cfg", ".txt"
+        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".cfg", ".txt"
     ];
 
     public static bool IsTextFormat(string entryName)

@@ -29,6 +29,10 @@ public sealed class DiagnosticIssueProxy
 
     public bool CanFix => Issue.FixKind != DiagnosticFixKind.None;
 
+    public bool HasRelated => Issue.Related != null;
+
+    public string RelatedLabel => $"Go to {Issue.Related?.File.EntryPath}";
+
     public string FixLabel => Issue.FixKind switch
     {
         DiagnosticFixKind.RenameKey => "Rename key",

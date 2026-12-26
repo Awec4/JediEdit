@@ -124,7 +124,7 @@ Rendering/
   ModelRenderer.cs       MaterialRenderer.cs    ParticleRenderer.cs
   Shaders/               GPU programs maintained by JediEdit
 Templates/formats/
-  shader.json            mtr.json               efx.json
+  shader.json (.shader and .mtr)                efx.json
 ViewModels/
   ModelPreviewViewModel.cs  ShaderEditorViewModel.cs  EffectEditorViewModel.cs
 Views/
@@ -149,6 +149,20 @@ definitions compete by case-insensitive material name with normalized slashes.
 Each result is a `GameEntry` with the owning file and exact named block index.
 Loading a shader, replacing its document or reverting it invalidates the index.
 Stage edits stay visible through `GameEntry.ResolveBlock()`.
+
+R3 keeps a second set of winners for Rend2. `.shader` and `.mtr` paths are
+ranked separately. A winning `.mtr` with any content then takes the place of
+the winning `.shader` at the same path, including its position in the load
+order. `Resolve(name, target)` picks the set. `Names`, grid ranks of `.shader`
+rows and references follow the default renderer. Ranks of `.mtr` rows describe
+the files Rend2 reads. `ShaderResolver.Renderers.cs` compares both sets by
+material name. The result is stored on each `GameEntry` on the UI thread,
+because it reads two documents, and row checks on workers only read it. Editing
+one file refreshes rows for the same names in its counterpart.
+
+`MaterialPreview` captures the selected definition and the one each target
+uses. `ModelPreviewViewModel` keeps the loaded scene without its materials, so
+changing the target prepares materials again without reading the mesh.
 
 `ShaderDiagnostics` uses `TextureLoader.Resolve` to probe image sources with
 the same extension fallback as preview loading. The grid badge and diagnostics

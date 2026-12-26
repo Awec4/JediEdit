@@ -112,7 +112,7 @@ public sealed class FileService
                 entryName = fullPath;
             }
             // Keep the virtual shader directory so a PK3 can replace the entire loose file.
-            if (entryName.EndsWith(".shader", StringComparison.OrdinalIgnoreCase) &&
+            if (Path.GetExtension(entryName).ToLowerInvariant() is ".shader" or ".mtr" &&
                 string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))), "shaders",
                     StringComparison.OrdinalIgnoreCase))
             {

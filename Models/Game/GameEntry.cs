@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using JediEdit.Services;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Models.Game;
 
@@ -104,13 +105,23 @@ public sealed class GameEntry
     internal GameFile ContentKey { get; set; }
     internal OverrideGroup? PathGroup { get; set; }
     internal OverrideGroup? MaterialGroup { get; set; }
-    public bool HasConflict => PathGroup?.Conflicting == true || MaterialGroup?.Conflicting == true;
+    /// <summary>Definitions of the same material that Rend2 reads, when a .mtr file has one of them.</summary>
+    internal OverrideGroup? Rend2Group { get; set; }
+    /// <summary>How the entry differs between game renderers. Replaced as a whole, so workers can read it.</summary>
+    internal IReadOnlyList<RendererNote> RendererNotes { get; set; } = [];
+    public bool HasConflict => PathGroup?.Conflicting == true || MaterialGroup?.Conflicting == true ||
+        // The rank of a .shader row describes the default renderer.
+        (Extension == ".mtr" && Rend2Group?.Conflicting == true);
     public bool HasDuplicates => DuplicateCount > 1 || IdenticalFileCount > 1;
 
     public bool IsRelatedTo(GameEntry other) =>
         (IdenticalFileCount > 1 && ContentKey == other.ContentKey) ||
         (PathGroup != null && PathGroup == other.PathGroup) ||
-        (MaterialGroup != null && MaterialGroup == other.MaterialGroup);
+        DefinesSameMaterial(other);
+
+    internal bool DefinesSameMaterial(GameEntry other) =>
+        (MaterialGroup != null && MaterialGroup == other.MaterialGroup) ||
+        (Rend2Group != null && Rend2Group == other.Rend2Group);
 }
 
 internal sealed class OverrideGroup(IEnumerable<GameEntry> entries)
@@ -177,6 +188,7 @@ public static class DuplicateResolver
                     entry.ContentKey = entry.File;
                     if (entry.PathGroup != null) overrides.Add(entry.PathGroup);
                     if (entry.MaterialGroup != null) overrides.Add(entry.MaterialGroup);
+                    if (entry.Rend2Group != null) overrides.Add(entry.Rend2Group);
                     entry.ComparedLength = size.Key;
                     entry.IdenticalFileCount = 1;
                 }

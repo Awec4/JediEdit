@@ -32,6 +32,21 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         _load = load;
     }
 
+    // The loaded model before its materials, so another renderer can prepare them without reloading it.
+    private ModelPreviewScene? _scene;
+    private GameRenderer _target;
+    public GameRenderer Target
+    {
+        get => _target;
+        set
+        {
+            if (value == _target) return;
+            this.RaiseAndSetIfChanged(ref _target, value);
+            if (_scene != null && Preview != null) Loading = LoadMaterialsAsync(_scene);
+            else if (_pending != null) Loading = LoadAsync(preservePose: true);
+        }
+    }
+
     private int _poseIndex;
     private decimal _frame;
     private bool _showTags = true, _showMuzzles = true, _showDamage = true;
@@ -256,10 +271,34 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         Loading = LoadAsync();
     }
 
+    private async Task LoadMaterialsAsync(ModelPreviewScene scene)
+    {
+        _pending?.Cancel();
+        using var request = new CancellationTokenSource();
+        _pending = request;
+        try
+        {
+            var result = await ModelMaterialResolver.PrepareAsync(scene, _profile!, request.Token, Target);
+            if (request.IsCancellationRequested) return;
+            Status = result.Summary;
+            Preview = result;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        {
+            if (!request.IsCancellationRequested) Status = $"Cannot load {Target} materials. {ex.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(request, _pending)) _pending = null;
+        }
+    }
+
     private async Task LoadAsync(bool preservePose = false)
     {
         _pending?.Cancel();
         _pending = null;
+        _scene = null;
         if (!preservePose)
         {
             Preview = null;
@@ -282,6 +321,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             bool left = LeftHand;
             bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference?.Path, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
+            ModelPreviewScene? scene = null;
+            var target = Target;
             var result = _load != null ? await _load(profile, path, request.Token)
                 : await Task.Run(() => Load(profile, path, skin, vehicle, selection, blades, request.Token), request.Token);
             if (_load == null && !result.IsVehicle && AssetIndex.IsPreviewModel(equipment))
@@ -290,19 +331,25 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
                 {
                     var combined = await Task.Run(() => result.Attach(new AssetResolver(profile), equipment, left,
                         request.Token), request.Token);
-                    result = await ModelMaterialResolver.PrepareAsync(combined, profile, request.Token);
+                    result = await ModelMaterialResolver.PrepareAsync(combined, profile, request.Token, target);
+                    scene = combined;
                 }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
                     or UnauthorizedAccessException or NotSupportedException or OverflowException)
                 {
                     string warning = $"Cannot attach {equipment}. {ex.Message}";
                     result = result with { Warnings = (warning + Environment.NewLine + result.Warnings).Trim() };
-                    result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token);
+                    scene = result;
+                    result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token, target);
                 }
             }
             else if (_load == null)
-                result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token);
+            {
+                scene = result;
+                result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token, target);
+            }
             if (request.IsCancellationRequested) return;
+            _scene = scene == null ? null : scene with { ModelPath = path };
             Status = result.Summary;
             Preview = result with { ModelPath = path };
         }
