@@ -282,7 +282,8 @@ The grid on the left lists every loaded entry.
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
-- Click a column header to sort; click again to reverse. The **Sort** button beside
+- Click a column header to sort; click again to reverse. Text sorts without regard to
+  case, and point budgets such as `9/50 pts` sort by the points spent. The **Sort** button beside
   the filters offers the same columns and directions by keyboard. Changing a filter
   clears the sort. The grid scrolls
   horizontally when a template defines more columns than fit in the pane.
@@ -660,7 +661,7 @@ every `.siege` map that uses it (through its teams), with clickable entries that
 open those files in the form view; the `.mbtc` **Team** tab shows the same
 clickable `.siege` list. When `.siege` files are loaded, the form header shows
 **Used by maps** for the selected entry: directly for `.mbtc` and `.team` files,
-and through the team→class chain for `.mbch`/`.scl` files.
+and through the team→class chain for `.mbch`/`.scl` files. These links include unsaved edits.
 
 - Edited fields are highlighted; validation errors mark the field and show a
   message below the form. The form header shows **Validation errors** or
@@ -787,9 +788,15 @@ Saving is also blocked for a `.sab` `numBlades` outside 1-8, and in class and te
 files for a known key with no value at the very end of its block, or a block with
 no closing brace. These are the same problems the **MAJOR** tag marks.
 
-Closing the window with unsaved edits asks whether to discard them. **Yes**
-reverts all edits and closes; **No** cancels the close and turns on **Changed
-only** so you can find and save the changes.
+Closing the window with unsaved edits offers three choices:
+
+- **Save…** saves every edited file as **Save** does, asking where to put each loose file
+  and each new pk3, then closes. The window stays open if you cancel a save, a save fails,
+  or you edit a file while saving. Files already saved stay saved.
+- **Discard** reverts all edits and closes.
+- **Cancel** keeps the window open.
+
+When the window stays open, **Changed only** turns on so you can find the edited files.
 
 ## Settings
 

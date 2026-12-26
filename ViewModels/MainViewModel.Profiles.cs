@@ -288,6 +288,17 @@ public sealed partial class MainViewModel
             await _notify("Settings could not be read", _storeProblems);
         }
 
+        if (_templateService.LoadProblems is { Count: > 0 } problems)
+        {
+            const int shown = 8;
+            string more = problems.Count > shown ? $"\n\n...and {problems.Count - shown} more." : string.Empty;
+            await _notify(
+                "Templates could not be loaded",
+                "These files in the Templates folder were skipped. Forms, suggestions or checks that need them " +
+                "are missing. Correct the files or reinstall JediEdit, then restart.\n\n" +
+                string.Join("\n\n", problems.Take(shown)) + more);
+        }
+
         var profile = _activeProfile;
         if (profile == null || profile.Files.Count > 0)
         {

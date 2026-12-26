@@ -24,7 +24,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     private readonly EnumDataService _enums;
     private readonly AssetIndex _assets;
     private readonly Action _changed;
-    private readonly MapLink? _mapLinks;
+    private MapLink? _mapLinks;
     private readonly GameProfile? _profile;
     private readonly Func<GameFile, Task>? _openFile;
     private readonly FaBlockToken? _targetBlock;
@@ -65,10 +65,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         BlockLists = [];
         RawBlockLists = [];
 
-        var maps = mapLinks?.MapsUsingFile(file, file.Document)
-                   ?? (IReadOnlyList<string>)Array.Empty<string>();
-        UsedByMaps = string.Join(", ", maps);
-
+        RefreshUsedByMaps();
         RebuildFromDocument();
     }
 
@@ -110,7 +107,19 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
     /// <summary>Comma-separated maps whose .siege references this entry (directly
     /// for .mbtc/.team, or through a team for .mbch/.scl).</summary>
-    public string UsedByMaps { get; }
+    public string UsedByMaps
+    {
+        get => _usedByMaps;
+        private set
+        {
+            _usedByMaps = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(HasUsedByMaps));
+            this.RaisePropertyChanged(nameof(UsedByMapsText));
+        }
+    }
+
+    private string _usedByMaps = string.Empty;
 
     public bool HasUsedByMaps => UsedByMaps.Length > 0;
 
@@ -170,7 +179,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     {
         get
         {
-            int bytes = MbchValidator.ByteCount(_file.CurrentText);
+            int bytes = _file.Document.FileSize(_file.CurrentText);
             int? limit = _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase)
                 ? MbchValidator.MbchCharacterLimit
                 : _template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase)

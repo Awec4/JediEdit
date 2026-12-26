@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -186,5 +187,31 @@ public sealed partial class KeyboardAccessTests
         Assert.IsNotType<Button>(Focused(question));
         question.Close();
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task UnsavedChangesDialog_OffersSaveDiscardAndCancel() => Run(async () =>
+    {
+        foreach (var (key, name, expected) in new[]
+                 {
+                     (PhysicalKey.Enter, "SaveButton", CloseChoice.Save),
+                     (PhysicalKey.Enter, "DiscardButton", CloseChoice.Discard),
+                     (PhysicalKey.Escape, "SaveButton", CloseChoice.Cancel)
+                 })
+        {
+            var owner = new Window();
+            owner.Show();
+            var dialog = new UnsavedChangesDialog { Message = "You have 1 unsaved file." };
+            var result = dialog.ShowDialog<CloseChoice>(owner);
+            var save = Assert.IsType<Button>(Focused(dialog));
+            Assert.Equal("SaveButton", save.Name);
+            Assert.Equal("You have 1 unsaved file.", AccessibleHelp(save));
+            Find<Button>(dialog, b => b.Name == name).Focus();
+            // The key press closes the dialog, so there is no release to send.
+            dialog.KeyPressQwerty(key, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(expected, await result);
+            owner.Close();
+        }
     });
 }

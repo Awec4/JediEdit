@@ -161,7 +161,7 @@ public class SclTeamEditorTests : TempFolderTests
             .ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("Identity", form.Sections.Select(s => s.Title));
         Assert.Equal("@SIEGE_TEST", fields["description"].Value);
-        Assert.Equal($"{MbchValidator.ByteCount(original)}/4096 bytes", form.CharacterCount);
+        Assert.Equal($"{file.ToBytes().Length}/4096 bytes", form.CharacterCount);
 
         fields["maxhealth"].Value = "150";
         var weapons = Assert.IsType<FlagsFieldViewModel>(fields["weapons"]);
@@ -311,7 +311,7 @@ public class SclTeamEditorTests : TempFolderTests
             .ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
         Assert.Equal("Test Team", fields["name"].Value);
         Assert.Equal("sprites/test", fields["FriendlyShader"].Value);
-        Assert.Equal($"{MbchValidator.ByteCount(file.Document.Serialize())}/2048 bytes", form.CharacterCount);
+        Assert.Equal($"{file.ToBytes().Length}/2048 bytes", form.CharacterCount);
 
         var classList = Assert.IsType<FormClassListViewModel>(form.ClassList);
         Assert.False(classList.SupportsSubclasses);

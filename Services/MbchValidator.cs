@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
@@ -29,10 +28,6 @@ public static class MbchValidator
     /// maps/default.siege instead of a file that reaches it.</summary>
     internal static int SiegeLimit(EnumDataService enums) =>
         enums.Game == GameKind.MB2 ? Mb2SiegeCharacterLimit : SiegeCharacterLimit;
-
-    /// <summary>UTF-8 byte length used for the game's byte-based MBCH limit
-    /// (character counts undercount multi-byte text).</summary>
-    public static int ByteCount(string text) => Encoding.UTF8.GetByteCount(text);
 
     public static IReadOnlyList<ValidationIssue> Validate(
         FaDocument document, FormatTemplate template, EnumDataService enums, string serialized,
@@ -120,50 +115,48 @@ public static class MbchValidator
     private static IEnumerable<ValidationIssue> CheckFormatLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
     {
+        int bytes = document.FileSize(serialized);
         if (template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase))
         {
-            return CheckSizes(document, serialized).Concat(ClassSpecialBindings.Check(document, enums));
+            return CheckSizes(document, bytes).Concat(ClassSpecialBindings.Check(document, enums));
         }
 
         if (template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase))
         {
-            return CheckSclSizes(serialized);
+            return CheckSclSizes(bytes);
         }
 
         if (template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase))
         {
-            return CheckTeamSizes(serialized);
+            return CheckTeamSizes(bytes);
         }
 
         if (template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase))
         {
-            return CheckSiegeSizes(serialized, enums);
+            return CheckSiegeSizes(bytes, enums);
         }
 
         return [];
     }
 
-    internal static IEnumerable<ValidationIssue> CheckSclSizes(string serialized)
+    internal static IEnumerable<ValidationIssue> CheckSclSizes(int bytes)
     {
-        int bytes = ByteCount(serialized);
         if (bytes >= SclCharacterLimit)
             yield return new("(file)", $"File is {bytes} bytes and must be under the {SclCharacterLimit} byte JA siege class limit.", true);
         else if (bytes > SclCharacterLimit - 256)
             yield return new("(file)", $"File is {bytes}/{SclCharacterLimit} bytes, approaching the JA siege class limit.", false);
     }
 
-    internal static IEnumerable<ValidationIssue> CheckTeamSizes(string serialized)
+    internal static IEnumerable<ValidationIssue> CheckTeamSizes(int bytes)
     {
-        int bytes = ByteCount(serialized);
         if (bytes >= TeamCharacterLimit)
             yield return new("(file)", $"File is {bytes} bytes and must be under the {TeamCharacterLimit} byte JA siege team limit.", true);
         else if (bytes > TeamCharacterLimit - 256)
             yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", false);
     }
 
-    internal static IEnumerable<ValidationIssue> CheckSiegeSizes(string serialized, EnumDataService enums)
+    internal static IEnumerable<ValidationIssue> CheckSiegeSizes(int bytes, EnumDataService enums)
     {
-        int bytes = ByteCount(serialized);
         int limit = SiegeLimit(enums);
         string game = enums.Game == GameKind.MB2 ? "MB2" : "JA";
         if (bytes >= limit)
@@ -172,9 +165,8 @@ public static class MbchValidator
             yield return new("(file)", $"File is {bytes}/{limit} bytes, approaching the {game} siege map limit.", false);
     }
 
-    internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, string serialized)
+    internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, int bytes)
     {
-        int bytes = ByteCount(serialized);
         if (bytes > MbchCharacterLimit)
             yield return new("(file)", $"File is {bytes} bytes, over the {MbchCharacterLimit} byte MBCH limit.", true);
         else if (bytes > MbchCharacterLimit - 512)
@@ -188,7 +180,7 @@ public static class MbchValidator
             if (limit == 0)
                 continue;
 
-            int size = block.Children.Sum(child => ByteCount(child.RawText));
+            int size = block.Children.Sum(child => document.ByteCount(child.RawText));
             if (size >= limit)
                 yield return new(block.Key, $"{block.Key} contains {size} bytes and must be under {limit} bytes.", true);
             else if (size > limit - 256)
@@ -196,7 +188,7 @@ public static class MbchValidator
 
             foreach (var field in block.Children.OfType<FaKeyValueToken>())
             {
-                if (ByteCount(field.Value) >= 2048)
+                if (document.ByteCount(field.Value) >= 2048)
                     yield return new(field.Key, $"{block.Key}.{field.Key} must be under 2048 bytes.", true);
             }
         }

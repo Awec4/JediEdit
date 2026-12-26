@@ -39,24 +39,7 @@ public sealed partial class EntryFormViewModel
                 }
             }
 
-            if (_template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase) &&
-                sectionTemplate.Title.Equals("Identity", StringComparison.OrdinalIgnoreCase))
-            {
-                PopulateRelatedTeamFiles(section, ".mbtc");
-                PopulateRelatedSiegeFiles(section);
-            }
-            else if (_template.Extensions.Contains(".scl", StringComparer.OrdinalIgnoreCase) &&
-                     sectionTemplate.Title.Equals("Identity", StringComparison.OrdinalIgnoreCase))
-            {
-                PopulateRelatedTeamFiles(section, ".team");
-                PopulateRelatedSiegeFiles(section);
-            }
-            else if ((_template.Extensions.Contains(".mbtc", StringComparer.OrdinalIgnoreCase) ||
-                      _template.Extensions.Contains(".team", StringComparer.OrdinalIgnoreCase)) &&
-                     sectionTemplate.Title.Equals("Team", StringComparison.OrdinalIgnoreCase))
-            {
-                PopulateRelatedSiegeFiles(section);
-            }
+            PopulateRelatedFiles(section);
 
             if (section.Fields.Count > 0 ||
                 section.RelatedFiles.Count > 0 ||

@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.UnsavedChangesDialog"
+        Icon="/Assets/jedi-logo.ico"
+        Title="Unsaved changes"
+        Width="400" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="18" Spacing="16">
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="19" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="SaveButton" Content="Save…" Width="88" Classes="accent" IsDefault="True" />
+      <Button x:Name="DiscardButton" Content="Discard" Width="88" />
+      <Button x:Name="CancelButton" Content="Cancel" Width="88" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -141,4 +141,33 @@ public sealed class GridRowTests : TempFolderTests
         Assert.Same(numeric, ordered.First());
         Assert.Same(empty, ordered.Last());
     }
+
+    [Fact]
+    public void TextColumns_SortWithoutRegardToCase()
+    {
+        var vm = TestApp.CreateViewModel();
+        vm.Open(WriteFile("b.mbch", "1"), WriteFile("C.mbch", "1"), WriteFile("a.mbch", "1"));
+        foreach (var (row, model) in vm.Rows.Zip(["beta", "Gamma", "alpha"])) row.GridValues.Replace(
+            new Dictionary<string, string> { ["model"] = model });
+
+        string[] Sorted(bool ascending) => vm.Rows
+            .OrderBy(r => r, EntryRowSort.CreateForGridValue("model", numeric: false, ascending))
+            .Select(r => r.GridValues["model"]).ToArray();
+
+        Assert.Equal(["alpha", "beta", "Gamma"], Sorted(true));
+        Assert.Equal(["Gamma", "beta", "alpha"], Sorted(false));
+    }
+
+    [Fact]
+    public void PointBudgets_SortByPointsSpent()
+    {
+        var vm = TestApp.CreateViewModel();
+        vm.Open(WriteFile("a.mbch", "1"), WriteFile("b.mbch", "1"), WriteFile("c.mbch", "1"), WriteFile("d.mbch", "1"));
+        foreach (var (row, power) in vm.Rows.Zip(["30/50 pts", "9/50 pts", "100/50 pts OVER", "25"])) row.GridValues.Replace(
+            new Dictionary<string, string> { ["powerEstimate"] = power });
+
+        Assert.Equal(["9/50 pts", "25", "30/50 pts", "100/50 pts OVER"], vm.Rows
+            .OrderBy(r => r, EntryRowSort.CreateForGridValue("powerEstimate", numeric: true, ascending: true))
+            .Select(r => r.GridValues["powerEstimate"]));
+    }
 }

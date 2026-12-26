@@ -1,5 +1,6 @@
 using JediEdit.Models.Game;
 using JediEdit.Services;
+using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
@@ -177,5 +178,137 @@ public partial class MbtcEditorTests
         var unusedIdentity = vm.Form!.Sections.Single(s => s.Title == "Identity");
         Assert.False(unusedIdentity.HasRelatedFiles);
         Assert.Empty(unusedIdentity.RelatedFiles);
+    }
+
+    [Fact]
+    public async Task MapLinks_FollowEditsAndReverts()
+    {
+        string siege = Write("edited_map.siege", "@T\r\n{\r\n\tUseTeam \"old_team\"\r\n}\r\n");
+        string mbtc = Write("new_team.mbtc", "name \"new_team\"\r\nClasses\r\n{\r\n\tclass1 \"other\"\r\n}\r\n");
+        string mbch = Write("hero.mbch", "ClassInfo\r\n{\r\n\tname \"hero\"\r\n}\r\n");
+        var vm = TestApp.CreateViewModel();
+        var profile = LoadInto(vm, siege, mbtc, mbch);
+        Assert.Same(profile.MapLinks, profile.MapLinks);
+        var heroRow = vm.Rows.Single(r => r.Extension == ".mbch");
+        await vm.TrySelectRowAsync(heroRow);
+        Assert.False(vm.Form!.HasUsedByMaps);
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".siege"));
+        vm.ApplyEditorText(vm.Editor.Text!.Replace("old_team", "new_team"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbtc"));
+        Assert.Equal("edited_map", vm.Form!.UsedByMaps);
+        vm.ApplyEditorText(vm.Editor.Text!.Replace("\"other\"", "\"hero\""));
+
+        await vm.TrySelectRowAsync(heroRow);
+        Assert.Equal("edited_map", vm.Form!.UsedByMaps);
+        var identity = vm.Form.Sections.Single(s => s.Title == "Identity");
+        Assert.Equal("edited_map.siege", Assert.Single(identity.RelatedSiegeFiles).Title);
+
+        vm.RevertAllUnsavedChanges();
+        Assert.False(vm.Form!.HasUsedByMaps);
+    }
+
+    [Fact]
+    public async Task RenamingAClass_UpdatesTheLinksInItsOpenForm()
+    {
+        string siege = Write("map.siege", "@T\r\n{\r\n\tUseTeam \"team\"\r\n}\r\n");
+        string mbtc = Write("team.mbtc", "name \"team\"\r\nClasses\r\n{\r\n\tclass1 \"renamed\"\r\n}\r\n");
+        string mbch = Write("file.mbch", "ClassInfo\r\n{\r\n\tname \"before\"\r\n}\r\n");
+        var vm = TestApp.CreateViewModel();
+        LoadInto(vm, siege, mbtc, mbch);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
+        var form = vm.Form!;
+        var identity = form.Sections.Single(s => s.Title == "Identity");
+        Assert.False(identity.HasRelatedFiles);
+
+        form.Field("name").Value = "renamed";
+        form.Commit();
+
+        Assert.Same(form, vm.Form);
+        Assert.Equal("map", form.UsedByMaps);
+        Assert.Equal("team.mbtc", Assert.Single(identity.RelatedFiles).Title);
+        Assert.Equal("map.siege", Assert.Single(identity.RelatedSiegeFiles).Title);
+    }
+
+    [Fact]
+    public void MapLinks_AreKeptUntilALinkedFileChanges()
+    {
+        string siege = Write("one.siege", "@T\r\n{\r\n\tUseTeam \"team\"\r\n}\r\n");
+        string mbtc = Write("team.mbtc", "name \"team\"\r\n");
+        string mbch = Write("hero.mbch", "ClassInfo\r\n{\r\n\tname \"hero\"\r\n}\r\n");
+        var profile = TestApp.LoadLoose(siege, mbtc, mbch);
+        GameFile File(string extension) => profile.Files.Single(f => f.Extension == extension);
+        var links = profile.MapLinks;
+
+        File(".mbch").MarkEdited();
+        Assert.Same(links, profile.MapLinks);
+
+        // A form built on a worker keeps to the links it was given while the user edits.
+        File(".siege").ReplaceDocument(File(".siege").ParseText("@T\r\n{\r\n\tUseTeam \"gone\"\r\n}\r\n"));
+        var templates = TestApp.Templates();
+        var form = new EntryFormViewModel(File(".mbtc"), templates.FindForExtension(".mbtc")!, templates.Enums,
+            profile.Assets, () => { }, links, profile);
+        Assert.Equal("one", form.UsedByMaps);
+        Assert.Single(form.Sections.Single(s => s.Title == "Team").RelatedSiegeFiles);
+        Assert.Empty(profile.MapLinks.MapsForTeam("team"));
+
+        File(".siege").RevertToOriginal();
+        Assert.Equal(["one"], profile.MapLinks.MapsForTeam("team"));
+
+        string second = Write("two.siege", "@T\r\n{\r\n\tUseTeam \"team\"\r\n}\r\n");
+        new FileService().LoadLooseFiles(profile, [second]);
+        Assert.Equal(["one", "two"], profile.MapLinks.MapsForTeam("team"));
+
+        System.IO.File.WriteAllText(second, "");
+        new FileService().LoadLooseFiles(profile, [second]);
+        Assert.Equal(["one"], profile.MapLinks.MapsForTeam("team"));
+    }
+
+    [Fact]
+    public void RelatedFiles_ComeFromTheGivenLinksAndNotFromEditedDocuments()
+    {
+        string siege = Write("map.siege", "@T\r\n{\r\n\tUseTeam \"team\"\r\n}\r\n");
+        string mbtc = Write("team.mbtc", "name \"team\"\r\nClasses\r\n{\r\n\tclass1 \"HERO\"\r\n}\r\n");
+        string mbch = Write("hero.mbch", "ClassInfo\r\n{\r\n\tname \"hero\"\r\n}\r\n");
+        var profile = TestApp.LoadLoose(siege, mbtc, mbch);
+        GameFile File(string extension) => profile.Files.Single(f => f.Extension == extension);
+        var templates = TestApp.Templates();
+        FormSectionViewModel Identity(MapLink links) => new EntryFormViewModel(File(".mbch"),
+                templates.FindForExtension(".mbch")!, templates.Enums, profile.Assets, () => { }, links, profile)
+            .Sections.Single(s => s.Title == "Identity");
+        var links = profile.MapLinks;
+
+        // A half-finished edit: serializing or searching this document fails.
+        File(".mbtc").Document.Tokens.Add(null!);
+        File(".siege").Document.Tokens.Add(null!);
+        File(".mbtc").MarkEdited();
+        File(".siege").MarkEdited();
+        Assert.Equal(["team.mbtc"], Identity(links).RelatedFiles.Select(r => r.Title));
+        Assert.Equal(["map.siege"], Identity(links).RelatedSiegeFiles.Select(r => r.Title));
+
+        File(".siege").RevertToOriginal();
+        File(".mbtc").ReplaceDocument(File(".mbtc").ParseText("name \"team\"\r\n"));
+        Assert.Empty(Identity(profile.MapLinks).RelatedFiles);
+        Assert.Empty(Identity(profile.MapLinks).RelatedSiegeFiles);
+    }
+
+    [Fact]
+    public void RelatedFiles_ListTheWinningCopyOfEachPath()
+    {
+        const string team = "name \"team\"\r\nClasses\r\n{\r\n\tclass1 \"hero\"\r\n}\r\n";
+        const string siege = "@T\r\n{\r\n\tUseTeam \"team\"\r\n}\r\n";
+        GameFile Copy(string path, string pk3, string text) =>
+            new(System.Text.Encoding.ASCII.GetBytes(text), path, pk3, null, 0);
+        var winner = Copy("ext_data/mb2/teamconfig/team.mbtc", "C:/game/MBII/z.pk3", team);
+        var winningMap = Copy("maps/map.siege", "C:/game/MBII/z.pk3", siege);
+        var links = MapLink.From([
+            winner, winningMap,
+            Copy("ext_data/MB2/teamconfig/TEAM.mbtc", "C:/game/MBII/a.pk3", team),
+            Copy("maps/map.siege", "C:/game/MBII/a.pk3", siege),
+            Copy("other/team.team", "C:/game/MBII/a.pk3", team)]);
+
+        Assert.Same(winner, Assert.Single(links.TeamFilesUsing(["unknown", "Hero"], ".mbtc")));
+        Assert.Same(winningMap, Assert.Single(links.SiegeFilesFor(["MAP"])));
+        Assert.Empty(links.TeamFilesUsing(["unknown"], ".mbtc"));
     }
 }

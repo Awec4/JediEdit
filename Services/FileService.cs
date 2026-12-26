@@ -136,15 +136,8 @@ public sealed class FileService
     {
         switch (file.Extension)
         {
-            case ".siege": profile.MapLinks.AddFromSiegeDocument(file, file.Document); break;
             case ".team":
-                profile.MapLinks.AddFromTeamDocument(file, file.Document);
-                IndexTeamNames(profile, file, file.Document);
-                break;
-            case ".mbtc":
-                profile.MapLinks.AddFromMbtcDocument(file, file.Document);
-                IndexTeamNames(profile, file, file.Document);
-                break;
+            case ".mbtc": IndexTeamNames(profile, file, file.Document); break;
             case ".sab": IndexSaberNames(profile, file.Document); break;
             case ".mbch":
             case ".scl": IndexClassNames(profile, file); break;

@@ -8,7 +8,7 @@ using ReactiveUI.Primitives;
 namespace JediEdit.ViewModels;
 
 
-public sealed class FormSectionViewModel
+public sealed class FormSectionViewModel : ViewModelBase
 {
     public FormSectionViewModel(string title)
     {
@@ -16,6 +16,8 @@ public sealed class FormSectionViewModel
         Fields = [];
         RelatedFiles = [];
         RelatedSiegeFiles = [];
+        RelatedFiles.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(HasRelatedFiles));
+        RelatedSiegeFiles.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(HasRelatedSiegeFiles));
     }
 
     public string Title { get; }

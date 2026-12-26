@@ -9,6 +9,14 @@ using JediEdit.Views;
 
 namespace JediEdit.ViewModels;
 
+/// <summary>Answer to closing with unsaved changes. Closing the dialog itself cancels.</summary>
+public enum CloseChoice
+{
+    Cancel,
+    Discard,
+    Save
+}
+
 /// <summary>File/folder pickers plus small modal dialogs, wired to the TopLevel.</summary>
 public static class InteractionHelper
 {
@@ -141,6 +149,11 @@ public static class InteractionHelper
         var dialog = new ConfirmDialog { Title = title, Message = message };
         return await dialog.ShowDialog<bool>(owner);
     }
+
+    public static async Task<CloseChoice> ConfirmCloseAsync(string title, string message) =>
+        GetTopLevelProvider?.Invoke() is Window owner
+            ? await new UnsavedChangesDialog { Title = title, Message = message }.ShowDialog<CloseChoice>(owner)
+            : CloseChoice.Cancel;
 
     /// <summary>Shows a message with only an OK button.</summary>
     public static async Task NotifyAsync(string title, string message)

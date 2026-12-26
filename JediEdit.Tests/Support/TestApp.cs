@@ -21,9 +21,10 @@ public static class TestApp
         TimeSpan? transientStatusLifetime = null,
         Func<AppSettings, bool>? settingsSaver = null,
         Func<string, string, Task>? notify = null,
-        Func<string, string, bool, Task<string?>>? pickSaveTarget = null) =>
+        Func<string, string, bool, Task<string?>>? pickSaveTarget = null,
+        Func<string, string, Task<CloseChoice>>? confirmClose = null) =>
         new(TestPaths.RepoRoot, settings ?? new AppSettings(), profiles ?? [], profileSaver ?? (_ => true),
-            confirm, transientStatusLifetime, settingsSaver ?? (_ => true), notify, pickSaveTarget);
+            confirm, transientStatusLifetime, settingsSaver ?? (_ => true), notify, pickSaveTarget, confirmClose);
 
     public static GameProfile LoadLoose(params string[] paths)
     {

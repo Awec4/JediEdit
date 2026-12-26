@@ -23,6 +23,8 @@ public sealed class MapLink
     // Neither name can contain a NUL, so the joined key is unambiguous.
     private readonly HashSet<string> _linkKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _teamClassKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<GameFile> _siegeFiles = new();
+    private readonly Dictionary<GameFile, HashSet<string>> _classesByTeamFile = new();
 
     public IReadOnlyList<MapTeamLink> Links
     {
@@ -130,8 +132,53 @@ public sealed class MapLink
         return maps.OrderBy(m => m, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    public static MapLink From(IEnumerable<GameFile> files)
+    {
+        var links = new MapLink();
+        foreach (var file in files)
+        {
+            switch (file.Extension)
+            {
+                case ".siege": links.AddFromSiegeDocument(file, file.Document); break;
+                case ".team": links.AddFromTeamDocument(file, file.Document); break;
+                case ".mbtc": links.AddFromMbtcDocument(file, file.Document); break;
+            }
+        }
+
+        return links;
+    }
+
+    /// <summary>The .siege files of the given maps, one per path. Does not read any document.</summary>
+    public IReadOnlyList<GameFile> SiegeFilesFor(IEnumerable<string> mapNames)
+    {
+        var wanted = new HashSet<string>(mapNames, StringComparer.OrdinalIgnoreCase);
+        lock (_gate)
+        {
+            return OnePerPath(_siegeFiles.Where(f => wanted.Contains(Path.GetFileNameWithoutExtension(f.EntryPath))));
+        }
+    }
+
+    /// <summary>The team files with the given extension that list a class under any of the given
+    /// names, one per path. Does not read any document.</summary>
+    public IReadOnlyList<GameFile> TeamFilesUsing(IReadOnlyList<string> classNames, string extension)
+    {
+        lock (_gate)
+        {
+            return OnePerPath(_classesByTeamFile
+                .Where(team => team.Key.Extension == extension && classNames.Any(team.Value.Contains))
+                .Select(team => team.Key));
+        }
+    }
+
+    private static List<GameFile> OnePerPath(IEnumerable<GameFile> files) => files
+        .GroupBy(f => f.NormalizedPath)
+        .Select(copies => DuplicateResolver.ByPriority(copies).First())
+        .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
     public void AddFromSiegeDocument(GameFile file, FaDocument document)
     {
+        lock (_gate) _siegeFiles.Add(file);
         string mapName = Path.GetFileNameWithoutExtension(file.EntryPath);
 
         foreach (var kv in document.Tokens.OfType<FaKeyValueToken>())
@@ -170,10 +217,7 @@ public sealed class MapLink
                 continue;
             }
 
-            foreach (string alias in aliases)
-            {
-                AddTeamClass(alias, kv.Value.Trim(), file.OriginDescription);
-            }
+            AddTeamClass(file, aliases, kv.Value.Trim());
         }
     }
 
@@ -191,10 +235,7 @@ public sealed class MapLink
             {
                 if (kv.Key.StartsWith("class", StringComparison.OrdinalIgnoreCase) && kv.Value.Length > 0)
                 {
-                    foreach (string alias in aliases)
-                    {
-                        AddTeamClass(alias, kv.Value.Trim(), file.OriginDescription);
-                    }
+                    AddTeamClass(file, aliases, kv.Value.Trim());
                 }
             }
         }
@@ -206,10 +247,7 @@ public sealed class MapLink
             {
                 if (kv.Key.StartsWith("subclass", StringComparison.OrdinalIgnoreCase) && kv.Value.Length > 0)
                 {
-                    foreach (string alias in aliases)
-                    {
-                        AddTeamClass(alias, kv.Value.Trim(), file.OriginDescription);
-                    }
+                    AddTeamClass(file, aliases, kv.Value.Trim());
                 }
             }
         }
@@ -226,13 +264,22 @@ public sealed class MapLink
         }
     }
 
-    private void AddTeamClass(string teamName, string className, string source)
+    private void AddTeamClass(GameFile file, IReadOnlyList<string> teamNames, string className)
     {
         lock (_gate)
         {
-            if (_teamClassKeys.Add($"{teamName}\0{className}"))
+            if (!_classesByTeamFile.TryGetValue(file, out var classes))
             {
-                _teamClasses.Add(new TeamClassLink(teamName, className, source));
+                _classesByTeamFile.Add(file, classes = new(StringComparer.OrdinalIgnoreCase));
+            }
+
+            classes.Add(className);
+            foreach (string teamName in teamNames)
+            {
+                if (_teamClassKeys.Add($"{teamName}\0{className}"))
+                {
+                    _teamClasses.Add(new TeamClassLink(teamName, className, file.OriginDescription));
+                }
             }
         }
     }

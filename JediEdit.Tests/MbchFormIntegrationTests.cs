@@ -340,7 +340,7 @@ public class MbchFormIntegrationTests : TempFolderTests
         nameField.Value = "cave_drone_with_a_much_longer_name";
         form.Commit();
 
-        string expected = $"{MbchValidator.ByteCount(profile.Files.Single().CurrentText)}/{MbchValidator.MbchCharacterLimit} bytes";
+        string expected = $"{profile.Files.Single().ToBytes().Length}/{MbchValidator.MbchCharacterLimit} bytes";
         Assert.NotEqual(before, form.CharacterCount);
         Assert.Equal(expected, form.CharacterCount);
     }

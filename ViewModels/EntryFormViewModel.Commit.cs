@@ -102,6 +102,7 @@ public sealed partial class EntryFormViewModel
         {
             _file.MarkEdited();
             _changed();
+            RefreshLinksAfterRename();
         }
 
         // The character readout is computed from CurrentText; commit may have

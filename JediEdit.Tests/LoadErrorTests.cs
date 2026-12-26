@@ -237,4 +237,33 @@ public sealed class LoadErrorTests : TempFolderTests
         Assert.DoesNotContain("good.mbch", notice);
         Assert.DoesNotContain("untouched.mbch", notice);
     }
+
+    [Theory]
+    [InlineData("windows-1252", false, false)]
+    [InlineData("utf-8", false, true)]
+    [InlineData("windows-1252", true, true)]
+    public void SizeLimit_CountsBytesInTheFilesEncoding(string encodingName, bool oneMore, bool tooLarge)
+    {
+        // Whichever test runs first may not have loaded a file yet.
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        const string start = "name \"t\"\nClasses\n{\nclass1 \"a\"\n}\n//";
+        // One byte below the limit in Windows-1252, and far above it in UTF-8.
+        string text = start + new string('\u00e9', MbchValidator.TeamCharacterLimit - 1 - start.Length + (oneMore ? 1 : 0));
+        var file = new GameFile(System.Text.Encoding.GetEncoding(encodingName).GetBytes(text), "a.team", null, "a.team", 0);
+        Assert.Equal(encodingName, file.Encoding.WebName);
+
+        var issues = FileDiagnosticsService.Scan(file.Document, Templates.FindForExtension(".team")!, Templates.Enums);
+
+        Assert.Equal(tooLarge, issues.Any(i => i.Message.Contains("must be under the")));
+        var profile = new GameProfile(new ProfileSettings());
+        Assert.Equal($"{file.RawBytes.Length}/2048 bytes", TestApp.CreateForm(profile, file).CharacterCount);
+    }
+
+    [Fact]
+    public void FileSize_IncludesTheByteOrderMark()
+    {
+        var file = new GameFile([0xEF, 0xBB, 0xBF, .. "name \"t\"\n"u8], "a.team", null, "a.team", 0);
+        Assert.Equal($"{file.RawBytes.Length}/2048 bytes",
+            TestApp.CreateForm(new GameProfile(new ProfileSettings()), file).CharacterCount);
+    }
 }

@@ -157,7 +157,8 @@ public sealed partial class MainViewModel
         IsFormLoading = true;
         Form = null;
         Editor.IsEnabled = false;
-        var form = await Task.Run(() => BuildFormCore(entry, profile));
+        var links = profile?.MapLinks;
+        var form = await Task.Run(() => BuildFormCore(entry, profile, links));
         if (formGeneration != _formGeneration ||
             rowGeneration != _rowGeneration ||
             !ReferenceEquals(_selectedRow, row) ||

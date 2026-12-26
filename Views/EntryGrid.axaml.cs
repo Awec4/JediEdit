@@ -404,7 +404,7 @@ public partial class EntryGrid : UserControl
         }
 
         // Template columns sort by their resolved field value; numeric formats
-        // (number/count) compare numerically, everything else ordinally. The
+        // (number/count/computed) compare numerically, everything else as text. The
         // infrastructure Name column wins over a template field also called name.
         var templateColumn = string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase)
             ? null
@@ -490,5 +490,5 @@ public partial class EntryGrid : UserControl
     }
 
     private static bool IsNumericFormat(string format) =>
-        format is "number" or "count";
+        format is "number" or "count" or "computed";
 }

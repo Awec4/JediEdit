@@ -64,6 +64,15 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- Links between maps, teams and classes, including **Used by maps**, follow edits and reverts.
+  They used to describe the files as they were loaded.
+- Closing with unsaved edits offers **Save…** as well as **Discard** and **Cancel**.
+- Loose textures, sounds and other assets opened by hand are loaded again after a restart.
+- Text columns sort without regard to case, and `9/50 pts` sorts before `30/50 pts`.
+- Template and enum files that cannot be loaded are listed at startup. Their forms used to be
+  missing without an explanation.
+- Size limits count bytes in the file's own encoding. Accented characters in Windows-1252 files
+  used to count twice.
 - A block written on one line, such as `ClassInfo { name "a" maxhealth 100 }`, is read correctly.
   The closing brace used to become part of the last value, which blocked saving.
 - A quoted value on the line below its key is shown and edited in class, team and siege files, as

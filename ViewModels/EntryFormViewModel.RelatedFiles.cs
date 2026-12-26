@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -12,6 +11,45 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class EntryFormViewModel
 {
+    /// <summary>The names other files used for this one when its links were last looked up.</summary>
+    private IReadOnlyList<string> _linkedAliases = [];
+
+    private void RefreshUsedByMaps()
+    {
+        _linkedAliases = MapLink.FileAliases(_file, _file.Document);
+        UsedByMaps = string.Join(", ", _mapLinks?.MapsUsingFile(_file, _file.Document) ?? []);
+    }
+
+    /// <summary>Renaming a class or team changes which files refer to it.</summary>
+    private void RefreshLinksAfterRename()
+    {
+        if (_linkedAliases.SequenceEqual(MapLink.FileAliases(_file, _file.Document))) return;
+
+        // Renaming a team also changed the links themselves.
+        if (_profile != null) _mapLinks = _profile.MapLinks;
+        RefreshUsedByMaps();
+        foreach (var section in Sections) PopulateRelatedFiles(section);
+    }
+
+    private void PopulateRelatedFiles(FormSectionViewModel section)
+    {
+        bool Edits(string extension) => _template.Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+        bool Titled(string title) => section.Title.Equals(title, StringComparison.OrdinalIgnoreCase);
+
+        section.RelatedFiles.Clear();
+        section.RelatedSiegeFiles.Clear();
+        string? teamExtension = Edits(".mbch") ? ".mbtc" : Edits(".scl") ? ".team" : null;
+        if (teamExtension != null && Titled("Identity"))
+        {
+            PopulateRelatedTeamFiles(section, teamExtension);
+            PopulateRelatedSiegeFiles(section);
+        }
+        else if ((Edits(".mbtc") || Edits(".team")) && Titled("Team"))
+        {
+            PopulateRelatedSiegeFiles(section);
+        }
+    }
+
     private void PopulateRelatedTeamFiles(FormSectionViewModel section, string extension)
     {
         if (_profile == null)
@@ -44,88 +82,13 @@ public sealed partial class EntryFormViewModel
         }
     }
 
-    private List<GameFile> FindSiegeFilesUsing(GameFile targetFile)
-    {
-        if (_profile == null)
-        {
-            return [];
-        }
+    // Forms are built on workers while the user can edit other files, so these lookups must not
+    // read documents. GameProfile.BuildEntries does, to compare the contents of duplicates.
+    private IReadOnlyList<GameFile> FindSiegeFilesUsing(GameFile targetFile) =>
+        _mapLinks?.SiegeFilesFor(_mapLinks.MapsUsingFile(targetFile, targetFile.Document)) ?? [];
 
-        var links = _mapLinks ?? _profile.MapLinks;
-        var mapNames = links.MapsUsingFile(targetFile, targetFile.Document);
-        if (mapNames.Count == 0)
-        {
-            return [];
-        }
-
-        var wanted = new HashSet<string>(mapNames, StringComparer.OrdinalIgnoreCase);
-        var entries = _profile.BuildEntries();
-        return entries
-            .Where(e => e.Extension.Equals(".siege", StringComparison.OrdinalIgnoreCase) &&
-                        wanted.Contains(Path.GetFileNameWithoutExtension(e.File.EntryPath)))
-            .OrderBy(e => e.IsShadowed ? 1 : 0)
-            .ThenBy(e => e.File.FileName, StringComparer.OrdinalIgnoreCase)
-            .GroupBy(e => e.File.NormalizedPath, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First().File)
-            .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    private List<GameFile> FindTeamFilesReferencing(GameFile classFile, string extension)
-    {
-        if (_profile == null)
-        {
-            return [];
-        }
-
-        var aliases = MapLink.FileAliases(classFile, classFile.Document);
-        if (aliases.Count == 0)
-        {
-            return [];
-        }
-
-        var entries = _profile.BuildEntries();
-        return entries
-            .Where(e => e.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase) &&
-                        TeamReferencesClass(e.File.Document, aliases))
-            .OrderBy(e => e.IsShadowed ? 1 : 0)
-            .ThenBy(e => e.File.FileName, StringComparer.OrdinalIgnoreCase)
-            .GroupBy(e => e.File.NormalizedPath, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First().File)
-            .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    private static bool TeamReferencesClass(FaDocument document, IReadOnlyList<string> aliases)
-    {
-        static bool Matches(FaKeyValueToken token, IReadOnlyList<string> names)
-        {
-            string value = token.Value.Trim();
-            return value.Length > 0 &&
-                   names.Any(name => value.Equals(name, StringComparison.OrdinalIgnoreCase));
-        }
-
-        var classes = document.Tokens.OfType<FaBlockToken>()
-            .FirstOrDefault(b => b.Key.Equals("Classes", StringComparison.OrdinalIgnoreCase));
-        if (classes != null &&
-            classes.Children.OfType<FaKeyValueToken>().Any(kv =>
-                kv.Key.StartsWith("class", StringComparison.OrdinalIgnoreCase) && Matches(kv, aliases)))
-        {
-            return true;
-        }
-
-        foreach (var block in document.Tokens.OfType<FaBlockToken>()
-                     .Where(b => b.Key.StartsWith("SubclassesForClass", StringComparison.OrdinalIgnoreCase)))
-        {
-            if (block.Children.OfType<FaKeyValueToken>().Any(kv =>
-                    kv.Key.StartsWith("subclass", StringComparison.OrdinalIgnoreCase) && Matches(kv, aliases)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private IReadOnlyList<GameFile> FindTeamFilesReferencing(GameFile classFile, string extension) =>
+        _mapLinks?.TeamFilesUsing(MapLink.FileAliases(classFile, classFile.Document), extension) ?? [];
 
     /// <summary>Opens a class file matching the given class name or alias:
     /// .mbch for MB2 teams, .scl for JA siege teams.</summary>

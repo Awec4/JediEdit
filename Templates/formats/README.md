@@ -13,7 +13,7 @@ refs, `.sab` lightsaber blocks with typed blade, combat, effect, and sound field
 `.jkb` bot personality files with typed AI/chat fields, weapon-weight blocks, and
 raw-text attachment/chat blocks, `vector3` fields, and asset refs; `.dat` `items.json`
 and `weapons.json` are filename-scoped anonymous top-level block formats). Malformed
-template JSON is skipped at load time;
+template and enum JSON is skipped at load time and listed in a dialog at startup;
 check that edited templates deserialize and pass `MbchTemplateTests` /
 `TemplateServiceTests`.
 

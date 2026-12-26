@@ -773,4 +773,26 @@ public sealed class AssetBrowserTests : TempFolderTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => browser.ReplaceAsync(input, default));
         Assert.False(File.Exists(target));
     }
+
+    [Fact]
+    public async Task LooseTexturesAndSoundsAreRestoredWithTheProfile()
+    {
+        string texture = WriteText("textures/wall.png", "image");
+        string sound = WriteText("sound/hit.wav", "audio");
+        var settings = new ProfileSettings { Name = "restart" };
+        var first = TestApp.CreateViewModel(profiles: [settings]);
+        first.SetActiveProfile(new GameProfile(settings));
+        await first.OpenPathsAsync([], [texture, sound]);
+
+        string json = System.Text.Json.JsonSerializer.Serialize(settings);
+        var stored = System.Text.Json.JsonSerializer.Deserialize<ProfileSettings>(json)!;
+        var second = TestApp.CreateViewModel(new AppSettings { LastProfileId = stored.Id }, [stored]);
+        await second.InitializeAsync();
+
+        // The app opens the browser this way, but the member is not public.
+        var browser = (AssetBrowserViewModel)typeof(MainViewModel).GetMethod("CreateAssetBrowser",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(second, null)!;
+        await browser.LoadAsync(default);
+        Assert.Equal(new[] { sound, texture }.Select(Path.GetFullPath), browser.Rows.Select(r => r.Member.Source).Order());
+    }
 }

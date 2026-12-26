@@ -12,6 +12,7 @@ public partial class MainWindow : Window
 {
     private bool _forceClose;
     private bool _closeAfterSave;
+    private bool _confirmingClose;
 
     public MainWindow()
     {
@@ -75,6 +76,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Saving on close can take a while; closing again must not ask a second time.
+        if (_confirmingClose)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         // Closing now would end the app before the file is written.
         if (!vm.Saving.IsCompleted)
         {
@@ -96,8 +104,18 @@ public partial class MainWindow : Window
         // Cancel the close first, then confirm asynchronously: showing a modal
         // dialog while the close is in progress prevents the dialog from appearing.
         e.Cancel = true;
-        bool discard = await vm.ConfirmCloseAsync();
-        if (discard)
+        _confirmingClose = true;
+        bool close;
+        try
+        {
+            close = await vm.ConfirmCloseAsync();
+        }
+        finally
+        {
+            _confirmingClose = false;
+        }
+
+        if (close)
         {
             _forceClose = true;
             Close();

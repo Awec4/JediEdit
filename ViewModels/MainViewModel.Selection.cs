@@ -72,7 +72,8 @@ public sealed partial class MainViewModel
         // Heavy form construction (hundreds of fields, enum/flag/level rows)
         // happens off the UI thread so selection stays responsive.
         var entry = row.Entry;
-        var form = await Task.Run(() => BuildFormCore(entry, profile));
+        var links = profile.MapLinks;
+        var form = await Task.Run(() => BuildFormCore(entry, profile, links));
         if (selection != _formGeneration ||
             !ReferenceEquals(_selectedRow, row) ||
             !ReferenceEquals(row.Entry.File, file) ||
@@ -87,13 +88,17 @@ public sealed partial class MainViewModel
         return true;
     }
 
-    public EntryFormViewModel? BuildForm(GameFile file) => BuildFormCore(file, _activeProfile);
+    public EntryFormViewModel? BuildForm(GameFile file) => BuildFormCore(file, _activeProfile, _activeProfile?.MapLinks);
 
     private EntryFormViewModel? BuildFormCore(GameEntry entry, GameProfile? profile) =>
-        BuildFormCore(entry.File, profile, entry.ResolveBlock(), entry.BlockPath, entry.BlockIndex);
+        BuildFormCore(entry, profile, profile?.MapLinks);
+
+    /// <summary>Workers must be given <paramref name="links"/> that were read on the UI thread.</summary>
+    private EntryFormViewModel? BuildFormCore(GameEntry entry, GameProfile? profile, MapLink? links) =>
+        BuildFormCore(entry.File, profile, links, entry.ResolveBlock(), entry.BlockPath, entry.BlockIndex);
 
     private EntryFormViewModel? BuildFormCore(
-        GameFile file, GameProfile? profile, FaBlockToken? targetBlock = null,
+        GameFile file, GameProfile? profile, MapLink? links, FaBlockToken? targetBlock = null,
         string? blockPath = null, int blockIndex = -1)
     {
         var template = _templateService.FindForFile(file.EntryPath);
@@ -108,7 +113,7 @@ public sealed partial class MainViewModel
             _templateService.Enums,
             profile.Assets,
             () => OnFormChanged(file),
-            profile.MapLinks,
+            links,
             profile,
             OpenFileInFormAsync,
             targetBlock,

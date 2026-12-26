@@ -20,6 +20,8 @@ keep edits byte-stable.
     ASCII counts as Windows-1252, because the game shows one character per byte.
 - **`Models/Game/` — profile and file model.**
   - `GameProfile` owns loaded `GameFile`s, the `AssetIndex`, and `MapLink`s.
+  - `GameProfile.MapLinks` is rebuilt on access when a linked file was loaded, edited or reverted.
+    Read it on the UI thread and pass the result to workers, which must not read other files' documents.
   - `MapLink` tracks `.siege` `UseTeam` → `.mbtc`/`.team` → `.mbch`/`.scl`
     references and resolves the maps that use a selected entry.
   - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,

@@ -58,7 +58,7 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
   confirmation); files loaded from pk3s are written into a new pk3, never into the
   source archive.
 - **Unsaved-changes visibility**: status-bar indicator, "Changed only" filter, and a
-  close-time dialog.
+  close-time dialog that can save, discard or cancel.
 
 ## Requirements
 

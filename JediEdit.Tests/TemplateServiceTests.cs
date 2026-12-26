@@ -289,4 +289,32 @@ public class TemplateServiceTests : TempFolderTests
         WriteTemplate("blocks/loop.json", """{"Fields":[{"Field":"child","FieldsRef":"loop"}]}""");
         Assert.Equal("good", Assert.Single(LoadTemplates().Templates).Format);
     }
+
+    [Fact]
+    public async Task BrokenTemplatesAndEnums_AreReportedAndTheRestStillLoads()
+    {
+        WriteTemplate("Templates/enums/broken.json", "{ not json");
+        WriteTemplate("Templates/enums/good.json", """{"Id":"good","Values":[{"Value":"a"}]}""");
+        WriteTemplate("Templates/formats/broken.json", """{"Format":"broken","Fields":{}}""");
+        WriteTemplate("Templates/formats/nameless.json", """{"Format":null}""");
+        WriteTemplate("Templates/formats/wrongtype.json", """{"Format":5}""");
+        WriteTemplate("Templates/formats/good.json", """{"Format":"good","Extensions":[".good"]}""");
+        var service = new TemplateService(Path.Combine(_dir, "Templates", "formats"),
+            new EnumDataService(Path.Combine(_dir, "Templates", "enums")));
+
+        Assert.Equal("good", Assert.Single(service.Templates).Format);
+        Assert.NotNull(service.ResolveEnum("good"));
+        Assert.Equal(["enums/broken.json", "formats/broken.json", "formats/nameless.json", "formats/wrongtype.json"],
+            service.LoadProblems.Select(p => p[..p.IndexOf(':')]).Order(StringComparer.Ordinal));
+
+        var notices = new List<string>();
+        var vm = new JediEdit.ViewModels.MainViewModel(_dir, new AppSettings(), [], _ => true, settingsSaver: _ => true,
+            notify: (_, message) => { notices.Add(message); return Task.CompletedTask; });
+        await vm.InitializeAsync();
+        await vm.InitializeAsync();
+        Assert.Contains("formats/nameless.json", Assert.Single(notices));
+    }
+
+    [Fact]
+    public void ShippedTemplates_LoadWithoutProblems() => Assert.Empty(TestApp.Templates().LoadProblems);
 }

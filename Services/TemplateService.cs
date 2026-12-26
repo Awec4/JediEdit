@@ -411,6 +411,10 @@ public sealed class EnumDataService
     private readonly Dictionary<string, EnumData> _enums = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<GameKind, EnumDataService> _profiles;
+    private readonly List<string> _loadProblems = new();
+
+    /// <summary>Enum files that were skipped, each with the reason.</summary>
+    public IReadOnlyList<string> LoadProblems => _loadProblems;
 
     private EnumDataService(Dictionary<GameKind, EnumDataService> profiles, GameKind game)
     {
@@ -448,9 +452,9 @@ public sealed class EnumDataService
                 else
                     _enums[data.Id] = data;
             }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (TemplateService.IsLoadFailure(ex))
             {
-                System.Diagnostics.Trace.TraceWarning("Skipping enum {0}: {1}", path, ex.Message);
+                _loadProblems.Add($"enums/{Path.GetFileName(path)}: {ex.Message}");
             }
         }
 
@@ -516,6 +520,7 @@ public sealed class TemplateService
     public TemplateService(string formatsDirectory, EnumDataService enums)
     {
         _enums = enums;
+        _loadProblems = [.. enums.LoadProblems];
         if (!Directory.Exists(formatsDirectory))
         {
             return;
@@ -526,18 +531,25 @@ public sealed class TemplateService
             try
             {
                 var template = TemplateComposer.Load(path, JsonOptions);
-                if (template?.Format != null)
-                {
-                    _templates.Add(template);
-                }
+                if (template?.Format == null) throw new JsonException("Expected a Format.");
+                _templates.Add(template);
             }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
+            catch (Exception ex) when (IsLoadFailure(ex))
             {
-                // JsonObject also throws ArgumentException for duplicate property names.
-                System.Diagnostics.Trace.TraceWarning("Skipping template {0}: {1}", path, ex.Message);
+                _loadProblems.Add($"formats/{Path.GetFileName(path)}: {ex.Message}");
             }
         }
     }
+
+    private readonly List<string> _loadProblems;
+
+    /// <summary>Template and enum files that were skipped, each with the reason.</summary>
+    public IReadOnlyList<string> LoadProblems => _loadProblems;
+
+    /// <summary>JsonNode throws ArgumentException for duplicate property names and
+    /// InvalidOperationException for values of the wrong type.</summary>
+    internal static bool IsLoadFailure(Exception ex) => ex is JsonException or IOException
+        or UnauthorizedAccessException or ArgumentException or InvalidOperationException;
 
     public IReadOnlyList<FormatTemplate> Templates => _templates;
 

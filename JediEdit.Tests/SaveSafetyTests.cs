@@ -564,4 +564,76 @@ public sealed class SaveSafetyTests : TempFolderTests
         Assert.Null(JsonStore.Load<AppSettings>(Path.Combine(_dir, "none.json"), out string? problem));
         Assert.Null(problem);
     }
+
+    private MainViewModel ClosingViewModel(string sourcePk3, string[] loose, Func<string, string?> target,
+        List<string> picks)
+    {
+        var vm = TestApp.CreateViewModel(confirm: (_, _) => Task.FromResult(true),
+            notify: (_, _) => Task.CompletedTask,
+            pickSaveTarget: (_, suggested, _) => { picks.Add(suggested); return Task.FromResult(target(suggested)); },
+            confirmClose: (_, _) => Task.FromResult(CloseChoice.Save));
+        var profile = new GameProfile(new ProfileSettings());
+        var files = new FileService();
+        files.LoadPk3(profile, sourcePk3);
+        files.LoadLooseFiles(profile, loose);
+        vm.SetActiveProfile(profile);
+        foreach (var file in profile.Files)
+            file.ReplaceDocument(file.ParseText(file.CurrentText + "// edited\n"));
+        return vm;
+    }
+
+    [Fact]
+    public async Task SaveOnClose_SavesEachLooseFileAndEachPk3Once()
+    {
+        string pk3 = WritePk3("one.mbch", "two.mbch");
+        string a = Write("a.mbch", ClassText("a"));
+        string b = Write("b.mbch", ClassText("b"));
+        var picks = new List<string>();
+        var vm = ClosingViewModel(pk3, [a, b], suggested => suggested.StartsWith('a') ? a : Path.Combine(_dir, suggested), picks);
+
+        Assert.True(await vm.ConfirmCloseAsync());
+
+        Assert.Equal(["a_edited.mbch", "b_edited.mbch", "source_edited.pk3"], picks.Order(StringComparer.Ordinal));
+        Assert.EndsWith("// edited\n", File.ReadAllText(a));
+        Assert.Equal(ClassText("b"), File.ReadAllText(b));
+        Assert.EndsWith("// edited\n", File.ReadAllText(Path.Combine(_dir, "b_edited.mbch")));
+        using var zip = ZipFile.OpenRead(Path.Combine(_dir, "source_edited.pk3"));
+        Assert.All(zip.Entries, entry =>
+        {
+            using var reader = new StreamReader(entry.Open());
+            Assert.EndsWith("// edited\n", reader.ReadToEnd());
+        });
+    }
+
+    [Fact]
+    public async Task SaveOnClose_KeepsTheWindowOpenWhenASaveIsCanceled()
+    {
+        string pk3 = WritePk3("one.mbch");
+        string a = Write("a.mbch", ClassText("a"));
+        var vm = ClosingViewModel(pk3, [a], _ => null, []);
+
+        Assert.False(await vm.ConfirmCloseAsync());
+
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ChangedOnlyFilter);
+    }
+
+    [Fact]
+    public async Task SaveOnClose_KeepsTheWindowOpenWhenAFileIsEditedMeanwhile()
+    {
+        string pk3 = WritePk3("one.mbch");
+        string a = Write("a.mbch", ClassText("a"));
+        MainViewModel? vm = null;
+        GameFile? first = null;
+        vm = ClosingViewModel(pk3, [a], suggested =>
+        {
+            // The second save's picker stands in for typing while the first one is written.
+            if (suggested.StartsWith('a')) first!.ReplaceDocument(first.ParseText(first.CurrentText + "// later\n"));
+            return Path.Combine(_dir, suggested);
+        }, []);
+        first = vm.Rows.Select(r => r.Entry.File).Single(f => f.SourcePk3Path != null);
+
+        Assert.False(await vm.ConfirmCloseAsync());
+        Assert.Contains("// later", first.CurrentText);
+    }
 }

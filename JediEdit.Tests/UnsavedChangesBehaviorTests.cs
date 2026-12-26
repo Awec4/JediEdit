@@ -91,11 +91,11 @@ public class UnsavedChangesBehaviorTests : TempFolderTests
         var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [],
             profileSaver: _ => true,
-            confirm: (_, message) =>
+            confirmClose: (_, message) =>
             {
                 prompted = true;
                 promptMessage = message;
-                return Task.FromResult(false);
+                return Task.FromResult(CloseChoice.Cancel);
             });
         vm.Open(loosePath);
         await vm.TrySelectRowAsync(vm.Rows.Single());
@@ -122,10 +122,10 @@ public class UnsavedChangesBehaviorTests : TempFolderTests
         var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [],
             profileSaver: _ => true,
-            confirm: (_, _) =>
+            confirmClose: (_, _) =>
             {
                 prompted = true;
-                return Task.FromResult(true);
+                return Task.FromResult(CloseChoice.Discard);
             });
         vm.Open(loosePath);
         await vm.TrySelectRowAsync(vm.Rows.Single());

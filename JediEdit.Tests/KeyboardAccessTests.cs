@@ -411,16 +411,16 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [source]);
         var vm = TestApp.CreateViewModel(new AppSettings(), [], _ => true,
-            confirm: (title, _) =>
-            {
-                if (title != "Unsaved changes") return Task.FromResult(true);
-                questions++;
-                savedFirst = File.Exists(target);
-                return Task.FromResult(true);
-            },
+            confirm: (_, _) => Task.FromResult(true),
             settingsSaver: _ => true,
             notify: (_, _) => Task.CompletedTask,
-            pickSaveTarget: (_, _, _) => Task.FromResult<string?>(target));
+            pickSaveTarget: (_, _, _) => Task.FromResult<string?>(target),
+            confirmClose: (_, _) =>
+            {
+                questions++;
+                savedFirst = File.Exists(target);
+                return Task.FromResult(CloseChoice.Discard);
+            });
         vm.SetActiveProfile(profile);
         var window = new MainWindow { Width = 1000, Height = 640, DataContext = vm };
         bool closed = false;

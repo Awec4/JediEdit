@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace JediEdit.Models.Fa;
 
@@ -9,6 +10,16 @@ public sealed class FaDocument
     public List<FaToken> Tokens { get; } = new List<FaToken>();
 
     public string Serialize() => FaSerializer.Serialize(Tokens);
+
+    /// <summary>Encoding of the file this text belongs to. The game's size limits count its bytes.</summary>
+    internal Encoding Encoding { get; set; } = Encoding.UTF8;
+
+    internal int BomLength { get; set; }
+
+    internal int ByteCount(string text) => Encoding.GetByteCount(text);
+
+    /// <summary>Size on disk of the whole file with this <paramref name="serialized"/> text.</summary>
+    internal int FileSize(string serialized) => BomLength + ByteCount(serialized);
 
     /// <summary>Position in the serialized text of a top-level block's header
     /// (after its indentation), or -1 when the block is not in this document.</summary>

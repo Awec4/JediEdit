@@ -27,6 +27,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly Func<string, string, Task> _notify;
     private readonly SaveCoordinator _saves;
     private readonly Func<string, string, Task<bool>> _confirm;
+    private readonly Func<string, string, Task<CloseChoice>> _confirmClose;
     private readonly TimeSpan _transientStatusLifetime;
 
     private GameProfile? _activeProfile;
@@ -49,7 +50,8 @@ public sealed partial class MainViewModel : ViewModelBase
         TimeSpan? transientStatusLifetime = null,
         Func<AppSettings, bool>? settingsSaver = null,
         Func<string, string, Task>? notify = null,
-        Func<string, string, bool, Task<string?>>? pickSaveTarget = null)
+        Func<string, string, bool, Task<string?>>? pickSaveTarget = null,
+        Func<string, string, Task<CloseChoice>>? confirmClose = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
@@ -58,6 +60,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _profileSaver = profileSaver ?? ProfileStore.Save;
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
+        _confirmClose = confirmClose ?? InteractionHelper.ConfirmCloseAsync;
         _notify = notify ?? InteractionHelper.NotifyAsync;
         _saves = new SaveCoordinator(
             _templateService,
@@ -702,9 +705,9 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Close-time confirmation. "Yes" discards all unsaved changes and allows the
-    /// close; "No" cancels the close and activates the modified-only filter so the
-    /// user can find and save the changed files (feature 1).
+    /// Close-time confirmation. Saving every file or discarding the changes allows the
+    /// close. Canceling, or a save that did not finish, keeps the window open and activates
+    /// the modified-only filter so the user can find the changed files (feature 1).
     /// </summary>
     public async Task<bool> ConfirmCloseAsync()
     {
@@ -715,19 +718,58 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         int count = _activeProfile!.Files.Count(f => f.HasPendingEdits);
-        bool discard = await _confirm(
+        var choice = await _confirmClose(
             "Unsaved changes",
-            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Discard changes and close the window?");
+            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Save before closing the window?");
 
-        if (discard)
+        if (choice == CloseChoice.Discard)
         {
             RevertAllUnsavedChanges();
+            return true;
+        }
+
+        if (choice == CloseChoice.Save && await SaveAllAsync())
+        {
             return true;
         }
 
         if (IsShowingRelated) EndRelatedView();
         if (ChangedOnlyFilter) ApplyFilter();
         else ChangedOnlyFilter = true;
+        return false;
+    }
+
+    /// <summary>Saves every edited file the way Save does: once per pk3 and once per loose
+    /// file. Stops at the first save that is canceled, refused or fails.</summary>
+    private async Task<bool> SaveAllAsync()
+    {
+        var files = _activeProfile!.Files;
+        // A saved copy leaves its file pending, so later edits are recognized by revision.
+        var saved = files.Where(f => f.HasPendingEdits).ToDictionary(f => f, f => f.Revision);
+        try
+        {
+            foreach (var file in saved.Keys.GroupBy(f => (object?)f.SourcePk3Path?.ToLowerInvariant() ?? f)
+                         .Select(g => g.First()))
+            {
+                if (await _saves.SaveAsync(file, files) is not { } message) return false;
+                ShowTransientStatus(message);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The window awaits this in an event handler, where an exception would end the app.
+            ShowTransientStatus($"Error: {ex.Message}");
+            return false;
+        }
+
+        // The panes stay usable while a pk3 is written.
+        CommitPendingEditorEdits();
+        if (!files.Any(f => f.HasPendingEdits && (!saved.TryGetValue(f, out int revision) || revision != f.Revision)))
+        {
+            return true;
+        }
+
+        ShowTransientStatus("Some files were edited while saving. Save them before closing.");
         return false;
     }
 }

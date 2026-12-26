@@ -43,7 +43,29 @@ public sealed class GameProfile
     public TextureLoader Textures { get; }
     public ShaderResolver Shaders => Assets.Shaders;
 
-    public MapLink MapLinks { get; private set; } = new();
+    /// <summary>Links between maps, teams and classes. Rebuilt on access after one of the
+    /// files they come from was loaded, edited or reverted. This reads documents that the user
+    /// can edit, so call it on the UI thread and hand the result, which never changes, to workers.</summary>
+    public MapLink MapLinks
+    {
+        get
+        {
+            if (_mapLinks == null || _mapLinks.Sources.Exists(s => s.File.Revision != s.Revision))
+            {
+                var sources = Files.Where(IsLinkSource).Select(f => (File: f, f.Revision)).ToList();
+                _mapLinks = new(MapLink.From(sources.Select(s => s.File)), sources);
+            }
+
+            return _mapLinks.Links;
+        }
+    }
+
+    private static bool IsLinkSource(GameFile file) => file.Extension is ".siege" or ".team" or ".mbtc";
+
+    private sealed record LinkSnapshot(MapLink Links, List<(GameFile File, int Revision)> Sources);
+
+    // Null after the list of files changed.
+    private LinkSnapshot? _mapLinks;
 
     // Keep archive inventories so a refresh can remove stale names without
     // reopening other sources or losing their in-memory edits.
@@ -76,6 +98,7 @@ public sealed class GameProfile
             Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
         Files.Add(file);
+        if (IsLinkSource(file)) _mapLinks = null;
         if (file.Extension == ".shader") Shaders.Register(file);
     }
 
@@ -151,17 +174,20 @@ public sealed class GameProfile
             _deferIndexes = false;
             if (_indexesOutdated) RebuildIndexes();
         }
+
+        // Read the files here, on the loading thread, instead of when the first form opens.
+        _ = MapLinks;
     }
 
     private void RebuildIndexes()
     {
+        _mapLinks = null;
         _indexesOutdated = _deferIndexes;
         if (_deferIndexes) return;
 
         Shaders.Clear();
         Vehicles.Clear();
         Assets = new();
-        MapLinks = new();
         foreach (var (path, entries) in _archives)
         {
             foreach (var entry in entries)

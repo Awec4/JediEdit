@@ -7,7 +7,7 @@ namespace JediEdit.ViewModels;
 /// <summary>
 /// Row sorting for the entry grid (B2 fix): numeric columns compare as numbers
 /// ("1000" &gt; "200"), non-numeric/empty values sink below numeric ones, and
-/// string comparison is ordinal (culture-independent). Lives outside the view
+/// text compares without regard to case (culture-independent). Lives outside the view
 /// so it is unit-testable.
 /// </summary>
 public static class EntryRowSort
@@ -42,8 +42,8 @@ public static class EntryRowSort
     {
         if (numeric)
         {
-            bool aNum = double.TryParse(av, NumberStyles.Float, CultureInfo.InvariantCulture, out double aVal);
-            bool bNum = double.TryParse(bv, NumberStyles.Float, CultureInfo.InvariantCulture, out double bVal);
+            bool aNum = TryGetNumber(av, out double aVal);
+            bool bNum = TryGetNumber(bv, out double bVal);
             if (aNum && bNum)
             {
                 int result = aVal.CompareTo(bVal);
@@ -57,8 +57,17 @@ public static class EntryRowSort
             }
         }
 
-        int ordinal = string.CompareOrdinal(av, bv);
-        return ascending ? ordinal : -ordinal;
+        int text = string.Compare(av, bv, StringComparison.OrdinalIgnoreCase);
+        if (text == 0) text = string.CompareOrdinal(av, bv);
+        return ascending ? text : -text;
+    }
+
+    /// <summary>Reads a number, or the points spent from a budget such as "9/50 pts".</summary>
+    private static bool TryGetNumber(string text, out double value)
+    {
+        int slash = text.IndexOf('/');
+        var number = slash > 0 && text.Contains(" pts", StringComparison.Ordinal) ? text.AsSpan(0, slash) : text;
+        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 
     private static string GetText(EntryRowViewModel row, string propertyName) =>

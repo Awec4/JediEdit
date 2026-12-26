@@ -79,9 +79,14 @@ public sealed class GameFile
 
     public FaDocument Document => _document ??= ParseText(DecodedText);
 
-    public FaDocument ParseText(string text) =>
-        FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr",
+    public FaDocument ParseText(string text)
+    {
+        var document = FaParser.Parse(text, anonymousNestedBlocks: Extension is ".shader" or ".mtr",
             CommentsEndWords(Extension), ValuesOnNextLine(Extension));
+        document.Encoding = Encoding;
+        document.BomLength = BomLength;
+        return document;
+    }
 
     /// <summary>Formats read by BG_SiegeGetPairedValue, which skips line breaks before a value.</summary>
     private static bool ValuesOnNextLine(string extension) =>
