@@ -4,9 +4,9 @@ using Xunit;
 namespace JediEdit.Tests;
 
 /// <summary>
-/// Mirrors OpenJK paksort (files.cpp:3025): dl_ files sort last (and therefore
-/// win, because each sorted pack is pushed onto the head of the search path),
-/// everything else compares with FS_PathCmp (case-insensitive, \ and : read as /).
+/// Mirrors the OpenJK search path (files.cpp): the mod folder beats base, the pk3 whose
+/// name sorts last wins within a folder, and dl_ pk3s load only when a server needs them.
+/// Names compare with FS_PathCmp (case-insensitive, \ and : read as /).
 /// </summary>
 public class Pk3OrderingTests
 {
@@ -23,23 +23,46 @@ public class Pk3OrderingTests
     }
 
     [Fact]
-    public void DownloadPaks_AlwaysSortLast()
+    public void PriorityOrder_IsModFolderThenLastName_WithDownloadsLast()
     {
-        Assert.Equal(1, Pk3Ordering.Compare("dl_mappack.pk3", "zz_zzz.pk3"));
-        Assert.Equal(-1, Pk3Ordering.Compare("zz_zzz.pk3", "dl_mappack.pk3"));
-        Assert.Equal(0, Pk3Ordering.Compare("DL_A.pk3", "dl_a.pk3"));
+        string[] expected =
+        [
+            "game/MBII/zz_custom.pk3", "Downloads/new.pk3", "game/MBII/MBAssets.pk3",
+            "game/Base/zz_x.pk3", "game/base/assets1.pk3", "game/base/assets0.pk3",
+            "game/MBII/DL_map.pk3", "game/base/dl_zz.pk3"
+        ];
+
+        Assert.Equal(expected, expected.Reverse()
+            .OrderByDescending(p => p, Comparer<string>.Create(Pk3Ordering.Compare)));
     }
 
-    [Fact]
-    public void PriorityOrder_LastSortedWins_DLFirst()
+    // These fail on Linux and macOS if the code relies on System.IO.Path to split names.
+    [Theory]
+    [InlineData(@"C:\game\Base\a.pk3", 1, false)]
+    [InlineData(@"C:\game/base\DL_a.pk3", 1, true)]
+    [InlineData(@"C:\base\MBII\a.pk3", 2, false)]
+    [InlineData("/game/base/dl_a.pk3", 1, true)]
+    [InlineData("dl_a.pk3", 2, true)]
+    [InlineData(@"C:\dl_x\a.pk3", 2, false)]
+    public void Pk3Paths_SplitAtEitherSeparator(string path, int tier, bool download)
     {
-        var names = new[] { "assets1.pk3", "dl_map.pk3", "zz_mb2_custom.pk3", "assets0.pk3" };
-        var priority = Pk3Ordering.SortByPriority(names);
-
-        Assert.Equal(
-            ["dl_map.pk3", "zz_mb2_custom.pk3", "assets1.pk3", "assets0.pk3"],
-            priority);
+        Assert.Equal(tier, Pk3Ordering.FolderTier(path));
+        Assert.Equal(download, Pk3Ordering.IsDownloadPak(path));
     }
+
+    [Theory]
+    [InlineData(@"C:\game\Base\shaders\a.shader", 1)]
+    [InlineData("C:/base/MBII/shaders/a.shader", 2)]
+    [InlineData("C:/work/mymod/ext_data/mb2/character/a.mbch", 2)]
+    [InlineData("C:/game/MBII/levelshots/a.tga", 2)]
+    [InlineData("C:/game/MBII/fonts/a.tga", 2)]
+    [InlineData("C:/game/MBII/menu/art/a.tga", 2)]
+    [InlineData("C:/game/base/music/a.mp3", 1)]
+    [InlineData("C:/loose/a.mbch", 0)]
+    [InlineData("C:/base/a.mbch", 0)]
+    [InlineData("a.mbch", 0)]
+    public void LooseFolderTier_FollowsTheGameFolderLayout(string path, int expected) =>
+        Assert.Equal(expected, Pk3Ordering.LooseFolderTier(path));
 
     [Fact]
     public void MixedSeparators_CompareAsSlashes()

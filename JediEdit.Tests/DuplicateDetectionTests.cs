@@ -235,16 +235,54 @@ public class DuplicateDetectionTests
         Assert.EndsWith("assets1.pk3", winner.File.SourcePk3Path);
     }
 
-    [Fact]
-    public void DownloadPak_BeatsEverything()
+    [Theory]
+    // The mod folder wins over base whatever the names are.
+    [InlineData("C:/game/base/zz_x.pk3", null, "C:/game/MBII/MBAssets.pk3", null, 1)]
+    [InlineData("C:/game/base/zz_x.pk3", null, null, "C:/game/MBII/shaders/a.shader", 1)]
+    [InlineData("C:/game/base/zz_x.pk3", null, null, "C:/game/base/shaders/a.shader", 0)]
+    [InlineData("C:/game/MBII/a.pk3", null, null, "C:/game/MBII/shaders/a.shader", 0)]
+    [InlineData(null, "C:/game/MBII/shaders/a.shader", null, "C:/game/base/shaders/a.shader", 0)]
+    // The game skips dl_ pk3s unless a server asks for them.
+    [InlineData("C:/game/MBII/dl_fix.pk3", null, "C:/game/base/assets0.pk3", null, 1)]
+    [InlineData("C:/game/MBII/dl_fix.pk3", null, null, "C:/loose/a.shader", 1)]
+    [InlineData("C:/game/MBII/dl_fix.pk3", null, "C:/game/base/dl_zz.pk3", null, 0)]
+    public void WinnerFollowsTheSearchPath(
+        string? firstPk3, string? firstLoose, string? secondPk3, string? secondLoose, int winner)
+    {
+        foreach (string path in new[] { "shaders/a.shader", "x/a.mbch" })
+        {
+            foreach (bool reversed in new[] { false, true })
+            {
+                (byte[], string, string?, string?)[] files =
+                    [([1], path, firstPk3, firstLoose), ([2], path, secondPk3, secondLoose)];
+                var profile = ProfileWithFiles(reversed ? [files[1], files[0]] : files);
+                var won = profile.BuildEntries().Single(e => e.IsDuplicateWinner).File;
+                Assert.Equal(winner + 1, won.RawBytes[0]);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("C:/game/MBII/MBAssets.pk3", null)]
+    [InlineData(null, "C:/game/MBII/shaders/mod.shader")]
+    public void ShaderMaterials_ComeFromTheModFolder(string? pk3, string? loose)
     {
         var profile = ProfileWithFiles(
-            (new byte[] { 1 }, "x/file.mbch", @"C:\game\base\zz_last.pk3", null),
-            (new byte[] { 2 }, "x/file.mbch", @"C:\game\base\dl_fix.pk3", null));
+            ("gfx/a { }"u8.ToArray(), "shaders/base.shader", "C:/game/base/zz_x.pk3", null),
+            ("gfx/a { }"u8.ToArray(), "shaders/mod.shader", pk3, loose),
+            ("gfx/a { }"u8.ToArray(), "shaders/dl.shader", "C:/game/MBII/dl_x.pk3", null));
+        Assert.Equal("shaders/mod.shader", profile.Shaders.Resolve("gfx/a")!.File.EntryPath);
+    }
 
-        var entries = profile.BuildEntries().ToList();
-        var winner = entries.Single(e => e.IsDuplicateWinner);
-        Assert.EndsWith("dl_fix.pk3", winner.File.SourcePk3Path);
+    [Fact]
+    public void DownloadPak_SummariesSayWhenItLoads()
+    {
+        var entries = ProfileWithFiles(
+            ([1], "x/a.mbch", "C:/game/MBII/dl_fix.pk3", null),
+            ([2], "x/a.mbch", "C:/game/MBII/a.pk3", null)).BuildEntries().ToList();
+        Assert.Equal("shadowed by pk3: a.pk3; dl_ pk3s load only on servers that use them",
+            entries.Single(e => e.IsShadowed).DuplicateSummary);
+        Assert.Equal("2 copies (winner: pk3: a.pk3)", entries.Single(e => e.IsDuplicateWinner).DuplicateSummary);
     }
 
     [Fact]

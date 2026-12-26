@@ -40,8 +40,9 @@ public sealed class AssetIndex
     private (IReadOnlyCollection<string> Shaders, string[] Images, string[] Merged)? _shaderNames;
     private readonly Dictionary<string, AssetSource> _imageSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetSource> _archiveSources = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _looseRoots = new();
-    private readonly Dictionary<string, string> _looseFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _looseRoots = new(ProfileSettings.PathComparer);
+    // File name -> every loaded path with that name and its load order.
+    private readonly Dictionary<string, Dictionary<string, int>> _looseFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private int _count;
 
@@ -180,32 +181,45 @@ public sealed class AssetIndex
         string fullPath = Path.GetFullPath(path);
         lock (_gate)
         {
-            _looseFiles[Path.GetFileName(fullPath)] = fullPath;
+            string name = Path.GetFileName(fullPath);
+            if (!_looseFiles.TryGetValue(name, out var copies))
+            {
+                _looseFiles[name] = copies = new(ProfileSettings.PathComparer);
+            }
+
+            copies[fullPath] = addOrder;
+            foreach (string folder in Pk3Ordering.GameFolders(fullPath))
+            {
+                _looseRoots[Path.TrimEndingDirectorySeparator(folder + Path.DirectorySeparatorChar)] = addOrder;
+            }
+
             _looseRoots[Path.GetDirectoryName(fullPath)!] = addOrder;
         }
     }
 
-    internal string[] LooseRoots()
+    /// <summary>Folders to search for loose files, with the load order of their latest file.</summary>
+    internal (string Path, int Order)[] LooseRoots()
     {
         lock (_gate)
         {
-            return _looseRoots.OrderByDescending(pair => pair.Value).Select(pair => pair.Key).ToArray();
+            return _looseRoots.Select(pair => (pair.Key, pair.Value)).ToArray();
         }
     }
 
-    internal AssetSource? FindLoadedSource(string path)
+    /// <summary>Loaded loose files whose path ends with this game path.</summary>
+    internal (string Path, int Order)[] LooseFiles(string gamePath)
     {
         lock (_gate)
         {
-            if (_archiveSources.TryGetValue(path, out var archive))
-            {
-                return archive;
-            }
-
-            return _looseFiles.TryGetValue(path, out var file)
-                ? new AssetSource(Path.GetFileName(file), null, file)
-                : null;
+            return !_looseFiles.TryGetValue(Path.GetFileName(gamePath), out var copies) ? [] :
+                copies.Where(pair => pair.Key.Replace('\\', '/').EndsWith("/" + gamePath, StringComparison.OrdinalIgnoreCase))
+                    .Select(pair => (pair.Key, pair.Value)).ToArray();
         }
+    }
+
+    internal AssetSource? FindArchiveSource(string path)
+    {
+        lock (_gate) return _archiveSources.GetValueOrDefault(path);
     }
 
     private void IndexSource(Dictionary<string, AssetSource> index, string key, AssetSource source)
@@ -213,7 +227,7 @@ public sealed class AssetIndex
         lock (_gate)
         {
             if (!index.TryGetValue(key, out var current) ||
-                Pk3Ordering.Compare(Path.GetFileName(source.ArchivePath), Path.GetFileName(current.ArchivePath)) > 0)
+                Pk3Ordering.Compare(source.ArchivePath!, current.ArchivePath!) > 0)
             {
                 index[key] = source;
             }

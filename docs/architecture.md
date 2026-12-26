@@ -95,9 +95,13 @@ keep edits byte-stable.
 
 Step 01 is implemented in `Services/Preview/AssetResolver.cs`. Resolve paths
 relative to the game using either slash and case-insensitive matching. PK3
-priority follows Pk3Ordering. Explicit loose files match by basename in load
-order, newest first. For other paths, search loaded loose directories newest
-first, then the profile game directory. Skip links below these roots.
+priority follows Pk3Ordering. A loose file in the mod folder beats a `base` pk3,
+and any loose file beats a `dl_` pk3. Loaded loose files match
+by the end of their path. Other files are searched below each loaded file's game
+folder and directory, and below the profile game directory. Loose copies rank by
+folder tier, then loaded files first, then load order, with the profile directory
+last. A missing loose file falls through to the next copy. Class icons use the
+same `LooseCopies` search. Skip links below these roots.
 ReadBytes opens the winning source per request with a 64 MiB maximum and
 an optional lower caller limit. It reads disk bytes only. Use GameFile for
 unsaved editable text.
@@ -415,7 +419,8 @@ use the same export path with a single game-relative entry.
    rejects stale comparisons, refreshes affected rows and rebuilds the form.
    Block-entry templates rebuild rows to account for structural changes.
    Priority applies only within each lowercase normalized path and is
-   `dl_` pk3 > last-sorted pk3 > loose file (later load wins ties).
+   mod folder > `base`, then pk3 > loose file, then last-sorted pk3 or later-loaded
+   loose file. `dl_` pk3s rank last. `Pk3Ordering` holds these rules.
 
 ## Diagnostics and validation
 

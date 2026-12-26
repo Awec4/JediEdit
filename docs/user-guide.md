@@ -240,10 +240,19 @@ file containing several definitions can contribute more than one row.
 When the same normalized entry path is loaded from several sources, one copy wins
 and the others are shadowed:
 
-1. `dl_` pk3s win over other pk3s.
-2. Among pk3s, the name that sorts last (case-insensitive, OpenJK `FS_PathCmp`
-   order) wins.
-3. Loose files come after pk3s; later-loaded loose files win ties.
+1. Files in the mod folder (such as `MBII`) win over files in `base`, whatever their names
+   are. A pk3 opened from any other folder counts as part of the mod folder.
+2. In the same folder, pk3s win over loose files.
+3. Among pk3s, the name that sorts last (case-insensitive, OpenJK `FS_PathCmp`
+   order) wins. Among loose files, the one loaded later wins.
+
+JediEdit recognizes the folder of a loose file by the game layout, for example
+`MBII/shaders/x.shader`. Loose files opened from anywhere else come after all pk3s.
+Previews and class icons follow the same rules. They also use other files on disk in the
+game folder of a loose file you opened.
+
+`dl_` pk3s come last. The game downloads them from servers and skips them unless the
+server you join uses them.
 
 The winner is labelled `(winner)` and shadowed copies `(shadowed)`. Hovering the
 duplicate cell explains which copy is used by the game. A status-bar warning

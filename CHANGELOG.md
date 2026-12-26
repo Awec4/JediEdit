@@ -64,6 +64,9 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- The winning duplicate follows the game's folder order: files in the mod folder win over
+  `base`, whatever the pk3 names are. `dl_` pk3s rank last, because the game loads them only
+  on servers that use them. Previews and shader lookups use the same order.
 - **Remove duplicates** keeps the value the game uses. In class, team, siege and bot files that
   is the first one, not the last. The form and grid now show and edit that value in every format.
 - **Apply value** changes the line the issue is about, not the first line with the same key.

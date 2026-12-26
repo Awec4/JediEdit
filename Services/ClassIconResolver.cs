@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Services;
 
@@ -184,167 +185,58 @@ public sealed class ClassIconResolver
             return false;
         }
 
-        if (_profile.Assets.TryGetImageSource(imagePath, out var source))
+        string? pk3 = _profile.Assets.TryGetImageSource(imagePath, out var source) ? source.ArchivePath : null;
+        if (TryLoadLoose(_profile, imagePath, pk3, out raw, out extension, out resolvedPath))
         {
-            if (!string.IsNullOrEmpty(source.ArchivePath) &&
-                TryReadArchiveEntry(source.ArchivePath, source.EntryName, out raw))
-            {
-                extension = Path.GetExtension(source.EntryName);
-                resolvedPath = source.EntryName;
-                return true;
-            }
-
-            if (!string.IsNullOrEmpty(source.LoosePath) && TryReadLooseFile(source.LoosePath, out raw))
-            {
-                extension = Path.GetExtension(source.LoosePath);
-                resolvedPath = source.LoosePath;
-                return true;
-            }
+            return true;
         }
 
-        foreach (string root in EnumerateLooseRoots(_profile))
+        if (pk3 != null && TryReadArchiveEntry(pk3, source.EntryName, out raw))
         {
-            if (TryResolveRelative(root, imagePath, out string loosePath) &&
-                TryReadLooseFile(loosePath, out raw))
-            {
-                extension = Path.GetExtension(loosePath);
-                resolvedPath = loosePath;
-                return true;
-            }
+            extension = Path.GetExtension(source.EntryName);
+            resolvedPath = source.EntryName;
+            return true;
         }
 
-        return false;
+        // The pk3 copy could not be read, so any loose copy is better than none.
+        return pk3 != null && TryLoadLoose(_profile, imagePath, null, out raw, out extension, out resolvedPath);
     }
 
-    private static IEnumerable<string> EnumerateLooseRoots(GameProfile profile)
+    /// <summary>Loads the best loose copy. With <paramref name="overPk3"/>, only one the game
+    /// prefers over that pk3.</summary>
+    private static bool TryLoadLoose(GameProfile profile, string imagePath, string? overPk3,
+        out byte[] raw, out string extension, out string? resolvedPath)
     {
-        var roots = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        void Add(string? directory)
-        {
-            if (string.IsNullOrWhiteSpace(directory))
-            {
-                return;
-            }
-
-            string full = Path.GetFullPath(directory);
-            if (seen.Add(full))
-            {
-                roots.Add(full);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(profile.Settings.GameDirectory))
-        {
-            Add(profile.Settings.GameDirectory);
-        }
-
-        foreach (string loosePath in profile.Settings.LoosePaths)
-        {
-            Add(Directory.Exists(loosePath) ? loosePath : Path.GetDirectoryName(loosePath));
-        }
-
-        foreach (var file in profile.Files)
-        {
-            if (file.LoosePath != null)
-            {
-                Add(Path.GetDirectoryName(file.LoosePath));
-            }
-        }
-
-        return roots;
-    }
-
-    private static bool TryResolveRelative(string root, string imagePath, out string resolved)
-    {
-        resolved = string.Empty;
-        if (IsUnsafeImagePath(imagePath))
+        raw = [];
+        extension = string.Empty;
+        resolvedPath = null;
+        if (AssetIndex.GamePath(imagePath.Trim()) is not { } path)
         {
             return false;
         }
 
-        string relative = imagePath.Replace('\\', '/').Trim().TrimStart('/');
-        if (relative.Length == 0 || relative.Split('/').Any(part => part is "" or "." or ".."))
-        {
-            return false;
-        }
-
-        string rootFull;
+        string requested = Path.GetExtension(path);
+        bool isImage = ImageExtensions.Contains(requested, StringComparer.OrdinalIgnoreCase);
+        string stem = isImage ? path[..^requested.Length] : path;
+        var paths = ImageExtensions.Select(ext => stem + ext)
+            .OrderByDescending(candidate => candidate.Equals(path, StringComparison.OrdinalIgnoreCase)).ToArray();
         try
         {
-            rootFull = Path.GetFullPath(root);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        string? matched = null;
-        bool TryCandidate(string candidate)
-        {
-            try
+            foreach (var copy in AssetResolver.ForScan(profile).LooseCopies(paths, overPk3))
             {
-                string full = Path.GetFullPath(candidate);
-                if (!IsWithinRoot(full, rootFull) || !File.Exists(full))
+                if (TryReadLooseFile(copy.LoosePath!, out raw))
                 {
-                    return false;
+                    extension = Path.GetExtension(copy.LoosePath!);
+                    resolvedPath = copy.LoosePath;
+                    return true;
                 }
-
-                matched = full;
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
             }
         }
-
-        string requestedExt = Path.GetExtension(relative);
-        if (ImageExtensions.Contains(requestedExt, StringComparer.OrdinalIgnoreCase) &&
-            TryCandidate(Path.Combine(rootFull, relative.Replace('/', Path.DirectorySeparatorChar))))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            resolved = matched!;
-            return true;
-        }
-
-        foreach (string ext in ImageExtensions)
-        {
-            if (TryCandidate(Path.Combine(rootFull, (relative + ext).Replace('/', Path.DirectorySeparatorChar))))
-            {
-                resolved = matched!;
-                return true;
-            }
         }
 
         return false;
-    }
-
-    private static bool IsUnsafeImagePath(string imagePath)
-    {
-        if (string.IsNullOrWhiteSpace(imagePath) || Path.IsPathRooted(imagePath))
-        {
-            return true;
-        }
-
-        string normalized = imagePath.Replace('\\', '/');
-        if (normalized.StartsWith("//", StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        return normalized.Length >= 2 && normalized[1] == ':';
-    }
-
-    private static bool IsWithinRoot(string candidate, string root)
-    {
-        StringComparison comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        string rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar)
-            ? root
-            : root + Path.DirectorySeparatorChar;
-        return candidate.StartsWith(rootWithSeparator, comparison);
     }
 
     private static bool TryReadArchiveEntry(string archivePath, string entryName, out byte[] bytes)

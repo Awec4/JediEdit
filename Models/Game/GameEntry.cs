@@ -132,9 +132,9 @@ internal sealed class OverrideGroup(IEnumerable<GameEntry> entries)
 
 /// <summary>
 /// Resolves duplicates (feature 7): entries group by normalized path (lowercase,
-/// '/'); the winner follows game priority — dl_ paks, then paks by
-/// <see cref="Pk3Ordering"/> (last-sorted wins), then loose files (later loaded
-/// wins). Mirrors fs_dirbeforepak 0.
+/// '/'); the winner follows the game's search path (see <see cref="Pk3Ordering"/>):
+/// mod folder over base, then pk3s over loose files, then the last-sorted pk3 or the
+/// later-loaded loose file. dl_ pk3s rank last.
 /// </summary>
 public static class DuplicateResolver
 {
@@ -220,7 +220,7 @@ public static class DuplicateResolver
         var files = group.Select(e => e.File).Distinct().ToList();
         var winner = files.Count > 1 ? ByPriority(files).First() : null;
         var matches = winner == null ? null : new OverrideGroup(group);
-        string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription})";
+        string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription}{DownloadNote(winner)})";
         string shadowed = winner == null ? string.Empty : $"shadowed by {winner.OriginDescription}";
         foreach (var entry in group)
         {
@@ -228,34 +228,33 @@ public static class DuplicateResolver
             entry.DuplicateCount = files.Count;
             entry.IsDuplicateWinner = entry.File == winner;
             entry.IsShadowed = winner != null && entry.File != winner;
-            entry.DuplicateSummary = entry.IsShadowed ? shadowed : summary;
+            entry.DuplicateSummary = entry.IsShadowed ? shadowed + DownloadNote(entry.File) : summary;
         }
     }
 
     internal static IOrderedEnumerable<GameFile> ByPriority(IEnumerable<GameFile> files) =>
-        files.OrderByDescending(Rank)
-            .ThenByDescending(e => e, Comparer<GameFile>.Create(CompareWithinRank));
+        files.OrderBy(file => Pk3Ordering.IsDownloadPak(file.SourcePk3Path))
+            .ThenByDescending(Tier)
+            .ThenByDescending(file => file.SourcePk3Path != null)
+            .ThenByDescending(file => file, Comparer<GameFile>.Create(CompareWithinRank));
 
-    private static int Rank(GameFile file) => file.SourcePk3Path != null
-        ? (IsDownloadPak(file.SourcePk3Path) ? 2 : 1)
-        : 0;
+    /// <summary>Explains why a dl_ pk3 loses, or why its files may be missing in game.</summary>
+    internal static string DownloadNote(GameFile file) => Pk3Ordering.IsDownloadPak(file.SourcePk3Path)
+        ? "; dl_ pk3s load only on servers that use them"
+        : string.Empty;
+
+    private static int Tier(GameFile file) => file.SourcePk3Path != null
+        ? Pk3Ordering.FolderTier(file.SourcePk3Path)
+        : Pk3Ordering.LooseFolderTier(file.LoosePath ?? file.EntryPath);
 
     private static int CompareWithinRank(GameFile a, GameFile b)
     {
         // pk3s: last-sorted (FS_PathCmp) wins; loose: later-loaded wins.
         if (a.SourcePk3Path != null && b.SourcePk3Path != null)
         {
-            return Pk3Ordering.Compare(
-                System.IO.Path.GetFileName(a.SourcePk3Path),
-                System.IO.Path.GetFileName(b.SourcePk3Path));
+            return Pk3Ordering.Compare(a.SourcePk3Path, b.SourcePk3Path);
         }
 
         return a.AddOrder.CompareTo(b.AddOrder);
-    }
-
-    private static bool IsDownloadPak(string pakPath)
-    {
-        var name = System.IO.Path.GetFileName(pakPath);
-        return name.Length >= 3 && name.AsSpan(0, 3).Equals("dl_", StringComparison.OrdinalIgnoreCase);
     }
 }

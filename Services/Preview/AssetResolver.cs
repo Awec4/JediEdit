@@ -13,12 +13,14 @@ public sealed class AssetResolver(GameProfile profile)
 {
     // Set only for bulk scans. Longer-lived resolvers must see files added on disk.
     private ConcurrentDictionary<string, Dictionary<string, string>?>? _listings;
-    private string[]? _looseRoots;
+    private (string Path, int Order)[]? _looseRoots;
+    private ConcurrentDictionary<string, ILookup<int, string>>? _rankedRoots;
 
     /// <summary>A resolver for one bulk scan. It lists each loose directory once,
     /// so discard it after the scan or it will miss later changes on disk.</summary>
     internal static AssetResolver ForScan(GameProfile profile) =>
-        new(profile) { _listings = new(StringComparer.Ordinal), _looseRoots = profile.Assets.LooseRoots() };
+        new(profile) { _listings = new(StringComparer.Ordinal), _looseRoots = profile.Assets.LooseRoots(),
+            _rankedRoots = new(StringComparer.OrdinalIgnoreCase) };
 
     public const int MaxAssetBytes = 64 * 1024 * 1024;
 
@@ -26,22 +28,60 @@ public sealed class AssetResolver(GameProfile profile)
     {
         string path = AssetIndex.GamePath(gamePath)
             ?? throw new ArgumentException("Expected a relative game path.", nameof(gamePath));
-        if (profile.Assets.FindLoadedSource(path) is { } source)
+        var archive = profile.Assets.FindArchiveSource(path);
+        return LooseCopies([path], archive?.ArchivePath).FirstOrDefault() ?? archive;
+    }
+
+    /// <summary>Loose copies of these game paths, best first, by the same rules as
+    /// <see cref="DuplicateResolver"/>. Loaded files come before others in the same tier.
+    /// With <paramref name="overPk3"/>, only copies the game prefers over that pk3.
+    /// The paths must share one directory.</summary>
+    internal IEnumerable<AssetSource> LooseCopies(IReadOnlyList<string> gamePaths, string? overPk3)
+    {
+        int minTier = Pk3Ordering.MinLooseTier(overPk3);
+        if (minTier > Pk3Ordering.TopTier)
         {
-            return source.LoosePath == null || IsRegularFile(source.LoosePath) ? source : null;
+            yield break;
         }
 
-        string[] parts = path.Split('/');
-        foreach (string root in _looseRoots ?? profile.Assets.LooseRoots())
+        var files = gamePaths.SelectMany(profile.Assets.LooseFiles).OrderByDescending(file => file.Order).ToArray();
+        string directory = gamePaths[0][..(gamePaths[0].LastIndexOf('/') + 1)];
+        var roots = _rankedRoots?.GetOrAdd(directory, RankRoots) ?? RankRoots(directory);
+        string[][] paths = gamePaths.Select(path => path.Split('/')).ToArray();
+        for (int tier = Pk3Ordering.TopTier; tier >= minTier; tier--)
         {
-            if (FindLoose(root, parts) is { } loose)
+            foreach (var (file, _) in files)
             {
-                return loose;
+                if (Pk3Ordering.LooseFolderTier(file) == tier && IsRegularFile(file))
+                {
+                    yield return new AssetSource(Path.GetFileName(file), null, file);
+                }
+            }
+
+            foreach (string root in roots[tier])
+            {
+                foreach (string[] parts in paths)
+                {
+                    if (FindLoose(root, parts) is { } loose)
+                    {
+                        yield return loose;
+                    }
+                }
             }
         }
+    }
 
-        string? directory = profile.Settings.GameDirectory;
-        return string.IsNullOrWhiteSpace(directory) ? null : FindLoose(Path.GetFullPath(directory), parts);
+    /// <summary>Loose roots grouped by the tier their files in this directory get, latest first.</summary>
+    private ILookup<int, string> RankRoots(string directory)
+    {
+        var roots = (_looseRoots ?? profile.Assets.LooseRoots()).OrderByDescending(root => root.Order)
+            .Select(root => root.Path);
+        if (!string.IsNullOrWhiteSpace(profile.Settings.GameDirectory))
+        {
+            roots = roots.Append(Path.GetFullPath(profile.Settings.GameDirectory));
+        }
+
+        return roots.ToLookup(root => Pk3Ordering.LooseFolderTier(Path.Combine(root, directory + "x")));
     }
 
     private static bool IsRegularFile(string path) =>

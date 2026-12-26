@@ -5,34 +5,95 @@ using System.Linq;
 namespace JediEdit.Services;
 
 /// <summary>
-/// Mirrors OpenJK pk3 ordering (codemp/qcommon/files.cpp):
-/// - paksort (files.cpp:3025) puts "dl_" paks last (they then sit at the head of
-///   fs_searchpaths and win), everything else compares with FS_PathCmp
-///   (files.cpp:2780): case-insensitive, '\' and ':' read as '/'.
-/// - FS_AddGameDirectory sorts ascending and pushes each pack onto the head of
-///   the search path, so the pack whose name sorts LAST is searched first.
-/// Priority rule (feature 7): dl_ paks &gt; last-sorted pak &gt; ... &gt; loose files
-/// (fs_dirbeforepak 0). Kept data-driven via <see cref="Game.GameProfile"/>.
+/// Mirrors the OpenJK search path (codemp/qcommon/files.cpp, fs_dirbeforepak 0):
+/// - FS_Startup adds base first and the mod folder (fs_game) after it, and later
+///   folders are searched first, so anything in the mod folder beats anything in base.
+/// - Within a folder, FS_AddGameDirectory puts pk3s ahead of loose files, and the pk3
+///   whose name sorts last (FS_PathCmp) ahead of the others.
+/// - "dl_" pk3s are skipped unless the server references them, so they rank last.
 /// </summary>
 public static class Pk3Ordering
 {
-    /// <summary>paksort equivalent: negative = a sorts first (lower priority).</summary>
-    public static int Compare(string? a, string? b)
+    private static readonly string[] VirtualRoots =
+    [
+        "botfiles", "botroutes", "effects", "ext_data", "fffx", "fonts", "forcecfg", "gfx",
+        "levelshots", "maps", "menu", "models", "music", "scripts", "shaders", "sound",
+        "strings", "textures", "ui", "video"
+    ];
+
+    // Path.GetFileName ignores '\\' outside Windows, but PathCmp and profiles accept both.
+    private static readonly char[] Separators = ['/', '\\'];
+
+    /// <summary>Compares two pk3 paths: positive when the game prefers a over b.</summary>
+    public static int Compare(string a, string b)
     {
-        bool aDl = IsDownloadPak(a);
-        bool bDl = IsDownloadPak(b);
-        if (aDl && !bDl)
+        int result = IsDownloadPak(b).CompareTo(IsDownloadPak(a));
+        if (result == 0)
         {
-            return 1;
+            result = FolderTier(a).CompareTo(FolderTier(b));
         }
 
-        if (!aDl && bDl)
-        {
-            return -1;
-        }
-
-        return PathCmp(a, b);
+        return result != 0 ? result : PathCmp(FileName(a), FileName(b));
     }
+
+    /// <summary>Search tier of a pk3's folder: 1 for base, 2 for a mod folder. A pk3 opened
+    /// from anywhere else counts as part of the mod folder.</summary>
+    public static int FolderTier(string pk3Path)
+    {
+        int end = pk3Path.LastIndexOfAny(Separators);
+        return end >= 0 && IsBase(pk3Path[..end]) ? 1 : 2;
+    }
+
+    /// <summary>Search tier of a loose file: 1 below base, 2 below another folder laid out like
+    /// a game folder (MBII/shaders/x.shader), 0 when the path does not show where it belongs.</summary>
+    public static int LooseFolderTier(string loosePath)
+    {
+        int tier = 0;
+        foreach (string folder in GameFolders(loosePath))
+        {
+            if (IsBase(folder))
+            {
+                return 1;
+            }
+
+            tier = 2;
+        }
+
+        return tier;
+    }
+
+    /// <summary>The folders a loose file's game path may start from, outermost first:
+    /// C:/MBII for C:/MBII/gfx/x.tga. More than one if asset folder names repeat in the path.</summary>
+    internal static IEnumerable<string> GameFolders(string loosePath)
+    {
+        int end = loosePath.IndexOfAny(Separators);
+        while (end >= 0)
+        {
+            int next = loosePath.IndexOfAny(Separators, end + 1);
+            if (next >= 0 && VirtualRoots.Contains(loosePath[(end + 1)..next], StringComparer.OrdinalIgnoreCase))
+            {
+                yield return loosePath[..end];
+            }
+
+            end = next;
+        }
+    }
+
+    /// <summary>The highest value of <see cref="FolderTier"/> and <see cref="LooseFolderTier"/>.</summary>
+    internal const int TopTier = 2;
+
+    /// <summary>The lowest <see cref="LooseFolderTier"/> that beats this pk3, or any tier without
+    /// one. Above <see cref="TopTier"/> when no loose file can win.</summary>
+    internal static int MinLooseTier(string? pk3Path) =>
+        pk3Path == null || IsDownloadPak(pk3Path) ? 0 : FolderTier(pk3Path) + 1;
+
+    /// <summary>True for pk3s the game downloaded from a server.</summary>
+    public static bool IsDownloadPak(string? pk3Path) =>
+        pk3Path != null && FileName(pk3Path).StartsWith("dl_", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBase(string folder) => FileName(folder).Equals("base", StringComparison.OrdinalIgnoreCase);
+
+    private static string FileName(string path) => path[(path.LastIndexOfAny(Separators) + 1)..];
 
     /// <summary>FS_PathCmp equivalent.</summary>
     public static int PathCmp(string? a, string? b)
@@ -74,15 +135,4 @@ public static class Pk3Ordering
             }
         }
     }
-
-    /// <summary>Returns the candidates ordered winner-first.</summary>
-    public static IEnumerable<string> SortByPriority(IEnumerable<string> pakFileNames)
-    {
-        return pakFileNames
-            .OrderByDescending(n => n, Comparer<string>.Create((a, b) => Compare(a, b)));
-    }
-
-    private static bool IsDownloadPak(string? name) =>
-        name is { Length: >= 3 }
-        && name.AsSpan(0, 3).Equals("dl_", StringComparison.OrdinalIgnoreCase);
 }

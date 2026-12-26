@@ -83,8 +83,8 @@ public sealed class ShaderResolver
                 entry.IsShadowed = entry != winner;
                 entry.DuplicateCount = count;
                 entry.DuplicateSummary = entry == winner
-                    ? $"{count} definitions of '{group.Key}' (winner: {source})"
-                    : $"Material '{entry.BlockPath}' is shadowed by {source}.";
+                    ? $"{count} definitions of '{group.Key}' (winner: {source}{DuplicateResolver.DownloadNote(entry.File)})"
+                    : $"Material '{entry.BlockPath}' is shadowed by {source}{DuplicateResolver.DownloadNote(entry.File)}.";
             }
         }
 

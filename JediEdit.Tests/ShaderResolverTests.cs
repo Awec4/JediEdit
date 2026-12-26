@@ -52,21 +52,21 @@ public sealed class ShaderResolverTests : IDisposable
         var high = Pack("z.pk3", "shaders/a.shader", "gfx/HERO { }\n");
         Pack("a.pk3", "shaders/z.shader", "gfx/hero { }\n");
         Assert.Same(high, _profile.Shaders.Resolve("gfx/hero")?.File);
-        var dl = Pack("DL_a.pk3", "shaders/win.shader", "gfx/hero { }\n");
+        Pack("DL_a.pk3", "shaders/win.shader", "gfx/hero { }\n");
         Loose("last.shader", "gfx/hero { }\n");
-        Assert.Same(dl, _profile.Shaders.Resolve("gfx/hero")?.File);
+        Assert.Same(high, _profile.Shaders.Resolve("gfx/hero")?.File);
         Assert.Single(_profile.Shaders.Names);
 
         var vm = await Open();
         Assert.Equal(6, vm.Rows.Count);
-        Assert.Same(dl, vm.Rows.Single(r => r.Entry.IsDuplicateWinner).Entry.File);
+        Assert.Same(high, vm.Rows.Single(r => r.Entry.IsDuplicateWinner).Entry.File);
         var shadow = vm.Rows.Single(r => r.Entry.File == first);
         Assert.True(shadow.IsShadowed);
         Assert.Equal("!", shadow.DiagnosticsBadge);
         await vm.TrySelectRowAsync(shadow);
         var issue = Assert.Single(vm.DiagnosticIssues);
-        Assert.Contains("DL_a.pk3", issue.Message);
-        Assert.Contains("shaders/win.shader", issue.Message);
+        Assert.Contains("z.pk3", issue.Message);
+        Assert.Contains("shaders/a.shader", issue.Message);
         Assert.Equal(DiagnosticFixKind.None, issue.FixKind);
         Assert.All(_profile.Files, f => Assert.False(f.HasPendingEdits));
     }

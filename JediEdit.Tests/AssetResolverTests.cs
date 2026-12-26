@@ -25,7 +25,8 @@ public sealed class AssetResolverTests : IDisposable
 
     private string Pack(string name, string path, byte value)
     {
-        string file = Path.Combine(_root.FullName, name);
+        string file = Path.GetFullPath(Path.Combine(_root.FullName, name));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         using (var archive = ZipFile.Open(file, ZipArchiveMode.Create))
         {
             using (var stream = archive.CreateEntry(path).Open())
@@ -60,8 +61,107 @@ public sealed class AssetResolverTests : IDisposable
         Check(3);
         Pack("dl_a.pk3", "hero.glm", 5);
         Loose("later", 6);
+        Check(3);
         Pack("zz.pk3", "hero.glm", 7);
-        Check(5);
+        Pack("base/zzz.pk3", "hero.glm", 8);
+        Check(7);
+    }
+
+    [Theory]
+    [InlineData("base/zz_x.pk3", "MBII", true)]
+    [InlineData("base/zz_x.pk3", "base", false)]
+    [InlineData("MBII/a.pk3", "MBII", false)]
+    [InlineData("MBII/dl_a.pk3", "base", true)]
+    public void LooseAssetsAndClassIconsFollowTheSearchPath(string pk3, string gameFolder, bool looseWins)
+    {
+        const string image = "gfx/hero.png";
+        string folder = Path.Combine(_root.FullName, gameFolder);
+        string loose = Path.Combine(folder, "gfx", "hero.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(loose)!);
+        File.WriteAllBytes(loose, [1]);
+        _profile.Settings.GameDirectory = folder;
+        Pack(pk3, image, 2);
+        _profile.AddFile(new GameFile("ClassInfo\n{\nuishader \"gfx/hero\"\n}\n"u8.ToArray(),
+            "ext_data/mb2/character/hero.mbch", "a.pk3", null, 0));
+
+        Assert.Equal(looseWins ? 1 : 2, new AssetResolver(_profile).ReadBytes(image)[0]);
+        var icon = new ClassIconResolver(_profile).Resolve("hero");
+        Assert.Equal(looseWins ? loose : image, icon.ResolvedPath);
+    }
+
+    private string LooseImage(string path, byte value, bool load = true)
+    {
+        string file = Path.GetFullPath(Path.Combine(_root.FullName, path));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllBytes(file, [value]);
+        if (load) _files.LoadLooseFiles(_profile, [file]);
+        return file;
+    }
+
+    /// <summary>The model preview and the class icon must agree.</summary>
+    private void CheckImage(string expected)
+    {
+        if (_profile.Files.All(f => f.Extension != ".mbch"))
+        {
+            _profile.AddFile(new GameFile("ClassInfo\n{\nuishader \"gfx/hero\"\n}\n"u8.ToArray(),
+                "ext_data/mb2/character/hero.mbch", "a.pk3", null, 0));
+        }
+
+        var source = new AssetResolver(_profile).Resolve("gfx/hero.png");
+        Assert.Equal(expected, source?.LoosePath ?? source?.ArchivePath);
+        string? icon = new ClassIconResolver(_profile).Resolve("hero").ResolvedPath;
+        Assert.Equal(source?.LoosePath ?? source?.EntryName, icon);
+    }
+
+    [Fact]
+    public void OpenedLooseImageIsFoundByItsGamePathWithoutAGameFolder()
+    {
+        string mod = LooseImage("MBII/gfx/hero.png", 1);
+        CheckImage(mod);
+        Pack("base/zz_x.pk3", "gfx/hero.png", 2);
+        CheckImage(mod);
+        CheckImage(Pack("MBII/a.pk3", "gfx/hero.png", 3));
+    }
+
+    [Fact]
+    public void OpenedLooseFileMakesTheRestOfItsGameFolderAvailable()
+    {
+        LooseImage("MBII/models/players/hero/skin.png", 1);
+        CheckImage(LooseImage("MBII/gfx/hero.png", 2, load: false));
+    }
+
+    [Fact]
+    public void LooseImagesRankByFolderThenLoadOrder()
+    {
+        _profile.Settings.GameDirectory = Path.Combine(_root.FullName, "MBII");
+        LooseImage("MBII/gfx/hero.png", 1, load: false);
+        string first = LooseImage("first/gfx/hero.png", 2);
+        string second = LooseImage("second/gfx/hero.png", 3);
+        LooseImage("base/gfx/hero.png", 4);
+        LooseImage("first/gfx/other.png", 5);
+        CheckImage(second);
+        Pack("MBII/dl_a.pk3", "gfx/hero.png", 6);
+        CheckImage(second);
+        File.Delete(second);
+        CheckImage(first);
+    }
+
+    [Fact]
+    public void LooseFilesWithTheSameNameRankByFolderBeforeLoadOrder()
+    {
+        string mod = LooseImage("MBII/gfx/hero.png", 1);
+        LooseImage("elsewhere/hero.png", 2);
+        Assert.Equal(mod, new AssetResolver(_profile).Resolve("hero.png")?.LoosePath);
+    }
+
+    [Fact]
+    public void DeletedLooseWinnerFallsBackToThePk3()
+    {
+        string mod = LooseImage("MBII/gfx/hero.png", 1);
+        string pk3 = Pack("base/a.pk3", "gfx/hero.png", 2);
+        CheckImage(mod);
+        File.Delete(mod);
+        CheckImage(pk3);
     }
 
     [Fact]
