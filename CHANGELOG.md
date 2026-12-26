@@ -124,6 +124,24 @@ releases yet; changes are grouped under Unreleased.
   `end2`, `end3`, custom icons, `dynamic`, `parent`, `childradius`, `icontint`) and the
   32768-byte limit in MB2 profiles. Fields and tabs that only MB2 reads (radar bounds, `AutoMap`,
   `HelpIcons`, `LevelshotDesc`) are hidden in other profiles. Added `preround_state`.
+- Class flags are limited to the games that support them, and their descriptions
+  match the game source. `CFL_FASTFORCEREGEN` is no longer accepted for MB2.
+- Flag checkboxes show their description as a tooltip, and saber style,
+  weapon and attribute descriptions no longer contain Markdown markup.
+- Clearing the last flag of an authored `.mbch` or `.scl` list writes `0` instead of
+  a blank value, which the game could misread.
+- `.scl` Force power level 0 is accepted, matching the JA parser.
+- Untouched forms no longer mark files edited or rewrite authored token order,
+  casing, spacing, or omitted levels.
+- Unsaved-changes dialogs and revert flows behave correctly on close and profile
+  switch.
+- Unchecking boolean and filter toggles now applies both directions.
+- The Diagnostics tab is hidden when there are no issues to show, the Form tab is
+  hidden for `.txt` files and for `.dat` files other than `items.dat` and `weapons.dat`,
+  and the redundant Type column is hidden while a file type tab is selected.
+- `.dat` raw text is read-only except in `items.dat` and `weapons.dat`, binary `.dat`
+  files are not loaded as text entries, and deeply nested malformed input falls back to
+  a round-tripping raw token instead of overflowing the parser stack.
 
 ### Changed
 
@@ -140,27 +158,6 @@ releases yet; changes are grouped under Unreleased.
   repository builds and regenerates templates without a sibling checkout.
 - Async loading of files and archives with busy-state handling and corpus-driven
   enum token merging.
-
-### Fixed
-
-- Class flags are limited to the games that support them, and their descriptions
-  match the game source. `CFL_FASTFORCEREGEN` is no longer accepted for MB2.
-- Flag checkboxes show their description as a tooltip, and saber style,
-  weapon and attribute descriptions no longer contain Markdown markup.
-- Clearing the last flag of an authored `.mbch` or `.scl` list writes `0` instead of
-  a blank value, which the game could misread.
-- `.scl` Force power level 0 is accepted, matching the JA parser.
-- Untouched forms no longer mark files edited or rewrite authored token order,
-  casing, spacing, or omitted levels.
-- Unsaved-changes dialogs and revert flows behave correctly on close and profile
-  switch.
-- Unchecking boolean and filter toggles now applies both directions.
-- The Diagnostics tab is hidden when there are no issues to show, the Form tab is
-  hidden for `.txt` and `.dat` files, and the redundant Type column is hidden while
-  a file type tab is selected.
-- `.dat` raw text is read-only, binary `.dat` files are not loaded as text entries,
-  and deeply nested malformed input falls back to a round-tripping raw token instead
-  of overflowing the parser stack.
 
 ## Milestone summaries
 

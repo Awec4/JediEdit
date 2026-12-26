@@ -61,7 +61,7 @@ dotnet test JediEdit.sln --nologo
   deduplicated `GameEntry` rows. `GameFile` holds original bytes, detected encoding/BOM,
   lazy `FaDocument`, and `HasPendingEdits`.
 - `Services/`: `TemplateService` (format schema v1), `EnumDataService`,
-  `GridValueResolver`, `FileDiagnosticsService`, `MbchValidator`, `PowerEstimate`,
+  `GridValueResolver`, `ProfileLoader`, `FileDiagnosticsService`, `MbchValidator`, `PowerEstimate`,
   `PowerProfile`, `DescriptionGenerator`, `FileService`, `SaveService`, `AppSettings`,
   `ThemeManager`.
 - `ViewModels/`: `MainViewModel` (selection, filters, rows, status, close flow),
@@ -79,9 +79,12 @@ Check here before searching. Every app source file over 500 lines is listed.
 
 | Looking for | File |
 |---|---|
-| Profile loading, selection, row filtering, status, close and profile-switch prompts | `ViewModels/MainViewModel.cs` |
+| Main window state, status messages, diagnostics, close and profile-switch prompts | `ViewModels/MainViewModel.cs` |
+| Opening files, activating profiles / reading sources into a profile | `ViewModels/MainViewModel.Profiles.cs` / `Services/ProfileLoader.cs` |
+| Grid rebuilding, filtering, file type tabs / entry selection and forms | `ViewModels/MainViewModel.Rows.cs` / `ViewModels/MainViewModel.Selection.cs` |
+| Raw text edits / applying settings | `ViewModels/MainViewModel.RawEdits.cs` / `ViewModels/MainViewModel.Settings.cs` |
 | Save and overwrite checks, prompts, writing | `ViewModels/SaveCoordinator.cs` (file output in `Services/SaveService.cs`) |
-| Grid row and raw editor view models | `EntryRowViewModel`, `EditorViewModel` at the top of `MainViewModel.cs` |
+| Grid row / raw editor view models | `ViewModels/EntryRowViewModel.cs` / `ViewModels/EditorViewModel.cs` |
 | Comparison, duplicates, filter state, row issue checks | `ViewModels/MainViewModel.{Comparison,Duplicates,Filters,RowChecks}.cs` |
 | Form building, sections, visibility conditions | `ViewModels/EntryFormViewModel.cs` |
 | Field editors, one file each; shared commit logic in `FieldViewModel.cs` | `ViewModels/Form/Fields/` |

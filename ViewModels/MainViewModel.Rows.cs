@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.Services.Preview;
+using ReactiveUI;
+
+namespace JediEdit.ViewModels;
+
+/// <summary>Builds, filters and refreshes the grid rows, file type tabs and columns.</summary>
+public sealed partial class MainViewModel
+{
+    /// <summary>One filetype tab above the grid (M7): Id "all" or an extension.</summary>
+    public ObservableCollection<FileTypeTab> FileTypeTabs { get; } = new();
+
+    private FileTypeTab? _selectedFileTypeTab;
+
+    /// <summary>The selected filetype tab; switching it filters rows and swaps the
+    /// dynamic grid columns for that filetype's template.</summary>
+    public FileTypeTab? SelectedFileTypeTab
+    {
+        get => _selectedFileTypeTab;
+        set
+        {
+            // Clearing the bound tab list makes the strip write back null.
+            if (_replacingTabs || Equals(_selectedFileTypeTab, value))
+            {
+                return;
+            }
+
+            _selectedFileTypeTab = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(ActiveGridColumns));
+            this.RaisePropertyChanged(nameof(ShowTypeColumn));
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>The Type column is redundant once a single filetype is selected.</summary>
+    public bool ShowTypeColumn
+    {
+        get
+        {
+            bool tabSelected = _selectedFileTypeTab != null &&
+                               !string.Equals(_selectedFileTypeTab.Id, "all", StringComparison.OrdinalIgnoreCase);
+            bool extensionSelected = !string.IsNullOrEmpty(_extensionFilter) &&
+                                     !string.Equals(_extensionFilter, "All", StringComparison.OrdinalIgnoreCase);
+            return IsShowingRelated || (!tabSelected && !extensionSelected);
+        }
+    }
+
+    private bool _replacingTabs;
+
+    private void RebuildFileTypeTabs()
+    {
+        var counts = _allRows
+            .GroupBy(r => r.FileTypeId, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+        _replacingTabs = true;
+        try
+        {
+            FileTypeTabs.Clear();
+            FileTypeTabs.Add(new FileTypeTab("all", "All", _allRows.Count));
+            foreach (var (ext, count) in counts)
+            {
+                FileTypeTabs.Add(new FileTypeTab(ext, ext, count));
+            }
+        }
+        finally
+        {
+            _replacingTabs = false;
+        }
+
+        string selectedId = _selectedFileTypeTab?.Id ?? "all";
+        _selectedFileTypeTab = FileTypeTabs.FirstOrDefault(t => t.Id == selectedId) ?? FileTypeTabs[0];
+        this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
+        this.RaisePropertyChanged(nameof(ActiveGridColumns));
+        this.RaisePropertyChanged(nameof(ShowTypeColumn));
+    }
+
+    /// <summary>Template grid columns for the filetype selected in the tab strip
+    /// (M7); empty for "All" and for extensions without a template.</summary>
+    public IReadOnlyList<GridColumnTemplate> ActiveGridColumns
+    {
+        get
+        {
+            string? ext = _selectedFileTypeTab?.Id;
+            if (IsShowingRelated || ext == null || ext == "all")
+            {
+                return [];
+            }
+
+            return _templateService.FindForFile(ext)?.Grid.Columns ?? [];
+        }
+    }
+
+    /// <summary>Recomputes and checks every row before returning. The app itself uses
+    /// <see cref="RebuildChangedRows"/> and <see cref="ReplaceRowsAsync"/> for loaded profiles.</summary>
+    public void RebuildRows() => RebuildRows(null);
+
+    /// <summary>Synchronous rebuild after edits: only rows of edited files are recomputed.</summary>
+    private void RebuildChangedRows() => RebuildRows(_allRows);
+
+    private void RebuildRows(IReadOnlyList<EntryRowViewModel>? previous)
+    {
+        _rowGeneration++;
+        _formGeneration++;
+        CancelRowChecks();
+        InstallRows(CreateRowViewModels(_activeProfile, Power, previous));
+        StartRowChecks();
+        IsFormLoading = false;
+        Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry, _activeProfile);
+    }
+
+    /// <summary>Recomputes every row in the background and waits for their checks.</summary>
+    public async Task RebuildRowsAsync()
+    {
+        await ReplaceRowsAsync(null, assetsChanged: true);
+        await RowChecks;
+    }
+
+    /// <summary>Background rebuild used after loading files, so large profiles never
+    /// block the UI thread. Rows of files unchanged since <paramref name="previous"/> are
+    /// kept. Returns with the rows shown; <see cref="RowChecks"/> then adds their issues.</summary>
+    private async Task ReplaceRowsAsync(IReadOnlyList<EntryRowViewModel>? previous, bool assetsChanged)
+    {
+        int rowGeneration = ++_rowGeneration;
+        CancelRowChecks();
+        var profile = _activeProfile;
+        var power = Power;
+        var rows = await Task.Run(() => CreateRowViewModels(profile, power, previous, assetsChanged, checkNow: false));
+        if (rowGeneration != _rowGeneration || !ReferenceEquals(profile, _activeProfile))
+        {
+            return;
+        }
+
+        InstallRows(rows);
+        StartRowChecks();
+        if (_selectedRow == null)
+        {
+            _formGeneration++;
+            IsFormLoading = false;
+            Form = null;
+            return;
+        }
+
+        var row = _selectedRow;
+        var file = row.Entry.File;
+        var entry = row.Entry;
+        int formGeneration = ++_formGeneration;
+        IsFormLoading = true;
+        Form = null;
+        Editor.IsEnabled = false;
+        var form = await Task.Run(() => BuildFormCore(entry, profile));
+        if (formGeneration != _formGeneration ||
+            rowGeneration != _rowGeneration ||
+            !ReferenceEquals(_selectedRow, row) ||
+            !ReferenceEquals(row.Entry.File, file) ||
+            !ReferenceEquals(profile, _activeProfile))
+        {
+            return;
+        }
+
+        Form = form;
+        Editor.IsEnabled = IsRawEditableFor(row);
+        IsFormLoading = false;
+    }
+
+    /// <summary>Raised before a rebuild replaces every row, so the grid can
+    /// keep its scroll position.</summary>
+    public event Action? RowsReplacing;
+
+    /// <summary>Raised once a rebuild has installed its rows and selection.</summary>
+    public event Action? RowsReplaced;
+
+    private void InstallRows(List<EntryRowViewModel> rows)
+    {
+        RowsReplacing?.Invoke();
+        ModelPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
+        EndRelatedView();
+        _allRows = rows;
+
+        ExtensionFilters.Clear();
+        ExtensionFilters.Add("All");
+        foreach (string ext in _allRows.Select(r => r.Extension).Distinct().OrderBy(e => e))
+        {
+            ExtensionFilters.Add(ext);
+        }
+
+        RebuildFileTypeTabs();
+        ApplyFilter();
+        Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
+        Editor.IsEnabled = IsRawEditableFor(_selectedRow);
+        RefreshDiagnostics();
+        RowsReplaced?.Invoke();
+    }
+
+    private IEnumerable<EntryRowViewModel> FilteredRows()
+    {
+        if (_relatedAnchor != null)
+        {
+            var anchor = _relatedAnchor;
+            return _allRows.Where(r => r == anchor || anchor.Entry.IsRelatedTo(r.Entry));
+        }
+
+        IEnumerable<EntryRowViewModel> rows = _allRows;
+        if (_selectedFileTypeTab != null && _selectedFileTypeTab.Id != "all")
+        {
+            rows = rows.Where(r => r.FileTypeId == _selectedFileTypeTab.Id);
+        }
+
+        if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
+        {
+            rows = rows.Where(r => r.Extension == _extensionFilter);
+        }
+
+        if (_filterText.Length > 0)
+        {
+            rows = rows.Where(r => r.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return _rowFilter == RowFilter.All ? rows : rows.Where(_rowFilter.Matches);
+    }
+
+    private void ApplyFilter()
+    {
+        if (!IsShowingRelated) _sortedRows = null;
+        ReplaceVisibleRows(FilteredRows());
+        if (IsShowingRelated) this.RaisePropertyChanged(nameof(RelatedTitle));
+
+        // A filter can remove the selected row; keep the editors consistent with
+        // the grid instead of showing a file that is no longer selected.
+        if (_selectedRow != null && !Rows.Contains(_selectedRow))
+        {
+            var previous = _selectedRow.Entry;
+            var candidates = Rows.Where(r => ReferenceEquals(r.Entry.File, previous.File)).ToList();
+            // A refresh replaces the GameFile instance, even when its entry survives.
+            if (candidates.Count == 0 && (previous.File.SourcePk3Path ?? previous.File.LoosePath) is string source)
+            {
+                candidates = Rows.Where(r => r.Entry.File.NormalizedPath == previous.File.NormalizedPath &&
+                    ProfileSettings.PathComparer.Equals(source, r.Entry.File.SourcePk3Path ?? r.Entry.File.LoosePath)).ToList();
+            }
+            int previousIndex = _movedBlockIndex ?? previous.BlockIndex;
+            var sameFile = candidates.FirstOrDefault(r => r.Entry.BlockIndex == previousIndex &&
+                    r.Entry.BlockPath == previous.BlockPath)
+                ?? (previous.DuplicateCount == 1 ? candidates.FirstOrDefault(r => r.Entry.BlockPath == previous.BlockPath) : null)
+                ?? candidates.FirstOrDefault(r => r.Entry.BlockIndex == previousIndex)
+                ?? candidates.FirstOrDefault();
+            if (sameFile != null)
+            {
+                SelectedRow = sameFile;
+            }
+            else
+            {
+                SelectedRow = null;
+                Editor.Text = null;
+                Editor.IsEnabled = false;
+                Form = null;
+                RefreshDiagnostics();
+            }
+        }
+
+        this.RaisePropertyChanged(nameof(HasVisibleRows));
+        this.RaisePropertyChanged(nameof(EmptyGridMessage));
+        UpdateStatus();
+    }
+
+    /// <summary>Whether the main list has a column sort; filtering clears it.</summary>
+    public bool IsSorted => _sortedRows != null;
+
+    /// <summary>Replaces the visible row order after a column sort.</summary>
+    public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
+    {
+        if (!IsShowingRelated) _sortedRows = sortedRows;
+        ReplaceVisibleRows(sortedRows);
+    }
+
+    private bool _replacingRows;
+
+    private void ReplaceVisibleRows(IEnumerable<EntryRowViewModel> rows)
+    {
+        _replacingRows = true;
+        try
+        {
+            _visibleRows.ReplaceAll(rows);
+        }
+        finally
+        {
+            _replacingRows = false;
+        }
+    }
+
+    private void RefreshFileRows(GameFile file)
+    {
+        var previous = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
+        if (previous == null) return;
+        int oldLength = previous.Entry.ComparedLength;
+        int newLength = file.ComparisonBytes.Length;
+        var related = _allRows.Where(r => r.Entry.ComparedLength == oldLength ||
+            r.Entry.ComparedLength == newLength).ToList();
+        var affected = DuplicateResolver.CompareContents(related.Select(r => r.Entry));
+        _sortedRows = null;
+
+        var resolveImage = _activeProfile?.Textures.CreateScanProbe();
+
+        // Refresh every row backed by this file, not only the visible ones:
+        // rows hidden by a filter otherwise keep a stale IsModified=false
+        // and the status counts disagree with HasUnsavedChanges.
+        foreach (var row in _allRows)
+        {
+            var entry = row.Entry;
+            if (entry.ComparedLength != oldLength && entry.ComparedLength != newLength &&
+                !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
+                !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup))) continue;
+            if (ReferenceEquals(row.Entry.File, file))
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+            row.Refresh();
+        }
+        RefreshDuplicateDetails();
+    }
+
+    private string _filterText = string.Empty;
+    public string FilterText
+    {
+        get => _filterText;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _filterText, value);
+            ApplyFilter();
+        }
+    }
+}

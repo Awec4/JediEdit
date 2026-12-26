@@ -59,7 +59,8 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
 ## Requirements
 
 - .NET 10 SDK (or newer SDK targeting `net10.0`)
-- Windows (Avalonia desktop app; the manifest and pk3 workflows target Windows)
+- Windows, the only platform JediEdit is tested on. The code is cross-platform (Avalonia), but
+  running it on Linux or macOS is untested.
 
 ## Build and run
 

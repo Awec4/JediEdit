@@ -6,15 +6,12 @@ milestones are not repeated here; see `CHANGELOG.md` for history.
 
 Status: core engine (M1), `.mbch` editing (M2), the `.mbtc` team editor and
 map/team linkage (M3), JA `.scl`/`.team`/`.siege` siege forms,
-`items.dat`/`weapons.dat` forms, the UX overhaul (bug-fix passes, settings, themes, grid
+`items.dat`/`weapons.dat` and `.shader` forms, the UX overhaul (bug-fix passes, settings, themes, grid
 overhaul, diagnostics, conditional fields, power profile), and the Avalonia 12 /
 ReactiveUI 24 dependency upgrade are complete.
 
 ## Near-term polish
 
-- **Background parsing on load** — row construction and parsing still run on the
-  UI thread and can block on large pk3 sets. Measure first; then move parsing behind
-  a progress indicator or parse rows lazily.
 - **Column width persistence** — remember grid column widths per filetype.
 - **Field-state legend** — show a small legend for edited/error/unmodified field
   colors in the status bar or form header.
@@ -67,8 +64,9 @@ and relevant grid/section definitions.
 2. **SWGL `.wpn`** — field tables from `g_weaponLoad.cpp`, `attackDefinition` block
    list, refs from the asset index, and a damage/rate/clip power heuristic;
    integrate `.itm`/`.vwp`.
-3. **`.efx`, `.shader` and Rend2 `.mtr`** — structured editing through generic FA tokens
-   and templates, including bracket lists, anonymous stages and repeated keys.
+3. **`.efx` and Rend2 `.mtr`** — structured editing through generic FA tokens and
+   templates, including bracket lists. `.shader` forms are complete, with anonymous
+   stages and repeated keys.
 4. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
    data overviews, with an info panel for longer help.
 5. **`.menu` editing (parked)** — a script language, not key-value; preserved raw

@@ -45,7 +45,8 @@ keep edits byte-stable.
     holds the tunable component definitions and defaults.
   - `ResourceRegeneration` calculates a class's resource regeneration per movement state.
   - `DescriptionGenerator` builds `.mbch` descriptions.
-  - `FileService` loads pk3 entries and loose files into a profile.
+  - `FileService` loads pk3 entries and loose files into a profile. `ProfileLoader` loads
+    many sources at once and collects what failed.
   - `SaveService` writes loose copies/overwrites atomically and builds new pk3s. It throws
     when an edited file has no entry in the source pk3 or has text its encoding cannot store.
   - `JsonStore` reads and writes `settings.json` and `profiles.json` atomically, and copies

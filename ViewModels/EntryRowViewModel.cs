@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using JediEdit.Services.Preview;
+using ReactiveUI;
+
+namespace JediEdit.ViewModels;
+
+/// <summary>One grid row (M1: entries are whole files; M2 adds template columns).</summary>
+public sealed class EntryRowViewModel : ViewModelBase
+{
+    private readonly TextureLoader? _textures;
+    private readonly VehicleDiagnostics? _vehicles;
+
+    internal EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles)
+    {
+        Entry = entry;
+        _vehicles = vehicles;
+        _textures = textures;
+        // _baseDisplayName holds the un-suffixed name; template entry names set it
+        // later, and Refresh() must keep it instead of snapping back to the file name.
+        _baseDisplayName = entry.DisplayName;
+        _displayName = ComposeDisplayName(_baseDisplayName, entry);
+        _extension = entry.Extension;
+        _origin = entry.Origin;
+        _duplicateDisplay = DuplicateLabel(entry);
+        _isShadowed = entry.IsShadowed;
+        _isModified = entry.File.HasPendingEdits;
+    }
+
+    public GameEntry Entry { get; }
+
+    /// <summary>Tab id: the extension, or the file name for structured .dat
+    /// files, whose templates and columns differ per file.</summary>
+    public string FileTypeId => KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
+        ? Path.GetFileName(Entry.File.EntryPath).ToLowerInvariant()
+        : Extension;
+
+    private string _baseDisplayName;
+    private string _displayName;
+    public string DisplayName { get => _displayName; private set => this.RaiseAndSetIfChanged(ref _displayName, value); }
+
+    private string _extension;
+    public string Extension { get => _extension; private set => this.RaiseAndSetIfChanged(ref _extension, value); }
+
+    private string _origin;
+    public string Origin { get => _origin; private set => this.RaiseAndSetIfChanged(ref _origin, value); }
+
+    private string _duplicateDisplay;
+    public string DuplicateDisplay { get => _duplicateDisplay; private set => this.RaiseAndSetIfChanged(ref _duplicateDisplay, value); }
+
+    public string DuplicateTooltip => DuplicateDetails(Entry);
+    public bool HasDuplicates => Entry.HasDuplicates;
+    public bool HasConflict => Entry.HasConflict;
+    public bool IsWinner => Entry.IsDuplicateWinner;
+
+    private bool _isShadowed;
+    public bool IsShadowed { get => _isShadowed; private set => this.RaiseAndSetIfChanged(ref _isShadowed, value); }
+
+    private bool _isModified;
+    public bool IsModified { get => _isModified; private set => this.RaiseAndSetIfChanged(ref _isModified, value); }
+
+    // Template columns (populated when the entry format has a template).
+    private string _classLabel = string.Empty;
+    public string ClassLabel { get => _classLabel; private set => this.RaiseAndSetIfChanged(ref _classLabel, value); }
+
+    private string _model = string.Empty;
+    public string Model { get => _model; private set => this.RaiseAndSetIfChanged(ref _model, value); }
+
+    private string _skin = string.Empty;
+    public string Skin { get => _skin; private set => this.RaiseAndSetIfChanged(ref _skin, value); }
+
+    private string _maxHealth = string.Empty;
+    public string MaxHealth { get => _maxHealth; private set => this.RaiseAndSetIfChanged(ref _maxHealth, value); }
+
+    private string _maxArmor = string.Empty;
+    public string MaxArmor { get => _maxArmor; private set => this.RaiseAndSetIfChanged(ref _maxArmor, value); }
+
+    private string _forcePool = string.Empty;
+    public string ForcePool { get => _forcePool; private set => this.RaiseAndSetIfChanged(ref _forcePool, value); }
+
+    private string _weaponsCount = string.Empty;
+    public string WeaponsCount { get => _weaponsCount; private set => this.RaiseAndSetIfChanged(ref _weaponsCount, value); }
+
+    private string _powerEstimate = string.Empty;
+    public string PowerEstimate { get => _powerEstimate; private set => this.RaiseAndSetIfChanged(ref _powerEstimate, value); }
+
+    /// <summary>
+    /// All resolved template column values for the dynamic grid (M7); the
+    /// dynamic DataGrid columns bind to GridValues[templateField].
+    /// </summary>
+    public EntryGridValues GridValues { get; } = new();
+
+    private string _diagnosticsBadge = string.Empty;
+
+    /// <summary>Diagnostics badge for the grid (M9): "N!" when the row has hard
+    /// issues, "!" when warnings only, empty when clean.</summary>
+    public string DiagnosticsBadge
+    {
+        get => _diagnosticsBadge;
+        private set => this.RaiseAndSetIfChanged(ref _diagnosticsBadge, value);
+    }
+
+    /// <summary>The row as one phrase, including state the grid shows by color or badge.</summary>
+    public string AccessibleName => string.Join(", ", new[]
+    {
+        DisplayName,
+        Extension,
+        IsModified ? "edited" : "",
+        HasMajorIssue ? "major issue" : "",
+        DiagnosticsBadge switch { "" => "", "!" => "warnings", "1!" => "1 error", var b => $"{b.TrimEnd('!')} errors" },
+        DuplicateDisplay
+    }.Where(part => part.Length > 0));
+
+    public bool HasInformation { get; private set; }
+    private bool _hasMajorIssue;
+
+    /// <summary>True only when the entry would crash the game on load.</summary>
+    public bool HasMajorIssue { get => _hasMajorIssue; private set => this.RaiseAndSetIfChanged(ref _hasMajorIssue, value); }
+
+    private string _majorIssueTooltip = string.Empty;
+    public string MajorIssueTooltip { get => _majorIssueTooltip; private set => this.RaiseAndSetIfChanged(ref _majorIssueTooltip, value); }
+
+    /// <summary>Lower is worse, so the first click on Issues lists the worst rows first.</summary>
+    public string IssueSortKey { get; private set; } = "0";
+
+    /// <summary>Columns or issues still have to be computed by the background pass.</summary>
+    internal bool NeedsColumns { get; set; }
+    internal bool NeedsChecks { get; set; }
+    internal bool IsPending => NeedsColumns || NeedsChecks;
+
+    /// <summary><see cref="GameFile.Revision"/> the current values belong to.</summary>
+    internal int Revision { get; private set; }
+
+    // Shader issues include being shadowed, which other files decide.
+    private string? _checkedShadow;
+    private string? ShadowState => Entry.IsShadowed ? Entry.DuplicateSummary : null;
+
+    public static EntryRowViewModel Create(GameEntry entry, TemplateService templates, EnumDataService enums,
+        PowerProfile? power = null, TextureLoader? textures = null, VehicleDiagnostics? vehicles = null)
+    {
+        var row = new EntryRowViewModel(entry, textures, vehicles);
+        row.RefreshTemplateColumns(templates, enums, power);
+        return row;
+    }
+
+    /// <summary>Takes over the values of the row this one replaces. The file must be unchanged.</summary>
+    internal void CopyValues(EntryRowViewModel old, bool assetsChanged)
+    {
+        ApplyColumns(old._columns, old._entryName);
+        ApplyIssues(old._issues);
+        Revision = old.Revision;
+        _checkedShadow = old._checkedShadow;
+        NeedsColumns = old.NeedsColumns;
+        NeedsChecks = old.NeedsChecks || Extension switch
+        {
+            ".shader" => assetsChanged || _checkedShadow != ShadowState,
+            ".veh" => assetsChanged,
+            _ => false
+        };
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    /// <summary>Computes the row's values without changing the row, so a worker can call it.</summary>
+    internal RowValues Compute(FaDocument document, List<FaBlockToken> blocks, FormatTemplate template,
+        EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks)
+    {
+        var block = template.IsBlockEntries ? Entry.ResolveBlock(blocks) : null;
+        string? shadow = ShadowState;
+        return new RowValues(
+            columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
+            columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
+                ? GridValueResolver.ResolveEntryName(document, template, block) : null,
+            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage)) : null,
+            shadow);
+    }
+
+    internal void Apply(RowValues values, int revision)
+    {
+        if (values.Columns != null)
+        {
+            ApplyColumns(values.Columns, values.EntryName);
+            NeedsColumns = false;
+        }
+
+        if (values.Issues != null)
+        {
+            ApplyIssues(values.Issues);
+            _checkedShadow = values.Shadow;
+            NeedsChecks = false;
+        }
+
+        Revision = revision;
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    private IReadOnlyDictionary<string, string> _columns = new Dictionary<string, string>();
+    private string? _entryName;
+    private RowIssues _issues = RowIssues.None;
+
+    private void ApplyColumns(IReadOnlyDictionary<string, string> values, string? entryName)
+    {
+        _columns = values;
+        // Keep the well-known properties in sync (sorting/tests) AND publish
+        // every template column through the dynamic value bag.
+        ClassLabel = values.GetValueOrDefault("MBClass", string.Empty);
+        Model = values.GetValueOrDefault("model", string.Empty);
+        Skin = values.GetValueOrDefault("skin", string.Empty);
+        MaxHealth = values.GetValueOrDefault("maxhealth", string.Empty);
+        MaxArmor = values.GetValueOrDefault("maxarmor", string.Empty);
+        ForcePool = values.GetValueOrDefault("forcepool", string.Empty);
+        WeaponsCount = values.GetValueOrDefault("weapons", string.Empty);
+        PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
+        GridValues.Replace(values);
+
+        if (!string.IsNullOrWhiteSpace(entryName))
+        {
+            _entryName = entryName;
+            _baseDisplayName = entryName;
+            DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
+        }
+    }
+
+    private void ApplyIssues(RowIssues issues)
+    {
+        _issues = issues;
+        HasInformation = issues.HasInformation;
+        DiagnosticsBadge = issues.Badge;
+        HasMajorIssue = issues.HasMajor;
+        MajorIssueTooltip = issues.MajorTooltip;
+        IssueSortKey = issues.SortKey;
+    }
+
+    /// <summary>Recomputes everything from the file's current document. Pass a scan probe
+    /// as <paramref name="resolveImage"/> when refreshing many rows.</summary>
+    public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null,
+        Func<string, AssetSource?>? resolveImage = null)
+    {
+        var template = templates.FindForFile(Entry.File.EntryPath);
+        if (template == null) return;
+        var document = Entry.File.Document;
+        Apply(Compute(document, GameEntry.TopLevelBlocks(document), template, enums, power, resolveImage,
+            columns: true, checks: true), Entry.File.Revision);
+    }
+
+    internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
+        FaBlockToken? block, Func<string, AssetSource?>? resolveImage = null) =>
+        ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage);
+
+    private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
+        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage)
+    {
+        var issues = FileDiagnosticsService.Scan(document, template, enums, block);
+        if (Entry.Extension == ".veh" && _vehicles != null && block != null)
+            return issues.Concat(_vehicles.Scan(block)).ToList();
+        if (Entry.Extension != ".shader" || _textures == null) return issues;
+        return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
+    }
+
+    private static string ComposeDisplayName(string baseName, GameEntry entry)
+    {
+        if (entry.IsDuplicateWinner)
+        {
+            return baseName + " (winner)";
+        }
+
+        return entry.IsShadowed ? baseName + " (shadowed)" : baseName;
+    }
+
+    public void Refresh()
+    {
+        // Keep the template-derived name; only refresh the duplicate suffix and
+        // mutable flags (the old code reset DisplayName to the file name).
+        DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
+        Origin = Entry.Origin;
+        DuplicateDisplay = DuplicateLabel(Entry);
+        this.RaisePropertyChanged(nameof(DuplicateTooltip));
+        this.RaisePropertyChanged(nameof(HasDuplicates));
+        this.RaisePropertyChanged(nameof(HasConflict));
+        this.RaisePropertyChanged(nameof(IsWinner));
+        IsShadowed = Entry.IsShadowed;
+        IsModified = Entry.File.HasPendingEdits;
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    private static string DuplicateDetails(GameEntry entry) =>
+        entry.LocationSummary.Length == 0 ? entry.DuplicateSummary :
+        entry.DuplicateSummary.Length == 0 ? entry.LocationSummary :
+        $"{entry.DuplicateSummary}\n{entry.LocationSummary}";
+
+    private static string DuplicateLabel(GameEntry entry)
+    {
+        string contents = entry.IdenticalFileCount > 1
+            ? $"{entry.IdenticalFileCount} identical"
+            : string.Empty;
+        if (entry.DuplicateCount == 1) return contents;
+
+        string role = entry.IsShadowed ? "shadowed" : "winner";
+        string label = entry.HasConflict ? $"{role} ({entry.DuplicateCount}) · conflict" : $"{role} ({entry.DuplicateCount})";
+        return contents.Length == 0 ? label : $"{label} · {contents}";
+    }
+}
+
+/// <summary>Computed row values; a null part was not requested.</summary>
+internal sealed record RowValues(
+    IReadOnlyDictionary<string, string>? Columns, string? EntryName, RowIssues? Issues, string? Shadow);
+
+/// <summary>What the grid shows about a row's diagnostics.</summary>
+internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajor, string MajorTooltip, string SortKey)
+{
+    public static readonly RowIssues None = new(string.Empty, false, false, string.Empty, "0");
+
+    public static RowIssues From(IReadOnlyList<DiagnosticIssue> diagnostics)
+    {
+        if (diagnostics.Count == 0) return None;
+        var issues = diagnostics.Where(i => i.Severity != DiagnosticSeverity.Information).ToList();
+        int errors = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
+        var major = issues.Where(i => i.IsMajor).ToList();
+        return new RowIssues(
+            errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty,
+            issues.Count < diagnostics.Count,
+            major.Count > 0,
+            string.Join("\n", major.Select(i => $"{i.Location}: {i.Message}")),
+            (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
+                .ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+}
