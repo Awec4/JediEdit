@@ -67,6 +67,75 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
+    public Task AssetBrowser_CloseDuringInventoryShowsFeedbackAndAllowsLaterClose() => Run(() =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        string? feedback = null;
+        browser.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(browser.Status) || browser.Status != "Reading asset inventory…") return;
+            window.Close();
+            feedback = browser.Status;
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.IsVisible);
+        Assert.Contains("Cancel operation", feedback);
+        Assert.NotEqual(feedback, browser.Status);
+        window.Close();
+        Assert.False(window.IsVisible);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AssetBrowser_DisablesReplaceForAmbiguousMembersOnly() => Run(async () =>
+    {
+        string path = Path.Combine(_dir, "duplicate.pk3");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            zip.CreateEntry("A");
+            zip.CreateEntry("a");
+            zip.CreateEntry("b");
+        }
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var replace = Find<Button>(window, button => Equals(button.Content, "Replace…"));
+        Assert.False(replace.IsEnabled);
+        Assert.True(Find<Button>(window, button => Equals(button.Content, "Export original…")).IsEnabled);
+        browser.Selected = browser.Rows.Last();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(replace.IsEnabled);
+        window.Close();
+    });
+
+    [Fact]
+    public Task AssetBrowser_FilterAndKeyboardSelectionFollowVisibleMembers() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Write("first.bin", "a"), false, default);
+        await browser.BrowseAsync(Write("second.bin", "b"), false, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var search = Find<TextBox>(window, t => t.Name == "Search");
+        Assert.True(search.IsFocused);
+        search.Text = "FIRST.BIN";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("first.bin", browser.Selected?.Member.Name);
+        search.Text = "";
+        Dispatcher.UIThread.RunJobs();
+        var list = Find<ListBox>(window);
+        Find<ListBoxItem>(list, i => i.IsSelected).Focus();
+        Press(window, PhysicalKey.ArrowDown);
+        Assert.Equal("second.bin", browser.Selected?.Member.Name);
+        window.Close();
+    });
+
+    [Fact]
     public Task Splitter_TakesTabFocusAndMovesWithArrows() => Run(() =>
     {
         var (_, window) = Open(Write("a.mbtc", "name \"a\"\r\n"));

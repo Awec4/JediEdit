@@ -15,7 +15,7 @@ public enum OriginalFileState { Unchanged, Changed, Missing, Unreadable }
 /// a NEW pk3 built from the source archive with edited entries replaced. Writing
 /// into an existing pk3 is always refused.
 /// </summary>
-public sealed class SaveService
+public sealed partial class SaveService
 {
     public void SaveLooseAsCopy(GameFile file, string targetPath)
     {
@@ -65,14 +65,17 @@ public sealed class SaveService
     }
 
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
+        => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
+
+    private static void WriteAtomically(string targetPath, bool overwrite, Action<string> write)
     {
         string fullTarget = Path.GetFullPath(targetPath);
         string directory = Path.GetDirectoryName(fullTarget) ?? ".";
         string tempPath = Path.Combine(directory, $".{Path.GetFileName(fullTarget)}.{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllBytes(tempPath, bytes);
-            File.Move(tempPath, fullTarget, overwrite: true);
+            write(tempPath);
+            File.Move(tempPath, fullTarget, overwrite);
         }
         finally
         {
@@ -135,11 +138,7 @@ public sealed class SaveService
                 $"Refusing to overwrite {targetPk3Path}: saves never write into an existing pk3.");
         }
 
-        string fullTarget = Path.GetFullPath(targetPk3Path);
-        string directory = Path.GetDirectoryName(fullTarget) ?? ".";
-        string tempPath = Path.Combine(directory, $".{Path.GetFileName(fullTarget)}.{Guid.NewGuid():N}.tmp");
-
-        try
+        WriteAtomically(targetPk3Path, false, tempPath =>
         {
             using (var source = sourcePk3Path == null ? null : ZipFile.OpenRead(sourcePk3Path))
             using (var target = new ZipFileStream(tempPath))
@@ -187,13 +186,7 @@ public sealed class SaveService
                         $"{string.Join(", ", missing.Order())}. Nothing was saved. Copy your edits from Raw, then reopen the archive.");
                 }
             }
-
-            File.Move(tempPath, fullTarget, overwrite: false);
-        }
-        finally
-        {
-            DeleteIfExists(tempPath);
-        }
+        });
     }
 
     private static string Normalize(string entryName) =>

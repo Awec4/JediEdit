@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.AssetBrowserDialog" x:DataType="vm:AssetBrowserViewModel"
+        Icon="/Assets/jedi-logo.ico" Title="Assets" WindowStartupLocation="CenterOwner"
+        Width="970" Height="660" MinWidth="760" MinHeight="490">
+  <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="10">
+    <Grid Name="Workspace" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="9">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Text="Profile and session assets" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Browse PK3…" Click="OnArchive" />
+        <Button Grid.Column="2" Content="Browse loose file…" Click="OnLoose" />
+      </Grid>
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+        <TextBox Name="Search" PlaceholderText="Filter by game path or source" AutomationProperties.Name="Filter assets"
+                 Text="{Binding Filter, Mode=TwoWay}" />
+        <CheckBox Grid.Column="1" Content="Staged only" IsChecked="{Binding StagedOnly, Mode=TwoWay}" />
+        <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" />
+      </Grid>
+      <Grid Grid.Row="2" ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10" Margin="10,0,24,0">
+        <TextBlock Text="Game path" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="Source" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="2" Text="Original size" HorizontalAlignment="Right" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="3" Text="Status" FontWeight="SemiBold" />
+      </Grid>
+      <ListBox Grid.Row="3" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+               AutomationProperties.Name="Assets" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem" x:DataType="vm:AssetRow">
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Member.GamePath}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:AssetRow">
+            <Grid ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10">
+              <TextBlock Text="{Binding Member.GamePath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Member.GamePath}" />
+              <TextBlock Grid.Column="1" Text="{Binding Member.Origin}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Member.Source}" />
+              <TextBlock Grid.Column="2" Text="{Binding Member.SizeText}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="3" Text="{Binding State}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <ScrollViewer Grid.Row="4" MaxHeight="105" MinHeight="50">
+        <StackPanel>
+          <TextBlock Text="{Binding Selected.Member.GamePath}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Selected.Details}" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+      <Grid Grid.Row="5" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+        <Button Content="Export original…" Click="OnExport" IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button Grid.Column="1" Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
+        <Button Grid.Column="2" Content="Revert" Click="OnRevert" IsEnabled="{Binding CanRevert}" />
+        <Button Grid.Column="4" Content="{Binding SaveLabel}" Click="OnSave" IsEnabled="{Binding CanSave}" />
+        <Button Grid.Column="5" Content="Close" Click="OnClose" />
+      </Grid>
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="64" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Name="CancelWork" Content="Cancel operation" IsVisible="False" Click="OnCancel" />
+    </Grid>
+  </Grid>
+</Window>

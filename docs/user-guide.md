@@ -152,7 +152,8 @@ Use the ribbon buttons:
 - **Open pk3(s)** — add one or more `.pk3` archives. Every recognized text entry
   becomes an editable row; all archive entries also feed the asset index for
   autocomplete.
-- **Open File(s)…** — add loose text files.
+- **Open File(s)…** — add loose files. Choose the all-files filter for other
+  formats. Files without text rows are available under **Assets…**.
 - **Open Folder…** — add the recognized text files in the chosen folder
   (top level only, not recursive).
 
@@ -169,6 +170,42 @@ Selecting another row never prompts and never discards pending edits.
 Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
 `.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.dat`,
 `.ent`, `.cfg`, `.txt`.
+
+## Asset browser
+
+Choose **Assets…** on the ribbon. The list includes all files loaded in the
+profile, even extensionless files, binary data and assets without a preview.
+Use **Browse PK3…** or **Browse loose file…** to open a file just for this
+session, even without a profile. These buttons skip text parsing, so they
+also work with archives containing text above the editor's size limit.
+
+1. Filter by part of the game path or the source path. Check the source and
+   archive entry number before editing. Winner and shadowed labels compare
+   whole paths among the loaded sources. The entry grid separately resolves
+   individual definitions. Loose paths use recognized game folders such as
+   `textures/` or fall back to the filename.
+2. **Export original…** copies that member's on-disk bytes to a new file.
+   This ignores staged replacements and unsaved text. If multiple members
+   in one archive share a path, **Replace…** is disabled. Select each by
+   entry number to export it individually.
+3. **Replace…** selects a file whose bytes will take the original's place.
+   Check its path, size and SHA-256. Keep that file available and unchanged.
+   No conversion is performed. Use **Staged only** to review changes and
+   **Revert** to drop the selected replacement.
+4. For a loose file choose **Save copy…**. For a PK3 select any member of
+   that archive and choose **Save new PK3…**. Review all staged replacements
+   and pending text edits for that source, including filtered-out members.
+   Choose a new filename. Repeat for other sources. GLM edits in the model
+   editor still use their separate export.
+
+Saving never overwrites existing files. It clears the saved replacements
+and leaves the original profile and pending text edits in place. Open the
+output to inspect it. If a member already has pending text edits, resolve
+them before replacing the whole member. Unsafe or duplicate archive paths
+block repacking. Canceling a write or encountering an error leaves staged
+changes available. If you try to close the browser during an operation,
+the status message prompts you to wait or choose **Cancel operation**.
+Close again when it finishes. The browser asks before discarding staged changes.
 
 ## Entry grid
 

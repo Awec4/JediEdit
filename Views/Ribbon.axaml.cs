@@ -7,6 +7,12 @@ public partial class Ribbon : UserControl
 {
     private ViewportWindow? _preview;
 
+    private async void OnBrowseAssets(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && TopLevel.GetTopLevel(this) is Window owner)
+            await new AssetBrowserDialog { DataContext = vm.CreateAssetBrowser() }.ShowDialog(owner);
+    }
+
     private async void OnCompareChanges(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel { SelectedRow: { } row } vm ||

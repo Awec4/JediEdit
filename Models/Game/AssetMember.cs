@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using JediEdit.Services;
+
+namespace JediEdit.Models.Game;
+
+public readonly record struct AssetStamp(long Length, DateTime Modified)
+{
+    public static AssetStamp Read(string path)
+    {
+        var file = new FileInfo(path);
+        return new(file.Length, file.LastWriteTimeUtc);
+    }
+
+    internal void Verify(string path)
+    {
+        if (Read(path) != this)
+            throw new IOException($"File changed. Reload before continuing: {path}");
+    }
+}
+
+// ZIP names need not be unique. Keep the central-directory index, including skipped folders.
+public sealed record AssetMember(string Source, AssetStamp Stamp, string Name, long Size,
+    int? Index, uint Crc, int AddOrder)
+{
+    public bool Archived => Index.HasValue;
+    public string GamePath { get; } = Name.Replace('\\', '/');
+    public string Origin => Archived ? $"{Path.GetFileName(Source)} · #{Index + 1}" : Source;
+    public string SizeText => $"{Size:N0} B";
+
+    internal static AssetMember FromEntry(string path, AssetStamp stamp, ZipArchiveEntry entry, int index) =>
+        new(path, stamp, entry.FullName, entry.Length, index, entry.Crc32, 0);
+
+    internal static AssetMember Loose(string path, int order)
+    {
+        var stamp = AssetStamp.Read(path);
+        string name = Pk3Ordering.GameFolders(path).FirstOrDefault() is string root
+            ? path[(root.Length + 1)..] : Path.GetFileName(path);
+        return new(path, stamp, name, stamp.Length, null, 0, order);
+    }
+
+    internal int PriorityAgainst(AssetMember other)
+    {
+        if (Archived && other.Archived) return Pk3Ordering.Compare(Source, other.Source);
+        if (Archived) return -other.PriorityAgainst(this);
+        int tier = Pk3Ordering.LooseFolderTier(Source);
+        if (other.Archived) return tier >= Pk3Ordering.MinLooseTier(other.Source) ? 1 : -1;
+        int result = tier.CompareTo(Pk3Ordering.LooseFolderTier(other.Source));
+        return result != 0 ? result : AddOrder.CompareTo(other.AddOrder);
+    }
+}

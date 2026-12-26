@@ -23,6 +23,11 @@ Ctrl+S includes the field or text you are still typing in. It never overwrites
 the original. **Overwrite** has no shortcut: press **F6** until you reach the
 toolbar, then **Tab** to it. It asks for confirmation.
 
+For the asset browser, press **F6** to reach the toolbar, **Tab** to
+**Assets…** and press **Enter**. Type to filter, then **Tab** past
+**Staged only** to the list. Use **Up/Down** to select an asset and **Tab**
+to reach export, replacement and save actions.
+
 ### Move around
 
 | Keys | Action |

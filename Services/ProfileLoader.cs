@@ -58,10 +58,7 @@ internal sealed class ProfileLoader
         {
             try
             {
-                var loaded = _fileService.LoadLooseFiles(profile, loosePaths, failures);
-                loadedLoose?.AddRange(loaded.Select(file => file.LoosePath!));
-                loadedLoose?.AddRange(loosePaths.Where(p => AssetIndex.IsPreviewModel(p) ||
-                    p.EndsWith(".skin", StringComparison.OrdinalIgnoreCase)));
+                _fileService.LoadLooseFiles(profile, loosePaths, failures, loadedLoose);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {

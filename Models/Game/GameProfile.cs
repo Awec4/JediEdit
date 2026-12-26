@@ -47,8 +47,11 @@ public sealed class GameProfile
 
     // Keep archive inventories so a refresh can remove stale names without
     // reopening other sources or losing their in-memory edits.
-    private readonly Dictionary<string, List<string>> _archives = new(ProfileSettings.PathComparer);
+    private readonly Dictionary<string, List<AssetMember>> _archives = new(ProfileSettings.PathComparer);
     private readonly Dictionary<string, int> _looseSources = new(ProfileSettings.PathComparer);
+
+    internal IEnumerable<AssetMember> ArchiveMembers => _archives.Values.SelectMany(entries => entries);
+    internal IReadOnlyDictionary<string, int> LooseSources => _looseSources;
 
     internal void RegisterLooseAsset(string path)
     {
@@ -76,12 +79,12 @@ public sealed class GameProfile
         if (file.Extension == ".shader") Shaders.Register(file);
     }
 
-    internal void InstallArchive(string path, List<string> entries, List<GameFile> files)
+    internal void InstallArchive(string path, List<AssetMember> entries, List<GameFile> files)
     {
         Vehicles.Clear();
         if (_archives.TryAdd(path, entries))
         {
-            foreach (string entry in entries) Assets.AddFromArchiveEntry(entry, path);
+            foreach (var entry in entries) Assets.AddFromArchiveEntry(entry.Name, path);
             foreach (var file in files) AddIndexedFile(file);
             return;
         }
@@ -116,7 +119,6 @@ public sealed class GameProfile
             {
                 // A previously editable .dat can become binary.
                 Files.RemoveAt(i);
-                _looseSources.Remove(path);
             }
         }
 
@@ -161,7 +163,7 @@ public sealed class GameProfile
         MapLinks = new();
         foreach (var (path, entries) in _archives)
         {
-            foreach (string entry in entries) Assets.AddFromArchiveEntry(entry, path);
+            foreach (var entry in entries) Assets.AddFromArchiveEntry(entry.Name, path);
         }
         foreach (var (path, order) in _looseSources.OrderBy(pair => pair.Value))
         {

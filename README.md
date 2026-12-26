@@ -21,6 +21,9 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
   weights.
 - **Loose files and pk3 archives** loaded into one entry grid. Click a duplicate
   badge to see exact copies and competing overrides across folders and archives.
+- **[Assets](docs/user-guide.md#asset-browser)** lists every loose file and PK3
+  member, including unknown formats. Export original bytes, stage replacements
+  and save a loose copy or a new archive with pending text edits.
 - **Compare changes** shows changed form fields and a side-by-side raw diff.
   Revert a field, a line, a group of lines or the entire file in memory.
   Comparisons between related files in the Duplicates tab remain read-only.

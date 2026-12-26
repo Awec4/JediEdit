@@ -44,9 +44,11 @@ ReactiveUI 24 dependency upgrade are complete.
 
 ## Authoring workflows
 
-- **Form presets** — save, load, and manage named weapon/force override presets
-  (and reusable form field sets) for applying common builds across entries; also
-  usable as inputs to the randomizer.
+- **Form presets** — save, load and manage named weapon and force override
+  presets and reusable field sets. Apply them across entries or use them as
+  randomizer inputs. Consider `.mbwo` for importing and exporting weapon
+  override presets. Apply imported values to inline `WeaponInfoN` blocks
+  in `.mbch` files.
 - **Generate entries from templates** — create a new `.mbch` or duplicate an
   existing entry from a template/class baseline, then edit it in the form.
 - **Recursive folder loading** — optional recursive mode for **Open Folder** to
@@ -69,13 +71,66 @@ and relevant grid/section definitions.
    stages and repeated keys.
 4. **Help library** — field tooltips from `Templates/definitions/*.md` plus enum
    data overviews, with an info panel for longer help.
-5. **`.menu` editing (parked)** — a script language, not key-value; preserved raw
-   today, would need a dedicated parser/editor.
+5. **[Game menus and HUDs](ui-editing-plan.md)** — start with lossless source
+   editing and a single movable HUD item. Expand to menu sets, interaction
+   states, script diagnostics and profile-specific previews. The file loader
+   currently excludes `.menu` even though the tokenizer can retain unknown text.
 
 `entryType: "block"` grid rows are implemented and used by `.npc`, `.veh`, `.vwp`,
-and `.sab`; `items.dat` and `weapons.dat` use the same mechanism for anonymous
-top-level blocks, with `FileNames` distinguishing templates that share the `.dat`
-extension.
+and `.sab`. The same mechanism handles anonymous top-level blocks in
+`items.dat` and `weapons.dat`, with `FileNames` distinguishing templates
+that share the `.dat` extension.
+
+### Editing every asset
+
+The goal is to find and replace any loose or PK3 member, then offer native
+editing where the format is understood. A compiled asset may need rebuilding
+from source. Keep the original available even when a decoder fails.
+
+The [text allowlist](../Models/Game/KnownFormats.cs) admits 18 extensions.
+Only two `.dat` names opt into editing. [Loading](../Services/FileService.cs)
+indexes other archive paths without creating editable documents for them.
+For example, one sampled MBII archive contains 178 skins and 93 compiled
+scripts outside the allowlist. The [model editor](user-guide.md#3d-preview)
+already changes GLM tags and damage-region names, with a separate export.
+These are gaps between discovery, preview and saving, even for known assets.
+
+The [asset browser](user-guide.md#asset-browser) now lists source, size,
+entry identity and priority for every member. It supports original export,
+staged replacement, revert, loose copies and fresh PK3s with pending text
+edits from the same archive. Remaining work includes the following.
+
+1. **Inspect members.** Choose handlers by profile, path, filename and bounded
+   content probes. Offer explicit text mode for plausible unrecognized text
+   and a paged hex inspector for opaque data. Never execute package content.
+2. **Stage mixed changes.** Add, duplicate, rename, move and remove members.
+   Review text diffs and binary hashes,
+   affected references and newly exposed winners together. Extend
+   [SaveService](../Services/SaveService.cs) to combine text and model changes
+   with imported files. Detect stale sources, unsafe paths, ambiguous duplicate
+   entries and case collisions before writing. Stream large assets with limits.
+   Default to loose copies, confirm overwrites and atomically publish a fresh
+   PK3. Explain that omitting a file from an overlay cannot delete a base file.
+3. **Prove the workflow.** In synthetic archives edit a definition, replace a
+   texture, add a skin and rename a reference together. Reopen, verify winners
+   and compare untouched payloads byte for byte. Cover cancellation, corrupt
+   members, conflicting external edits and failure without losing staged work.
+   Reuse this workflow for [external editors and builds](#embeemap-integration).
+
+### Additional authoring work
+
+These gaps come from sampled JA and mod files and the
+[tool survey](asset-tool-review.md). Extend the existing templates for FA
+formats and give other grammars their own views over preserved source.
+
+| Family | Next editable unit and verification |
+| --- | --- |
+| Character configuration | Add SWGL `_def.cfg` forms with model, equipment, team and saber checks. Dispatch `modeldata.cfg`, `holster*.cfg`, `saberauth.cfg` and `sounds.cfg` by filename. Verify each against the selected mod before enabling writes. |
+| Maps and bots | Edit `.arena` blocks, `maps.info` lists and bot definitions/personality files. Resolve map, model and bot references. Keep generated navigation under the existing map proposal. |
+| Model and motion | Pair the planned skin editor with `.surf` visibility, MD3 tags and surface/material reassignment. Edit `animation.cfg` ranges, FPS and loops alongside `animevents*.cfg` and `animsounds.cfg`. Compare, extract and assemble clips, check bone compatibility and remap events. Support `.car` and XSI builds to GLM/GLA and ROFF motion interchange. Reopen outputs in preview. |
+| Scenes | Extend ICARUS work to `.icarus` and script `.txt` source, inspect compiled `.ibi` where supported and link build diagnostics to source. Scrub camera, actor, sound and effect tracks with explicit markers for unsimulated commands. |
+| Images, fonts and sound | Beyond playback and conversion, edit alpha, crop and dimensions, trim and loop audio, and pair font glyph metrics with atlas textures and localization coverage. Validate output against the target loader. Support video/cinematic replacement and external transcoding after checking profile codecs. |
+| Compiled and unfamiliar assets | Associate BSP, navigation, scripts and game modules with optional source/build recipes. Import verified outputs as staged replacements. Keep unknown binaries available for export and reimport without promising source recovery. |
 
 ### Other `.dat` files referenced by OpenJK
 
@@ -187,8 +242,8 @@ for shaders, effects, models, animation, saber blades and audio playback.
 
 - Add texture conversion, editable skin mappings and vehicle configuration
   with a synchronized 3D preview.
-- Add string and localization editing, ICARUS source editing and compiler
-  integration, and a visual HUD layout tool alongside the parked menu work.
+- Add string and localization editing and ICARUS source editing and compiler
+  integration. Share resources with the [menu and HUD editor](ui-editing-plan.md).
 - Configure external model, image and audio editors with change detection
   and reload prompts for conflicting edits.
 - Investigate bot navigation tools and compiled BSP inspection or partial

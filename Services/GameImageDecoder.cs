@@ -300,23 +300,6 @@ public static class GameImageDecoder
 
     private static uint Crc32(byte[] first, byte[] second)
     {
-        uint crc = 0xFFFFFFFF;
-        crc = UpdateCrc(crc, first);
-        crc = UpdateCrc(crc, second);
-        return crc ^ 0xFFFFFFFF;
-    }
-
-    private static uint UpdateCrc(uint crc, byte[] bytes)
-    {
-        foreach (byte b in bytes)
-        {
-            crc ^= b;
-            for (int i = 0; i < 8; i++)
-            {
-                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
-            }
-        }
-
-        return crc;
+        return PayloadCrc32.Append(PayloadCrc32.Append(0, first), second);
     }
 }

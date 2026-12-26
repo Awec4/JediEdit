@@ -29,18 +29,20 @@ public sealed class FileService
     public Pk3LoadResult LoadPk3(GameProfile profile, string pk3Path)
     {
         var textFiles = new List<GameFile>();
-        var entries = new List<string>();
+        var entries = new List<AssetMember>();
 
         pk3Path = Path.GetFullPath(pk3Path);
+        var stamp = AssetStamp.Read(pk3Path);
         using var archive = ZipFile.OpenRead(pk3Path);
-        foreach (var entry in archive.Entries)
+        for (int i = 0; i < archive.Entries.Count; i++)
         {
-            if (entry.FullName.EndsWith('/'))
+            var entry = archive.Entries[i];
+            if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
             {
                 continue;
             }
 
-            entries.Add(entry.FullName);
+            entries.Add(AssetMember.FromEntry(pk3Path, stamp, entry, i));
 
             if (!KnownFormats.IsTextFormat(entry.FullName))
             {
@@ -65,7 +67,8 @@ public sealed class FileService
     /// With <paramref name="failures"/>, a file that cannot be read is listed there and the
     /// others still load.</summary>
     public IReadOnlyList<GameFile> LoadLooseFiles(
-        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null)
+        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null,
+        List<string>? accepted = null)
     {
         var loaded = new List<GameFile>();
         var readPaths = new HashSet<string>(ProfileSettings.PathComparer);
@@ -79,6 +82,7 @@ public sealed class FileService
             if (!KnownFormats.IsTextFormat(path))
             {
                 profile.RegisterLooseAsset(path);
+                accepted?.Add(path);
                 continue;
             }
 
@@ -93,6 +97,7 @@ public sealed class FileService
                 continue;
             }
 
+            accepted?.Add(path);
             readPaths.Add(path);
             string entryName = Path.GetFileName(path);
             // Model folders routinely contain separate files named modeldata.cfg.
@@ -116,6 +121,7 @@ public sealed class FileService
             var file = new GameFile(bytes, entryName, null, path, 0);
             if (ShouldSkipUnsupportedDat(file))
             {
+                profile.RegisterLooseAsset(path);
                 continue;
             }
 
