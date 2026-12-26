@@ -66,12 +66,16 @@ public class DuplicateDetectionTests
         vm.ApplyEditorText("// test\n");
         Assert.All(vm.Rows, row => Assert.Equal("2 identical", row.DuplicateDisplay));
 
-        loose.Entry.File.ClearDirty();
-        vm.RebuildRows();
-        Assert.All(vm.Rows, row => Assert.Equal("2 identical", row.DuplicateDisplay));
-        loose.Entry.File.RevertToOriginal();
+        var file = loose.Entry.File;
+        file.RevertToOriginal();
         vm.RebuildRows();
         Assert.All(vm.Rows, row => Assert.Empty(row.DuplicateDisplay));
+
+        file.ReplaceDocument(file.ParseText("// test\n"));
+        file.MarkSaved(file.ToBytes());
+        file.RevertToOriginal();
+        vm.RebuildRows();
+        Assert.All(vm.Rows, row => Assert.Equal("2 identical", row.DuplicateDisplay));
     }
 
     [Fact]

@@ -147,6 +147,7 @@
         "Field": "saberStanceAnim",
         "Label": "Saber Stance Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Saber stance animation"
       }
     ],

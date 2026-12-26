@@ -1,0 +1,15 @@
+{
+  "Id": "animations",
+  "Games": [
+    "mb2"
+  ],
+  "Source": "Animation names in the MB2 game DLLs (MBII.pk3), matched against animTable without case.",
+  "Values": [
+    {
+      "ValuesRef": "animations#shared"
+    },
+    {
+      "ValuesRef": "animations#mb2"
+    }
+  ]
+}

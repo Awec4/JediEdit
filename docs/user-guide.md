@@ -273,9 +273,8 @@ find edited files. This works even when the file has no duplicates.
 
 The left pane shows the original bytes as loaded. The right pane shows the
 current file including pending edits. Selecting a block compares the whole
-file. Saving or overwriting does not replace the loaded baseline. Reload the
-file to start from a new baseline. Opening the comparison does not save or
-discard edits.
+file. **Overwrite** makes the written file the new original. Saving a copy to
+another path or a new pk3 does not. Opening the comparison does not save or discard edits.
 
 - **Summary** lists added, removed and modified fields for formats with a
   form template. It shows the block and occurrence for repeated fields.
@@ -627,6 +626,11 @@ available. The tab is hidden while the selected file has no issues:
 - the 16,384-byte `.mbch` file limit and separate limits for `ClassInfo`
   (under 8,192 bytes), each `WeaponInfo` (under 4,096), each `ForceInfo`
   (under 2,048) and individual parsed values (under 2,048),
+- names the game does not know in `WeaponBasedOff`, custom skill slots and animation
+  fields (animation names are checked in Jedi Academy and MB2 profiles),
+- a block with no closing brace,
+- `//` inside a quoted value of a class, team, siege or bot file, because the game cuts
+  the value off there,
 - unrecognized top-level text, which is preserved verbatim.
 
 Fixes operate on the parsed document and mark the file edited; nothing changes
@@ -639,7 +643,7 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
 
 - **Save** (**Ctrl+S**) saves the selected entry, including the field you are typing in:
   - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
-    can choose any target path.
+    can choose any target path. Choosing the original file works like **Overwrite**.
   - **pk3-sourced file** — builds a new pk3 from the source archive with every
     edited file from that archive replaced, suggesting `source_edited.pk3`. The
     target must not already exist; saves never write into an existing pk3.
@@ -647,8 +651,14 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
     saving.
   - A file that would crash the game cannot be saved or overwritten. JediEdit lists
     what to fix instead. For a pk3 this covers every edited file going into it.
+  - A file with a character its encoding cannot store cannot be saved either. JediEdit
+    names the character and its line. Files with only plain ASCII text are saved as
+    Windows-1252, which is what the game displays.
+  - If the source pk3 changed and no longer contains a file you edited, nothing is saved.
 - **Overwrite** writes a loose file back over its original path after explicit
-  confirmation. It is unavailable for pk3-sourced files.
+  confirmation, and warns if another program changed or deleted it after JediEdit loaded
+  it, or if it cannot be read to check. It is
+  unavailable for pk3-sourced files.
 - Saves write atomically (temp file, then move).
 
 These problems block saving:

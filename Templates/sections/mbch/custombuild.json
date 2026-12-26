@@ -96,6 +96,8 @@
         "Field": "c_att_skill_0",
         "Label": "Custom Skill Slot 0",
         "Type": "string",
+        "EnumRef": "attributes",
+        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
         "Description": "Skill slot 0 attribute (MB_ATT_*)",
         "VisibleWhen": {
           "Field": "isCustomBuild",
@@ -106,6 +108,8 @@
         "Field": "c_att_skill_{i}",
         "Label": "C Att Skill {i}",
         "Type": "string",
+        "EnumRef": "attributes",
+        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
         "VisibleWhen": {
           "Field": "isCustomBuild",
           "Equals": "1"
@@ -194,6 +198,8 @@
         "Field": "c_att_skill_{i}",
         "Label": "C Att Skill {i}",
         "Type": "string",
+        "EnumRef": "attributes",
+        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
         "VisibleWhen": {
           "Field": "isCustomBuild",
           "Equals": "1"

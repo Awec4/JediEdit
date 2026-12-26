@@ -61,8 +61,11 @@ public sealed class FileService
         return new Pk3LoadResult(textFiles, entries.Count);
     }
 
-    /// <summary>Loads editable text and records other assets without reading their contents.</summary>
-    public IReadOnlyList<GameFile> LoadLooseFiles(GameProfile profile, IEnumerable<string> filePaths)
+    /// <summary>Loads editable text and records other assets without reading their contents.
+    /// With <paramref name="failures"/>, a file that cannot be read is listed there and the
+    /// others still load.</summary>
+    public IReadOnlyList<GameFile> LoadLooseFiles(
+        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null)
     {
         var loaded = new List<GameFile>();
         var readPaths = new HashSet<string>(ProfileSettings.PathComparer);
@@ -79,7 +82,17 @@ public sealed class FileService
                 continue;
             }
 
-            byte[] bytes = File.ReadAllBytes(path);
+            byte[] bytes;
+            try
+            {
+                bytes = File.ReadAllBytes(path);
+            }
+            catch (Exception ex) when (failures != null && ex is IOException or UnauthorizedAccessException)
+            {
+                failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                continue;
+            }
+
             readPaths.Add(path);
             string entryName = Path.GetFileName(path);
             // Model folders routinely contain separate files named modeldata.cfg.
@@ -129,9 +142,11 @@ public sealed class FileService
             case ".sab": IndexSaberNames(profile, file.Document); break;
             case ".mbch":
             case ".scl": IndexClassNames(profile, file); break;
+            // The game refers to these by block name; one file can define several.
+            case ".vwp": IndexBlockKeys(profile, file, AssetKind.VehicleWeapon); break;
+            case ".veh": IndexBlockKeys(profile, file, AssetKind.Vehicle); break;
+            case ".npc": IndexBlockKeys(profile, file, AssetKind.Npc); break;
         }
-
-        if (file.LoosePath != null) IndexLooseAssetName(profile, file);
     }
 
     /// <summary>Non-text .dat payloads are binary data: they cannot be edited as
@@ -140,22 +155,6 @@ public sealed class FileService
     private static bool ShouldSkipUnsupportedDat(GameFile file)
     {
         return KnownFormats.IsDatFormat(file.EntryPath) && !file.IsTextContent;
-    }
-
-    private static void IndexLooseAssetName(GameProfile profile, GameFile file)
-    {
-        switch (Path.GetExtension(file.FileName).ToLowerInvariant())
-        {
-            case ".vwp":
-                profile.Assets.Add(AssetKind.VehicleWeapon, Path.GetFileNameWithoutExtension(file.FileName));
-                break;
-            case ".veh":
-                IndexBlockKeys(profile, file, AssetKind.Vehicle);
-                break;
-            case ".npc":
-                IndexBlockKeys(profile, file, AssetKind.Npc);
-                break;
-        }
     }
 
     private static void IndexBlockKeys(GameProfile profile, GameFile file, AssetKind kind)

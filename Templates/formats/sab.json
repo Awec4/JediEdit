@@ -33,7 +33,7 @@
       "Field": "saberModel",
       "Label": "Saber Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Quoted": true,
       "Description": "Ghoul2 hilt model (.glm)."
     },

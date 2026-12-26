@@ -12,7 +12,8 @@
       "Field": "WeaponBasedOff",
       "Required": true,
       "Label": "Weapon Based Off",
-      "Type": "string",
+      "Type": "enum",
+      "EnumRef": "weapons",
       "Description": "REQUIRED: Base weapon behavior (WP_*)"
     },
     {
@@ -454,78 +455,91 @@
       "Field": "animReady",
       "Label": "Anim Ready",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready animation"
     },
     {
       "Field": "animReadyWalk",
       "Label": "Anim Ready Walk",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready walk animation"
     },
     {
       "Field": "animReadyNoAmmo",
       "Label": "Anim Ready No Ammo",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready no-ammo animation"
     },
     {
       "Field": "animReadyZoom",
       "Label": "Anim Ready Zoom",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready zoom animation"
     },
     {
       "Field": "animReadyRun",
       "Label": "Anim Ready Run",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready run animation"
     },
     {
       "Field": "animReadyZoomRun",
       "Label": "Anim Ready Zoom Run",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Ready zoom-run animation"
     },
     {
       "Field": "animAttack",
       "Label": "Anim Attack",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Attack animation"
     },
     {
       "Field": "animAttackWalk",
       "Label": "Anim Attack Walk",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Attack walk animation"
     },
     {
       "Field": "animAttackZoom",
       "Label": "Anim Attack Zoom",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Attack zoom animation"
     },
     {
       "Field": "animAttackRun",
       "Label": "Anim Attack Run",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Attack run animation"
     },
     {
       "Field": "animAttackZoomRun",
       "Label": "Anim Attack Zoom Run",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Attack zoom-run animation"
     },
     {
       "Field": "animStand",
       "Label": "Anim Stand",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Standing animation"
     },
     {
       "Field": "animCharge",
       "Label": "Anim Charge",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Charging animation"
     },
     {
@@ -538,24 +552,28 @@
       "Field": "animRunAttackR",
       "Label": "Anim Run Attack R",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Run attack right (dual)"
     },
     {
       "Field": "animRunAttackL",
       "Label": "Anim Run Attack L",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Run attack left (dual)"
     },
     {
       "Field": "animWalkAttackR",
       "Label": "Anim Walk Attack R",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Walk attack right (dual)"
     },
     {
       "Field": "animWalkAttackL",
       "Label": "Anim Walk Attack L",
       "Type": "string",
+      "EnumRef": "animations",
       "Description": "Walk attack left (dual)"
     }
   ]

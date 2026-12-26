@@ -1,0 +1,12 @@
+{
+  "Id": "animations",
+  "Games": [
+    "ja"
+  ],
+  "Source": "Animation names in the Jedi Academy 1.01 game DLLs (assets3.pk3), matched against animTable without case.",
+  "Values": [
+    {
+      "ValuesRef": "animations#shared"
+    }
+  ]
+}

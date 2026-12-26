@@ -84,17 +84,18 @@ public sealed class FileComparisonTests
     }
 
     [Fact]
-    public void CompareOriginal_UsesWholeFileAndRetainsLoadedBaselineAcrossEdits()
+    public void CompareOriginal_UsesWholeFileAndStartsFromTheLastOverwrite()
     {
         var file = FileOf("one { }\ntwo { }\n", "a.shader");
         Assert.Empty(FileComparison.CompareOriginal(file).Changes);
         Assert.False(file.HasPendingEdits);
         file.ReplaceDocument(file.ParseText("one { }\nsecond { }\n"));
         Assert.Equal("second { }", FileComparison.CompareOriginal(file).Right.Lines[1].Text);
-        file.ClearDirty();
+        file.MarkSaved(file.ToBytes());
+        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
         file.ReplaceDocument(file.ParseText("first { }\nsecond { }\n"));
         var diff = FileComparison.CompareOriginal(file);
-        Assert.Equal(new[] { "one { }", "two { }" }, diff.Left.Lines.Select(l => l.Text));
+        Assert.Equal(new[] { "one { }", "second { }" }, diff.Left.Lines.Select(l => l.Text));
         Assert.Equal(new[] { "first { }", "second { }" }, diff.Right.Lines.Select(l => l.Text));
         Assert.True(file.HasPendingEdits);
     }

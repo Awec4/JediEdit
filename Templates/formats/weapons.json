@@ -99,7 +99,7 @@
       "Field": "weaponmodel",
       "Label": "Weapon Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Description": "Weapon world model used in game (max 63 characters).",
       "VisibleWhen": {
         "Field": "ammo",
@@ -295,7 +295,7 @@
       "Field": "missilemodel",
       "Label": "Missile Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Description": "Projectile model used for normal fire.",
       "VisibleWhen": {
         "Field": "ammo",
@@ -306,7 +306,7 @@
       "Field": "altmissilemodel",
       "Label": "Alt Missile Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Description": "Projectile model used for alt-fire.",
       "VisibleWhen": {
         "Field": "ammo",

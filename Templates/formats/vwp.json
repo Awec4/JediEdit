@@ -60,7 +60,7 @@
       "Field": "model",
       "Label": "Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Quoted": true,
       "Description": "Model used for the projectile entity."
     },

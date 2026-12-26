@@ -6,8 +6,9 @@ namespace JediEdit.Models.Fa;
 public sealed record DetectedEncoding(Encoding Encoding, int BomLength);
 
 /// <summary>
-/// Detects UTF-8 (with or without BOM), UTF-16 and falls back to Windows-1252 for
-/// legacy files (some items.dat / weapons.dat are not valid UTF-8).
+/// Detects UTF-8 (with or without BOM) and UTF-16. Everything else, including plain
+/// ASCII, is Windows-1252: the game shows one character per byte, so text added to an
+/// ASCII file must not become multi-byte UTF-8.
 /// </summary>
 public static class EncodingDetector
 {
@@ -42,7 +43,7 @@ public static class EncodingDetector
             return new DetectedEncoding(new UnicodeEncoding(bigEndian: true, byteOrderMark: false), 2);
         }
 
-        if (IsValidUtf8(bytes))
+        if (!Ascii.IsValid(bytes) && IsValidUtf8(bytes))
         {
             return new DetectedEncoding(Utf8NoBom, 0);
         }

@@ -91,7 +91,7 @@ public class SabEditorTests : IDisposable
         Assert.True(template.IsBlockEntries);
         Assert.True(template.IsTopLevel);
         Assert.Contains(template.Fields, f => f.Field == "saberType" && f.EnumRef == "sab_saber_types");
-        Assert.Contains(template.Fields, f => f.Field == "saberModel" && f.RefKind == "model");
+        Assert.Contains(template.Fields, f => f.Field == "saberModel" && f.RefKind == "modelPath");
         Assert.Contains(template.Fields, f => f.Field == "saberColor" && f.EnumRef == "sab_saber_colors");
         Assert.Contains(template.Fields, f => f.Field == "saberStyle" && f.EnumRef == "sab_saber_styles");
         Assert.Contains(template.Fields, f => f.Field == "forceRestrict" && f.Repeated && f.EnumRef == "force_powers");
@@ -323,7 +323,7 @@ public class SabEditorTests : IDisposable
         var templates = Templates();
         var template = templates.FindForExtension(".sab")!;
         var assets = new AssetIndex();
-        assets.Add(AssetKind.PlayerModel, "models/weapons2/test/saber.test.glm");
+        assets.Add(AssetKind.Model, "models/weapons2/test/saber.test.glm");
         assets.Add(AssetKind.Skin, "models/weapons2/test/saber.skin");
         assets.Add(AssetKind.Image, "gfx/damage/bloodcutmark");
         assets.Add(AssetKind.Effect, "melee_weap/attack");

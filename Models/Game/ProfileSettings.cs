@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using JediEdit.Models.Fa;
+using JediEdit.Services;
 
 namespace JediEdit.Models.Game;
 
@@ -36,31 +35,18 @@ public sealed class ProfileSettings
 
 public static class ProfileStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     public static string StoreDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JediEdit");
 
     private static string StorePath => Path.Combine(StoreDirectory, "profiles.json");
 
-    public static List<ProfileSettings> Load()
-    {
-        try
+    /// <summary>Loads the profile list. <paramref name="problem"/> is set when the store
+    /// exists but could not be read.</summary>
+    public static List<ProfileSettings> Load(out string? problem) =>
+        JsonStore.Load<List<ProfileSettings>>(StorePath, out problem, profiles =>
         {
-            if (!File.Exists(StorePath))
-            {
-                return [];
-            }
-
-            var profiles = JsonSerializer.Deserialize<List<ProfileSettings>>(File.ReadAllText(StorePath)) ?? [];
             foreach (var profile in profiles) profile.NormalizePaths();
-            return profiles;
-        }
-        catch (Exception)
-        {
-            return [];
-        }
-    }
+        }) ?? [];
 
     /// <summary>Persists the profile list. Returns false (instead of throwing) when
     /// the store cannot be written; callers surface the failure to the user.</summary>
@@ -69,9 +55,7 @@ public static class ProfileStore
         try
         {
             foreach (var profile in profiles) profile.NormalizePaths();
-            Directory.CreateDirectory(StoreDirectory);
-            File.WriteAllText(StorePath, JsonSerializer.Serialize(profiles, JsonOptions));
-            return true;
+            return JsonStore.Save(StorePath, profiles);
         }
         catch (Exception)
         {

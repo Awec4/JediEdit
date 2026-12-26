@@ -8,7 +8,7 @@ namespace JediEdit.Services;
 /// <summary>
 /// App-level settings (M5): theme, defaults for new profiles, editor options.
 /// Persisted as JSON in %AppData%/JediEdit/settings.json; a missing or corrupt
-/// file falls back to defaults.
+/// file falls back to defaults, and a corrupt one is kept as settings.json.bad.
 /// </summary>
 public sealed class AppSettings
 {
@@ -41,29 +41,15 @@ public sealed class AppSettings
 
 public static class SettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     public static string StoreDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JediEdit");
 
     private static string StorePath => Path.Combine(StoreDirectory, "settings.json");
 
-    public static AppSettings Load()
-    {
-        try
-        {
-            if (!File.Exists(StorePath))
-            {
-                return new AppSettings();
-            }
-
-            return LoadFromText(File.ReadAllText(StorePath));
-        }
-        catch (Exception)
-        {
-            return new AppSettings();
-        }
-    }
+    /// <summary>Loads the settings. <paramref name="problem"/> is set when the store
+    /// exists but could not be read.</summary>
+    public static AppSettings Load(out string? problem) =>
+        JsonStore.Load<AppSettings>(StorePath, out problem) ?? new AppSettings();
 
     /// <summary>Deserializes settings text, falling back to defaults on corrupt input.</summary>
     public static AppSettings LoadFromText(string? json)
@@ -80,17 +66,5 @@ public static class SettingsStore
 
     /// <summary>Persists the settings. Returns false (instead of throwing) when the
     /// store cannot be written; callers surface the failure to the user.</summary>
-    public static bool Save(AppSettings settings)
-    {
-        try
-        {
-            Directory.CreateDirectory(StoreDirectory);
-            File.WriteAllText(StorePath, JsonSerializer.Serialize(settings, JsonOptions));
-            return true;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
+    public static bool Save(AppSettings settings) => JsonStore.Save(StorePath, settings);
 }

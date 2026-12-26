@@ -274,7 +274,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model`, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). |
+| `RefKind` | Asset kind for ref fields (`model` for player model names, `modelPath` for full model paths, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |
@@ -283,7 +283,7 @@ duplicate expanded names cause the affected format to be skipped.
 
 | Type | Editor | Validation |
 | --- | --- | --- |
-| `string` | Text box | No double quotes |
+| `string` | Text box | No double quotes. With `EnumRef`, a value that is not in the list or in `StandaloneValues` is a warning |
 | `int` | Text box | Integer, `Min`/`Max` |
 | `float` | Text box | Finite float, `Min`/`Max` |
 | `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted unless `Unquoted: true` |

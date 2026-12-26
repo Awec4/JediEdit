@@ -2224,6 +2224,7 @@ public sealed class RefFieldViewModel : FieldViewModel
         refKind switch
         {
             "model" => assets.GetNames(AssetKind.PlayerModel),
+            "modelPath" => assets.GetNames(AssetKind.Model),
             "skin" => assets.GetNames(AssetKind.Skin),
             "shader" => assets.GetShaderNames(),
             "sound" => assets.GetNames(AssetKind.Sound),

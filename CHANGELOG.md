@@ -64,6 +64,26 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- A key or block added after a line without a line break starts its own line. It used to merge
+  with that line or disappear into its comment. New lines use the file's own line endings.
+- A character that the file's encoding cannot store blocks saving and is named with its line,
+  instead of becoming `?`. Plain ASCII files are saved as Windows-1252, so an added `é` shows
+  correctly in the game.
+- A missing closing brace is reported in every format.
+- Saving into a new pk3 fails with an explanation when the source archive changed and no longer
+  contains an edited file. The edit used to be left out silently.
+- After **Overwrite**, comparing and reverting use the overwritten file as the original.
+  Overwrite also warns when another program changed or deleted the file in the meantime.
+  Choosing the original file in **Save as copy** works the same way.
+- A loose file that cannot be read no longer stops the other files from opening.
+- Suggestions insert values the game can use: effects by their path below `effects/`, hilts, pickups
+  and projectiles by full model path, and vehicles, NPCs and vehicle weapons by block name.
+- Unreadable `settings.json` and `profiles.json` files are kept as `.bad` copies and reported,
+  instead of being replaced silently. Both are now written atomically.
+- `.mbch` checks cover `WeaponBasedOff`, custom skill attributes, animation names and negative
+  health or armor. `.sab` checks cover animation names.
+- `//` inside a quoted value is reported in formats where the game cuts the value off there.
+- No fix is suggested for a misspelled value when several names are equally close.
 - The winning duplicate follows the game's folder order: files in the mod folder win over
   `base`, whatever the pk3 names are. `dl_` pk3s rank last, because the game loads them only
   on servers that use them. Previews and shader lookups use the same order.

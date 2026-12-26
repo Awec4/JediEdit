@@ -382,6 +382,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly Func<IReadOnlyList<ProfileSettings>, bool> _profileSaver;
     private readonly Func<AppSettings, bool> _settingsSaver;
     private readonly Func<string, string, Task> _notify;
+    private readonly Func<string, string, bool, Task<string?>> _pickSaveTarget;
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly TimeSpan _transientStatusLifetime;
 
@@ -404,7 +405,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<string, string, Task<bool>>? confirm = null,
         TimeSpan? transientStatusLifetime = null,
         Func<AppSettings, bool>? settingsSaver = null,
-        Func<string, string, Task>? notify = null)
+        Func<string, string, Task>? notify = null,
+        Func<string, string, bool, Task<string?>>? pickSaveTarget = null)
     {
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
@@ -414,14 +416,20 @@ public sealed partial class MainViewModel : ViewModelBase
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
         _notify = notify ?? InteractionHelper.NotifyAsync;
+        _pickSaveTarget = pickSaveTarget ??
+            ((title, suggestedName, isPk3) => InteractionHelper.SaveFileAsync(title, suggestedName, isPk3));
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
-        Settings = settings ?? SettingsStore.Load();
+        string? settingsProblem = null;
+        string? profilesProblem = null;
+        Settings = settings ?? SettingsStore.Load(out settingsProblem);
         NormalizePowerProfile();
-        foreach (var p in profiles ?? ProfileStore.Load())
+        foreach (var p in profiles ?? ProfileStore.Load(out profilesProblem))
         {
             Profiles.Add(p);
         }
+
+        _storeProblems = string.Join("\n\n", new[] { settingsProblem, profilesProblem }.OfType<string>());
 
         // Re-open the last profile shell immediately; saved file paths are
         // loaded asynchronously by InitializeAsync once the window is open.
@@ -1231,6 +1239,7 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     private bool _startupInitialized;
+    private readonly string _storeProblems;
 
     /// <summary>Called once by the app after the window opens: loads the saved
     /// pk3/loose paths of the auto-activated last profile in the background.</summary>
@@ -1242,6 +1251,11 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         _startupInitialized = true;
+        if (_storeProblems.Length > 0)
+        {
+            await _notify("Settings could not be read", _storeProblems);
+        }
+
         var profile = _activeProfile;
         if (profile == null || profile.Files.Count > 0)
         {
@@ -1327,7 +1341,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             try
             {
-                var loaded = _fileService.LoadLooseFiles(profile, loosePaths);
+                var loaded = _fileService.LoadLooseFiles(profile, loosePaths, failures);
                 loadedLoose?.AddRange(loaded.Select(file => file.LoosePath!));
                 loadedLoose?.AddRange(loosePaths.Where(p => AssetIndex.IsPreviewModel(p) ||
                     p.EndsWith(".skin", StringComparison.OrdinalIgnoreCase)));
@@ -2106,8 +2120,8 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private int? _movedBlockIndex;
 
-    /// <summary>Refuses a save when any file it writes would crash the game.</summary>
-    private async Task<bool> RefuseCrashingFilesAsync(IEnumerable<GameFile> files)
+    /// <summary>Refuses a save when any file it writes would crash the game or lose characters.</summary>
+    private async Task<bool> RefuseUnsafeFilesAsync(IReadOnlyList<GameFile> files)
     {
         const int shown = 8;
         var problems = files
@@ -2115,6 +2129,9 @@ public sealed partial class MainViewModel : ViewModelBase
             .Where(f => f.Template != null)
             .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
                 .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))
+            .Concat(files.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
+                .Where(f => f.Problem != null)
+                .Select(f => $"{f.File.FileName} - {f.Problem}"))
             .ToList();
         if (problems.Count == 0)
         {
@@ -2146,7 +2163,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 .Where(f => string.Equals(f.SourcePk3Path, file.SourcePk3Path, StringComparison.OrdinalIgnoreCase) &&
                             (f.HasPendingEdits || ReferenceEquals(f, file)))
                 .ToList();
-        if (await RefuseCrashingFilesAsync(filesToWrite))
+        if (await RefuseUnsafeFilesAsync(filesToWrite))
         {
             return;
         }
@@ -2154,7 +2171,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // Save-time gate (M9): warn when the file still has hard diagnostics.
         var errors = DiagnosticIssues.Where(i => i.Severity == DiagnosticSeverity.Error).ToList();
         if (errors.Count > 0 &&
-            !await InteractionHelper.ConfirmAsync(
+            !await _confirm(
                 "File has errors",
                 $"The file has {errors.Count} validation error(s) (see the Diagnostics tab). Save anyway?"))
         {
@@ -2166,9 +2183,15 @@ public sealed partial class MainViewModel : ViewModelBase
             // Loose files: "Save as copy" is the default flow (feature 12).
             string stem = Path.GetFileNameWithoutExtension(file.FileName);
             string suggested = $"{stem}_edited{file.Extension}";
-            string? target = await InteractionHelper.SaveFileAsync("Save as copy", suggested, isPk3: false);
+            string? target = await _pickSaveTarget("Save as copy", suggested, false);
             if (target == null)
             {
+                return;
+            }
+
+            if (SaveService.IsOriginalPath(file, target))
+            {
+                await OverwriteAsync(file);
                 return;
             }
 
@@ -2179,7 +2202,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             string sourceName = Path.GetFileNameWithoutExtension(file.SourcePk3Path!);
             string suggested = $"{sourceName}_edited.pk3";
-            string? target = await InteractionHelper.SaveFileAsync("Save into new pk3", suggested, isPk3: true);
+            string? target = await _pickSaveTarget("Save into new pk3", suggested, true);
             if (target == null)
             {
                 return;
@@ -2190,7 +2213,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 _saveService.SaveToNewPk3(file.SourcePk3Path!, target, filesToWrite);
                 ShowTransientStatus($"Saved new pk3: {target}");
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException)
             {
                 await _notify("Save failed", ex.Message);
             }
@@ -2216,15 +2239,27 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        if (await RefuseCrashingFilesAsync([file]))
+        if (await RefuseUnsafeFilesAsync([file]))
         {
             return;
         }
 
-        bool confirmed = await _confirm(
-            "Overwrite original",
-            $"Overwrite the original file?\n\n{file.LoosePath}");
-        if (!confirmed)
+        await OverwriteAsync(file);
+    }
+
+    private async Task OverwriteAsync(GameFile file)
+    {
+        string question = await Task.Run(() => _saveService.CheckOriginal(file)) switch
+        {
+            OriginalFileState.Changed =>
+                "Another program changed this file after JediEdit loaded it. Overwriting discards those changes. Overwrite anyway?",
+            OriginalFileState.Missing =>
+                "The original file no longer exists. It was moved or deleted after JediEdit loaded it. Overwriting creates it again. Continue?",
+            OriginalFileState.Unreadable =>
+                "The original file could not be read, so JediEdit cannot tell whether another program changed it. Overwrite anyway?",
+            _ => "Overwrite the original file?"
+        };
+        if (!await _confirm("Overwrite original", $"{question}\n\n{file.LoosePath}"))
         {
             return;
         }
@@ -2234,6 +2269,11 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             await Task.Run(() => _saveService.OverwriteLoose(file));
             await ReplaceRowsAsync(_allRows, assetsChanged: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await _notify("Save failed", ex.Message);
+            return;
         }
         finally
         {

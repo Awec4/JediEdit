@@ -5,48 +5,56 @@
         "Field": "readyAnim",
         "Label": "Ready Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Ready stance animation."
       },
       {
         "Field": "drawAnim",
         "Label": "Draw Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Draw animation."
       },
       {
         "Field": "flourishAnim",
         "Label": "Flourish Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Flourish animation."
       },
       {
         "Field": "gloatAnim",
         "Label": "Gloat Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Victory/gloat animation."
       },
       {
         "Field": "tauntAnim",
         "Label": "Taunt Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Taunt animation."
       },
       {
         "Field": "bowAnim",
         "Label": "Bow Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Bow animation."
       },
       {
         "Field": "putawayAnim",
         "Label": "Put Away Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Put away animation."
       },
       {
         "Field": "slapanim",
         "Label": "Slap Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Slap/kick finisher animation.",
         "Games": [
           "mb2"
@@ -56,6 +64,7 @@
         "Field": "meditateAnim",
         "Label": "Meditate Animation",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Meditation animation."
       },
       {

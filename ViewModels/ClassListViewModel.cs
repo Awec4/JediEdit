@@ -485,7 +485,7 @@ public sealed class FormClassListViewModel : ViewModelBase
             token.SetValue(value, token.IsValueQuoted || IsSubclassQuoted(newSlot.Value));
         }
 
-        targetBlock.Children.Add(token);
+        document.AppendTo(targetBlock, token);
 
         sourceClass.Subclasses.Remove(subclass);
         sourceClass.NotifySubclassCountChanged();

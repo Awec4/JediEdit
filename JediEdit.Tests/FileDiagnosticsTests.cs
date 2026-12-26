@@ -1,5 +1,6 @@
 using System.Linq;
 using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
 using JediEdit.Services;
 using Xunit;
 
@@ -179,4 +180,80 @@ public class FileDiagnosticsTests
     {
         Assert.Equal(expected, FileDiagnosticsService.Levenshtein(a, b));
     }
+
+    private static System.Collections.Generic.IReadOnlyList<DiagnosticIssue> Scan(string extension, string text, GameKind game)
+    {
+        var enums = Enums.ForGame(game);
+        var template = new TemplateService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums)
+            .FindForExtension(extension)!;
+        return FileDiagnosticsService.Scan(FaParser.Parse(text), template, enums);
+    }
+
+    [Theory]
+    [InlineData(".npc", "a\n{\n\thealth 5\n", "a")]
+    [InlineData(".veh", "ok\n{\n}\na\n{\n\tname a\n", "a")]
+    [InlineData(".sab", "a\n{\n\tname a\n", "a")]
+    [InlineData(".siege", "Teams\n{\n\tteam1 x\n", "Teams")]
+    [InlineData(".jkb", "GeneralBotInfo\n{\n\treflex 5\n", "GeneralBotInfo")]
+    [InlineData(".mbch", "ClassInfo\n{\n\tname a\n", "ClassInfo")]
+    public void MissingClosingBrace_IsReportedOnceInEveryFormat(string extension, string text, string block)
+    {
+        Assert.Single(Scan(extension, text, GameKind.MB2),
+            i => i.Severity == DiagnosticSeverity.Error && i.Location == block && i.Message.Contains("closing brace"));
+        Assert.DoesNotContain(Scan(extension, text + "}\n", GameKind.MB2), i => i.Message.Contains("closing brace"));
+    }
+
+    [Theory]
+    [InlineData("ClassInfo", "maxhealth -5", "maxhealth", null)]
+    [InlineData("ClassInfo", "starthealth -2", "starthealth", null)]
+    [InlineData("ClassInfo", "c_att_skill_0 MB_ATT_DASH_JMUP", "c_att_skill_0", "MB_ATT_DASH_JUMP")]
+    [InlineData("ClassInfo", "c_att_skill_20 MB_ATT_BLAST_ARMOR", "c_att_skill_20", "MB_ATT_BLAST_ARMOUR")]
+    [InlineData("ClassInfo", "deathAnim BOTH_DAETH1", "deathAnim", "BOTH_DEATH1")]
+    [InlineData("WeaponInfo0", "WeaponBasedOff WP_BLASTR", "WeaponBasedOff", "WP_BLASTER")]
+    [InlineData("WeaponInfo0", "animReady NO_SUCH_ANIMATION", "animReady", null)]
+    // Several names are equally close, so none is offered.
+    [InlineData("ClassInfo", "bowAnim BOTH_B4_T___", "bowAnim", null)]
+    public void BrokenReferencesAndRanges_AreReported(string block, string line, string key, string? suggestion)
+    {
+        var issue = Scan(".mbch", $"{block}\n{{\n\t{line}\n}}\n", GameKind.MB2).Single(i => i.Key == key);
+        Assert.Equal(suggestion, issue.CanonicalValue);
+        Assert.False(issue.IsMajor);
+    }
+
+    [Theory]
+    [InlineData("ClassInfo", "starthealth -1")]
+    [InlineData("ClassInfo", "maxarmor 0")]
+    [InlineData("ClassInfo", "c_att_skill_0 mb_att_invalid")]
+    [InlineData("ClassInfo", "c_att_skill_0 mb_att_dash_jump")]
+    [InlineData("ClassInfo", "deathAnim both_death1")]
+    [InlineData("WeaponInfo0", "WeaponBasedOff wp_blaster")]
+    [InlineData("WeaponInfo0", "animReady BOTH_DC15_IDLE")]
+    public void ValidReferences_AreAccepted(string block, string line) =>
+        Assert.DoesNotContain(Scan(".mbch", $"{block}\n{{\n\t{line}\n}}\n", GameKind.MB2), i => i.Key == line.Split(' ')[0]);
+
+    [Fact]
+    public void Animations_DependOnTheGame()
+    {
+        const string text = "a\n{\n\treadyAnim BOTH_DC15_IDLE\n}\n";
+        Assert.Contains(Scan(".sab", text, GameKind.JA), i => i.Key == "readyAnim");
+        Assert.DoesNotContain(Scan(".sab", text, GameKind.MB2), i => i.Key == "readyAnim");
+        // No animation list is known for SWGL, so nothing is claimed about it.
+        Assert.DoesNotContain(Scan(".sab", text.Replace("DC15", "NOPE"), GameKind.SWGL), i => i.Key == "readyAnim");
+    }
+
+    [Fact]
+    public void CommentMarkerInsideQuotes_IsReportedWhereTheGameCutsTheValue()
+    {
+        const string message = "even inside quotes";
+        Assert.Contains(Scan(".mbch", "description \"see http://example.com\"\nClassInfo\n{\n\tname \"a//b\"\n}\n", GameKind.MB2),
+            i => i.Key == "name" && i.Message.Contains(message));
+        Assert.Contains(Scan(".team", "name \"a//b\"\n", GameKind.JA), i => i.Message.Contains(message));
+        Assert.DoesNotContain(Scan(".team", "name \"a\" // note\n", GameKind.JA), i => i.Message.Contains(message));
+        Assert.DoesNotContain(Scan(".sab", "a\n{\n\tblockSound1 \"sound//a.mp3\"\n}\n", GameKind.JA), i => i.Message.Contains(message));
+    }
+
+    [Fact]
+    public void CommentMarkerInTheTopLevelDescription_IsReported() =>
+        Assert.Contains(Scan(".mbch", "description \"see http://example.com\"\nClassInfo\n{\n\tname \"a\"\n}\n", GameKind.MB2),
+            i => i.Key == "description" && i.Message.Contains("even inside quotes"));
 }

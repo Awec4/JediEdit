@@ -64,6 +64,16 @@ public static class LoadErrorCheck
         return issues;
     }
 
+    /// <summary>Blocks that are never closed. <see cref="Find"/> reports them only in formats
+    /// where they are known to stop the game; elsewhere they are ordinary errors.</summary>
+    internal static IEnumerable<ValidationIssue> FindUnclosedBlocks(FaDocument document, FaBlockToken? targetBlock = null)
+    {
+        var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
+        return blocks.Where(b => !b.IsClosed && (targetBlock == null || ReferenceEquals(b, targetBlock)))
+            .Select(b => new ValidationIssue(BlockLabel(blocks, b),
+                $"'{BlockLabel(blocks, b)}' has no closing brace, so the rest of the file is read as part of it.", true));
+    }
+
     private static IEnumerable<FieldTemplate> RequiredFields(IEnumerable<FieldTemplate> fields) =>
         fields.Where(f => f.Required && f.IsScalar);
 

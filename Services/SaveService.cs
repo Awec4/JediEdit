@@ -7,6 +7,8 @@ using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
+public enum OriginalFileState { Unchanged, Changed, Missing, Unreadable }
+
 /// <summary>
 /// Save flows (feature 12): loose files save as copies by default (explicit
 /// overwrite requires confirmation upstream); pk3-sourced files are written into
@@ -18,7 +20,36 @@ public sealed class SaveService
     public void SaveLooseAsCopy(GameFile file, string targetPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
+        if (IsOriginalPath(file, targetPath))
+        {
+            OverwriteLoose(file);
+            return;
+        }
+
         WriteBytesAtomically(targetPath, file.ToBytes());
+    }
+
+    public static bool IsOriginalPath(GameFile file, string targetPath) =>
+        file.LoosePath != null &&
+        ProfileSettings.PathComparer.Equals(Path.GetFullPath(targetPath), Path.GetFullPath(file.LoosePath));
+
+    /// <summary>Compares a loose file on disk with what was loaded or last saved.</summary>
+    public OriginalFileState CheckOriginal(GameFile file)
+    {
+        try
+        {
+            return File.ReadAllBytes(file.LoosePath!).AsSpan().SequenceEqual(file.RawBytes)
+                ? OriginalFileState.Unchanged
+                : OriginalFileState.Changed;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return OriginalFileState.Missing;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return OriginalFileState.Unreadable;
+        }
     }
 
     public void OverwriteLoose(GameFile file)
@@ -28,11 +59,12 @@ public sealed class SaveService
             throw new InvalidOperationException("Only loose files can be overwritten in place.");
         }
 
-        WriteBytesAtomically(file.LoosePath, file.ToBytes());
-        file.ClearDirty();
+        byte[] bytes = file.ToBytes();
+        WriteBytesAtomically(file.LoosePath, bytes);
+        file.MarkSaved(bytes);
     }
 
-    private static void WriteBytesAtomically(string targetPath, byte[] bytes)
+    internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
     {
         string fullTarget = Path.GetFullPath(targetPath);
         string directory = Path.GetDirectoryName(fullTarget) ?? ".";
@@ -65,7 +97,8 @@ public sealed class SaveService
 
     /// <summary>
     /// Writes a new pk3 containing every entry of <paramref name="sourcePk3Path"/>,
-    /// replacing entries that match edited files. The target must not exist.
+    /// replacing entries that match edited files. The target must not exist, and every
+    /// edited file must still have an entry in the source.
     /// </summary>
     public void SaveToNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
     {
@@ -117,6 +150,8 @@ public sealed class SaveService
                         !FileService.ReadEntryBytes(matches[0], originalModel.Length, default).AsSpan().SequenceEqual(originalModel))
                         throw new InvalidDataException("The source model changed or is ambiguous. Reload its archive before editing.");
                 }
+
+                var missing = source == null ? [] : editedByPath.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var entry in source?.Entries.AsEnumerable() ?? Enumerable.Empty<ZipArchiveEntry>())
                 {
                     if (entry.FullName.EndsWith('/'))
@@ -128,6 +163,7 @@ public sealed class SaveService
                     using var output = newEntry.Open();
                     if (editedByPath.TryGetValue(Normalize(entry.FullName), out byte[]? replacement))
                     {
+                        missing.Remove(Normalize(entry.FullName));
                         output.Write(replacement, 0, replacement.Length);
                     }
                     else
@@ -135,6 +171,13 @@ public sealed class SaveService
                         using var input = entry.Open();
                         input.CopyTo(output);
                     }
+                }
+
+                if (missing.Count > 0)
+                {
+                    throw new InvalidDataException(
+                        $"{Path.GetFileName(sourcePk3Path)} changed since it was opened and no longer contains " +
+                        $"{string.Join(", ", missing.Order())}. Nothing was saved. Copy your edits from Raw, then reopen the archive.");
                 }
             }
 

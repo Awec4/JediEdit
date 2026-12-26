@@ -67,7 +67,7 @@
       "Field": "worldmodel",
       "Label": "World Model",
       "Type": "modelRef",
-      "RefKind": "model",
+      "RefKind": "modelPath",
       "Description": "World model shown for the pickup (max 63 characters)."
     },
     {

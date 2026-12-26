@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using JediEdit.Models.Fa;
 
 namespace JediEdit.Models.Game;
+
+/// <summary>The text has a character that the file's encoding cannot store.</summary>
+public sealed class UnsupportedCharacterException(string message) : InvalidOperationException(message);
 
 /// <summary>
 /// One editable text file, either extracted from a pk3 or loaded loose. Holds the
@@ -35,7 +39,8 @@ public sealed class GameFile
         BomLength = detected.BomLength;
     }
 
-    public byte[] RawBytes { get; }
+    /// <summary>The content as loaded or last written to <see cref="LoosePath"/>.</summary>
+    public byte[] RawBytes { get; private set; }
     public string EntryPath { get; }
     public string? SourcePk3Path { get; }
     public string? LoosePath { get; }
@@ -102,8 +107,11 @@ public sealed class GameFile
         _contentHash = null;
     }
 
-    // Saving a copy clears the dirty flag but leaves RawBytes unchanged.
-    internal byte[] ComparisonBytes => _editedSinceLoad ? _editedBytes ??= ToBytes() : RawBytes;
+    // Refreshed on every edit, so it must not fail on text that cannot be saved. Characters
+    // the encoding cannot store are spelled out so that different ones stay different.
+    internal byte[] ComparisonBytes => _editedSinceLoad
+        ? _editedBytes ??= WithBom(Encoding.GetBytes(SpellOutUnsupported(Document.Serialize())))
+        : RawBytes;
 
     internal int ContentHash
     {
@@ -118,7 +126,16 @@ public sealed class GameFile
         }
     }
 
-    public void ClearDirty() => HasPendingEdits = false;
+    /// <summary>Makes bytes that were just written over the original file the new baseline
+    /// for comparing and reverting.</summary>
+    public void MarkSaved(byte[] bytes)
+    {
+        RawBytes = bytes;
+        _editedSinceLoad = false;
+        _editedBytes = null;
+        _contentHash = null;
+        HasPendingEdits = false;
+    }
 
     /// <summary>
     /// Discards all edits: drops the parsed document (the next access reparses
@@ -143,9 +160,90 @@ public sealed class GameFile
     public string RawDisplayText => IsTextContent ? CurrentText : string.Empty;
 
     /// <summary>Encodes the current document back to bytes (BOM restored when present).</summary>
+    /// <exception cref="UnsupportedCharacterException">The encoding cannot store the text.</exception>
     public byte[] ToBytes()
     {
-        byte[] body = Encoding.GetBytes(Document.Serialize());
+        string text = Document.Serialize();
+        try
+        {
+            return WithBom(StrictEncoding().GetBytes(text));
+        }
+        catch (EncoderFallbackException)
+        {
+            throw new UnsupportedCharacterException(DescribeUnsupportedCharacter(text));
+        }
+    }
+
+    /// <summary>Explains which character keeps the file from being saved, or null.</summary>
+    internal string? UnsupportedCharacter()
+    {
+        string text = Document.Serialize();
+        try
+        {
+            StrictEncoding().GetByteCount(text);
+            return null;
+        }
+        catch (EncoderFallbackException)
+        {
+            return DescribeUnsupportedCharacter(text);
+        }
+    }
+
+    // The default fallback silently writes "?" or a similar-looking letter.
+    private Encoding StrictEncoding()
+    {
+        var strict = (Encoding)Encoding.Clone();
+        strict.EncoderFallback = EncoderFallback.ExceptionFallback;
+        return strict;
+    }
+
+    private string DescribeUnsupportedCharacter(string text)
+    {
+        foreach (var (index, length) in UnsupportedCharacters(text))
+        {
+            var before = text.AsSpan(0, index);
+            int line = 1 + before.Count('\n') + before.Count('\r') - before.Count("\r\n");
+            return $"Line {line} contains '{text.Substring(index, length)}' ({CodePoint(text, index, length)}), which " +
+                $"this file's encoding ({Encoding.WebName}) cannot store. Replace or remove it.";
+        }
+
+        return $"The text contains a character that {Encoding.WebName} cannot store.";
+    }
+
+    private string SpellOutUnsupported(string text)
+    {
+        StringBuilder? result = null;
+        int copied = 0;
+        foreach (var (index, length) in UnsupportedCharacters(text))
+        {
+            result ??= new StringBuilder(text.Length + 16);
+            result.Append(text, copied, index - copied).Append('<').Append(CodePoint(text, index, length)).Append('>');
+            copied = index + length;
+        }
+
+        return result == null ? text : result.Append(text, copied, text.Length - copied).ToString();
+    }
+
+    private static string CodePoint(string text, int index, int length) =>
+        $"U+{(length == 2 ? char.ConvertToUtf32(text, index) : text[index]):X4}";
+
+    private IEnumerable<(int Index, int Length)> UnsupportedCharacters(string text)
+    {
+        // Encodes what it cannot store as nothing.
+        var probe = (Encoding)Encoding.Clone();
+        probe.EncoderFallback = new EncoderReplacementFallback(string.Empty);
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (char.IsAscii(text[i])) continue;
+
+            int length = char.IsSurrogatePair(text, i) ? 2 : 1;
+            if (probe.GetByteCount(text.AsSpan(i, length)) == 0) yield return (i, length);
+            i += length - 1;
+        }
+    }
+
+    private byte[] WithBom(byte[] body)
+    {
         if (BomLength == 0)
         {
             return body;

@@ -96,6 +96,16 @@ public static class FileDiagnosticsService
                 ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
                     template.Fields, template, enums, issues, null);
             }
+
+            if (!template.IsTopLevel)
+            {
+                // The class description sits outside the header block.
+                foreach (var kv in document.Tokens.OfType<FaKeyValueToken>()
+                             .Where(kv => MbchValidator.FindField(template, kv.Key) != null))
+                {
+                    CheckQuotedComment(kv, "(top level)", null, null, issues);
+                }
+            }
         }
 
         foreach (var blockField in template.Fields.Where(f => f.Type is "block" or "classList"))
@@ -165,6 +175,17 @@ public static class FileDiagnosticsService
                               major.Contains(i.BlockKey == null ? i.Key! : $"{i.BlockKey}:{i.Key}"));
 
         return issues;
+    }
+
+    private static void CheckQuotedComment(
+        FaKeyValueToken kv, string scope, string? blockKey, FaBlockToken? targetBlock, List<DiagnosticIssue> issues)
+    {
+        if (kv.IsValueQuoted && kv.Value.Contains("//"))
+        {
+            issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{scope} / {kv.Key}",
+                "The game treats '//' as a comment even inside quotes, so it cuts the value off there.",
+                null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock, Token: kv));
+        }
     }
 
     private static string BlankMessage(string? key) =>
@@ -316,6 +337,12 @@ public static class FileDiagnosticsService
                     BlankMessage(kv.Key), null, DiagnosticFixKind.RemoveKey, blockKey, kv.Key, null, targetBlock,
                     Token: kv));
                 continue;
+            }
+
+            // Only the paired-value parsers are known to look for comments inside quotes.
+            if (!template.IsBlockEntries)
+            {
+                CheckQuotedComment(kv, candidateScope, blockKey, targetBlock, issues);
             }
 
             // An argument list can contain individually quoted paths, e.g. animMap frames.
@@ -495,17 +522,18 @@ public static class FileDiagnosticsService
             else
             {
                 int threshold = id.Length >= 8 ? 3 : 2;
-                var closest = values
+                var nearest = values
                     .Select(v => (Value: v.Value, Distance: Levenshtein(id, v.Value)))
                     .Where(x => x.Distance > 0 && x.Distance <= threshold)
                     .OrderBy(x => x.Distance)
-                    .FirstOrDefault();
-                if (string.IsNullOrEmpty(closest.Value))
+                    .Take(2)
+                    .ToList();
+                if (nearest.Count == 0 || (nearest.Count == 2 && nearest[0].Distance == nearest[1].Distance))
                 {
-                    return null; // no safe fix for this token
+                    return null; // no safe fix: nothing is close, or several names are equally close
                 }
 
-                replacement = closest.Value + suffix;
+                replacement = nearest[0].Value + suffix;
             }
 
             if (!replacement.Equals(rawToken, StringComparison.Ordinal))

@@ -5,24 +5,28 @@
         "Field": "maxhealth",
         "Label": "Max Health",
         "Type": "int",
+        "Min": 0,
         "Description": "Maximum health points"
       },
       {
         "Field": "starthealth",
         "Label": "Start Health",
         "Type": "int",
+        "Min": -1,
         "Description": "Starting health (-1 = maxhealth)"
       },
       {
         "Field": "maxarmor",
         "Label": "Max Armor",
         "Type": "int",
+        "Min": 0,
         "Description": "Maximum armor points"
       },
       {
         "Field": "startarmor",
         "Label": "Start Armor",
         "Type": "int",
+        "Min": -1,
         "Description": "Starting armor (-1 = maxarmor)"
       }
     ],

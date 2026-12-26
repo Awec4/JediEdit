@@ -279,7 +279,7 @@ public sealed class AssetIndex
         switch (ext)
         {
             case ".md3" or ".glm":
-                Add(AssetKind.Model, System.IO.Path.GetFileNameWithoutExtension(path));
+                Add(AssetKind.Model, path);
                 break;
             case ".bsp":
                 Add(AssetKind.Map, System.IO.Path.GetFileNameWithoutExtension(path));
@@ -296,16 +296,8 @@ public sealed class AssetIndex
                 Add(AssetKind.Sound, path);
                 break;
             case ".efx":
-                Add(AssetKind.Effect, System.IO.Path.GetFileNameWithoutExtension(path));
-                break;
-            case ".vwp":
-                Add(AssetKind.VehicleWeapon, System.IO.Path.GetFileNameWithoutExtension(path));
-                break;
-            case ".veh":
-                Add(AssetKind.Vehicle, System.IO.Path.GetFileNameWithoutExtension(path));
-                break;
-            case ".npc":
-                Add(AssetKind.Npc, System.IO.Path.GetFileNameWithoutExtension(path));
+                // Effects are named by their path below effects/, without the extension.
+                if (path.StartsWith("effects/")) Add(AssetKind.Effect, path["effects/".Length..^ext.Length]);
                 break;
         }
     }

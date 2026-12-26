@@ -16,7 +16,8 @@ keep edits byte-stable.
   - `FaDocument` provides structural helpers (`FindBlock`, `FindBlocksByPrefix`,
     `SetValue`, `AddBlock`, `RemoveBlock`, rename/remove operations used by
     diagnostics).
-  - `EncodingDetector` detects BOM and encoding (UTF-8, UTF-16, Windows-1252).
+  - `EncodingDetector` detects BOM and encoding (UTF-8, UTF-16, Windows-1252). Plain
+    ASCII counts as Windows-1252, because the game shows one character per byte.
 - **`Models/Game/` — profile and file model.**
   - `GameProfile` owns loaded `GameFile`s, the `AssetIndex`, and `MapLink`s.
   - `MapLink` tracks `.siege` `UseTeam` → `.mbtc`/`.team` → `.mbch`/`.scl`
@@ -45,7 +46,10 @@ keep edits byte-stable.
   - `ResourceRegeneration` calculates a class's resource regeneration per movement state.
   - `DescriptionGenerator` builds `.mbch` descriptions.
   - `FileService` loads pk3 entries and loose files into a profile.
-  - `SaveService` writes loose copies/overwrites atomically and builds new pk3s.
+  - `SaveService` writes loose copies/overwrites atomically and builds new pk3s. It throws
+    when an edited file has no entry in the source pk3 or has text its encoding cannot store.
+  - `JsonStore` reads and writes `settings.json` and `profiles.json` atomically, and copies
+    an unreadable file to `.bad` before anything replaces it.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
     persistence and presentation.
 - **`ViewModels/` — presentation state.**
@@ -398,8 +402,9 @@ use the same export path with a single game-relative entry.
 5. **One generic parser.** Per-format behavior belongs in templates and validation
    hooks, not separate parsers.
 6. **Save policy.** Loose files default to "Save as copy"; overwrite needs explicit
-   confirmation. pk3 files always save into a new pk3; writing into an existing
-   pk3 is refused. All writes are atomic (temp file + move).
+   confirmation, also when the copy's target is the original file. pk3 files
+   always save into a new pk3; writing into an existing pk3 is refused. All
+   writes are atomic (temp file + move).
 7. **Duplicate policy.** Files group by length, then cached hash and exact
    bytes regardless of name, using original bytes until edited and serialized
    bytes thereafter. Model files retain the virtual path under `models/`.
@@ -411,7 +416,7 @@ use the same export path with a single game-relative entry.
    dialog runs `FileComparison` on demand on a worker thread. It trims matching
    prefixes and suffixes, uses longest common subsequences for small spans,
    and switches to forward matching to bound memory for large rewrites.
-   `CompareOriginal` uses the loaded `RawBytes` as the baseline for the entire
+   `CompareOriginal` uses `RawBytes` (as loaded or last overwritten) as the baseline for the entire
    file, independently of duplicate resolution and pending-save status.
    `TemplateComparison` matches fields in private FA parses by scope, key
    and occurrence. Raw reverts splice the comparison's source strings using

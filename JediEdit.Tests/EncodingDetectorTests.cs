@@ -10,7 +10,7 @@ public class EncodingDetectorTests
     [Fact]
     public void DetectsUtf8WithoutBom()
     {
-        byte[] bytes = "name\t\t\"kyle\"\r\n"u8.ToArray();
+        byte[] bytes = "name\t\t\"kylé\"\r\n"u8.ToArray();
         var detected = EncodingDetector.Detect(bytes);
         Assert.Equal(EncodingDetector.Utf8NoBom.EncodingName, detected.Encoding.EncodingName);
         Assert.Equal(0, detected.BomLength);
@@ -31,6 +31,13 @@ public class EncodingDetectorTests
         byte[] bytes = [(byte)'a', 0x93, (byte)'b', (byte)'c'];
         var detected = EncodingDetector.Detect(bytes);
         Assert.Equal(1252, detected.Encoding.CodePage);
+    }
+
+    [Fact]
+    public void PlainAscii_IsWindows1252()
+    {
+        Assert.Equal(1252, EncodingDetector.Detect("name x\r\n"u8.ToArray()).Encoding.CodePage);
+        Assert.Equal(1252, EncodingDetector.Detect([]).Encoding.CodePage);
     }
 
     [Fact]

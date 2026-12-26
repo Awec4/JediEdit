@@ -29,36 +29,42 @@
         "Field": "deathAnim",
         "Label": "Death Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Death animation"
       },
       {
         "Field": "tauntAnim",
         "Label": "Taunt Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Taunt animation"
       },
       {
         "Field": "bowAnim",
         "Label": "Bow Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Bow animation"
       },
       {
         "Field": "meditateAnim",
         "Label": "Meditate Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Meditate animation"
       },
       {
         "Field": "flourishAnim",
         "Label": "Flourish Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Flourish animation"
       },
       {
         "Field": "gloatAnim",
         "Label": "Gloat Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Gloat animation"
       }
     ],
@@ -91,84 +97,98 @@
         "Field": "jumpAnim",
         "Label": "Jump Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Jump animation override"
       },
       {
         "Field": "landAnim",
         "Label": "Land Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Land animation override"
       },
       {
         "Field": "crouchAnim",
         "Label": "Crouch Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Crouch animation override"
       },
       {
         "Field": "painAnim",
         "Label": "Pain Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Pain reaction animation override"
       },
       {
         "Field": "getupAnim",
         "Label": "Getup Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Get-up animation override (generic)"
       },
       {
         "Field": "getupAnimFront",
         "Label": "Getup Anim Front",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Get-up animation when face-down"
       },
       {
         "Field": "getupAnimBack",
         "Label": "Getup Anim Back",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Get-up animation when on back"
       },
       {
         "Field": "getupAnimCrouch",
         "Label": "Getup Anim Crouch",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Get-up animation from crouch"
       },
       {
         "Field": "gunbashAnim",
         "Label": "Gunbash Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Gun-bash melee animation override"
       },
       {
         "Field": "blockAnim",
         "Label": "Block Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Block animation override"
       },
       {
         "Field": "kickAnim",
         "Label": "Kick Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Kick animation override"
       },
       {
         "Field": "punchAnim",
         "Label": "Punch Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Punch animation override"
       },
       {
         "Field": "altFireAnim",
         "Label": "Alt Fire Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Alt-fire animation override"
       },
       {
         "Field": "throwAnim",
         "Label": "Throw Anim",
         "Type": "string",
+        "EnumRef": "animations",
         "Description": "Grenade throw animation override"
       },
       {
@@ -282,7 +302,8 @@
       {
         "Field": "bargeAnim",
         "Label": "Barge Anim",
-        "Type": "string"
+        "Type": "string",
+        "EnumRef": "animations"
       }
     ]
   }

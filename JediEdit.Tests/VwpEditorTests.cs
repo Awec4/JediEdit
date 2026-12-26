@@ -97,7 +97,7 @@ public class VwpEditorTests : IDisposable
         Assert.Contains(template.Fields, f => f.Field == "projectile" && f.Type == "bool");
         Assert.Contains(template.Fields, f => f.Field == "damage" && f.Type == "float");
         Assert.Contains(template.Fields, f => f.Field == "homingFOV" && f.Min == -1 && f.Max == 1);
-        Assert.Contains(template.Fields, f => f.Field == "model" && f.RefKind == "model");
+        Assert.Contains(template.Fields, f => f.Field == "model" && f.RefKind == "modelPath");
         Assert.Contains(template.Fields, f => f.Field == "muzzleFX" && f.RefKind == "effect");
         Assert.Contains(template.Fields, f => f.Field == "g2MarkShader" && f.RefKind == "shader");
         Assert.Contains(template.Fields, f => f.Field == "loopSound" && f.RefKind == "sound");
@@ -240,7 +240,7 @@ public class VwpEditorTests : IDisposable
         assets.Add(AssetKind.Effect, "ships/test_muzzle");
         assets.Add(AssetKind.Image, "gfx/damage/bodyburnmark1");
         assets.Add(AssetKind.Sound, "sound/vehicles/weapons/test/loop.wav");
-        assets.Add(AssetKind.PlayerModel, "projectile");
+        assets.Add(AssetKind.Model, "models/map_objects/ships/projectile.md3");
 
         RefFieldViewModel Create(string field) => Assert.IsType<RefFieldViewModel>(
             FieldViewModelFactory.Create(template.Fields.Single(f => f.Field == field), "", templates.Enums,
@@ -249,7 +249,7 @@ public class VwpEditorTests : IDisposable
         Assert.Contains("ships/test_muzzle", Create("muzzleFX").Suggestions);
         Assert.Contains("gfx/damage/bodyburnmark1", Create("g2MarkShader").Suggestions);
         Assert.Contains("sound/vehicles/weapons/test/loop.wav", Create("loopSound").Suggestions);
-        Assert.Contains("projectile", Create("model").Suggestions);
+        Assert.Contains("models/map_objects/ships/projectile.md3", Create("model").Suggestions);
     }
 
     [CorpusFact]

@@ -81,7 +81,7 @@ public sealed class FaDocument
         var existing = scope.OfType<FaBlockToken>().LastOrDefault(b => b.Key.Length > 0);
 
         string indent = existing?.LeadingWhitespace is { Length: > 0 } ws ? ws : parent?.ChildIndent ?? string.Empty;
-        string eol = existing?.HeaderLineEnding is { Length: > 0 } e ? e : "\r\n";
+        string eol = existing is { HeaderLineEnding.Length: > 0 } ? existing.HeaderLineEnding : FileLineEnding();
 
         var block = new FaBlockToken
         {
@@ -93,8 +93,58 @@ public sealed class FaDocument
             CloseLineEnding = eol
         };
 
-        scope.Add(block);
+        InsertLine(scope, scope.Count, block, parent, eol);
         return block;
+    }
+
+    /// <summary>Adds an existing token as the last line of a block.</summary>
+    internal void AppendTo(FaBlockToken block, FaToken token) =>
+        InsertLine(block.Children, block.Children.Count, token, block, FileLineEnding());
+
+    /// <summary>Inserts a token on a line of its own. The text before it may lack a line
+    /// break (end of file, inline block), which would merge the two or put the new token
+    /// inside a comment.</summary>
+    private static void InsertLine(
+        List<FaToken> scope, int index, FaToken token, FaBlockToken? owner, string lineEnding)
+    {
+        if (index > 0)
+        {
+            EndLine(scope[index - 1], lineEnding);
+        }
+        else if (owner is { BraceLineEnding.Length: 0 })
+        {
+            owner.BraceLineEnding = lineEnding;
+        }
+
+        EndLine(token, lineEnding);
+        scope.Insert(index, token);
+    }
+
+    private static void EndLine(FaToken token, string lineEnding)
+    {
+        switch (token)
+        {
+            case FaKeyValueToken { LineEnding.Length: 0 } pair: pair.LineEnding = lineEnding; break;
+            case FaCommentToken { LineEnding.Length: 0 } comment: comment.LineEnding = lineEnding; break;
+            case FaBlankToken { LineEnding.Length: 0 } blank: blank.LineEnding = lineEnding; break;
+            case FaBlockToken { IsClosed: true, CloseLineEnding.Length: 0 } block: block.CloseLineEnding = lineEnding; break;
+            // Without a closing brace, the block's text ends with its last child.
+            case FaBlockToken { IsClosed: false, Children: [.., var last] }: EndLine(last, lineEnding); break;
+            case FaBlockToken { IsClosed: false, BraceLineEnding.Length: 0 } block: block.BraceLineEnding = lineEnding; break;
+            case FaUnknownToken unknown when !unknown.Raw.EndsWith('\n') && !unknown.Raw.EndsWith('\r'):
+                unknown.Raw += lineEnding;
+                break;
+        }
+    }
+
+    /// <summary>The first line ending in the file; CRLF when it has none.</summary>
+    private string FileLineEnding()
+    {
+        string text = Serialize();
+        int index = text.AsSpan().IndexOfAny('\r', '\n');
+        return index < 0 ? "\r\n"
+            : text[index] == '\n' ? "\n"
+            : index + 1 < text.Length && text[index + 1] == '\n' ? "\r\n" : "\r";
     }
 
     public void RemoveBlock(FaBlockToken block, FaBlockToken? parent = null)
@@ -112,15 +162,8 @@ public sealed class FaDocument
         var token = CreateStyledKeyValue(tokens, key, value, quoted, key);
         int lastSameKey = tokens.FindLastIndex(t => t is FaKeyValueToken kv &&
                                                    kv.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
-        if (lastSameKey >= 0)
-        {
-            tokens.Insert(lastSameKey + 1, token);
-        }
-        else
-        {
-            tokens.Add(token);
-        }
-
+        InsertLine(tokens, lastSameKey >= 0 ? lastSameKey + 1 : tokens.Count, token,
+            ScopeOwner(blockKey, targetBlock), token.LineEnding);
         return token;
     }
 
@@ -200,32 +243,13 @@ public sealed class FaDocument
         string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null,
         bool leading = false, bool lastWins = false)
     {
-        List<FaToken> tokens;
-        if (blockKey == null)
+        var owner = ScopeOwner(blockKey, targetBlock);
+        if (blockKey != null && owner == null)
         {
-            tokens = Tokens;
-        }
-        else if (targetBlock != null)
-        {
-            tokens = targetBlock.Children;
-        }
-        else
-        {
-            var scope = FindBlock(blockKey);
-            if (scope == null)
-            {
-                return false;
-            }
-
-            tokens = scope.Children;
+            return false;
         }
 
-        return SetValueInScope(tokens, key, value, quoted, leading, lastWins);
-    }
-
-    private static bool SetValueInScope(
-        List<FaToken> tokens, string key, string value, bool quoted, bool leading, bool lastWins)
-    {
+        var tokens = owner?.Children ?? Tokens;
         if (FindEffective(tokens, key, lastWins) is { } existing)
         {
             existing.SetValue(value, quoted);
@@ -234,11 +258,12 @@ public sealed class FaDocument
 
         // A leading key goes before the first existing pair, below any comments.
         int first = leading ? tokens.FindIndex(t => t is FaKeyValueToken) : -1;
-        tokens.Insert(first >= 0 ? first : tokens.Count, CreateStyledKeyValue(tokens, key, value, quoted));
+        var token = CreateStyledKeyValue(tokens, key, value, quoted);
+        InsertLine(tokens, first >= 0 ? first : tokens.Count, token, owner, token.LineEnding);
         return false;
     }
 
-    private static FaKeyValueToken CreateStyledKeyValue(
+    private FaKeyValueToken CreateStyledKeyValue(
         List<FaToken> tokens, string key, string value, bool quoted, string? styleKey = null)
     {
         var existing = tokens.OfType<FaKeyValueToken>().ToList();
@@ -262,7 +287,7 @@ public sealed class FaDocument
 
         string lineEnding = styled.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding
                             ?? existing.LastOrDefault(t => t.LineEnding.Length > 0)?.LineEnding
-                            ?? "\r\n";
+                            ?? FileLineEnding();
 
         return new FaKeyValueToken
         {
@@ -282,8 +307,11 @@ public sealed class FaDocument
             return Tokens;
         }
 
-        return targetBlock?.Children ?? FindBlock(blockKey)?.Children ?? new List<FaToken>();
+        return ScopeOwner(blockKey, targetBlock)?.Children ?? new List<FaToken>();
     }
+
+    private FaBlockToken? ScopeOwner(string? blockKey, FaBlockToken? targetBlock) =>
+        blockKey == null ? null : targetBlock ?? FindBlock(blockKey);
 
     /// <summary>Removes all but the occurrence the game uses (see <see cref="FindEffective"/>)
     /// inside a block scope, or at top level when <paramref name="blockKey"/> is null.

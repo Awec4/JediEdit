@@ -108,9 +108,14 @@ public static class MbchValidator
 
     internal static IEnumerable<ValidationIssue> CheckFileLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums,
-        FaBlockToken? targetBlock = null) =>
-        LoadErrorCheck.Find(document, template, targetBlock)
+        FaBlockToken? targetBlock = null)
+    {
+        var loadErrors = LoadErrorCheck.Find(document, template, targetBlock);
+        return loadErrors
+            .Concat(LoadErrorCheck.FindUnclosedBlocks(document, targetBlock)
+                .Where(unclosed => loadErrors.All(e => e.Field != unclosed.Field)))
             .Concat(CheckFormatLimits(template, document, serialized, enums));
+    }
 
     private static IEnumerable<ValidationIssue> CheckFormatLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums)
@@ -364,6 +369,15 @@ public static class MbchValidator
 
                 break;
             }
+
+            // Free text with a list of known names. The list may be incomplete, so only warn.
+            case "string" when field.EnumRef != null:
+                if (enums.GetEnum(field.EnumRef) is { } known && !known.Contains(trimmed) && !field.IsStandalone(trimmed))
+                {
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a known {field.EnumRef} value.", false));
+                }
+
+                break;
 
             case "enum":
             {

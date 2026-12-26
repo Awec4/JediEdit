@@ -393,6 +393,12 @@ public sealed class EnumData
     public string? Source { get; set; }
     public List<string>? Games { get; set; }
     public IReadOnlyList<EnumValue> Values { get; set; } = [];
+
+    private HashSet<string>? _tokens;
+
+    /// <summary>Case-insensitive lookup for long lists. Call only once loading has finished.</summary>
+    internal bool Contains(string token) =>
+        (_tokens ??= Values.Select(v => v.Value).ToHashSet(StringComparer.OrdinalIgnoreCase)).Contains(token);
 }
 
 // ---------------------------------------------------------------------------
