@@ -57,7 +57,7 @@ as `alphaGen lightingSpecular` appear in the warnings.
 **GLM** shows the highest-detail mesh (LOD 0). Try
 `models/players/kyle/model.glm`. The summary includes bone and bolt counts
 and the referenced GLA path. Characters open on the first pose of that
-animation. The timeline covers the entire GLA, so you may see jumps between
+animation. The raw timeline covers the entire GLA, so you may see jumps between
 unrelated moves. If the animation is missing, damaged or incompatible, the
 viewer shows the bind pose and a warning. Hidden surfaces and attachment
 bolts are excluded from drawing.
@@ -111,7 +111,16 @@ to the same named meshes. Each pose is fitted to the viewport independently.
 Edits change the shared model across animations. A tag aligned in one pose
 can point elsewhere in another. The editor leaves the GLA unchanged.
 
-**MD3 and non-vehicle GLM playback** starts paused on frame 1. For a model with multiple frames, press
+**Named animations** appear when a character's GLA has a neighbouring
+`animation.cfg` with valid clips. Type part of a name such as `run` or press
+**Alt+Down** to browse all clips. Select one to pause on its first pose.
+The details show zero-based GLA indices and the signed rate. Negative rates
+play backwards. The slider counts from 1 in playback order. **Loop** starts
+at the clip's default setting. Some clips play an introduction once and
+repeat only the last few frames. Choose **Raw frames** to browse the whole
+GLA again. Missing or unusable clip data leaves raw playback available.
+
+**Raw MD3 and non-vehicle GLM playback** starts paused on frame 1. For a model with multiple frames, press
 **Play** to see the poses blend at 10 frames per second at **1×**. Use the
 speed menu to slow down or speed up the preview. **Loop** blends the last
 pose back into the first. Clear it to stop on the last pose.

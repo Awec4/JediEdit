@@ -184,7 +184,7 @@ radius and tags. Tag transforms place the local axes in matrix rows for
 No viewer controls or GPU resources are involved in decoding.
 
 `Md3Timeline` converts clock ticks into a pair of frame indices and a blend
-fraction. At 1× each interval lasts 100 ms. A looping clip has one extra
+fraction. At 1× each raw interval lasts 100 ms. A looping raw timeline has one extra
 interval to interpolate back to frame zero. `Md3Animation` uses one fit
 across all visible indexed poses, or tag origins for a tag-only file. It
 linearly interpolates positions and normals, normalizes the result for
@@ -257,6 +257,14 @@ Each viewport owns its sample, matrix and vertex buffers. It skins positions
 and normals once per visible vertex, normalizes the blended normal and expands
 indices in material order. The camera fit comes from the first pose and stays
 fixed as the skeleton moves.
+
+For non-vehicle GLMs, `AnimationClip` resolves `animation.cfg` beside the
+referenced GLA through the profile's asset resolver. The scene carries the
+valid clips. `Md3Timeline` translates clip-relative positions into absolute
+GLA samples in playback order, reversing both indices for negative rates.
+Loop values of −1 and 0 mean play once and repeat the entire clip respectively.
+A positive value counts trailing frames to repeat. The clock wraps elapsed
+time into that tail and the final interval blends into its first pose.
 
 ## Model tab
 

@@ -7,6 +7,7 @@ public sealed class PlaybackClock
 {
     private readonly TimeProvider _time;
     private long _timestamp;
+    private TimeSpan _loopStart;
     private double _speed = 1;
     private bool _loop = true;
     private bool _suspended;
@@ -20,13 +21,17 @@ public sealed class PlaybackClock
 
     public TimeSpan Duration { get; private set; }
 
-    public void SetDuration(TimeSpan duration)
+    public void SetDuration(TimeSpan duration, TimeSpan loopStart = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
+        if (loopStart < TimeSpan.Zero || loopStart >= duration)
+            throw new ArgumentOutOfRangeException(nameof(loopStart));
         Advance();
+        _loopStart = loopStart;
         Duration = duration;
         if (Position > Duration) Seek(Duration);
     }
+
     public TimeSpan Position { get; private set; }
     public bool IsPlaying { get; private set; }
     public bool IsRunning => IsPlaying && !_suspended;
@@ -99,7 +104,8 @@ public sealed class PlaybackClock
             {
                 if (_loop)
                 {
-                    Position = TimeSpan.FromTicks(Position.Ticks % Duration.Ticks);
+                    long length = Duration.Ticks - _loopStart.Ticks;
+                    Position = _loopStart + TimeSpan.FromTicks((Position.Ticks - Duration.Ticks) % length);
                 }
                 else
                 {

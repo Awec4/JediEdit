@@ -420,8 +420,15 @@ time and allocations before deciding whether GPU skinning is needed.
 
 ### 11. Browse named animations (07, 10)
 
-Read animation.cfg clip names, ranges, playback rates and loop information.
-Expose searchable clips and fall back to valid raw frames if metadata is absent.
+Implemented in [AnimationClip](../Services/Preview/AnimationClip.cs) and
+[Md3Timeline](../Services/Preview/Md3Timeline.cs). The Model tab searches
+clips beside the referenced GLA and keeps raw frames available. Tests cover
+reverse sampling, partial loops, invalid ranges, missing configuration and
+returning to raw frames.
+
+A local CPU check sampled the base Kyle model at whole and half frames for
+`BOTH_STAND1`, `BOTH_RUN1` and `BOTH_A1_BL_TR`. All 8,283 output vertices
+remained finite. This check did not compare rendered poses with the game.
 
 **Review** — test reverse playback, partial loops, invalid ranges and missing
 configuration. Verify standing, running and combat clips on a local character.

@@ -20,6 +20,53 @@ public sealed class PlaybackClockTests
     public PlaybackClockTests() => _clock = new(TimeSpan.FromSeconds(8), _time);
 
     [Fact]
+    public void ClipRangesMustFitTheSkeletonAndRatesMustBePlayable()
+    {
+        var clips = AnimationClip.Parse("""
+            BOTH_BAD -1 2 0 10
+            BOTH_EMPTY 0 0 0 20
+            BOTH_LONG 7 2 0 20
+            BOTH_OVERFLOW 2147483647 2 0 20
+            BOTH_ZERO 0 3 0 0
+            BOTH_INVALID 0 3 0 NaN
+            BOTH_LOOP 0 3 4 10
+            BOTH_RUN 0 2 0 20
+            both_run 3 5 2 -12.5 // last valid definition wins
+            """, 8);
+        Assert.Equal(new AnimationClip("both_run", 3, 5, 2, -12.5), Assert.Single(clips));
+    }
+
+    [Fact]
+    public void ReverseClipLoopsOnlyItsTailEvenWhenATickSkipsSeveralCycles()
+    {
+        var timeline = new Md3Timeline(_time);
+        timeline.Reset(10, new("reverse", 3, 5, 2, -20));
+        Assert.Equal(new Md3Sample(7, 6, 0), timeline.Sample);
+        timeline.Toggle();
+        _time.Advance(.225);
+        timeline.Tick();
+        Assert.Equal(new Md3Sample(3, 4, .5f), timeline.Sample);
+        _time.Advance(.25);
+        timeline.Tick();
+        Assert.Equal(new Md3Sample(4, 3, .5f), timeline.Sample);
+        timeline.Loop = false;
+        _time.Advance(.1);
+        timeline.Tick();
+        Assert.False(timeline.IsPlaying);
+        Assert.Equal(new Md3Sample(3, 3, 0), timeline.Sample);
+        timeline.Reset(10, new("still", 9, 1, -1, 30));
+        timeline.Toggle();
+        Assert.False(timeline.IsPlaying);
+        Assert.Equal(new Md3Sample(9, 9, 0), timeline.Sample);
+        timeline.Reset(10, new("forward", 1, 5, 0, 30));
+        timeline.Seek(1);
+        timeline.Step(1);
+        Assert.Equal(new Md3Sample(3, 4, 0), timeline.Sample);
+        timeline.Seek(4);
+        Assert.Equal(new Md3Sample(5, 1, 0), timeline.Sample);
+    }
+
+    [Fact]
     public void Md3MidpointAndLoopSeamMoveVerticesAndRotateTagsOnTheSameClock()
     {
         var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture()));

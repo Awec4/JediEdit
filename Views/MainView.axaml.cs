@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -35,11 +36,44 @@ public partial class MainView : UserControl
     {
         var timeline = ModelViewport.Timeline;
         bool updating = false;
+        ModelPreviewScene? scene = null;
+        ClipPicker.SelectionChanged += (_, _) =>
+        {
+            if (updating || scene == null || ClipPicker.SelectedItem is not string name) return;
+            var clip = scene.Clips.FirstOrDefault(c => c.Name == name);
+            if (clip == null || clip == timeline.Clip) return;
+            timeline.Reset(scene.FrameCount, clip);
+            string repeat = clip.LoopFrames switch
+            {
+                -1 => "once",
+                0 => "full loop",
+                _ => $"loop last {clip.LoopFrames} frames"
+            };
+            ClipDetails.Text = $"{clip.Name} · GLA {clip.Start}–{clip.Start + clip.Count - 1} · {clip.Fps} fps · default {repeat}";
+            ModelViewport.RefreshTimeline();
+        };
+        RawFrames.Click += (_, _) =>
+        {
+            ClipPicker.Text = "";
+            timeline.Reset(scene?.FrameCount ?? 0);
+            ModelViewport.RefreshTimeline();
+        };
+
         ModelViewport.TimelineChanged += () =>
         {
             updating = true;
             try
             {
+                if (!ReferenceEquals(scene, ModelViewport.Model))
+                {
+                    scene = ModelViewport.Model;
+                    ClipPicker.Text = "";
+                    ClipPicker.ItemsSource = scene?.Clips.Select(c => c.Name).ToArray();
+                    ClipBrowser.IsVisible = scene?.Clips.IsEmpty == false;
+                }
+                Md3Loop.IsChecked = timeline.Loop;
+                Md3Play.IsEnabled = timeline.Count > 1;
+                ClipDetails.IsVisible = timeline.Clip != null;
                 Md3Slider.Maximum = System.Math.Max(0, timeline.Count - 1);
                 Md3Slider.Value = System.Math.Min(Md3Slider.Maximum, timeline.Frame);
                 Md3Frame.Text = $"Frame {(int)timeline.Frame + 1} / {timeline.Count}";
@@ -62,6 +96,7 @@ public partial class MainView : UserControl
         Md3Last.Click += (_, _) => Seek(timeline.Count - 1);
         Md3Loop.IsCheckedChanged += (_, _) =>
         {
+            if (updating) return;
             timeline.Loop = Md3Loop.IsChecked == true;
             ModelViewport.RefreshTimeline();
         };

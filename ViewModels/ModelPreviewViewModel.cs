@@ -86,7 +86,10 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             {
                 return ModelPreviewScene.Create(mesh, token, skin, warning: $"Using bind pose. {ex.Message}");
             }
-            return ModelPreviewScene.Create(mesh, token, skin, gla);
+            return ModelPreviewScene.Create(mesh, token, skin, gla) with
+            {
+                Clips = AnimationClip.Load(resolver, mesh.GlaPath, gla.FrameCount, token)
+            };
         }
         var pose = VehiclePose.Load(resolver, mesh, selection, token);
         return ModelPreviewScene.CreateVehicle(mesh, pose, token, skin: skin);

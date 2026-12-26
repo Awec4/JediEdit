@@ -22,6 +22,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public ImmutableArray<RegionSurfaces> Regions { get; private init; } = [];
     public string? Selection { get; private init; }
     public int FrameCount { get; private init; }
+    public ImmutableArray<AnimationClip> Clips { get; init; } = [];
     public Md3Animation? Md3 { get; private init; }
     public GlmAnimation? Glm { get; private init; }
     public bool CanPlay => (Md3 != null || Glm != null) && FrameCount > 1;

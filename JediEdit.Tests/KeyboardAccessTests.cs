@@ -318,6 +318,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
         var slider = Find<Slider>(window, c => c.Name == "Md3Slider");
         Assert.Equal(!corrupt, slider.IsEffectivelyVisible);
+        Assert.Empty(viewport.Model!.Clips);
         if (corrupt)
         {
             Assert.Contains("compressed bone index", viewport.Model!.Warnings);
@@ -329,6 +330,36 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
             Assert.Equal(.5, viewport.Timeline.Frame);
             Assert.False(viewport.Timeline.IsPlaying);
         }
+        window.Close();
+    });
+
+    [Fact]
+    public Task CharacterClipsUseTheSharedRigDirectoryAndCanReturnToRawFrames() => Run(async () =>
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "models", "test"));
+        var rig = folder.CreateSubdirectory("shared");
+        string path = Path.Combine(folder.FullName, "model.glm");
+        File.WriteAllBytes(path, ModelFixtures.Glm("models/test/shared/rig", ModelFixtures.Mesh("body", default)));
+        File.WriteAllBytes(Path.Combine(rig.FullName, "rig.gla"), ModelFixtures.Gla(
+            (ModelFixtures.Turn(0), default), (ModelFixtures.Turn(45), default), (ModelFixtures.Turn(90), default)));
+        File.WriteAllText(Path.Combine(rig.FullName, "animation.cfg"), "BAD 2 2 0 10\nBOTH_RUN 1 2 -1 -20\n");
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([], [path]);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
+        var picker = Find<FilterableDropdown>(window, c => c.Name == "ClipPicker");
+        Assert.True(picker.IsEffectivelyVisible);
+        Assert.True(picker.ItemFilter!("run", Assert.Single(picker.ItemsSource!.Cast<string>())));
+        picker.SelectedItem = "BOTH_RUN";
+        Assert.Equal(2, viewport.Timeline.Count);
+        Assert.Equal(2, viewport.Timeline.Sample.First);
+        Assert.False(viewport.Timeline.Loop);
+        Find<Button>(window, c => c.Name == "RawFrames").Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Equal(3, viewport.Timeline.Count);
+        Assert.True(viewport.Timeline.Loop);
+        Assert.Equal(0, viewport.Timeline.Sample.First);
         window.Close();
     });
 
