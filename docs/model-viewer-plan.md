@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–09, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–12, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Next, evaluate and display skeletal poses in 10.
+Next, draw saber blades in 13.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -437,8 +437,15 @@ configuration. Verify standing, running and combat clips on a local character.
 
 ### 12. Attach weapons and hilts (07, 10)
 
-Map MD3 tags and Ghoul2 bolts to attachment transforms and update equipment
-with each pose. Keep standalone inspection available.
+Implemented in [Equipment](../Rendering/Equipment.cs). The Model tab attaches
+one MD3 or GLM to either hand. The main picker still opens standalone models.
+
+On Windows with Avalonia Headless, the Classic target and no game running,
+the synthetic `models/test/model.glm` and `models/test/hilt.glm` switched
+from the right bolt to the left and detached as expected. Numeric checks in
+[EquipmentTests](../JediEdit.Tests/EquipmentTests.cs) covered both hands
+at 0°, 45° and 90°, an interpolated MD3 weapon tag and missing-asset
+fallback. A visual comparison with an in-game grip remains open.
 
 **Review** — verify hand alignment in two poses, left/right selection and a
 missing bolt. A failed attachment must leave the character visible.

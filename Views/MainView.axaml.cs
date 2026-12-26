@@ -67,8 +67,8 @@ public partial class MainView : UserControl
                 if (!ReferenceEquals(scene, ModelViewport.Model))
                 {
                     scene = ModelViewport.Model;
-                    ClipPicker.Text = "";
                     ClipPicker.ItemsSource = scene?.Clips.Select(c => c.Name).ToArray();
+                    ClipPicker.Text = timeline.Clip?.Name ?? "";
                     ClipBrowser.IsVisible = scene?.Clips.IsEmpty == false;
                 }
                 Md3Loop.IsChecked = timeline.Loop;

@@ -15,11 +15,12 @@ public sealed record RegionSurfaces(DamageRegion Region, string Names);
 public readonly record struct ModelSurface(string Name, string Shader, int First, int Count);
 public readonly record struct MaterialBatch(int First, int Count, PreparedMaterial Material);
 
-public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, string Summary, string Warnings)
+public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, string Summary, string Warnings)
 {
     public ReadOnlyMemory<PreviewVertex> DamageVertices { get; private init; }
     public ImmutableArray<VehicleMarker> Markers { get; private init; } = [];
     public ImmutableArray<RegionSurfaces> Regions { get; private init; } = [];
+    internal string? ModelPath { get; init; }
     public string? Selection { get; private init; }
     public int FrameCount { get; private init; }
     public ImmutableArray<AnimationClip> Clips { get; init; } = [];
@@ -54,7 +55,10 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
                 .Select(s => new Mesh(s.Indices, Skin(s, bones, cancellation), s.TextureCoordinates,
                     s.SkinName, s.Shader, Glm: s)).ToArray(),
             $"{pose} · LOD 0 · Bones {model.BoneCount} · Bolts {model.Surfaces.Count(s => s.IsBolt)} · {model.GlaPath}",
-            string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla);
+            string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla) with
+        {
+            Bolts = model.Surfaces.Where(s => s.IsBolt).ToImmutableArray()
+        };
     }
 
     private static ImmutableArray<MeshVertex> Skin(GlmSurface surface, Matrix4x4[]? bones, CancellationToken token)
@@ -192,6 +196,8 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
             $"Surfaces {meshes.Length} · Vertices {meshes.Sum(s => s.Vertices.Length)} · Triangles {count / 3}";
         return new(vertices, $"{geometry} · {details}", warnings)
         {
+            Center = center,
+            Scale = scale,
             DamageVertices = damage,
             Md3 = animation,
             Glm = gla == null ? null : new(gla, meshes.Select(m => m.Glm!).ToImmutableArray(), center, scale),

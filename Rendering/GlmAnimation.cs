@@ -9,6 +9,8 @@ namespace JediEdit.Rendering;
 public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurface> Surfaces,
     Vector3 Center, float Scale)
 {
+    internal Equipment? Attachment { get; init; }
+
     public sealed class Player(GlmAnimation animation)
     {
         private readonly SkeletalPose _pose = new(animation.Skeleton);
@@ -32,6 +34,8 @@ public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurfa
                 }
                 foreach (int index in surface.Indices) output[cursor++] = _surface[index];
             }
+            if (animation.Attachment is { } item)
+                item.Write(VehiclePose.Bolt(item.Bolt!, _bones), output[cursor..]);
         }
     }
 }

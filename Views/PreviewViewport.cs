@@ -127,8 +127,16 @@ public sealed class PreviewViewport : Border
                 _pose = [];
                 Markers = Model?.Markers ?? [];
                 _glmPlayer = Model?.Glm is { } glm ? new(glm) : null;
-                Timeline.Reset(Model?.CanPlay == true ? Model.FrameCount : 0);
-                TimelineChanged?.Invoke();
+                // Equipment and skin reloads can replace the mesh while paused on a grip pose.
+                if (Model is { CanPlay: true, ModelPath: not null } current &&
+                    change.OldValue is ModelPreviewScene previous && previous.ModelPath == current.ModelPath &&
+                    previous.FrameCount == current.FrameCount && previous.Clips.SequenceEqual(current.Clips))
+                    RefreshTimeline();
+                else
+                {
+                    Timeline.Reset(Model?.CanPlay == true ? Model.FrameCount : 0);
+                    TimelineChanged?.Invoke();
+                }
                 Playback.Seek(TimeSpan.Zero);
                 if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
             }

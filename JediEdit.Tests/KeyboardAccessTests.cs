@@ -334,6 +334,44 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task EquipmentControlsSwitchHandsAndDetachWithKeyboard() => Run(async () =>
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "models", "test"));
+        string path = Path.Combine(folder.FullName, "model.glm");
+        File.WriteAllBytes(Path.Combine(folder.FullName, "rig.gla"), ModelFixtures.Gla(
+            (ModelFixtures.Turn(0), default), (ModelFixtures.Turn(90), default)));
+        File.WriteAllBytes(path, ModelFixtures.Glm("models/test/rig", ModelFixtures.Mesh("body", default),
+            ModelFixtures.Tag("*r_hand", default), ModelFixtures.Tag("*l_hand", System.Numerics.Vector3.UnitX)));
+        File.WriteAllBytes(Path.Combine(folder.FullName, "hilt.glm"),
+            ModelFixtures.Glm("static", ModelFixtures.Mesh("grip", default)));
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([], [path]);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var picker = Find<FilterableDropdown>(window, c => c.Name == "EquipmentPath");
+        Assert.True(picker.IsEffectivelyVisible);
+        Find<Slider>(window, c => c.Name == "Md3Slider").Value = .5;
+        picker.Text = "models/test/hilt.glm";
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
+        Assert.Contains("*r_hand", viewport.Model!.Summary);
+        Find<CheckBox>(window, c => c.Name == "LeftHand").Focus();
+        Press(window, PhysicalKey.Space);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("*l_hand", viewport.Model!.Summary);
+        Assert.Equal(.5, viewport.Timeline.Frame);
+        Find<Button>(window, c => c.Name == "DetachEquipment").Focus();
+        Press(window, PhysicalKey.Space);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(string.IsNullOrEmpty(picker.Text));
+        Assert.Single(viewport.Model!.Surfaces);
+        window.Close();
+    });
+
+    [Fact]
     public Task CharacterClipsUseTheSharedRigDirectoryAndCanReturnToRawFrames() => Run(async () =>
     {
         var folder = Directory.CreateDirectory(Path.Combine(_dir, "models", "test"));

@@ -221,7 +221,7 @@ materializes LOD 0. The hierarchy and mesh offset tables are relative to
 their own starts. A breadth-first walk validates parent and child links
 and computes visibility. An off surface can have visible children.
 Only the no-descendants flag suppresses a subtree. Bolt geometry stays
-available to future attachment code.
+available for hand attachments and vehicle markers.
 
 `GlmModel` retains the authored animation name, shader names, surface
 flags, local bone palettes and global bone indices. Each vertex has one
@@ -297,6 +297,15 @@ The OpenGL backend uses clockwise model winding and replays all ranges into
 the glow mask so occluders and cutouts still apply. The viewport clock drives
 material animation independently of pose selection. Damage colours bypass
 material passes.
+
+For equipment, the scene appends rigid surfaces before material preparation
+so both models share the texture and triangle budgets. The character alone
+sets the camera fit. MD3 uses the interpolated tag transform. GLM skins the
+three bolt vertices with the same matrices as the body. Vertex 2 is the
+origin, X points toward vertex 0 and Y follows the edge from 0 to 1 after
+removing its X component. Z completes the right-handed basis. Equipment
+positions and normals use that basis before the parent root rotation.
+An unusable attachment leaves the original scene and adds a warning.
 
 Vehicle pose changes preserve the camera. The scene skins visible vertices
 and normals and prepares a second vertex buffer with fighter damage colors.

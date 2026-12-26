@@ -88,6 +88,16 @@
                 <CheckBox Grid.Column="2" Content="Animate materials" Name="AnimateMaterials"
                           IsVisible="{Binding ModelPreview.Preview.HasAnimation, FallbackValue=False}" />
               </Grid>
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8"
+                    IsVisible="{Binding !ModelPreview.Preview.IsVehicle, FallbackValue=False}">
+                <TextBlock Text="Equipment" VerticalAlignment="Center" />
+                <views:FilterableDropdown Grid.Column="1" Name="EquipmentPath" AutomationProperties.Name="Weapon or hilt"
+                                          ItemsSource="{Binding ModelPreview.Paths}"
+                                          Text="{Binding ModelPreview.EquipmentPath, Mode=TwoWay}"
+                                          PlaceholderText="Search weapons or hilts (MD3 or GLM)" />
+                <CheckBox Grid.Column="2" Name="LeftHand" Content="Left hand" IsChecked="{Binding ModelPreview.LeftHand}" />
+                <Button Grid.Column="3" Name="DetachEquipment" Content="Detach" Command="{Binding ModelPreview.DetachEquipment}" />
+              </Grid>
               <WrapPanel>
                 <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox Name="ModelRenderer" AutomationProperties.Name="Game renderer" MinWidth="104" />

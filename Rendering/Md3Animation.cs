@@ -10,6 +10,9 @@ namespace JediEdit.Rendering;
 public sealed class Md3Animation(ImmutableArray<Md3Frame> frames, ImmutableArray<Md3Surface> surfaces,
     Vector3 center, float scale)
 {
+    internal Equipment? Attachment { get; init; }
+    internal Md3Animation Attach(Equipment item) => new(frames, surfaces, center, scale) { Attachment = item };
+
     public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output)
     {
         int cursor = 0;
@@ -34,6 +37,8 @@ public sealed class Md3Animation(ImmutableArray<Md3Frame> frames, ImmutableArray
                     Vector3.Normalize(normal), surface.TextureCoordinates[index], out _);
             }
         }
+        if (Attachment is { } item)
+            item.Write(Tag(sample, item.TagIndex), output[cursor..]);
     }
 
     public Md3Tag Tag(Md3Sample sample, int index)

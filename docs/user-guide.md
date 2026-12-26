@@ -62,6 +62,19 @@ unrelated moves. If the animation is missing, damaged or incompatible, the
 viewer shows the bind pose and a warning. Hidden surfaces and attachment
 bolts are excluded from drawing.
 
+**Weapons and hilts** — Open a character first. In **Equipment**, search for
+a weapon or hilt model or enter its MD3 or GLM game path. The viewer attaches
+one item to the right hand by default. Check **Left hand** to switch sides.
+Scrub or play an animation to inspect the grip. Changing hands keeps the
+current frame. **Detach** removes the item. To inspect a weapon by itself,
+open it in the main model picker.
+
+The viewer uses the item's original origin, its first MD3 frame or GLM bind
+pose, and its automatic skin. It looks for hand bolts such as `*r_hand` and
+`*l_hand` or MD3 tags such as `tag_weapon` and `tag_weapon2`. If the selected
+hand or equipment is unavailable, a warning appears and the character stays
+visible. These controls change only the preview. Saber blades are not drawn.
+
 **Vehicles** — Select a `.veh` row and open **Model**. JediEdit follows the
 block's `model` field and starts in **Flight**. A GLM opened directly also
 gets vehicle controls if it contains an `*exhaust1` bolt. Choose **Rest** for

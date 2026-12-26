@@ -89,14 +89,21 @@ internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? War
     // takes NEGATIVE_Y from the bolt matrix. GLM model forward is -Y before root rotation.
     internal static Vector3? BoltDirection(GlmSurface surface, Matrix4x4[]? bones)
     {
+        return Bolt(surface, bones) is { } tag ? -tag.AxisY : null;
+    }
+
+    internal static Md3Tag? Bolt(GlmSurface surface, Matrix4x4[]? bones)
+    {
         var v = surface.Vertices;
         if (v.Length < 3) return null;
-        var origin = Position(surface, 0, bones);
-        var axis = Vector3.Normalize(origin - Position(surface, 2, bones));
-        var edge = Position(surface, 1, bones) - origin;
+        var origin = Position(surface, 2, bones);
+        var first = Position(surface, 0, bones);
+        var axis = Vector3.Normalize(first - origin);
+        var edge = Position(surface, 1, bones) - first;
         var projected = edge - Vector3.Dot(edge, axis) * axis;
         if (!(projected.LengthSquared() > 1e-10f * edge.LengthSquared())) return null;
-        return -Vector3.Normalize(projected);
+        var y = Vector3.Normalize(projected);
+        return new(surface.Name, origin, axis, y, Vector3.Normalize(Vector3.Cross(axis, y)));
     }
 
 }

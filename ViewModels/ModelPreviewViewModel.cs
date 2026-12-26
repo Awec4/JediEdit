@@ -124,10 +124,39 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             value ??= "";
             if (_path == value) return;
             this.RaiseAndSetIfChanged(ref _path, value);
+            this.RaiseAndSetIfChanged(ref _equipmentPath, "", nameof(EquipmentPath));
             ResetSkin();
             Loading = LoadAsync();
         }
     }
+
+    private string _equipmentPath = "";
+    private bool _leftHand;
+    public string EquipmentPath
+    {
+        get => _equipmentPath;
+        set
+        {
+            value ??= "";
+            if (value == _equipmentPath) return;
+            bool reload = AssetIndex.IsPreviewModel(_equipmentPath) || AssetIndex.IsPreviewModel(value);
+            this.RaiseAndSetIfChanged(ref _equipmentPath, value);
+            if (reload) Loading = LoadAsync(preservePose: true);
+        }
+    }
+
+    public bool LeftHand
+    {
+        get => _leftHand;
+        set
+        {
+            if (_leftHand == value) return;
+            this.RaiseAndSetIfChanged(ref _leftHand, value);
+            if (AssetIndex.IsPreviewModel(EquipmentPath)) Loading = LoadAsync(preservePose: true);
+        }
+    }
+
+    public void DetachEquipment() => EquipmentPath = "";
 
     private string _skin = SkinResolver.Automatic;
     private string[] _skinPaths = [];
@@ -247,15 +276,33 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             var profile = _profile;
             var path = Path;
             var skin = Skin;
+            var equipment = EquipmentPath;
+            bool left = LeftHand;
             bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference?.Path, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
             var result = _load != null ? await _load(profile, path, request.Token)
                 : await Task.Run(() => Load(profile, path, skin, vehicle, selection, request.Token), request.Token);
-            if (_load == null)
+            if (_load == null && !result.IsVehicle && AssetIndex.IsPreviewModel(equipment))
+            {
+                try
+                {
+                    var combined = await Task.Run(() => result.Attach(new AssetResolver(profile), equipment, left,
+                        request.Token), request.Token);
+                    result = await ModelMaterialResolver.PrepareAsync(combined, profile, request.Token);
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
+                    or UnauthorizedAccessException or NotSupportedException or OverflowException)
+                {
+                    string warning = $"Cannot attach {equipment}. {ex.Message}";
+                    result = result with { Warnings = (warning + Environment.NewLine + result.Warnings).Trim() };
+                    result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token);
+                }
+            }
+            else if (_load == null)
                 result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token);
             if (request.IsCancellationRequested) return;
             Status = result.Summary;
-            Preview = result;
+            Preview = result with { ModelPath = path };
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
