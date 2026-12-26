@@ -1,0 +1,18 @@
+<Project>
+  <!-- SkiaSharp and HarfBuzzSharp ship native libraries for 17 platforms plus large debug
+       symbols. Never copy the symbols, and copy only the host's libraries to Debug output.
+       Release output keeps every platform. -->
+  <Target Name="TrimNativeAssets" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+      <!-- macOS libraries use the plain "osx" identifier. -->
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+                                    Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native'
+                                      And '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '$(NETCoreSdkRuntimeIdentifier)'
+                                      And !('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == 'osx' And $([MSBuild]::IsOSPlatform('OSX')))" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -22,6 +22,17 @@ application project directly.
 dotnet test JediEdit.sln
 ```
 
+Tests marked `[CorpusFact]` or `[CorpusTheory]` have the trait `Category=Corpus`. For a
+quicker run that leaves them out, use:
+
+```powershell
+dotnet test JediEdit.sln --filter "Category!=Corpus"
+```
+
+Run the full suite before finishing a change, because only the corpus tests check real game
+files. Debug builds copy native graphics libraries for the current platform only, and no build
+copies their debug symbols; see `Directory.Build.targets`.
+
 ## Test corpus
 
 Some tests cover real game files from the `ExampleFiles/` directory at the
@@ -40,8 +51,11 @@ repository root. The corpus is gitignored and not part of the repository.
 Tests that need the corpus use `[CorpusFact]` or `[CorpusTheory]` (defined in
 `JediEdit.Tests/TestAttributes.cs`). They are reported as skipped when the
 directory is missing. A test that needs a specific pk3 names it, as in
-`[CorpusFact(Archive = "assets1.pk3")]`, and is also skipped when that archive is missing. Golden round-trip tests enumerate every recognized text file
-under `ExampleFiles/` and assert parse/serialize byte identity.
+`[CorpusFact(Archive = "assets1.pk3")]`, and is also skipped when that archive is missing.
+
+`FaRoundTripTests.CorpusFiles_RoundTripByteIdentical` checks every recognized text file under
+`ExampleFiles/` for parse/serialize byte identity. It is one test, and a failure lists the
+number of changed files and the first 10.
 
 To run with the corpus, place the sample files under `ExampleFiles/` in the repo
 root. `TestPaths` (in `JediEdit.Tests/FaRoundTripTests.cs`) locates the repo root

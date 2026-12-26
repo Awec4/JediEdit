@@ -1,10 +1,14 @@
 using Xunit;
+using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace JediEdit.Tests;
 
 /// <summary>Fact that is reported as skipped (with a clear reason) when the
-/// gitignored ExampleFiles corpus is not available on the machine.</summary>
-public sealed class CorpusFactAttribute : FactAttribute
+/// gitignored ExampleFiles corpus is not available on the machine. Tagged
+/// <c>Category=Corpus</c> so quick runs can filter it out.</summary>
+[TraitDiscoverer(CorpusTraitDiscoverer.TypeName, CorpusTraitDiscoverer.AssemblyName)]
+public sealed class CorpusFactAttribute : FactAttribute, ITraitAttribute
 {
     private string? _archive;
 
@@ -19,7 +23,8 @@ public sealed class CorpusFactAttribute : FactAttribute
 }
 
 /// <summary>Theory counterpart of <see cref="CorpusFactAttribute"/>.</summary>
-public sealed class CorpusTheoryAttribute : TheoryAttribute
+[TraitDiscoverer(CorpusTraitDiscoverer.TypeName, CorpusTraitDiscoverer.AssemblyName)]
+public sealed class CorpusTheoryAttribute : TheoryAttribute, ITraitAttribute
 {
     private string? _archive;
 
@@ -42,4 +47,13 @@ internal static class CorpusSkip
             ? $"Corpus archive {archive} was not found in ExampleFiles or {CorpusArchives.SettingsFileName}."
             : null;
     }
+}
+
+public sealed class CorpusTraitDiscoverer : ITraitDiscoverer
+{
+    internal const string TypeName = "JediEdit.Tests.CorpusTraitDiscoverer";
+    internal const string AssemblyName = "JediEdit.Tests";
+
+    public IEnumerable<KeyValuePair<string, string>> GetTraits(IAttributeInfo traitAttribute) =>
+        [new("Category", "Corpus")];
 }

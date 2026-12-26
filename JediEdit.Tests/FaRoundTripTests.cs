@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using JediEdit.Models.Fa;
 using Xunit;
 
@@ -71,52 +73,42 @@ public static class ExampleFileLocator
 
 public class FaRoundTripTests
 {
-    public static IEnumerable<object[]> ExampleFilesData()
+    /// <summary>One test for the whole corpus: a case per file made a parser bug print
+    /// thousands of near-identical failures.</summary>
+    [CorpusFact]
+    public void CorpusFiles_RoundTripByteIdentical()
     {
-        if (!Directory.Exists(TestPaths.ExampleFiles))
+        const int shown = 10;
+        var failures = new ConcurrentBag<string>();
+        Parallel.ForEach(ExampleFileLocator.FindTextFiles(TestPaths.ExampleFiles), path =>
         {
-            return [];
-        }
+            string? problem = RoundTripProblem(path);
+            if (problem != null) failures.Add($"{Path.GetRelativePath(TestPaths.ExampleFiles, path)}: {problem}");
+        });
 
-        return ExampleFileLocator.FindTextFiles(TestPaths.ExampleFiles)
-            .Select(f => new object[] { f });
+        Assert.True(failures.IsEmpty, $"Round-trip failed for {failures.Count} files, first {shown}:\n" +
+            string.Join("\n", failures.Order(StringComparer.Ordinal).Take(shown)));
     }
 
-    [CorpusTheory]
-    [MemberData(nameof(ExampleFilesData))]
-    public void ParseAndSerialize_IsByteIdentical(string filePath)
+    private static string? RoundTripProblem(string path)
     {
-        byte[] bytes = File.ReadAllBytes(filePath);
-        var detected = EncodingDetector.Detect(bytes);
-
-        string text = detected.Encoding.GetString(bytes, detected.BomLength, bytes.Length - detected.BomLength);
-        FaDocument document = FaParser.Parse(text);
-        string serialized = document.Serialize();
-
-        byte[] outBytes = detected.Encoding.GetBytes(serialized);
-        if (detected.BomLength > 0)
+        try
         {
-            byte[] bom = detected.Encoding.GetBytes("\uFEFF");
-            outBytes = bom.Concat(outBytes).ToArray();
+            byte[] bytes = File.ReadAllBytes(path);
+            var detected = EncodingDetector.Detect(bytes);
+            string text = detected.Encoding.GetString(bytes, detected.BomLength, bytes.Length - detected.BomLength);
+            string serialized = FaParser.Parse(text).Serialize();
+            if (!string.Equals(text, serialized, StringComparison.Ordinal)) return "text changed";
+
+            byte[] bom = detected.BomLength > 0 ? detected.Encoding.GetBytes("\uFEFF") : [];
+            return bytes.AsSpan().SequenceEqual([.. bom, .. detected.Encoding.GetBytes(serialized)])
+                ? null
+                : "bytes changed";
         }
-
-        Assert.True(
-            bytes.AsSpan().SequenceEqual(outBytes),
-            $"Round-trip failed for {Path.GetRelativePath(TestPaths.RepoRoot, filePath)}");
-    }
-
-    [CorpusTheory]
-    [MemberData(nameof(ExampleFilesData))]
-    public void ParseAndSerialize_IsStableAcrossReparse(string filePath)
-    {
-        byte[] bytes = File.ReadAllBytes(filePath);
-        var detected = EncodingDetector.Detect(bytes);
-
-        string text = detected.Encoding.GetString(bytes, detected.BomLength, bytes.Length - detected.BomLength);
-        string once = FaParser.Parse(text).Serialize();
-        string twice = FaParser.Parse(once).Serialize();
-
-        Assert.Equal(once, twice);
+        catch (Exception ex)
+        {
+            return ex.GetType().Name + ": " + ex.Message;
+        }
     }
 
     [CorpusFact]

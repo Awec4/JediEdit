@@ -40,12 +40,15 @@ Everything a command prints stays in context for the rest of the session.
 - **Read:** find the member with `rg -n`, then read that line range. Do not print whole
   files over about 300 lines, and do not re-read a file you just edited.
 - **Git:** run `git diff --stat` first, then diff only the files you need.
-- **Test:** while working, run only the affected classes. Run the full suite once before
-  finishing; both commands print little when tests pass. If many tests fail, fix the
-  first failure before printing the rest.
+- **Test:** while working, run only the affected classes, or everything except the corpus
+  tests (`Category!=Corpus`). Run the full suite once before finishing; these commands print
+  little when tests pass. If many tests fail, fix the first failure before printing the rest.
+- Check many files in one test that reports a count and the first few failures, not one
+  theory case per file.
 
 ```powershell
 dotnet test JediEdit.sln --nologo --filter "FullyQualifiedName~SaveServiceTests"
+dotnet test JediEdit.sln --nologo --filter "Category!=Corpus"
 dotnet test JediEdit.sln --nologo
 ```
 

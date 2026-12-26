@@ -72,6 +72,7 @@ dotnet run --project JediEdit.csproj
 
 ```powershell
 dotnet test JediEdit.sln
+dotnet test JediEdit.sln --filter "Category!=Corpus"  # quicker, no game files
 ```
 
 Tests that need the sample corpus under `ExampleFiles/` (gitignored) use
