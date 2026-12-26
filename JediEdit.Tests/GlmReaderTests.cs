@@ -182,7 +182,7 @@ public sealed class GlmReaderTests
             Frames = [md3.Frames[0]],
             Surfaces = [.. md3.Surfaces.Select(s => s with { Frames = [s.Frames[0]] })]
         };
-        Assert.False(ModelPreviewScene.Create(md3).CanPlayMd3);
+        Assert.False(ModelPreviewScene.Create(md3).CanPlay);
         var parts = md3.Surfaces.Select(s => s.Frames[0].Select(v => new Vector3(v.Position.Y, -v.Position.X, v.Position.Z)).ToArray())
             .Select((v, i) => new ModelFixtures.Part($"part{i}", v[0], v[1], v[2])).ToArray();
         var glm = GlmReader.Read(ModelFixtures.Glm("models/test/rig", parts));

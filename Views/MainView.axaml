@@ -97,7 +97,7 @@
                            Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
               </WrapPanel>
               <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
-              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlayMd3, FallbackValue=False}">
+              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlay, FallbackValue=False}">
                 <WrapPanel>
                   <Button Name="Md3First" Content="First" Margin="0,0,4,0" />
                   <Button Name="Md3Previous" Content="Previous" Margin="0,0,4,0" />
@@ -105,10 +105,10 @@
                   <Button Name="Md3Next" Content="Next" Margin="0,0,4,0" />
                   <Button Name="Md3Last" Content="Last" Margin="0,0,8,0" />
                   <CheckBox Name="Md3Loop" Content="Loop" IsChecked="True" Margin="0,0,8,0" />
-                  <ComboBox Name="Md3Speed" AutomationProperties.Name="MD3 playback speed" MinWidth="82" />
+                  <ComboBox Name="Md3Speed" AutomationProperties.Name="Model playback speed" MinWidth="82" />
                 </WrapPanel>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Slider Name="Md3Slider" AutomationProperties.Name="MD3 frame" Minimum="0" SmallChange="1" />
+                  <Slider Name="Md3Slider" AutomationProperties.Name="Model frame" Minimum="0" SmallChange="1" />
                   <TextBlock Grid.Column="1" Name="Md3Frame" VerticalAlignment="Center" />
                 </Grid>
               </StackPanel>

@@ -300,6 +300,38 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         return Task.CompletedTask;
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task GlmPlaybackChecksLaterFramesBeforeEnablingScrubbing(bool corrupt) => Run(async () =>
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "models", "test"));
+        string path = Path.Combine(folder.FullName, "model.glm");
+        File.WriteAllBytes(path, ModelFixtures.Glm("models/test/rig", ModelFixtures.Mesh("body", default)));
+        var data = ModelFixtures.Gla((ModelFixtures.Turn(0), default), (ModelFixtures.Turn(90), default));
+        if (corrupt) data[BitConverter.ToInt32(data, 80) + 3] = 255;
+        File.WriteAllBytes(Path.Combine(folder.FullName, "rig.gla"), data);
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([], [path]);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
+        var slider = Find<Slider>(window, c => c.Name == "Md3Slider");
+        Assert.Equal(!corrupt, slider.IsEffectivelyVisible);
+        if (corrupt)
+        {
+            Assert.Contains("compressed bone index", viewport.Model!.Warnings);
+            Assert.Contains("Bind pose", viewport.Model.Summary);
+        }
+        else
+        {
+            slider.Value = .5;
+            Assert.Equal(.5, viewport.Timeline.Frame);
+            Assert.False(viewport.Timeline.IsPlaying);
+        }
+        window.Close();
+    });
+
     [Fact]
     public Task Md3ControlsPauseOnScrubSuspendWhenHiddenAndResetOnModelSwitch() => Run(async () =>
     {

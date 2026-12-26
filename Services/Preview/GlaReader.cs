@@ -99,12 +99,11 @@ public static class GlaReader
         return animation.SkinMatrices(frame);
     }
 
-    internal static ImmutableArray<GlaTransform> Sample(ReadOnlySpan<byte> data, int count, int frames, int frame)
+    internal static void Sample(ReadOnlySpan<byte> data, Span<GlaTransform> samples, int frames, int frame)
     {
         if ((uint)frame >= frames) throw new InvalidDataException("Invalid GLA frame number.");
-        int p = Int(data, 80) + 3 * frame * count, pool = Int(data, 88);
-        var samples = ImmutableArray.CreateBuilder<GlaTransform>(count);
-        for (int i = 0; i < count; i++, p += 3)
+        int p = Int(data, 80) + 3 * frame * samples.Length, pool = Int(data, 88);
+        for (int i = 0; i < samples.Length; i++, p += 3)
         {
             int index = data[p] | data[p + 1] << 8 | data[p + 2] << 16;
             if (index >= (data.Length - pool) / RecordSize)
@@ -114,10 +113,9 @@ public static class GlaReader
                 Component(record, 6), Component(record, 0));
             if (MathF.Abs(rotation.LengthSquared() - 1) > 0.01f)
                 throw new InvalidDataException("Invalid GLA rotation.");
-            samples.Add(new(Quaternion.Normalize(rotation),
-                new(Translation(record, 8), Translation(record, 10), Translation(record, 12))));
+            samples[i] = new(Quaternion.Normalize(rotation),
+                new(Translation(record, 8), Translation(record, 10), Translation(record, 12)));
         }
-        return samples.MoveToImmutable();
     }
 
     private static int Int(ReadOnlySpan<byte> data, int p) => BinaryPrimitives.ReadInt32LittleEndian(data[p..]);

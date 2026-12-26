@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using JediEdit.Models.Game;
+using JediEdit.Models.Preview;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 using ReactiveUI;
@@ -73,7 +74,20 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin);
         var mesh = GlmReader.Read(bytes, token);
         if (!vehicle && !mesh.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase)))
-            return ModelPreviewScene.Create(mesh, token, skin);
+        {
+            GlaAnimation gla;
+            try
+            {
+                gla = resolver.ResolveGla(mesh, token);
+                gla.ValidatePlayback(token);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
+                or UnauthorizedAccessException or NotSupportedException or OverflowException)
+            {
+                return ModelPreviewScene.Create(mesh, token, skin, warning: $"Using bind pose. {ex.Message}");
+            }
+            return ModelPreviewScene.Create(mesh, token, skin, gla);
+        }
         var pose = VehiclePose.Load(resolver, mesh, selection, token);
         return ModelPreviewScene.CreateVehicle(mesh, pose, token, skin: skin);
     }

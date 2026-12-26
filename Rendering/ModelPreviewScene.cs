@@ -23,7 +23,8 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public string? Selection { get; private init; }
     public int FrameCount { get; private init; }
     public Md3Animation? Md3 { get; private init; }
-    public bool CanPlayMd3 => Md3 != null && FrameCount > 1;
+    public GlmAnimation? Glm { get; private init; }
+    public bool CanPlay => (Md3 != null || Glm != null) && FrameCount > 1;
     public bool HasMd3Tags => Md3 != null && !Markers.IsEmpty;
     public bool IsVehicle => !Regions.IsEmpty;
     public ImmutableArray<ModelSurface> Surfaces { get; private init; } = [];
@@ -32,7 +33,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
     public bool HasAnimation => MaterialDuration > TimeSpan.Zero;
 
     private readonly record struct Mesh(ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
-        ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null);
+        ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null, GlmSurface? Glm = null);
 
     public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null) =>
         Build(model.Surfaces.Select(s => new Mesh(s.Indices, s.Frames[0], s.TextureCoordinates,
@@ -40,11 +41,32 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
             $"Tags {model.Frames[0].Tags.Length} · Frames {model.Frames.Length}",
             string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model);
 
-    public static ModelPreviewScene Create(GlmModel model, CancellationToken cancellation = default, SkinResolver? skin = null) =>
-        Build(model.Surfaces.Where(s => s.VisibleByDefault)
-                .Select(s => new Mesh(s.Indices, s.Vertices, s.TextureCoordinates, s.SkinName, s.Shader)).ToArray(),
-            $"Bind pose · LOD 0 · Bones {model.BoneCount} · Bolts {model.Surfaces.Count(s => s.IsBolt)} · {model.GlaPath}",
-            string.Join(Environment.NewLine, model.Warnings), cancellation, ghoul2: true, skin: skin);
+    public static ModelPreviewScene Create(GlmModel model, CancellationToken cancellation = default,
+        SkinResolver? skin = null, GlaAnimation? gla = null, string? warning = null)
+    {
+        if (gla != null && gla.Bones.Length != model.BoneCount)
+            throw new InvalidDataException("GLA bone count mismatch.");
+        var bones = gla?.SkinMatrices(0);
+        string pose = gla == null ? "Bind pose" : $"GLA · Frames {gla.FrameCount}";
+        var warnings = warning == null ? model.Warnings : model.Warnings.Add(warning);
+        return Build(model.Surfaces.Where(s => s.VisibleByDefault)
+                .Select(s => new Mesh(s.Indices, Skin(s, bones, cancellation), s.TextureCoordinates,
+                    s.SkinName, s.Shader, Glm: s)).ToArray(),
+            $"{pose} · LOD 0 · Bones {model.BoneCount} · Bolts {model.Surfaces.Count(s => s.IsBolt)} · {model.GlaPath}",
+            string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla);
+    }
+
+    private static ImmutableArray<MeshVertex> Skin(GlmSurface surface, Matrix4x4[]? bones, CancellationToken token)
+    {
+        if (bones == null) return surface.Vertices;
+        var vertices = ImmutableArray.CreateBuilder<MeshVertex>(surface.Vertices.Length);
+        for (int i = 0; i < surface.Vertices.Length; i++)
+        {
+            if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
+            vertices.Add(SkeletalPose.Skin(surface, i, bones));
+        }
+        return vertices.MoveToImmutable();
+    }
 
     internal static ModelPreviewScene CreateVehicle(GlmModel model, VehiclePose pose, CancellationToken cancellation,
         int highlight = -1, SkinResolver? skin = null)
@@ -53,21 +75,8 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
         if (surfaces.Sum(s => (long)s.Indices.Length) > 3 * 524288)
             throw new InvalidDataException("Vehicle exceeds the preview triangle budget.");
         string? selected = highlight >= 0 ? model.Surfaces[highlight].Name : null;
-        var meshes = surfaces.Select(s =>
-        {
-            if (pose.Bones == null) return new Mesh(s.Indices, s.Vertices, s.TextureCoordinates, s.Name, s.Shader);
-            var vertices = ImmutableArray.CreateBuilder<MeshVertex>(s.Vertices.Length);
-            for (int i = 0; i < s.Vertices.Length; i++)
-            {
-                if ((i & 4095) == 0) cancellation.ThrowIfCancellationRequested();
-                var normal = Vector3.Zero;
-                foreach (var w in s.Weights[i])
-                    normal += Vector3.TransformNormal(s.Vertices[i].Normal, pose.Bones[w.BoneIndex]) * w.Weight;
-                if (normal.LengthSquared() > 0) normal = Vector3.Normalize(normal);
-                vertices.Add(new(VehiclePose.Position(s, i, pose.Bones), normal));
-            }
-            return new Mesh(s.Indices, vertices.MoveToImmutable(), s.TextureCoordinates, s.Name, s.Shader);
-        }).ToArray();
+        var meshes = surfaces.Select(s => new Mesh(s.Indices, Skin(s, pose.Bones, cancellation),
+            s.TextureCoordinates, s.Name, s.Shader)).ToArray();
 
         var markers = ImmutableArray.CreateBuilder<VehicleMarker>();
         var tags = VehicleTags.From(model, pose.Bones);
@@ -97,7 +106,7 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
 
     private static ModelPreviewScene Build(Mesh[] meshes, string details, string warnings,
         CancellationToken cancellation, bool ghoul2 = false, ImmutableArray<VehicleMarker> markers = default,
-        string? selected = null, SkinResolver? skin = null, Md3Model? md3 = null)
+        string? selected = null, SkinResolver? skin = null, Md3Model? md3 = null, GlaAnimation? gla = null)
     {
         if (skin != null)
         {
@@ -184,7 +193,8 @@ public sealed record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, s
         {
             DamageVertices = damage,
             Md3 = animation,
-            FrameCount = md3?.Frames.Length ?? 0,
+            Glm = gla == null ? null : new(gla, meshes.Select(m => m.Glm!).ToImmutableArray(), center, scale),
+            FrameCount = md3?.Frames.Length ?? gla?.FrameCount ?? 0,
             Surfaces = ranges.ToImmutable(),
             Markers = sceneMarkers,
             Regions = markers.IsDefault ? [] : Enum.GetValues<DamageRegion>().Select(region =>

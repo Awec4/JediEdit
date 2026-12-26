@@ -4,6 +4,7 @@ using System.Numerics;
 using JediEdit.Models.Game;
 using JediEdit.Models.Preview;
 using JediEdit.Services.Preview;
+using JediEdit.Rendering;
 
 namespace JediEdit.Tests;
 
@@ -59,12 +60,59 @@ public sealed class GlaReaderTests : TempFolderTests
     }
 
     [Fact]
+    public void InterpolatesAboutBindJointAndSkinsWeightedPositionsAndNormals()
+    {
+        var data = Fixture();
+        // A half-turn about the child's bind origin X=2 maps X to 4-X.
+        data[Frames + 6] = 0;
+        data[Frames + 9] = 1;
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(Pool + 14 + 8), 32768 + 4 * 64);
+        var pose = new SkeletalPose(GlaReader.Read(data));
+        var bones = new Matrix4x4[2];
+        pose.Evaluate(default, bones);
+        Assert.All(bones, matrix => Assert.Equal(Matrix4x4.Identity, matrix));
+        pose.Evaluate(new(0, 1, .5f), bones);
+        var surface = new GlmSurface("hand", "", 0, -1, [], true, [0, 1], [0],
+            [new(new(3, 0, 0), Vector3.UnitX)], [Vector2.Zero], [[new(0, .25f), new(1, .75f)]]);
+        var vertex = SkeletalPose.Skin(surface, 0, bones);
+        Assert.True(Vector3.Distance(new(2.25f, .75f, 0), vertex.Position) < 1e-5f);
+        Assert.True(Vector3.Distance(Vector3.Normalize(new(1, 3, 0)), vertex.Normal) < 1e-5f);
+    }
+
+    [Fact]
+    public void PlayerUsesFixedFitAndPreservesSurfaceOrderAcrossFrames()
+    {
+        var mesh = GlmReader.Read(ModelFixtures.Glm("rig", ModelFixtures.Mesh("body", Vector3.Zero),
+            ModelFixtures.Tag("*hand", Vector3.Zero), ModelFixtures.Mesh("head", Vector3.UnitZ)));
+        var gla = GlaReader.Read(ModelFixtures.Gla((Quaternion.Identity, Vector3.UnitX),
+            (Quaternion.Identity, 3 * Vector3.UnitX)));
+        var scene = ModelPreviewScene.Create(mesh, gla: gla);
+        Assert.True(scene.CanPlay);
+        Assert.Equal(6, scene.Vertices.Length);
+        var player = new GlmAnimation.Player(scene.Glm!);
+        var vertices = new PreviewVertex[6];
+        player.WriteVertices(default, vertices);
+        Assert.Equal(scene.Vertices.ToArray(), vertices);
+        player.WriteVertices(new(0, 1, .5f), vertices);
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            var original = scene.Vertices.Span[i];
+            var expected = original.Position - Vector3.UnitZ * scene.Glm!.Scale;
+            Assert.True(Vector3.Distance(expected, vertices[i].Position) < 1e-5f);
+            Assert.Equal(original.UV, vertices[i].UV);
+        }
+    }
+
+    [Fact]
     public void FrameUsesParentRotationAfterLocalTranslation()
     {
         var data = Fixture();
         Assert.Equal(Matrix4x4.Identity, GlaReader.ReadFrame(data, 2, 0)[1]);
         var child = GlaReader.ReadFrame(data, 2, 1)[1];
         Assert.Equal(new Vector3(-3, 0, 0), Vector3.Transform(Vector3.UnitX, child));
+        var matrices = new Matrix4x4[2];
+        new SkeletalPose(GlaReader.Read(data)).Evaluate(new(0, 1, .5f), matrices);
+        Assert.True(Vector3.Distance(new(0, 2, 0), Vector3.Transform(Vector3.UnitX, matrices[1])) < 1e-5f);
     }
 
     [Fact]

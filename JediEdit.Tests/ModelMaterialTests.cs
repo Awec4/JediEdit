@@ -111,6 +111,24 @@ public sealed class ModelMaterialTests : TempFolderTests
     }
 
     [Fact]
+    public async Task SingleFrameGlaUsesSkinFilteredSurfacesWithoutPlayback()
+    {
+        Pack("character", ("model.glm", ModelFixtures.Glm("rig", ModelFixtures.Mesh("arm", default),
+                ModelFixtures.Mesh("body", default))),
+            ("rig.gla", ModelFixtures.Gla((ModelFixtures.Turn(90), default))),
+            ("red.skin", "arm,*off\nbody,images/body\n"u8.ToArray()));
+        var vm = await Open("model.glm");
+        vm.Skin = "red.skin";
+        await vm.Loading;
+        var scene = vm.Preview!;
+        Assert.False(scene.CanPlay);
+        Assert.Equal(1, scene.FrameCount);
+        Assert.Equal("body", Assert.Single(scene.Glm!.Surfaces).Name);
+        Assert.Equal(3, scene.Vertices.Length);
+        Assert.True(scene.Vertices.Span[1].Position.X < scene.Vertices.Span[0].Position.X);
+    }
+
+    [Fact]
     public async Task AlternateGlmSkinKeepsDisabledSurfacesAndBoltsHidden()
     {
         Pack("base", ("model.glm", GlmReaderTests.Fixture("Base_OFF", "Body", "*bolt")),
@@ -121,7 +139,7 @@ public sealed class ModelMaterialTests : TempFolderTests
         Assert.Contains("red.skin", vm.Skins);
         vm.Skin = "red.skin";
         await vm.Loading;
-        Assert.Empty(vm.Preview!.Warnings);
+        Assert.Equal("Using bind pose. GLA not found: models/test/rig.gla", vm.Preview!.Warnings);
         Assert.Equal("Body", Assert.Single(vm.Preview.Surfaces).Name);
         var batch = Assert.Single(vm.Preview.Batches.ToArray());
         Assert.Equal(201, batch.Material.Passes.Span[0].Image.Rgba.Span[0]);

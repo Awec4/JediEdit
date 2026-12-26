@@ -388,7 +388,7 @@ cases. Switching models must reset the timeline.
 Implemented in [GlaReader](../Services/Preview/GlaReader.cs) and
 `AssetResolver.ResolveGla`. The profile shares compressed animation data by
 resolved source. Each caller chooses its own frame. Vehicle previews and
-diagnostics use the same reader. Character rendering stays in bind pose until 10.
+diagnostics use the same reader.
 
 **Review** — check a two-bone fixture, malformed indices and missing GLA.
 The [reader tests](../JediEdit.Tests/GlaReaderTests.cs) cover these cases and
@@ -398,9 +398,21 @@ two characters sampling one skeleton independently. Local checks decoded all
 
 ### 10. Evaluate and display skeletal poses (05, 08, 09)
 
-Compose hierarchical transforms and bind offsets, interpolate rotations and
-translations, then apply weighted skinning. Start with a CPU implementation
-that can be tested without a graphics context.
+Implemented in [SkeletalPose](../Services/Preview/SkeletalPose.cs) and
+[GlmAnimation](../Rendering/GlmAnimation.cs). Non-vehicle GLMs use the
+shared raw-frame timeline. [Tests](../JediEdit.Tests/GlaReaderTests.cs)
+check bind identity, joint rotation, parent motion and weighted skinning.
+
+On Windows, Avalonia Headless with the Classic target, default speed and
+loop, the synthetic `models/test/model.glm` paused at the midpoint as
+expected. A damaged second frame produced a bind pose and warning.
+No game was running. A separate Release CPU check used the base
+`models/players/kyle/model.glm` and its 53-bone humanoid GLA. The first,
+middle and last sampled intervals produced finite vertices. After 500
+warmup poses, 1,000 interpolated poses averaged 0.18 ms each with zero
+managed bytes allocated on the calling thread. This excludes drawing and
+UI work. Keep CPU skinning for now. A visual comparison with ModView
+remains open.
 
 **Review** — verify bind-pose identity, a known joint rotation and a blended
 vertex numerically. Compare a posed character against ModView. Measure frame

@@ -244,6 +244,20 @@ parent-first traversal preserves GLM indices when parents occur later in the
 file. `Sample(frame)` decodes only the requested frame's 24-bit indices into
 local rotations and translations. Playback state belongs to the caller.
 
+For interactive playback the loader validates all compressed samples once
+per cached animation before enabling the timer. It retains only the compressed
+data. `SkeletalPose` composes the local matrices in parent-first order using
+row vectors. GLA samples already include the bind correction. To interpolate,
+the evaluator transforms the bind origin by each local sample, blends those
+positions and subtracts the origin rotated by the interpolated quaternion.
+This keeps a stationary joint fixed throughout a turn.
+
+`GlmAnimation.Player` uses the same frame pairs and fractions as MD3.
+Each viewport owns its sample, matrix and vertex buffers. It skins positions
+and normals once per visible vertex, normalizes the blended normal and expands
+indices in material order. The camera fit comes from the first pose and stays
+fixed as the skeleton moves.
+
 ## Model tab
 
 The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets

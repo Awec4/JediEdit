@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Immutable;
 using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Threading;
 using JediEdit.Services.Preview;
 
 namespace JediEdit.Models.Preview;
@@ -25,20 +28,35 @@ public sealed class GlaAnimation
     public ImmutableArray<int> ParentFirst { get; }
     public int FrameCount { get; }
 
-    public ImmutableArray<GlaTransform> Sample(int frame) => GlaReader.Sample(_data, Bones.Length, FrameCount, frame);
+    public ImmutableArray<GlaTransform> Sample(int frame)
+    {
+        var samples = new GlaTransform[Bones.Length];
+        Sample(frame, samples);
+        return ImmutableCollectionsMarshal.AsImmutableArray(samples);
+    }
+
+    internal void Sample(int frame, Span<GlaTransform> samples) =>
+        GlaReader.Sample(_data, samples, FrameCount, frame);
+
+    private volatile bool _validated;
+
+    // A malformed later frame must fail on the loader thread, before starting the UI timer.
+    internal void ValidatePlayback(CancellationToken token)
+    {
+        if (_validated) return;
+        var samples = new GlaTransform[Bones.Length];
+        for (int i = 0; i < FrameCount; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            Sample(i, samples);
+        }
+        _validated = true;
+    }
 
     internal Matrix4x4[] SkinMatrices(int frame)
     {
-        var samples = Sample(frame);
         var matrices = new Matrix4x4[Bones.Length];
-        foreach (int i in ParentFirst)
-        {
-            var local = Matrix4x4.CreateFromQuaternion(samples[i].Rotation);
-            local.Translation = samples[i].Translation;
-            // Vehicle skinning uses row vectors. Compressed transforms already include the bind correction.
-            int parent = Bones[i].Parent;
-            matrices[i] = parent < 0 ? local : local * matrices[parent];
-        }
+        new SkeletalPose(this).Evaluate(new(frame, frame, 0), matrices);
         return matrices;
     }
 }

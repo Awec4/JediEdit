@@ -54,14 +54,20 @@ public sealed class PreviewViewport : Border
         _animationTimer.IsEnabled = Timeline.IsRunning || Playback.IsRunning;
     }
 
+    private GlmAnimation.Player? _glmPlayer;
+
     public void RefreshTimeline()
     {
-        if (Model?.Md3 is not { } md3) return;
+        if (Model?.CanPlay != true) return;
         var sample = Timeline.Sample;
         if (_pose.Length != Model.Vertices.Length) _pose = new PreviewVertex[Model.Vertices.Length];
-        md3.WriteVertices(sample, _pose);
+        if (Model.Md3 is { } md3)
+        {
+            md3.WriteVertices(sample, _pose);
+            Markers = md3.Markers(sample);
+        }
+        else _glmPlayer!.WriteVertices(sample, _pose);
         _session.SetPose(_pose);
-        Markers = md3.Markers(sample);
         TimelineChanged?.Invoke();
         UpdateAnimation();
         _requestFrame();
@@ -120,7 +126,8 @@ public sealed class PreviewViewport : Border
             {
                 _pose = [];
                 Markers = Model?.Markers ?? [];
-                Timeline.Reset(Model?.Md3 == null ? 0 : Model.FrameCount);
+                _glmPlayer = Model?.Glm is { } glm ? new(glm) : null;
+                Timeline.Reset(Model?.CanPlay == true ? Model.FrameCount : 0);
                 TimelineChanged?.Invoke();
                 Playback.Seek(TimeSpan.Zero);
                 if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
