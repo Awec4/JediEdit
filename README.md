@@ -5,7 +5,7 @@ JediEdit is a desktop editor for Jedi Academy and Movie Battles II text game fil
 opens loose files and `.pk3` archives, offers template-driven forms plus a raw-text
 view, validates across loaded files, and saves edits back as copies or new pk3s.
 
-Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
+Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
 
 ## Features
 
@@ -58,7 +58,7 @@ Built with C#, .NET 8, Avalonia, and ReactiveUI. Tested with xUnit.
 
 ## Requirements
 
-- .NET 8 SDK (or newer SDK targeting `net8.0`)
+- .NET 10 SDK (or newer SDK targeting `net10.0`)
 - Windows (Avalonia desktop app; the manifest and pk3 workflows target Windows)
 
 ## Build and run

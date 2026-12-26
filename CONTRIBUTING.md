@@ -9,7 +9,7 @@ between programming languages.
 
 ## Setup
 
-- Install the .NET 8 SDK (or a newer SDK that can target `net8.0`).
+- Install the .NET 10 SDK (or a newer SDK that can target `net10.0`).
 - Clone the repository and restore packages:
 
 ```powershell
@@ -30,7 +30,7 @@ installed games, to run extra scans over them (see `docs/testing.md`).
 
 ## Coding conventions
 
-- Target `net8.0`, with nullable reference types enabled.
+- Target `net10.0`, with nullable reference types enabled.
 - Follow the existing C# style: file-scoped namespaces, `sealed` classes where
   already used, explicit types, concise XML docs only where they explain invariants
   or non-obvious behavior.

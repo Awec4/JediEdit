@@ -115,6 +115,7 @@ releases yet; changes are grouped under Unreleased.
 
 ### Changed
 
+- JediEdit now targets .NET 10, because support for .NET 8 has ended. Building it needs the .NET 10 SDK.
 - Large profiles load much faster. The file list appears first, and files are checked
   for issues in the background while you work. Adding or renaming blocks in **Raw**,
   discarding edits and applying settings no longer freeze the window. Reopening

@@ -4,8 +4,8 @@ Repository guidance for coding agents working on JediEdit.
 
 ## Project
 
-JediEdit is a cross-platform Avalonia desktop app (C# / .NET 8 / ReactiveUI / xUnit)
-for editing Jedi Academy and Movie Battles text assets. It targets `net8.0` with
+JediEdit is a cross-platform Avalonia desktop app (C# / .NET 10 / ReactiveUI / xUnit)
+for editing Jedi Academy and Movie Battles text assets. It targets `net10.0` with
 nullable reference types and compiled bindings enabled.
 
 ## Build, test, run

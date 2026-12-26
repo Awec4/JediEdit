@@ -213,9 +213,6 @@ for shaders, effects, models, animation, saber blades and audio playback.
 
 ## Platform and dependency follow-ups
 
-- **Target framework `net8.0` → `net10.0`** — .NET 8 reached end of support on
-  2026-11-10; schedule a migration once .NET 10 SDK availability is confirmed for
-  all build environments.
 - **xunit v2 → xunit.v3** — xunit v2 is deprecated/security-only; migrate with the
   paired runner 4.x, `Microsoft.NET.Test.Sdk` 18.x, and optionally MTP.
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12; the
