@@ -10,7 +10,7 @@ public class EnumTemplateTests
     [Fact]
     public void AttributeDocumentation_DistinguishesRankedConditionalAndUnverifiedEffects()
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"))
+        var enums = TestApp.Enums()
             .ForGame(GameKind.MB2);
         var attributes = enums.GetEnum("attributes")!.Values.ToDictionary(v => v.Value);
         Assert.Equal(303, attributes.Count);
@@ -46,14 +46,14 @@ public class EnumTemplateTests
     [InlineData("weapons")]
     public void Mb2Enums_LoadWithValues(string id)
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        var enums = TestApp.Enums();
         Assert.NotEmpty(enums.ForGame(GameKind.MB2).GetEnum(id)!.Values);
     }
 
     [Fact]
     public void EnumFiles_ContainExpectedTokens()
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        var enums = TestApp.Enums();
 
         Assert.NotNull(enums.GetEnum("weapons")!.Values.FirstOrDefault(v => v.Value == "WP_BLASTER"));
         Assert.All(["WP_CR1_BLAST", "WP_ADHESIVE_NADE"], w =>
@@ -89,7 +89,7 @@ public class EnumTemplateTests
     [Fact]
     public void GameLists_ResolveIndependentlyAndKeepModeHints()
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        var enums = TestApp.Enums();
         var ja = enums.ForGame(GameKind.JA);
         var mb = enums.ForGame(GameKind.MB2);
         var swgl = enums.ForGame(GameKind.SWGL);

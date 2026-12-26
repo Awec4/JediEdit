@@ -12,27 +12,8 @@ namespace JediEdit.Tests;
 /// M7: filetype tab strip, dynamic template-driven grid columns, and grid-value
 /// sorting.
 /// </summary>
-public class FileTypeTabTests : IDisposable
+public class FileTypeTabTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public FileTypeTabTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
     private static string RepoRoot => TestPaths.RepoRoot;
 
     private string WriteFile(string name, string body)
@@ -56,7 +37,7 @@ public class FileTypeTabTests : IDisposable
         string txt = WriteFile("readme.txt", "hello\r\n");
         string mbch = WriteFile("a.mbch", MbchBody);
 
-        var vm = new MainViewModel(RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [mbch, txt]);
@@ -76,7 +57,7 @@ public class FileTypeTabTests : IDisposable
         string txt = WriteFile("readme.txt", "hello\r\n");
         string mbch = WriteFile("a.mbch", MbchBody);
 
-        var vm = new MainViewModel(RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [mbch, txt]);
@@ -99,7 +80,7 @@ public class FileTypeTabTests : IDisposable
         string txt = WriteFile("readme.txt", "hello\r\n");
         string mbch = WriteFile("a.mbch", MbchBody);
 
-        var vm = new MainViewModel(RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [mbch, txt]);
@@ -128,7 +109,7 @@ public class FileTypeTabTests : IDisposable
     {
         string mbch = WriteFile("a.mbch", MbchBody);
 
-        var vm = new MainViewModel(RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [mbch]);
@@ -147,7 +128,7 @@ public class FileTypeTabTests : IDisposable
         string small = WriteFile("a.mbch", MbchBody.Replace("200", "200"));
         string large = WriteFile("b.mbch", MbchBody.Replace("200", "1000").Replace("tabtest", "bigtest"));
 
-        var vm = new MainViewModel(RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [large, small]);

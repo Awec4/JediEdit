@@ -10,36 +10,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class DatEditorTests : IDisposable
+public class DatEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public DatEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates()
-    {
-        var enums = new EnumDataService(EnumsDir);
-        return new TemplateService(FormatsDir, enums);
-    }
-
     private string WriteFile(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -99,7 +71,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Templates_ResolveBySharedDatFileName()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
 
         Assert.Equal("items", templates.FindForFile("ext_data/items.dat")?.Format);
         Assert.Equal("weapons", templates.FindForFile("ext_data/weapons.dat")?.Format);
@@ -121,7 +93,7 @@ public class DatEditorTests : IDisposable
     public void BuildEntries_SplitsAnonymousTopLevelBlocks()
     {
         string path = WriteFile("items.dat", TwoItems);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
 
@@ -140,7 +112,7 @@ public class DatEditorTests : IDisposable
     public async Task Items_MainViewModel_ShowsRowsAndEditsSelectedAnonymousBlock()
     {
         string path = WriteFile("items.dat", TwoItems);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -177,7 +149,7 @@ public class DatEditorTests : IDisposable
     public async Task Items_CleanCommit_DoesNotRewriteFile()
     {
         string path = WriteFile("items.dat", TwoItems);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -193,7 +165,7 @@ public class DatEditorTests : IDisposable
     public async Task Weapons_ShowsWeaponAndAmmoRowsWithConditionalFields()
     {
         string path = WriteFile("weapons.dat", WeaponAndAmmo);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -230,7 +202,7 @@ public class DatEditorTests : IDisposable
     public async Task Weapons_EditsOnlySelectedBlockAndKeepsUnquotedColorAndLegacyFields()
     {
         string path = WriteFile("weapons.dat", WeaponAndAmmo);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -268,7 +240,7 @@ public class DatEditorTests : IDisposable
     public async Task Weapons_CleanCommit_DoesNotRewriteFile()
     {
         string path = WriteFile("weapons.dat", WeaponAndAmmo);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -289,7 +261,7 @@ public class DatEditorTests : IDisposable
     {
         const string text =
             "// keep me\r\n{\r\n\titemname\tITM_NONE\r\n\tbogus_key\t1\r\n}\r\n";
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("items.dat")!;
         var document = FaParser.Parse(text);
 
@@ -307,7 +279,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Validation_ChecksAnonymousDatBlockFields()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
         var document = FaParser.Parse("{\r\n\tweapontype\tWP_BOGUS\r\n\tfiretime\t99999\r\n}\r\n");
 
@@ -324,7 +296,7 @@ public class DatEditorTests : IDisposable
         string longName = new('a', 32);
         string text =
             $"{{\r\n\titemname\tITM_NONE\r\n\tclassname\t{longName}\r\n}}\r\n";
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("items.dat")!;
         var document = FaParser.Parse(text);
 
@@ -345,7 +317,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Items_MissingOrDuplicateClassNameBlocksSave()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("items.dat")!;
 
         var missing = FaParser.Parse("{\r\n\titemname\tITM_NONE\r\n}\r\n");
@@ -372,7 +344,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Weapons_WeaponClassOverflowBlocksSaveAndValidLengthsPass()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
 
         string valid = $"{{\r\n\tweapontype\tWP_BLASTER\r\n\tweaponclass\t{new string('a', 31)}\r\n}}\r\n";
@@ -397,7 +369,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Weapons_WeaponClassMissingDuplicateAndStockExceptions()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
 
         var missing = FaParser.Parse(
@@ -431,7 +403,7 @@ public class DatEditorTests : IDisposable
     public async Task Weapons_AmmotypeSelectsTokenAndWritesNumericIndex()
     {
         string path = WriteFile("weapons.dat", WeaponAndAmmo);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -456,7 +428,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void Weapons_AmmotypeStoredIndexValidatesAgainstEnumCount()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
         var field = template.Fields.Single(f => f.Field == "ammotype");
 
@@ -468,7 +440,7 @@ public class DatEditorTests : IDisposable
 
     private async Task<(MainViewModel Vm, GameProfile Profile)> LoadAsync(params string[] paths)
     {
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, paths);
@@ -641,7 +613,7 @@ public class DatEditorTests : IDisposable
     public void Form_ForMissingAnonymousBlock_DoesNotFallBackToFirst()
     {
         var file = new GameFile(System.Text.Encoding.ASCII.GetBytes(TwoItems), "items.dat", null, null, 0);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
 
         var form = new EntryFormViewModel(file, templates.FindForFile("items.dat")!, templates.Enums,
@@ -672,7 +644,7 @@ public class DatEditorTests : IDisposable
     [Fact]
     public void RepeatedKeys_AreCheckedForLengthAndLastValueUniqueness()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var weapons = templates.FindForFile("weapons.dat")!;
         foreach (string lines in new[]
                  {
@@ -722,7 +694,7 @@ public class DatEditorTests : IDisposable
         Assert.Equal("{\r\n// note\r\n\t" + key + "\t" + value + "\r\n\t" + other + "\r\n}\r\n",
             file.Document.Serialize());
 
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
         Assert.DoesNotContain(FileDiagnosticsService.Scan(file.Document, template, templates.Enums),
             i => i.Message.Contains("must be the first key"));
@@ -741,7 +713,7 @@ public class DatEditorTests : IDisposable
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
 
-        var entry = Assert.Single(profile.BuildEntries(Templates()));
+        var entry = Assert.Single(profile.BuildEntries(TestApp.Templates()));
         Assert.Equal("DA2", entry.BlockPath);
         Assert.Equal("DA2", entry.ResolveBlock()!.Key);
     }
@@ -787,7 +759,7 @@ public class DatEditorTests : IDisposable
     [InlineData("99", null)]
     public void AmmotypeQuickFix_WritesTheIndex(string authored, string? expected)
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForFile("weapons.dat")!;
         var enums = templates.Enums.ForGame(GameKind.JA);
         var document = FaParser.Parse(
@@ -800,30 +772,5 @@ public class DatEditorTests : IDisposable
         Assert.True(FileDiagnosticsService.ApplyFix(document, issue, null));
         Assert.Contains("\tammotype\t2\n", document.Serialize());
         Assert.Empty(FileDiagnosticsService.Scan(document, template, enums));
-    }
-
-    [CorpusFact(Archive = "assets1.pk3")]
-    public void CorpusItemsAndWeapons_ScanCleanAndRoundTrip()
-    {
-        string archivePath = CorpusArchives.Get("assets1.pk3");
-        using var archive = ZipFile.OpenRead(archivePath);
-        var templates = Templates();
-
-        foreach (string name in new[] { "ext_data/items.dat", "ext_data/weapons.dat" })
-        {
-            var entry = archive.GetEntry(name);
-            Assert.NotNull(entry);
-            using var reader = new StreamReader(entry!.Open());
-            string text = reader.ReadToEnd();
-            var document = FaParser.Parse(text);
-            Assert.Equal(text, document.Serialize());
-
-            var template = templates.FindForFile(name);
-            Assert.NotNull(template);
-            var errors = FileDiagnosticsService.Scan(document, template!, templates.Enums)
-                .Where(i => i.Severity == DiagnosticSeverity.Error)
-                .ToList();
-            Assert.Empty(errors);
-        }
     }
 }

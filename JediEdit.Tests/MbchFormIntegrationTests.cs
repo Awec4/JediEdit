@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -10,97 +11,63 @@ using Xunit;
 namespace JediEdit.Tests;
 
 /// <summary>
-/// M2 acceptance: load real .mbch classes from a pk3 and loose files, edit via
-/// the template-driven form, and save — the result must round-trip byte-stably
-/// apart from the edited tokens (plan §M2 manual acceptance, automated).
+/// Loads .mbch classes from a pk3 and loose files, edits them through the form and saves.
+/// Only the edited tokens may change.
 /// </summary>
-public class MbchFormIntegrationTests : IDisposable
+public class MbchFormIntegrationTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public MbchFormIntegrationTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
     private string CreatePk3WithClasses()
     {
         string path = Path.Combine(_dir, "classes.pk3");
-        using var archive = new ZipArchive(File.Create(path), ZipArchiveMode.Create);
-        string[] sources =
-        [
-            "a3a_alien.mbch",
-            "Arena_anakin.mbch",
-            "h2_JarJar.mbch",
-            "h3_SpecForMar.mbch",
-            "v1_ORSithTr.mbch"
-        ];
-
-        foreach (string name in sources)
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (var (name, text) in new[]
+                 {
+                     (SampleClasses.DroneFile, SampleClasses.Drone), (SampleClasses.KnightFile, SampleClasses.Knight)
+                 })
         {
-            string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", name);
-            if (!File.Exists(sourcePath))
-            {
-                continue;
-            }
-
-            var entry = archive.CreateEntry("ext_data/MB2/character/" + name);
-            using var stream = entry.Open();
-            stream.Write(File.ReadAllBytes(sourcePath));
+            using var writer = new StreamWriter(archive.CreateEntry("ext_data/MB2/character/" + name).Open());
+            writer.Write(text);
         }
 
         return path;
     }
 
-    private static (GameProfile Profile, TemplateService Templates) LoadProfileWithPk3(string pk3)
+    private static GameProfile LoadPk3(string pk3)
     {
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-
         var profile = new GameProfile(new ProfileSettings { Name = "integration" });
         new FileService().LoadPk3(profile, pk3);
-
-        return (profile, templates);
+        return profile;
     }
 
-    [CorpusFact]
+    private (GameFile File, EntryFormViewModel Form) OpenLoose(string name, string text)
+    {
+        var profile = TestApp.LoadLoose(WriteText(name, text));
+        var file = profile.Files.Single();
+        return (file, TestApp.CreateForm(profile, file));
+    }
+
+    [Fact]
     public void FormEdit_RoundTripsWithOnlyEditedTokensChanged()
     {
         string pk3 = CreatePk3WithClasses();
-        var (profile, templates) = LoadProfileWithPk3(pk3);
+        var profile = LoadPk3(pk3);
 
-        var alienFile = profile.Files.Single(f => f.EntryPath.EndsWith("a3a_alien.mbch", StringComparison.Ordinal));
-        var originalDoc = FaParser.Parse(File.ReadAllText(
-            Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch")));
+        var droneFile = profile.Files.Single(f => f.EntryPath.EndsWith(SampleClasses.DroneFile, StringComparison.Ordinal));
+        var originalDoc = FaParser.Parse(SampleClasses.Drone);
 
-        var template = templates.FindForExtension(".mbch")!;
-        var form = new EntryFormViewModel(alienFile, template, templates.Enums, profile.Assets, () => { });
+        var form = TestApp.CreateForm(profile, droneFile);
 
         // Edit two fields through the form model (as the UI would).
         var nameField = form.Sections.First().Fields.Single(f => f.Key == "name");
-        nameField.Value = "a3a_alien_renamed";
-        var healthField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "maxhealth");
+        nameField.Value = "cave_drone_renamed";
+        var healthField = form.Field("maxhealth");
         healthField.Value = "80";
         form.Commit();
 
-        Assert.True(alienFile.HasPendingEdits);
+        Assert.True(droneFile.HasPendingEdits);
 
-        var editedDoc = alienFile.Document;
-        Assert.Equal("a3a_alien_renamed", GetClassValue(editedDoc, "name"));
+        var editedDoc = droneFile.Document;
+        Assert.Equal("cave_drone_renamed", GetClassValue(editedDoc, "name"));
         Assert.Equal("80", GetClassValue(editedDoc, "maxhealth"));
 
         // Only the ClassInfo subtree differs from the original document.
@@ -114,86 +81,61 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Equal(editedDoc.Serialize(), FaParser.Parse(editedDoc.Serialize()).Serialize());
     }
 
-    [CorpusFact]
+    [Fact]
     public void SaveAsCopy_PreservesUneditedBytes()
     {
         string pk3 = CreatePk3WithClasses();
-        var (profile, templates) = LoadProfileWithPk3(pk3);
+        var profile = LoadPk3(pk3);
 
-        var alienFile = profile.Files.Single(f => f.EntryPath.EndsWith("a3a_alien.mbch", StringComparison.Ordinal));
-        var template = templates.FindForExtension(".mbch")!;
-        var form = new EntryFormViewModel(alienFile, template, templates.Enums, profile.Assets, () => { });
+        var droneFile = profile.Files.Single(f => f.EntryPath.EndsWith(SampleClasses.DroneFile, StringComparison.Ordinal));
+        var form = TestApp.CreateForm(profile, droneFile);
 
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
-        nameField.Value = "a3a_alien_renamed";
+        var nameField = form.Field("name");
+        nameField.Value = "cave_drone_renamed";
         form.Commit();
 
         string target = Path.Combine(_dir, "classes_edited.pk3");
-        new SaveService().SaveToNewPk3(pk3, target, [alienFile]);
+        new SaveService().SaveToNewPk3(pk3, target, [droneFile]);
 
         using var saved = ZipFile.OpenRead(target);
-        var entry = saved.Entries.Single(e => e.FullName.EndsWith("a3a_alien.mbch", StringComparison.Ordinal));
+        var entry = saved.Entries.Single(e => e.FullName.EndsWith(SampleClasses.DroneFile, StringComparison.Ordinal));
         using var reader = new StreamReader(entry.Open());
         string content = reader.ReadToEnd();
-        Assert.Contains("a3a_alien_renamed", content);
+        Assert.Contains("cave_drone_renamed", content);
 
-        var untouched = saved.Entries.Single(e => e.FullName.EndsWith("Arena_anakin.mbch", StringComparison.Ordinal));
+        var untouched = saved.Entries.Single(e => e.FullName.EndsWith(SampleClasses.KnightFile, StringComparison.Ordinal));
         using var untouchedReader = new StreamReader(untouched.Open());
         string untouchedContent = untouchedReader.ReadToEnd();
         Assert.Equal(
-            File.ReadAllText(Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "Arena_anakin.mbch")),
+            SampleClasses.Knight,
             untouchedContent);
     }
 
-    [CorpusFact]
+    [Fact]
     public void LooseEdit_SaveAsCopy_IsByteStableApartFromEdits()
     {
-        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
-        string loosePath = Path.Combine(_dir, "a3a_alien.mbch");
-        File.Copy(sourcePath, loosePath);
-
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
-        var speedField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "speed");
+        var (file, form) = OpenLoose(SampleClasses.DroneFile, SampleClasses.Drone);
+        var speedField = form.Field("speed");
         speedField.Value = "1.10";
         form.Commit();
 
-        string target = Path.Combine(_dir, "a3a_alien_edited.mbch");
+        string target = Path.Combine(_dir, "cave_drone_edited.mbch");
         new SaveService().SaveLooseAsCopy(file, target);
 
         var editedDoc = FaParser.Parse(File.ReadAllText(target));
         Assert.Equal("1.10", GetClassValue(editedDoc, "speed"));
 
-        var originalDoc = FaParser.Parse(File.ReadAllText(sourcePath));
+        var originalDoc = FaParser.Parse(SampleClasses.Drone);
         int differing = originalDoc.Tokens
             .Zip(editedDoc.Tokens, FaDocument.DeepEquals)
             .Count(equal => !equal);
         Assert.Equal(1, differing);
     }
 
-    [CorpusFact]
+    [Fact]
     public void FormEdit_QuotedWeaponName_PreservesQuotes()
     {
-        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
-        string loosePath = Path.Combine(_dir, "a3a_alien.mbch");
-        File.Copy(sourcePath, loosePath);
-
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+        var (file, form) = OpenLoose(SampleClasses.DroneFile, SampleClasses.Drone);
 
         var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
         var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
@@ -221,24 +163,14 @@ public class MbchFormIntegrationTests : IDisposable
     [Fact]
     public void FormEdit_UnquotedString_StaysUnquoted()
     {
-        string loosePath = Path.Combine(_dir, "unquoted.mbch");
-        File.WriteAllText(loosePath,
+        var (file, form) = OpenLoose("unquoted.mbch",
             "ClassInfo\r\n" +
             "{\r\n" +
             "\tname\t\t\"quote_test\"\r\n" +
             "\tspecial1\t\tEAS_HI_FLAME\r\n" +
             "}\r\n");
 
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
-
-        var special1 = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "special1");
+        var special1 = form.Field("special1");
         special1.Value = "EAS_HI_RECHARGE";
         form.Commit();
 
@@ -252,8 +184,7 @@ public class MbchFormIntegrationTests : IDisposable
     [Fact]
     public void FormEdit_DuplicateBlockInstances_EditTheSelectedInstance()
     {
-        string loosePath = Path.Combine(_dir, "duplicate_blocks.mbch");
-        File.WriteAllText(loosePath,
+        var (file, form) = OpenLoose("duplicate_blocks.mbch",
             "ClassInfo\r\n" +
             "{\r\n" +
             "\tname\t\t\"duptest\"\r\n" +
@@ -268,15 +199,6 @@ public class MbchFormIntegrationTests : IDisposable
             "\tWeaponToReplace\t\tWP_SABER\r\n" +
             "\tclipSize\t\t9\r\n" +
             "}\r\n");
-
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
 
         var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
         Assert.Equal(2, weaponList.Instances.Count);
@@ -295,8 +217,7 @@ public class MbchFormIntegrationTests : IDisposable
     [Fact]
     public void FormEdit_NewStringWithWhitespace_IsQuoted()
     {
-        string loosePath = Path.Combine(_dir, "new_string.mbch");
-        File.WriteAllText(loosePath,
+        var (file, form) = OpenLoose("new_string.mbch",
             "ClassInfo\r\n" +
             "{\r\n" +
             "\tname\t\t\"blocktest\"\r\n" +
@@ -305,15 +226,6 @@ public class MbchFormIntegrationTests : IDisposable
             "{\r\n" +
             "\tWeaponToReplace\t\tWP_MELEE\r\n" +
             "}\r\n");
-
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
 
         var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
         var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
@@ -329,22 +241,10 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Contains("\"New Blaster\"", file.Document.Serialize());
     }
 
-    [CorpusFact]
+    [Fact]
     public void FormEdit_WeaponNameWithDoubleQuote_IsRejectedWithoutMutatingFile()
     {
-        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
-        string loosePath = Path.Combine(_dir, "a3a_alien.mbch");
-        File.Copy(sourcePath, loosePath);
-        byte[] originalBytes = File.ReadAllBytes(loosePath);
-
-        string formatsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-        string enumsDir = Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-        var enums = new EnumDataService(enumsDir);
-        var templates = new TemplateService(formatsDir, enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "loose" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        var file = profile.Files.Single();
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+        var (file, form) = OpenLoose(SampleClasses.DroneFile, SampleClasses.Drone);
 
         var weaponList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
         var weaponName = Assert.Single(weaponList.Instances).Fields.Single(f => f.Key == "WeaponName");
@@ -355,7 +255,7 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Contains("double quote", weaponName.Error);
         Assert.Contains("double quote", form.Error);
         Assert.False(file.HasPendingEdits);
-        Assert.Equal(originalBytes, file.ToBytes());
+        Assert.Equal(SampleClasses.Drone, Encoding.UTF8.GetString(file.ToBytes()));
 
         var token = file.Document.FindBlock("WeaponInfo0")!.Children.OfType<FaKeyValueToken>()
             .Single(t => t.Key.Equals("WeaponName", StringComparison.OrdinalIgnoreCase));
@@ -363,11 +263,10 @@ public class MbchFormIntegrationTests : IDisposable
         Assert.Equal("Claws", token.Value);
     }
 
-    [CorpusFact]
+    [Fact]
     public void BlockList_AddAndRemoveInstance()
     {
-        string sourcePath = Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
-        var document = FaParser.Parse(File.ReadAllText(sourcePath));
+        var document = FaParser.Parse(SampleClasses.Drone);
 
         Assert.Single(document.FindBlocksByPrefix("WeaponInfo"));
 
@@ -391,5 +290,105 @@ public class MbchFormIntegrationTests : IDisposable
         return classInfo?.Children.OfType<FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
             ?.Value ?? string.Empty;
+    }
+
+    private const string MbchWithWeaponInfo =
+        "//test\r\n" +
+        "ClassInfo\r\n" +
+        "{\r\n" +
+        "\tname\t\t\"blocktest\"\r\n" +
+        "\tweapons\t\tWP_MELEE\r\n" +
+        "}\r\n" +
+        "WeaponInfo0\r\n" +
+        "{\r\n" +
+        "\tWeaponToReplace\t\tWP_MELEE\r\n" +
+        "\tclipSize\t\t5\r\n" +
+        "}\r\n";
+
+    [Fact]
+    public void DeprecatedWeaponAnimations_AreKnownAndKept()
+    {
+        const string old = "\tidleanim   dc15_ready // old\r\n\tfiringAnim\t\tNOT_AN_ANIM\r\n\tOverchargeEffect\t\"a/b\"\r\n";
+        var (file, form) = OpenLoose("oldanims.mbch",
+            MbchWithWeaponInfo.Replace("\tclipSize", old + "\tclipSize"));
+        var fields = form.BlockLists.Single(b => b.BlockName == "WeaponInfo").Instances.Single().Fields;
+        Assert.Equal("dc15_ready", fields.Single(f => f.Key == "idleAnim").Value);
+
+        var templates = TestApp.Templates();
+        var issues = FileDiagnosticsService.Scan(
+            file.Document, templates.FindForExtension(".mbch")!, templates.Enums.ForGame(GameKind.MB2));
+        Assert.DoesNotContain(issues, i => i.Key is "idleanim" or "firingAnim");
+        Assert.Contains(issues, i => i.Key == "OverchargeEffect"); // never a real key
+
+        fields.Single(f => f.Key == "clipSize").Value = "9";
+        form.Commit();
+        Assert.Contains(old, file.CurrentText);
+        Assert.Contains("clipSize\t\t9", file.CurrentText);
+    }
+
+    [Fact]
+    public void CharacterCount_UpdatesAfterCommit()
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(WriteText(SampleClasses.DroneFile, SampleClasses.Drone));
+
+        var form = vm.BuildForm(profile.Files.Single())!;
+        string before = form.CharacterCount;
+        var nameField = form.Field("name");
+        nameField.Value = "cave_drone_with_a_much_longer_name";
+        form.Commit();
+
+        string expected = $"{MbchValidator.ByteCount(profile.Files.Single().CurrentText)}/{MbchValidator.MbchCharacterLimit} bytes";
+        Assert.NotEqual(before, form.CharacterCount);
+        Assert.Equal(expected, form.CharacterCount);
+    }
+
+    [Fact]
+    public void BlockListFieldError_SurfacesInFormError()
+    {
+        string loosePath = Path.Combine(_dir, "blocktest.mbch");
+        File.WriteAllText(loosePath, MbchWithWeaponInfo);
+
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(loosePath);
+
+        var form = vm.BuildForm(profile.Files.Single())!;
+        var blockList = form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        var instance = Assert.Single(blockList.Instances);
+        var clipSize = instance.Fields.Single(f => f.Key == "clipSize");
+        clipSize.Value = "not-a-number";
+        form.Commit();
+
+        Assert.Contains("Clip Size", form.Error);
+        Assert.Contains("not a valid integer", form.Error);
+    }
+
+    [Fact]
+    public void FieldValidationError_PersistsAcrossRepeatedCommitsUntilFixed()
+    {
+        string loosePath = Path.Combine(_dir, "blocktest_repeat.mbch");
+        File.WriteAllText(loosePath, MbchWithWeaponInfo);
+
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(loosePath);
+        var form = vm.BuildForm(profile.Files.Single())!;
+        var clipSize = form.BlockLists.Single(b => b.BlockName == "WeaponInfo")
+            .Instances.Single().Fields.Single(f => f.Key == "clipSize");
+
+        clipSize.Value = "not-a-number";
+        form.Commit(); // writes invalid value and reports the error
+        form.Commit(); // original == Value; must not clear the error
+
+        Assert.True(clipSize.HasError);
+        Assert.Contains("not a valid integer", clipSize.Error);
+        Assert.Contains("Clip Size", form.Error);
+        Assert.Contains("not a valid integer", form.Error);
+
+        clipSize.Value = "5";
+        form.Commit();
+        form.Commit();
+
+        Assert.False(clipSize.HasError);
+        Assert.DoesNotContain("Clip Size", form.Error);
     }
 }

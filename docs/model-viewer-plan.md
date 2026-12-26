@@ -19,8 +19,8 @@ weapon, its animated material and a replayable muzzle flash.
   fields or mark files dirty. Explicit edits use the existing form, raw text,
   diagnostics and save paths. Test each editor with a no-op byte round-trip,
   one targeted edit, a raw edit and a save/reopen from loose and PK3 sources.
-- Use synthetic fixtures in ordinary xUnit tests. Use `[CorpusFact]` or
-  `[CorpusTheory]` for local archives. Never commit game assets.
+- Use synthetic fixtures in ordinary xUnit tests. Use `[CorpusFact]`
+  only for rules that hold for any local file. Never commit game assets.
 - Include the checks below in each PR and run `dotnet test JediEdit.sln`.
   For visual changes record platform, editor backend, target game renderer,
   game build and relevant settings, local asset path,

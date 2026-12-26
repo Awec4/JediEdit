@@ -13,18 +13,13 @@ namespace JediEdit.Tests;
 /// Hidden fields keep their pending edits and document values; visibility
 /// evaluation alone never commits anything.
 /// </summary>
-public class ConditionalFieldTests
+public class ConditionalFieldTests : TempFolderTests
 {
-    private static readonly string TempRoot =
-        System.IO.Path.Combine(System.IO.Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-
-    private static (EntryFormViewModel Form, GameFile File) BuildForm(
+    private (EntryFormViewModel Form, GameFile File) BuildForm(
         string classInfoBody, FormatTemplate template)
     {
         string text = "//t\r\nClassInfo\r\n{\r\n" + classInfoBody + "}\r\n";
-        string path = System.IO.Path.Combine(TempRoot, Guid.NewGuid().ToString("N") + ".mbch");
-        System.IO.Directory.CreateDirectory(TempRoot);
-        System.IO.File.WriteAllText(path, text);
+        string path = WriteText(Guid.NewGuid().ToString("N") + ".mbch", text);
 
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         var file = new GameFile(
@@ -33,7 +28,7 @@ public class ConditionalFieldTests
 
         var form = new EntryFormViewModel(
             file, template,
-            new EnumDataService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "enums")),
+            TestApp.Enums(),
             profile.Assets,
             () => { });
         return (form, file);
@@ -178,9 +173,7 @@ public class ConditionalFieldTests
     [Fact]
     public void RegeneratedMbchTemplate_HasVisibilityRules()
     {
-        var templates = new TemplateService(
-            System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-            new EnumDataService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".mbch")!;
 
         // Variant chaining on the model family.
@@ -227,13 +220,11 @@ public class ConditionalFieldTests
         Assert.True(mb2Form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "mb2Field").IsVisible);
     }
 
-    private static (EntryFormViewModel Form, GameFile File) BuildFormWith(
+    private (EntryFormViewModel Form, GameFile File) BuildFormWith(
         string classInfoBody, FormatTemplate? template = null, GameKind kind = GameKind.JA)
     {
         string text = "//t\r\nClassInfo\r\n{\r\n" + classInfoBody + "}\r\n";
-        string path = System.IO.Path.Combine(TempRoot, Guid.NewGuid().ToString("N") + ".mbch");
-        System.IO.Directory.CreateDirectory(TempRoot);
-        System.IO.File.WriteAllText(path, text);
+        string path = WriteText(Guid.NewGuid().ToString("N") + ".mbch", text);
 
         var profile = new GameProfile(new ProfileSettings { Name = "t", Kind = kind });
         var file = new GameFile(
@@ -243,7 +234,7 @@ public class ConditionalFieldTests
         var form = new EntryFormViewModel(
             file,
             template ?? throw new ArgumentNullException(nameof(template)),
-            new EnumDataService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "enums")),
+            TestApp.Enums(),
             profile.Assets,
             () => { },
             profile: profile);

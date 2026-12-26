@@ -6,13 +6,11 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
-public sealed class ShaderResolverTests : IDisposable
+public sealed class ShaderResolverTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private readonly GameProfile _profile = new(new ProfileSettings());
     private readonly FileService _files = new();
 
-    public void Dispose() => _root.Delete(true);
 
     private GameFile Loose(string name, string text)
     {
@@ -35,7 +33,7 @@ public sealed class ShaderResolverTests : IDisposable
 
     private async Task<MainViewModel> Open()
     {
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(_profile);
         await vm.RebuildRowsAsync();
         return vm;
@@ -135,35 +133,6 @@ public sealed class ShaderResolverTests : IDisposable
         File.WriteAllBytes(Path.Combine(dir.FullName, "Skin.PNG"), []);
         await vm.RebuildRowsAsync();
         Assert.Empty(Assert.Single(vm.Rows).DiagnosticsBadge);
-    }
-
-    [CorpusFact]
-    public async Task ArchivedMaterialRowsAndLookupAgreeWithoutRewritingFiles()
-    {
-        foreach (string path in CorpusArchives.All)
-        {
-            using var archive = ZipFile.OpenRead(path);
-            foreach (var entry in archive.Entries)
-            {
-                _profile.Assets.AddFromArchiveEntry(entry.FullName, path);
-                if (!entry.Name.EndsWith(".shader", StringComparison.OrdinalIgnoreCase)) continue;
-                using var input = entry.Open();
-                using var bytes = new MemoryStream();
-                input.CopyTo(bytes);
-                _profile.AddFile(new GameFile(bytes.ToArray(), entry.FullName, path, null, 0));
-            }
-        }
-        if (_profile.Files.Count == 0) return;
-        var vm = await Open();
-        var active = vm.Rows.Where(r => !r.IsShadowed && r.Entry.BlockPath != null).ToList();
-        Assert.Equal(active.Count, _profile.Shaders.Names.Count());
-        foreach (var row in active)
-            Assert.Same(row.Entry, _profile.Shaders.Resolve(row.Entry.BlockPath!));
-        foreach (var file in _profile.Files)
-        {
-            Assert.False(file.HasPendingEdits);
-            Assert.True(file.RawBytes.AsSpan().SequenceEqual(file.ToBytes()), file.EntryPath);
-        }
     }
 
     [Fact]

@@ -15,34 +15,8 @@ namespace JediEdit.Tests;
 /// M3: .mbtc team editor (top-level template, Classes block, SubclassesForClass
 /// block list, .mbch class suggestions, and map/team/class linkage).
 /// </summary>
-public class MbtcEditorTests : IDisposable
+public class MbtcEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public MbtcEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates() =>
-        new(FormatsDir, new EnumDataService(EnumsDir));
-
     private string Write(string name, string text)
     {
         string path = Path.Combine(_dir, name);
@@ -52,7 +26,7 @@ public class MbtcEditorTests : IDisposable
 
     private static EntryFormViewModel BuildForm(GameProfile profile, GameFile file)
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         return new EntryFormViewModel(
             file,
             templates.FindForExtension(file.Extension)!,
@@ -75,7 +49,7 @@ public class MbtcEditorTests : IDisposable
     [Fact]
     public void MbtcTemplate_LoadsAsTopLevelWithClassesAndSubclasses()
     {
-        var template = Templates().FindForExtension(".mbtc");
+        var template = TestApp.Templates().FindForExtension(".mbtc");
 
         Assert.NotNull(template);
         Assert.Equal("mbtc", template!.Format);
@@ -88,13 +62,13 @@ public class MbtcEditorTests : IDisposable
         Assert.Equal("classes_allowed", classesAllowed.EnumRef);
         Assert.Equal(0, classesAllowed.Min);
         Assert.Equal(255, classesAllowed.Max);
-        var allowedEnum = Assert.IsType<EnumData>(Templates().Enums.GetEnum("classes_allowed"));
+        var allowedEnum = Assert.IsType<EnumData>(TestApp.Templates().Enums.GetEnum("classes_allowed"));
         Assert.Equal(["1", "2", "4", "8", "16", "32", "64"], allowedEnum.Values.Select(v => v.Value));
 
         var timePeriod = template.Fields.Single(f => f.Field == "TimePeriod");
         Assert.Equal("enum", timePeriod.Type);
         Assert.Equal("time_periods", timePeriod.EnumRef);
-        Assert.NotNull(Templates().Enums.GetEnum("time_periods"));
+        Assert.NotNull(TestApp.Templates().Enums.GetEnum("time_periods"));
 
         var friendlyShader = template.Fields.Single(f => f.Field == "FriendlyShader");
         Assert.Equal("shaderRef", friendlyShader.Type);
@@ -131,8 +105,8 @@ public class MbtcEditorTests : IDisposable
             "EUAllowed 1\r\n" +
             "Classes\r\n{\r\n\tclass1 \"a\"\r\n}\r\n";
         var document = FaParser.Parse(text);
-        var template = Templates().FindForExtension(".mbtc")!;
-        var enums = new EnumDataService(EnumsDir);
+        var template = TestApp.Templates().FindForExtension(".mbtc")!;
+        var enums = TestApp.Enums();
 
         var values = GridValueResolver.Resolve(document, template, enums);
 
@@ -308,8 +282,8 @@ public class MbtcEditorTests : IDisposable
             "TimePeriod 99\r\n" +
             "Classes\r\n{\r\n\tclass1 \"a\"\r\n\tclassx \"b\"\r\n}\r\n";
         var document = FaParser.Parse(text);
-        var template = Templates().FindForExtension(".mbtc")!;
-        var issues = FileDiagnosticsService.Scan(document, template, new EnumDataService(EnumsDir));
+        var template = TestApp.Templates().FindForExtension(".mbtc")!;
+        var issues = FileDiagnosticsService.Scan(document, template, TestApp.Enums());
 
         Assert.Contains(issues, i => i.Key == "TimePeriod" && i.Severity == DiagnosticSeverity.Error);
         Assert.Contains(issues, i => i.Key == "classx" &&
@@ -329,7 +303,7 @@ public class MbtcEditorTests : IDisposable
             "SubclassesForClass2\r\n{\r\n\tSubclass1\t\"_sub1\"\r\n}\r\n";
         var document = FaParser.Parse(text);
         var issues = FileDiagnosticsService.Scan(
-            document, Templates().FindForExtension(".mbtc")!, new EnumDataService(EnumsDir));
+            document, TestApp.Templates().FindForExtension(".mbtc")!, TestApp.Enums());
 
         Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
         Assert.DoesNotContain(issues, i => i.Key != null);
@@ -871,7 +845,7 @@ public class MbtcEditorTests : IDisposable
             "name \"team\"\r\nClasses\r\n{\r\n\tclass1 \"ClassA\"\r\n}\r\n");
         string mbch = Write("alpha.mbch",
             "ClassInfo\r\n{\r\n\tname \"ClassA\"\r\n}\r\n");
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, mbtc, mbch);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbtc"));
@@ -901,7 +875,7 @@ public class MbtcEditorTests : IDisposable
             "ClassInfo\r\n{\r\n\tname \"ClassA\"\r\n}\r\n");
         string subFile = Write("class_sub.mbch",
             "ClassInfo\r\n{\r\n\tname \"SubA\"\r\n}\r\n");
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, mbtc, classFile, subFile);
         var mbtcRow = vm.Rows.Single(r => r.Extension == ".mbtc");
         await vm.TrySelectRowAsync(mbtcRow);
@@ -926,7 +900,7 @@ public class MbtcEditorTests : IDisposable
         string mbch = Write("ref_class.mbch",
             "ClassInfo\r\n{\r\n\tname \"RefClass\"\r\n}\r\n");
 
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, siege, mbtc, mbch);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "ref_team.mbtc"));
@@ -953,7 +927,7 @@ public class MbtcEditorTests : IDisposable
         string mbtc = Write("tab_team.mbtc",
             "name \"tab_team\"\r\nClasses\r\n{\r\n\tclass1 \"TabClass\"\r\n}\r\n");
 
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, mbch, mbtc);
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "tab_class.mbch"));
         vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".mbch");
@@ -981,7 +955,7 @@ public class MbtcEditorTests : IDisposable
         string teamOther = Write("team_other.mbtc",
             "name \"teamOther\"\r\nClasses\r\n{\r\n\tclass1 \"SomeOtherClass\"\r\n}\r\n");
 
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, mbch, otherMbch, teamA, teamB, teamOther);
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "class_ref.mbch"));
 
@@ -1028,36 +1002,5 @@ public class MbtcEditorTests : IDisposable
         oversized[17] = 0x20;
         Assert.Null(GameImageDecoder.ToDisplayBytes(oversized, ".tga"));
         Assert.Null(GameImageDecoder.ToDisplayBytes([1, 2, 3], ".pcx"));
-    }
-
-    [CorpusFact]
-    public void CorpusMbtcFiles_HaveNoErrorDiagnosticsAndKnownKeys()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".mbtc")!;
-        var files = TestPaths.CleanExampleFiles("*.mbtc").ToList();
-        Assert.NotEmpty(files);
-
-        foreach (string path in files)
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            var issues = FileDiagnosticsService.Scan(document, template, templates.Enums);
-            // A shipped file has class7, but the MB2 team parser only reads
-            // class1..class6 (MAX_SIEGE_CLASSES_PER_TEAM=6).
-            bool IsUnparsedKey(string key) =>
-                key.Equals("Arena_Fisto", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("class7", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("class8", StringComparison.OrdinalIgnoreCase);
-            Assert.True(
-                !issues.Any(i => i.Severity == DiagnosticSeverity.Error &&
-                                 !(i.Key != null && IsUnparsedKey(i.Key))),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Severity == DiagnosticSeverity.Error).Select(i => i.Message))}");
-
-            // Every real key in the corpus must be covered by the template.
-            Assert.True(
-                !issues.Any(i => i.Key != null && i.Message.StartsWith("Unknown key", StringComparison.Ordinal) &&
-                                 !IsUnparsedKey(i.Key)),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Key != null).Select(i => $"{i.Key}: {i.Message}"))}");
-        }
     }
 }

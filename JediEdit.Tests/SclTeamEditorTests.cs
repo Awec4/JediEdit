@@ -14,33 +14,8 @@ namespace JediEdit.Tests;
 /// Jedi Academy Siege .scl class forms and .team team forms: template schema,
 /// editing, validation limits, class-list behavior, and map/team/class linkage.
 /// </summary>
-public class SclTeamEditorTests : IDisposable
+public class SclTeamEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public SclTeamEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates() =>
-        new(FormatsDir, new EnumDataService(EnumsDir));
-
     private string Write(string name, string text)
     {
         string path = Path.Combine(_dir, name);
@@ -50,7 +25,7 @@ public class SclTeamEditorTests : IDisposable
 
     private static EntryFormViewModel BuildForm(GameProfile profile, GameFile file)
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         return new EntryFormViewModel(
             file,
             templates.FindForExtension(file.Extension)!,
@@ -112,7 +87,7 @@ public class SclTeamEditorTests : IDisposable
     [Fact]
     public void SclTemplate_HasClassFieldsAndSections()
     {
-        var template = Templates().FindForExtension(".scl");
+        var template = TestApp.Templates().FindForExtension(".scl");
 
         Assert.NotNull(template);
         Assert.Equal("scl", template!.Format);
@@ -146,7 +121,7 @@ public class SclTeamEditorTests : IDisposable
     [Fact]
     public void TeamTemplate_HasTopLevelClassesUpTo16()
     {
-        var template = Templates().FindForExtension(".team");
+        var template = TestApp.Templates().FindForExtension(".team");
 
         Assert.NotNull(template);
         Assert.Equal("team", template!.Format);
@@ -212,7 +187,7 @@ public class SclTeamEditorTests : IDisposable
         var profile = new GameProfile(new ProfileSettings { Name = "ja" });
         new FileService().LoadLooseFiles(profile, [path]);
         var file = profile.Files.Single();
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var enums = templates.Enums.ForGame(GameKind.JA);
         var issues = MbchValidator.Validate(
             file.Document, templates.FindForExtension(".scl")!, enums, file.Document.Serialize());
@@ -233,7 +208,7 @@ public class SclTeamEditorTests : IDisposable
     [Fact]
     public void SclValidation_EnforcesLevelsFlagsAndFileLimit()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".scl")!;
         var enums = templates.Enums.ForGame(GameKind.JA);
         Assert.Contains(enums.GetEnum("class_flags")!.Values, v => v.Value == "CFL_EXTRA_AMMO");
@@ -269,8 +244,8 @@ public class SclTeamEditorTests : IDisposable
         var form = BuildForm(profile, file);
         var fields = form.Sections.SelectMany(s => s.Fields)
             .ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
-        var enums = Templates().Enums.ForGame(GameKind.JA);
-        Assert.DoesNotContain(MbchValidator.Validate(file.Document, Templates().FindForExtension(".scl")!,
+        var enums = TestApp.Templates().Enums.ForGame(GameKind.JA);
+        Assert.DoesNotContain(MbchValidator.Validate(file.Document, TestApp.Templates().FindForExtension(".scl")!,
             enums, file.Document.Serialize()), i => i.IsError);
 
         var blaster = Assert.IsType<FlagsFieldViewModel>(fields["weapons"]).FlagItems.Single(i => i.Value == "WP_BLASTER");
@@ -295,7 +270,7 @@ public class SclTeamEditorTests : IDisposable
     [Fact]
     public void ClassFlags_MatchGameParserTablesAndShowHelp()
     {
-        var enums = Templates().Enums;
+        var enums = TestApp.Templates().Enums;
         string[] shared = ["CFL_HEAVYMELEE", "CFL_STATVIEWER", "CFL_STRONGAGAINSTPHYSICAL"];
         string[] ja = [.. shared, "CFL_CUSTOMSKEL", "CFL_EXTRA_AMMO", "CFL_FASTFORCEREGEN", "CFL_MORESABERDMG",
             "CFL_SINGLE_ROCKET", "CFL_SPEED_75"];
@@ -369,8 +344,8 @@ public class SclTeamEditorTests : IDisposable
     [Fact]
     public void TeamValidation_EnforcesFileLimit()
     {
-        var template = Templates().FindForExtension(".team")!;
-        var enums = Templates().Enums.ForGame(GameKind.JA);
+        var template = TestApp.Templates().FindForExtension(".team")!;
+        var enums = TestApp.Templates().Enums.ForGame(GameKind.JA);
         var doc = FaParser.Parse(SampleTeam);
         Assert.DoesNotContain(MbchValidator.Validate(doc, template, enums, doc.Serialize()), i => i.IsError);
 
@@ -390,7 +365,7 @@ public class SclTeamEditorTests : IDisposable
         string otherClass = Write("other_class.scl",
             "ClassInfo\r\n{\r\n\tname\t\"Other Class\"\r\n}\r\n");
 
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         LoadInto(vm, siege, team, classFile, otherClass);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "test_team.team"));
@@ -411,47 +386,5 @@ public class SclTeamEditorTests : IDisposable
         var classItem = vm.Form!.ClassList!.Classes.Single(c => c.Value == "Other Class");
         await classItem.OpenAsync();
         Assert.Equal("other_class.scl", vm.SelectedRow!.Entry.File.FileName);
-    }
-
-    [CorpusFact]
-    public void CorpusSclAndTeamFiles_HaveKnownKeysAndNoUnexpectedErrors()
-    {
-        var templates = Templates();
-        var jaEnums = templates.Enums.ForGame(GameKind.JA);
-        var sclTemplate = templates.FindForExtension(".scl")!;
-        var teamTemplate = templates.FindForExtension(".team")!;
-
-        var sclFiles = Directory.EnumerateFiles(TestPaths.ExampleFiles, "*.scl", SearchOption.AllDirectories).ToList();
-        var teamFiles = Directory.EnumerateFiles(TestPaths.ExampleFiles, "*.team", SearchOption.AllDirectories).ToList();
-        Assert.NotEmpty(sclFiles);
-        Assert.NotEmpty(teamFiles);
-
-        foreach (string path in sclFiles)
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            var issues = FileDiagnosticsService.Scan(document, sclTemplate, jaEnums);
-            bool IsKnownShippedIssue(DiagnosticIssue issue) =>
-                issue.Key != null && issue.Key.Equals("saberstyle", StringComparison.OrdinalIgnoreCase) &&
-                issue.Message.Contains("appears 2 times", StringComparison.Ordinal) ||
-                issue.Message.Contains("WP_CONCUSSION_RIFLE", StringComparison.Ordinal);
-            Assert.True(
-                !issues.Any(i => i.Severity == DiagnosticSeverity.Error && !IsKnownShippedIssue(i)),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Severity == DiagnosticSeverity.Error).Select(i => i.Message))}");
-            Assert.True(
-                !issues.Any(i => i.Key != null && i.Message.StartsWith("Unknown key", StringComparison.Ordinal)),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Key != null).Select(i => $"{i.Key}: {i.Message}"))}");
-        }
-
-        foreach (string path in teamFiles)
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            var issues = FileDiagnosticsService.Scan(document, teamTemplate, jaEnums);
-            Assert.True(
-                !issues.Any(i => i.Severity == DiagnosticSeverity.Error),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Severity == DiagnosticSeverity.Error).Select(i => i.Message))}");
-            Assert.True(
-                !issues.Any(i => i.Key != null && i.Message.StartsWith("Unknown key", StringComparison.Ordinal)),
-                $"{Path.GetFileName(path)}: {string.Join("; ", issues.Where(i => i.Key != null).Select(i => $"{i.Key}: {i.Message}"))}");
-        }
     }
 }

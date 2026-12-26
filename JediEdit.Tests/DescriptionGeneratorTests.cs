@@ -106,7 +106,7 @@ public class DescriptionGeneratorTests
     [Fact]
     public void Generate_UsesEnumLabels_WhenAvailable()
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        var enums = TestApp.Enums();
         var document = FaParser.Parse(
             "ClassInfo\r\n{\r\n\tname \"x\"\r\n\tweapons WP_BLASTER|WP_SABER\r\n}\r\n");
         string description = DescriptionGenerator.Generate(document, enums);

@@ -14,11 +14,10 @@ namespace JediEdit.Tests;
 public class FileDiagnosticsTests
 {
     private static readonly EnumDataService Enums =
-        new(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        TestApp.Enums();
 
     private static FormatTemplate MbchTemplate() =>
-        new TemplateService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-            Enums).FindForExtension(".mbch")!;
+        TestApp.Templates(Enums).FindForExtension(".mbch")!;
 
     private const string BrokenMbch =
         "//broken\r\n" +
@@ -145,32 +144,6 @@ public class FileDiagnosticsTests
         Assert.Contains(blocks[1].Children.OfType<FaKeyValueToken>(), t => t.Key == "clipSize" && t.Value == "2");
     }
 
-    [CorpusFact]
-    public void CleanCorpusFile_ProducesNoErrorIssues()
-    {
-        // A real shipped file must not raise hard diagnostics.
-        string path = System.IO.Path.Combine(
-            TestPaths.ExampleFiles, "ext_data", "MB2", "character", "Arena_anakin.mbch");
-        var document = FaParser.Parse(System.IO.File.ReadAllText(path));
-
-        var issues = FileDiagnosticsService.Scan(document, MbchTemplate(), Enums);
-
-        Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
-    }
-
-    [CorpusFact]
-    public void RoundTripStaysByteStable_WhenScanOnly()
-    {
-        string path = System.IO.Path.Combine(
-            TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch");
-        string source = System.IO.File.ReadAllText(path);
-        var document = FaParser.Parse(source);
-
-        FileDiagnosticsService.Scan(document, MbchTemplate(), Enums);
-
-        Assert.Equal(source, document.Serialize());
-    }
-
     [Theory]
     [InlineData("", "", 0)]
     [InlineData("abc", "abc", 0)]
@@ -184,7 +157,7 @@ public class FileDiagnosticsTests
     private static System.Collections.Generic.IReadOnlyList<DiagnosticIssue> Scan(string extension, string text, GameKind game)
     {
         var enums = Enums.ForGame(game);
-        var template = new TemplateService(System.IO.Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums)
+        var template = TestApp.Templates(Enums)
             .FindForExtension(extension)!;
         return FileDiagnosticsService.Scan(FaParser.Parse(text), template, enums);
     }
@@ -256,4 +229,16 @@ public class FileDiagnosticsTests
     public void CommentMarkerInTheTopLevelDescription_IsReported() =>
         Assert.Contains(Scan(".mbch", "description \"see http://example.com\"\nClassInfo\n{\n\tname \"a\"\n}\n", GameKind.MB2),
             i => i.Key == "description" && i.Message.Contains("even inside quotes"));
+
+    [Fact]
+    public void ValidClasses_ScanWithoutErrorsOrChanges()
+    {
+        foreach (string source in new[] { SampleClasses.Drone, SampleClasses.Knight })
+        {
+            var document = FaParser.Parse(source);
+            var issues = FileDiagnosticsService.Scan(document, MbchTemplate(), Enums);
+            Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
+            Assert.Equal(source, document.Serialize());
+        }
+    }
 }

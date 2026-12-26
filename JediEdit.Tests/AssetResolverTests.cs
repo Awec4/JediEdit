@@ -5,13 +5,11 @@ using JediEdit.Services.Preview;
 
 namespace JediEdit.Tests;
 
-public sealed class AssetResolverTests : IDisposable
+public sealed class AssetResolverTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private readonly GameProfile _profile = new(new ProfileSettings());
     private readonly FileService _files = new();
 
-    public void Dispose() => _root.Delete(true);
 
     private string Loose(string folder, byte value)
     {

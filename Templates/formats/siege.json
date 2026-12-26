@@ -71,6 +71,16 @@
       "Description": "Countdown time before a round starts, in seconds. Found in MB2 map files, but neither OpenJK nor MB2 reads it."
     },
     {
+      "Field": "MBModesAllowed",
+      "Label": "MB Modes Allowed (Deprecated)",
+      "Type": "string",
+      "Quoted": true,
+      "Games": [
+        "mb2"
+      ],
+      "Description": "Deprecated: MB2 no longer reads this key, so it has no effect. It listed up to four space-separated mode numbers the map could be played on, and the server switched to the first one if its own mode was not listed."
+    },
+    {
       "Field": "Teams",
       "Label": "Team Names",
       "Type": "block",
@@ -592,7 +602,8 @@
         "radarbottomright",
         "roundbegin_target",
         "preround_state",
-        "countin_time"
+        "countin_time",
+        "MBModesAllowed"
       ]
     }
   ],

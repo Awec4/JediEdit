@@ -8,12 +8,10 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
-public sealed class VehicleModelEditTests : IDisposable
+public sealed class VehicleModelEditTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private const string ModelPath = "models/players/ship/model.glm";
 
-    public void Dispose() => _root.Delete(true);
 
     private static byte[] Read(ZipArchive zip, string name)
     {
@@ -131,28 +129,19 @@ public sealed class VehicleModelEditTests : IDisposable
         Assert.Empty(_root.GetFiles("*.tmp"));
     }
 
-    [CorpusTheory(Archive = "zzzzz_MOO_Prequels_v2.2.pk3")]
-    [InlineData("mini_arc")]
-    [InlineData("trifighter_if")]
-    public async Task AnimatedArchiveEditsSurviveFreshLoad(string model)
+    [Theory]
+    [InlineData(ModelFixtures.MisalignedFighter)]
+    [InlineData(ModelFixtures.UnmappedFighter)]
+    public async Task AnimatedArchiveEditsSurviveFreshLoad(string fighter)
     {
-        string moo = CorpusArchives.Get("zzzzz_MOO_Prequels_v2.2.pk3");
-        string path = Path.Combine(_root.FullName, "source.pk3");
-        string target = Path.Combine(_root.FullName, "target.pk3");
-        string folder = $"models/players/{model}/";
-        string glm = folder + "model.glm";
-        using (var source = ZipFile.OpenRead(moo))
-        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
-        {
-            foreach (string file in new[] { "model.glm", "animation.cfg", model + ".gla" })
-                Add(zip, folder + file, Read(source, folder + file));
-            Add(zip, "keep.dat", [0, 255, 4]);
-        }
+        string path = ModelFixtures.WriteVehicles(Path.Combine(_dir, "source.pk3"));
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Update)) Add(zip, "keep.dat", [0, 255, 4]);
+        string target = Path.Combine(_dir, "target.pk3");
+        string glm = ModelFixtures.ModelPath(fighter);
         var original = File.ReadAllBytes(path);
-        var edit = new VehicleModelEdit(Load(path), glm);
-        var editor = new VehicleEditorViewModel(edit);
+        var editor = new VehicleEditorViewModel(new VehicleModelEdit(Load(path), glm));
         Assert.Empty(editor.Preview.Warnings);
-        if (model == "mini_arc")
+        if (fighter == ModelFixtures.MisalignedFighter)
         {
             for (int i = 0; i < 4; i++)
             {
@@ -173,18 +162,19 @@ public sealed class VehicleModelEditTests : IDisposable
         }
         await editor.SaveAsync(target);
         Assert.Equal(original, File.ReadAllBytes(path));
-        var check = new VehicleModelEdit(Load(target), glm);
-        Assert.Empty(check.Preview().Warnings);
-        if (model == "mini_arc")
+
+        var saved = new VehicleModelEdit(Load(target), glm).Preview();
+        Assert.Empty(saved.Warnings);
+        if (fighter == ModelFixtures.MisalignedFighter)
         {
-            var rays = check.Preview().Markers.Where(m => m.FiringDirection.HasValue).ToList();
+            var rays = saved.Markers.Where(m => m.FiringDirection.HasValue).ToList();
             Assert.Equal(4, rays.Count);
             Assert.All(rays, m => Assert.True(m.FiringDirection!.Value.X > .99999f));
         }
         else
         {
-            Assert.Contains(check.Preview().Regions, r => r.Region == DamageRegion.Left && r.Names.Contains("l_wing1_wingl"));
-            Assert.Contains(check.Preview().Regions, r => r.Region == DamageRegion.Right && r.Names.Contains("r_wing1_wingr"));
+            Assert.Contains(saved.Regions, r => r.Region == DamageRegion.Left && r.Names.Contains("l_wing1_wingl"));
+            Assert.Contains(saved.Regions, r => r.Region == DamageRegion.Right && r.Names.Contains("r_wing1_wingr"));
         }
         using var before = ZipFile.OpenRead(path);
         using var after = ZipFile.OpenRead(target);
@@ -193,11 +183,11 @@ public sealed class VehicleModelEditTests : IDisposable
             Assert.Equal(Read(before, entry.FullName), Read(after, entry.FullName));
     }
 
-    [CorpusFact(Archive = "zzzzz_MOO_Original_Trilogy_v2.2.pk3")]
-    public void RotatedWingPoseUsesInverseSkinningForPositionAndYaw()
+    [Fact]
+    public void RotatedPoseUsesInverseSkinningForPositionAndYaw()
     {
-        var path = CorpusArchives.Get("zzzzz_MOO_Original_Trilogy_v2.2.pk3");
-        var edit = new VehicleModelEdit(Load(path), "models/players/b-wing/model.glm");
+        string path = ModelFixtures.WriteVehicles(Path.Combine(_dir, "source.pk3"));
+        var edit = new VehicleModelEdit(Load(path), ModelFixtures.ModelPath(ModelFixtures.TurningFighter));
         Assert.Contains("BOTH_GEARS_CLOSE", edit.Pose);
         var tag = edit.Model.Surfaces.Single(s => s.Name == "*muzzle2");
         int i = edit.Model.Surfaces.IndexOf(tag);

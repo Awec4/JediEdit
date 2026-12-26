@@ -7,7 +7,7 @@ namespace JediEdit.Tests;
 public class ClassSpecialBindingTests
 {
     private static readonly EnumDataService Enums =
-        new(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+        TestApp.Enums();
 
     private static List<ValidationIssue> Check(string classInfo) =>
         ClassSpecialBindings.Check(FaParser.Parse("ClassInfo\r\n{\r\n" + classInfo + "\r\n}\r\n"), Enums).ToList();
@@ -68,7 +68,7 @@ public class ClassSpecialBindingTests
     [Fact]
     public void SpecialFields_UseEnumAndMarkIncompleteValuesWithoutRewriting()
     {
-        var template = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums)
+        var template = TestApp.Templates(Enums)
             .FindForExtension(".mbch")!;
         const string raw = "ClassInfo\r\n{\r\nname x\r\nspecial1 eas_hi_dash\r\nmeleespecial2 \"EAS_HI_SBD_ZOOM\"\r\nspecial3 EAS_HI_MELEE\r\n}\r\n";
         var doc = FaParser.Parse(raw);

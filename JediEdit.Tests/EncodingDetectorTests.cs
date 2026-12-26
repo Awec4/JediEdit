@@ -52,16 +52,14 @@ public class EncodingDetectorTests
         Assert.Equal(allBytes, encoded);
     }
 
-    [CorpusFact]
-    public void RoundTripsNonUtf8CorpusFile()
+    [Fact]
+    public void RoundTripsNonUtf8File()
     {
-        // Luke.jkb contains one non-ASCII Windows-1252 byte.
-        string path = Path.Combine(TestPaths.ExampleFiles, "botfiles", "Luke.jkb");
-
-        byte[] bytes = File.ReadAllBytes(path);
+        byte[] bytes = [.. "name \"Ren"u8, 0xE9, .. "\"\r\nreflex 50\r\n"u8];
         var detected = EncodingDetector.Detect(bytes);
-        string text = detected.Encoding.GetString(bytes, detected.BomLength, bytes.Length - detected.BomLength);
-        string serialized = FaParser.Parse(text).Serialize();
-        Assert.Equal(bytes, detected.Encoding.GetBytes(serialized));
+        Assert.Equal(1252, detected.Encoding.CodePage);
+        string text = detected.Encoding.GetString(bytes);
+        Assert.Contains("René", text);
+        Assert.Equal(bytes, detected.Encoding.GetBytes(FaParser.Parse(text).Serialize()));
     }
 }

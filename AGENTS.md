@@ -18,9 +18,8 @@ dotnet run --project JediEdit.csproj
 
 - The test project (`JediEdit.Tests/`) references the app project directly; the app
   project excludes `JediEdit.Tests/**` from its own compilation.
-- Tests requiring `ExampleFiles/` use `[CorpusFact]` / `[CorpusTheory]`, which skip
-  when the gitignored corpus is absent. Some tests still read `ExampleFiles/` directly;
-  do not assume a clean run without the corpus.
+- Tests must pass without game files. Only the `[CorpusFact]` scans in `CorpusScanTests` read
+  the gitignored corpus, and they are skipped when it is absent.
 - Edit `Templates/enums/*.json` and `Templates/formats/*.json` directly. Verify
   changes against game code and update the corresponding template tests.
 - Settings persist in `%AppData%/JediEdit/settings.json`.
@@ -130,12 +129,12 @@ Check here before searching. Every app source file over 500 lines is listed.
   (lowercase tokens, spaced flags, omitted level suffixes) in dirty-tracking and
   round-trip tests, because real corpus files are often canonical and hide normalization
   bugs.
-- On Windows with the `ExampleFiles/` corpus present, corpus-backed golden tests cover
-  round-tripping.
-- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`. Get corpus pk3 files
-  through `CorpusArchives`, not `ExampleFiles/` paths: `corpus.local.json` can point them at
-  installed games.
-- `MainViewModel` accepts a templates base directory in its constructor for tests.
+- Never name a game file in a test. Use `SampleClasses`, `ModelFixtures` or inline text for
+  expected content; corpus scans must not depend on which files are present.
+- Reuse `JediEdit.Tests/Support/`: `TempFolderTests` for a temporary folder, and `TestApp` for
+  view models, templates and forms. A plain `new MainViewModel(...)` can read and overwrite the
+  user's real settings.
+- Name tests after the behavior, not a bug number, and put them with the feature they cover.
 
 ## Conventions
 

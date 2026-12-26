@@ -16,7 +16,7 @@ namespace JediEdit.Tests;
 /// completeness, profile-dialog kind detection rules, and settings-dialog
 /// view model behavior.
 /// </summary>
-public class SettingsAndThemeTests
+public class SettingsAndThemeTests : TempFolderTests
 {
     private static readonly string[] PaletteFiles =
     {
@@ -313,7 +313,7 @@ public class SettingsAndThemeTests
     [Fact]
     public void MainViewModel_ApplySettings_PersistsAndSwitchesProfile()
     {
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], settingsSaver: _ => true);
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], settingsSaver: _ => true);
         var profile = new ProfileSettings { Name = "applied" };
         vm.Profiles.Add(profile);
 
@@ -333,9 +333,7 @@ public class SettingsAndThemeTests
         var added = new ProfileSettings { Name = "added" };
         IReadOnlyList<ProfileSettings>? saved = null;
 
-        var vm = new MainViewModel(
-            TestPaths.RepoRoot,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [first],
             profileSaver: profiles =>
             {
@@ -364,9 +362,7 @@ public class SettingsAndThemeTests
         var original = new ProfileSettings { Name = "original" };
         IReadOnlyList<ProfileSettings>? saved = null;
 
-        var vm = new MainViewModel(
-            TestPaths.RepoRoot,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [original],
             profileSaver: profiles =>
             {
@@ -393,120 +389,87 @@ public class SettingsAndThemeTests
     [Fact]
     public void ActivateProfile_LoadsSavedPk3AndLoosePaths()
     {
-        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
+        string loosePath = Path.Combine(_dir, "loose_char.mbch");
+        File.WriteAllText(loosePath, SimpleMbch);
+        string pk3Path = Path.Combine(_dir, "chars.pk3");
+        using (var archive = ZipFile.Open(pk3Path, ZipArchiveMode.Create))
         {
-            string loosePath = Path.Combine(dir, "loose_char.mbch");
-            File.WriteAllText(loosePath, SimpleMbch);
-            string pk3Path = Path.Combine(dir, "chars.pk3");
-            using (var archive = ZipFile.Open(pk3Path, ZipArchiveMode.Create))
-            {
-                var entry = archive.CreateEntry("ext_data/mb2/character/pk3_char.mbch");
-                using var writer = new StreamWriter(entry.Open());
-                writer.Write(SimpleMbch);
-            }
-
-            var profile = new ProfileSettings
-            {
-                Name = "saved",
-                Pk3Paths = [pk3Path],
-                LoosePaths = [loosePath]
-            };
-            var vm = new MainViewModel(
-                TestPaths.RepoRoot,
-                new AppSettings { AutoLoadLastProfile = false },
-                [profile],
-                profileSaver: _ => true,
-                settingsSaver: _ => true);
-
-            vm.ActivateProfile(profile);
-
-            Assert.Equal(2, vm.Rows.Count);
-            Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath.EndsWith("pk3_char.mbch", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath == "loose_char.mbch");
-            Assert.Same(profile, vm.ActiveProfileSettings);
+            var entry = archive.CreateEntry("ext_data/mb2/character/pk3_char.mbch");
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write(SimpleMbch);
         }
-        finally
+
+        var profile = new ProfileSettings
         {
-            Directory.Delete(dir, recursive: true);
-        }
+            Name = "saved",
+            Pk3Paths = [pk3Path],
+            LoosePaths = [loosePath]
+        };
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
+            [profile],
+            profileSaver: _ => true,
+            settingsSaver: _ => true);
+
+        vm.ActivateProfile(profile);
+
+        Assert.Equal(2, vm.Rows.Count);
+        Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath.EndsWith("pk3_char.mbch", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(vm.Rows, r => r.Entry.File.EntryPath == "loose_char.mbch");
+        Assert.Same(profile, vm.ActiveProfileSettings);
     }
 
     [Fact]
     public async Task InitializeAsync_RestoresLastProfileFilesOnce()
     {
-        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
+        string loosePath = Path.Combine(_dir, "restored.mbch");
+        File.WriteAllText(loosePath, SimpleMbch);
+        var profile = new ProfileSettings { Name = "last", LoosePaths = [loosePath] };
+        var settings = new AppSettings
         {
-            string loosePath = Path.Combine(dir, "restored.mbch");
-            File.WriteAllText(loosePath, SimpleMbch);
-            var profile = new ProfileSettings { Name = "last", LoosePaths = [loosePath] };
-            var settings = new AppSettings
-            {
-                AutoLoadLastProfile = true,
-                LastProfileId = profile.Id
-            };
-            var vm = new MainViewModel(
-                TestPaths.RepoRoot,
-                settings,
-                [profile],
-                profileSaver: _ => true);
+            AutoLoadLastProfile = true,
+            LastProfileId = profile.Id
+        };
+        var vm = TestApp.CreateViewModel(settings,
+            [profile],
+            profileSaver: _ => true);
 
-            Assert.Empty(vm.Rows); // shell is active until InitializeAsync runs
-            await vm.InitializeAsync();
+        Assert.Empty(vm.Rows); // shell is active until InitializeAsync runs
+        await vm.InitializeAsync();
 
-            Assert.Single(vm.Rows);
-            Assert.Same(profile, vm.ActiveProfileSettings);
+        Assert.Single(vm.Rows);
+        Assert.Same(profile, vm.ActiveProfileSettings);
 
-            await vm.InitializeAsync(); // idempotent: no duplicate load
-            Assert.Single(vm.Rows);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        await vm.InitializeAsync(); // idempotent: no duplicate load
+        Assert.Single(vm.Rows);
     }
 
     [Fact]
     public async Task InitializeAsync_RestoresMostRecentlyUsedProfile_WhenLastProfileIdMissing()
     {
-        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
+        string loosePath = Path.Combine(_dir, "recent.mbch");
+        File.WriteAllText(loosePath, SimpleMbch);
+        var older = new ProfileSettings
         {
-            string loosePath = Path.Combine(dir, "recent.mbch");
-            File.WriteAllText(loosePath, SimpleMbch);
-            var older = new ProfileSettings
-            {
-                Name = "older",
-                LastUsedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            };
-            var recent = new ProfileSettings
-            {
-                Name = "recent",
-                LoosePaths = [loosePath],
-                LastUsedUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)
-            };
-            var vm = new MainViewModel(
-                TestPaths.RepoRoot,
-                new AppSettings { AutoLoadLastProfile = true, LastProfileId = null },
-                [recent, older], // newer entry first: selection must use LastUsedUtc, not list order
-                profileSaver: _ => true);
-
-            Assert.Same(recent, vm.ActiveProfileSettings);
-            Assert.Equal(recent.Id, vm.Settings.LastProfileId);
-
-            await vm.InitializeAsync();
-
-            Assert.Single(vm.Rows);
-            Assert.Same(recent, vm.ActiveProfileSettings);
-        }
-        finally
+            Name = "older",
+            LastUsedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        };
+        var recent = new ProfileSettings
         {
-            Directory.Delete(dir, recursive: true);
-        }
+            Name = "recent",
+            LoosePaths = [loosePath],
+            LastUsedUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)
+        };
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = true, LastProfileId = null },
+            [recent, older], // newer entry first: selection must use LastUsedUtc, not list order
+            profileSaver: _ => true);
+
+        Assert.Same(recent, vm.ActiveProfileSettings);
+        Assert.Equal(recent.Id, vm.Settings.LastProfileId);
+
+        await vm.InitializeAsync();
+
+        Assert.Single(vm.Rows);
+        Assert.Same(recent, vm.ActiveProfileSettings);
     }
 
     [Fact]
@@ -514,9 +477,7 @@ public class SettingsAndThemeTests
     {
         var first = new ProfileSettings { Name = "first" };
         var second = new ProfileSettings { Name = "second" };
-        var vm = new MainViewModel(
-            TestPaths.RepoRoot,
-            new AppSettings { AutoLoadLastProfile = true, LastProfileId = Guid.NewGuid() },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = true, LastProfileId = Guid.NewGuid() },
             [first, second],
             profileSaver: _ => true);
 
@@ -529,9 +490,7 @@ public class SettingsAndThemeTests
     {
         var profile = new ProfileSettings { Name = "used" };
         IReadOnlyList<ProfileSettings>? saved = null;
-        var vm = new MainViewModel(
-            TestPaths.RepoRoot,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [profile],
             profileSaver: profiles =>
             {
@@ -551,29 +510,18 @@ public class SettingsAndThemeTests
     [Fact]
     public async Task ActivateProfileAsync_LoadsSavedPathsOffTheUiThread()
     {
-        string dir = Path.Combine(Path.GetTempPath(), $"jediedit-profile-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            string loosePath = Path.Combine(dir, "async_char.mbch");
-            File.WriteAllText(loosePath, SimpleMbch);
-            var profile = new ProfileSettings { Name = "async", LoosePaths = [loosePath] };
-            var vm = new MainViewModel(
-                TestPaths.RepoRoot,
-                new AppSettings { AutoLoadLastProfile = false },
-                [profile],
-                profileSaver: _ => true,
-                settingsSaver: _ => true);
+        string loosePath = Path.Combine(_dir, "async_char.mbch");
+        File.WriteAllText(loosePath, SimpleMbch);
+        var profile = new ProfileSettings { Name = "async", LoosePaths = [loosePath] };
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
+            [profile],
+            profileSaver: _ => true,
+            settingsSaver: _ => true);
 
-            await vm.ActivateProfileAsync(profile);
+        await vm.ActivateProfileAsync(profile);
 
-            Assert.Single(vm.Rows);
-            Assert.Same(profile, vm.ActiveProfileSettings);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Single(vm.Rows);
+        Assert.Same(profile, vm.ActiveProfileSettings);
     }
 
     [Fact]
@@ -582,9 +530,7 @@ public class SettingsAndThemeTests
         var original = new ProfileSettings { Name = "original" };
         IReadOnlyList<ProfileSettings>? saved = null;
 
-        var vm = new MainViewModel(
-            TestPaths.RepoRoot,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [original],
             profileSaver: profiles =>
             {

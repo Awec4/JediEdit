@@ -7,7 +7,7 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
-public sealed class ShaderEditorTests : IDisposable
+public sealed class ShaderEditorTests : TempFolderTests
 {
     private const string Other = "gfx/other { { map untouched } }\r\n";
     private const string First = "\t{ // base\r\n\t\tmap gfx/base\r\n\t\tcustomKey 01 // unknown\r\n\t}\r\n";
@@ -15,21 +15,18 @@ public sealed class ShaderEditorTests : IDisposable
     private const string Second = "\t{\r\n\t\tmap gfx/glow\r\n\t\ttcmod scroll 1  2\r\n\t\tTcMod rotate 40 // keep\r\n\t\tglow\r\n\t}\r\n";
     private const string Header = Other + "gfx/test\r\n{\r\n\tCuLL\tback // global\r\n";
     private const string Text = Header + First + Gap + Second + "}\r\n";
-    private readonly DirectoryInfo _dir = Directory.CreateTempSubdirectory();
     private readonly GameProfile _profile = new(new ProfileSettings());
-    private readonly MainViewModel _vm = new(TestPaths.RepoRoot);
+    private readonly MainViewModel _vm = TestApp.CreateViewModel();
     private GameFile File => Assert.Single(_profile.Files);
     private EntryFormViewModel Form => Assert.IsType<EntryFormViewModel>(_vm.Form);
     private FormBlockViewModel Stage => Assert.IsType<FormBlockViewModel>(Form.SelectedTab);
-
-    public void Dispose() => _dir.Delete(true);
 
     private async Task Open(string text = Text, bool archive = false)
     {
         _vm.SetActiveProfile(_profile);
         if (archive)
         {
-            string source = Path.Combine(_dir.FullName, "input.pk3");
+            string source = Path.Combine(_dir, "input.pk3");
             using (var zip = ZipFile.Open(source, ZipArchiveMode.Create))
             using (var entry = zip.CreateEntry("shaders/input.shader").Open())
                 entry.Write(Encoding.UTF8.GetBytes(text));
@@ -37,7 +34,7 @@ public sealed class ShaderEditorTests : IDisposable
         }
         else
         {
-            string path = Path.Combine(_dir.FullName, "input.shader");
+            string path = Path.Combine(_dir, "input.shader");
             System.IO.File.WriteAllText(path, text, Encoding.UTF8);
             new FileService().LoadLooseFiles(_profile, [path]);
         }
@@ -185,13 +182,13 @@ public sealed class ShaderEditorTests : IDisposable
         var save = new SaveService();
         if (archive)
         {
-            string target = Path.Combine(_dir.FullName, "out.pk3");
+            string target = Path.Combine(_dir, "out.pk3");
             save.SaveToNewPk3(File.SourcePk3Path!, target, [File]);
             new FileService().LoadPk3(reopened, target);
         }
         else
         {
-            string target = Path.Combine(_dir.FullName, "out.shader");
+            string target = Path.Combine(_dir, "out.shader");
             save.SaveLooseAsCopy(File, target);
             new FileService().LoadLooseFiles(reopened, [target]);
         }

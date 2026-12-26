@@ -38,8 +38,8 @@ public class DuplicateDetectionTests
         Assert.Empty(entries.Single(e => e.Extension == ".npc").LocationSummary);
 
         var loose = entries.Single(e => e.File.EntryPath == "renamed.mbch");
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
-        var templates = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), enums);
+        var enums = TestApp.Enums();
+        var templates = TestApp.Templates(enums);
         var row = EntryRowViewModel.Create(loose, templates, enums);
         Assert.Equal("2 identical", row.DuplicateDisplay);
         Assert.Equal(1, winner.IdenticalFileCount);
@@ -56,7 +56,7 @@ public class DuplicateDetectionTests
         var profile = ProfileWithFiles(
             ("// test\n"u8.ToArray(), "a/kyle.mbch", "a.pk3", null),
             ("// test\r\n"u8.ToArray(), "kyle.mbch", null, "b/kyle.mbch"));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         Assert.Equal(2, vm.Rows.Count);
         Assert.All(vm.Rows, row => Assert.Empty(row.DuplicateDisplay));
@@ -112,7 +112,7 @@ public class DuplicateDetectionTests
         for (int i = 0; i < 500; i++)
             profile.AddFile(new GameFile(BitConverter.GetBytes(i), $"models/players/{i}/modeldata.cfg", "a.pk3", null, 0));
 
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         int notifications = 0;
         vm.Rows.CollectionChanged += (_, _) => notifications++;
         vm.SetActiveProfile(profile);
@@ -139,7 +139,7 @@ public class DuplicateDetectionTests
             ("same"u8.ToArray(), "b.cfg", "b.pk3", null),
             ("unique"u8.ToArray(), "c.cfg", "a.pk3", null));
         profile.Files.Last().MarkEdited();
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         Assert.Equal(5, vm.DuplicateRowCount);
 
@@ -170,7 +170,7 @@ public class DuplicateDetectionTests
             ("two"u8.ToArray(), "copy.txt", "c.pk3", null),
             ("three"u8.ToArray(), "another.cfg", "a.pk3", null),
             ("four"u8.ToArray(), "another.cfg", "b.pk3", null));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".cfg");
         vm.FilterText = "a";
@@ -207,7 +207,7 @@ public class DuplicateDetectionTests
             ("// original"u8.ToArray(), "a.mbch", "a.pk3", null),
             ("// other"u8.ToArray(), "a.mbch", "b.pk3", null),
             ("// original"u8.ToArray(), "copy.mbch", "c.pk3", null));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         vm.SelectedRowFilter = RowFilter.Conflicts;
         var anchor = vm.Rows.Last();

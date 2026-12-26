@@ -10,14 +10,12 @@ using JediEdit.ViewModels;
 namespace JediEdit.Tests;
 
 /// <summary>Rows appear before their issue checks finish; the result must equal a direct check.</summary>
-public sealed class ProfileLoadingTests : IDisposable
+public sealed class ProfileLoadingTests : TempFolderTests
 {
     private const string BadShader = "gfx/one\n{\n\tqer_editorimage gfx/missing.tga\n}\ngfx/two\n{\n\t{\n\t\tmap gfx/found.tga\n\t}\n}\n";
     private const string BadClass = "classinfo\n{\n  name \"Hero\"\n  maxhealth  100\n  maxhealt 5\n}\n";
 
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
 
-    public void Dispose() => _root.Delete(true);
 
     private string Pack(string name, params (string Path, string Text)[] entries)
     {
@@ -46,8 +44,7 @@ public sealed class ProfileLoadingTests : IDisposable
 
     private static void AssertMatchesDirectCheck(MainViewModel vm, GameProfile profile)
     {
-        var templates = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-            new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
+        var templates = TestApp.Templates();
         var expected = profile.BuildEntries(templates).Select(e => Describe(EntryRowViewModel.Create(
             e, templates, templates.Enums.ForGame(profile.Kind), vm.Power, profile.Textures, profile.Vehicles)));
         Assert.Equal(expected, vm.Rows.Select(Describe));
@@ -253,7 +250,7 @@ public sealed class ProfileLoadingTests : IDisposable
         File.WriteAllText(shader, BadShader);
         var profile = new GameProfile(new ProfileSettings());
         new FileService().LoadLooseFiles(profile, [shader]);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         Assert.Equal(["!", ""], vm.Rows.Select(r => r.DiagnosticsBadge));
 

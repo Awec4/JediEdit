@@ -10,36 +10,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class JkbEditorTests : IDisposable
+public class JkbEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public JkbEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates()
-    {
-        var enums = new EnumDataService(EnumsDir);
-        return new TemplateService(FormatsDir, enums);
-    }
-
     private string WriteJkb(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -102,7 +74,7 @@ public class JkbEditorTests : IDisposable
     [Fact]
     public void Template_IsFileEntryWithGeneralBotInfoAndBlocks()
     {
-        var template = Templates().FindForExtension(".jkb");
+        var template = TestApp.Templates().FindForExtension(".jkb");
 
         Assert.NotNull(template);
         Assert.Equal("file", template!.EntryType);
@@ -133,7 +105,7 @@ public class JkbEditorTests : IDisposable
     public async Task MainViewModel_ShowsOneRowWithGridValues()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -154,7 +126,7 @@ public class JkbEditorTests : IDisposable
     public async Task Form_EditsGeneralFieldsAndForceInfoOnly()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -200,7 +172,7 @@ public class JkbEditorTests : IDisposable
     {
         string body = SampleJkb.Replace("\tforceinfo\t7-1-332212000220001333\r\n", string.Empty);
         string path = WriteJkb("no-force.jkb", body);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -225,7 +197,7 @@ public class JkbEditorTests : IDisposable
         string path = WriteJkb("warn.jkb",
             SampleJkb.Replace("\tforceinfo\t7-1-332212000220001333\r\n",
                 "\tforceinfo\t7-1-332212200220001333\r\n"));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -252,7 +224,7 @@ public class JkbEditorTests : IDisposable
         string malformed = SampleJkb.Replace("\tforceinfo\t7-1-332212000220001333\r\n",
             "\tforceinfo\t7-1-123\r\n");
         string path = WriteJkb("bad.jkb", malformed);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -283,7 +255,7 @@ public class JkbEditorTests : IDisposable
     [Fact]
     public void ForceInfoValidator_ReportsFormatErrorsAndWarnings()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".jkb")!;
         var force = template.Fields.Single(f => f.Field == "forceinfo");
 
@@ -308,7 +280,7 @@ public class JkbEditorTests : IDisposable
     public async Task Form_EditsBotWeaponWeightBlock()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -331,7 +303,7 @@ public class JkbEditorTests : IDisposable
     public async Task Form_EditsEmotionalAttachmentRawBlock()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -355,7 +327,7 @@ public class JkbEditorTests : IDisposable
     public async Task Form_EditsChatGroupRawBlockAndKeepsSpacedHeader()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -378,7 +350,7 @@ public class JkbEditorTests : IDisposable
     public async Task Form_CleanCommit_DoesNotRewriteFile()
     {
         string path = WriteJkb("test.jkb", SampleJkb);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -394,7 +366,7 @@ public class JkbEditorTests : IDisposable
     [Fact]
     public void Template_ValidatesGeneralFieldTypesAndBounds()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".jkb")!;
 
         var reflex = template.Fields.Single(f => f.Field == "reflex");
@@ -408,56 +380,5 @@ public class JkbEditorTests : IDisposable
         var chatFrequency = template.Fields.Single(f => f.Field == "chatfrequency");
         Assert.Null(MbchValidator.ValidateValue("chatfrequency", "10", chatFrequency, templates.Enums));
         Assert.NotNull(MbchValidator.ValidateValue("chatfrequency", "11", chatFrequency, templates.Enums));
-    }
-
-    [CorpusFact]
-    public void CorpusJkbFiles_HaveNoErrorDiagnosticsAndRoundTrip()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".jkb")!;
-        string botDir = Path.Combine(TestPaths.ExampleFiles, "botfiles");
-        Assert.True(Directory.Exists(botDir));
-
-        var errors = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(botDir, "*.jkb"))
-        {
-            string original = File.ReadAllText(path);
-            var document = FaParser.Parse(original);
-            Assert.Equal(original, document.Serialize());
-
-            foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
-            {
-                if (issue.Severity == DiagnosticSeverity.Error ||
-                    issue.FixKind == DiagnosticFixKind.RenameKey ||
-                    (issue.FixKind == DiagnosticFixKind.RemoveKey && issue.Message.Contains("Unknown key")))
-                {
-                    errors.Add($"{Path.GetFileName(path)}: {issue.Location} [{issue.Severity}] {issue.Message}");
-                }
-            }
-        }
-
-        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Take(80)));
-    }
-
-    [CorpusFact]
-    public async Task CorpusJkbFiles_OpenInFormAndCleanCommitIsByteExact()
-    {
-        string botDir = Path.Combine(TestPaths.ExampleFiles, "botfiles");
-        Assert.True(Directory.Exists(botDir));
-
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        new FileService().LoadLooseFiles(profile, Directory.EnumerateFiles(botDir, "*.jkb").ToArray());
-        var vm = new MainViewModel(TestPaths.RepoRoot);
-        vm.SetActiveProfile(profile);
-        await vm.RebuildRowsAsync();
-
-        foreach (var row in vm.Rows)
-        {
-            await vm.TrySelectRowAsync(row);
-            Assert.NotNull(vm.Form);
-            string original = row.Entry.File.CurrentText;
-            vm.Form!.Commit();
-            Assert.Equal(original, row.Entry.File.Document.Serialize());
-        }
     }
 }

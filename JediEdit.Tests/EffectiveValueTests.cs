@@ -9,9 +9,9 @@ namespace JediEdit.Tests;
 /// duplicate keys, cleared fields and numbered blocks.</summary>
 public class EffectiveValueTests
 {
-    private static readonly EnumDataService Enums = new(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+    private static readonly EnumDataService Enums = TestApp.Enums();
     private static readonly TemplateService Templates =
-        new(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums);
+        TestApp.Templates(Enums);
 
     private static (EntryFormViewModel Form, GameFile File, FormatTemplate Template) Open(string name, string text)
     {

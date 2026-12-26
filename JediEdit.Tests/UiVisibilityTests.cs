@@ -14,27 +14,8 @@ namespace JediEdit.Tests;
 /// Regression coverage for editor tab/column visibility, read-only .dat handling,
 /// and malformed-file safety.
 /// </summary>
-public class UiVisibilityTests : IDisposable
+public class UiVisibilityTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public UiVisibilityTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
     private string WriteFile(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -44,7 +25,7 @@ public class UiVisibilityTests : IDisposable
 
     private static MainViewModel CreateVm()
     {
-        return new MainViewModel(TestPaths.RepoRoot, new AppSettings { AutoLoadLastProfile = false }, []);
+        return TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false }, []);
     }
 
     private static void Load(MainViewModel vm, params string[] paths)

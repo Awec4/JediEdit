@@ -111,7 +111,7 @@ public sealed class ModelPreviewTests
             var bytes = Encoding.ASCII.GetBytes("one\r\n{\r\n  sabermodel   \"models/hilt.md3\"\r\n}\r\ntwo\r\n{\r\n saberModel missing.md3\r\n}\r\n");
             var file = new GameFile(bytes, "ext_data/sabers/test.sab", null, null, 0);
             profile.AddFile(file);
-            var main = new MainViewModel(TestPaths.RepoRoot, profiles: []);
+            var main = TestApp.CreateViewModel(profiles: []);
             main.SetActiveProfile(profile);
             var vm = main.ModelPreview;
             await main.TrySelectRowAsync(main.Rows.Single(r => r.Entry.BlockPath == "one"));
@@ -163,7 +163,7 @@ public sealed class ModelPreviewTests
             string path = Path.Combine(root.FullName, "Hilt.MD3");
             File.WriteAllBytes(path, Md3ReaderTests.Fixture());
             var profile = new GameProfile(new ProfileSettings());
-            var main = new MainViewModel(TestPaths.RepoRoot, profiles: [], profileSaver: _ => true);
+            var main = TestApp.CreateViewModel(profiles: [], profileSaver: _ => true);
             main.SetActiveProfile(profile);
             await main.OpenPathsAsync([], [path]);
             var vm = main.ModelPreview;

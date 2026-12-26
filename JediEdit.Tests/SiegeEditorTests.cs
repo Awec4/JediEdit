@@ -16,32 +16,8 @@ namespace JediEdit.Tests;
 /// nested Objective lists, block lists for AutoMap/HelpIcons/LevelshotDesc,
 /// validation, and corpus diagnostics.
 /// </summary>
-public class SiegeEditorTests : IDisposable
+public class SiegeEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public SiegeEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates() => new(FormatsDir, new EnumDataService(EnumsDir));
-
     private string Write(string name, string text)
     {
         string path = Path.Combine(_dir, name);
@@ -51,7 +27,7 @@ public class SiegeEditorTests : IDisposable
 
     private static EntryFormViewModel BuildForm(GameProfile profile, GameFile file)
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         return new EntryFormViewModel(
             file,
             templates.FindForExtension(file.Extension)!,
@@ -187,7 +163,7 @@ public class SiegeEditorTests : IDisposable
     [Fact]
     public void SiegeTemplate_HasMapTeamsObjectivesAndNestedLists()
     {
-        var template = Templates().FindForExtension(".siege");
+        var template = TestApp.Templates().FindForExtension(".siege");
 
         Assert.NotNull(template);
         Assert.Equal("siege", template!.Format);
@@ -345,19 +321,40 @@ public class SiegeEditorTests : IDisposable
         Assert.True(map.Single(f => f.Key == "preround_state").IsVisible);
         Assert.Contains(form.Blocks, b => b.Title == "Team Names");
         Assert.Contains(form.BlockLists, b => b.BlockName == "Team");
-        Assert.Equal(shown, Templates().Enums.ForGame(kind).GetEnum("siege_help_icons") != null);
+        Assert.Equal(shown, TestApp.Templates().Enums.ForGame(kind).GetEnum("siege_help_icons") != null);
 
         form.Commit();
         Assert.Equal(before, file.Document.Serialize());
         Assert.DoesNotContain(FileDiagnosticsService.Scan(file.Document,
-            Templates().FindForExtension(".siege")!, Templates().Enums.ForGame(kind)),
+            TestApp.Templates().FindForExtension(".siege")!, TestApp.Templates().Enums.ForGame(kind)),
             i => i.Severity == DiagnosticSeverity.Error || i.Message.StartsWith("Unknown key", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DeprecatedModesAllowed_IsLabeledAndKept()
+    {
+        const string text = "mbmodesallowed  \"0 1 2\"\t//Not to be changed.\r\n" + SampleSiege;
+        var profile = LoadText(Write("modes.siege", text), GameKind.MB2);
+        var file = profile.Files.Single();
+        var form = BuildForm(profile, file);
+
+        var field = form.Field("MBModesAllowed");
+        Assert.True(field.IsVisible);
+        Assert.Equal("0 1 2", field.Value);
+        Assert.Contains("Deprecated", field.Label);
+        Assert.DoesNotContain(FileDiagnosticsService.Scan(file.Document, TestApp.Templates().FindForExtension(".siege")!,
+            TestApp.Templates().Enums.ForGame(GameKind.MB2)), i => i.Key == "mbmodesallowed");
+
+        form.Field("missionname").Value = "Renamed";
+        form.Commit();
+        Assert.StartsWith("mbmodesallowed  \"0 1 2\"\t//Not to be changed.\r\n", file.CurrentText);
+        Assert.Contains("Renamed", file.CurrentText);
     }
 
     [Fact]
     public void SiegeValidator_ReportsByteLimit()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var doc = FaParser.Parse(
             "missionname \"" + new string('a', MbchValidator.SiegeCharacterLimit) + "\"\r\n");
         Assert.Contains(
@@ -372,7 +369,7 @@ public class SiegeEditorTests : IDisposable
     [InlineData(GameKind.MB2, 32768, true)]
     public void SiegeByteLimit_DependsOnGame(GameKind game, int bytes, bool error)
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         const string start = "missionname \"", end = "\"\r\n";
         var doc = FaParser.Parse(start + new string('a', bytes - start.Length - end.Length) + end);
         var issues = MbchValidator.Validate(doc, templates.FindForExtension(".siege")!,
@@ -383,7 +380,7 @@ public class SiegeEditorTests : IDisposable
     [Fact]
     public void Mb2HelpIconKeysAndTypes_AreKnown()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var doc = FaParser.Parse("HelpIcons\r\n{\r\nHelpIcon0\r\n{\r\nstart0 \"a\"\r\nEnd3 \"b\"\r\n" +
             "redicon hlp_custom\r\nredcustomicon \"gfx/x\"\r\nblueicon HLP_PAYLOAD\r\nspecicon HLP_FLAG_DROP\r\n" +
             "dynamic 1\r\nparent 2\r\nchildradius 300\r\nicontint 5\r\n}\r\n}\r\n");
@@ -423,7 +420,7 @@ public class SiegeEditorTests : IDisposable
         file.ReplaceDocument(file.ParseText(edited));
         var profile = new GameProfile(new ProfileSettings());
         profile.AddFile(file);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         await vm.TrySelectRowAsync(vm.Rows.Single());
 
@@ -432,52 +429,5 @@ public class SiegeEditorTests : IDisposable
         Assert.Contains(diff.Fields!, f => f.Before == "Test Siege" && f.After == "Renamed Siege");
         Assert.Contains(diff.Fields!, f =>
             f.Before == "reactor_done" && f.After == "reactor_destroyed" && f.Scope == "Rebels / Objective1");
-    }
-
-    [CorpusFact]
-    public void SiegeCorpus_TemplateBuildsFormsAndDiagnosticsHaveNoUnknownKeys()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".siege")!;
-        var siegeFiles = TestPaths.CleanExampleFiles("*.siege")
-            .OrderBy(p => p, StringComparer.Ordinal)
-            .ToList();
-        Assert.NotEmpty(siegeFiles);
-
-        var problems = new System.Collections.Generic.List<string>();
-        // Two shipped files contain unterminated quotes / stray comment text;
-        // they still round-trip and build a form, but the malformed text shifts
-        // keys under the wrong block, so skip their diagnostics assertions.
-        var knownMalformed = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "mb2_veh_hoth.siege",
-            "siege_hoth.siege"
-        };
-        foreach (string path in siegeFiles)
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            var issues = FileDiagnosticsService.Scan(document, template, templates.Enums);
-            string name = Path.GetFileName(path);
-            if (!knownMalformed.Contains(name))
-            {
-                foreach (var issue in issues.Where(i =>
-                             i.IsMajor || i.Severity == DiagnosticSeverity.Error ||
-                             i.Message.StartsWith("Unknown key", StringComparison.Ordinal) ||
-                             i.Message.StartsWith("Unrecognized", StringComparison.Ordinal)))
-                {
-                    problems.Add($"{name} [{issue.Severity}] {issue.Location}: {issue.Message}");
-                }
-            }
-
-            var profile = LoadText(path);
-            var file = profile.Files.Single();
-            string before = file.Document.Serialize();
-            var form = BuildForm(profile, file);
-            Assert.Contains(form.BlockLists, b => b.BlockName == "Team");
-            form.Commit();
-            Assert.Equal(before, file.Document.Serialize());
-        }
-
-        Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 }

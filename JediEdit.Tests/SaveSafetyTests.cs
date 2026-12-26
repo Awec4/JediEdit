@@ -8,14 +8,8 @@ using JediEdit.ViewModels;
 namespace JediEdit.Tests;
 
 /// <summary>Edits must reach the disk completely, or the user must be told why not.</summary>
-public sealed class SaveSafetyTests : IDisposable
+public sealed class SaveSafetyTests : TempFolderTests
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-
-    public SaveSafetyTests() => Directory.CreateDirectory(_dir);
-
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
-
     private string Write(string name, string text, Encoding? encoding = null)
     {
         string path = Path.Combine(_dir, name);
@@ -33,7 +27,7 @@ public sealed class SaveSafetyTests : IDisposable
         var notices = new List<string>();
         var confirms = new List<string>();
         var events = new List<string>();
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings { AutoLoadLastProfile = false }, [], _ => true,
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false }, [], _ => true,
             confirm: (_, message) => { confirms.Add(message); return Task.FromResult(confirm); },
             settingsSaver: _ => true,
             notify: (_, message) => { notices.Add(message); events.Add("notice"); return Task.CompletedTask; },

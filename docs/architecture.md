@@ -224,6 +224,6 @@ materials, model readers, rendering, and the Model tab.
 
 ## Testing
 
-The test suite covers the parser, golden round-trips over the corpus, form/edit
+The test suite covers the parser, round-trips, form/edit
 dirty tracking, diagnostics, save flows, templates, enum data, and settings.
 See `docs/testing.md`.

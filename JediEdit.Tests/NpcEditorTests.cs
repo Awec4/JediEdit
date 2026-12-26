@@ -9,36 +9,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class NpcEditorTests : IDisposable
+public class NpcEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public NpcEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates()
-    {
-        var enums = new EnumDataService(EnumsDir);
-        return new TemplateService(FormatsDir, enums);
-    }
-
     private string WriteNpc(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -76,7 +48,7 @@ public class NpcEditorTests : IDisposable
     [Fact]
     public void Template_IsBlockEntryWithNpcFields()
     {
-        var template = Templates().FindForExtension(".npc");
+        var template = TestApp.Templates().FindForExtension(".npc");
 
         Assert.NotNull(template);
         Assert.Equal("block", template!.EntryType);
@@ -96,7 +68,7 @@ public class NpcEditorTests : IDisposable
     public void BuildEntries_ExpandsEachTopLevelBlock()
     {
         string path = WriteNpc("alora.npc", TwoNpc);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
 
@@ -115,7 +87,7 @@ public class NpcEditorTests : IDisposable
     public async Task MainViewModel_ShowsNpcRowsAndGridValuesPerBlock()
     {
         string path = WriteNpc("alora.npc", TwoNpc);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -136,7 +108,7 @@ public class NpcEditorTests : IDisposable
     public async Task Form_EditsOnlySelectedBlockAndPreservesOtherBlockBytes()
     {
         string path = WriteNpc("alora.npc", TwoNpc);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -166,7 +138,7 @@ public class NpcEditorTests : IDisposable
         GameKind game, string allowed, string excluded, string label)
     {
         const string source = "test\r\n{\r\n\tweapon wp_saber\r\n\tweapon WP_CUSTOM\r\n\tclass CLASS_CUSTOM\r\n}\r\n";
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "test", Kind = game });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [WriteNpc("test.npc", source)]);
@@ -186,7 +158,7 @@ public class NpcEditorTests : IDisposable
         var weapons = Assert.IsType<FlagsFieldViewModel>(fields.Single(f => f.Key == "weapon"));
         Assert.Contains(weapons.FlagItems, f => f.Value == allowed && f.Label.Contains(label));
         Assert.DoesNotContain(weapons.FlagItems, f => f.Value == excluded);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var doc = FaParser.Parse($"test\n{{\nweapon {allowed}\nweapon {excluded}\n}}\n");
         var issues = FileDiagnosticsService.Scan(doc, templates.FindForExtension(".npc")!, templates.Enums.ForGame(game));
         Assert.Contains(issues, i => i.Message.Contains(excluded));
@@ -202,7 +174,7 @@ public class NpcEditorTests : IDisposable
     public async Task Form_RepeatedWeaponKeys_CommitAsSeparateLines()
     {
         string path = WriteNpc("alora.npc", TwoNpc);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -231,7 +203,7 @@ public class NpcEditorTests : IDisposable
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
         var file = profile.Files.Single();
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".npc")!;
 
         var form = new EntryFormViewModel(
@@ -246,56 +218,10 @@ public class NpcEditorTests : IDisposable
         Assert.Contains("\tsaberStyle\t1\r\n\tsaberStyle\t2\r\n\tsaberStyle\t3\r\n", serialized);
     }
 
-    [CorpusFact]
-    public void CorpusNpcFiles_HaveNoErrorDiagnosticsAndKnownKeys()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".npc")!;
-        string npcDir = Path.Combine(TestPaths.ExampleFiles, "ext_data", "npcs");
-        Assert.True(Directory.Exists(npcDir));
-
-        var errors = new System.Collections.Generic.List<string>();
-        foreach (string path in Directory.EnumerateFiles(npcDir, "*.npc"))
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
-            {
-                // Some modded files carry keys the .npc loader never reads.
-                if (issue.Key != null &&
-                    System.Text.RegularExpressions.Regex.IsMatch(
-                        issue.Key, @"^(displayName|special[0-9]+|saberDamage|mass|gravity|script)$",
-                        System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                {
-                    continue;
-                }
-
-                // Shipped modded NPCs use legacy class/weapon tokens the
-                // OpenJK / Movie Battles III lookup tables do not define.
-                if (issue.Message.Contains("'CLASS_GALAK_MECH'") ||
-                    issue.Message.Contains("'CLASS_MONMOTHMA'") ||
-                    issue.Message.Contains("'CLASS_MORGAN'") ||
-                    issue.Message.Contains("'kyle'") ||
-                    issue.Message.Contains("'stormtrooper'") ||
-                    issue.Message.Contains("'WP_BLASTER_RIFLE'"))
-                {
-                    continue;
-                }
-
-                if (issue.Severity == DiagnosticSeverity.Error ||
-                    issue.FixKind == DiagnosticFixKind.RenameKey)
-                {
-                    errors.Add($"{Path.GetFileName(path)}: {issue.Location} [{issue.Severity}] {issue.Message}");
-                }
-            }
-        }
-
-        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Take(40)));
-    }
-
     [Fact]
     public void RepeatedKey_IsNotFlaggedAsDuplicateDiagnostic()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".npc")!;
         var document = FaParser.Parse(TwoNpc);
 

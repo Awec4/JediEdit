@@ -213,37 +213,15 @@ public sealed class Md3ReaderTests
         Assert.Throws<OperationCanceledException>(() => Md3Reader.Read(bytes, new CancellationToken(true)));
     }
 
-    [CorpusFact(Archive = "assets1.pk3")]
-    public void BaseArchiveModelsDecodeAndSaberHasKnownGeometry()
+    [Fact]
+    public void TagOnlyModelKeepsTagsForEveryFrame()
     {
-        string path = CorpusArchives.Get("assets1.pk3");
-        var profile = new GameProfile(new ProfileSettings());
-        using var archive = ZipFile.OpenRead(path);
-        foreach (var entry in archive.Entries.Where(e => e.Name.EndsWith(".md3", StringComparison.OrdinalIgnoreCase)))
-        {
-            profile.Assets.AddFromArchiveEntry(entry.FullName, path);
-            Assert.InRange(entry.Length, 0, AssetResolver.MaxAssetBytes);
-            using var stream = entry.Open();
-            var bytes = new byte[checked((int)entry.Length)];
-            stream.ReadExactly(bytes);
-            var model = Md3Reader.Read(bytes);
-            Assert.All(model.Surfaces, surface => Assert.Equal(model.Frames.Length, surface.Frames.Length));
-        }
-
-        var resolver = new AssetResolver(profile);
-        var saber = Md3Reader.Read(resolver.ReadBytes("models/weapons2/saber/saber_w.md3"));
-        var frame = Assert.Single(saber.Frames);
-        Assert.Equal(new[] { "tag_blade1", "tag_parent" }, frame.Tags.Select(t => t.Name));
-        Assert.Equal(2, saber.Surfaces.Length);
-        Assert.Equal("w_saber", saber.Surfaces[0].Name);
-        Assert.Equal("w_handle", saber.Surfaces[1].Name);
-        Assert.Equal(426, saber.Surfaces[0].Frames[0].Length);
-        Assert.Equal(370 * 3, saber.Surfaces[0].Indices.Length);
-        Assert.Equal("models/weapons2/saber/saber.tga", saber.Surfaces[0].Shaders[0].Name);
-        var hand = Md3Reader.Read(resolver.ReadBytes("models/weapons2/blaster_r/blaster_hand.md3"));
-        Assert.Empty(hand.Surfaces);
-        Assert.Equal(15, hand.Frames.Length);
-        Assert.Equal(2, hand.Frames[14].Tags.Length);
-        Assert.Empty(profile.Files);
+        var data = Fixture()[..Surfaces];
+        BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(84), 0);
+        BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(104), Surfaces);
+        var model = Md3Reader.Read(data);
+        Assert.Empty(model.Surfaces);
+        Assert.Equal(2, model.Frames.Length);
+        Assert.All(model.Frames, f => Assert.Equal("tag_blade", Assert.Single(f.Tags).Name));
     }
 }

@@ -10,36 +10,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class VwpEditorTests : IDisposable
+public class VwpEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public VwpEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates()
-    {
-        var enums = new EnumDataService(EnumsDir);
-        return new TemplateService(FormatsDir, enums);
-    }
-
     private string WriteVwp(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -88,7 +60,7 @@ public class VwpEditorTests : IDisposable
     [Fact]
     public void Template_IsBlockEntryWithVehicleWeaponFields()
     {
-        var template = Templates().FindForExtension(".vwp");
+        var template = TestApp.Templates().FindForExtension(".vwp");
 
         Assert.NotNull(template);
         Assert.Equal("block", template!.EntryType);
@@ -112,7 +84,7 @@ public class VwpEditorTests : IDisposable
     public void BuildEntries_ExpandsEachTopLevelBlock()
     {
         string path = WriteVwp("test.vwp", TwoWeapons);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
 
@@ -129,7 +101,7 @@ public class VwpEditorTests : IDisposable
     public async Task MainViewModel_ShowsVehicleWeaponRowsAndGridValues()
     {
         string path = WriteVwp("test.vwp", TwoWeapons);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -153,7 +125,7 @@ public class VwpEditorTests : IDisposable
     public async Task Form_EditsOnlySelectedBlockAndPreservesOtherBlockBytes()
     {
         string path = WriteVwp("test.vwp", TwoWeapons);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -179,7 +151,7 @@ public class VwpEditorTests : IDisposable
     public async Task Form_CleanCommit_DoesNotRewriteFile()
     {
         string path = WriteVwp("test.vwp", TwoWeapons);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -195,7 +167,7 @@ public class VwpEditorTests : IDisposable
     public async Task Form_EditsQuotedEffectFieldAndKeepsQuoting()
     {
         string path = WriteVwp("test.vwp", TwoWeapons);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -214,7 +186,7 @@ public class VwpEditorTests : IDisposable
     [Fact]
     public void NumericValidation_AcceptsFractionalDamageAndBoundsHomingFov()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".vwp")!;
 
         var damageField = template.Fields.Single(f => f.Field == "damage");
@@ -234,7 +206,7 @@ public class VwpEditorTests : IDisposable
     [Fact]
     public void EffectShaderSoundAndModelRefs_SuggestLoadedAssetNames()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".vwp")!;
         var assets = new AssetIndex();
         assets.Add(AssetKind.Effect, "ships/test_muzzle");
@@ -250,31 +222,5 @@ public class VwpEditorTests : IDisposable
         Assert.Contains("gfx/damage/bodyburnmark1", Create("g2MarkShader").Suggestions);
         Assert.Contains("sound/vehicles/weapons/test/loop.wav", Create("loopSound").Suggestions);
         Assert.Contains("models/map_objects/ships/projectile.md3", Create("model").Suggestions);
-    }
-
-    [CorpusFact]
-    public void CorpusVwpFiles_HaveNoErrorDiagnosticsAndKnownKeys()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".vwp")!;
-        string weaponsDir = Path.Combine(TestPaths.ExampleFiles, "ext_data", "vehicles", "weapons");
-        Assert.True(Directory.Exists(weaponsDir));
-
-        var errors = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(weaponsDir, "*.vwp"))
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
-            {
-                if (issue.Severity == DiagnosticSeverity.Error ||
-                    issue.FixKind == DiagnosticFixKind.RenameKey ||
-                    (issue.FixKind == DiagnosticFixKind.RemoveKey && issue.Message.Contains("Unknown key")))
-                {
-                    errors.Add($"{Path.GetFileName(path)}: {issue.Location} [{issue.Severity}] {issue.Message}");
-                }
-            }
-        }
-
-        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Take(60)));
     }
 }

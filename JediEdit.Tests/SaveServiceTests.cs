@@ -9,27 +9,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class SaveServiceTests : IDisposable
+public class SaveServiceTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public SaveServiceTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
     private string CreateSourcePk3()
     {
         string path = Path.Combine(_dir, "source.pk3");

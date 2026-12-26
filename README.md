@@ -75,10 +75,9 @@ dotnet test JediEdit.sln
 dotnet test JediEdit.sln --filter "Category!=Corpus"  # quicker, no game files
 ```
 
-Tests that need the sample corpus under `ExampleFiles/` (gitignored) use
-`[CorpusFact]` / `[CorpusTheory]` and are reported as skipped when it is absent. A
-full checkout of the corpus is required for complete coverage. Its pk3 archives can be read
-from installed games through a local `corpus.local.json`. See
+No game files are needed. If some are available under `ExampleFiles/` (gitignored) or in
+installed games listed in a local `corpus.local.json`, extra scans run over them;
+otherwise those are reported as skipped. See
 [docs/testing.md](docs/testing.md).
 
 ### Editing templates and enums

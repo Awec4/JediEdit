@@ -575,6 +575,18 @@
       "Type": "string",
       "EnumRef": "animations",
       "Description": "Walk attack left (dual)"
+    },
+    {
+      "Field": "idleAnim",
+      "Label": "Idle Anim (Deprecated)",
+      "Type": "string",
+      "Description": "Deprecated: MB2 no longer reads this key, so it has no effect. It set the idle animation. Use animReady with hasAnimOverrides 1 instead."
+    },
+    {
+      "Field": "firingAnim",
+      "Label": "Firing Anim (Deprecated)",
+      "Type": "string",
+      "Description": "Deprecated: MB2 no longer reads this key, so it has no effect. It set the firing animation. Use animAttack with hasAnimOverrides 1 instead."
     }
   ]
 }

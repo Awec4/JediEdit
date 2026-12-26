@@ -65,7 +65,7 @@ public sealed class FileComparisonTests
         var file = FileOf("\uFEFF// old\r\n// keep\r\n");
         var loaded = file.RawBytes.ToArray();
         profile.AddFile(file);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         await vm.TrySelectRowAsync(vm.Rows.Single());
         Assert.False(vm.ShowDuplicatesTab);
@@ -121,7 +121,7 @@ public sealed class FileComparisonTests
         profile.AddFile(FileOf("// second", archive: "z.pk3"));
         profile.AddFile(FileOf("// first", "renamed.txt"));
         profile.AddFile(FileOf("// unrelated", "other/a.cfg"));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         vm.SelectedRowFilter = RowFilter.Shadowed;
         await vm.TrySelectRowAsync(vm.Rows.Single());
@@ -146,7 +146,7 @@ public sealed class FileComparisonTests
     {
         var profile = new GameProfile(new ProfileSettings());
         profile.AddFile(FileOf("gfx/a\n{\n surfaceparm sky\n}\ngfx/a\n{\n surfaceparm fog\n}\n", "a.shader"));
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         await vm.TrySelectRowAsync(vm.Rows.First());
         vm.DuplicatesActive = true;

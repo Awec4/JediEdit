@@ -6,14 +6,12 @@ using SkiaSharp;
 
 namespace JediEdit.Tests;
 
-public sealed class TextureLoaderTests : IDisposable
+public sealed class TextureLoaderTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private readonly GameProfile _profile;
 
     public TextureLoaderTests() => _profile = new(new ProfileSettings { GameDirectory = _root.FullName });
 
-    public void Dispose() => _root.Delete(true);
 
     private string Write(string name, byte[] bytes)
     {

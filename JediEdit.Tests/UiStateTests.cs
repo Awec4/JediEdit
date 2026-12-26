@@ -8,11 +8,8 @@ using Xunit;
 namespace JediEdit.Tests;
 
 /// <summary>Regression coverage for UI state that drives the XAML views.</summary>
-public class UiStateTests
+public class UiStateTests : TempFolderTests
 {
-    private static string CorpusFile(string name) =>
-        Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", name);
-
     [Fact]
     public void ProfileDialog_Validation_IsHiddenUntilTouchedOrSubmitted()
     {
@@ -41,13 +38,13 @@ public class UiStateTests
         Assert.Equal(@"C:\games\mb2", vm.Profiles[1].GameDirectoryDisplay);
     }
 
-    [CorpusFact]
+    [Fact]
     public void EntryForm_SelectedTab_StartsOnFirstTabAndCanChange()
     {
-        var enums = new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
-        var templates = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), enums);
+        var enums = TestApp.Enums();
+        var templates = TestApp.Templates(enums);
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        new FileService().LoadLooseFiles(profile, [CorpusFile("a3a_alien.mbch")]);
+        new FileService().LoadLooseFiles(profile, [WriteText(SampleClasses.DroneFile, SampleClasses.Drone)]);
         var file = profile.Files.Single();
 
         var form = new EntryFormViewModel(
@@ -61,10 +58,10 @@ public class UiStateTests
         Assert.Same(last, form.SelectedTab);
     }
 
-    [CorpusFact]
+    [Fact]
     public void MainViewModel_EmptyStateAndStatus_HaveHelpfulText()
     {
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
+        var vm = TestApp.CreateViewModel(new AppSettings(), []);
 
         Assert.False(vm.HasVisibleRows);
         Assert.Contains("No profile loaded", vm.EmptyGridMessage);
@@ -73,7 +70,7 @@ public class UiStateTests
 
         var profile = new GameProfile(new ProfileSettings { Name = "Movie Battles II", Kind = GameKind.MB2 });
         vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [CorpusFile("a3a_alien.mbch")]);
+        new FileService().LoadLooseFiles(profile, [WriteText(SampleClasses.DroneFile, SampleClasses.Drone)]);
         vm.RebuildRows();
 
         Assert.True(vm.HasVisibleRows);
@@ -90,26 +87,18 @@ public class UiStateTests
     [Fact]
     public async Task MainViewModel_RawEditor_HidesNoStructuredFormNotice()
     {
-        string path = Path.Combine(Path.GetTempPath(), $"jediedit-{System.Guid.NewGuid():N}.txt");
-        File.WriteAllText(path, "hello");
-        try
-        {
-            var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), []);
-            var profile = new GameProfile(new ProfileSettings { Name = "t" });
-            new FileService().LoadLooseFiles(profile, [path]);
-            vm.SetActiveProfile(profile);
-            vm.RebuildRows();
+        string path = WriteText("notes.txt", "hello");
+        var vm = TestApp.CreateViewModel(new AppSettings(), []);
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadLooseFiles(profile, [path]);
+        vm.SetActiveProfile(profile);
+        vm.RebuildRows();
 
-            await vm.TrySelectRowAsync(vm.Rows.Single());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
 
-            Assert.Contains("No structured form", vm.EditorEmptyHint);
-            Assert.True(vm.ShowEditorEmptyHint);
-            Assert.Equal(string.Empty, vm.RawEditorEmptyHint);
-            Assert.False(vm.ShowRawEditorEmptyHint);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        Assert.Contains("No structured form", vm.EditorEmptyHint);
+        Assert.True(vm.ShowEditorEmptyHint);
+        Assert.Equal(string.Empty, vm.RawEditorEmptyHint);
+        Assert.False(vm.ShowRawEditorEmptyHint);
     }
 }

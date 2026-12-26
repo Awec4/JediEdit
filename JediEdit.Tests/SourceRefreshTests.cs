@@ -5,13 +5,11 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
-public sealed class SourceRefreshTests : IDisposable
+public sealed class SourceRefreshTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private readonly FileService _files = new();
     private readonly GameProfile _profile = new(new ProfileSettings());
 
-    public void Dispose() => _root.Delete(true);
 
     private string WritePack(params (string Name, string Text)[] entries)
     {
@@ -64,7 +62,7 @@ public sealed class SourceRefreshTests : IDisposable
             LoosePaths = [first, second, alias],
             Pk3Paths = [pk3, Path.Combine(_root.FullName, ".", "assets.pk3")]
         };
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [settings], _ => true, (_, _) => throw new Exception("Unexpected prompt"), settingsSaver: _ => true);
         await vm.ActivateProfileAsync(settings);
         var winner = vm.Rows.Single(r => r.Entry.IsDuplicateWinner).Entry.File;
@@ -88,7 +86,7 @@ public sealed class SourceRefreshTests : IDisposable
         File.WriteAllText(loose, "loose");
         bool accept = false;
         var prompts = new List<string>();
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [_profile.Settings], _ => true, (_, message) =>
             {
                 prompts.Add(message);

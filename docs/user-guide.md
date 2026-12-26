@@ -320,7 +320,9 @@ Binary files show a byte comparison result without a text preview.
 For formats with a template, the form is split into section tabs plus instance
 lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 `ForceInfo0`, …; `.siege` team blocks also contain their own nested `Objective1..N`
-instance lists). Field editors depend on the field type:
+instance lists). Fields labeled **(Deprecated)** are old keys that the game no longer
+reads. Existing lines are kept, and the description names a replacement if there is one.
+Field editors depend on the field type:
 
 | Field type | Editor |
 | --- | --- |
@@ -540,7 +542,8 @@ under 4096 bytes, `.team` files under 2048 bytes, and `.siege` map files under
 16384 bytes (32768 in MB2 profiles); the form header shows the byte count against that limit.
 
 For `.siege` JA siege map files the form has a **Map** tab for `missionname`,
-`mapgraphic`, radar bounds, `roundbegin_target`, `preround_state`, and `countin_time`; a **Team
+`mapgraphic`, radar bounds, `roundbegin_target`, `preround_state`, `countin_time`, and in MB2
+profiles `MBModesAllowed` (deprecated: the game no longer reads it, but it is kept); a **Team
 Names** tab for `Teams` `team1`/`team2`; **AutoMap**, **Help Icons**, and
 **Levelshot Descriptions** tabs with numbered block lists; and a **Teams** tab
 listing one section per team block named by `Teams` (`Rebels`, `Imperials`, or

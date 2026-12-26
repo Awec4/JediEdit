@@ -1,18 +1,17 @@
 # Testing
 
 `VehEditorTests` checks vehicle tag restrictions, model changes, unreadable
-assets, muzzle fallback and angular diagnostics with synthetic GLMs. Optional
-cases use the FAMBModels and both MOO v2.2 archives from the corpus
-to check B-wing, mini_arc and trifighter animation selection and diagnostics.
+assets, muzzle fallback and angular diagnostics with synthetic GLMs. Animated
+fighters from `ModelFixtures` check flight and idle pose selection and diagnostics.
 `GlaReaderTests` checks compressed frame indexing, parent transforms and malformed data.
 Vehicle preview tests check tag origins, muzzle vectors, region colors and
-clean browsing. The MOO cases compare rest, flight, bind and intermediate frames.
+clean browsing. They compare rest, flight, bind and intermediate frames.
 The yaw advisory test verifies that Information is filterable and leaves
 issue badges and sort order unchanged.
 `VehicleModelEditTests` covers tag transforms, multiple LODs, byte-exact
 undo, rejected names and paths, stale archives and overwrite protection.
-Optional MOO tests use the B-wing's rotated pose and reopen exported ARC
-and trifighter models alongside unchanged animation data.
+Animated cases use a rotated pose and reopen exported models alongside unchanged
+animation data.
 Run `dotnet test JediEdit.sln --filter FullyQualifiedName~VehEditorTests`.
 
 JediEdit uses xUnit. The test project lives in `JediEdit.Tests/` and references the
@@ -22,50 +21,65 @@ application project directly.
 dotnet test JediEdit.sln
 ```
 
-Tests marked `[CorpusFact]` or `[CorpusTheory]` have the trait `Category=Corpus`. For a
+Tests marked `[CorpusFact]` have the trait `Category=Corpus`. For a
 quicker run that leaves them out, use:
 
 ```powershell
 dotnet test JediEdit.sln --filter "Category!=Corpus"
 ```
 
-Run the full suite before finishing a change, because only the corpus tests check real game
+Run the full suite before finishing a change, because only the corpus scans check real game
 files. Debug builds copy native graphics libraries for the current platform only, and no build
 copies their debug symbols; see `Directory.Build.targets`.
 
-## Test corpus
+## Fixtures and helpers
 
-Some tests cover real game files from the `ExampleFiles/` directory at the
-repository root. The corpus is gitignored and not part of the repository.
+No test depends on a particular game file or on your JediEdit settings. A checkout without
+any game files runs everything except the corpus scans, which are reported as skipped.
+Shared setup is in `JediEdit.Tests/Support/`:
 
-- `ExampleFiles/ext_data/MB2/character/*.mbch` — MB2 class files used by form,
-  diagnostics, and save tests.
-- `ExampleFiles/botfiles/` — `.jkb` and related files used by parser/encoding
-  tests.
-- `ExampleFiles/**/*.pk3` — base game and MB2 archives used by the model, vehicle, item and
-  shader tests. These can be read from installed games instead; see below.
-- `ExampleFiles/TextAssets/` — optional bulk extracts of game and community packs.
-  Round-trip tests read them, but the `.siege` and `.mbtc` corpus diagnostics tests and
-  the `.mbch` key coverage test skip the folder because those packs contain real authoring faults.
+- `TempFolderTests` is a base class with a temporary folder (`_dir`, `_root`) that is removed
+  after each test, and `WriteText` to put a file in it.
+- `TestApp` creates view models, templates, enums and forms. Use `TestApp.CreateViewModel()`
+  instead of `new MainViewModel(...)`, which reads and saves the real settings and profiles
+  unless every store is replaced.
+- `SampleClasses` holds two valid MB2 classes, one with a weapon block and one without.
+- `ModelFixtures` builds small GLM and GLA models and a pk3 with three fighters: one whose
+  flight pose turns the muzzles forward, one whose pose turns them away, and one with only an
+  idle pose and unmapped meshes.
+- `TestPaths` finds the repository root and `JediEdit.Tests/Fixtures/`.
 
-Tests that need the corpus use `[CorpusFact]` or `[CorpusTheory]` (defined in
-`JediEdit.Tests/TestAttributes.cs`). They are reported as skipped when the
-directory is missing. A test that needs a specific pk3 names it, as in
-`[CorpusFact(Archive = "assets1.pk3")]`, and is also skipped when that archive is missing.
+`Fixtures/ShippedKeys.txt` lists the keys and values used by the game's own files, by format
+and block, including `items.dat` and `weapons.dat`. Enum keys list every value used, and number
+keys the smallest and largest. `ShippedKeysTests` checks that the templates accept all of them
+in the right block, so removing a field or narrowing its values fails without game files. Its
+`MinimalFiles_HaveNoErrors` cases catch new requirements that shipped files do not meet. Add a
+line when a template gains a key that shipped files use.
 
-`FaRoundTripTests.CorpusFiles_RoundTripByteIdentical` checks every recognized text file under
-`ExampleFiles/` for parse/serialize byte identity. It is one test, and a failure lists the
-number of changed files and the first 10.
+Keep byte-exact samples in C# strings or built bytes, not fixture files, because Git can
+change line endings.
 
-To run with the corpus, place the sample files under `ExampleFiles/` in the repo
-root. `TestPaths` (in `JediEdit.Tests/FaRoundTripTests.cs`) locates the repo root
-by walking up from the test binary until it finds `JediEdit.sln`. CI (which has no
-corpus) runs the same suite; corpus tests report as skipped there.
+## Corpus scans
 
-### Reading archives from installed games
+`CorpusScanTests` runs over whatever real game files are available and only checks rules that
+do not depend on which files they are:
 
-To avoid copying large pk3 files, create `corpus.local.json` in the repo root. It is
-gitignored, and tests only read from the folders it names:
+- text files parse and save back to identical bytes;
+- editable files open in a form, and a commit without edits changes nothing (an even sample
+  of loose files per format and of entries per file, plus `items.dat` and `weapons.dat` from
+  archives);
+- most files of a format have no errors: when there are at least 20, no more than half may have
+  an error and no more than a tenth an error that stops the game loading them. Each block of
+  `items.dat` and `weapons.dat` counts as a file;
+- models load or are rejected as invalid;
+- material rows agree with shader lookup.
+
+A failure lists the number of files and the first 10. Do not add file names, expected values
+or lists of known bad files here. Reproduce the case in a fixture test instead.
+
+The scans read everything under the gitignored `ExampleFiles/` folder in the repository root.
+To include pk3 files from installed games without copying them, create `corpus.local.json` in
+the repository root. It is also gitignored, and tests only read from the folders it names:
 
 ```json
 {
@@ -73,22 +87,18 @@ gitignored, and tests only read from the folders it names:
     "C:/Games/SWGL/GameData/base",
     "C:/Games/MovieBattles 2/GameData/MBII"
   ],
-  "Archives": ["assets0.pk3", "assets1.pk3", "FAMBModels.pk3"]
+  "Archives": ["assets0.pk3", "MBAssets.pk3"]
 }
 ```
 
-`CorpusArchives` looks for each listed archive in `Folders`, in order, and then in
-`ExampleFiles/`. Archives that are not listed are ignored in `Folders`, because the shader
-and material tests scan every corpus archive. pk3 files left in `ExampleFiles/` are always
-included. `ConfiguredArchives_Exist` fails when a listed archive cannot be found. A game
-update can change the listed files and so the test results.
-
-`ExampleFiles/` itself is still required for the loose text files.
+`Archives` is optional and limits what is taken from `Folders` to those file names. Archives
+in `ExampleFiles/` are always scanned. Folders and archives that do not exist are ignored. When
+two archives have the same name, the first one found is used, starting with `ExampleFiles/`.
 
 ## Template and enum tests
 
 `MbchTemplateTests` checks the committed MBCH fields, types, sections, and
-grid columns. With the corpus available it also checks field coverage.
+grid columns.
 `MbchTemplateTests.ResolvedTemplate_MatchesOriginalInlineSchema` and
 `ResolvedTemplateTests.MatchesOriginalInlineSchema` fingerprint the complete
 serialized runtime templates for all eight formats from before extraction.
@@ -101,7 +111,7 @@ resolution, independent parameterized sections, ordering, repeat boundaries,
 generated visibility choices, invalid input and indexed lookup.
 `SiegeEditorTests` covers the `.siege` map form, name-sourced team blocks with
 nested objective lists, add/remove behavior, comparison matching, `UseTeam`
-suggestions, the 16384-byte limit, and corpus diagnostics/form cleanliness.
+suggestions and the 16384-byte limit.
 `EnumTemplateTests` checks enum values, rank metadata, game-specific lists
 and attribute hover help. The attribute fingerprint includes the reviewed
 labels, descriptions and effects.
@@ -130,7 +140,7 @@ configuration and machine. During migration the original loader averaged
 and sharing read-only lists brought this to 0.67 MB and 5.1 ms. These are
 local observations. File I/O and timing vary across machines.
 
-The NPC corpus intentionally mixes games. Test profile-specific acceptance
+NPC files from different games are often mixed. Test profile-specific acceptance
 with `EnumDataService.ForGame`.
 
 ## Writing tests
@@ -143,17 +153,14 @@ reopening a dirty shader. Run
 
 `GlmReaderTests` covers v6 hierarchy and mesh offsets, cycles, visibility,
 bolt retention, packed weights, local-to-global bone mapping, malformed
-data, cancellation and loose GLM selection. With `base/assets1.pk3` present,
-the saber comparison checks both visible surfaces against MD3 coordinates
-after the Ghoul2 root rotation. Run
+data, cancellation and loose GLM selection. The same shape stored as MD3 and GLM
+must give the same preview after the Ghoul2 root rotation. Run
 `dotnet test JediEdit.sln --filter FullyQualifiedName~GlmReaderTests`.
 
 `Md3ReaderTests` uses a synthetic two-frame model with two surfaces to
 verify vertex scaling, packed normals, UVs, winding and rotated attachment
 axes. It checks truncated files, invalid counts and offsets, non-finite
-values and out-of-range indices. With `ExampleFiles/base/assets1.pk3`
-present, the corpus test scans every MD3 and resolves the saber and a
-tag-only blaster hand through the profile. Synthetic surfaces test both
+values, out-of-range indices and models that only have tags. Synthetic surfaces test both
 game and format warning thresholds. `ModelPreviewTests` covers framing,
 late completions, missing assets, loose files, profile changes and browsing
 clean and dirty saber definitions. Run the focused tests with
@@ -161,21 +168,17 @@ clean and dirty saber definitions. Run the focused tests with
 
 `FileComparisonTests` covers lazy duplicate details, filtered navigation,
 same-file shader definitions, line alignment, encoding differences, dirty
-state preservation and cancellation without requiring the corpus.
+state preservation and cancellation.
 
 `ComparisonRevertTests` exercises template field matching, repeated fields
 and shader stages, exact raw reverts, stale comparisons, read-only duplicate
 comparisons and updates to the form, grid and changed-only filter.
 
 `AnonymousStageTests` covers exact occurrence edits, duplicate diagnostics
-and stale form commits. Its corpus test reads loose and archived `.shader`
-and `.mtr` files through `GameFile` and verifies byte equality and reparse
-stability with anonymous nested blocks enabled.
+and stale form commits.
 
 `ShaderResolverTests` checks whole-file replacements, material precedence,
-shader suggestions, selection after raw edits, reverts and image warnings.
-Its corpus test compares effective material rows with the profile index and
-checks byte equality after diagnostics. Run the focused tests with
+shader suggestions, selection after raw edits, reverts and image warnings. Run the focused tests with
 `dotnet test JediEdit.sln --filter FullyQualifiedName~ShaderResolverTests`.
 
 `MaterialCompilerTests` covers pass order, image fallback, shared checkerboard
@@ -221,6 +224,8 @@ collection because the app owns the process-wide UI dispatcher.
   canonical and will not catch normalization bugs.
 - Keep tests independent of absolute machine paths: use `TestPaths.RepoRoot` and
   temporary directories.
-- `MainViewModel` accepts a templates base directory in its constructor for tests;
-  it also accepts injected confirmation/file-picker callbacks for dialog flows.
-- Corpus skip attributes live in `JediEdit.Tests/TestAttributes.cs`.
+- Create view models with `TestApp.CreateViewModel`, which accepts injected
+  confirmation/file-picker callbacks for dialog flows.
+- Name tests after the behavior, not a bug number, and put them with the feature they cover.
+- Use a fixture for expected content. `[CorpusFact]` is only for rules that do not
+  depend on which files are present.

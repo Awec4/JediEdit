@@ -10,36 +10,8 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class SabEditorTests : IDisposable
+public class SabEditorTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public SabEditorTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string FormatsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "formats");
-    private static string EnumsDir => Path.Combine(TestPaths.RepoRoot, "Templates", "enums");
-
-    private static TemplateService Templates()
-    {
-        var enums = new EnumDataService(EnumsDir);
-        return new TemplateService(FormatsDir, enums);
-    }
-
     private string WriteSab(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -84,7 +56,7 @@ public class SabEditorTests : IDisposable
     [Fact]
     public void Template_IsBlockEntryWithSaberFields()
     {
-        var template = Templates().FindForExtension(".sab");
+        var template = TestApp.Templates().FindForExtension(".sab");
 
         Assert.NotNull(template);
         Assert.Equal("block", template!.EntryType);
@@ -118,7 +90,7 @@ public class SabEditorTests : IDisposable
     public void BuildEntries_ExpandsEachTopLevelBlock()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
 
@@ -135,7 +107,7 @@ public class SabEditorTests : IDisposable
     public async Task MainViewModel_ShowsSaberRowsAndGridValues()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -160,7 +132,7 @@ public class SabEditorTests : IDisposable
     public async Task Form_EditsOnlySelectedBlockAndPreservesOtherBlockBytes()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -186,7 +158,7 @@ public class SabEditorTests : IDisposable
     public async Task Form_CleanCommit_DoesNotRewriteFile()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -202,7 +174,7 @@ public class SabEditorTests : IDisposable
     public async Task Form_EditsQuotedSoundAndKeepsQuoting()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -222,7 +194,7 @@ public class SabEditorTests : IDisposable
     public async Task Form_HidesExtraBladeFieldsBeyondNumBlades()
     {
         string path = WriteSab("test.sab", TwoSabers);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);
@@ -267,7 +239,7 @@ public class SabEditorTests : IDisposable
     [Fact]
     public void Template_BladeSlotFields_AreGatedByNumBlades()
     {
-        var template = Templates().FindForExtension(".sab")!;
+        var template = TestApp.Templates().FindForExtension(".sab")!;
 
         foreach (var (baseField, prefix) in new[]
                  {
@@ -300,7 +272,7 @@ public class SabEditorTests : IDisposable
     [Fact]
     public void NumericValidation_AcceptsFractionalLengthAndBoundsBladeCount()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".sab")!;
 
         var lengthField = template.Fields.Single(f => f.Field == "saberLength");
@@ -320,7 +292,7 @@ public class SabEditorTests : IDisposable
     [Fact]
     public void RefFields_SuggestLoadedAssetNames()
     {
-        var templates = Templates();
+        var templates = TestApp.Templates();
         var template = templates.FindForExtension(".sab")!;
         var assets = new AssetIndex();
         assets.Add(AssetKind.Model, "models/weapons2/test/saber.test.glm");
@@ -340,45 +312,5 @@ public class SabEditorTests : IDisposable
         Assert.Contains("melee_weap/attack", Create("hitPersonEffect").Suggestions);
         Assert.Contains("sound/weapons/saber/saberon.wav", Create("soundOn").Suggestions);
         Assert.Contains("brokenstaff", Create("brokenSaber1").Suggestions);
-    }
-
-    [CorpusFact]
-    public void CorpusSabFiles_HaveNoErrorDiagnosticsAndKnownKeys()
-    {
-        var templates = Templates();
-        var template = templates.FindForExtension(".sab")!;
-        string sabersDir = Path.Combine(TestPaths.ExampleFiles, "ext_data", "sabers");
-        Assert.True(Directory.Exists(sabersDir));
-
-        var errors = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(sabersDir, "*.sab"))
-        {
-            var document = FaParser.Parse(File.ReadAllText(path));
-            foreach (var issue in FileDiagnosticsService.Scan(document, template, templates.Enums))
-            {
-                // Modded corpus files carry keys neither OpenJK nor MBII parses
-                // (damageScale3..8, legends-only flags, and the blade2Effect typo);
-                // they are intentionally not template fields.
-                if (issue.Key != null &&
-                    System.Text.RegularExpressions.Regex.IsMatch(
-                        issue.Key,
-                        @"^(damageScale[3-8]|idleInBack|hitDeflect2?|noWallRun|saberWidth|trailStyle3|hitSound4|swingSound4|walkForward|jumpAnim|saberStanceAnim|blade2Effect|notInOpen)$",
-                        System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
-                    (issue.Key != null && issue.Key.Equals("saberType", System.StringComparison.OrdinalIgnoreCase) &&
-                     issue.Message.Contains("'SABER_DUAL'")))
-                {
-                    continue;
-                }
-
-                if (issue.Severity == DiagnosticSeverity.Error ||
-                    issue.FixKind == DiagnosticFixKind.RenameKey ||
-                    (issue.FixKind == DiagnosticFixKind.RemoveKey && issue.Message.Contains("Unknown key")))
-                {
-                    errors.Add($"{Path.GetFileName(path)}: {issue.Location} [{issue.Severity}] {issue.Message}");
-                }
-            }
-        }
-
-        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Take(80)));
     }
 }

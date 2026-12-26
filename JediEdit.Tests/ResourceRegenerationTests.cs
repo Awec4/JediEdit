@@ -8,7 +8,7 @@ namespace JediEdit.Tests;
 public class ResourceRegenerationTests
 {
     private static readonly EnumDataService Enums =
-        new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")).ForGame(GameKind.MB2);
+        TestApp.Enums().ForGame(GameKind.MB2);
 
     private static ResourceRegeneration.Result? Calculate(string classInfo, int frameMs = 0,
         Dictionary<string, int>? ranks = null) =>

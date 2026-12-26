@@ -18,27 +18,8 @@ namespace JediEdit.Tests;
 /// settings-dialog editor keeps the last good value on invalid input; the grid
 /// Power column recomputes when the profile changes.
 /// </summary>
-public class PowerProfileTests : IDisposable
+public class PowerProfileTests : TempFolderTests
 {
-    private readonly string _dir;
-
-    public PowerProfileTests()
-    {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
     private string WriteFile(string name, string body)
     {
         string path = Path.Combine(_dir, name);
@@ -386,7 +367,7 @@ public class PowerProfileTests : IDisposable
     public void GridPowerColumn_RecomputesOnProfileChange()
     {
         string path = WriteFile("a.mbch", Wrap("name\t\t\"powergrid\"\r\nmaxhealth\t\t500\r\nmaxarmor\t\t400\r\n"));
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], settingsSaver: _ => true);
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], settingsSaver: _ => true);
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         vm.SetActiveProfile(profile);
         new FileService().LoadLooseFiles(profile, [path]);

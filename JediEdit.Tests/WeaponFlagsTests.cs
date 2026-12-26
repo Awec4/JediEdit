@@ -7,9 +7,8 @@ namespace JediEdit.Tests;
 
 public class WeaponFlagsTests
 {
-    private static readonly EnumDataService Enums = new(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
-    private static readonly FormatTemplate Template = new TemplateService(
-        Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), Enums).FindForExtension(".mbch")!;
+    private static readonly EnumDataService Enums = TestApp.Enums();
+    private static readonly FormatTemplate Template = TestApp.Templates(Enums).FindForExtension(".mbch")!;
 
     // Keys and names from the string table of jampgamex86.dll in the R22.7 MBII.pk3.
     private const string GameKeys =

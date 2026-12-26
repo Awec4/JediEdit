@@ -25,7 +25,7 @@ public sealed class AnonymousStageTests
         ]
     };
 
-    private static readonly EnumDataService Enums = new(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"));
+    private static readonly EnumDataService Enums = TestApp.Enums();
 
     [Theory]
     [InlineData("cull disable")]
@@ -123,35 +123,5 @@ public sealed class AnonymousStageTests
         Assert.Equal("main", document.FindBlock("attackDefinition")?.HeaderValue);
         Assert.NotNull(document.FindBlock("inner"));
         Assert.Equal(text, document.Serialize());
-    }
-
-    [CorpusFact]
-    public void MaterialCorpusRoundTripsThroughGameFile()
-    {
-        void Check(byte[] original, string name)
-        {
-            var file = new GameFile(original, name, null, null, 0);
-            Assert.True(original.AsSpan().SequenceEqual(file.ToBytes()), name);
-            Assert.Equal(file.CurrentText, file.ParseText(file.CurrentText).Serialize());
-        }
-
-        foreach (string path in Directory.EnumerateFiles(TestPaths.ExampleFiles, "*", SearchOption.AllDirectories))
-        {
-            string extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is ".shader" or ".mtr") Check(File.ReadAllBytes(path), path);
-        }
-
-        foreach (string path in CorpusArchives.All)
-        {
-            using var archive = ZipFile.OpenRead(path);
-            foreach (var entry in archive.Entries)
-            {
-                if (Path.GetExtension(entry.Name).ToLowerInvariant() is not (".shader" or ".mtr")) continue;
-                using var input = entry.Open();
-                using var bytes = new MemoryStream();
-                input.CopyTo(bytes);
-                Check(bytes.ToArray(), entry.FullName);
-            }
-        }
     }
 }

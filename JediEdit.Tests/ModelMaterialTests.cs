@@ -8,12 +8,10 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
 
-public sealed class ModelMaterialTests : IDisposable
+public sealed class ModelMaterialTests : TempFolderTests
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private readonly GameProfile _profile = new(new ProfileSettings());
 
-    public void Dispose() => _root.Delete(true);
 
     private void Pack(string name, params (string Path, byte[] Data)[] entries)
     {
@@ -155,7 +153,7 @@ public sealed class ModelMaterialTests : IDisposable
         File.WriteAllBytes(skin, original);
         File.WriteAllBytes(first, Md3ReaderTests.Fixture());
         File.WriteAllBytes(next, Md3ReaderTests.Fixture());
-        var main = new MainViewModel(TestPaths.RepoRoot, profiles: [], profileSaver: _ => true);
+        var main = TestApp.CreateViewModel(profiles: [], profileSaver: _ => true);
         main.SetActiveProfile(_profile);
         await main.OpenPathsAsync([], [first, next, skin]);
         var vm = main.ModelPreview;

@@ -7,17 +7,9 @@ using JediEdit.ViewModels;
 namespace JediEdit.Tests;
 
 /// <summary>Values that crash the game are reported and block every save path.</summary>
-public sealed class LoadErrorTests : IDisposable
+public sealed class LoadErrorTests : TempFolderTests
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-
-    private static readonly TemplateService Templates = new(
-        Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-        new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
-
-    public LoadErrorTests() => Directory.CreateDirectory(_dir);
-
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    private static readonly TemplateService Templates = TestApp.Templates();
 
     private static string Find(string extension, string text) => string.Join(",",
         LoadErrorCheck.Find(FaParser.Parse(text), Templates.FindForExtension(extension)!).Select(i => i.Field));
@@ -104,27 +96,11 @@ public sealed class LoadErrorTests : IDisposable
             i => i.Severity == DiagnosticSeverity.Error && i.Location == "ClassInfo:name");
     }
 
-    [CorpusFact]
-    public void ShippedClassAndTeamFiles_HaveNoLoadErrors()
-    {
-        var failures = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(
-                     Path.Combine(TestPaths.RepoRoot, "ExampleFiles"), "*", SearchOption.AllDirectories))
-        {
-            string extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is ".mbch" or ".mbtc" or ".scl" or ".team" or ".sab" &&
-                Find(extension, File.ReadAllText(path)) is { Length: > 0 } found)
-                failures.Add($"{path}: {found}");
-        }
-
-        Assert.True(failures.Count == 0, string.Join("\n", failures));
-    }
-
     private (MainViewModel Vm, GameProfile Profile, List<string> Notices, List<string> Confirms) Load(params string[] paths)
     {
         var notices = new List<string>();
         var confirms = new List<string>();
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], _ => true,
             confirm: (title, _) => { confirms.Add(title); return Task.FromResult(true); },
             settingsSaver: _ => true,
             notify: (_, message) => { notices.Add(message); return Task.CompletedTask; });

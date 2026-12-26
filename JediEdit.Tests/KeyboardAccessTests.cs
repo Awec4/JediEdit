@@ -34,14 +34,10 @@ public sealed class HeadlessUiCollection;
 
 /// <summary>Drives the real views with key presses only.</summary>
 [Collection("Headless UI")]
-public sealed class KeyboardAccessTests : IDisposable
+public sealed class KeyboardAccessTests : TempFolderTests
 {
     private static readonly Lazy<HeadlessUnitTestSession> Session =
         new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessApp)));
-
-    private readonly string _dir = Directory.CreateTempSubdirectory("jediedit-keys").FullName;
-
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     private static Task Run(Func<Task> test) => Session.Value.Dispatch(async () =>
     {
@@ -60,7 +56,7 @@ public sealed class KeyboardAccessTests : IDisposable
     {
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, paths);
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true, settingsSaver: _ => true);
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], _ => true, settingsSaver: _ => true);
         vm.SetActiveProfile(profile);
         var window = new MainWindow { Width = 1000, Height = 640, DataContext = vm };
         window.Show();
@@ -374,7 +370,7 @@ public sealed class KeyboardAccessTests : IDisposable
         int questions = 0;
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [source]);
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], _ => true,
             confirm: (title, _) =>
             {
                 if (title != "Unsaved changes") return Task.FromResult(true);
@@ -448,7 +444,7 @@ public sealed class KeyboardAccessTests : IDisposable
         string path = Write("a.mbtc", "name \"x\"\r\nclasses\r\n{\r\n\tclass1 \"_c\"\r\n}\r\n");
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         new FileService().LoadLooseFiles(profile, [path]);
-        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+        var vm = TestApp.CreateViewModel(new AppSettings(), [], _ => true,
             confirm: (_, _) => Task.FromResult(true), settingsSaver: _ => true);
         vm.SetActiveProfile(profile);
         await vm.TrySelectRowAsync(vm.Rows.Single());

@@ -10,12 +10,10 @@ public class MbchValidatorTests
 {
     private static (FaDocument Document, FormatTemplate Template, EnumDataService Enums) Setup()
     {
-        var template = new TemplateService(
-            Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-            new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")))
+        var template = TestApp.Templates()
             .FindForExtension(".mbch")!;
         return (FaParser.Parse("ClassInfo\r\n{\r\n}\r\n"), template,
-            new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
+            TestApp.Enums());
     }
 
     [Fact]
@@ -188,7 +186,7 @@ public class MbchValidatorTests
     {
         var (_, template, all) = Setup();
         var enums = all.ForGame(GameKind.MB2);
-        var service = new TemplateService(Path.Combine(TestPaths.RepoRoot, "Templates", "formats"), enums);
+        var service = TestApp.Templates(enums);
         var powers = template.Fields.Single(f => f.Field == "forcepowers");
         var replace = template.Fields.Single(f => f.Field == "ForceInfo").Fields.Single(f => f.Field == "ForceToReplace");
         var restrict = service.FindForExtension(".sab")!.Fields.Single(f => f.Field == "forceRestrict");
@@ -333,18 +331,15 @@ public class MbchValidatorTests
         Assert.Contains(issues, i => !i.IsError && i.Message.Contains("approaching"));
     }
 
-    [CorpusFact]
+    [Fact]
     public void ValidFile_ProducesNoErrors()
     {
-        string source = File.ReadAllText(
-            Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", "a3a_alien.mbch"));
-        var (template, enums) = (new TemplateService(
-                Path.Combine(TestPaths.RepoRoot, "Templates", "formats"),
-                new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums"))),
-            new EnumDataService(Path.Combine(TestPaths.RepoRoot, "Templates", "enums")));
-
-        var doc = FaParser.Parse(source);
-        var issues = MbchValidator.Validate(doc, template.FindForExtension(".mbch")!, enums, source);
-        Assert.DoesNotContain(issues, i => i.IsError);
+        var templates = TestApp.Templates();
+        foreach (string source in new[] { SampleClasses.Drone, SampleClasses.Knight })
+        {
+            var issues = MbchValidator.Validate(
+                FaParser.Parse(source), templates.FindForExtension(".mbch")!, templates.Enums, source);
+            Assert.DoesNotContain(issues, i => i.IsError);
+        }
     }
 }

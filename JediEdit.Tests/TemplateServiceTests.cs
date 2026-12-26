@@ -5,32 +5,18 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public class TemplateServiceTests : IDisposable
+public class TemplateServiceTests : TempFolderTests
 {
-    private readonly string _root;
-
     public TemplateServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(_root, "formats"));
-        Directory.CreateDirectory(Path.Combine(_root, "enums"));
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
+        _root.CreateSubdirectory("formats");
+        _root.CreateSubdirectory("enums");
     }
 
     [Fact]
     public void LoadsFormatTemplate_AndResolvesEnumRef()
     {
-        File.WriteAllText(Path.Combine(_root, "enums", "force_powers.json"), """
+        File.WriteAllText(Path.Combine(_dir, "enums", "force_powers.json"), """
             {
               "Id": "force_powers",
               "Source": "mbii-foundry schemas/enums/force_powers.json",
@@ -40,7 +26,7 @@ public class TemplateServiceTests : IDisposable
               ]
             }
             """);
-        File.WriteAllText(Path.Combine(_root, "formats", "mbch.json"), """
+        File.WriteAllText(Path.Combine(_dir, "formats", "mbch.json"), """
             {
               "format": "mbch",
               "games": ["mb2"],
@@ -56,8 +42,8 @@ public class TemplateServiceTests : IDisposable
             }
             """);
 
-        var enums = new EnumDataService(Path.Combine(_root, "enums"));
-        var service = new TemplateService(Path.Combine(_root, "formats"), enums);
+        var enums = new EnumDataService(Path.Combine(_dir, "enums"));
+        var service = new TemplateService(Path.Combine(_dir, "formats"), enums);
 
         var template = service.FindForExtension(".mbch");
         Assert.NotNull(template);
@@ -76,7 +62,7 @@ public class TemplateServiceTests : IDisposable
     [Fact]
     public void EmptyDirectories_ProduceNoTemplates()
     {
-        var service = new TemplateService(Path.Combine(_root, "formats"), new EnumDataService(Path.Combine(_root, "enums")));
+        var service = new TemplateService(Path.Combine(_dir, "formats"), new EnumDataService(Path.Combine(_dir, "enums")));
         Assert.Empty(service.Templates);
         Assert.Null(service.FindForExtension(".mbch"));
         Assert.Null(service.ResolveEnum("force_powers"));
@@ -84,13 +70,13 @@ public class TemplateServiceTests : IDisposable
 
     private void WriteTemplate(string path, string json)
     {
-        string file = Path.Combine(_root, path);
+        string file = Path.Combine(_dir, path);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, json);
     }
 
     private TemplateService LoadTemplates() =>
-        new(Path.Combine(_root, "formats"), new EnumDataService(Path.Combine(_root, "enums")));
+        new(Path.Combine(_dir, "formats"), new EnumDataService(Path.Combine(_dir, "enums")));
 
     [Fact]
     public void EnumFragments_ExpandInPlaceBeforeGameFilteringAndModeHandling()

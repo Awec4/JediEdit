@@ -18,7 +18,7 @@ public sealed class ComparisonRevertTests
     {
         var profile = new GameProfile(new ProfileSettings());
         foreach (var file in files) profile.AddFile(file);
-        var vm = new MainViewModel(TestPaths.RepoRoot);
+        var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
         return vm;
     }

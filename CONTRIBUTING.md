@@ -18,8 +18,8 @@ dotnet build JediEdit.sln
 dotnet test JediEdit.sln
 ```
 
-Optional: place the sample game files under `ExampleFiles/` so corpus-backed tests
-run instead of skipping. Its pk3 archives can come from installed games (see `docs/testing.md`).
+No game files are needed. Optional: place some under `ExampleFiles/`, or point the tests at
+installed games, to run extra scans over them (see `docs/testing.md`).
 
 ## Before opening a pull request
 

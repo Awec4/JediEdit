@@ -158,7 +158,7 @@ public sealed class GlmReaderTests
         {
             string file = Path.Combine(folder.FullName, "Test.GLM");
             File.WriteAllBytes(file, Fixture());
-            var main = new MainViewModel(TestPaths.RepoRoot, profiles: [], profileSaver: _ => true);
+            var main = TestApp.CreateViewModel(profiles: [], profileSaver: _ => true);
             var profile = new GameProfile(new ProfileSettings());
             main.SetActiveProfile(profile);
             await main.OpenPathsAsync([], [file]);
@@ -172,34 +172,18 @@ public sealed class GlmReaderTests
         finally { folder.Delete(true); }
     }
 
-    [CorpusFact(Archive = "assets1.pk3")]
-    public void StockSaberMatchesMd3ScaleAndOrientation()
+    [Fact]
+    public void Md3AndGlmPreviewsShareScaleAndOrientation()
     {
-        string archive = CorpusArchives.Get("assets1.pk3");
-        var profile = new GameProfile(new ProfileSettings());
-        const string stem = "models/weapons2/saber/saber_w";
-        profile.Assets.AddFromArchiveEntry(stem + ".glm", archive);
-        profile.Assets.AddFromArchiveEntry(stem + ".md3", archive);
-        var resolver = new AssetResolver(profile);
-        var glm = GlmReader.Read(resolver.ReadBytes(stem + ".glm"));
-        var md3 = Md3Reader.Read(resolver.ReadBytes(stem + ".md3"));
-        Assert.Equal(2, glm.LodCount);
-        Assert.Equal("*default.gla", glm.GlaPath);
-        Assert.Equal(new[] { "*blade1", "*parent" }, glm.Surfaces.Where(s => s.IsBolt).Select(s => s.Name));
-        var a = ModelPreviewScene.Create(glm).Vertices.Span;
-        var b = ModelPreviewScene.Create(md3).Vertices.Span;
-        Assert.Equal(534 * 3, a.Length);
-        Assert.Equal(b.Length, a.Length);
-        for (int s = 0; s < 2; s++)
-        {
-            var vertices = glm.Surfaces[s].Vertices;
-            Assert.Equal(md3.Surfaces[s].Frames[0].Length, vertices.Length);
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                var p = vertices[i].Position;
-                var delta = new Vector3(-p.Y, p.X, p.Z) - md3.Surfaces[s].Frames[0][i].Position;
-                Assert.InRange(delta.Length(), 0, 0.028f);
-            }
-        }
+        var md3 = Md3Reader.Read(Md3ReaderTests.Fixture());
+        var parts = md3.Surfaces.Select(s => s.Frames[0].Select(v => new Vector3(v.Position.Y, -v.Position.X, v.Position.Z)).ToArray())
+            .Select((v, i) => new ModelFixtures.Part($"part{i}", v[0], v[1], v[2])).ToArray();
+        var glm = GlmReader.Read(ModelFixtures.Glm("models/test/rig", parts));
+
+        // Both are triangle lists, but the MD3 fixture winds its triangles differently.
+        static IEnumerable<string> Corners(ModelPreviewScene scene) => scene.Vertices.ToArray()
+            .Select(v => $"{v.Position.X:F2} {v.Position.Y:F2} {v.Position.Z:F2}").Order();
+        Assert.Equal(6, glm.Surfaces.Sum(s => s.Indices.Length));
+        Assert.Equal(Corners(ModelPreviewScene.Create(md3)), Corners(ModelPreviewScene.Create(glm)));
     }
 }

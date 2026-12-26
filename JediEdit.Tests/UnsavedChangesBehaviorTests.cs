@@ -4,60 +4,30 @@ using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
+using ReactiveUI.Primitives;
 using Xunit;
 
 namespace JediEdit.Tests;
 
 /// <summary>
-/// Regression tests for the selection/unsaved-changes behavior:
-/// - Bug 1: browsing the form must not mark the file edited.
-/// - Bug 2: confirming discard must revert files to their original bytes.
-/// - Feature 1: no prompt on navigation, unsaved-files indicator, modified-only
-///   filter (auto-activated on decline).
+/// Browsing never marks a file edited, discarding restores the original bytes, navigation
+/// does not prompt, and the unsaved indicator and modified-only filter follow the edits.
 /// </summary>
-public class UnsavedChangesBehaviorTests : IDisposable
+public class UnsavedChangesBehaviorTests : TempFolderTests
 {
-    private readonly string _dir;
+    private string WriteDrone() => WriteText(SampleClasses.DroneFile, SampleClasses.Drone);
 
-    public UnsavedChangesBehaviorTests()
+    private string WriteKnight() => WriteText(SampleClasses.KnightFile, SampleClasses.Knight);
+
+    [Fact]
+    public void CommitWithoutEdits_DoesNotMarkFileEdited()
     {
-        _dir = Path.Combine(Path.GetTempPath(), "jediedit-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_dir);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    private static string RepoTemplates => Path.Combine(TestPaths.RepoRoot);
-
-    private string CopyCorpusFile(string name)
-    {
-        string target = Path.Combine(_dir, name);
-        File.Copy(Path.Combine(TestPaths.ExampleFiles, "ext_data", "MB2", "character", name), target);
-        return target;
-    }
-
-    [CorpusFact]
-    public void Bug1_CommitWithoutEdits_DoesNotMarkFileEdited()
-    {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         byte[] originalBytes = File.ReadAllBytes(loosePath);
 
-        var enums = new EnumDataService(Path.Combine(RepoTemplates, "Templates", "enums"));
-        var templates = new TemplateService(Path.Combine(RepoTemplates, "Templates", "formats"), enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var profile = TestApp.LoadLoose(loosePath);
         var file = profile.Files.Single();
-
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
+        var form = TestApp.CreateForm(profile, file);
 
         // Simulate focus moving through the form without any user edit.
         form.Commit();
@@ -66,44 +36,37 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(originalBytes, file.ToBytes());
     }
 
-    [CorpusFact]
-    public void Bug1_EditedThenReverted_CommitsNothing()
+    [Fact]
+    public void EditedThenReverted_CommitsNothing()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         byte[] originalBytes = File.ReadAllBytes(loosePath);
 
-        var enums = new EnumDataService(Path.Combine(RepoTemplates, "Templates", "enums"));
-        var templates = new TemplateService(Path.Combine(RepoTemplates, "Templates", "formats"), enums);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        new FileService().LoadLooseFiles(profile, [loosePath]);
+        var profile = TestApp.LoadLoose(loosePath);
         var file = profile.Files.Single();
+        var form = TestApp.CreateForm(profile, file);
 
-        var form = new EntryFormViewModel(file, templates.FindForExtension(".mbch")!, enums, profile.Assets, () => { });
-
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "typed-then-reverted";
-        nameField.Value = "a3a_alien"; // back to the original value
+        nameField.Value = "cave_drone"; // back to the original value
         form.Commit();
 
         Assert.False(file.HasPendingEdits);
         Assert.Equal(originalBytes, file.ToBytes());
     }
 
-    [CorpusFact]
-    public void Bug2_RevertAllUnsavedChanges_RestoresOriginalBytesAndFlags()
+    [Fact]
+    public void RevertAllUnsavedChanges_RestoresOriginalBytesAndFlags()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         byte[] originalBytes = File.ReadAllBytes(loosePath);
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath);
 
         var row = vm.Rows.Single();
         var form = vm.BuildForm(row.Entry.File)!;
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "renamed";
         form.Commit();
 
@@ -118,28 +81,23 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(File.ReadAllText(loosePath), row.Entry.File.CurrentText);
     }
 
-    [CorpusFact]
-    public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingFormEditBeforePrompting()
+    [Fact]
+    public async Task ConfirmClose_CommitsPendingFormEditBeforePrompting()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         bool prompted = false;
         string? promptMessage = null;
 
-        var vm = new MainViewModel(
-            RepoTemplates,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [],
             profileSaver: _ => true,
             confirm: (_, message) =>
             {
                 prompted = true;
                 promptMessage = message;
-                return System.Threading.Tasks.Task.FromResult(false);
+                return Task.FromResult(false);
             });
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        vm.Open(loosePath);
         await vm.TrySelectRowAsync(vm.Rows.Single());
 
         var nameField = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
@@ -155,29 +113,24 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.True(vm.ChangedOnlyFilter);
     }
 
-    [CorpusFact]
-    public async System.Threading.Tasks.Task ConfirmClose_CommitsPendingRawEditorTextBeforePrompting()
+    [Fact]
+    public async Task ConfirmClose_CommitsPendingRawEditorTextBeforePrompting()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         bool prompted = false;
 
-        var vm = new MainViewModel(
-            RepoTemplates,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [],
             profileSaver: _ => true,
             confirm: (_, _) =>
             {
                 prompted = true;
-                return System.Threading.Tasks.Task.FromResult(true);
+                return Task.FromResult(true);
             });
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        vm.Open(loosePath);
         await vm.TrySelectRowAsync(vm.Rows.Single());
 
-        vm.Editor.Text = vm.Editor.Text!.Replace("a3a_alien", "raw_pending");
+        vm.Editor.Text = vm.Editor.Text!.Replace("cave_drone", "raw_pending");
         Assert.False(vm.HasUnsavedChanges);
 
         bool closed = await vm.ConfirmCloseAsync();
@@ -187,21 +140,19 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.False(vm.HasUnsavedChanges);
     }
 
-    [CorpusFact]
-    public async System.Threading.Tasks.Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline()
+    [Fact]
+    public async Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
         bool prompted = false;
 
-        var vm = new MainViewModel(
-            RepoTemplates,
-            new AppSettings { AutoLoadLastProfile = false },
+        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
             [],
             profileSaver: _ => true,
             confirm: (_, _) =>
             {
                 prompted = true;
-                return System.Threading.Tasks.Task.FromResult(false);
+                return Task.FromResult(false);
             });
         var settings = new ProfileSettings { Name = "current" };
         var profile = new GameProfile(settings);
@@ -224,25 +175,22 @@ public class UnsavedChangesBehaviorTests : IDisposable
             r => r.Entry.File.HasPendingEdits);
     }
 
-    [CorpusFact]
-    public void Feature1_ModifiedOnlyFilter_ShowsOnlyEditedRows()
+    [Fact]
+    public void ModifiedOnlyFilter_ShowsOnlyEditedRows()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
-        string secondPath = CopyCorpusFile("Arena_anakin.mbch");
+        string loosePath = WriteDrone();
+        string secondPath = WriteKnight();
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath, secondPath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath, secondPath);
 
         Assert.False(vm.ChangedOnlyFilter);
         Assert.Equal(string.Empty, vm.UnsavedIndicator);
 
         // Edit one of the two files through its form.
-        var row = vm.Rows.Single(r => r.Entry.File.EntryPath == "a3a_alien.mbch");
+        var row = vm.Rows.Single(r => r.Entry.File.EntryPath == SampleClasses.DroneFile);
         var form = vm.BuildForm(row.Entry.File)!;
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "renamed";
         form.Commit();
 
@@ -261,24 +209,21 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Empty(vm.Rows);
     }
 
-    [CorpusFact]
-    public async Task Feature1_SelectionChange_DoesNotPromptOrReset()
+    [Fact]
+    public async Task SelectionChange_DoesNotPromptOrReset()
     {
-        string first = CopyCorpusFile("a3a_alien.mbch");
-        string second = CopyCorpusFile("Arena_anakin.mbch");
+        string first = WriteDrone();
+        string second = WriteKnight();
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [first, second]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(first, second);
 
-        var firstRow = vm.Rows.Single(r => r.Entry.File.EntryPath == "a3a_alien.mbch");
-        var secondRow = vm.Rows.Single(r => r.Entry.File.EntryPath == "Arena_anakin.mbch");
+        var firstRow = vm.Rows.Single(r => r.Entry.File.EntryPath == SampleClasses.DroneFile);
+        var secondRow = vm.Rows.Single(r => r.Entry.File.EntryPath == SampleClasses.KnightFile);
 
         await vm.TrySelectRowAsync(firstRow);
         var form = vm.Form!;
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "edited-in-memory";
         form.Commit();
 
@@ -292,7 +237,7 @@ public class UnsavedChangesBehaviorTests : IDisposable
     }
 
     [Fact]
-    public void Bug2Fix_CommitsWithNonCanonicalTokens_DoNotDirtyTheFile()
+    public void CommitsWithNonCanonicalTokens_DoNotDirtyTheFile()
     {
         // Authored with lowercase tokens, spaces around pipes, and an omitted
         // level: the form editors must not canonicalize any of this on commit
@@ -301,11 +246,8 @@ public class UnsavedChangesBehaviorTests : IDisposable
         string loosePath = WriteCustomFile("flags_test.mbch", NonCanonicalMbch);
         byte[] originalBytes = File.ReadAllBytes(loosePath);
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath);
 
         var row = vm.Rows.Single();
         var form = vm.BuildForm(row.Entry.File)!;
@@ -323,21 +265,18 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(File.ReadAllText(loosePath), row.Entry.File.CurrentText);
     }
 
-    [CorpusFact]
-    public void Bug2Fix_ChangedOnlyFilter_Uncheck_RestoresAllRows()
+    [Fact]
+    public void ChangedOnlyFilter_Uncheck_RestoresAllRows()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
-        string secondPath = CopyCorpusFile("Arena_anakin.mbch");
+        string loosePath = WriteDrone();
+        string secondPath = WriteKnight();
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath, secondPath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath, secondPath);
 
-        var row = vm.Rows.Single(r => r.Entry.File.EntryPath == "a3a_alien.mbch");
+        var row = vm.Rows.Single(r => r.Entry.File.EntryPath == SampleClasses.DroneFile);
         var form = vm.BuildForm(row.Entry.File)!;
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "renamed";
         form.Commit();
 
@@ -351,20 +290,17 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(2, vm.Rows.Count);
     }
 
-    [CorpusFact]
-    public async Task Bug2Fix_FormEdit_KeepsRawEditorInSync()
+    [Fact]
+    public async Task FormEdit_KeepsRawEditorInSync()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath);
 
         await vm.TrySelectRowAsync(vm.Rows.Single());
         var form = vm.Form!;
-        var nameField = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
+        var nameField = form.Field("name");
         nameField.Value = "renamed";
         form.Commit();
 
@@ -372,20 +308,17 @@ public class UnsavedChangesBehaviorTests : IDisposable
         Assert.Equal(vm.SelectedRow!.Entry.File.CurrentText, vm.Editor.Text);
     }
 
-    [CorpusFact]
-    public async Task Bug2Fix_RawEditorCommit_RebuildsForm()
+    [Fact]
+    public async Task RawEditorCommit_RebuildsForm()
     {
-        string loosePath = CopyCorpusFile("a3a_alien.mbch");
+        string loosePath = WriteDrone();
 
-        var vm = new MainViewModel(RepoTemplates);
-        var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        vm.SetActiveProfile(profile);
-        new FileService().LoadLooseFiles(profile, [loosePath]);
-        vm.RebuildRows();
+        var vm = TestApp.CreateViewModel();
+        vm.Open(loosePath);
 
         var row = vm.Rows.Single();
         await vm.TrySelectRowAsync(row);
-        string edited = row.Entry.File.CurrentText.Replace("a3a_alien", "raw_renamed");
+        string edited = row.Entry.File.CurrentText.Replace("cave_drone", "raw_renamed");
         vm.ApplyEditorText(edited);
 
         Assert.True(row.Entry.File.HasPendingEdits);
@@ -394,10 +327,10 @@ public class UnsavedChangesBehaviorTests : IDisposable
     }
 
     [Fact]
-    public void Bug2Fix_BoolUncheck_WritesZero()
+    public void BoolUncheck_WritesZero()
     {
         var doc = FaParser.Parse("ClassInfo\n{\n\tloopanim\t\t0\n}\n");
-        var enums = new EnumDataService(Path.Combine(RepoTemplates, "Templates", "enums"));
+        var enums = TestApp.Enums();
         var template = new FieldTemplate { Field = "loopanim", Label = "Loop", Type = "bool" };
         var field = new BoolFieldViewModel(template, "0", isTopLevel: false, changed: () => { });
 
@@ -439,5 +372,85 @@ public class UnsavedChangesBehaviorTests : IDisposable
         return classInfo?.Children.OfType<FaKeyValueToken>()
             .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
             ?.Value ?? string.Empty;
+    }
+
+    [Fact]
+    public void FilteredOutRow_StillCountsAsModified()
+    {
+        string first = WriteDrone();
+        string second = WriteKnight();
+
+        var vm = TestApp.CreateViewModel();
+        vm.Open(first, second);
+
+        // Edit the Arena file WITHOUT it being selected.
+        var arenaRow = vm.Rows.Single(r => r.Entry.File.EntryPath == SampleClasses.KnightFile);
+        var form = vm.BuildForm(arenaRow.Entry.File)!;
+        var nameField = form.Field("name");
+        nameField.Value = "renamed";
+        form.Commit();
+
+        // Hide the edited row behind the name filter.
+        vm.FilterText = "cave";
+        Assert.DoesNotContain(vm.Rows, r => r.Entry.File.EntryPath == SampleClasses.KnightFile);
+
+        Assert.True(arenaRow.IsModified, "hidden row must still report its edit");
+        Assert.True(vm.HasUnsavedFiles);
+        Assert.Equal("You have 1 unsaved file", vm.UnsavedIndicator);
+    }
+
+    private string WriteBrokenFile()
+    {
+        string path = Path.Combine(_dir, "broken_fix.mbch");
+        File.WriteAllText(path,
+            "ClassInfo\r\n" +
+            "{\r\n" +
+            "\tname\t\t\"broken\"\r\n" +
+            "\tclassflagsx\t\tCFL_NOPICKUPS\r\n" +
+            "\tclassflags\t\tCFL_NOPICKUPS\r\n" +
+            "}\r\n");
+        return path;
+    }
+
+    [Fact]
+    public async Task DiagnosticsFix_UpdatesUnsavedStatusAndIssues()
+    {
+        var vm = TestApp.CreateViewModel();
+        vm.Open(WriteBrokenFile());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        Assert.False(vm.HasUnsavedFiles);
+        var issue = vm.DiagnosticIssues.First(i =>
+            i.FixKind == DiagnosticFixKind.RenameKey && i.Key == "classflagsx");
+
+        vm.ApplyDiagnosticFixCommand.Execute(issue).Subscribe(_ => { });
+
+        Assert.True(vm.HasUnsavedFiles);
+        Assert.Equal("You have 1 unsaved file", vm.UnsavedIndicator);
+        Assert.Contains("Modified: 1", vm.StatusText);
+        Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "classflagsx");
+        Assert.DoesNotContain(vm.DiagnosticRows, r => r.Issue.Key == "classflagsx");
+    }
+
+    [Fact]
+    public async Task RevertAll_RefreshesDiagnosticsAndStatus()
+    {
+        var vm = TestApp.CreateViewModel();
+        vm.Open(WriteDrone());
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+
+        var form = vm.Form!;
+        var maxHealth = form.Field("maxhealth");
+        maxHealth.Value = "abc";
+        form.Commit();
+
+        Assert.Contains(vm.DiagnosticIssues, i => i.Key == "maxhealth" && i.Severity == DiagnosticSeverity.Error);
+        Assert.True(vm.HasUnsavedFiles);
+
+        vm.RevertAllUnsavedChanges();
+
+        Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "maxhealth");
+        Assert.False(vm.HasUnsavedFiles);
+        Assert.Equal(string.Empty, vm.UnsavedIndicator);
     }
 }
