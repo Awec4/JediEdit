@@ -9,16 +9,22 @@ using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
-internal sealed record AssetReplacement(AssetMember Member, string Path, AssetStamp Stamp, string Sha256);
+internal sealed record AssetReplacement(string Path, AssetStamp Stamp, string Sha256);
+
+// A new row reads either a staged file or an existing member by index. A null destination
+// omits an original member. No operation changes the identity used to read source bytes.
+internal sealed record AssetEdit(AssetMember Member, string? Destination,
+    AssetReplacement? Payload = null, bool IsNew = false, string? DuplicatedFrom = null);
 
 public sealed partial class SaveService
 {
     internal static AssetReplacement Stage(AssetMember member, string path, CancellationToken token)
     {
         member.Stamp.Verify(member.Source);
+        path = Path.GetFullPath(path);
         var stamp = AssetStamp.Read(path);
         string hash = CopyFile(path, stamp, Stream.Null, token);
-        return new(member, path, stamp, hash);
+        return new(path, stamp, hash);
     }
 
     internal static void ExportOriginal(AssetMember member, string target, CancellationToken token)
@@ -45,11 +51,11 @@ public sealed partial class SaveService
     }
 
     // Capture text edits on the UI thread. Source documents stay dirty after writing a copy.
-    internal static Action PrepareAssets(IReadOnlyList<AssetReplacement> changes, IEnumerable<GameFile> files,
+    internal static Action PrepareAssets(IReadOnlyList<AssetEdit> changes, IEnumerable<GameFile> files,
         string target, CancellationToken token)
     {
         RequireNewFile(target);
-        if (changes.Count == 0) throw new InvalidOperationException("Stage a replacement before saving.");
+        if (changes.Count == 0) throw new InvalidOperationException("Stage a change before saving.");
         var first = changes.First();
         var source = first.Member;
         if (changes.Any(c => c.Member.Archived != source.Archived ||
@@ -61,8 +67,9 @@ public sealed partial class SaveService
         var text = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in dirty)
         {
-            if (!source.Archived || changes.Any(c => c.Member.GamePath.Equals(file.NormalizedPath,
-                    StringComparison.OrdinalIgnoreCase)) || !text.TryAdd(file.NormalizedPath, file.ToBytes()))
+            if (!source.Archived || changes.Any(c => !c.IsNew && (c.Destination == null || c.Payload != null) &&
+                    c.Member.GamePath.Equals(file.NormalizedPath, StringComparison.OrdinalIgnoreCase)) ||
+                !text.TryAdd(file.NormalizedPath, file.ToBytes()))
                 throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
         }
 
@@ -77,7 +84,7 @@ public sealed partial class SaveService
             else
             {
                 using var output = File.Create(temp);
-                WriteReplacement(first, output, token);
+                WriteReplacement(first.Payload!, output, token);
             }
             source.Stamp.Verify(source.Source);
             token.ThrowIfCancellationRequested();
@@ -90,41 +97,78 @@ public sealed partial class SaveService
         if (File.Exists(target)) throw new IOException("Choose a new filename. The destination already exists.");
     }
 
-    private static void WriteMembers(string path, string temp, IReadOnlyList<AssetReplacement> changes,
+    private static void WriteMembers(string path, string temp, IReadOnlyList<AssetEdit> changes,
         Dictionary<string, byte[]> text, CancellationToken token)
     {
         using var archive = ZipFile.OpenRead(path);
-        var replacements = changes.ToDictionary(c => c.Member.Index!.Value);
-        foreach (var change in changes) CheckMember(change.Member, archive);
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in archive.Entries)
+        var edits = changes.Where(c => !c.IsNew).ToDictionary(c => c.Member.Index!.Value);
+        var additions = changes.Where(c => c.IsNew).ToArray();
+        foreach (var change in changes)
+        {
+            if (!change.Member.IsArchiveRoot) CheckMember(change.Member, archive);
+            if (change.Destination != null && (change.IsNew || change.Destination != change.Member.GamePath))
+                ArchivePaths.Destination(change.Destination);
+        }
+
+        // Source members are identified by index. Only surviving paths must form a
+        // valid tree. Text edits still need an unambiguous original name.
+        var destinations = new ArchivePaths();
+        var missing = text.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var outputNames = new string?[archive.Entries.Count];
+        for (int i = 0; i < archive.Entries.Count; i++)
         {
             token.ThrowIfCancellationRequested();
-            string name = entry.FullName.Replace('\\', '/');
-            if (name.EndsWith('/')) name = name[..^1];
-            if (AssetIndex.GamePath(name) == null || !names.Add(name))
-                throw new InvalidDataException($"Unsafe or ambiguous archive path: {entry.FullName}");
+            var entry = archive.Entries[i];
+            if (text.Count != 0)
+            {
+                string key = Normalize(entry.FullName);
+                if (text.ContainsKey(key) && !missing.Remove(key))
+                    throw new InvalidDataException($"Cannot assign a text edit to duplicate members: {entry.FullName}");
+            }
+            string? name = entry.FullName;
+            if (edits.TryGetValue(i, out var edit) && edit.Destination != edit.Member.GamePath)
+                name = edit.Destination;
+            outputNames[i] = name;
+            if (name != null) destinations.Register(name);
         }
+        foreach (var addition in additions) destinations.Register(addition.Destination!);
+        if (missing.Count != 0)
+            throw new InvalidDataException("An edited file is missing from the archive.");
 
         using var output = ZipFile.Open(temp, ZipArchiveMode.Create);
         output.Comment = archive.Comment;
         for (int i = 0; i < archive.Entries.Count; i++)
         {
             token.ThrowIfCancellationRequested();
-            var entry = archive.Entries[i];
-            var copy = output.CreateEntry(entry.FullName);
-            copy.LastWriteTime = entry.LastWriteTime;
-            copy.ExternalAttributes = entry.ExternalAttributes;
-            copy.Comment = entry.Comment;
+            if (outputNames[i] is not string name) continue;
+            edits.TryGetValue(i, out var edit);
+            WriteEntry(name, archive.Entries[i], edit?.Payload);
+        }
+        foreach (var addition in additions)
+        {
+            token.ThrowIfCancellationRequested();
+            WriteEntry(addition.Destination!, addition.Member.Index is int i ? archive.Entries[i] : null, addition.Payload);
+        }
+
+        void WriteEntry(string name, ZipArchiveEntry? entry, AssetReplacement? payload)
+        {
+            var copy = output.CreateEntry(name);
+            if (entry != null)
+            {
+                copy.LastWriteTime = entry.LastWriteTime;
+                copy.ExternalAttributes = entry.ExternalAttributes;
+                copy.Comment = entry.Comment;
+            }
             using var stream = copy.Open();
-            if (replacements.TryGetValue(i, out var change))
-                WriteReplacement(change, stream, token);
-            else if (text.Remove(Normalize(entry.FullName), out var bytes))
+            if (payload != null)
+                WriteReplacement(payload, stream, token);
+            else if (entry == null)
+                throw new InvalidDataException($"No input for {name}.");
+            else if (text.TryGetValue(Normalize(entry.FullName), out var bytes))
                 stream.Write(bytes);
             else
                 CopyEntry(entry, stream, token);
         }
-        if (text.Count != 0) throw new InvalidDataException("An edited file is missing from the archive.");
     }
 
     private static void CheckMember(AssetMember member, ZipArchive archive)

@@ -25,10 +25,16 @@ public readonly record struct AssetStamp(long Length, DateTime Modified)
 public sealed record AssetMember(string Source, AssetStamp Stamp, string Name, long Size,
     int? Index, uint Crc, int AddOrder)
 {
-    public bool Archived => Index.HasValue;
+    public bool IsArchiveRoot { get; private init; }
+    internal bool IsDirectory => Archived && GamePath.EndsWith('/');
+    public bool Archived => Index.HasValue || IsArchiveRoot;
     public string GamePath { get; } = Name.Replace('\\', '/');
-    public string Origin => Archived ? $"{Path.GetFileName(Source)} · #{Index + 1}" : Source;
+    public string Origin => IsArchiveRoot ? Path.GetFileName(Source) :
+        Archived ? $"{Path.GetFileName(Source)} · #{Index + 1}" : Source;
     public string SizeText => $"{Size:N0} B";
+
+    internal static AssetMember ArchiveRoot(string path, AssetStamp stamp) =>
+        new(path, stamp, "", 0, null, 0, 0) { IsArchiveRoot = true };
 
     internal static AssetMember FromEntry(string path, AssetStamp stamp, ZipArchiveEntry entry, int index) =>
         new(path, stamp, entry.FullName, entry.Length, index, entry.Crc32, 0);

@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.AssetActionDialog"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
+        Width="600" MinWidth="420" SizeToContent="Height">
+  <StackPanel Margin="18" Spacing="12">
+    <ScrollViewer MaxHeight="300">
+      <SelectableTextBlock Name="Message" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <StackPanel Name="PathPanel" Spacing="6">
+      <TextBlock Text="Destination in PK3, including filename" />
+      <TextBox Name="Destination" AutomationProperties.Name="Destination in PK3, including filename"
+               PlaceholderText="textures/stone.tga" />
+      <TextBlock Name="Error" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="ApplyButton" IsDefault="True" Classes="accent" />
+      <Button Name="CancelButton" Content="Cancel" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

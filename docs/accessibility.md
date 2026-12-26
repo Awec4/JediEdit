@@ -26,7 +26,11 @@ toolbar, then **Tab** to it. It asks for confirmation.
 For the asset browser, press **F6** to reach the toolbar, **Tab** to
 **Assets…** and press **Enter**. Type to filter, then **Tab** past
 **Staged only** to the list. Use **Up/Down** to select an asset and **Tab**
-to reach export, replacement and save actions.
+to reach the available archive and file actions. In the destination dialog
+the filename is selected. Type to rename it or select the entire path to
+change folders. **Enter** applies the path and **Esc** cancels. An invalid
+path keeps focus in the field for correction. The error is a polite live
+region and is also available as the destination field's help text.
 
 ### Move around
 

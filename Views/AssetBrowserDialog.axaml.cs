@@ -39,7 +39,7 @@ public sealed partial class AssetBrowserDialog : Window
             e.Cancel = true;
             if (_confirming) return;
             _confirming = true;
-            _discard = await ConfirmAsync("Discard all staged asset replacements?");
+            _discard = await ConfirmAsync("Discard all staged asset changes?");
             _confirming = false;
             if (_discard) Close();
         };
@@ -91,6 +91,49 @@ public sealed partial class AssetBrowserDialog : Window
     private async void OnArchive(object? sender, RoutedEventArgs e) => await BrowseAsync(true);
     private async void OnLoose(object? sender, RoutedEventArgs e) => await BrowseAsync(false);
 
+    private Task<string?> DestinationAsync(string action, string initial, bool moving = false)
+    {
+        var row = Browser.Selected!;
+        string message = row.Member.Source + (row.IsRoot ? "" : $"\nSelected: {row.GamePath} ({row.Origin})");
+        return new AssetActionDialog(action, message, initial, path => Browser.ValidateDestination(path, moving))
+            .ShowDialog<string?>(this);
+    }
+
+    private async void OnAdd(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanAdd || await PickAsync("Add file to PK3") is not { } input) return;
+        var row = Browser.Selected!;
+        string folder = row.IsRoot ? "" : row.GamePath[..(row.GamePath.LastIndexOf('/') + 1)];
+        if (await DestinationAsync("Add file", folder + Path.GetFileName(input)) is { } path)
+            await RunAsync("Checking file…", token => Browser.AddAsync(input, path, token));
+    }
+
+    private async void OnDuplicate(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanDuplicate) return;
+        string path = Browser.Selected!.GamePath;
+        int dot = path.LastIndexOf('.');
+        string suggested = path.Insert(dot > path.LastIndexOf('/') + 1 ? dot : path.Length, "-copy");
+        if (await DestinationAsync("Duplicate", suggested) is { } destination)
+            Browser.Duplicate(destination);
+    }
+
+    private async void OnMove(object? sender, RoutedEventArgs e)
+    {
+        if (Browser.CanEditPath && await DestinationAsync("Rename / move", Browser.Selected!.GamePath, true) is { } path)
+            Browser.RenameOrMove(path);
+    }
+
+    private async void OnDelete(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanEditPath) return;
+        var row = Browser.Selected!;
+        string message = $"Remove {row.GamePath} ({row.Origin}) from the new PK3?\n\n{row.Member.Source}\n\n" +
+            "This discards any staged changes to that member. Other archives and references stay unchanged.";
+        if (await new AssetActionDialog("Delete", message).ShowDialog<string?>(this) != null)
+            TryEdit(Browser.Delete);
+    }
+
     private async void OnReplace(object? sender, RoutedEventArgs e)
     {
         if (!Browser.CanReplace) return;
@@ -101,7 +144,8 @@ public sealed partial class AssetBrowserDialog : Window
     private async Task SaveAsync(bool export)
     {
         if (Browser.Selected?.Member is not { } member) return;
-        if (!export && !await ConfirmAsync(Browser.Review())) return;
+        if (!export && await new AssetActionDialog("Save as…", Browser.Review()).ShowDialog<string?>(this) == null)
+            return;
         string name = Path.GetFileName(member.GamePath);
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "" or "." or "..") name = "asset.bin";
         string suggested = export ? name : member.Archived
@@ -119,7 +163,21 @@ public sealed partial class AssetBrowserDialog : Window
 
     private async void OnExport(object? sender, RoutedEventArgs e) => await SaveAsync(true);
     private async void OnSave(object? sender, RoutedEventArgs e) => await SaveAsync(false);
-    private void OnRevert(object? sender, RoutedEventArgs e) => Browser.Revert();
+    private void TryEdit(Action edit)
+    {
+        try { edit(); }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+        {
+            Browser.Status = ex.Message;
+        }
+    }
+
+    private void OnRevert(object? sender, RoutedEventArgs e) => TryEdit(Browser.Revert);
+    private async void OnRevertSource(object? sender, RoutedEventArgs e)
+    {
+        if (Browser.CanSave && await ConfirmAsync($"Revert all staged asset changes for {Browser.Selected!.Member.Source}?"))
+            Browser.RevertSource();
+    }
     private void OnCancel(object? sender, RoutedEventArgs e) => _operation?.Cancel();
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

@@ -89,6 +89,75 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task AssetBrowser_CorrectInvalidDestinationAndRevertMoveByKeyboard() => Run(async () =>
+    {
+        string path = Path.Combine(_dir, "move.pk3");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+            zip.CreateEntry("original");
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Find<Button>(window, b => Equals(b.Content, "Rename / move…")).Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<AssetActionDialog>(Assert.Single(window.OwnedWindows));
+        var input = Find<TextBox>(dialog, box => box.Name == "Destination");
+        Assert.True(input.IsFocused);
+        input.Text = "../outside";
+        Press(dialog, PhysicalKey.Enter);
+        var error = Find<TextBlock>(dialog, t => t.Name == "Error");
+        Assert.True(error.IsVisible);
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(error));
+        Assert.Equal(error.Text, AutomationProperties.GetHelpText(input));
+        Assert.False(browser.HasChanges);
+        input.Text = "models/renamed";
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await Task.Yield();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows);
+        Assert.Equal("models/renamed", browser.Selected?.GamePath);
+        Assert.True(Find<Button>(window, b => Equals(b.Content, "Save new PK3…")).IsEnabled);
+        Find<Button>(window, b => Equals(b.Content, "Revert")).Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("original", browser.Selected?.GamePath);
+        Assert.False(browser.HasChanges);
+        window.Close();
+    });
+
+    [Fact]
+    public Task AssetBrowser_AcceptsUnchangedAndRestoredAmbiguousPathsInMoveDialog() => Run(async () =>
+    {
+        string path = Path.Combine(_dir, "duplicate.pk3");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            zip.CreateEntry("A");
+            zip.CreateEntry("a");
+        }
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var original = browser.Selected!;
+        foreach (string destination in new[] { original.GamePath, "unique", original.GamePath })
+        {
+            Find<Button>(window, b => Equals(b.Content, "Rename / move…")).Focus();
+            Press(window, PhysicalKey.Enter);
+            var dialog = Assert.IsType<AssetActionDialog>(Assert.Single(window.OwnedWindows));
+            Find<TextBox>(dialog, box => box.Name == "Destination").Text = destination;
+            dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await Task.Yield();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(window.OwnedWindows);
+            Assert.Same(original, browser.Selected);
+            Assert.Equal(destination, original.GamePath);
+            Assert.Equal(destination == "unique", browser.HasChanges);
+        }
+        window.Close();
+    });
+
+    [Fact]
     public Task AssetBrowser_DisablesReplaceForAmbiguousMembersOnly() => Run(async () =>
     {
         string path = Path.Combine(_dir, "duplicate.pk3");
@@ -105,6 +174,9 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         Dispatcher.UIThread.RunJobs();
         var replace = Find<Button>(window, button => Equals(button.Content, "Replace…"));
         Assert.False(replace.IsEnabled);
+        Assert.False(Find<Button>(window, b => Equals(b.Content, "Duplicate…")).IsEnabled);
+        Assert.True(Find<Button>(window, b => Equals(b.Content, "Rename / move…")).IsEnabled);
+        Assert.True(Find<Button>(window, b => Equals(b.Content, "Delete…")).IsEnabled);
         Assert.True(Find<Button>(window, button => Equals(button.Content, "Export original…")).IsEnabled);
         browser.Selected = browser.Rows.Last();
         Dispatcher.UIThread.RunJobs();

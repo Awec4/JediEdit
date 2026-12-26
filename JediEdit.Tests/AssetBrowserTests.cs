@@ -32,6 +32,309 @@ public sealed class AssetBrowserTests : TempFolderTests
     }
 
     [Fact]
+    public async Task StructuralEditsRoundTripTogetherWithoutChangingSource()
+    {
+        byte[] intact = [0, 255, 128, 42];
+        string source = Pack("assets.pk3", ("info.txt", "before\r\n"u8.ToArray()),
+            ("textures/old", [1]), ("gone", [4]), ("keep", intact));
+        byte[] original = File.ReadAllBytes(source);
+        var text = Assert.Single(new FileService().LoadPk3(_profile, source).TextFiles);
+        text.ReplaceDocument(FaParser.Parse("after\r\n"));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(default);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "info.txt");
+        browser.RenameOrMove(@"scripts\briefing.txt");
+        browser.Duplicate("scripts/copy.txt");
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "textures/old");
+        await browser.ReplaceAsync(WriteText("input", "replacement"), default);
+        browser.RenameOrMove("textures/new");
+        browser.Duplicate("textures/duplicate");
+        Assert.False(browser.CanExport);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "gone");
+        browser.Delete();
+        Assert.False(browser.CanEditPath);
+        Assert.True(browser.CanExport);
+        await browser.AddAsync(WriteText("skin", "model,shader"), "models/test.skin", default);
+        Assert.Equal("models/test.skin", browser.Selected?.GamePath);
+        Assert.Contains("Delete gone", browser.Review());
+        Assert.Contains("info.txt → scripts/briefing.txt", browser.Review());
+        string output = Path.Combine(_dir, "edited.pk3");
+        await browser.SaveAsync(output, default);
+        Assert.False(browser.HasChanges);
+        Assert.Equal(4, browser.Rows.Count);
+        Assert.True(text.HasPendingEdits);
+        Assert.Equal(original, File.ReadAllBytes(source));
+        using var zip = ZipFile.OpenRead(output);
+        Assert.Null(zip.GetEntry("info.txt"));
+        Assert.Null(zip.GetEntry("textures/old"));
+        Assert.Null(zip.GetEntry("gone"));
+        Assert.Equal("after\r\n"u8.ToArray(), Read(zip, "scripts/briefing.txt"));
+        Assert.Equal("after\r\n"u8.ToArray(), Read(zip, "scripts/copy.txt"));
+        Assert.Equal("replacement"u8.ToArray(), Read(zip, "textures/new"));
+        Assert.Equal("replacement"u8.ToArray(), Read(zip, "textures/duplicate"));
+        Assert.Equal("model,shader"u8.ToArray(), Read(zip, "models/test.skin"));
+        Assert.Equal(intact, Read(zip, "keep"));
+        var reopened = new AssetBrowserViewModel(null);
+        await reopened.BrowseAsync(output, true, default);
+        Assert.Equal(6, reopened.Rows.Count);
+        Assert.All(reopened.Rows, r => Assert.Equal("Only copy", r.State));
+    }
+
+    [Fact]
+    public async Task DeletingWinnerExposesOtherSourceAndRevertRestoresPriority()
+    {
+        string first = Pack("a.pk3", ("path", [1]));
+        string second = Pack("z.pk3", ("PATH", [2]));
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(first, true, default);
+        await browser.BrowseAsync(second, true, default);
+        Assert.Equal("Winner", browser.Selected?.Priority);
+        browser.Delete();
+        Assert.Contains(first, browser.Review());
+        Assert.Equal("Only copy", browser.Rows.Single(r => r.Member.Source == first).Priority);
+        browser.Revert();
+        Assert.Equal("Winner", browser.Selected?.Priority);
+        Assert.False(browser.HasChanges);
+        browser.Duplicate("copy");
+        browser.Selected = browser.Rows.Single(r => r.Member.Source == second && !r.IsNew);
+        browser.Delete();
+        string output = Path.Combine(_dir, "new.pk3");
+        await browser.SaveAsync(output, default);
+        using var zip = ZipFile.OpenRead(output);
+        Assert.Null(zip.GetEntry("PATH"));
+        Assert.Equal(new byte[] { 2 }, Read(zip, "copy"));
+    }
+
+    [Fact]
+    public async Task VacatedNamesCanBeReusedAndWholeSourceRevertHandlesConflicts()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("a.pk3", ("a", [1])), true, default);
+        browser.Duplicate("extra");
+        await browser.BrowseAsync(Pack("b.pk3", ("b", [2])), true, default);
+        var original = browser.Selected!;
+        browser.RenameOrMove("moved/b");
+        browser.Duplicate("B");
+        browser.Selected = original;
+        Assert.Throws<InvalidDataException>(browser.Revert);
+        Assert.Throws<InvalidDataException>(() => browser.RenameOrMove("b"));
+        Assert.Equal("moved/b", original.GamePath);
+        browser.RevertSource();
+        Assert.True(browser.HasChanges);
+        Assert.Equal("b", original.GamePath);
+        browser.StagedOnly = true;
+        Assert.Equal("extra", Assert.Single(browser.Rows).GamePath);
+        browser.Delete();
+        Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
+    public async Task UnsafeOrConflictingNamesFailBeforeStagingAndCaseOnlyRenameWorks()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("a.pk3", ("a", [1]), ("folder/b", [2])), true, default);
+        foreach (string path in new[] { "", "../x", "a//b", "/x", @"C:\x", "con.txt", "x.", "x ",
+                     "a/..", @"folder\B", "FOLDER", "folder/b/sub", "sub/aux.cfg", "bad\nname" })
+        {
+            Assert.Throws<InvalidDataException>(() => browser.RenameOrMove(path));
+            Assert.Throws<InvalidDataException>(() => browser.Duplicate(path));
+        }
+        Assert.Throws<InvalidDataException>(() => browser.Duplicate("A"));
+        Assert.False(browser.HasChanges);
+        browser.RenameOrMove("A");
+        string output = Path.Combine(_dir, "renamed.pk3");
+        await browser.SaveAsync(output, default);
+        using var zip = ZipFile.OpenRead(output);
+        Assert.Equal(new byte[] { 1 }, Read(zip, "A"));
+        Assert.Null(zip.GetEntry("a"));
+    }
+
+    [Fact]
+    public async Task ReopenAfterDeletingLastMemberAndRejectStaleEmptyInventory()
+    {
+        string source = Pack("last.pk3", ("last", [1]));
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(source, true, default);
+        browser.Delete();
+        string empty = Path.Combine(_dir, "empty.pk3");
+        await browser.SaveAsync(empty, default);
+        var loaded = new FileService().LoadPk3(_profile, empty);
+        Assert.Equal(0, loaded.TotalEntries);
+        var reopened = new AssetBrowserViewModel(null);
+        await reopened.BrowseAsync(empty, true, default);
+        Assert.True(Assert.Single(reopened.Rows).IsRoot);
+        using (var zip = ZipFile.Open(empty, ZipArchiveMode.Update)) zip.CreateEntry("added-elsewhere");
+        var stale = new AssetBrowserViewModel(_profile);
+        await stale.LoadAsync(default);
+        await Assert.ThrowsAsync<IOException>(() => stale.AddAsync(WriteText("test", "x"), "new", default));
+        Assert.False(stale.HasChanges);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExplicitDirectoriesRejectFilePathsBeforeStaging(bool useProfile)
+    {
+        string source = Pack("a.pk3", ("sample", [1]));
+        using (var zip = ZipFile.Open(source, ZipArchiveMode.Update)) zip.CreateEntry(@"extra\empty\");
+        var browser = new AssetBrowserViewModel(useProfile ? _profile : null);
+        if (useProfile)
+        {
+            Assert.Equal(1, new FileService().LoadPk3(_profile, source).TotalEntries);
+            await browser.LoadAsync(default);
+        }
+        else await browser.BrowseAsync(source, true, default);
+        Assert.Single(browser.Rows);
+        Assert.Throws<InvalidDataException>(() => browser.Duplicate("TEXTURES"));
+        Assert.Throws<InvalidDataException>(() => browser.RenameOrMove("extra"));
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            browser.AddAsync(WriteText("input", "hello"), "extra/EMPTY", default));
+        Assert.False(browser.HasChanges);
+        browser.Duplicate("textures/allowed");
+        string output = Path.Combine(_dir, "out.pk3");
+        await browser.SaveAsync(output, default);
+        using var saved = ZipFile.OpenRead(output);
+        Assert.NotNull(saved.GetEntry("textures/"));
+        Assert.Equal(new byte[] { 1 }, Read(saved, "textures/allowed"));
+    }
+
+    [Fact]
+    public async Task AddedAndDuplicatedImportsKeepDistinctDescriptionsAndPayloads()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("empty.pk3"), true, default);
+        await browser.AddAsync(WriteText("source", "one"), "new", default);
+        Assert.Equal("Add new (replacement)", browser.Selected?.Description);
+        browser.Duplicate("copy");
+        Assert.Equal("Duplicate", browser.Selected?.State);
+        Assert.Equal("Duplicate new → copy (replacement)", browser.Selected?.Description);
+        await browser.ReplaceAsync(WriteText("alt", "two"), default);
+        browser.RenameOrMove("moved");
+        Assert.Contains("Duplicate new → moved (replacement)", browser.Review());
+        string target = Path.Combine(_dir, "output.pk3");
+        await browser.SaveAsync(target, default);
+        using var zip = ZipFile.OpenRead(target);
+        Assert.Equal("one"u8.ToArray(), Read(zip, "new"));
+        Assert.Equal("two"u8.ToArray(), Read(zip, "moved"));
+    }
+
+    [Theory]
+    [InlineData("ORIGINAL")]
+    [InlineData("source.pk3")]
+    public async Task StructuralEditsKeepMatchingOriginalPathAndSourceFilters(string filter)
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("source.pk3", ("original", [1])), true, default);
+        browser.Filter = filter;
+        var row = browser.Selected;
+        browser.RenameOrMove("moved");
+        Assert.Equal(filter, browser.Filter);
+        Assert.Same(row, browser.Selected);
+        browser.Delete();
+        Assert.Equal(filter, browser.Filter);
+        Assert.Same(row, Assert.Single(browser.Rows));
+    }
+
+    [Fact]
+    public async Task RepairChecksOnlyOutputPathsAndRetainsTheSelectedMembersBytes()
+    {
+        string source = Pack("bad.pk3", ("../bad", [1]), ("../move", [2]), ("Same", [3]),
+            ("same", [4]), ("folder", [5]), ("folder/child", [6]));
+        byte[] original = File.ReadAllBytes(source);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(source, true, default);
+        void Select(string name) => browser.Selected = browser.Rows.Single(r => r.Member.Name == name);
+        Select("../bad");
+        browser.Delete();
+        browser.Revert();
+        Assert.False(browser.HasChanges);
+        browser.Delete();
+        Select("../move");
+        browser.RenameOrMove("safe");
+        Select("Same");
+        Assert.False(browser.CanReplace);
+        browser.RenameOrMove("distinct");
+        browser.Revert();
+        Assert.Equal("Ambiguous", browser.Selected?.State);
+        browser.RenameOrMove("distinct");
+        string target = Path.Combine(_dir, "fixed.pk3");
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        Assert.False(File.Exists(target));
+        Select("folder");
+        browser.Delete();
+        await browser.SaveAsync(target, default);
+        Assert.Equal(original, File.ReadAllBytes(source));
+        using var saved = ZipFile.OpenRead(target);
+        Assert.Null(saved.GetEntry("../bad"));
+        Assert.Null(saved.GetEntry("../move"));
+        Assert.Null(saved.GetEntry("folder"));
+        Assert.Equal(new byte[] { 2 }, Read(saved, "safe"));
+        Assert.Equal(new byte[] { 3 }, Read(saved, "distinct"));
+        Assert.Equal(new byte[] { 4 }, Read(saved, "same"));
+        Assert.Equal(new byte[] { 6 }, Read(saved, "folder/child"));
+    }
+
+    [Fact]
+    public async Task RepairCannotApplyOneDirtyTextEditToTwoMembers()
+    {
+        string source = Pack("ambiguous.pk3", ("a.txt", [65]), ("A.txt", [66]));
+        var files = new FileService().LoadPk3(_profile, source).TextFiles;
+        files[0].ReplaceDocument(FaParser.Parse("edited"));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(default);
+        browser.RenameOrMove("unique.txt");
+        string target = Path.Combine(_dir, "out.pk3");
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        Assert.False(File.Exists(target));
+        Assert.True(browser.HasChanges);
+    }
+
+    [Fact]
+    public async Task EmptyArchiveAcceptsImportsAndChangedInputCannotPublish()
+    {
+        string path = Pack("empty.pk3");
+        new FileService().LoadPk3(_profile, path);
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(default);
+        Assert.True(browser.CanAdd);
+        Assert.False(browser.CanExport);
+        Assert.False(browser.CanEditPath);
+        string input = WriteText("input", "original");
+        await browser.AddAsync(input, "file", default);
+        browser.RenameOrMove("ui/test.menu");
+        browser.Duplicate("copy");
+        browser.Delete();
+        File.AppendAllText(input, "changed");
+        string output = Path.Combine(_dir, "new.pk3");
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(output, default));
+        Assert.True(browser.HasChanges);
+        Assert.False(File.Exists(output));
+        browser.StagedOnly = true;
+        await browser.ReplaceAsync(input, default);
+        await browser.SaveAsync(output, default);
+        using var zip = ZipFile.OpenRead(output);
+        Assert.Equal("originalchanged"u8.ToArray(), Read(zip, "ui/test.menu"));
+        Assert.Null(zip.GetEntry("copy"));
+    }
+
+    [Fact]
+    public async Task LooseFilesAndDirtyTextCannotBeDeleted()
+    {
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.BrowseAsync(WriteText("loose", "a"), false, default);
+        Assert.False(browser.CanEditPath);
+        Assert.Throws<InvalidOperationException>(browser.Delete);
+        Assert.Throws<InvalidOperationException>(() => browser.Duplicate("other"));
+        string path = Pack("dirty.pk3", ("dirty.txt", "old"u8.ToArray()));
+        var file = Assert.Single(new FileService().LoadPk3(_profile, path).TextFiles);
+        file.ReplaceDocument(FaParser.Parse("edited"));
+        await browser.LoadAsync(default);
+        browser.Selected = browser.Rows.Single(r => r.Member.Archived);
+        Assert.Throws<InvalidOperationException>(browser.Delete);
+        Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
     public async Task ProfileLoadCanRetryAfterCancellationAndKeepsStagedRowsOnRepeat()
     {
         string archive = Pack("assets.pk3", ("a", [1]), ("b", [2]));
@@ -172,6 +475,25 @@ public sealed class AssetBrowserTests : TempFolderTests
         await browser.BrowseAsync(Pack("a.pk3", ("Textures/A", [])), true, default);
         Assert.Equal(z, browser.Rows[0].Member.Source);
         Assert.All(browser.Rows.Skip(1), row => Assert.Equal("Shadowed", row.State));
+    }
+
+    [Fact]
+    public async Task UnchangedAndRestoredAmbiguousPathsDoNotIntroduceNewConflicts()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("duplicate.pk3", ("dir/A", [1]), ("dir/a", [2])), true, default);
+        var original = browser.Rows.Single(row => row.GamePath == "dir/A");
+        browser.Selected = original;
+        browser.RenameOrMove(@"dir\A");
+        Assert.False(browser.HasChanges);
+        Assert.Throws<InvalidDataException>(() => browser.RenameOrMove("dir/a"));
+        browser.RenameOrMove("unique");
+        browser.RenameOrMove("unique");
+        Assert.True(browser.CanRevert);
+        browser.RenameOrMove(@"dir\A");
+        Assert.False(browser.HasChanges);
+        Assert.Same(original, browser.Selected);
+        Assert.Equal("Ambiguous", original.State);
     }
 
     [Fact]

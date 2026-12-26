@@ -30,6 +30,7 @@ public sealed class FileService
     {
         var textFiles = new List<GameFile>();
         var entries = new List<AssetMember>();
+        int files = 0;
 
         pk3Path = Path.GetFullPath(pk3Path);
         var stamp = AssetStamp.Read(pk3Path);
@@ -37,12 +38,10 @@ public sealed class FileService
         for (int i = 0; i < archive.Entries.Count; i++)
         {
             var entry = archive.Entries[i];
-            if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
-            {
-                continue;
-            }
-
-            entries.Add(AssetMember.FromEntry(pk3Path, stamp, entry, i));
+            var member = AssetMember.FromEntry(pk3Path, stamp, entry, i);
+            entries.Add(member);
+            if (member.IsDirectory) continue;
+            files++;
 
             if (!KnownFormats.IsTextFormat(entry.FullName))
             {
@@ -59,8 +58,9 @@ public sealed class FileService
             textFiles.Add(file);
         }
 
+        if (files == 0) entries.Add(AssetMember.ArchiveRoot(pk3Path, stamp));
         profile.InstallArchive(pk3Path, entries, textFiles);
-        return new Pk3LoadResult(textFiles, entries.Count);
+        return new Pk3LoadResult(textFiles, files);
     }
 
     /// <summary>Loads editable text and records other assets without reading their contents.

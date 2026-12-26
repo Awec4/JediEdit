@@ -97,24 +97,22 @@ These are gaps between discovery, preview and saving, even for known assets.
 
 The [asset browser](user-guide.md#asset-browser) now lists source, size,
 entry identity and priority for every member. It supports original export,
-staged replacement, revert, loose copies and fresh PK3s with pending text
-edits from the same archive. Remaining work includes the following.
+staged replacement, loose copies and fresh PK3s with pending text edits.
+[PK3 organization](user-guide.md#organizing-a-pk3) covers adding, duplicating,
+renaming, moving and deleting members, projected winners and revert by member
+or source. Remaining work includes the following.
 
 1. **Inspect members.** Choose handlers by profile, path, filename and bounded
    content probes. Offer explicit text mode for plausible unrecognized text
    and a paged hex inspector for opaque data. Never execute package content.
-2. **Stage mixed changes.** Add, duplicate, rename, move and remove members.
-   Review text diffs and binary hashes,
-   affected references and newly exposed winners together. Extend
-   [SaveService](../Services/SaveService.cs) to combine text and model changes
-   with imported files. Detect stale sources, unsafe paths, ambiguous duplicate
-   entries and case collisions before writing. Stream large assets with limits.
-   Default to loose copies, confirm overwrites and atomically publish a fresh
-   PK3. Explain that omitting a file from an overlay cannot delete a base file.
-3. **Prove the workflow.** In synthetic archives edit a definition, replace a
-   texture, add a skin and rename a reference together. Reopen, verify winners
-   and compare untouched payloads byte for byte. Cover cancellation, corrupt
-   members, conflicting external edits and failure without losing staged work.
+2. **Review mixed changes.** Show text diffs, binary hashes and affected
+   references alongside the archive change list. Offer reviewed reference
+   updates for renamed paths. Extend the [asset save flow](../Services/SaveService.Assets.cs)
+   to include model editor changes and calculate priority for the proposed
+   output filename and installation folder.
+3. **Extend workflow tests.** Add a model edit and a reference update to the
+   [mixed archive tests](../JediEdit.Tests/AssetBrowserTests.cs). Reopen the
+   result alongside the source, verify winners and check untouched bytes.
    Reuse this workflow for [external editors and builds](#embeemap-integration).
 
 ### Additional authoring work

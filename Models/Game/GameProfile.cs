@@ -84,7 +84,8 @@ public sealed class GameProfile
         Vehicles.Clear();
         if (_archives.TryAdd(path, entries))
         {
-            foreach (var entry in entries) Assets.AddFromArchiveEntry(entry.Name, path);
+            foreach (var entry in entries)
+                if (!entry.IsArchiveRoot && !entry.IsDirectory) Assets.AddFromArchiveEntry(entry.Name, path);
             foreach (var file in files) AddIndexedFile(file);
             return;
         }
@@ -163,7 +164,8 @@ public sealed class GameProfile
         MapLinks = new();
         foreach (var (path, entries) in _archives)
         {
-            foreach (var entry in entries) Assets.AddFromArchiveEntry(entry.Name, path);
+            foreach (var entry in entries)
+                if (!entry.IsArchiveRoot && !entry.IsDirectory) Assets.AddFromArchiveEntry(entry.Name, path);
         }
         foreach (var (path, order) in _looseSources.OrderBy(pair => pair.Value))
         {

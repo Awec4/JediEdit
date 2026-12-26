@@ -16,23 +16,56 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public AssetMember Member { get; } = member;
     public string Priority { get; private set; } = "Only copy";
     internal bool Ambiguous { get; private set; }
-    internal AssetReplacement? Change { get; private set; }
-    public string State => Change == null ? Priority : "Staged";
-    public string Details => $"{Member.Source}  ·  {Priority}" + (Change == null ? "" :
-        $"\nReplacement: {Change.Path}  ·  {Change.Stamp.Length:N0} B\nSHA-256: {Change.Sha256}");
+    internal AssetEdit? Change { get; private set; }
+    public bool IsNew => Change?.IsNew == true;
+    public bool Deleted => Change is { Destination: null };
+    public bool IsRoot => Member.IsArchiveRoot && !IsNew;
+    public string GamePath => Change?.Destination ?? (IsRoot ? "(Empty PK3)" : Member.GamePath);
+    public string Origin => IsNew ? Path.GetFileName(Member.Source) : Member.Origin;
+    public string SizeText => IsRoot || Deleted ? "—" : Change?.Payload is { } payload
+        ? $"{payload.Stamp.Length:N0} B" : Member.SizeText;
+    public string State => Change switch
+    {
+        null => IsRoot ? "Empty" : Priority,
+        { Destination: null } => "Delete",
+        { DuplicatedFrom: not null } => "Duplicate",
+        { IsNew: true } => "Add",
+        _ => GamePath != Member.GamePath ? "Move/rename" : "Replace"
+    };
+    public string Description
+    {
+        get
+        {
+            string? from = Change?.DuplicatedFrom ??
+                (!Member.IsArchiveRoot && GamePath != Member.GamePath ? Member.GamePath : null);
+            string path = from == null ? GamePath : $"{from} → {GamePath}";
+            string suffix = Change?.Payload != null && (IsNew || from != null) ? " (replacement)" : "";
+            return $"{State} {path}{suffix}";
+        }
+    }
+    public string Details => $"{Member.Source}  ·  {Priority}" +
+        (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
+        $"\n{file.Path}  ·  {file.Stamp.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
-    internal void SetChange(AssetReplacement? change)
+    internal void SetChange(AssetEdit? change)
     {
         Change = change;
+        this.RaisePropertyChanged(nameof(GamePath));
+        this.RaisePropertyChanged(nameof(SizeText));
+        this.RaisePropertyChanged(nameof(IsNew));
+        this.RaisePropertyChanged(nameof(Deleted));
+        this.RaisePropertyChanged(nameof(Description));
         this.RaisePropertyChanged(nameof(State));
         this.RaisePropertyChanged(nameof(Details));
     }
 
-    internal void SetPriority(bool winner, bool ambiguous)
+    internal void SetPriority(string priority, bool ambiguous = false)
     {
+        if (Priority == priority && Ambiguous == ambiguous) return;
         Ambiguous = ambiguous;
-        Priority = ambiguous ? "Ambiguous" : winner ? "Winner" : "Shadowed";
+        Priority = priority;
         this.RaisePropertyChanged(nameof(Priority));
+        this.RaisePropertyChanged(nameof(Description));
         this.RaisePropertyChanged(nameof(State));
         this.RaisePropertyChanged(nameof(Details));
     }
@@ -41,6 +74,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
 public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
 {
     private readonly List<AssetRow> _all = [];
+    private readonly Dictionary<string, List<string>> _directories = new(ProfileSettings.PathComparer);
     private Task? _profileLoad;
     private string _filter = "";
     private AssetRow? _selected;
@@ -49,7 +83,7 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
 
     public IReadOnlyList<AssetRow> Rows { get; private set; } = [];
     public bool HasChanges => _staged.Count != 0;
-    public string Summary => $"{Rows.Count:N0} of {_all.Count:N0} assets   ·   {_staged.Count} staged";
+    public string Summary => $"{Rows.Count:N0} of {_all.Count:N0} rows   ·   {_staged.Count} staged";
     private readonly HashSet<AssetRow> _staged = [];
     public string Status
     {
@@ -75,7 +109,11 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
         set { this.RaiseAndSetIfChanged(ref _selected, value); UpdateActions(); }
     }
 
-    public bool CanReplace => Selected is { Ambiguous: false };
+    public bool CanExport => Selected is { IsNew: false, IsRoot: false };
+    public bool CanAdd => Selected?.Member.Archived == true;
+    public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
+    public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
+    public bool CanDuplicate => CanEditPath && CanReplace;
     public bool CanRevert => Selected?.Change != null;
     public bool CanSave => Selected != null && ChangesFor(Selected.Member.Source).Any();
     public string SaveLabel => Selected?.Member.Archived == true ? "Save new PK3…" : "Save copy…";
@@ -85,18 +123,26 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
 
     private void UpdateActions()
     {
+        this.RaisePropertyChanged(nameof(CanExport));
+        this.RaisePropertyChanged(nameof(CanAdd));
+        this.RaisePropertyChanged(nameof(CanEditPath));
+        this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
         this.RaisePropertyChanged(nameof(CanRevert));
         this.RaisePropertyChanged(nameof(CanSave));
         this.RaisePropertyChanged(nameof(SaveLabel));
     }
 
+    private bool MatchesFilter(AssetRow row) =>
+        row.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
+        row.Member.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
+        row.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase);
+
     private void FilterRows()
     {
         var selected = Selected;
-        Rows = _all.Where(r => (!StagedOnly || r.Change != null) &&
-            (r.Member.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
-             r.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase))).ToArray();
+        Rows = _all.Where(r => (!r.IsRoot || !ChangesFor(r.Member.Source).Any()) &&
+            (!StagedOnly || r.Change != null) && MatchesFilter(r)).ToArray();
         this.RaisePropertyChanged(nameof(Rows));
         this.RaisePropertyChanged(nameof(Summary));
         Selected = selected != null && Rows.Contains(selected) ? selected : Rows.FirstOrDefault();
@@ -129,8 +175,8 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
         token.ThrowIfCancellationRequested();
         var existing = _all.Select(row => row.Member.Source).ToHashSet(ProfileSettings.PathComparer);
         Add(source.ArchiveMembers.Concat(loose).Where(member => !existing.Contains(member.Source)));
-        if (loose.Count < source.LooseSources.Count)
-            Status = $"{source.LooseSources.Count - loose.Count} loose files are unavailable.";
+        int missing = source.LooseSources.Count - loose.Count;
+        if (missing > 0) Status = $"{missing} loose files are unavailable.";
     }
 
     // A standalone source bypasses text parsing, including the editable text size limit.
@@ -150,65 +196,191 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
             {
                 token.ThrowIfCancellationRequested();
                 var entry = zip.Entries[i];
-                if (!entry.FullName.EndsWith('/') && !entry.FullName.EndsWith('\\'))
-                    members.Add(AssetMember.FromEntry(path, stamp, entry, i));
+                members.Add(AssetMember.FromEntry(path, stamp, entry, i));
             }
+            if (members.All(m => m.IsDirectory)) members.Add(AssetMember.ArchiveRoot(path, stamp));
             return members;
         }, token);
         Filter = "";
         StagedOnly = false;
         Add(items);
         Selected = Rows.FirstOrDefault(r => ProfileSettings.PathComparer.Equals(r.Member.Source, path));
-        Status = $"Opened {items.Count:N0} assets for this session.";
+        Status = Selected?.IsRoot == true ? "Empty PK3. Choose Add file to begin." :
+            $"Opened {items.Count(m => !m.IsDirectory):N0} assets for this session.";
     }
 
     private void Add(IEnumerable<AssetMember> members)
     {
-        _all.AddRange(members.Select(m => new AssetRow(m)));
+        foreach (var member in members)
+        {
+            if (!member.IsDirectory)
+            {
+                _all.Add(new AssetRow(member));
+                continue;
+            }
+            if (!_directories.TryGetValue(member.Source, out var paths))
+                _directories[member.Source] = paths = [];
+            paths.Add(member.GamePath);
+        }
+        RefreshInventory();
+    }
+
+    private void RefreshInventory()
+    {
         _all.Sort((a, b) =>
         {
-            int result = StringComparer.OrdinalIgnoreCase.Compare(a.Member.GamePath, b.Member.GamePath);
+            int result = StringComparer.OrdinalIgnoreCase.Compare(a.GamePath, b.GamePath);
+            if (result != 0) return result;
+            result = a.Deleted.CompareTo(b.Deleted);
             if (result != 0) return result;
             result = b.Member.PriorityAgainst(a.Member);
             if (result != 0) return result;
             result = ProfileSettings.PathComparer.Compare(a.Member.Source, b.Member.Source);
             return result != 0 ? result : Nullable.Compare(a.Member.Index, b.Member.Index);
         });
-        // Equal paths and then equal sources are adjacent. Avoid allocating groups for
-        // every unique texture and sound in a large archive.
+        // Deleted rows stay visible for review but no longer compete for priority.
         for (int start = 0; start < _all.Count;)
         {
-            int end = start + 1;
-            while (end < _all.Count && StringComparer.OrdinalIgnoreCase.Equals(
-                _all[start].Member.GamePath, _all[end].Member.GamePath)) end++;
-            if (end > start + 1)
+            var first = _all[start];
+            if (first.Deleted || first.IsRoot)
             {
-                for (int i = start; i < end; i++)
-                {
-                    string source = _all[i].Member.Source;
-                    bool duplicate = (i > start && ProfileSettings.PathComparer.Equals(source, _all[i - 1].Member.Source)) ||
-                        (i + 1 < end && ProfileSettings.PathComparer.Equals(source, _all[i + 1].Member.Source));
-                    _all[i].SetPriority(i == start, duplicate);
-                }
+                first.SetPriority(first.Deleted ? "Omitted from output" : "Select Add to import a file");
+                start++;
+                continue;
+            }
+            int end = start + 1;
+            while (end < _all.Count && !_all[end].Deleted && !_all[end].IsRoot &&
+                   StringComparer.OrdinalIgnoreCase.Equals(first.GamePath, _all[end].GamePath)) end++;
+            for (int i = start; i < end; i++)
+            {
+                string source = _all[i].Member.Source;
+                bool duplicate = (i > start && SameSource(_all[i - 1], source)) ||
+                    (i + 1 < end && SameSource(_all[i + 1], source));
+                _all[i].SetPriority(duplicate ? "Ambiguous" : end == start + 1 ? "Only copy" :
+                    i == start ? "Winner" : "Shadowed", duplicate);
             }
             start = end;
         }
         FilterRows();
     }
 
+    private static bool SameSource(AssetRow row, string source) =>
+        ProfileSettings.PathComparer.Equals(row.Member.Source, source);
+
+    private AssetRow EditableMember() => CanEditPath ? Selected! :
+        throw new InvalidOperationException("Select an active PK3 member.");
+
+    internal string ValidateDestination(string destination, bool moving) =>
+        moving ? ResolveMove(EditableMember(), destination).Path : ValidatePath(Selected!.Member.Source, destination);
+
+    private (string Path, bool Revert) ResolveMove(AssetRow row, string destination)
+    {
+        string path = destination.Replace('\\', '/');
+        if (path == row.GamePath) return (path, false);
+        if (!row.IsNew && path == row.Member.GamePath && row.Change?.Payload == null)
+        {
+            ValidateRevert(row);
+            return (path, true);
+        }
+        return (ValidatePath(row.Member.Source, path, row), false);
+    }
+
+    private string ValidatePath(string source, string destination, AssetRow? except = null)
+    {
+        string path = ArchivePaths.Destination(destination);
+        if (_directories.TryGetValue(source, out var folders))
+        {
+            string prefix = path + "/";
+            if (folders.Any(folder => folder.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException($"A folder already occupies {path} in this PK3.");
+        }
+        var conflict = _all.FirstOrDefault(r => r != except && !r.Deleted && !r.IsRoot &&
+            SameSource(r, source) && ArchivePaths.Conflicts(r.GamePath, path));
+        if (conflict != null)
+            throw new InvalidDataException($"Path conflicts with {conflict.GamePath} in this PK3.");
+        return path;
+    }
+
+    public async Task AddAsync(string input, string destination, CancellationToken token)
+    {
+        if (!CanAdd) throw new InvalidOperationException("Select the destination PK3 first.");
+        var member = Selected!.Member;
+        string path = ValidatePath(member.Source, destination);
+        var root = AssetMember.ArchiveRoot(member.Source, member.Stamp);
+        var payload = await Task.Run(() => SaveService.Stage(root, input, token), token);
+        Stage(new AssetRow(root), new AssetEdit(root, path, payload, IsNew: true));
+    }
+
+    public void Duplicate(string destination)
+    {
+        var row = EditableMember();
+        if (!CanDuplicate) throw new InvalidDataException("Resolve duplicate member names before duplicating.");
+        string path = ValidatePath(row.Member.Source, destination);
+        Stage(new AssetRow(row.Member), new AssetEdit(row.Member, path, row.Change?.Payload,
+            IsNew: true, DuplicatedFrom: row.GamePath));
+    }
+
+    public void RenameOrMove(string destination)
+    {
+        var row = EditableMember();
+        var (path, revert) = ResolveMove(row, destination);
+        if (path == row.GamePath) return;
+        if (revert)
+        {
+            RevertRow(row);
+            return;
+        }
+        Stage(row, row.Change is { } edit ? edit with { Destination = path } : new AssetEdit(row.Member, path));
+    }
+
+    public void Delete()
+    {
+        var row = EditableMember();
+        if (row.IsNew)
+        {
+            Revert();
+            return;
+        }
+        CheckTextConflict(row);
+        Stage(row, new AssetEdit(row.Member, null));
+    }
+
+    private void Stage(AssetRow row, AssetEdit change)
+    {
+        bool added = change.IsNew && !row.IsNew;
+        bool structural = added || change.Destination != row.GamePath;
+        row.SetChange(change);
+        if (added) _all.Add(row);
+        if (_staged.Add(row) && _staged.Count == 1) this.RaisePropertyChanged(nameof(HasChanges));
+        if (structural)
+        {
+            if (!MatchesFilter(row)) Filter = "";
+            RefreshInventory();
+            Selected = row;
+        }
+        else
+        {
+            this.RaisePropertyChanged(nameof(Summary));
+            UpdateActions();
+        }
+        Status = $"{row.Description} staged. Save to a new file to apply changes.";
+    }
+
+    private void CheckTextConflict(AssetRow row)
+    {
+        if (!row.IsNew && Dirty(row.Member).Any(f => !row.Member.Archived ||
+                f.NormalizedPath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Resolve unsaved text edits to this member first.");
+    }
+
     public async Task ReplaceAsync(string path, CancellationToken token)
     {
         var row = Selected ?? throw new InvalidOperationException("Select an asset to replace.");
         if (row.Ambiguous) throw new InvalidDataException("Duplicate member names. Export by index instead.");
-        if (Dirty(row.Member).Any(f => !row.Member.Archived ||
-                f.NormalizedPath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException("Resolve unsaved text edits to this member before replacing it.");
+        if (!CanReplace) throw new InvalidOperationException("Select an active asset to replace.");
+        CheckTextConflict(row);
         var change = await Task.Run(() => SaveService.Stage(row.Member, path, token), token);
-        row.SetChange(change);
-        if (_staged.Add(row) && _staged.Count == 1) this.RaisePropertyChanged(nameof(HasChanges));
-        this.RaisePropertyChanged(nameof(Summary));
-        UpdateActions();
-        Status = "Replacement staged. Save to a new file to apply it.";
+        Stage(row, row.Change is { } edit ? edit with { Payload = change } : new AssetEdit(row.Member, row.GamePath, change));
     }
 
     private IEnumerable<GameFile> Dirty(AssetMember member) => (profile?.Files ?? []).Where(f =>
@@ -217,17 +389,53 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
     public string Review()
     {
         var member = Selected!.Member;
-        var names = ChangesFor(member.Source).Select(r => r.Member.GamePath)
+        var rows = ChangesFor(member.Source).ToArray();
+        var names = rows.Select(r => !r.IsNew && r.Member.Index is int index ? $"#{index + 1} {r.Description}" : r.Description)
             .Concat(Dirty(member).Select(f => f.EntryPath + " (text edit)")).ToArray();
-        return $"Save {names.Length} changes from {member.Source} to a new file?\n\n" +
-            string.Join("\n", names.Take(8)) + (names.Length > 8 ? $"\n… and {names.Length - 8} more" : "");
+        string review = $"Save {names.Length} changes from {member.Source} to a new file?\n\n" +
+            string.Join("\n", names);
+        var removed = rows.Where(r => !r.IsNew && (r.Deleted ||
+            !r.GamePath.Equals(r.Member.GamePath, StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (removed.Length == 0) return review;
+        review += "\n\nReferences are not rewritten. Omitting an asset does not remove it from other archives.";
+        foreach (var row in removed)
+        {
+            var next = _all.FirstOrDefault(r => !r.Deleted && !r.IsRoot &&
+                r.GamePath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase));
+            if (next != null)
+                review += $"\n{row.Member.GamePath} → {next.Member.Source} (projected winner)";
+        }
+        return review;
     }
 
     public void Revert()
     {
         if (Selected is not { Change: not null } row) return;
+        ValidateRevert(row);
+        RevertRow(row);
+    }
+
+    private void ValidateRevert(AssetRow row)
+    {
+        // Undo can restore a pre-existing conflict, but must not collide with a newly staged path.
+        if (!row.IsNew && (row.Deleted || row.GamePath != row.Member.GamePath) &&
+            ChangesFor(row.Member.Source).Any(other => other != row && !other.Deleted &&
+                (other.IsNew || other.GamePath != other.Member.GamePath) &&
+                ArchivePaths.Conflicts(other.GamePath, row.Member.GamePath)))
+            throw new InvalidDataException($"Free {row.Member.GamePath} first or revert the entire source.");
+    }
+
+    private void RevertRow(AssetRow row)
+    {
         ClearChanges([row]);
-        Status = "Replacement removed.";
+        Status = "Asset changes reverted.";
+    }
+
+    public void RevertSource()
+    {
+        if (!CanSave) return;
+        ClearChanges(ChangesFor(Selected!.Member.Source).ToArray());
+        Status = "All staged changes for this source reverted.";
     }
 
     public async Task SaveAsync(string target, CancellationToken token)
@@ -243,15 +451,17 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
     {
         foreach (var row in rows)
         {
-            row.SetChange(null);
+            if (row.IsNew) _all.Remove(row);
+            else row.SetChange(null);
             _staged.Remove(row);
         }
         if (!HasChanges) this.RaisePropertyChanged(nameof(HasChanges));
-        FilterRows();
+        RefreshInventory();
     }
 
     public async Task ExportAsync(string target, CancellationToken token)
     {
+        if (!CanExport) throw new InvalidOperationException("Select an original member to export.");
         var member = Selected!.Member;
         await Task.Run(() => SaveService.ExportOriginal(member, target, token), token);
         Status = $"Exported original to {target}";

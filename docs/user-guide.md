@@ -179,33 +179,73 @@ Use **Browse PK3…** or **Browse loose file…** to open a file just for this
 session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
 
-1. Filter by part of the game path or the source path. Check the source and
+1. Filter by part of the original or staged game path or the source path.
+   A move or deletion keeps the filter if the row still matches. Check the source and
    archive entry number before editing. Winner and shadowed labels compare
    whole paths among the loaded sources. The entry grid separately resolves
    individual definitions. Loose paths use recognized game folders such as
    `textures/` or fall back to the filename.
 2. **Export original…** copies that member's on-disk bytes to a new file.
    This ignores staged replacements and unsaved text. If multiple members
-   in one archive share a path, **Replace…** is disabled. Select each by
-   entry number to export it individually.
+   in one archive share a path, select each by entry number to export,
+   move or delete it. **Replace…** and **Duplicate…** stay disabled while
+   that path is ambiguous.
 3. **Replace…** selects a file whose bytes will take the original's place.
    Check its path, size and SHA-256. Keep that file available and unchanged.
-   No conversion is performed. Use **Staged only** to review changes and
-   **Revert** to drop the selected replacement.
+   No conversion is performed. Use **Staged only** to review changes.
 4. For a loose file choose **Save copy…**. For a PK3 select any member of
-   that archive and choose **Save new PK3…**. Review all staged replacements
+   that archive and choose **Save new PK3…**. Review all staged changes
    and pending text edits for that source, including filtered-out members.
    Choose a new filename. Repeat for other sources. GLM edits in the model
    editor still use their separate export.
 
-Saving never overwrites existing files. It clears the saved replacements
+Saving never overwrites existing files. It clears the saved asset changes
 and leaves the original profile and pending text edits in place. Open the
 output to inspect it. If a member already has pending text edits, resolve
-them before replacing the whole member. Unsafe or duplicate archive paths
-block repacking. Canceling a write or encountering an error leaves staged
+them before replacing the whole member. Unsafe or conflicting paths still
+present in the output block repacking. Canceling a write or encountering an error leaves staged
 changes available. If you try to close the browser during an operation,
 the status message prompts you to wait or choose **Cancel operation**.
 Close again when it finishes. The browser asks before discarding staged changes.
+
+### Organizing a PK3
+
+Select a row from the archive you want to change. These actions apply to
+one file at a time within that PK3. Enter the complete game path, including
+the filename, relative to the archive root. For example, to move a texture
+from `textures/old/rock.tga` to a new folder, enter `textures/cliffs/rock.tga`.
+There is no need to create folders first.
+
+- **Add file…** imports a local file. The destination starts in the selected
+  member's folder. For an empty archive, select **(Empty PK3)**. Keep the
+  imported file unchanged until you save.
+- **Duplicate…** creates an independent destination with the selected
+  content, including a staged replacement or pending text edits. Duplicating
+  a large archived file does not extract it to disk first.
+- **Rename / move…** changes the filename, folder or both. Pending text
+  edits and replacements follow the new path. A case-only rename is allowed.
+  Other paths must be unique within the archive, ignoring case. A file
+  cannot take the path of an existing folder, even an empty one.
+- **Delete…** omits the member from the output. Deleting an addition drops
+  it from staging. Resolve pending text edits before deleting the original.
+- **Revert** restores the original member or drops a new member. If you
+  reused the old path, free it first or use **Revert source…** to discard
+  all staged asset changes for that source. Text editor changes are separate.
+
+To repair a PK3 with unsafe or conflicting file paths, use **Rename / move…**
+or **Delete…** on the affected entries. Check the entry numbers in the save
+review. Applying the current path leaves the row unchanged. For a move
+without a replacement, entering the original path works like **Revert**,
+even when that path was ambiguous. Resolve unsaved text edits on duplicate names first, since the text
+editor cannot identify which copy to update. Explicit directory entries
+are preserved and cannot themselves be moved or deleted here.
+
+**References are not rewritten.** Check scripts, skins and other definitions
+that use an old path. The list projects priority among loaded sources using
+the original archive names. The save review identifies remaining copies at
+removed paths. A new PK3 cannot delete a file supplied by another PK3. If
+you keep the original installed, it can still supply the old path. Check
+the winning copies after loading your chosen output and game configuration.
 
 ## Entry grid
 
