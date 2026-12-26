@@ -359,10 +359,11 @@ appears when you select a shadowed copy. The game uses only the winning copy.
 
 ## Editing an entry
 
-Selecting a row opens up to four tabs on the right. **Raw** is always present.
+Selecting a row opens its tabs on the right. **Raw** and **Model** are always present.
 **Form** is hidden for `.txt` files and unstructured `.dat` files; `items.dat`
 and `weapons.dat` have structured forms. **Diagnostics** appears for
-errors or warnings and **Duplicates** appears for flagged entries.
+errors or warnings and **Duplicates** appears for flagged entries. **References**
+appears for types that other files can refer to.
 
 ### Review your changes
 
@@ -413,6 +414,23 @@ lines. A minus marks a left-only line, a plus marks a right-only line and
 Differing line endings are marked inline, including a missing final newline.
 For large rewrites, repeated lines may align differently from a minimal diff.
 Binary files show a byte comparison result without a text preview.
+
+### Find what refers to an entry
+
+Open **References** to list every entry that names the selected class, team, saber, NPC,
+vehicle, vehicle weapon, material or effect. Each result shows the fields that contain the
+name. **Go to file** selects that entry and clears filters that hide it. Unsaved edits count.
+
+The search covers the text files in the profile that have a form, plus `.efx` effects and `.ent`
+map entities. Fields that the profile's game does not read are left out, as in the form. It does not read skins, models or compiled maps, so an entry without results can
+still be in use. All copies of an entry with the same name share the same results.
+
+### Go to an asset from a field
+
+Fields that name another asset have a **Go to** button. For entries in the file list it selects
+the copy the game uses. Models, skins, sounds and images open in the **Assets** window with the
+file selected. A sound set shows its first sound. If a field names several assets, such as an animated map or a three-part
+skin, choose one from the menu. The status bar says if the asset is not in the profile.
 
 ### Form tab
 

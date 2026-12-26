@@ -202,7 +202,6 @@
         "Type": "enumFlags",
         "EnumRef": "saber_styles",
         "Multi": true,
-        "RefKind": "saber_styles",
         "VariantGroup": "saberstyle",
         "Repeat": {
           "From": 3,

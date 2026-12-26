@@ -206,6 +206,7 @@
       "Field": "missileMissEffectEnhanced",
       "Label": "Missile Miss Effect Enhanced",
       "Type": "string",
+      "RefKind": "effect",
       "Description": "Enhanced miss effect"
     },
     {
@@ -219,6 +220,7 @@
       "Field": "altMissileMissEffectEnhanced",
       "Label": "Alt Missile Miss Effect Enhanced",
       "Type": "string",
+      "RefKind": "effect",
       "Description": "Alt enhanced miss effect"
     },
     {

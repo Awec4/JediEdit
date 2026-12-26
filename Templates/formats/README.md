@@ -274,7 +274,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `Marker` | For `rawBlockList` fields: top-level key or block that precedes the raw blocks to edit (e.g. `.jkb` chat groups after `BEGIN_CHAT_GROUPS`). |
 | `SubclassesField` | For `classList` fields: name of the hidden `blockList` field supplying subclass block/key configuration. |
 | `HideInForm` | Keeps a field (for example `SubclassesForClass`) out of its own form tab when another editor owns it; validation and diagnostics still read it. |
-| `RefKind` | Asset kind for ref fields (`model` for player model names, `modelPath` for full model paths, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). |
+| `RefKind` | Asset kind for ref fields (`model` for player model names, `modelPath` for full model paths, `skin`, `shader`, `sound`, `effect`, `file`, `saber`, `npc`, `veh`, `vwp`, `team`, `mbch`, `scl`). Also `image`, `images` (animated maps: a frame rate, then images) and `sky` for shader directives. Every kind except `file` gives the field a **Go to** button, whatever its type. The References tab only searches kinds that name an entry of the file list: `mbch`, `scl`, `team`, `saber`, `npc`, `veh`, `vwp`, `shader` and `effect`. Enum values are not references, use `EnumRef` for them. Without `RefKind`, `modelRef`, `skinRef`, `shaderRef`, `soundRef` and `effectRef` use the kind their type implies. |
 | `VisibleWhen` | Conditional visibility rule for the form. |
 | `VariantGroup` | Enables slot chaining (`model_2` only visible when `model_1` is filled). |
 | `Fields` | Child field definitions for `block`, `anonymousBlocks`, `blockList` or `classList`. |

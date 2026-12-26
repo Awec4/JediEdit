@@ -40,8 +40,10 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         Func<GameFile, Task>? openFile = null,
         FaBlockToken? targetBlock = null,
         string? blockPath = null,
-        int blockIndex = -1)
+        int blockIndex = -1,
+        Func<AssetReference, Task>? openReference = null)
     {
+        _openReference = openReference;
         _file = file;
         _template = template;
         _enums = profile == null ? enums : enums.ForGame(profile.Kind);

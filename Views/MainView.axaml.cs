@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using JediEdit.Models.Game;
 using JediEdit.Rendering;
 using JediEdit.ViewModels;
 
@@ -51,6 +52,7 @@ public partial class MainView : UserControl
             ShortcutAction.RawTab => RawTab,
             ShortcutAction.ModelTab => ModelTab,
             ShortcutAction.DiagnosticsTab => DiagnosticsTab,
+            ShortcutAction.ReferencesTab => ReferencesTab,
             _ => DuplicatesTab
         };
         // Moving focus first commits the field being left, which can hide a tab.
@@ -88,17 +90,25 @@ public partial class MainView : UserControl
         }
     }
 
+    private async void OnAssetRequested(AssetSource source)
+    {
+        if (_vm != null && TopLevel.GetTopLevel(this) is Window owner)
+            await new AssetBrowserDialog { DataContext = _vm.CreateAssetBrowser(source) }.ShowDialog(owner);
+    }
+
     private void HookViewModel()
     {
         if (_vm != null)
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
+            _vm.AssetRequested -= OnAssetRequested;
         }
 
         _vm = DataContext as MainViewModel;
         if (_vm != null)
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
+            _vm.AssetRequested += OnAssetRequested;
         }
     }
 
@@ -106,7 +116,8 @@ public partial class MainView : UserControl
     {
         if (e.PropertyName == nameof(MainViewModel.ShowFormTab) ||
             e.PropertyName == nameof(MainViewModel.ShowDiagnosticsTab) ||
-            e.PropertyName == nameof(MainViewModel.ShowDuplicatesTab))
+            e.PropertyName == nameof(MainViewModel.ShowDuplicatesTab) ||
+            e.PropertyName == nameof(MainViewModel.ShowReferencesTab))
         {
             Dispatcher.UIThread.Post(EnsureVisibleTabSelected, DispatcherPriority.Background);
         }

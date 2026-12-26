@@ -11,6 +11,68 @@ namespace JediEdit.Tests;
 
 public sealed partial class KeyboardAccessTests
 {
+    [Fact]
+    public Task GoToButton_ReachesEntriesAndReferencesTabLeadsBack() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.sab", "hilt\n{\n}\n"),
+            Write("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n}\nWeaponInfo0\n{\n\tIcon \"gfx/x\"\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
+        Dispatcher.UIThread.RunJobs();
+
+        vm.Form!.SelectedTab = vm.Form.BlockLists.Single(b => b.BlockName == "WeaponInfo");
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(GoTo(window, "Icon").IsEffectivelyVisible);
+
+        vm.Form.SelectedTab = vm.Form.Sections.Single(s => s.Fields.Any(f => f.Key == "saber1"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(GoTo(window, "saberDamageStyle").IsVisible);
+        var button = GoTo(window, "saber1");
+        Assert.True(button.IsEffectivelyEnabled);
+        Assert.StartsWith("Go to ", Avalonia.Automation.AutomationProperties.GetName(button));
+        Assert.True(button.Focus());
+        Press(window, PhysicalKey.Enter);
+        for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
+        Assert.Equal("hilt", vm.SelectedRow!.Entry.BlockPath);
+
+        Press(window, PhysicalKey.Digit6, RawInputModifiers.Control);
+        Assert.True(vm.ReferencesActive);
+        await vm.ReferenceSearch;
+        Dispatcher.UIThread.RunJobs();
+        Find<Button>(window, b => Equals(b.Content, "Go to file") && b.IsEffectivelyVisible).Focus();
+        Press(window, PhysicalKey.Enter);
+        for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
+        Assert.Equal(".mbch", vm.SelectedRow!.Extension);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+
+        static Button GoTo(Window window, string key) => Find<Button>(window, b =>
+            b.Classes.Contains("goToAsset") && b.DataContext is JediEdit.ViewModels.FieldViewModel f && f.Key == key);
+    });
+
+    [Fact]
+    public Task GoToButton_ShowsTheAssetInTheAssetsWindow() => Run(async () =>
+    {
+        string pk3 = Path.Combine(_dir, "a.pk3");
+        using (var zip = System.IO.Compression.ZipFile.Open(pk3, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            for (int i = 0; i < 300; i++) zip.CreateEntry($"gfx/{i:000}.tga");
+            zip.CreateEntry("models/players/kyle/model.glm");
+        }
+
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([pk3], []);
+        await vm.OpenReferenceAsync(new JediEdit.Services.AssetReference("model", "kyle"));
+        var dialog = Assert.IsType<AssetBrowserDialog>(Assert.Single(window.OwnedWindows));
+        var list = Find<ListBox>(dialog);
+        for (int i = 0; i < 200 && !list.IsEffectivelyEnabled; i++) await Task.Delay(10);
+        Dispatcher.UIThread.RunJobs();
+        var selected = Assert.IsType<JediEdit.ViewModels.AssetRow>(list.SelectedItem);
+        Assert.Equal("models/players/kyle/model.glm", selected.GamePath);
+        Assert.NotNull(list.ContainerFromItem(selected));
+        dialog.Close();
+        window.Close();
+    });
+
     [Theory]
     [InlineData(PhysicalKey.ArrowDown, RawInputModifiers.Alt)]
     [InlineData(PhysicalKey.F4, RawInputModifiers.None)]

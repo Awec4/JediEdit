@@ -10,7 +10,7 @@ namespace JediEdit.Views;
 public enum ShortcutAction
 {
     None, ShowShortcuts, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
-    FormTab, RawTab, ModelTab, DiagnosticsTab, DuplicatesTab
+    FormTab, RawTab, ModelTab, DiagnosticsTab, DuplicatesTab, ReferencesTab
 }
 
 /// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
@@ -59,6 +59,7 @@ public static class Shortcuts
         new(Tabs, "Ctrl+3", "Model", ShortcutAction.ModelTab, Key.D3, KeyModifiers.Control),
         new(Tabs, "Ctrl+4", "Diagnostics, when the file has any", ShortcutAction.DiagnosticsTab, Key.D4, KeyModifiers.Control),
         new(Tabs, "Ctrl+5", "Duplicates, when the file has any", ShortcutAction.DuplicatesTab, Key.D5, KeyModifiers.Control),
+        new(Tabs, "Ctrl+6", "References, when other files can refer to the entry", ShortcutAction.ReferencesTab, Key.D6, KeyModifiers.Control),
         new(Focused, "Up / Down", "File list: select another file"),
         new(Focused, "Menu key / Shift+F10", "File list: open the menu for a changed or duplicated file"),
         new(Focused, "Enter", "Sort button: choose a column and direction"),

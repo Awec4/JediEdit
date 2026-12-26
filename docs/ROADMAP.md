@@ -274,6 +274,36 @@ for shaders, effects, models, animation, saber blades and audio playback.
 - **Theme chrome** — palette-level theming is complete; per-theme control
   restyling (fonts/borders, art-deco/art-nouveau geometry) remains a stretch item.
 
+## Known issues
+
+### A form build can overlap edits to the same file
+
+Found by reading the code on 26 December 2026. Not reproduced.
+
+- **Cause:** `BuildFormForSelectionAsync` and `ReplaceRowsAsync` in `MainViewModel` build the
+  form on a worker, which reads the live `GameFile.Document` of the selected file. Selecting
+  another row discards the outdated result but does not stop its worker.
+- **When:** select file A, leave it, return and edit it before the first build of A has finished.
+  The window is short, since a build usually takes milliseconds.
+- **Possible effects:** the outdated build can fail because a token list changed while it was
+  read. `Document` is also parsed on first use without a lock. After a revert, two threads can
+  each parse a copy, and a form could then hold blocks that are not in the file's document.
+- **Not affected:** links to other files. Workers get those from `GameProfile.MapLinks`, read on
+  the UI thread.
+
+Options, simplest first:
+
+1. **Wait for the outdated build.** Run one build at a time and enable editing only when no
+   worker still reads that file. Parse `Document` on the UI thread before the worker starts.
+   Fast browsing may wait for a build that is no longer needed, unless builds can be canceled.
+2. **Build forms on the UI thread.** This removes the overlap. Measure large `.mbch` files first,
+   because the worker is there to keep selection responsive.
+3. **Read a snapshot on the worker, then create the form on the UI thread.** `ParseCopy` alone is
+   not enough: the form keeps a reference to its block and commits into the live document, so the
+   block must be found again there. This is the largest change.
+
+Start with option 1, and add a test that holds a build open while the file is edited.
+
 ## Standing risks
 
 - Byte-identical round-trip remains the hard constraint: every new template,

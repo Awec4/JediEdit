@@ -52,12 +52,19 @@ public abstract class FieldViewModel : ViewModelBase
             }
 
             this.RaiseAndSetIfChanged(ref _value, value);
+            this.RaisePropertyChanged(nameof(CanGoToReference));
             if (_initialized)
             {
                 IsDirty = true;
             }
         }
     }
+
+    /// <summary>True when the field names another asset.</summary>
+    public bool IsReference => AssetReferences.KindOf(FieldTemplate) != null;
+
+    /// <summary>False while the field is blank or holds a built-in name such as $lightmap.</summary>
+    public bool CanGoToReference => AssetReferences.Parse(FieldTemplate, Key, Value).Count > 0;
 
     private bool _isDirty;
 

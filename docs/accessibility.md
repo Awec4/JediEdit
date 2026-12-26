@@ -57,6 +57,7 @@ Ctrl+F returns from the related files view first, because the filter is hidden t
 | Ctrl+3 | Model |
 | Ctrl+4 | Diagnostics, when the file has any |
 | Ctrl+5 | Duplicates, when the file has any |
+| Ctrl+6 | References, when other files can refer to the entry |
 
 Focus lands on the tab itself. Press **Tab** to enter its contents. The numbers
 stay the same when a tab is hidden, and the status bar says if one is unavailable.

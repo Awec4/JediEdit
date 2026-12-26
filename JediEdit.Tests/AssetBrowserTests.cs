@@ -791,7 +791,7 @@ public sealed class AssetBrowserTests : TempFolderTests
 
         // The app opens the browser this way, but the member is not public.
         var browser = (AssetBrowserViewModel)typeof(MainViewModel).GetMethod("CreateAssetBrowser",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(second, null)!;
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(second, [null])!;
         await browser.LoadAsync(default);
         Assert.Equal(new[] { sound, texture }.Select(Path.GetFullPath), browser.Rows.Select(r => r.Member.Source).Order());
     }

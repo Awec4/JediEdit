@@ -178,6 +178,8 @@ public sealed partial class MainViewModel
         if (settings != null && _activeProfile != null && !ReferenceEquals(settings, _activeProfile.Settings))
         {
             _activeProfile.UpdateSettings(settings);
+            // The profile may now be for another game, which reads other fields.
+            RefreshReferences();
         }
     }
 

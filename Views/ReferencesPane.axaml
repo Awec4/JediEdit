@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             x:Class="JediEdit.Views.ReferencesPane"
+             x:DataType="vm:MainViewModel">
+  <Grid Margin="12" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+    <Border Background="{DynamicResource BgPanel}" CornerRadius="6" Padding="12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Selected entry" Foreground="{DynamicResource FgSecondary}" />
+        <TextBlock Text="{Binding SelectedRow.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="Searches the text files in this profile. Skins, models and compiled maps are not searched."
+                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource FgSecondary}" />
+      </StackPanel>
+    </Border>
+    <TextBlock Grid.Row="1" Name="ReferenceSummary" Text="{Binding ReferenceSummary}" FontWeight="SemiBold"
+               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding ReferenceItems}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReferenceItem">
+            <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="8,10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Fields, StringFormat='In: {0}'}" TextWrapping="Wrap" />
+                  <SelectableTextBlock Text="{Binding Location}" TextWrapping="Wrap" FontSize="12"
+                                       Foreground="{DynamicResource FgSecondary}" />
+                  <WrapPanel>
+                    <TextBlock Text="{Binding Status}" Margin="0,0,10,0" />
+                    <TextBlock Text="Unsaved edits" IsVisible="{Binding Modified}" Foreground="{DynamicResource Warning}" />
+                  </WrapPanel>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Go to file" Click="OnGoToFile" VerticalAlignment="Top"
+                        AutomationProperties.Name="{Binding Name, StringFormat='Go to {0}'}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

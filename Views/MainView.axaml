@@ -149,6 +149,10 @@
                  IsSelected="{Binding DuplicatesActive, Mode=TwoWay}">
           <views:DuplicatesPane />
         </TabItem>
+        <TabItem Name="ReferencesTab" Header="References" IsVisible="{Binding ShowReferencesTab}"
+                 IsSelected="{Binding ReferencesActive, Mode=TwoWay}">
+          <views:ReferencesPane />
+        </TabItem>
       </TabControl>
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource BgPanel}"

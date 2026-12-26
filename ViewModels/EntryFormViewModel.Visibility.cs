@@ -134,8 +134,7 @@ public sealed partial class EntryFormViewModel
     }
 
     private bool IsForActiveGame(FieldTemplate template) =>
-        template.Games is not { Count: > 0 } games ||
-        _profile?.Kind.TemplateId() is { } gameId && games.Contains(gameId, StringComparer.OrdinalIgnoreCase);
+        template.IsForGame(_profile?.Kind.TemplateId());
 
     private bool IsFieldVisible(FieldViewModel field)
     {

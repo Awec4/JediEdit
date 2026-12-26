@@ -162,6 +162,30 @@ public partial class EntryFormPane : UserControl
         return null;
     }
 
+    private async void OnGoToAsset(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EntryFormViewModel vm ||
+            sender is not Button { DataContext: FieldViewModel field } button) return;
+        var references = vm.ReferencesIn(field);
+        if (references.Count == 1)
+        {
+            await vm.GoToReferenceAsync(references[0]);
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var reference in references)
+        {
+            // A TextBlock keeps underscores in asset names from becoming access keys.
+            var item = new MenuItem { Header = new TextBlock { Text = reference.Name } };
+            AutomationProperties.SetName(item, reference.Name);
+            item.Click += async (_, _) => await vm.GoToReferenceAsync(reference);
+            menu.Items.Add(item);
+        }
+
+        if (menu.Items.Count > 0) menu.ShowAt(button);
+    }
+
     private void OnRegenerateDescription(object? sender, RoutedEventArgs e)
     {
         if (DataContext is EntryFormViewModel vm)

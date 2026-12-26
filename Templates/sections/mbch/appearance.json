@@ -195,6 +195,7 @@
         "Field": "customveh",
         "Label": "Customveh",
         "Type": "fileRef",
+        "RefKind": "veh",
         "Quoted": true,
         "Description": "Custom vehicle to spawn with"
       },

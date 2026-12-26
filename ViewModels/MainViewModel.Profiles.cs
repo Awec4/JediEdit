@@ -61,10 +61,10 @@ public sealed partial class MainViewModel
         }
     }
 
-    internal AssetBrowserViewModel CreateAssetBrowser()
+    internal AssetBrowserViewModel CreateAssetBrowser(AssetSource? initial = null)
     {
         CommitPendingEditorEdits();
-        return new AssetBrowserViewModel(_activeProfile);
+        return new AssetBrowserViewModel(_activeProfile, initial);
     }
 
     private async Task OpenFolderAsync()

@@ -108,6 +108,19 @@ keep edits byte-stable.
 See [planned preview architecture](preview-architecture.md) for asset resolution,
 materials, model readers, rendering, and the Model tab.
 
+## References
+
+`AssetReferences` turns a field value into `AssetReference` records using the template's
+`RefKind`, or the field type when it has none. The form's **Go to** buttons and the References
+tab share it. `MainViewModel.OpenReferenceAsync` looks for an entry first and then for an asset
+source, which the view shows in the asset browser.
+
+`ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
+their own copy of each document. Results are kept per file and `Revision`, so later searches
+read only edited files. Fields for other games are skipped as in the form, so changing the
+profile's game reads all files again. Formats without a template (`.efx`, `.ent`) are searched for a few
+known keys.
+
 ## Invariants
 
 1. **Byte-exact round-trip.** Untouched files serialize to identical bytes,

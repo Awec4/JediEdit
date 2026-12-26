@@ -23,7 +23,11 @@ public sealed partial class AssetBrowserDialog : Window
         InitializeComponent();
         Opened += async (_, _) =>
         {
-            await RunAsync("Reading asset inventory…", Browser.LoadAsync);
+            await RunAsync("Reading asset inventory…", async token =>
+            {
+                await Browser.LoadAsync(token);
+                await Browser.SelectInitialAsync(token);
+            });
             Search.Focus();
         };
         Closing += async (_, e) =>

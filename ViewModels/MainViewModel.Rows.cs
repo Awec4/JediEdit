@@ -324,6 +324,7 @@ public sealed partial class MainViewModel
             row.Refresh();
         }
         RefreshDuplicateDetails();
+        RefreshReferences();
     }
 
     private string _filterText = string.Empty;

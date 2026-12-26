@@ -118,7 +118,8 @@ public sealed partial class MainViewModel
             OpenFileInFormAsync,
             targetBlock,
             blockPath,
-            blockIndex);
+            blockIndex,
+            OpenReferenceAsync);
     }
 
     /// <summary>Selects a loaded file's row and opens it in the form view,

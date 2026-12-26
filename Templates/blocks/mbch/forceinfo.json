@@ -28,6 +28,7 @@
       "Field": "HandShader",
       "Label": "Hand Shader",
       "Type": "string",
+      "RefKind": "shader",
       "Quoted": true,
       "Description": "Primary hand glow shader"
     },
@@ -53,6 +54,7 @@
       "Field": "HandShader2",
       "Label": "Hand Shader2",
       "Type": "string",
+      "RefKind": "shader",
       "Description": "Secondary hand shader"
     },
     {

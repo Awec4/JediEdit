@@ -7,6 +7,10 @@ releases yet; changes are grouped under Unreleased.
 
 ### Added
 
+- A **References** tab lists the entries that refer to the selected one, with the fields they do so in.
+- Form fields that name another asset have a **Go to** button. It selects the entry in the file list,
+  or shows a model, skin, sound or image in the **Assets** window.
+- `spawnerNPC`, `roundNPC` and `customveh` in `.mbch` files suggest loaded NPCs and vehicles.
 - Documentation: root `README.md`, `AGENTS.md`, user guide, architecture notes,
   testing guide, contribution guide, template schema reference, enum data
   reference, changelog, `.editorconfig`, and CI workflow.

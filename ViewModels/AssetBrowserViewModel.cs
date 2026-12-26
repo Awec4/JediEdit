@@ -74,7 +74,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     }
 }
 
-public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
+public sealed class AssetBrowserViewModel(GameProfile? profile, AssetSource? initial = null) : ViewModelBase
 {
     private readonly List<AssetRow> _all = [];
     private readonly Dictionary<string, List<string>> _directories = new(ProfileSettings.PathComparer);
@@ -182,6 +182,18 @@ public sealed class AssetBrowserViewModel(GameProfile? profile) : ViewModelBase
         Add(source.ArchiveMembers.Concat(loose).Where(member => !existing.Contains(member.Source)));
         int missing = source.LooseSources.Count - loose.Count;
         if (missing > 0) Status = $"{missing} loose files are unavailable.";
+    }
+
+    /// <summary>Selects the asset this browser was opened for, once the inventory is loaded.</summary>
+    public async Task SelectInitialAsync(CancellationToken token)
+    {
+        if (initial == null) return;
+        string source = initial.ArchivePath ?? Path.GetFullPath(initial.LoosePath!);
+        var row = Rows.FirstOrDefault(r => SameSource(r, source) &&
+            (initial.ArchivePath == null || r.Member.Name == initial.EntryName));
+        // The game also reads loose files from its folders that were never opened here.
+        if (row != null) Selected = row;
+        else if (initial.ArchivePath == null) await BrowseAsync(source, archive: false, token);
     }
 
     // A standalone source bypasses text parsing, including the editable text size limit.

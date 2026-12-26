@@ -485,6 +485,7 @@
         "Field": "spawnerNPC",
         "Label": "Spawner N P C",
         "Type": "fileRef",
+        "RefKind": "npc",
         "Quoted": true,
         "Description": "NPC type spawned when MB_ATT_SPAWNER is invoked (empty = skill-based default)"
       },
@@ -492,6 +493,7 @@
         "Field": "roundNPC",
         "Label": "Round N P C",
         "Type": "fileRef",
+        "RefKind": "npc",
         "Quoted": true,
         "Description": "NPC type spawned by MB_ATT_ROUNDSPAWNER at round start and by MB_ATT_FP_SUMMON (empty = skill-based default)"
       }

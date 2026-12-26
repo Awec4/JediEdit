@@ -90,6 +90,10 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsScalar => IsScalarType(Type);
 
+    /// <summary>False for fields that only other games read, and for game-specific fields without a game.</summary>
+    internal bool IsForGame(string? gameId) => Games is not { Count: > 0 } ||
+        gameId != null && Games.Contains(gameId, StringComparer.OrdinalIgnoreCase);
+
     internal static bool IsScalarType(string type) =>
         type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks");
 

@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+
+namespace JediEdit.Services;
+
+/// <summary>A reference found in a file. <paramref name="BlockIndex"/> is the entry it belongs
+/// to in formats with one entry per block, otherwise -1.</summary>
+public sealed record FoundReference(int BlockIndex, string Location, AssetReference Reference);
+
+/// <summary>Finds which files refer to an entry. Files are read in the background once and
+/// again only after an edit or for another game. Call it from the UI thread.</summary>
+public sealed class ReferenceIndex(TemplateService templates)
+{
+    private sealed record Scanned(int Revision, ILookup<(string Kind, string Name), FoundReference> References);
+
+    private readonly SemaphoreSlim _gate = new(1);
+    private Dictionary<GameFile, Scanned> _files = new();
+    private string? _gameId;
+
+    /// <summary>References in <paramref name="files"/> to any of <paramref name="targets"/>,
+    /// in fields that the game reads.</summary>
+    public async Task<IReadOnlyList<(GameFile File, FoundReference Found)>> FindAsync(
+        IEnumerable<GameFile> files, IReadOnlyList<AssetReference> targets, string? gameId)
+    {
+        var sources = files.Distinct().Select(file => (File: file, Template: templates.FindForFile(file.EntryPath)))
+            .Where(source => IsScannable(source.File, source.Template)).ToList();
+        var keys = targets.Select(AssetReferences.KeyOf).Distinct().ToList();
+        // A second search waits here and then reuses what the first one read.
+        await _gate.WaitAsync();
+        try
+        {
+            // Workers parse their own copy, because the user can edit the document meanwhile.
+            var known = gameId == _gameId ? _files : new();
+            var current = new Dictionary<GameFile, Scanned>();
+            var stale = new List<(GameFile File, FormatTemplate? Template, int Revision, string? EditedText)>();
+            foreach (var (file, template) in sources)
+            {
+                if (known.TryGetValue(file, out var scanned) && scanned.Revision == file.Revision) current[file] = scanned;
+                else stale.Add((file, template, file.Revision, file.EditedText));
+            }
+
+            var results = new Scanned[stale.Count];
+            var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+            await Task.Run(() => Parallel.For(0, stale.Count, options, i =>
+            {
+                var (file, template, revision, text) = stale[i];
+                results[i] = new Scanned(revision, Scan(file.Extension, template, file.ParseCopy(text), gameId)
+                    .ToLookup(found => AssetReferences.KeyOf(found.Reference)));
+            }));
+            for (int i = 0; i < stale.Count; i++) current[stale[i].File] = results[i];
+            _files = current;
+            _gameId = gameId;
+
+            return sources.SelectMany(source => keys.SelectMany(key => current[source.File].References[key])
+                .Select(found => (source.File, found))).ToList();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    // Materials refer to images only, and there can be thousands of them.
+    private static bool IsScannable(GameFile file, FormatTemplate? template) =>
+        file.Extension is ".efx" or ".ent" || (template != null && file.Extension != ".shader");
+
+    /// <summary>All references to entries in one document.</summary>
+    internal static List<FoundReference> Scan(string extension, FormatTemplate? template, FaDocument document,
+        string? gameId)
+    {
+        var found = new List<FoundReference>();
+        if (template == null)
+        {
+            ScanWords(extension, document.Serialize(), found);
+            return found;
+        }
+
+        if (template.IsBlockEntries)
+        {
+            var blocks = GameEntry.TopLevelBlocks(document);
+            for (int i = 0; i < blocks.Count; i++) ScanScope(blocks[i].Children, template.Fields, template, i, "", gameId, found);
+            return found;
+        }
+
+        var header = template.HeaderBlock is { } name ? document.FindBlock(name)?.Children : document.Tokens;
+        if (header != null) ScanFields(header, template.Fields, template, -1, "", gameId, found);
+        foreach (var field in template.Fields.Where(f => f.IsForGame(gameId)))
+        {
+            var blocks = field.Type switch
+            {
+                "blockList" => TemplateBlocks.Find(document, field),
+                "block" or "classList" => document.Tokens.OfType<FaBlockToken>().Where(b =>
+                    b.Key.Equals(field.BlockName ?? field.Field, StringComparison.OrdinalIgnoreCase)).Take(1).ToList(),
+                _ => []
+            };
+            foreach (var block in blocks) ScanScope(block.Children, field.Fields, null, -1, block.Key + " / ", gameId, found);
+        }
+
+        return found;
+    }
+
+    private static void ScanScope(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
+        int blockIndex, string location, string? gameId, List<FoundReference> found)
+    {
+        ScanFields(scope, fields, template, blockIndex, location, gameId, found);
+        foreach (var list in fields.Where(f => f.Type == "blockList" && f.IsForGame(gameId)))
+        {
+            foreach (var block in TemplateBlocks.FindInScope(scope, list))
+                ScanScope(block.Children, list.Fields, null, blockIndex, $"{location}{block.Key} / ", gameId, found);
+        }
+    }
+
+    /// <param name="template">Set for the main fields of an entry, which can also match dynamic fields.</param>
+    private static void ScanFields(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
+        int blockIndex, string location, string? gameId, List<FoundReference> found)
+    {
+        string? Sibling(string key) => FaDocument.FindEffective(scope, key, template?.LastValueWins == true)?.Value;
+        foreach (var token in scope.OfType<FaKeyValueToken>())
+        {
+            var field = template != null
+                ? template.ScalarFieldsByName.GetValueOrDefault(token.Key) ?? MbchValidator.FindField(template, token.Key)
+                : fields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase));
+            if (field?.IsForGame(gameId) != true) continue;
+
+            // The label of a dynamic field describes a group of keys.
+            string label = field.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase) && field.Label.Length > 0
+                ? field.Label : token.Key;
+            foreach (var reference in AssetReferences.Parse(field, token.Key, token.Value, Sibling))
+            {
+                if (AssetReferences.PointsAtEntry(reference.Kind))
+                    found.Add(new FoundReference(blockIndex, location + label, reference));
+            }
+        }
+    }
+
+    /// <summary>Effects and map entities have no template. Only keys with a known meaning count.</summary>
+    private static void ScanWords(string extension, string text, List<FoundReference> found)
+    {
+        var words = AssetReferences.Words(text).ToList();
+        for (int i = 0; i + 1 < words.Count; i++)
+        {
+            string key = words[i];
+            string? kind = (extension, key.ToLowerInvariant()) switch
+            {
+                (".efx", "shader" or "shaders") => "shader",
+                (".efx", "playfx" or "impactfx" or "deathfx" or "emitfx") => "effect",
+                (".ent", "npc_type") => "npc",
+                (".ent", "fxfile") => "effect",
+                _ => null
+            };
+            if (kind == null)
+            {
+                // Entities are pairs, so the value of an unknown key is not a key itself.
+                if (extension == ".ent" && !IsBrace(key) && !IsBrace(words[i + 1])) i++;
+                continue;
+            }
+
+            // An effect lists its values as [ a b ], or writes a single one directly.
+            bool list = words[i + 1] == "[";
+            i += list ? 2 : 1;
+            for (; i < words.Count && words[i] is not ("]" or "{" or "}"); i++)
+            {
+                if (words[i].Length > 0) found.Add(new FoundReference(-1, key, new AssetReference(kind, words[i])));
+                if (!list) break;
+            }
+        }
+
+        static bool IsBrace(string word) => word is "{" or "}";
+    }
+}

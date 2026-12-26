@@ -217,7 +217,7 @@
             <ItemsControl ItemsSource="{Binding Fields}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:FieldViewModel">
-                  <Grid ColumnDefinitions="180,*" Margin="0,2"
+                  <Grid ColumnDefinitions="180,*,Auto" Margin="0,2"
                         Classes.dirty="{Binding IsDirty}"
                         Classes.error="{Binding HasError}"
                         IsVisible="{Binding IsVisible}">
@@ -232,6 +232,7 @@
                                  Foreground="{DynamicResource FgSecondary}" FontSize="12"
                                  TextWrapping="Wrap" />
                     </StackPanel>
+                    <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -274,13 +275,14 @@
             <ItemsControl ItemsSource="{Binding Fields}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid ColumnDefinitions="180,*" Margin="0,2"
+                  <Grid ColumnDefinitions="180,*,Auto" Margin="0,2"
                         Classes.dirty="{Binding IsDirty}"
                         Classes.error="{Binding HasError}"
                         IsVisible="{Binding IsVisible}">
                     <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
                     <ContentControl Grid.Column="1" Content="{Binding}" />
+                    <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -325,13 +327,14 @@
                       <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                            <Grid ColumnDefinitions="180,*" Margin="0,2"
+                            <Grid ColumnDefinitions="180,*,Auto" Margin="0,2"
                                   Classes.dirty="{Binding IsDirty}"
                                   Classes.error="{Binding HasError}"
                                   IsVisible="{Binding IsVisible}">
                               <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
                                          TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
                               <ContentControl Grid.Column="1" Content="{Binding}" />
+                              <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -586,6 +589,15 @@
     </Style>
     <Style Selector="Grid.error > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.goToAsset" x:DataType="vm:FieldViewModel">
+      <Setter Property="Content" Value="Go to" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="IsVisible" Value="{Binding IsReference}" />
+      <Setter Property="IsEnabled" Value="{Binding CanGoToReference}" />
+      <Setter Property="ToolTip.Tip" Value="Select the asset this field names" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, StringFormat='Go to {0}'}" />
     </Style>
     <Style Selector="Button.previewCard">
       <Setter Property="Background" Value="{DynamicResource BgWindow}" />

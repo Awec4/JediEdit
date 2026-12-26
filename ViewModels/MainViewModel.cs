@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
             new EnumDataService(Path.Combine(baseDir, "Templates", "enums")));
+        _references = new ReferenceIndex(_templateService);
         _profileSaver = profileSaver ?? ProfileStore.Save;
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
@@ -387,6 +388,7 @@ public sealed partial class MainViewModel : ViewModelBase
             this.RaiseAndSetIfChanged(ref _selectedRow, value);
             ModelPreview.SetContext(_activeProfile, value?.Entry);
             RefreshDuplicateDetails();
+            RefreshReferences();
             RaiseEditorState();
         }
     }
