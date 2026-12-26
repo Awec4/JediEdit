@@ -15,4 +15,6 @@ Test-HelperOutput inspect-enum.ps1 @{Name='animations'; Search='__missing_token_
 Test-HelperOutput test.ps1 @{Class='SaveServiceTests'} 0 'PASS [1-9]\d* tests'
 Test-HelperOutput test.ps1 @{Class='NoSuchJediEditTestClass'} 1 'FAIL 0 tests matched the selection'
 & (Join-Path $PSScriptRoot 'check-regressions.ps1')
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 'Helper checks passed'
+exit 0

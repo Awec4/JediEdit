@@ -1,7 +1,7 @@
 # Compact project commands
 
-Use PowerShell 7 and the .NET 10 SDK. The build, test and inspection scripts also
-support Windows PowerShell 5.1. The examples run from the repository root.
+Use PowerShell 7 or Windows PowerShell 5.1 with the .NET 10 SDK.
+The examples run from the repository root.
 Each script resolves paths relative to itself. The normal dotnet commands still work.
 
 ```powershell
@@ -20,8 +20,12 @@ The default test run and `-Fast` exclude Category=Corpus. A positional name filt
 by fully qualified name substring across the suite. Use `-Full` for the entire suite.
 A missing corpus causes the optional scans to skip.
 
-The scripts preserve dotnet failures. Empty test selections and missing reports also
-fail. Run-level failures include the test host error when available. Test output
+Build summaries show up to five distinct errors, or five distinct warnings when
+there are no errors. The scripts preserve dotnet failure codes. Empty selections,
+missing or malformed reports and reported test failures all return a nonzero exit
+code, even when dotnet exits successfully. The runner clears the previous report
+for the selected filter before starting. Host errors appear alongside any failed
+assertions already recorded. Test output
 shows the total, failures, skipped results and elapsed time including the build.
 For failures it includes up to three examples with short messages and stack traces.
 Full console logs and test reports are under ignored `obj/agent/`. Each run replaces
@@ -33,11 +37,13 @@ different filters. The lock covers the build and use of its outputs. The OS rele
 it on process exit. Leave the lock file in place. Direct dotnet and IDE builds do
 not use this lock, so run them separately.
 
-Run `check-tools.ps1` in PowerShell 7 to check the build, composed data, output
+Run `./tools/check-tools.ps1` to check the build, composed data, output
 limits, empty searches, targeted tests and an unmatched filter. It also runs
-`check-regressions.ps1` for error prioritization, concurrent helpers, skipped tests,
-an assertion failure and an early host exit. Intentional failures run in a separate
-xUnit project under `obj/agent/probe/`. Windows PowerShell 5.1 is checked when available.
+`check-regressions.ps1` for diagnostic prioritization, concurrent helpers, paths
+containing brackets, stale and incomplete reports, inconsistent exit codes,
+skipped tests, an assertion failure and an early host exit. Intentional failures run in a separate
+xUnit project under `obj/agent/probe/`. The probes use the current PowerShell session.
+PowerShell 7 also checks the assertion failure in Windows PowerShell 5.1 when available.
 
 ## Looking up data
 

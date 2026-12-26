@@ -3,34 +3,76 @@
 $probe = Join-Path $logs 'probe'
 $helpers = Join-Path $probe 'tools'
 
-function Test-Probe($filter, $expected, $pattern, $shell = 'pwsh') {
-    $output = & $shell -NoProfile -File (Join-Path $helpers 'test.ps1') $filter 2>&1 | Out-String
+function Test-Probe($filter, $expected, $pattern, $shell) {
+    $script = Join-Path $helpers 'test.ps1'
+    if ($shell) {
+        $output = & $shell -NoProfile -File $script $filter 2>&1 | Out-String
+    } else {
+        $output = & $script $filter | Out-String
+    }
     if ($LASTEXITCODE -ne $expected -or $output -notmatch $pattern) {
         throw "$shell $filter returned $LASTEXITCODE. Output was $output"
     }
 }
 
+function Test-ReportHandling {
+    # A separate copy also checks that wildcard characters in the checkout path are literal.
+    $folder = Join-Path $probe '[sample] checkout'
+    $scripts = Join-Path $folder 'tools'
+    $results = Join-Path $folder 'obj/agent'
+    $null = [IO.Directory]::CreateDirectory($scripts)
+    $null = [IO.Directory]::CreateDirectory($results)
+    foreach ($file in 'test.ps1','build.ps1','common.ps1') {
+        Copy-Item -LiteralPath (Join-Path $helpers $file) -Destination $scripts
+    }
+
+    $reportPath = Join-Path $results 'test-Example.trx'
+    function dotnet {
+        if ($fixture) { Set-Content -LiteralPath $reportPath -Value $fixture }
+        'Simulated log output'
+        $global:LASTEXITCODE = $nativeExit
+    }
+    function Test-Report($fixture, $nativeExit, $expected, $pattern) {
+        $output = & (Join-Path $scripts 'test.ps1') Example | Out-String
+        if ($LASTEXITCODE -ne $expected -or $output -notmatch $pattern -or $output -notmatch 'Log saved') {
+            throw "Unexpected test summary (exit $LASTEXITCODE) $output"
+        }
+    }
+
+    $pass = '<TestRun><ResultSummary outcome="Completed"><Counters total="1" failed="0"/></ResultSummary></TestRun>'
+    Set-Content -LiteralPath $reportPath -Value $pass
+    (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc = [DateTime]::UtcNow.AddMinutes(10)
+    Test-Report $null 0 1 'No test report'
+    Test-Report '<TestRun>' 7 7 'Invalid or incomplete'
+    Test-Report '<TestRun/>' 0 1 'Invalid or incomplete'
+    Test-Report ($pass.Replace('failed="0"', 'failed="1"')) 0 1 'FAIL 1 tests \| 1 failed'
+    $failure = '<Results><UnitTestResult testName="Example" outcome="Failed"/></Results>'
+    $crash = '<RunInfos><RunInfo outcome="Error"><Text>Host crashed</Text></RunInfo></RunInfos>'
+    $mixed = $pass.Replace('<ResultSummary', $failure + '<ResultSummary').Replace('</ResultSummary>', $crash + '</ResultSummary>')
+    Test-Report $mixed 9 9 '(?s)FAIL 1 tests \| 1 failed.*Example.*Host crashed'
+}
+
 function Test-ParallelBuild {
     $marker = Join-Path $helpers 'state'
-    Set-Content $marker 'waiting'
+    Set-Content -LiteralPath $marker -Value 'waiting'
     $job = Start-Job -ArgumentList $helpers,$marker -ScriptBlock {
         param($helpers, $marker)
         . (Join-Path $helpers 'common.ps1')
         Invoke-Helper {
-            Set-Content $marker 'locked'
+            Set-Content -LiteralPath $marker -Value 'locked'
             Start-Sleep -Seconds 2
-            Set-Content $marker 'released'
+            Set-Content -LiteralPath $marker -Value 'released'
         }
     }
     try {
         $timer = [Diagnostics.Stopwatch]::StartNew()
-        while ((Get-Content $marker) -eq 'waiting' -and $timer.Elapsed.TotalSeconds -lt 20) {
+        while ((Get-Content -LiteralPath $marker) -eq 'waiting' -and $timer.Elapsed.TotalSeconds -lt 20) {
             Start-Sleep -Milliseconds 100
         }
-        if ((Get-Content $marker) -ne 'locked') { throw 'Lock holder did not start' }
+        if ((Get-Content -LiteralPath $marker) -ne 'locked') { throw 'Lock holder did not start' }
         # Check at the point the build starts, before it can touch shared outputs.
         function dotnet {
-            if ((Get-Content $marker) -ne 'released') { throw 'Overlapping helper builds' }
+            if ((Get-Content -LiteralPath $marker) -ne 'released') { throw 'Overlapping helper builds' }
             $global:LASTEXITCODE = 0
         }
         $null = & (Join-Path $helpers 'build.ps1')
@@ -45,15 +87,26 @@ function Test-ParallelBuild {
 Invoke-Helper {
     $null = New-Item -ItemType Directory -Force -Path $helpers
     $warnings = Join-Path $probe 'warnings.log'
-    1..5 | ForEach-Object { "warning CS100$_" } | Set-Content $warnings
-    Add-Content $warnings 'error CS9999'
-    if ((Show-BuildDiagnostics $warnings)[0] -ne 'error CS9999') { throw 'Warnings hid the error' }
+    1..6 | ForEach-Object { "sample.cs(1,1): warning CS100$_ : example" } | Set-Content -LiteralPath $warnings
+    Add-Content -LiteralPath $warnings -Value @('    6 Warning(s)', '    0 Error(s)')
+    $shown = @(Show-BuildDiagnostics $warnings)
+    if (($shown -match 'warning CS').Count -ne 5 -or $shown -match '0 Error') {
+        throw 'Build summary hid the warnings'
+    }
+    Add-Content -LiteralPath $warnings -Value 'warning : Error: quoted text'
+    1..5 | ForEach-Object { 'error CS9999: failure' } | Add-Content -LiteralPath $warnings
+    Add-Content -LiteralPath $warnings -Value 'sample.csproj : error : missing input'
+    $shown = @(Show-BuildDiagnostics $warnings)
+    if ($shown[0] -notmatch 'error CS9999' -or $shown[1] -notmatch 'error : missing input') {
+        throw 'Warnings hid a coded or uncoded error'
+    }
 
     foreach ($script in 'common.ps1','test.ps1','build.ps1') {
-        Copy-Item (Join-Path $PSScriptRoot $script) $helpers
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $script) -Destination $helpers
     }
+    Test-ReportHandling
     $project = Join-Path $probe 'Probe.csproj'
-    [xml]$xml = Get-Content (Join-Path $root 'JediEdit.Tests/JediEdit.Tests.csproj') -Raw
+    [xml]$xml = Get-Content -LiteralPath (Join-Path $root 'JediEdit.Tests/JediEdit.Tests.csproj') -Raw
     foreach ($node in $xml.SelectNodes('//ProjectReference|//PackageReference')) {
         if ($node.Include -notin 'Microsoft.NET.Test.Sdk','xunit','xunit.runner.visualstudio') {
             $null = $node.ParentNode.RemoveChild($node)
@@ -67,7 +120,7 @@ public class Probe
     [Fact] public void FailCase() => Assert.Fail("intentional failure");
     [Fact] public void HostExit() => Environment.Exit(23);
 }
-'@ | Set-Content (Join-Path $probe 'Probe.cs')
+'@ | Set-Content -LiteralPath (Join-Path $probe 'Probe.cs')
     $sln = Join-Path $probe 'JediEdit.sln'
     $null = dotnet new sln --format sln --name JediEdit --output $probe --force --no-update-check
     if ($LASTEXITCODE) { throw 'Could not create probe solution' }
@@ -78,8 +131,9 @@ public class Probe
     Test-Probe HostExit 1 '(?s)FAIL Test run.*(abort|crash)'
     $failure = '(?s)FAIL 1 tests \| 1 failed.*Probe.FailCase.*intentional failure'
     Test-Probe FailCase 1 $failure
-    if (Get-Command powershell.exe -ErrorAction SilentlyContinue) {
+    if ($PSVersionTable.PSEdition -ne 'Desktop' -and (Get-Command powershell.exe -ErrorAction SilentlyContinue)) {
         Test-Probe FailCase 1 $failure powershell.exe
     }
     Test-ParallelBuild
 }
+exit 0

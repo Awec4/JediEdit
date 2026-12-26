@@ -6,7 +6,8 @@ for the complete suite. See [Compact project commands](../tools/README.md)
 for log locations and helper checks. The DatEditorTests, MbtcEditorTests and
 KeyboardAccessTests partial files share their original class filters.
 
-For changes to the PowerShell helpers, also run `pwsh -NoProfile -File ./tools/check-tools.ps1`.
+For changes to the PowerShell helpers, also run `./tools/check-tools.ps1`
+in Windows PowerShell 5.1 or PowerShell 7.
 Its isolated regression checks include intentionally failing and aborted test runs.
 
 `VehEditorTests` checks vehicle tag restrictions, model changes, unreadable

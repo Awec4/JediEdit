@@ -25,17 +25,25 @@ function Invoke-Helper([scriptblock]$action) {
 function Invoke-LoggedDotnet($log, [string[]]$arguments) {
     # Windows PowerShell turns redirected native stderr into error records.
     if ($PSVersionTable.PSVersion.Major -eq 5) { $ErrorActionPreference = 'Continue' }
-    dotnet @arguments *> $log
+    dotnet @arguments 2>&1 | Out-File -LiteralPath $log -Encoding utf8 -Width 4096 -ErrorAction Stop
     return $LASTEXITCODE
 }
 
+# Only the first diagnostic prefix determines severity, even if the message quotes another.
+$diagnosticPattern = '(?:^|:)\s*(?:fatal\s+)?(error|warning)(?:\s+[\w.-]+)?\s*(?::|$)'
+
 function Show-BuildDiagnostics($log) {
-    $issues = @(Select-String -LiteralPath $log -Pattern '\berror\b' |
-        Select-Object -ExpandProperty Line -Unique -First 5)
-    if (!$issues) {
-        $issues = Select-String -LiteralPath $log -Pattern '\bwarning\b' |
-            Select-Object -ExpandProperty Line -Unique -First 5
+    $errors = @()
+    $warnings = @()
+    foreach ($match in (Select-String -LiteralPath $log -Pattern $diagnosticPattern)) {
+        if ($match.Matches[0].Groups[1].Value -eq 'error') {
+            if ($match.Line -notin $errors) { $errors += $match.Line }
+            if ($errors.Count -eq 5) { break }
+        } elseif ($warnings.Count -lt 5 -and $match.Line -notin $warnings) {
+            $warnings += $match.Line
+        }
     }
+    $issues = if ($errors) { $errors } else { $warnings }
     if (!$issues) { $issues = Get-Content -LiteralPath $log -Tail 6 }
     foreach ($line in $issues) { $line.Substring(0, [Math]::Min(400, $line.Length)) }
     "Log saved to $log"
