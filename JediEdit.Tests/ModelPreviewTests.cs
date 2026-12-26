@@ -119,7 +119,10 @@ public sealed class ModelPreviewTests
             vm.Active = true;
             await vm.Loading;
             Assert.Equal("models/hilt.md3", Assert.Single(vm.Paths));
-            Assert.Equal(6, vm.Preview!.Vertices.Length);
+            Assert.Equal(6, vm.Preview!.Surfaces.Sum(surface => surface.Count));
+            Assert.Contains("Blades 1/1", vm.Preview.Summary);
+            Assert.Equal(6, vm.Preview.Batches.Span[^1].First);
+            Assert.True(vm.Preview.Batches.Span[^1].Material.HasGlow);
             Assert.False(file.HasPendingEdits);
             Assert.Equal(bytes, file.ToBytes());
             file.MarkEdited();

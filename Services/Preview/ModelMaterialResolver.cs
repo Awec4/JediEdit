@@ -67,6 +67,13 @@ public static class ModelMaterialResolver
             }
             batches.Add(new(surface.First, surface.Count, material));
         }
+        if (scene.BladeRange is { Count: > 0 } blades)
+        {
+            var pass = new MaterialPass(1, "$whiteimage", TextureAddress.Repeat, TextureUsage.SrgbColor)
+                { Rgb = ColourSource.Vertex, Glow = true };
+            var material = new CompiledMaterial("Saber blades", [pass], [], VisibleFaces.Both);
+            batches.Add(new(blades.First, blades.Count, MaterialCompiler.Prepare(material, textures, cancellation, budget)));
+        }
         // Draw opaque surfaces first so translucent passes can depth-test against the whole model.
         return scene with
         {

@@ -65,8 +65,14 @@ third-party converters out of the distribution unless separately cleared.
 
 - The [README](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/README.md)
   documents the rename after rc605, Windows C++ editor, ICARUS simulation,
-  BSP preview and Radiant-derived map editor. Its map editing menus are
-  unrelated to authoring the game's `.menu` files.
+  BSP preview and Radiant-derived map editor.
+- A separate [Menu Editor](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/gui/app_menue.cpp)
+  workspace, not listed among the README's main parts, authors the game's
+  `.menu` files. It pairs a 640 × 480 canvas with a code editor, previews
+  HUDs and [checks engine limits](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/include/bhed/menue/pruefung.h)
+  for Jedi Academy, Jedi Outcast and Movie Duels. No MBII or SWGL support
+  was found. Use it as a behavior reference for the
+  [menu editing plan](ui-editing-plan.md), subject to the license limits below.
 - The project specifies GPL version 2 without an overall later-version grant.
   [Third-party terms](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/THIRD-PARTY.md)
   and excluded game data need separate treatment. **Treat the combined core

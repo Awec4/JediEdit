@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -65,13 +66,13 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
     }
 
     private static ModelPreviewScene Load(GameProfile profile, string path, string skinPath, bool vehicle,
-        int selection, CancellationToken token)
+        int selection, ImmutableArray<SaberBlade> blades, CancellationToken token)
     {
         var resolver = new AssetResolver(profile);
         var bytes = resolver.ReadBytes(path, cancellation: token);
         var skin = SkinResolver.Load(resolver, path, skinPath, token);
         if (!path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
-            return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin);
+            return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin, blades);
         var mesh = GlmReader.Read(bytes, token);
         if (!vehicle && !mesh.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase)))
         {
@@ -84,9 +85,9 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
                 or UnauthorizedAccessException or NotSupportedException or OverflowException)
             {
-                return ModelPreviewScene.Create(mesh, token, skin, warning: $"Using bind pose. {ex.Message}");
+                return ModelPreviewScene.Create(mesh, token, skin, warning: $"Using bind pose. {ex.Message}", blades: blades);
             }
-            return ModelPreviewScene.Create(mesh, token, skin, gla) with
+            return ModelPreviewScene.Create(mesh, token, skin, gla, blades: blades) with
             {
                 Clips = AnimationClip.Load(resolver, mesh.GlaPath, gla.FrameCount, token)
             };
@@ -277,11 +278,12 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             var path = Path;
             var skin = Skin;
             var equipment = EquipmentPath;
+            var blades = path == _reference?.Path ? _blades : [];
             bool left = LeftHand;
             bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference?.Path, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
             var result = _load != null ? await _load(profile, path, request.Token)
-                : await Task.Run(() => Load(profile, path, skin, vehicle, selection, request.Token), request.Token);
+                : await Task.Run(() => Load(profile, path, skin, vehicle, selection, blades, request.Token), request.Token);
             if (_load == null && !result.IsVehicle && AssetIndex.IsPreviewModel(equipment))
             {
                 try

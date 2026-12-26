@@ -1,12 +1,11 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–12, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
+Status — 01–13, R1, the R2 prototype selector, F1, F2 and S1–S7 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Next, draw saber blades in 13.
 Independent follow-ups include Rend2 file selection (R3) and the effect grammar (E1).
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
@@ -452,8 +451,16 @@ missing bolt. A failed attachment must leave the character visible.
 
 ### 13. Draw saber blades (12)
 
-Use blade attachment transforms and current saber settings for count, colour,
-length and radius. Render a simple preview independent of game effects.
+Implemented in [BladeRig](../Rendering/SaberBlade.cs). The selected SAB
+supplies count, colour, length and radius for a simple glowing preview.
+Equipment selected by model path alone has no associated SAB.
+
+On Windows, [SaberBladeTests](../JediEdit.Tests/SaberBladeTests.cs) checked
+synthetic `hilt.glm` and MD3 geometry without a running game or GPU backend.
+Single, double and eight-blade fixtures followed their expected bolt axes
+and animated poses. Form and raw edits refreshed the same hilt and preserved
+unrelated bytes through loose and PK3 saves. Visual comparison of glow and
+colour against the Classic target in a game build remains open.
 
 **Review** — compare single, double and multi-blade fixtures. Verify changed
 settings refresh the preview without altering authored values.

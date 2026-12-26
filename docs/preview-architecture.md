@@ -307,6 +307,15 @@ removing its X component. Z completes the right-handed basis. Equipment
 positions and normals use that basis before the parent root rotation.
 An unusable attachment leaves the original scene and adds a warning.
 
+For a selected SAB, the view model snapshots blade settings separately from
+the model path so a size or colour edit can reload the same hilt. BladeRig
+matches MD3 `tag_bladeN` (+X) or GLM `*bladeN` (−Y), accepting an unnumbered
+blade or flash attachment for slot one. The camera fit includes blade extents
+across MD3 frames or at the initial GLM pose. Animation rewrites the capped
+cylinders between the body and equipment vertices using the current tag or
+skinned bolt. A shared glowing vertex-colour batch uses the built-in white
+texture and needs no game shader or effect files.
+
 Vehicle pose changes preserve the camera. The scene skins visible vertices
 and normals and prepares a second vertex buffer with fighter damage colors.
 The overlay projects tag vertex 2 and muzzle directions with the same root

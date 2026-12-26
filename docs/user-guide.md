@@ -73,7 +73,16 @@ The viewer uses the item's original origin, its first MD3 frame or GLM bind
 pose, and its automatic skin. It looks for hand bolts such as `*r_hand` and
 `*l_hand` or MD3 tags such as `tag_weapon` and `tag_weapon2`. If the selected
 hand or equipment is unavailable, a warning appears and the character stays
-visible. These controls change only the preview. Saber blades are not drawn.
+visible. These controls change only the preview.
+
+**Saber blades** — Select a `.sab` entry and open **Model** to see its hilt
+and up to eight blades. The viewer reads `numBlades`, `saberColor`,
+`saberLength` and `saberRadius`. Numbered fields such as `saberLength2`
+override the base settings. Preview defaults are one blue blade, length 32
+and radius 3 in game units. Random colours use a fixed preview colour.
+A zero length or radius hides that blade. Missing blade attachments produce
+a warning and leave the other blades visible. Opening a model by path or
+attaching it as equipment supplies no saber settings and shows the hilt alone.
 
 **Vehicles** — Select a `.veh` row and open **Model**. JediEdit follows the
 block's `model` field and starts in **Flight**. A GLM opened directly also

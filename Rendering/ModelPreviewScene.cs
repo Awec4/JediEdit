@@ -32,32 +32,37 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     public ImmutableArray<ModelSurface> Surfaces { get; private init; } = [];
     public ReadOnlyMemory<MaterialBatch> Batches { get; init; }
     public TimeSpan MaterialDuration { get; init; }
+    internal (int First, int Count) BladeRange { get; private init; }
     public bool HasAnimation => MaterialDuration > TimeSpan.Zero;
 
     private readonly record struct Mesh(ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
         ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null, GlmSurface? Glm = null);
 
-    public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null) =>
+    public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null,
+        ImmutableArray<SaberBlade> blades = default) =>
         Build(model.Surfaces.Select(s => new Mesh(s.Indices, s.Frames[0], s.TextureCoordinates,
                 s.Name, s.Shaders.FirstOrDefault().Name ?? "", s)).ToArray(),
             $"Tags {model.Frames[0].Tags.Length} · Frames {model.Frames.Length}",
-            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model);
+            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model, blades: blades);
 
     public static ModelPreviewScene Create(GlmModel model, CancellationToken cancellation = default,
-        SkinResolver? skin = null, GlaAnimation? gla = null, string? warning = null)
+        SkinResolver? skin = null, GlaAnimation? gla = null, string? warning = null,
+        ImmutableArray<SaberBlade> blades = default)
     {
         if (gla != null && gla.Bones.Length != model.BoneCount)
             throw new InvalidDataException("GLA bone count mismatch.");
         var bones = gla?.SkinMatrices(0);
         string pose = gla == null ? "Bind pose" : $"GLA · Frames {gla.FrameCount}";
         var warnings = warning == null ? model.Warnings : model.Warnings.Add(warning);
+        var bolts = model.Surfaces.Where(s => s.IsBolt).ToImmutableArray();
         return Build(model.Surfaces.Where(s => s.VisibleByDefault)
                 .Select(s => new Mesh(s.Indices, Skin(s, bones, cancellation), s.TextureCoordinates,
                     s.SkinName, s.Shader, Glm: s)).ToArray(),
-            $"{pose} · LOD 0 · Bones {model.BoneCount} · Bolts {model.Surfaces.Count(s => s.IsBolt)} · {model.GlaPath}",
-            string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla) with
+            $"{pose} · LOD 0 · Bones {model.BoneCount} · Bolts {bolts.Length} · {model.GlaPath}",
+            string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla,
+            blades: blades, bolts: bolts, bones: bones) with
         {
-            Bolts = model.Surfaces.Where(s => s.IsBolt).ToImmutableArray()
+            Bolts = bolts
         };
     }
 
@@ -111,7 +116,8 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
 
     private static ModelPreviewScene Build(Mesh[] meshes, string details, string warnings,
         CancellationToken cancellation, bool ghoul2 = false, ImmutableArray<VehicleMarker> markers = default,
-        string? selected = null, SkinResolver? skin = null, Md3Model? md3 = null, GlaAnimation? gla = null)
+        string? selected = null, SkinResolver? skin = null, Md3Model? md3 = null, GlaAnimation? gla = null,
+        ImmutableArray<SaberBlade> blades = default, ImmutableArray<GlmSurface> bolts = default, Matrix4x4[]? bones = null)
     {
         if (skin != null)
         {
@@ -121,7 +127,10 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
             if (skin.Warning != null) warnings = (warnings + Environment.NewLine + skin.Warning).Trim();
         }
         var ranges = ImmutableArray.CreateBuilder<ModelSurface>();
-        int count = meshes.Sum(s => s.Indices.Length);
+        var rig = blades.IsDefaultOrEmpty ? null : BladeRig.Resolve(blades, md3, bolts, bones, ref warnings);
+        int bodyCount = meshes.Sum(s => s.Indices.Length);
+        int count = bodyCount + (rig?.Count ?? 0);
+        if (rig != null) details += $" · Blades {rig.Bindings.Length}/{blades.Length}";
         // Bound both the expanded triangle list and the backend's clip-space buffer.
         if (count > 3 * 524288)
             throw new InvalidDataException("Model exceeds the preview budget of 524288 triangles.");
@@ -153,10 +162,11 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         if (count == 0 && md3 != null)
             foreach (var frame in md3.Frames)
                 foreach (var tag in frame.Tags) Include(tag.Origin);
+        rig?.Fit(md3, bones, Include);
         var center = float.IsFinite(min.X) ? (min + max) * 0.5f : Vector3.Zero;
         float scale = 3f / Math.Max(Vector3.Distance(min, max), 0.001f);
         var animation = md3 == null ? null : new Md3Animation(md3.Frames,
-            meshes.Select(m => m.Source!).ToImmutableArray(), center, scale);
+            meshes.Select(m => m.Source!).ToImmutableArray(), center, scale) { Blades = rig };
         var vertices = new PreviewVertex[count];
         var damage = markers.IsDefault ? Array.Empty<PreviewVertex>() : new PreviewVertex[count];
         var sceneMarkers = animation?.Markers(default) ?? ImmutableArray<VehicleMarker>.Empty;
@@ -192,15 +202,17 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
             }
         }
 
+        rig?.Write(animation, default, bones, center, scale, vertices.AsSpan(bodyCount));
         string geometry = count == 0 ? "No drawable triangles" :
             $"Surfaces {meshes.Length} · Vertices {meshes.Sum(s => s.Vertices.Length)} · Triangles {count / 3}";
         return new(vertices, $"{geometry} · {details}", warnings)
         {
+            BladeRange = (bodyCount, rig?.Count ?? 0),
             Center = center,
             Scale = scale,
             DamageVertices = damage,
             Md3 = animation,
-            Glm = gla == null ? null : new(gla, meshes.Select(m => m.Glm!).ToImmutableArray(), center, scale),
+            Glm = gla == null ? null : new(gla, meshes.Select(m => m.Glm!).ToImmutableArray(), center, scale) { Blades = rig },
             FrameCount = md3?.Frames.Length ?? gla?.FrameCount ?? 0,
             Surfaces = ranges.ToImmutable(),
             Markers = sceneMarkers,

@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Rendering;
 using JediEdit.Services;
 using JediEdit.Services.Preview;
 using ReactiveUI;
@@ -13,6 +17,7 @@ public sealed partial class ModelPreviewViewModel
 {
     private sealed record Reference(string Label, string Path, string Skin = "");
 
+    private ImmutableArray<SaberBlade> _blades = [];
     private Reference[] _choices = [];
     private Reference? _reference;
     internal Func<(EditorViewModel Editor, EntryFormViewModel? Form)>? CurrentEditors { get; init; }
@@ -46,8 +51,11 @@ public sealed partial class ModelPreviewViewModel
 
     private bool UpdateReferences(bool readEditors)
     {
-        var choices = _entry == null ? [] : ReadReferences(_entry, readEditors);
-        if (_choices.SequenceEqual(choices)) return false;
+        ImmutableArray<SaberBlade> blades = [];
+        var choices = _entry == null ? [] : ReadReferences(_entry, readEditors, out blades);
+        bool bladesChanged = !_blades.SequenceEqual(blades);
+        _blades = blades;
+        if (_choices.SequenceEqual(choices)) return bladesChanged && Path == _reference?.Path;
         _choices = choices;
         var next = choices.FirstOrDefault(c => c.Label == Variant) ?? choices.FirstOrDefault();
         this.RaisePropertyChanged(nameof(Variants));
@@ -56,8 +64,9 @@ public sealed partial class ModelPreviewViewModel
         return true;
     }
 
-    private Reference[] ReadReferences(GameEntry entry, bool readEditors)
+    private Reference[] ReadReferences(GameEntry entry, bool readEditors, out ImmutableArray<SaberBlade> blades)
     {
+        blades = [];
         var file = entry.File;
         var document = file.Document;
         var (editor, form) = readEditors ? CurrentEditors?.Invoke() ?? default : default;
@@ -102,6 +111,7 @@ public sealed partial class ModelPreviewViewModel
                 if (variants.Count > 0) return variants.ToArray();
                 break;
             case ".sab" when values.ContainsKey("saberModel"):
+                blades = ReadBlades(Get);
                 return [new("Hilt", Get("saberModel"), Get("customSkin"))];
             case ".wpn" when values.ContainsKey("weaponModel"):
                 return [new("Weapon", Get("weaponModel"))];
@@ -110,6 +120,33 @@ public sealed partial class ModelPreviewViewModel
         }
 
         return FirstModel(fields);
+    }
+
+    private static ImmutableArray<SaberBlade> ReadBlades(Func<string, string> get)
+    {
+        int count = int.TryParse(get("numBlades"), out int n) ? Math.Clamp(n, 1, 8) : 1;
+        var blades = ImmutableArray.CreateBuilder<SaberBlade>(count);
+        for (int i = 1; i <= count; i++)
+        {
+            string Value(string key) => i > 1 && get(key + i) is { Length: > 0 } value ? value : get(key);
+            float Size(string key, float fallback) =>
+                float.TryParse(Value(key), NumberStyles.Float, CultureInfo.InvariantCulture, out float size)
+                && float.IsFinite(size) ? Math.Clamp(size, 0, 10000) : fallback;
+            string name = Value("saberColorRGB") is { Length: > 0 } rgb ? rgb : Value("saberColor");
+            Vector3 color = name.ToLowerInvariant() switch
+            {
+                "red" or "unstable_red" or "swtor_sith_random" => new(1, .05f, .04f),
+                "orange" => new(1, .4f, .02f),
+                "yellow" => new(1, .9f, .05f),
+                "green" => new(.05f, 1, .15f),
+                "purple" => new(.7f, .12f, 1),
+                "silver" or "white" => new(.85f, .92f, 1),
+                "black" or "darksaber" => new(.08f, .08f, .12f),
+                _ => new(.08f, .35f, 1)
+            };
+            blades.Add(new(Size("saberLength", 32), Size("saberRadius", 3), color));
+        }
+        return blades.MoveToImmutable();
     }
 
     private static Reference[] FirstModel(IEnumerable<FaKeyValueToken> fields)
