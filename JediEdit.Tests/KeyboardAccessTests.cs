@@ -365,6 +365,57 @@ public sealed class KeyboardAccessTests : IDisposable
     });
 
     [Fact]
+    public Task ClosingDuringASave_WaitsForTheSave() => Run(async () =>
+    {
+        const string text = "name \"x\"\r\nclasses\r\n{\r\n\tclass1 \"_c\"\r\n}\r\n";
+        string source = Write("a.mbtc", text);
+        string target = Path.Combine(_dir, "copy.mbtc");
+        bool savedFirst = false;
+        int questions = 0;
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadLooseFiles(profile, [source]);
+        var vm = new MainViewModel(TestPaths.RepoRoot, new AppSettings(), [], _ => true,
+            confirm: (title, _) =>
+            {
+                if (title != "Unsaved changes") return Task.FromResult(true);
+                questions++;
+                savedFirst = File.Exists(target);
+                return Task.FromResult(true);
+            },
+            settingsSaver: _ => true,
+            notify: (_, _) => Task.CompletedTask,
+            pickSaveTarget: (_, _, _) => Task.FromResult<string?>(target));
+        vm.SetActiveProfile(profile);
+        var window = new MainWindow { Width = 1000, Height = 640, DataContext = vm };
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+        window.Show();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        vm.ApplyEditorText(text.Replace("\"x\"", "\"y\""));
+
+        bool? closedDuringSave = null;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(vm.StatusText) || !vm.StatusText.Contains("Saving") || closedDuringSave != null) return;
+            closedDuringSave = false;
+            window.Close();
+            window.Close();
+            closedDuringSave = closed;
+        };
+        ((System.Windows.Input.ICommand)vm.SaveEntryCommand).Execute(null);
+        for (int i = 0; i < 200 && !closed; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.False(closedDuringSave);
+        Assert.True(closed);
+        Assert.True(savedFirst);
+        Assert.Equal(1, questions);
+    });
+
+    [Fact]
     public Task F1_ListsShortcutsAndEscapeCloses() => Run(() =>
     {
         var (_, window) = Open(Write("a.mbtc", "name \"x\"\r\n"));

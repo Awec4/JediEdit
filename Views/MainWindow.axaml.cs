@@ -11,6 +11,7 @@ namespace JediEdit.Views;
 public partial class MainWindow : Window
 {
     private bool _forceClose;
+    private bool _closeAfterSave;
 
     public MainWindow()
     {
@@ -71,6 +72,18 @@ public partial class MainWindow : Window
     {
         if (_forceClose || DataContext is not MainViewModel vm)
         {
+            return;
+        }
+
+        // Closing now would end the app before the file is written.
+        if (!vm.Saving.IsCompleted)
+        {
+            e.Cancel = true;
+            if (_closeAfterSave) return;
+            _closeAfterSave = true;
+            await vm.Saving;
+            _closeAfterSave = false;
+            Close();
             return;
         }
 

@@ -102,11 +102,18 @@ public sealed class SaveService
     /// </summary>
     public void SaveToNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
     {
+        PrepareNewPk3(sourcePk3Path, targetPk3Path, editedFiles)();
+    }
+
+    /// <summary>Captures the files as they are now and returns the write, which can then
+    /// run on another thread while the user keeps editing.</summary>
+    internal static Action PrepareNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
+    {
         var edits = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in editedFiles.Where(f =>
                      string.Equals(f.SourcePk3Path, sourcePk3Path, StringComparison.OrdinalIgnoreCase)))
             edits[file.NormalizedPath] = file.ToBytes();
-        WriteArchive(sourcePk3Path, targetPk3Path, edits);
+        return () => WriteArchive(sourcePk3Path, targetPk3Path, edits);
     }
 
     internal static void SaveModel(string? source, string target, string entryName, byte[] original, byte[] replacement)

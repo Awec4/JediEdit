@@ -254,7 +254,8 @@ public sealed class EntryRowViewModel : ViewModelBase
     }
 
     internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
-        FaBlockToken? block) => ScanDiagnostics(Entry.File.Document, template, enums, block, null);
+        FaBlockToken? block, Func<string, AssetSource?>? resolveImage = null) =>
+        ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage);
 
     private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
         EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage)
@@ -421,7 +422,8 @@ public sealed partial class MainViewModel : ViewModelBase
             _notify,
             pickSaveTarget ??
                 ((title, suggestedName, isPk3) => InteractionHelper.SaveFileAsync(title, suggestedName, isPk3)),
-            RunBusyAsync,
+            CountErrors,
+            RunSaveAsync,
             () => ReplaceRowsAsync(_allRows, assetsChanged: false));
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
@@ -1746,6 +1748,8 @@ public sealed partial class MainViewModel : ViewModelBase
         string summary = $"Profile: {profileLabel} | Entries: {entries} | Modified: {modified}";
         if (_checkedPercent is int percent) summary += $" | Checking for issues: {percent}%";
 
+        if (_runningSaves > 0) summary += " | Saving…";
+
         // A fresh transient message (save confirmation, warning) wins over the
         // summary until it is replaced or expires.
         if (_transientStatus != null &&
@@ -2135,8 +2139,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        int errors = DiagnosticIssues.Count(i => i.Severity == DiagnosticSeverity.Error);
-        if (await _saves.SaveAsync(file, _activeProfile?.Files ?? [], errors) is { } message)
+        if (await _saves.SaveAsync(file, _activeProfile?.Files ?? []) is { } message)
         {
             ShowTransientStatus(message);
             UpdateStatus();
@@ -2152,16 +2155,45 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    private async Task RunBusyAsync(Func<Task> work)
+    /// <summary>Errors in every entry of the file, not only the selected one, because a
+    /// save writes the whole file.</summary>
+    private int CountErrors(GameFile file)
     {
-        IsBusy = true;
+        if (_templateService.FindForFile(file.EntryPath) is not { } template) return 0;
+        var blocks = GameEntry.TopLevelBlocks(file.Document);
+        var resolveImage = _activeProfile?.Textures.CreateScanProbe();
+        // Entries of one file can report the same file-wide issue.
+        return _allRows.Where(r => ReferenceEquals(r.Entry.File, file))
+            .SelectMany(r => r.ScanDiagnostics(template, ActiveEnums,
+                template.IsBlockEntries ? r.Entry.ResolveBlock(blocks) : null, resolveImage))
+            .Where(i => i.Severity == DiagnosticSeverity.Error)
+            .Distinct()
+            .Count();
+    }
+
+    private int _runningSaves;
+
+    /// <summary>Completes, without ever failing, once no save is being written.</summary>
+    public Task Saving { get; private set; } = Task.CompletedTask;
+
+    private async Task RunSaveAsync(Func<Task> work, bool lockPanes)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Saving = Task.WhenAll(Saving, done.Task);
+        _runningSaves++;
+        _transientStatus = null;
+        UpdateStatus();
+        if (lockPanes) IsBusy = true;
         try
         {
             await work();
         }
         finally
         {
-            IsBusy = false;
+            if (lockPanes) IsBusy = false;
+            _runningSaves--;
+            UpdateStatus();
+            done.SetResult();
         }
     }
 

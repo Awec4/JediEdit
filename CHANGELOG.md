@@ -75,6 +75,11 @@ releases yet; changes are grouped under Unreleased.
 - After **Overwrite**, comparing and reverting use the overwritten file as the original.
   Overwrite also warns when another program changed or deleted the file in the meantime.
   Choosing the original file in **Save as copy** works the same way.
+- The warning about errors before a save covers every file going into a new pk3 and every entry
+  of a file. It used to cover only the selected entry.
+- A copy or new pk3 that cannot be written, for example because access is denied, is reported in a
+  dialog. Some failures used to show only briefly in the status bar.
+- Saving a large pk3 no longer freezes the window. Closing the window waits for the save.
 - A loose file that cannot be read no longer stops the other files from opening.
 - Suggestions insert values the game can use: effects by their path below `effects/`, hilts, pickups
   and projectiles by full model path, and vehicles, NPCs and vehicle weapons by block name.

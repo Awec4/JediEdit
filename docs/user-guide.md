@@ -647,8 +647,9 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
   - **pk3-sourced file** — builds a new pk3 from the source archive with every
     edited file from that archive replaced, suggesting `source_edited.pk3`. The
     target must not already exist; saves never write into an existing pk3.
-  - If the file still has diagnostics errors, a confirmation warns you before
-    saving.
+  - If the file still has diagnostics errors, in any of its entries, a confirmation warns
+    you before saving. For a pk3 it covers every file being written and lists each one
+    with errors.
   - A file that would crash the game cannot be saved or overwritten. JediEdit lists
     what to fix instead. For a pk3 this covers every edited file going into it.
   - A file with a character its encoding cannot store cannot be saved either. JediEdit
@@ -659,7 +660,10 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
   confirmation, and warns if another program changed or deleted it after JediEdit loaded
   it, or if it cannot be read to check. It is
   unavailable for pk3-sourced files.
-- Saves write atomically (temp file, then move).
+- Saves write atomically (temp file, then move). A dialog explains any save that fails.
+- Copies and new pk3s are written in the background, and the status bar shows **Saving…**.
+  You can keep editing: the save contains the files as they were when it started. Closing
+  the window waits for the save to finish.
 
 These problems block saving:
 

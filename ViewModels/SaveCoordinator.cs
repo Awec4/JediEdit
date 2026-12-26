@@ -17,14 +17,15 @@ internal sealed class SaveCoordinator(
     Func<string, string, Task<bool>> confirm,
     Func<string, string, Task> notify,
     Func<string, string, bool, Task<string?>> pickSaveTarget,
-    Func<Func<Task>, Task> runBusy,
+    Func<GameFile, int> countErrors,
+    Func<Func<Task>, bool, Task> runSave,
     Func<Task> refreshRows)
 {
     private readonly SaveService _saveService = new();
 
     /// <summary>Saves a loose file as a copy, or a pk3 file into a new pk3 together with
     /// every other edited file from the same archive.</summary>
-    public async Task<string?> SaveAsync(GameFile file, IEnumerable<GameFile> profileFiles, int errorCount)
+    public async Task<string?> SaveAsync(GameFile file, IEnumerable<GameFile> profileFiles)
     {
         List<GameFile> filesToWrite = file.LoosePath != null
             ? [file]
@@ -37,11 +38,7 @@ internal sealed class SaveCoordinator(
             return null;
         }
 
-        // Save-time gate (M9): warn when the file still has hard diagnostics.
-        if (errorCount > 0 &&
-            !await confirm(
-                "File has errors",
-                $"The file has {errorCount} validation error(s) (see the Diagnostics tab). Save anyway?"))
+        if (!await ConfirmErrorsAsync(filesToWrite))
         {
             return null;
         }
@@ -79,8 +76,10 @@ internal sealed class SaveCoordinator(
             return await ConfirmAndOverwriteAsync(file);
         }
 
-        _saveService.SaveLooseAsCopy(file, target);
-        return $"Saved copy: {target}";
+        byte[] bytes = file.ToBytes();
+        return await WriteAsync(target, () => SaveService.WriteBytesAtomically(target, bytes))
+            ? $"Saved copy: {target}"
+            : null;
     }
 
     private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> filesToWrite)
@@ -92,16 +91,9 @@ internal sealed class SaveCoordinator(
             return null;
         }
 
-        try
-        {
-            _saveService.SaveToNewPk3(file.SourcePk3Path!, target, filesToWrite);
-            return $"Saved new pk3: {target}";
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException)
-        {
-            await notify("Save failed", ex.Message);
-            return null;
-        }
+        return await WriteAsync(target, SaveService.PrepareNewPk3(file.SourcePk3Path!, target, filesToWrite))
+            ? $"Saved new pk3: {target}"
+            : null;
     }
 
     private async Task<string?> ConfirmAndOverwriteAsync(GameFile file)
@@ -121,22 +113,59 @@ internal sealed class SaveCoordinator(
             return null;
         }
 
-        // Stay busy until the rows are refreshed or the failure is dismissed.
+        // This changes the file's baseline, so nothing may edit it until the rows are refreshed.
+        return await WriteAsync(file.LoosePath!, () => _saveService.OverwriteLoose(file), refreshRows)
+            ? $"Overwritten: {file.LoosePath}"
+            : null;
+    }
+
+    /// <summary>Writes in the background and reports a failure. The panes are locked only
+    /// when <paramref name="afterwards"/> has to run: locking them drops the keyboard focus.</summary>
+    private async Task<bool> WriteAsync(string target, Action write, Func<Task>? afterwards = null)
+    {
         bool written = false;
-        await runBusy(async () =>
+        await runSave(async () =>
         {
             try
             {
-                await Task.Run(() => _saveService.OverwriteLoose(file));
-                await refreshRows();
-                written = true;
+                await Task.Run(write);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException
+                                           or UnauthorizedAccessException)
             {
-                await notify("Save failed", ex.Message);
+                await notify("Save failed", $"Could not save {target}.\n\n{ex.Message}");
+                return;
             }
-        });
-        return written ? $"Overwritten: {file.LoosePath}" : null;
+
+            written = true;
+            if (afterwards != null) await afterwards();
+        }, afterwards != null);
+        return written;
+    }
+
+    /// <summary>Save-time gate (M9): asks before writing files that still have hard diagnostics.</summary>
+    private async Task<bool> ConfirmErrorsAsync(IReadOnlyList<GameFile> files)
+    {
+        const int shown = 8;
+        var errors = files.Select(f => (File: f, Count: countErrors(f))).Where(f => f.Count > 0).ToList();
+        if (errors.Count == 0)
+        {
+            return true;
+        }
+
+        if (files.Count == 1)
+        {
+            return await confirm(
+                "File has errors",
+                $"The file has {errors[0].Count} validation error(s) (see the Diagnostics tab). Save anyway?");
+        }
+
+        string more = errors.Count > shown ? $"\n...and {errors.Count - shown} more." : string.Empty;
+        return await confirm(
+            "Files have errors",
+            "Validation errors in the files going into the pk3:\n\n" +
+            string.Join("\n", errors.Take(shown).Select(f => $"{f.File.FileName}: {f.Count}")) + more +
+            "\n\nSelect a file to see them in the Diagnostics tab. Save anyway?");
     }
 
     /// <summary>Refuses a save when any file it writes would crash the game or lose characters.</summary>

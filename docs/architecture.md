@@ -57,6 +57,9 @@ keep edits byte-stable.
     messages, diagnostics, and the close flow.
   - `SaveCoordinator` checks files, asks the save and overwrite questions, and calls
     `SaveService`. `MainViewModel` commits pending edits first and shows the result.
+    Copies and new pk3s capture the bytes first, then write in the background with the
+    panes enabled. Overwrite locks the panes, because it changes the file's baseline.
+    `MainWindow` waits for `MainViewModel.Saving` before it closes.
   - `EntryFormViewModel` builds and commits typed field editors, block lists,
     conditional visibility, validation summaries, and description regeneration.
   - Dialog view models drive profile and settings dialogs.

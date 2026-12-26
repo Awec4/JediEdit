@@ -348,6 +348,96 @@ public sealed class SaveSafetyTests : IDisposable
         Assert.Equal(!locked, session.Vm.StatusText == $"Overwritten: {path}");
     }
 
+    [Fact]
+    public async Task Pk3Save_AsksAboutErrorsInEveryFileItWrites()
+    {
+        string pk3 = WritePk3("bad", "good", "untouched");
+        string target = Path.Combine(_dir, "new.pk3");
+        var session = await Open(pk3, confirm: false, saveTarget: target);
+        foreach (string name in new[] { "bad", "good" })
+        {
+            await session.Vm.TrySelectRowAsync(session.Vm.Rows.Single(r => r.Entry.File.FileName == name + ".mbch"));
+            session.Vm.ApplyEditorText(ClassText(name).Replace("}", name == "bad" ? "\tmaxhealth abc\n}" : "\tmaxhealth 5\n}"));
+        }
+
+        Assert.DoesNotContain(session.Vm.DiagnosticIssues, i => i.Severity == DiagnosticSeverity.Error);
+        await Run(session.Vm.SaveEntryCommand);
+
+        string question = Assert.Single(session.Confirms);
+        Assert.Contains("bad.mbch: 1", question);
+        Assert.DoesNotContain("good.mbch", question);
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public async Task Save_AsksAboutErrorsInOtherBlocksOfTheFile()
+    {
+        const string block = "{\n\tweapontype\tWP_BLASTER\n\tweaponclass\tweapon_blaster\n\tfiretime\t100\n}\n";
+        string path = Write("weapons.dat", block + block.Replace("BLASTER", "BOWCASTER").Replace("blaster", "bowcaster").Replace("100", "abc"));
+        var session = await Open(path, confirm: false, saveTarget: Path.Combine(_dir, "copy.dat"));
+        Assert.Equal(2, session.Vm.Rows.Count);
+        Assert.DoesNotContain(session.Vm.DiagnosticIssues, i => i.Severity == DiagnosticSeverity.Error);
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Contains("1 validation error(s)", Assert.Single(session.Confirms));
+    }
+
+    [Theory]
+    [InlineData("missing/copy.mbch")]
+    [InlineData("folder")]
+    public async Task SaveAsCopy_ReportsAFailureInADialog(string target)
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "folder"));
+        target = Path.Combine(_dir, target);
+        var session = await Open(Write("a.mbch", ClassText("a")), saveTarget: target);
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Contains(target, Assert.Single(session.Notices));
+        Assert.DoesNotContain("Saved", session.Vm.StatusText);
+        Assert.Single(Directory.GetFiles(_dir));
+    }
+
+    [Fact]
+    public async Task Pk3Save_ReportsDeniedAccessInADialog()
+    {
+        string pk3 = WritePk3("one");
+        string target = Path.Combine(_dir, "new.pk3");
+        var session = await Open(pk3, saveTarget: target);
+        // Reading a folder as a file is denied on every platform.
+        File.Delete(pk3);
+        Directory.CreateDirectory(pk3);
+
+        await Run(session.Vm.SaveEntryCommand);
+
+        Assert.Contains(target, Assert.Single(session.Notices));
+        Assert.Empty(Directory.GetFiles(_dir));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_WritesInTheBackgroundWhatWasThereWhenItStarted(bool archive) => ProfileLoadingTests.OnUiThread(async () =>
+    {
+        string path = archive ? WritePk3("one") : Write("one.mbch", ClassText("one"));
+        string target = Path.Combine(_dir, archive ? "new.pk3" : "copy.mbch");
+        var session = await Open(path, saveTarget: target);
+        session.Vm.ApplyEditorText(ClassText("edited"));
+
+        var save = Run(session.Vm.SaveEntryCommand);
+        Assert.False(save.IsCompleted);
+        Assert.Contains("Saving", session.Vm.StatusText);
+        session.Vm.ApplyEditorText(ClassText("later"));
+        await save;
+
+        Assert.Equal(ClassText("edited"), archive ? ReadEntry(target, "one") : File.ReadAllText(target));
+        Assert.StartsWith("Saved", session.Vm.StatusText);
+        Assert.Equal(ClassText("later"), session.File.CurrentText);
+        // The panes stay enabled, so the editor keeps the keyboard focus.
+        Assert.DoesNotContain("busy", session.Events);
+    });
+
     [Theory]
     [InlineData("name x\rname 日\r", "Line 2")]
     [InlineData("name x\r\nname y\r\nname 日\r\n", "Line 3")]

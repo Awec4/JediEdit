@@ -58,7 +58,7 @@ public sealed class ProfileLoadingTests : IDisposable
 
     /// <summary>Runs a test on one thread, like the app: background results can only be
     /// applied while the test awaits something.</summary>
-    private static void OnUiThread(Func<Task> test)
+    internal static void OnUiThread(Func<Task> test)
     {
         var context = new QueueContext();
         var previous = SynchronizationContext.Current;
