@@ -9,7 +9,7 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
 
 ## Features
 
-- **Model preview** in the Model tab. Inspect MD3 first frames and GLM
+- **Model preview** in the Preview tab. Inspect MD3 first frames and GLM
   bind poses, switch skins and play animated materials. Compare vehicle
   flight and rest poses with tag labels,
   muzzle arrows and color-coded fighter damage regions.

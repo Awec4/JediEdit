@@ -183,7 +183,7 @@ public sealed class Rend2LightingTests : TempFolderTests
         Assert.EndsWith("/ normalMap", issue.Location);
 
         // An ordinary .shader file previews as lit in Rend2 without edits.
-        var preview = vm.Form!.CreateMaterialPreview()!.Value;
+        var preview = vm.OpenPreview()!.Material!.Value;
         Assert.Null(preview.Classic.Material.Passes[0].Lighting);
         Assert.NotNull(preview.Rend2.Material.Passes[0].Lighting);
         Assert.True(preview.Rend2.IsSelected);

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using JediEdit.Models.Fa;
 using JediEdit.Services;
-using JediEdit.Services.Preview;
 using ReactiveUI;
 
 namespace JediEdit.ViewModels;
@@ -33,34 +32,8 @@ public sealed partial class EntryFormViewModel
     public bool CanMoveStageUp => HasSelectedStage && SelectedStage != Stages.FirstOrDefault();
     public bool CanMoveStageDown => HasSelectedStage && SelectedStage != Stages.LastOrDefault();
 
-    public MaterialPreview? CreateMaterialPreview()
-    {
-        if (_profile == null || !ShowStages || !_file.Document.Tokens.Contains(_targetBlock!)) return null;
-        Commit();
-        if (Error.Length > 0) return null;
-        var material = MaterialCompiler.Compile(_targetBlock!);
-        if (material.Passes.Count == 0)
-        {
-            Error = "No supported map, clampMap or animMap stages to preview. " + string.Join(" ", material.Diagnostics);
-            return null;
-        }
-        return MaterialPreview.Create(_profile, _file, _targetBlock!, material, System.Array.IndexOf(Stages, SelectedStage) + 1);
-    }
-
-    /// <summary>Captures the effect, so playing it cannot change the document.</summary>
-    public EffectPreview? CreateEffectPreview()
-    {
-        if (_profile == null || !ShowPrimitives) return null;
-        Commit();
-        if (Error.Length > 0) return null;
-        var effect = EffectReader.Read(_file.Document);
-        if (effect.Primitives.IsEmpty)
-        {
-            Error = "This effect has no primitives to preview.";
-            return null;
-        }
-        return new(_file.EntryPath, effect, _profile);
-    }
+    /// <summary>Counts from 1. Zero when no stage is selected.</summary>
+    internal int SelectedStageNumber => System.Array.IndexOf(Stages, SelectedStage) + 1;
 
     private bool PrepareStageEdit()
     {

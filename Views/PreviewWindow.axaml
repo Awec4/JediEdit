@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:JediEdit.Views"
+        x:Class="JediEdit.Views.PreviewWindow"
+        Title="JediEdit · Preview" Width="940" Height="680"
+        MinWidth="520" MinHeight="520" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*" Background="{DynamicResource BgPanel}">
+    <Grid x:Name="Header" IsVisible="False" ColumnDefinitions="*,Auto" Margin="16,10,16,0">
+      <TextBlock x:Name="PreviewName" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <CheckBox Grid.Column="1" x:Name="Pin" Content="Pin"
+                ToolTip.Tip="Keep this preview when you select another file or edit this one" />
+    </Grid>
+    <views:PreviewPane Grid.Row="1" x:Name="Pane" />
+  </Grid>
+</Window>

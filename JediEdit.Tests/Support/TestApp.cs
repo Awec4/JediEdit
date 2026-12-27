@@ -50,6 +50,15 @@ public static class TestApp
             profile.Assets, () => { });
     }
 
+    /// <summary>Opens the Preview tab for the selected row, after writing the form as leaving a field does.</summary>
+    public static PreviewContent? OpenPreview(this MainViewModel vm)
+    {
+        vm.Form?.Commit();
+        vm.SelectionPreview.TabActive = false;
+        vm.SelectionPreview.TabActive = true;
+        return vm.SelectionPreview.Content;
+    }
+
     public static FieldViewModel Field(this EntryFormViewModel form, string key) =>
         form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == key);
 }

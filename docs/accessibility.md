@@ -60,7 +60,7 @@ Ctrl+F returns from the related files view first, because the filter is hidden t
 |---|---|
 | Ctrl+1 | Form |
 | Ctrl+2 | Raw |
-| Ctrl+3 | Model |
+| Ctrl+3 | Preview |
 | Ctrl+4 | Diagnostics, when the file has any |
 | Ctrl+5 | Duplicates, when the file has any |
 | Ctrl+6 | References, when other files can refer to the entry |

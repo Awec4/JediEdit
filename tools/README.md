@@ -11,7 +11,7 @@ Each script resolves paths relative to itself. The normal dotnet commands still 
 ./tools/test.ps1 -Full
 ./tools/inspect-template.ps1 mbch -Field health
 ./tools/inspect-enum.ps1 animations -Search BOTH_RUN -Limit 3
-./tools/screenshot.ps1 -Row sample.efx -View form,effect
+./tools/screenshot.ps1 -Row sample.efx -View form,preview
 ./tools/check-tools.ps1
 ```
 
@@ -69,22 +69,22 @@ or writes the user's settings and profiles, and it does not save the files it op
 
 ```powershell
 ./tools/screenshot.ps1
-./tools/screenshot.ps1 path/to/fire.efx, path/to/fire.shader -Row fire.efx -Section 'Particle 1' -View form,effect
+./tools/screenshot.ps1 path/to/fire.efx, path/to/fire.shader -Row fire.efx -Section 'Particle 1' -View form,preview
 ./tools/screenshot.ps1 path/to/assets.pk3 -Row kyle -View raw,diagnostics -Theme light -Width 1000
 ```
 
 - Paths are loose files or pk3s. Without any, it opens the small files in `Screenshots/Samples`.
 - `-Row` selects the first row whose name contains the text. The default is the first row.
 - `-Section` selects a form tab by its title.
-- `-View` takes the editor tabs `form`, `raw`, `model`, `diagnostics`, `duplicates` and
-  `references`, and the windows `effect`, `material`, `compare`, `settings` and `shortcuts`.
+- `-View` takes the editor tabs `form`, `raw`, `preview`, `diagnostics`, `duplicates` and
+  `references`, and the windows `window` (the separate preview), `compare`, `settings` and `shortcuts`.
 - `-Theme` takes a theme ID. `-Width` and `-Height` set the size of the main window.
 - Each view replaces its last PNG. Copy it first to compare before and after a change.
 - An unavailable view, row or section returns 1 and an unknown view or theme returns 2.
 
 There is no OpenGL, so 3D viewports stay empty and say "Starting OpenGL…". Run the app to check
 what they draw. Playback runs in real time, so the timeline differs between captures.
-Add new windows to `CreateWindowAsync` in `Screenshots/Program.cs`.
+Add new windows to `CreateWindow` in `Screenshots/Program.cs`.
 
 ## Giving agents a focused task
 

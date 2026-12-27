@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
 using JediEdit.Models.Preview;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
@@ -38,24 +37,24 @@ public sealed class EffectComponent(EffectPrimitive primitive) : ReactiveObject
     }
 }
 
-/// <summary>Plays an effect. Every control changes only this window.</summary>
-public partial class EffectPreviewWindow : Window
+/// <summary>Plays an effect. Every control changes only the preview.</summary>
+public partial class EffectPlayer : UserControl
 {
     /// <summary>Empty time after the last copy, so that the end is visible before the effect starts again.</summary>
     private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(300);
 
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private PlaybackClock Clock => Viewport.Playback;
+    /// <summary>The last effect that was asked for. A refresh is only displayed once its materials are ready.</summary>
+    private EffectPreview? _requested;
     private EffectPreview? _preview;
     private EffectMaterials? _materials;
     private EffectScene? _scene;
     private EffectComponent[] _components = [];
     private float _extent;
-    private bool _updatingTimeline;
     private bool _updatingSolo;
     private CancellationTokenSource? _loading;
 
-    public EffectPreviewWindow()
+    public EffectPlayer()
     {
         InitializeComponent();
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
@@ -64,81 +63,71 @@ public partial class EffectPreviewWindow : Window
         {
             if (RendererSelector.SelectedItem is not GameRenderer target) return;
             Viewport.Target = target;
-            if (_preview != null) await LoadAsync();
+            if (_requested != null) await LoadAsync(_requested);
         };
         Repeat.IsCheckedChanged += (_, _) => CreateScene();
         Seed.ValueChanged += (_, _) => CreateScene();
         Floor.IsCheckedChanged += (_, _) => UpdateVisible();
-        ConfigurePlayback();
-        // An unavailable graphics backend can prevent all GL callbacks.
-        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timeout.Tick += (_, _) =>
-        {
-            timeout.Stop();
-            Status.Text = "No OpenGL frame yet. Check graphics support or reopen the preview.";
-        };
-        Viewport.StatusChanged += message =>
-        {
-            timeout.Stop();
-            if (Status.Text != message) Status.Text = message;
-        };
-        Opened += (_, _) =>
-        {
-            if (Status.Text == "Starting OpenGL…") timeout.Start();
-            Viewport.Focus();
-        };
-        Closed += (_, _) =>
-        {
-            _loading?.Cancel();
-            timeout.Stop();
-            _timer.Stop();
-        };
+        Playback.Attach(Viewport, Status, [0.1, 0.25, 0.5, 1, 2], 0.01, () => false);
     }
 
-    /// <summary>Opens an effect. For the effect that is already open, this keeps hidden primitives, seed and time.</summary>
+    public bool ShowPrimitives { get => ListToggle.IsChecked == true; set => ListToggle.IsChecked = value; }
+
+    public void FocusView() => Viewport.Focus();
+    public void CancelLoading() => _loading?.Cancel();
+
+    /// <summary>Opens an effect. A new version of the effect that is already open keeps hidden primitives, seed
+    /// and time, and plays the old version until the new one is ready.</summary>
     public Task SetEffectAsync(EffectPreview preview)
     {
-        bool refresh = _preview is { } last && last.Name == preview.Name && last.Profile == preview.Profile;
-        var old = refresh ? _components.ToDictionary(c => c.Label) : [];
-        _preview = preview;
-        // The materials belong to the last effect. Until the new ones are loaded there is nothing to play.
-        _materials = null;
-        _scene = null;
-        Title = $"JediEdit · {preview.Name}";
-        foreach (var component in _components) component.PropertyChanged -= OnComponentChanged;
-        _components = [.. preview.Effect.Primitives.Select(p => new EffectComponent(p)
-        {
-            IsShown = old.GetValueOrDefault(p.Label)?.IsShown != false || !old[p.Label].CanShow,
-            IsSolo = old.GetValueOrDefault(p.Label)?.IsSolo == true
-        })];
-        foreach (var component in _components) component.PropertyChanged += OnComponentChanged;
-        Components.ItemsSource = _components;
-        Repeat.SetValue(ToolTip.TipProperty, $"Play the effect again every {preview.Effect.RepeatDelay} ms, as an effect that loops on a map");
+        bool refresh = _requested?.IsSameEffect(preview) == true;
+        _requested = preview;
         if (!refresh)
         {
+            Display(preview, []);
             Seed.Value = 0;
             Repeat.IsChecked = false;
             Floor.IsChecked = preview.Effect.Primitives.Any(p => p.Type == EffectPrimitiveType.Light);
             Clock.Restart();
+            Playback.Refresh();
         }
 
-        return LoadAsync();
+        return LoadAsync(preview);
     }
 
-    private async Task LoadAsync()
+    private void Display(EffectPreview preview, EffectComponent[] last)
     {
-        var (effect, profile) = (_preview!.Effect, _preview.Profile);
+        // Both belong to the last effect or version. Until the new ones are set there is nothing to update.
+        _materials = null;
+        _scene = null;
+        _preview = preview;
+        var old = last.ToDictionary(c => c.Label);
+        foreach (var component in _components) component.PropertyChanged -= OnComponentChanged;
+        _components = [.. preview.Effect.Primitives.Select(p => new EffectComponent(p)
+        {
+            IsShown = !old.TryGetValue(p.Label, out var was) || was.IsShown || !was.CanShow,
+            IsSolo = was?.IsSolo == true
+        })];
+        foreach (var component in _components) component.PropertyChanged += OnComponentChanged;
+        Components.ItemsSource = _components;
+        Repeat.SetValue(ToolTip.TipProperty, $"Play the effect again every {preview.Effect.RepeatDelay} ms, as an effect that loops on a map");
+    }
+
+    private async Task LoadAsync(EffectPreview preview)
+    {
+        var (effect, profile) = (preview.Effect, preview.Profile);
         _loading?.Cancel();
         using var loading = new CancellationTokenSource();
         _loading = loading;
-        Loading.IsVisible = true;
-        Warnings.Text = "";
+        Loading.IsVisible = _scene == null;
+        if (_scene == null) Warnings.Text = "";
         try
         {
             var materials = EffectMaterials.PrepareAsync(effect, profile, Viewport.Target, loading.Token);
             var extent = Task.Run(() => EffectScene.FindExtent(effect), loading.Token);
             await Task.WhenAll(materials, extent);
             if (loading.IsCancellationRequested) return;
+            if (!ReferenceEquals(preview, _preview)) Display(preview, _components);
             (_materials, _extent) = (await materials, await extent);
             Warnings.Text = string.Join(Environment.NewLine, _materials.Warnings);
             CreateScene();
@@ -163,7 +152,7 @@ public partial class EffectPreviewWindow : Window
         if (_preview == null || _materials == null) return;
         _scene = new(_preview.Effect, _materials, _extent, (int)(Seed.Value ?? 0), Repeat.IsChecked == true);
         var end = _scene.Duration + Rest;
-        Clock.SetDuration(end < EffectSimulator.MaxDuration ? end : EffectSimulator.MaxDuration);
+        Playback.SetDuration(end < EffectSimulator.MaxDuration ? end : EffectSimulator.MaxDuration);
         Viewport.SetEffect(_scene);
         UpdateVisible();
     }
@@ -198,79 +187,7 @@ public partial class EffectPreviewWindow : Window
         Info.Text = $"{Viewport.Target}   ·   Approximate preview   ·   " +
             (solo != null ? $"Only {solo.Label}" : $"{_components.Count(c => c.IsShown)} of {_components.Length} primitives shown") +
             (drawn < _components.Length ? $"   ·   {_components.Length - drawn} cannot be shown" : "");
-        RefreshPlayback();
-    }
-
-    private void ConfigurePlayback()
-    {
-        Timeline.ValueChanged += (_, _) =>
-        {
-            if (_updatingTimeline) return;
-            Clock.Seek(TimeSpan.FromSeconds(Timeline.Value));
-            RefreshPlayback();
-        };
-        Loop.IsChecked = Clock.Loop;
-        Loop.IsCheckedChanged += (_, _) =>
-        {
-            Clock.Loop = Loop.IsChecked == true;
-            RefreshPlayback();
-        };
-        double[] rates = [0.1, 0.25, 0.5, 1, 2];
-        Speed.ItemsSource = Array.ConvertAll(rates, rate => $"{rate}×");
-        Speed.SelectedIndex = Array.IndexOf(rates, Clock.Speed);
-        Speed.SelectionChanged += (_, _) =>
-        {
-            if (Speed.SelectedIndex < 0) return;
-            Clock.Speed = rates[Speed.SelectedIndex];
-            RefreshPlayback();
-        };
-        _timer.Tick += (_, _) =>
-        {
-            Clock.Tick();
-            RefreshPlayback();
-        };
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == IsVisibleProperty || e.Property == WindowStateProperty) UpdatePlaybackHost();
-        };
-        UpdatePlaybackHost();
-    }
-
-    private void UpdatePlaybackHost()
-    {
-        Clock.SetSuspended(!IsVisible || WindowState == WindowState.Minimized);
-        RefreshPlayback();
-    }
-
-    private void TogglePlayback(object? sender, RoutedEventArgs e)
-    {
-        if (Clock.IsPlaying) Clock.Pause();
-        else Clock.Play();
-        RefreshPlayback();
-    }
-
-    private void RestartPlayback(object? sender, RoutedEventArgs e)
-    {
-        Clock.Restart();
-        RefreshPlayback();
-    }
-
-    private void RefreshPlayback()
-    {
-        _updatingTimeline = true;
-        try
-        {
-            Timeline.Maximum = Clock.Duration.TotalSeconds;
-            Timeline.Value = Clock.Position.TotalSeconds;
-        }
-        finally
-        {
-            _updatingTimeline = false;
-        }
-        PlayPause.Content = Clock.IsPlaying ? "Pause" : "Play";
-        TimeLabel.Text = $"{Clock.Position.TotalSeconds:0.00} / {Clock.Duration.TotalSeconds:0.00} s";
-        _timer.IsEnabled = Clock.IsRunning;
-        if (IsVisible && WindowState != WindowState.Minimized) Viewport.SamplePlayback(rotate: false);
+        Playback.Refresh();
     }
 
     private void Reset(object? sender, RoutedEventArgs e) => Viewport.ResetCamera();

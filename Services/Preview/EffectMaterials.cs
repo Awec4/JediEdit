@@ -10,8 +10,14 @@ using JediEdit.Rendering;
 
 namespace JediEdit.Services.Preview;
 
-/// <summary>What opens the effect preview. Materials are read from the profile when a renderer is chosen.</summary>
-public sealed record EffectPreview(string Name, EffectDefinition Effect, GameProfile Profile);
+/// <summary>A snapshot of an effect. Materials are read from the profile when a renderer is chosen.</summary>
+public sealed record EffectPreview(string Name, EffectDefinition Effect, GameProfile Profile)
+{
+    public PreviewSource? Source { get; init; }
+
+    public bool IsSameEffect(EffectPreview other) =>
+        Name == other.Name && Source == other.Source && ReferenceEquals(Profile, other.Profile);
+}
 
 /// <summary>Prepared materials for one renderer. <paramref name="ByPrimitive"/> has an index into
 /// <paramref name="Materials"/> for each shader of each primitive.</summary>
@@ -25,6 +31,7 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
         var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var compiled = new List<CompiledMaterial>();
         var warnings = new List<string>();
+        var withoutMaterial = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var byPrimitive = ImmutableArray.CreateBuilder<ImmutableArray<int>>();
         foreach (var primitive in effect.Primitives)
         {
@@ -34,6 +41,12 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
                     ? $"{primitive.Label} has no shader. The game does not draw it."
                     : $"{primitive.Label} has no shader. Showing a checkerboard.");
             byPrimitive.Add(draws ? [.. primitive.Shaders.Select(shader => Include(shader, primitive))] : []);
+        }
+
+        foreach (var (name, labels) in withoutMaterial)
+        {
+            string users = string.Join(", ", labels.Take(3)) + (labels.Count > 3 ? $" and {labels.Count - 3} more" : "");
+            warnings.Add($"{users}: '{name}' has no material. The game only shows a plain image with the useAlpha flag.");
         }
 
         return Task.Run(() =>
@@ -59,7 +72,11 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
             var material = block == null ? null : MaterialCompiler.Compile(block, target: target, entityColor: true);
             bool image = material == null || material.Passes.Count == 0;
             if (block == null && primitive.Type != EffectPrimitiveType.Flash && !primitive.Flags.HasFlag(EffectFlags.UseAlpha))
-                warnings.Add($"{primitive.Label}: '{name}' has no material. The game only shows a plain image with the useAlpha flag.");
+            {
+                if (!withoutMaterial.TryGetValue(name, out var labels)) withoutMaterial.Add(name, labels = []);
+                if (!labels.Contains(primitive.Label)) labels.Add(primitive.Label);
+            }
+
             if (indices.TryGetValue(name, out int index)) return index;
             if (image)
             {

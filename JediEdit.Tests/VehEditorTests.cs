@@ -420,7 +420,7 @@ public class VehEditorTests : TempFolderTests
         Assert.Equal(4, vm.DiagnosticIssues.Count(i => i.Message.Contains("points 122") &&
             i.Message.Contains("BOTH_WINGS_OPEN frame 19")));
         Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("*nosedamage"));
-        vm.ModelPreview.Active = true;
+        vm.SelectionPreview.TabActive = true;
         await vm.ModelPreview.Loading;
         Assert.Equal(4, vm.ModelPreview.Preview!.Markers.Count(m => m.FiringDirection?.X < -.5f));
         vm.Form!.Commit();
@@ -436,7 +436,7 @@ public class VehEditorTests : TempFolderTests
         Assert.Contains("° off forward", note);
         Assert.Contains(vm.DiagnosticIssues, i => i.Message.Contains("No mesh names match fighter hit regions"));
         Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key?.StartsWith("weapMuzzle") == true);
-        vm.ModelPreview.Active = true;
+        vm.SelectionPreview.TabActive = true;
         await vm.ModelPreview.Loading;
         var scene = vm.ModelPreview.Preview!;
         Assert.Equal(6, scene.Markers.Count(m => m.FiringDirection?.X > .99f));

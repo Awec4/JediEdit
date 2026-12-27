@@ -210,8 +210,6 @@ public sealed class PreviewViewport : Border
         set => _session.SelectTarget(value);
     }
 
-    public PreviewSupport GameShading => _session.Material.GameShading;
-
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
         _session.SetPreview(surface, shape, tile);

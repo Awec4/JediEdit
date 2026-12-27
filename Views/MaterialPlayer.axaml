@@ -1,9 +1,7 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:views="clr-namespace:JediEdit.Views"
-        x:Class="JediEdit.Views.ViewportWindow"
-        Title="JediEdit · 3D viewport prototype" Width="760" Height="580"
-        MinWidth="430" MinHeight="430" WindowStartupLocation="CenterOwner">
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:JediEdit.Views"
+             x:Class="JediEdit.Views.MaterialPlayer">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
     <StackPanel Margin="16,10" Spacing="5">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
@@ -12,7 +10,7 @@
                   AutomationProperties.Name="Game renderer" />
         <Button Grid.Column="3" Content="Reset camera" Click="Reset" VerticalAlignment="Center" />
       </Grid>
-      <TextBlock x:Name="Status" Text="Starting OpenGL…" TextWrapping="Wrap" />
+      <TextBlock x:Name="Status" TextWrapping="Wrap" />
       <TextBlock x:Name="TargetInfo" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
       <StackPanel x:Name="MaterialPanel" IsVisible="False" Spacing="6">
         <WrapPanel>
@@ -32,7 +30,7 @@
         <TextBlock x:Name="LightingInputs" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
         <views:LightControls x:Name="LightPanel" IsVisible="False" Viewport="{Binding #Viewport}" />
         <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">
-          <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
+          <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" />
         </ScrollViewer>
       </StackPanel>
     </StackPanel>
@@ -42,21 +40,6 @@
     <Border Grid.Row="1" x:Name="Loading" IsVisible="False" Background="{DynamicResource BgPanel}">
       <TextBlock Text="Loading material…" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
-    <StackPanel Grid.Row="2" Margin="16,8,16,12" Spacing="6">
-      <Grid ColumnDefinitions="*,Auto">
-        <Slider x:Name="Timeline" Minimum="0" SmallChange="0.1" LargeChange="1"
-                AutomationProperties.Name="Playback position in seconds" />
-        <TextBlock Grid.Column="1" x:Name="TimeLabel" VerticalAlignment="Center" Margin="12,0,0,0" />
-      </Grid>
-      <WrapPanel VerticalAlignment="Center">
-        <Button x:Name="PlayPause" Click="TogglePlayback" MinWidth="68" Margin="0,0,8,0" />
-        <Button Content="Restart" Click="RestartPlayback" Margin="0,0,12,0" />
-        <CheckBox x:Name="Loop" Content="Loop" Margin="0,0,12,0" />
-        <TextBlock Text="Speed" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <ComboBox x:Name="Speed" MinWidth="78" AutomationProperties.Name="Playback speed" />
-      </WrapPanel>
-      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}"
-                 Text="Orbit with left drag or arrows   ·   Pan with right drag or Shift + arrows   ·   Zoom with wheel or +/−   ·   Home resets" />
-    </StackPanel>
+    <views:PlaybackBar Grid.Row="2" x:Name="Playback" Margin="16,8,16,12" />
   </Grid>
-</Window>
+</UserControl>

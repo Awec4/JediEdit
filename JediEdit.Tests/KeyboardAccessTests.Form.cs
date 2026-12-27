@@ -241,7 +241,7 @@ public sealed partial class KeyboardAccessTests
         await vm.TrySelectRowAsync(vm.Rows[0]);
         await vm.ShowRelatedAsync(vm.Rows[0]);
         Find<TabControl>(window, t => t.Name == "EditorTabs").SelectedItem =
-            window.GetVisualDescendants().OfType<TabItem>().Single(t => t.Name == "ModelTab");
+            window.GetVisualDescendants().OfType<TabItem>().Single(t => t.Name == "PreviewTab");
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.IsShowingRelated);
 

@@ -5,32 +5,40 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 
 namespace JediEdit.Views;
 
-public partial class ViewportWindow : Window
+/// <summary>Shows a material on a test shape. Every control changes only the preview.</summary>
+public partial class MaterialPlayer : UserControl
 {
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private PlaybackClock Clock => Viewport.Playback;
-    private bool _updatingTimeline;
     private CompiledMaterial? _material;
+    /// <summary>The last material that was asked for. A refresh is only displayed once its images are ready.</summary>
+    private MaterialPreview? _requested;
     private MaterialPreview? _preview;
+    /// <summary>What the user picked. A material that this renderer reads from another file opens in its own one.</summary>
+    private GameRenderer _chosenTarget;
+    private bool _turntableChosen;
+    private bool _settingTurntable;
     private bool _openingPreview;
     private PreparedMaterial? _prepared;
     private CancellationTokenSource? _loading;
     private int _displayedFrame = -1;
 
-    public ViewportWindow()
+    public MaterialPlayer()
     {
         InitializeComponent();
         ShapeSelector.ItemsSource = Enum.GetValues<PreviewShape>();
         ShapeSelector.SelectedItem = PreviewShape.Plane;
         ShapeSelector.SelectionChanged += (_, _) => UpdateShape();
         Tile.IsCheckedChanged += (_, _) => UpdateShape();
-        Turntable.IsCheckedChanged += (_, _) => RefreshPlayback();
+        Turntable.IsCheckedChanged += (_, _) =>
+        {
+            _turntableChosen |= !_settingTurntable;
+            Playback.Refresh();
+        };
         PassSelector.SelectionChanged += (_, _) => UpdateShape();
         Solo.IsCheckedChanged += (_, _) => UpdateShape();
         Glow.IsCheckedChanged += (_, _) => UpdateShape();
@@ -40,45 +48,26 @@ public partial class ViewportWindow : Window
             if (RendererSelector.SelectedItem is not GameRenderer target) return;
             Viewport.Target = target;
             UpdateTargetInfo();
-            if (_openingPreview || _preview is not { } preview || preview.For(target).Material == _material) return;
-            int pass = PassSelector.SelectedIndex;
-            int stage = _material != null && pass >= 0 ? _material.Passes[pass].Stage : preview.Stage;
-            await SetMaterialAsync(preview.For(target).Material, preview.Textures, stage);
+            if (_openingPreview) return;
+            _chosenTarget = target;
+            if (_requested is not { } preview || preview.For(target).Material == _material) return;
+            await SetMaterialAsync(preview, SelectedStage ?? preview.Stage, keepPicture: false);
         };
         RendererSelector.SelectedItem = Viewport.Target;
-        ConfigurePlayback();
-        // An unavailable graphics backend can prevent all GL callbacks.
-        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timeout.Tick += (_, _) =>
-        {
-            timeout.Stop();
-            Status.Text = "No OpenGL frame yet. Check graphics support or reopen the preview.";
-        };
-        Viewport.StatusChanged += message =>
-        {
-            timeout.Stop();
-            if (Status.Text != message) Status.Text = message;
-        };
-        Opened += (_, _) =>
-        {
-            if (Status.Text == "Starting OpenGL…") timeout.Start();
-            Viewport.Focus();
-        };
-        Closed += (_, _) =>
-        {
-            _loading?.Cancel();
-            timeout.Stop();
-            _timer.Stop();
-        };
+        _chosenTarget = Viewport.Target;
+        Playback.Refreshed += UpdateImagePath;
+        Playback.Attach(Viewport, Status, [0.25, 0.5, 1, 1.5, 2, 4], 0.1, () => Turntable.IsChecked == true);
     }
+
+    public void FocusView() => Viewport.Focus();
+    public void CancelLoading() => _loading?.Cancel();
+
+    private int? SelectedStage => _material != null && PassSelector.SelectedIndex is >= 0 and var pass && pass < _material.Passes.Count
+        ? _material.Passes[pass].Stage : null;
 
     private void UpdateTargetInfo()
     {
-        if (_material == null)
-        {
-            TargetInfo.Text = $"{Viewport.Target} shading   ·   {Viewport.GameShading} on the vertex-colour test scene";
-            return;
-        }
+        if (_material == null) return;
         int count = _material.Passes.Count;
         string display = Solo.IsChecked == true ? "Solo stage"
             : count == 1 ? "1 pass" : $"{count} passes in shader order";
@@ -91,51 +80,73 @@ public partial class ViewportWindow : Window
             TargetInfo.Text += $"{Environment.NewLine}{version.Source}" + (version.Note.Length == 0 ? "" : $"   ·   {version.Note}");
     }
 
-    /// <summary>Opens the selected definition, in a renderer that reads its file if the current one does not.</summary>
+    /// <summary>Opens the selected definition, in a renderer that reads its file if the chosen one does not. A new
+    /// version of the material that is already open keeps the renderer, stage, Solo and time.</summary>
     public Task SetPreviewAsync(MaterialPreview preview)
     {
-        _preview = preview;
-        if (!preview.For(Viewport.Target).IsSelected)
-        {
-            _openingPreview = true;
-            try { RendererSelector.SelectedItem = preview.OwnTarget; }
-            finally { _openingPreview = false; }
-        }
-        return SetMaterialAsync(preview.For(Viewport.Target).Material, preview.Textures, preview.Stage);
+        var last = _requested;
+        _requested = preview;
+        if (last is { Source: { } source } old && source == preview.Source && old.Textures == preview.Textures)
+            return SetMaterialAsync(preview, (old.Stage == preview.Stage ? SelectedStage : null) ?? preview.Stage,
+                keepPicture: _prepared != null);
+
+        _openingPreview = true;
+        try { RendererSelector.SelectedItem = preview.For(_chosenTarget).IsSelected ? _chosenTarget : preview.OwnTarget; }
+        finally { _openingPreview = false; }
+        Clock.Seek(TimeSpan.Zero);
+        return SetMaterialAsync(preview, preview.Stage, keepPicture: false);
     }
 
-    private async Task SetMaterialAsync(CompiledMaterial material, TextureLoader textures, int stage)
+    private void Display(MaterialPreview preview, CompiledMaterial material, int stage)
     {
-        if (material.Passes.Count == 0) throw new ArgumentException("A texture pass is required.", nameof(material));
-        Title = $"JediEdit · {material.Name}";
-        MinWidth = 520;
-        MinHeight = 520;
-        if (_material == null)
+        _preview = preview;
+        if (!_turntableChosen)
+        {
+            _settingTurntable = true;
             Turntable.IsChecked = !material.Passes.Any(p => p.Animation != null || p.RgbWave != null ||
                 p.AlphaWave != null || !p.Modifiers.IsEmpty);
+            _settingTurntable = false;
+        }
         _material = material;
-        Clock.SetDuration(material.Duration);
-        _loading?.Cancel();
-        using var loading = new CancellationTokenSource();
-        _loading = loading;
         _prepared = null;
+        Playback.SetDuration(material.Duration);
         Glow.IsVisible = material.Passes.Any(p => p.Glow);
         LightPanel.IsVisible = material.Passes.Any(p => p.Lighting != null);
         LightingInputs.IsVisible = false;
-        Solo.IsChecked = false;
         MaterialPanel.IsVisible = true;
-        UpdateTargetInfo();
         PassSelector.SelectedIndex = -1;
         PassSelector.ItemsSource = material.Passes.Select(p => p.Label).ToArray();
         PassSelector.SelectedIndex = material.Passes.Select((p, i) => (p.Stage, Index: i))
             .FirstOrDefault(p => p.Stage == stage).Index;
-        Warnings.Text = string.Join(Environment.NewLine, _material.Diagnostics);
-        RefreshPlayback();
-        Loading.IsVisible = true;
+        Warnings.Text = string.Join(Environment.NewLine, material.Diagnostics);
+        UpdateTargetInfo();
+        Playback.Refresh();
+    }
+
+    private async Task SetMaterialAsync(MaterialPreview preview, int stage, bool keepPicture)
+    {
+        var material = preview.For(Viewport.Target).Material;
+        if (material.Passes.Count == 0) throw new ArgumentException("A texture pass is required.", nameof(preview));
+        var textures = preview.Textures;
+        _loading?.Cancel();
+        using var loading = new CancellationTokenSource();
+        _loading = loading;
+        if (!keepPicture)
+        {
+            Solo.IsChecked = false;
+            Display(preview, material, stage);
+        }
+        Loading.IsVisible = !keepPicture;
         try
         {
             var prepared = await Task.Run(() => MaterialCompiler.Prepare(material, textures, loading.Token));
             if (loading.IsCancellationRequested) return;
+            if (keepPicture)
+            {
+                bool solo = Solo.IsChecked == true && material.Passes.Any(p => p.Stage == stage);
+                Display(preview, material, stage);
+                Solo.IsChecked = solo;
+            }
             _prepared = prepared;
             var issues = prepared.Passes.ToArray().Where(p => p.Diagnostic != null)
                 .Select(p => $"Stage {p.Definition.Stage}: {p.Diagnostic}");
@@ -187,81 +198,6 @@ public partial class ViewportWindow : Window
             : $"Frame {frame + 1}/{pass.Animation.Paths.Count}   ·   {pass.Animation.Paths[frame]}";
         ImagePath.Text = path;
         ImagePath.SetValue(ToolTip.TipProperty, path);
-    }
-
-    private void ConfigurePlayback()
-    {
-        Timeline.ValueChanged += (_, _) =>
-        {
-            if (_updatingTimeline) return;
-            Clock.Seek(TimeSpan.FromSeconds(Timeline.Value));
-            RefreshPlayback();
-        };
-        Loop.IsChecked = Clock.Loop;
-        Loop.IsCheckedChanged += (_, _) =>
-        {
-            Clock.Loop = Loop.IsChecked == true;
-            RefreshPlayback();
-        };
-        double[] rates = [0.25, 0.5, 1, 1.5, 2, 4];
-        Speed.ItemsSource = Array.ConvertAll(rates, rate => $"{rate}×");
-        Speed.SelectedIndex = Array.IndexOf(rates, Clock.Speed);
-        Speed.SelectionChanged += (_, _) =>
-        {
-            if (Speed.SelectedIndex < 0) return;
-            Clock.Speed = rates[Speed.SelectedIndex];
-            RefreshPlayback();
-        };
-        _timer.Tick += (_, _) =>
-        {
-            Clock.Tick();
-            RefreshPlayback();
-        };
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == IsVisibleProperty || e.Property == WindowStateProperty)
-                UpdateVisibility();
-        };
-        UpdateVisibility();
-    }
-
-    private void UpdateVisibility()
-    {
-        Clock.SetSuspended(!IsVisible || WindowState == WindowState.Minimized);
-        RefreshPlayback();
-    }
-
-    private void TogglePlayback(object? sender, RoutedEventArgs e)
-    {
-        if (Clock.IsPlaying) Clock.Pause();
-        else Clock.Play();
-        RefreshPlayback();
-    }
-
-    private void RestartPlayback(object? sender, RoutedEventArgs e)
-    {
-        Clock.Restart();
-        RefreshPlayback();
-    }
-
-    private void RefreshPlayback()
-    {
-        _updatingTimeline = true;
-        try
-        {
-            Timeline.Maximum = Clock.Duration.TotalSeconds;
-            Timeline.Value = Clock.Position.TotalSeconds;
-        }
-        finally
-        {
-            _updatingTimeline = false;
-        }
-        PlayPause.Content = Clock.IsPlaying ? "Pause" : "Play";
-        TimeLabel.Text = $"{Clock.Position.TotalSeconds:0.00} / {Clock.Duration.TotalSeconds:0.00} s";
-        _timer.IsEnabled = Clock.IsRunning;
-        UpdateImagePath();
-        if (IsVisible && WindowState != WindowState.Minimized)
-            Viewport.SamplePlayback(_material == null || Turntable.IsChecked == true);
     }
 
     private void Reset(object? sender, RoutedEventArgs e) => Viewport.ResetCamera();

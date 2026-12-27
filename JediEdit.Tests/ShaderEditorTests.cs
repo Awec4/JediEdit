@@ -49,7 +49,7 @@ public sealed class ShaderEditorTests : TempFolderTests
             .Replace("CuLL", "deformVertexes  autoSprite // keep\r\n\tCuLL");
         await Open(original);
         Form.SelectedTab = Form.Blocks[1];
-        var preview = Form.CreateMaterialPreview()!.Value;
+        var preview = _vm.OpenPreview()!.Material!.Value;
         var pass = Assert.Single(preview.Material.Passes);
         Assert.Equal(preview.Stage, pass.Stage);
         Assert.True(pass.Glow);
@@ -57,7 +57,7 @@ public sealed class ShaderEditorTests : TempFolderTests
         Assert.Equal(File.RawBytes, File.ToBytes());
         Assert.False(File.HasPendingEdits);
         Assert.IsType<BoolFieldViewModel>(Stage.Fields.Single(f => f.Key == "glow")).Checked = false;
-        Assert.False(Assert.Single(Form.CreateMaterialPreview()!.Value.Material.Passes).Glow);
+        Assert.False(Assert.Single(_vm.OpenPreview()!.Material!.Value.Material.Passes).Glow);
         Assert.Equal(original.Replace("\t\tglow\r\n", ""), _vm.Editor.Text);
     }
 
@@ -66,13 +66,13 @@ public sealed class ShaderEditorTests : TempFolderTests
     {
         await Open();
         Form.SelectedTab = Form.Blocks[1];
-        var preview = Form.CreateMaterialPreview()!.Value;
+        var preview = _vm.OpenPreview()!.Material!.Value;
         Assert.Equal(2, preview.Stage);
         Assert.Same(_profile.Textures, preview.Textures);
         Assert.Equal("gfx/test", preview.Material.Name);
         Assert.False(File.HasPendingEdits);
         Stage.Fields.Single(f => f.Key == "map").Value = "gfx/new";
-        var refreshed = Form.CreateMaterialPreview()!.Value;
+        var refreshed = _vm.OpenPreview()!.Material!.Value;
         Assert.Equal("gfx/glow", preview.Material.Passes[1].Path);
         Assert.Equal("gfx/new", refreshed.Material.Passes[1].Path);
         Assert.Contains("map gfx/new", _vm.Editor.Text);
@@ -84,13 +84,14 @@ public sealed class ShaderEditorTests : TempFolderTests
         await Open();
         _vm.ApplyEditorText(Text.Replace("gfx/other", "gfx/test"));
         await _vm.TrySelectRowAsync(_vm.Rows.Single(r => r.Entry.IsShadowed));
-        var preview = Form.CreateMaterialPreview()!.Value;
+        var preview = _vm.OpenPreview()!.Material!.Value;
         Assert.Equal("gfx/base", preview.Material.Passes[0].Path);
         _vm.ApplyEditorText("gfx/test { { animMap 2 first second } }");
-        Assert.Equal("second", Form.CreateMaterialPreview()!.Value.Material.Passes[0].Animation!.Paths[1]);
+        Assert.Equal("second", _vm.OpenPreview()!.Material!.Value.Material.Passes[0].Animation!.Paths[1]);
         _vm.ApplyEditorText("gfx/test { { animMap invalid } }");
-        Assert.Null(Form.CreateMaterialPreview());
-        Assert.Contains("clampMap", Form.Error);
+        var content = _vm.OpenPreview()!;
+        Assert.Null(content.Material);
+        Assert.Contains("clampMap", content.Message);
     }
 
     [Fact]

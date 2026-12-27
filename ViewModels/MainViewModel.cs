@@ -54,6 +54,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<string, string, Task<CloseChoice>>? confirmClose = null)
     {
         ModelPreview = new() { CurrentEditors = () => (Editor, Form) };
+        SelectionPreview = new(ModelPreview) { CurrentForm = () => Form };
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
@@ -220,7 +221,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Form = BuildFormCore(row.Entry, _activeProfile);
         Editor.IsEnabled = IsRawEditableFor(row);
         Editor.Text = row.Entry.File.RawDisplayText;
-        ModelPreview.RefreshEditor();
+        SelectionPreview.RefreshEditor();
         RefreshDiagnostics();
         RefreshFilteredMembership();
         UpdateStatus();
@@ -393,6 +394,7 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     public ModelPreviewViewModel ModelPreview { get; }
+    public SelectionPreviewViewModel SelectionPreview { get; }
 
     public EntryRowViewModel? SelectedRow
     {
@@ -400,7 +402,7 @@ public sealed partial class MainViewModel : ViewModelBase
         private set
         {
             this.RaiseAndSetIfChanged(ref _selectedRow, value);
-            ModelPreview.SetContext(_activeProfile, value?.Entry);
+            SelectionPreview.SetContext(_activeProfile, value?.Entry);
             RefreshDuplicateDetails();
             RefreshReferences();
             RaiseEditorState();

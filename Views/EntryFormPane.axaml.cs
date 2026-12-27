@@ -17,40 +17,6 @@ namespace JediEdit.Views;
 public partial class EntryFormPane : UserControl
 {
     private FormSubclassItemViewModel? _draggedSubclass;
-    private ViewportWindow? _materialWindow;
-
-    private async void PreviewMaterial(object? sender, RoutedEventArgs e)
-    {
-        if (TopLevel.GetTopLevel(this) is not Window owner ||
-            DataContext is not EntryFormViewModel vm || vm.CreateMaterialPreview() is not { } preview) return;
-        if (_materialWindow == null)
-        {
-            _materialWindow = new ViewportWindow();
-            _materialWindow.Closed += (_, _) => _materialWindow = null;
-        }
-        var loading = _materialWindow.SetPreviewAsync(preview);
-        if (_materialWindow.IsVisible) _materialWindow.Activate();
-        else _materialWindow.Show(owner);
-        await loading;
-    }
-
-    private EffectPreviewWindow? _effectWindow;
-
-    private async void PreviewEffect(object? sender, RoutedEventArgs e)
-    {
-        if (TopLevel.GetTopLevel(this) is not Window owner ||
-            DataContext is not EntryFormViewModel vm || vm.CreateEffectPreview() is not { } preview) return;
-        if (_effectWindow == null)
-        {
-            _effectWindow = new EffectPreviewWindow();
-            _effectWindow.Closed += (_, _) => _effectWindow = null;
-        }
-        var loading = _effectWindow.SetEffectAsync(preview);
-        if (_effectWindow.IsVisible) _effectWindow.Activate();
-        else _effectWindow.Show(owner);
-        await loading;
-    }
-
     public EntryFormPane()
     {
         InitializeComponent();

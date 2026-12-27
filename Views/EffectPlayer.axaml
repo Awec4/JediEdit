@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:JediEdit.Views"
+             x:Class="JediEdit.Views.EffectPlayer">
+  <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
+    <StackPanel Margin="16,10" Spacing="5">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+        <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <ComboBox Grid.Column="1" x:Name="RendererSelector" MinWidth="110"
+                  AutomationProperties.Name="Game renderer" />
+        <ToggleButton Grid.Column="3" x:Name="ListToggle" Content="Primitives" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0"
+                      ToolTip.Tip="Show the list of primitives, to hide them or see one alone" />
+        <Button Grid.Column="4" Content="Reset camera" Click="Reset" VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock x:Name="Status" TextWrapping="Wrap" />
+      <TextBlock x:Name="Info" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+      <ScrollViewer MaxHeight="62" HorizontalScrollBarVisibility="Disabled">
+        <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" />
+      </ScrollViewer>
+    </StackPanel>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+      <ScrollViewer Width="230" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding #ListToggle.IsChecked, TargetNullValue=False}">
+        <StackPanel Margin="16,0,12,8" Spacing="6">
+          <TextBlock Text="Primitives" FontWeight="SemiBold" />
+          <ItemsControl x:Name="Components">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="views:EffectComponent">
+                <StackPanel Margin="0,0,0,4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsShown}" IsEnabled="{Binding CanShow}"
+                              AutomationProperties.HelpText="{Binding Note}"
+                              ToolTip.Tip="Show this primitive in the preview. The file does not change." />
+                    <ToggleButton Grid.Column="1" Content="Solo" IsChecked="{Binding IsSolo}" IsVisible="{Binding CanShow}"
+                                  AutomationProperties.Name="{Binding SoloName}"
+                                  ToolTip.Tip="Show only this primitive" />
+                  </Grid>
+                  <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" FontSize="11"
+                             Foreground="{DynamicResource FgSecondary}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+      <views:PreviewViewport Grid.Column="1" x:Name="Viewport" Focusable="True"
+                             AutomationProperties.Name="3D preview"
+                             AutomationProperties.HelpText="Arrows orbit, Shift and arrows pan, plus and minus zoom, Home resets" />
+      <Border Grid.Column="1" x:Name="Loading" IsVisible="False" Background="{DynamicResource BgPanel}">
+        <TextBlock Text="Loading effect…" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+    </Grid>
+    <views:PlaybackBar Grid.Row="2" x:Name="Playback" Margin="16,8,16,12">
+      <views:PlaybackBar.Extra>
+        <Button x:Name="OptionsButton" Content="Options" ToolTip.Tip="Repeat, floor and random seed">
+          <Button.Flyout>
+            <Flyout Placement="TopEdgeAlignedLeft">
+              <StackPanel Spacing="6">
+                <CheckBox x:Name="Repeat" Content="Repeat" />
+                <CheckBox x:Name="Floor" Content="Floor"
+                          ToolTip.Tip="Show a floor that receives the lights of the effect" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="Seed" VerticalAlignment="Center" />
+                  <NumericUpDown x:Name="Seed" Minimum="0" Maximum="999999" Value="0" Increment="1" FormatString="0" MinWidth="120"
+                                 AutomationProperties.Name="Seed"
+                                 ToolTip.Tip="Each seed gives other random values. The same seed always looks the same." />
+                </StackPanel>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </views:PlaybackBar.Extra>
+    </views:PlaybackBar>
+  </Grid>
+</UserControl>

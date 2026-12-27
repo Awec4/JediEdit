@@ -9,10 +9,15 @@ namespace JediEdit.Services.Preview;
 /// the definition being edited.</summary>
 public sealed record MaterialVersion(CompiledMaterial Material, string Source, string Note, bool IsSelected);
 
+/// <summary>The row a preview was made from, so that a player can tell a refresh from another choice.</summary>
+public sealed record PreviewSource(GameFile File, string? BlockPath, int BlockIndex);
+
 /// <summary>A snapshot of the selected definition and of what each game renderer uses for its name.</summary>
 public readonly record struct MaterialPreview(CompiledMaterial Material, TextureLoader Textures, int Stage,
     MaterialVersion Classic, MaterialVersion Rend2, GameRenderer OwnTarget)
 {
+    public PreviewSource? Source { get; init; }
+
     /// <summary>Vulkan reads the same files as Classic.</summary>
     public MaterialVersion For(GameRenderer target) => target == GameRenderer.Rend2 ? Rend2 : Classic;
 

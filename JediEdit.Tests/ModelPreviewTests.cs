@@ -116,7 +116,7 @@ public sealed class ModelPreviewTests
             var vm = main.ModelPreview;
             await main.TrySelectRowAsync(main.Rows.Single(r => r.Entry.BlockPath == "one"));
             Assert.Null(vm.Preview);
-            vm.Active = true;
+            main.SelectionPreview.TabActive = true;
             await vm.Loading;
             Assert.Equal("models/hilt.md3", Assert.Single(vm.Paths));
             Assert.Equal(6, vm.Preview!.Surfaces.Sum(surface => surface.Count));

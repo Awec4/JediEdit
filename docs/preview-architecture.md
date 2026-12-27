@@ -30,7 +30,7 @@ source, file length and UTC modification time (of the archive for PK3s).
 Updating profile settings clears it. Call `Textures.Clear()` after external
 replacements that preserve both file size and timestamp.
 
-Steps 02 and R1 add a non-modal `ViewportWindow` owned by the main window.
+`PreviewWindow` is non-modal and owned by the main window.
 `PreviewViewport` handles input and requests frames on demand. Its child
 `OpenGlPreviewSurface` owns the Avalonia callbacks, physical pixel sizing
 and framebuffer selection. A different graphics API can supply its own surface.
@@ -85,7 +85,7 @@ monotonic elapsed time through `TimeProvider`. The window timer only requests
 updates while playback is running. Suspension preserves play intent and
 excludes hidden time. Seeking pauses. The prototype samples a turntable
 transform independently of the camera and passes both sample time and model
-transform through `PreviewFrame`. The Model tab drives its material and pose
+transform through `PreviewFrame`. The Preview tab drives its material and pose
 clocks from one timer. Either can run while the other is paused.
 
 R2 stores the game target in the preview session. Changing it requests a
@@ -128,7 +128,7 @@ Templates/formats/
 ViewModels/
   ModelPreviewViewModel.cs  ShaderEditorViewModel.cs  EffectEditorViewModel.cs
 Views/
-  MainView.axaml (Model tab)  ShaderEditorView.axaml    EffectEditorView.axaml
+  MainView.axaml (Preview tab)  ShaderEditorView.axaml    EffectEditorView.axaml
   PreviewViewport.cs
 ```
 
@@ -298,9 +298,16 @@ Loop values of −1 and 0 mean play once and repeat the entire clip respectively
 A positive value counts trailing frames to repeat. The clock wraps elapsed
 time into that tail and the final interval blends into its first pose.
 
-## Model tab
+## Preview tab
 
-The Model tab binds to `MainViewModel.ModelPreview`. On activation it gets
+`SelectionPreviewViewModel` picks what the tab shows for the selected row. Effects and materials become a
+`PreviewContent`, a snapshot of the committed document, which is replaced after each edit. It is only made while the
+tab or a `PreviewWindow` displays it. `PreviewPane` hands it to `EffectPlayer` or `MaterialPlayer`. Both
+compare `PreviewSource` to tell a new version of the same row from another row. A new version keeps
+the settings and the old picture until its materials are loaded. `PlaybackBar` pauses while it is hidden.
+Other rows, and **Browse models**, activate the model viewer.
+
+The model viewer binds to `MainViewModel.ModelPreview`. On activation it gets
 paths from `AssetIndex.GetModelPaths` and follows MD3 and GLM references from
 the existing FA tokens. `ModelPreviewViewModel.Fields` reads the selected block
 or MBCH ClassInfo and overlays dirty form values. Pending raw text takes
@@ -416,7 +423,7 @@ the preview drops the new one. Playback ends after 30 seconds at most.
 
 ## Effect preview
 
-`EffectPreviewWindow` plays an `EffectPreview`, which is a copy of the primitives. Its switches, seed,
+`EffectPlayer` plays an `EffectPreview`, which is a copy of the primitives. Its switches, seed,
 floor and playback never reach the document. For each frame:
 
 1. `EffectSimulator` finds the live copies.

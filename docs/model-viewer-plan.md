@@ -309,7 +309,7 @@ MD3 limits separately when exceeded. Both warnings allow inspection.
 
 ### 04. Connect the first preview (01–03, R1)
 
-Implemented in the **Model** tab and [ModelPreviewViewModel](../ViewModels/ModelPreviewViewModel.cs).
+Implemented in the **Preview** tab (first named Model) and [ModelPreviewViewModel](../ViewModels/ModelPreviewViewModel.cs).
 Browse loaded MD3 paths or follow a selected entry's first MD3 reference.
 The shared viewport displays the first pose with neutral lighting, camera
 controls, counts and compatibility warnings. Hiding the tab, switching assets
@@ -355,7 +355,7 @@ for the two exporter variations accepted with warnings.
 
 Implemented in [SkinResolver](../Services/Preview/SkinResolver.cs) and
 [ModelMaterialResolver](../Services/Preview/ModelMaterialResolver.cs).
-The Model tab supports automatic and manual skin selection, embedded
+The Preview tab supports automatic and manual skin selection, embedded
 materials, hidden surfaces and direct texture fallback. Surface ranges
 share S4–S7 compilation, image preparation, animation and glow.
 
@@ -374,7 +374,7 @@ errors. Damage overlays remain available separately on vehicles.
 ### 07. Connect editor fields (04–06)
 
 Implemented in [ModelPreviewViewModel](../ViewModels/ModelPreviewViewModel.Fields.cs).
-The [Model tab](user-guide.md#3d-preview) follows MBCH appearances, SAB hilts
+The [Preview tab](user-guide.md#3d-preview) follows MBCH appearances, SAB hilts
 and explicit WPN models from the current form or raw editor without writing
 back. [Regression tests](../JediEdit.Tests/EditorModelPreviewTests.cs) cover
 pending edits, selection, revert and loose and archive round trips.
@@ -443,7 +443,7 @@ time and allocations before deciding whether GPU skinning is needed.
 ### 11. Browse named animations (07, 10)
 
 Implemented in [AnimationClip](../Services/Preview/AnimationClip.cs) and
-[Md3Timeline](../Services/Preview/Md3Timeline.cs). The Model tab searches
+[Md3Timeline](../Services/Preview/Md3Timeline.cs). The Preview tab searches
 clips beside the referenced GLA and keeps raw frames available. Tests cover
 reverse sampling, partial loops, invalid ranges, missing configuration and
 returning to raw frames.
@@ -459,7 +459,7 @@ configuration. Verify standing, running and combat clips on a local character.
 
 ### 12. Attach weapons and hilts (07, 10)
 
-Implemented in [Equipment](../Rendering/Equipment.cs). The Model tab attaches
+Implemented in [Equipment](../Rendering/Equipment.cs). The Preview tab attaches
 one MD3 or GLM to either hand. The main picker still opens standalone models.
 
 On Windows with Avalonia Headless, the Classic target and no game running,
@@ -533,7 +533,7 @@ local corpus no effect reached a limit when played once. The MB2 .dlls were not 
 
 P2 to P4 add [EffectMotion](../Services/Preview/EffectMotion.cs),
 [EffectMaterials](../Services/Preview/EffectMaterials.cs), [EffectScene](../Rendering/EffectScene.cs)
-and the [effect window](../Views/EffectPreviewWindow.axaml.cs). Motion, curves and sprite corners follow
+and the [effect player](../Views/EffectPlayer.axaml.cs). Motion, curves and sprite corners follow
 the same OpenJK revision. [Scene tests](../JediEdit.Tests/EffectSceneTests.cs) cover the evidence below.
 On Windows 10 with ANGLE (OpenGL ES 3.0), a synthetic effect with all drawn types was compared at 20, 400,
 900 and 1200 ms. Sprites, tails, the light on the floor and the flash looked as expected and were gone after

@@ -203,7 +203,7 @@ public sealed class Rend2MaterialTests : TempFolderTests
         var material = Pack("m", "shaders/test.mtr", Replacement);
         var vm = await Open();
         await vm.TrySelectRowAsync(Row(vm, shader, "gfx/a"));
-        var preview = vm.Form!.CreateMaterialPreview()!.Value;
+        var preview = vm.OpenPreview()!.Material!.Value;
         Assert.Equal(GameRenderer.Classic, preview.OwnTarget);
         Assert.Same(preview.Material, preview.For(GameRenderer.Vulkan).Material);
         var rend2 = preview.For(GameRenderer.Rend2);
@@ -213,17 +213,17 @@ public sealed class Rend2MaterialTests : TempFolderTests
         Assert.Contains(rend2.Material.Diagnostics, d => d.Contains("normalMap"));
 
         await vm.TrySelectRowAsync(Row(vm, shader, "gfx/c"));
-        preview = vm.Form!.CreateMaterialPreview()!.Value;
+        preview = vm.OpenPreview()!.Material!.Value;
         Assert.True(preview.Rend2.IsSelected);
         Assert.Contains("Rend2 has no definition", preview.Rend2.Note);
 
         await vm.TrySelectRowAsync(Row(vm, material, "gfx/a"));
-        preview = vm.Form!.CreateMaterialPreview()!.Value;
+        preview = vm.OpenPreview()!.Material!.Value;
         Assert.Equal(GameRenderer.Rend2, preview.OwnTarget);
         Assert.True(preview.Rend2.IsSelected);
         Assert.Equal("gfx/one", Assert.Single(preview.Classic.Material.Passes).Path);
         await vm.TrySelectRowAsync(Row(vm, material, "gfx/new"));
-        Assert.Contains("Classic and Vulkan have no definition", vm.Form!.CreateMaterialPreview()!.Value.Classic.Note);
+        Assert.Contains("Classic and Vulkan have no definition", vm.OpenPreview()!.Material!.Value.Classic.Note);
         Assert.All(_profile.Files, f => Assert.False(f.HasPendingEdits));
     }
 

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using JediEdit.Models.Game;
@@ -85,8 +86,10 @@ public sealed partial class KeyboardAccessTests
     [Fact]
     public Task PreviewWindow_NamesControls() => Run(() =>
     {
-        var window = new ViewportWindow();
+        var window = new PreviewWindow();
         window.Show();
+        Find<MaterialPlayer>(window).IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
         Find<StackPanel>(window, p => p.Name == "MaterialPanel").IsVisible = true;
         Assert.True(CheckNames(window, "3D preview") >= 12);
         window.Close();
@@ -100,14 +103,16 @@ public sealed partial class KeyboardAccessTests
             Write("t.mtr", "gfx/a { { map $whiteimage } { map $whiteimage } }\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mtr"));
         await WaitForForm(vm);
-        var window = new ViewportWindow();
+        var window = new PreviewWindow();
         window.Show();
+        Find<MaterialPlayer>(window).IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
         var renderer = Find<ComboBox>(window, c => c.Name == "RendererSelector");
         var passes = Find<ComboBox>(window, c => c.Name == "PassSelector");
         var info = Find<TextBlock>(window, t => t.Name == "TargetInfo");
         Assert.Equal(GameRenderer.Classic, renderer.SelectedItem);
 
-        await window.SetPreviewAsync(vm.Form!.CreateMaterialPreview()!.Value);
+        await Find<MaterialPlayer>(window).SetPreviewAsync(vm.OpenPreview()!.Material!.Value);
         Assert.Equal(GameRenderer.Rend2, renderer.SelectedItem);
         Assert.Equal(2, passes.ItemCount);
         Assert.Contains("t.mtr", info.Text);
@@ -138,9 +143,11 @@ public sealed partial class KeyboardAccessTests
         var (vm, main) = Open(Write("t.shader", "gfx/a { { map $whiteimage\nrgbGen lightingDiffuse\n} }\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single());
         await WaitForForm(vm);
-        var window = new ViewportWindow();
+        var window = new PreviewWindow();
         window.Show();
-        await window.SetPreviewAsync(vm.Form!.CreateMaterialPreview()!.Value);
+        Find<MaterialPlayer>(window).IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
+        await Find<MaterialPlayer>(window).SetPreviewAsync(vm.OpenPreview()!.Material!.Value);
         var panel = Find<LightControls>(window, _ => true);
         var info = Find<TextBlock>(window, t => t.Name == "TargetInfo");
         Assert.False(panel.IsVisible);
@@ -175,15 +182,25 @@ public sealed partial class KeyboardAccessTests
         await vm.TrySelectRowAsync(vm.Rows.Single());
         await WaitForForm(vm);
         string text = vm.SelectedRow!.Entry.File.CurrentText;
-        var window = new EffectPreviewWindow();
+        var window = new PreviewWindow();
         window.Show();
-        await window.SetEffectAsync(vm.Form!.CreateEffectPreview()!);
+        var player = Find<EffectPlayer>(window);
+        player.IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
+        // The options are only in the tree while their menu is open.
+        var options = Find<Button>(window, b => b.Name == "OptionsButton");
+        var seed = (NumericUpDown)Option("Seed");
+        var floor = (CheckBox)Option("Floor");
+        var repeat = (CheckBox)Option("Repeat");
+        Control Option(string name) => ((StackPanel)((Flyout)options.Flyout!).Content!).GetLogicalDescendants()
+            .OfType<Control>().Single(c => c.Name == name);
+        await player.SetEffectAsync(vm.OpenPreview()!.Effect!);
         Dispatcher.UIThread.RunJobs();
         Assert.True(CheckNames(window, "3D preview") >= 14);
         var info = Find<TextBlock>(window, t => t.Name == "Info");
         Assert.Contains("2 of 3 primitives shown", info.Text);
         Assert.Contains("1 cannot be shown", info.Text);
-        Assert.True(Find<CheckBox>(window, c => c.Name == "Floor").IsChecked);
+        Assert.True(floor.IsChecked);
 
         var sound = Find<CheckBox>(window, c => AccessibleName(c) == "Sound 3");
         Assert.False(sound.IsEnabled);
@@ -202,38 +219,207 @@ public sealed partial class KeyboardAccessTests
         Assert.False(solo.IsChecked);
 
         // Refreshing keeps what the user chose.
-        await window.SetEffectAsync(vm.Form!.CreateEffectPreview()!);
+        await player.SetEffectAsync(vm.OpenPreview()!.Effect!);
         Assert.Contains("Only Light 2", info.Text);
         Dispatcher.UIThread.RunJobs();
         Assert.False(Find<CheckBox>(window, c => AccessibleName(c) == "Particle 1").IsChecked);
-        Find<NumericUpDown>(window, n => n.Name == "Seed").Value = 7;
-        Find<CheckBox>(window, c => c.Name == "Repeat").IsChecked = true;
+        seed.Value = 7;
+        repeat.IsChecked = true;
         var timeline = Find<Slider>(window, s => s.Name == "Timeline");
         Assert.Equal(30, timeline.Maximum);
 
         // Another effect starts afresh. Its materials are not ready yet, so the controls must wait for them.
-        var preview = vm.Form!.CreateEffectPreview()!;
+        var preview = vm.OpenPreview()!.Effect!;
         var primitives = preview.Effect.Primitives;
-        var loading = window.SetEffectAsync(preview with
+        var loading = player.SetEffectAsync(preview with
         {
             Name = "other.efx",
             Effect = preview.Effect with { Primitives = [primitives[0] with { Life = new(5000) }, .. primitives.Skip(1)] }
         });
         Assert.False(loading.IsCompleted);
-        Assert.Equal(0, Find<NumericUpDown>(window, n => n.Name == "Seed").Value);
-        Assert.False(Find<CheckBox>(window, c => c.Name == "Repeat").IsChecked);
+        Assert.Equal(0, seed.Value);
+        Assert.False(repeat.IsChecked);
         Assert.Equal(30, timeline.Maximum);
-        Find<NumericUpDown>(window, n => n.Name == "Seed").Value = 3;
+        seed.Value = 3;
         Assert.Equal(30, timeline.Maximum);
         await loading;
         Assert.InRange(timeline.Maximum, 5, 6);
-        Assert.Equal(3, Find<NumericUpDown>(window, n => n.Name == "Seed").Value);
+        Assert.Equal(3, seed.Value);
         Assert.Contains("2 of 3 primitives shown", info.Text);
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(text, vm.SelectedRow.Entry.File.CurrentText);
         window.Close();
         main.Close();
     });
+
+    [Fact]
+    public Task PreviewTab_FollowsTheSelectionAndEdits() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("a.efx", "Particle\n{\n\tlife 500\n}\n\nLight\n{\n\tlife 500\n}\n"),
+            Write("b.efx", "Light\n{\n\tlife 500\n}\n"), Write("empty.efx", "repeatDelay 300\n"),
+            Write("m.shader", "gfx/a { { map $whiteimage } }\n"), Write("c.mbtc", "name \"x\"\n"));
+        await Select("a.efx");
+        Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
+        Assert.True(vm.SelectionPreview.TabActive);
+        Assert.False(vm.ModelPreview.Active);
+        var pane = Find<PreviewPane>(main);
+        var effects = Find<EffectPlayer>(pane);
+        var info = Find<TextBlock>(effects, t => t.Name == "Info");
+        await Settle(pane);
+        Assert.True(effects.IsEffectivelyVisible);
+        Assert.Contains("2 of 2 primitives", info.Text);
+        Assert.False(Find<ComboBox>(main, c => c.Name == "ModelSkin").IsEffectivelyVisible);
+        Assert.True(CheckNames(main, "Preview tab") > 20);
+
+        // Hidden primitives survive an edit of the same effect.
+        Find<ToggleButton>(effects, b => b.Name == "ListToggle").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Find<CheckBox>(effects, c => AccessibleName(c) == "Particle 1").IsChecked = false;
+        vm.ApplyEditorText(vm.Editor.Text + "\nLight\n{\n\tlife 500\n}\n");
+        await Settle(pane);
+        Assert.Contains("2 of 3 primitives", info.Text);
+
+        await Select("b.efx");
+        await Settle(pane);
+        Assert.Contains("1 of 1 primitives", info.Text);
+
+        await Select("empty.efx");
+        Assert.False(effects.IsVisible);
+        Assert.True(Find<TextBlock>(pane, t => t.Text == "This effect has no primitives to preview.").IsEffectivelyVisible);
+
+        await Select("gfx/a");
+        await Settle(pane);
+        Assert.True(Find<MaterialPlayer>(pane).IsEffectivelyVisible);
+
+        await Select("c.mbtc");
+        Assert.False(pane.IsVisible);
+        Assert.True(vm.ModelPreview.Active);
+        Assert.True(Find<ComboBox>(main, c => c.Name == "ModelSkin").IsEffectivelyVisible);
+        Assert.False(Find<Button>(main, b => b.Name == "OpenPreviewWindow").IsEffectivelyVisible);
+
+        // The model viewer stays reachable from an effect, until another row is selected.
+        await Select("b.efx");
+        Assert.False(vm.ModelPreview.Active);
+        Find<ToggleButton>(main, b => b.Name == "BrowseModels").Focus();
+        Press(main, PhysicalKey.Space);
+        Assert.True(vm.ModelPreview.Active);
+        Assert.False(pane.IsVisible);
+        await Select("a.efx");
+        Assert.True(pane.IsVisible);
+        main.Close();
+
+        async Task Select(string name)
+        {
+            await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.DisplayName == name));
+            Dispatcher.UIThread.RunJobs();
+        }
+    });
+
+    [Fact]
+    public Task EffectPlayer_AcceptsChangesWhileANewVersionReplacesTheOldOne() => Run(async () =>
+    {
+        const string light = "Light\n{\n\tlife 500\n}\n";
+        var (vm, main) = Open(Write("a.efx", light));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        vm.SelectionPreview.TabActive = true;
+        var pane = Find<PreviewPane>(main);
+        await Settle(pane);
+        var player = Find<EffectPlayer>(pane);
+        var list = player.GetLogicalDescendants().OfType<ItemsControl>().Single(c => c.Name == "Components");
+        int swaps = 0;
+        list.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != ItemsControl.ItemsSourceProperty) return;
+            swaps++;
+            // The previous scene has no third primitive.
+            ((EffectComponent[])list.ItemsSource!)[2].IsShown = false;
+        };
+        vm.ApplyEditorText(light + light + light);
+        await Settle(pane);
+        Assert.Equal(1, swaps);
+        Assert.Contains("2 of 3 primitives", Find<TextBlock>(player, t => t.Name == "Info").Text);
+        Assert.DoesNotContain("Unable", Find<TextBlock>(player, t => t.Name == "Warnings").Text ?? "");
+        main.Close();
+    });
+
+    [Fact]
+    public Task PreviewWindow_FollowsTheSelectionUntilPinned() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("a.efx", "Light\n{\n\tlife 500\n}\n"),
+            Write("b.efx", "Light\n{\n\tlife 500\n}\n"), Write("c.mbtc", "name \"x\"\n"));
+        await Select("a.efx");
+        Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
+        Find<Button>(main, b => b.Name == "OpenPreviewWindow").Focus();
+        Press(main, PhysicalKey.Enter);
+        var window = Assert.IsType<PreviewWindow>(Assert.Single(main.OwnedWindows));
+        Assert.Contains("a.efx", window.Title);
+        main.Activate();
+        Find<DataGrid>(main, g => g.Name == "EntriesGrid").Focus();
+        Press(main, PhysicalKey.Digit1, RawInputModifiers.Control);
+        Assert.False(vm.SelectionPreview.TabActive);
+
+        await Select("b.efx");
+        Assert.Contains("b.efx", window.Title);
+        await Select("c.mbtc");
+        Assert.Contains("b.efx", window.Title);
+        await window.Loading;
+        Assert.True(CheckNames(window, "Preview window") >= 10);
+
+        var pin = Find<CheckBox>(window, c => c.Name == "Pin");
+        pin.Focus();
+        Press(window, PhysicalKey.Space);
+        await Select("a.efx");
+        Assert.Contains("b.efx", window.Title);
+        Press(window, PhysicalKey.Space);
+        Assert.Contains("a.efx", window.Title);
+        window.Close();
+        Assert.False(vm.SelectionPreview.WindowOpen);
+        Assert.Null(vm.SelectionPreview.Content);
+        main.Close();
+
+        async Task Select(string name)
+        {
+            await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.DisplayName == name));
+            Dispatcher.UIThread.RunJobs();
+        }
+    });
+
+    [Fact]
+    public Task MaterialPlayer_KeepsTheChosenRendererAcrossRows() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.shader", "gfx/a { { map $whiteimage } }\n"), Write("u.shader", "gfx/b { { map $whiteimage } }\n"),
+            Write("t.mtr", "gfx/a { { map $whiteimage } { map $whiteimage } }\n"));
+        Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
+        var pane = Find<PreviewPane>(main);
+        await Select(r => r.Extension == ".mtr");
+        var renderer = Find<ComboBox>(Find<MaterialPlayer>(pane), c => c.Name == "RendererSelector");
+        Assert.Equal(GameRenderer.Rend2, renderer.SelectedItem);
+        // An edit must not take the user back from the definition they compare with.
+        renderer.SelectedItem = GameRenderer.Vulkan;
+        vm.ApplyEditorText(vm.Editor.Text + "\n");
+        await Settle(pane);
+        Assert.Equal(GameRenderer.Vulkan, renderer.SelectedItem);
+        renderer.SelectedItem = GameRenderer.Classic;
+        await Select(r => r.DisplayName == "gfx/b");
+        await Select(r => r.Extension == ".mtr");
+        Assert.Equal(GameRenderer.Rend2, renderer.SelectedItem);
+        await Select(r => r.DisplayName == "gfx/b");
+        Assert.Equal(GameRenderer.Classic, renderer.SelectedItem);
+        main.Close();
+
+        async Task Select(Func<EntryRowViewModel, bool> match)
+        {
+            await vm.TrySelectRowAsync(vm.Rows.Single(match));
+            await Settle(pane);
+        }
+    });
+
+    private static async Task Settle(PreviewPane pane)
+    {
+        Dispatcher.UIThread.RunJobs();
+        await pane.Loading;
+        Dispatcher.UIThread.RunJobs();
+    }
 
     [Fact]
     public Task ComparisonWindow_NamesLinesAndFields() => Run(async () =>

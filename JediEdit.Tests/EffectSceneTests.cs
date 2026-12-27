@@ -443,6 +443,16 @@ public sealed class EffectSceneTests
     }
 
     [Fact]
+    public async Task Materials_NameThePrimitivesThatShareAMissingShaderOnce()
+    {
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        var effect = Read(string.Join("\n", Enumerable.Repeat("Particle {;shaders;[;gfx/none;];}", 5)));
+        var result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic);
+        Assert.StartsWith("Particle 1, Particle 2, Particle 3 and 2 more: 'gfx/none'",
+            Assert.Single(result.Warnings, w => w.Contains("useAlpha")));
+    }
+
+    [Fact]
     public void MaterialTime_StartsWithTheCopyWhenAsked()
     {
         const string shader = "gfx/a { { map $whiteimage\n} }";

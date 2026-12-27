@@ -133,7 +133,7 @@ public partial class MainView : UserControl
         {
             ShortcutAction.FormTab => FormTab,
             ShortcutAction.RawTab => RawTab,
-            ShortcutAction.ModelTab => ModelTab,
+            ShortcutAction.PreviewTab => PreviewTab,
             ShortcutAction.DiagnosticsTab => DiagnosticsTab,
             ShortcutAction.ReferencesTab => ReferencesTab,
             _ => DuplicatesTab
@@ -158,6 +158,22 @@ public partial class MainView : UserControl
             await new ConfirmDialog { Title = "Cannot edit vehicle", Message = ex.Message, IsNotice = true }.ShowDialog(owner);
         }
         finally { button.IsEnabled = true; }
+    }
+
+    private PreviewWindow? _previewWindow;
+
+    private void OnOpenPreviewWindow(object? sender, RoutedEventArgs e)
+    {
+        if (_vm == null || TopLevel.GetTopLevel(this) is not Window owner) return;
+        if (_previewWindow != null)
+        {
+            _previewWindow.Activate();
+            return;
+        }
+
+        _previewWindow = new PreviewWindow(_vm.SelectionPreview);
+        _previewWindow.Closed += (_, _) => _previewWindow = null;
+        _previewWindow.Show(owner);
     }
 
     private void ResetModelCamera(object? sender, RoutedEventArgs e) => ModelViewport.ResetCamera();

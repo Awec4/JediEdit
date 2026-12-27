@@ -230,11 +230,14 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
     }).ToArray() ?? [];
     public Task Loading { get; private set; } = Task.CompletedTask;
 
-    public void SetContext(GameProfile? profile, GameEntry? entry, bool assetsChanged = false)
+    public void SetContext(GameProfile? profile, GameEntry? entry, bool assetsChanged = false, bool? active = null)
     {
+        bool isActive = active ?? _active;
+        bool activeChanged = isActive != _active;
+        if (activeChanged) this.RaiseAndSetIfChanged(ref _active, isActive, nameof(Active));
         bool changed = !ReferenceEquals(profile, _profile);
         bool entryChanged = !ReferenceEquals(entry, _entry);
-        if (!changed && !assetsChanged && !entryChanged) return;
+        if (!changed && !assetsChanged && !entryChanged && !activeChanged) return;
         _profile = profile;
         _entry = entry;
         if (changed || assetsChanged)
@@ -254,6 +257,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         }
         // During row selection the editors still belong to the previous row.
         if (Active) Refresh(readEditors: !entryChanged && !changed);
+        else if (activeChanged) Loading = LoadAsync();
     }
 
     private void Refresh(bool readEditors = true)

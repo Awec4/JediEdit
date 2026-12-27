@@ -63,122 +63,137 @@
         <TabItem Name="RawTab" Header="Raw">
           <views:EditorPane />
         </TabItem>
-        <TabItem Name="ModelTab" Header="Model" IsSelected="{Binding ModelPreview.Active, Mode=TwoWay}">
-          <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" ItemsSource="{Binding ModelPreview.Paths}"
-                                        Text="{Binding ModelPreview.Path, Mode=TwoWay}"
-                                        PlaceholderText="Search models or enter an MD3 or GLM path" />
-              <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
-                      IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}" />
-              <Button Grid.Column="2" Content="Reset camera" Click="ResetModelCamera"
-                      IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            </Grid>
-            <StackPanel Grid.Row="1" Spacing="6">
-              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModelPreview.HasVariants}">
-                <TextBlock Text="Appearance" VerticalAlignment="Center" />
-                <ComboBox Name="ModelVariant" AutomationProperties.Name="Appearance" ItemsSource="{Binding ModelPreview.Variants}"
-                          SelectedItem="{Binding ModelPreview.Variant, Mode=TwoWay}" MinWidth="140" />
-              </StackPanel>
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <TextBlock Text="Skin" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" Name="ModelSkin" AutomationProperties.Name="Skin" HorizontalAlignment="Stretch"
-                          ItemsSource="{Binding ModelPreview.Skins}" SelectedItem="{Binding ModelPreview.Skin, Mode=TwoWay}"
-                          ToolTip.Tip="Automatic tries the model's _default.skin and then its .skin file." />
-                <CheckBox Grid.Column="2" Content="Animate materials" Name="AnimateMaterials"
-                          IsVisible="{Binding ModelPreview.Preview.HasAnimation, FallbackValue=False}" />
-              </Grid>
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8"
-                    IsVisible="{Binding !ModelPreview.Preview.IsVehicle, FallbackValue=False}">
-                <TextBlock Text="Equipment" VerticalAlignment="Center" />
-                <views:FilterableDropdown Grid.Column="1" Name="EquipmentPath" AutomationProperties.Name="Weapon or hilt"
-                                          ItemsSource="{Binding ModelPreview.Paths}"
-                                          Text="{Binding ModelPreview.EquipmentPath, Mode=TwoWay}"
-                                          PlaceholderText="Search weapons or hilts (MD3 or GLM)" />
-                <CheckBox Grid.Column="2" Name="LeftHand" Content="Left hand" IsChecked="{Binding ModelPreview.LeftHand}" />
-                <Button Grid.Column="3" Name="DetachEquipment" Content="Detach" Command="{Binding ModelPreview.DetachEquipment}" />
-              </Grid>
-              <WrapPanel>
-                <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox Name="ModelRenderer" AutomationProperties.Name="Game renderer" MinWidth="104" />
-                <CheckBox Content="Tags" Margin="8,0,0,0" IsChecked="{Binding ModelPreview.ShowTags}"
-                          IsVisible="{Binding ModelPreview.Preview.HasMd3Tags, FallbackValue=False}" />
-                <TextBlock Text="Approximate materials" VerticalAlignment="Center"
-                           Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
-              </WrapPanel>
-              <views:LightControls Name="ModelLight" Viewport="{Binding #ModelViewport}"
-                                   IsVisible="{Binding ModelPreview.Preview.IsLit, FallbackValue=False}" />
-              <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
-              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlay, FallbackValue=False}">
-                <Grid Name="ClipBrowser" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <views:FilterableDropdown Name="ClipPicker" PlaceholderText="Search animations"
-                                            AutomationProperties.Name="Model animation" />
-                  <Button Grid.Column="1" Name="RawFrames" Content="Raw frames" />
-                </Grid>
-                <TextBlock Name="ClipDetails" IsVisible="False" TextWrapping="Wrap" />
-                <WrapPanel>
-                  <Button Name="Md3First" Content="First" Margin="0,0,4,0" />
-                  <Button Name="Md3Previous" Content="Previous" Margin="0,0,4,0" />
-                  <Button Name="Md3Play" Content="Play" MinWidth="64" Margin="0,0,4,0" />
-                  <Button Name="Md3Next" Content="Next" Margin="0,0,4,0" />
-                  <Button Name="Md3Last" Content="Last" Margin="0,0,8,0" />
-                  <CheckBox Name="Md3Loop" Content="Loop" IsChecked="True" Margin="0,0,8,0" />
-                  <ComboBox Name="Md3Speed" AutomationProperties.Name="Model playback speed" MinWidth="82" />
-                </WrapPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Slider Name="Md3Slider" AutomationProperties.Name="Model frame" Minimum="0" SmallChange="1" />
-                  <TextBlock Grid.Column="1" Name="Md3Frame" VerticalAlignment="Center" />
-                </Grid>
-              </StackPanel>
-              <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}">
-                <WrapPanel>
-                  <ComboBox AutomationProperties.Name="Pose" ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"
-                            SelectedIndex="{Binding ModelPreview.PoseIndex, Mode=TwoWay}" />
-                  <NumericUpDown AutomationProperties.Name="Frame" Minimum="0" Maximum="{Binding ModelPreview.LastFrame}" Increment="1"
-                                 FormatString="0" Width="100" Margin="0,0,8,0" IsVisible="{Binding ModelPreview.CustomFrame}"
-                                 Value="{Binding ModelPreview.Frame, Mode=TwoWay}" />
-                  <CheckBox Content="Tags" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowTags}" />
-                  <CheckBox Content="Muzzle rays" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowMuzzles}" />
-                  <CheckBox Content="Damage regions" IsChecked="{Binding ModelPreview.ShowDamage}" />
-                </WrapPanel>
-                <WrapPanel IsVisible="{Binding ModelPreview.ShowDamage}">
-                  <ItemsControl ItemsSource="{Binding ModelPreview.Legend}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:DamageLegendItem">
-                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
-                          <ToolTip.Tip>
-                            <TextBlock Text="{Binding Surfaces}" TextWrapping="Wrap" MaxWidth="340" />
-                          </ToolTip.Tip>
-                          <Ellipse Width="10" Height="10" Fill="{Binding Color}" />
-                          <TextBlock Text="{Binding Label}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Text="Hover for surfaces" Foreground="{DynamicResource FgSecondary}" />
-                </WrapPanel>
-              </StackPanel>
+        <TabItem Name="PreviewTab" Header="Preview" IsSelected="{Binding SelectionPreview.TabActive, Mode=TwoWay}">
+          <Grid RowDefinitions="Auto,*">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="10,8,10,6" HorizontalAlignment="Right"
+                        IsVisible="{Binding SelectionPreview.HasPlayer}">
+              <ToggleButton Name="BrowseModels" Content="Browse models"
+                            IsChecked="{Binding SelectionPreview.BrowseModels, Mode=TwoWay}"
+                            ToolTip.Tip="Look at a model instead, without changing the selection" />
+              <Button Name="OpenPreviewWindow" Content="Open in window" Click="OnOpenPreviewWindow"
+                      ToolTip.Tip="Show the preview in a separate window that follows the selection and your edits" />
             </StackPanel>
-            <views:PreviewViewport Grid.Row="2" Name="ModelViewport" AutomationProperties.Name="3D model view" Focusable="True"
-                                   Model="{Binding ModelPreview.Preview}"
-                                   AnimateMaterials="{Binding #AnimateMaterials.IsChecked, TargetNullValue=False}"
-                                   ShowTags="{Binding ModelPreview.ShowTags}"
-                                   ShowMuzzles="{Binding ModelPreview.ShowMuzzles}"
-                                   ShowDamage="{Binding ModelPreview.ShowDamage}"
-                                   IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <ScrollViewer Grid.Row="3" MaxHeight="108" HorizontalScrollBarVisibility="Disabled">
-              <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"
-                         Foreground="{DynamicResource Warning}" />
-            </ScrollViewer>
-            <StackPanel Grid.Row="4" Spacing="3">
-              <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}"
-                         IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <TextBlock Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
-                         Foreground="{DynamicResource FgSecondary}" />
-            </StackPanel>
+            <Panel Grid.Row="1">
+              <views:PreviewPane Name="SelectionPane" Compact="True" Preview="{Binding SelectionPreview.Content}"
+                                 IsVisible="{Binding SelectionPreview.ShowPlayer}" />
+              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8"
+                    IsVisible="{Binding SelectionPreview.ShowModels}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" ItemsSource="{Binding ModelPreview.Paths}"
+                                            Text="{Binding ModelPreview.Path, Mode=TwoWay}"
+                                            PlaceholderText="Search models or enter an MD3 or GLM path" />
+                  <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
+                          IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}" />
+                  <Button Grid.Column="2" Content="Reset camera" Click="ResetModelCamera"
+                          IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
+                <StackPanel Grid.Row="1" Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModelPreview.HasVariants}">
+                    <TextBlock Text="Appearance" VerticalAlignment="Center" />
+                    <ComboBox Name="ModelVariant" AutomationProperties.Name="Appearance" ItemsSource="{Binding ModelPreview.Variants}"
+                              SelectedItem="{Binding ModelPreview.Variant, Mode=TwoWay}" MinWidth="140" />
+                  </StackPanel>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="Skin" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" Name="ModelSkin" AutomationProperties.Name="Skin" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding ModelPreview.Skins}" SelectedItem="{Binding ModelPreview.Skin, Mode=TwoWay}"
+                              ToolTip.Tip="Automatic tries the model's _default.skin and then its .skin file." />
+                    <CheckBox Grid.Column="2" Content="Animate materials" Name="AnimateMaterials"
+                              IsVisible="{Binding ModelPreview.Preview.HasAnimation, FallbackValue=False}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8"
+                        IsVisible="{Binding !ModelPreview.Preview.IsVehicle, FallbackValue=False}">
+                    <TextBlock Text="Equipment" VerticalAlignment="Center" />
+                    <views:FilterableDropdown Grid.Column="1" Name="EquipmentPath" AutomationProperties.Name="Weapon or hilt"
+                                              ItemsSource="{Binding ModelPreview.Paths}"
+                                              Text="{Binding ModelPreview.EquipmentPath, Mode=TwoWay}"
+                                              PlaceholderText="Search weapons or hilts (MD3 or GLM)" />
+                    <CheckBox Grid.Column="2" Name="LeftHand" Content="Left hand" IsChecked="{Binding ModelPreview.LeftHand}" />
+                    <Button Grid.Column="3" Name="DetachEquipment" Content="Detach" Command="{Binding ModelPreview.DetachEquipment}" />
+                  </Grid>
+                  <WrapPanel>
+                    <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox Name="ModelRenderer" AutomationProperties.Name="Game renderer" MinWidth="104" />
+                    <CheckBox Content="Tags" Margin="8,0,0,0" IsChecked="{Binding ModelPreview.ShowTags}"
+                              IsVisible="{Binding ModelPreview.Preview.HasMd3Tags, FallbackValue=False}" />
+                    <TextBlock Text="Approximate materials" VerticalAlignment="Center"
+                               Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
+                  </WrapPanel>
+                  <views:LightControls Name="ModelLight" Viewport="{Binding #ModelViewport}"
+                                       IsVisible="{Binding ModelPreview.Preview.IsLit, FallbackValue=False}" />
+                  <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
+                  <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.CanPlay, FallbackValue=False}">
+                    <Grid Name="ClipBrowser" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <views:FilterableDropdown Name="ClipPicker" PlaceholderText="Search animations"
+                                                AutomationProperties.Name="Model animation" />
+                      <Button Grid.Column="1" Name="RawFrames" Content="Raw frames" />
+                    </Grid>
+                    <TextBlock Name="ClipDetails" IsVisible="False" TextWrapping="Wrap" />
+                    <WrapPanel>
+                      <Button Name="Md3First" Content="First" Margin="0,0,4,0" />
+                      <Button Name="Md3Previous" Content="Previous" Margin="0,0,4,0" />
+                      <Button Name="Md3Play" Content="Play" MinWidth="64" Margin="0,0,4,0" />
+                      <Button Name="Md3Next" Content="Next" Margin="0,0,4,0" />
+                      <Button Name="Md3Last" Content="Last" Margin="0,0,8,0" />
+                      <CheckBox Name="Md3Loop" Content="Loop" IsChecked="True" Margin="0,0,8,0" />
+                      <ComboBox Name="Md3Speed" AutomationProperties.Name="Model playback speed" MinWidth="82" />
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <Slider Name="Md3Slider" AutomationProperties.Name="Model frame" Minimum="0" SmallChange="1" />
+                      <TextBlock Grid.Column="1" Name="Md3Frame" VerticalAlignment="Center" />
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Spacing="4" IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}">
+                    <WrapPanel>
+                      <ComboBox AutomationProperties.Name="Pose" ItemsSource="{Binding ModelPreview.PoseChoices}" MinWidth="112" Margin="0,0,8,0"
+                                SelectedIndex="{Binding ModelPreview.PoseIndex, Mode=TwoWay}" />
+                      <NumericUpDown AutomationProperties.Name="Frame" Minimum="0" Maximum="{Binding ModelPreview.LastFrame}" Increment="1"
+                                     FormatString="0" Width="100" Margin="0,0,8,0" IsVisible="{Binding ModelPreview.CustomFrame}"
+                                     Value="{Binding ModelPreview.Frame, Mode=TwoWay}" />
+                      <CheckBox Content="Tags" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowTags}" />
+                      <CheckBox Content="Muzzle rays" Margin="0,0,10,0" IsChecked="{Binding ModelPreview.ShowMuzzles}" />
+                      <CheckBox Content="Damage regions" IsChecked="{Binding ModelPreview.ShowDamage}" />
+                    </WrapPanel>
+                    <WrapPanel IsVisible="{Binding ModelPreview.ShowDamage}">
+                      <ItemsControl ItemsSource="{Binding ModelPreview.Legend}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:DamageLegendItem">
+                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                              <ToolTip.Tip>
+                                <TextBlock Text="{Binding Surfaces}" TextWrapping="Wrap" MaxWidth="340" />
+                              </ToolTip.Tip>
+                              <Ellipse Width="10" Height="10" Fill="{Binding Color}" />
+                              <TextBlock Text="{Binding Label}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="Hover for surfaces" Foreground="{DynamicResource FgSecondary}" />
+                    </WrapPanel>
+                  </StackPanel>
+                </StackPanel>
+                <views:PreviewViewport Grid.Row="2" Name="ModelViewport" AutomationProperties.Name="3D model view" Focusable="True"
+                                       Model="{Binding ModelPreview.Preview}"
+                                       AnimateMaterials="{Binding #AnimateMaterials.IsChecked, TargetNullValue=False}"
+                                       ShowTags="{Binding ModelPreview.ShowTags}"
+                                       ShowMuzzles="{Binding ModelPreview.ShowMuzzles}"
+                                       ShowDamage="{Binding ModelPreview.ShowDamage}"
+                                       IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ScrollViewer Grid.Row="3" MaxHeight="108" HorizontalScrollBarVisibility="Disabled">
+                  <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Warning}" />
+                </ScrollViewer>
+                <StackPanel Grid.Row="4" Spacing="3">
+                  <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}"
+                             IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
+                             Foreground="{DynamicResource FgSecondary}" />
+                </StackPanel>
+              </Grid>
+            </Panel>
           </Grid>
         </TabItem>
         <TabItem Name="DiagnosticsTab" Header="Diagnostics"

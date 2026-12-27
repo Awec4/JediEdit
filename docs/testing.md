@@ -171,7 +171,7 @@ must give the same preview after the Ghoul2 root rotation. Run
 Run `./tools/test.ps1 GlaReaderTests` for skeleton links, bind matrices,
 compressed samples, missing assets, profile cache invalidation, joint pivots,
 weighted normals and fixed camera fit. `./tools/test.ps1 GlmPlayback` checks
-scrubbing and fallback for a corrupt second frame in the headless Model tab.
+scrubbing and fallback for a corrupt second frame in the headless Preview tab.
 
 Run `./tools/test.ps1 Md3` for the reader, fake-clock interpolation and
 headless timeline checks. `PlaybackClockTests` covers midpoint and loop

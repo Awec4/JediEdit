@@ -142,8 +142,7 @@ public sealed partial class MainViewModel
             await ReplaceRowsAsync(_allRows, assetsChanged: true);
             if (loadedLoose.LastOrDefault(AssetIndex.IsPreviewModel) is { } model)
             {
-                ModelPreview.Active = true;
-                ModelPreview.Path = Path.GetFileName(model);
+                SelectionPreview.OpenModel(Path.GetFileName(model));
             }
             if (failures.Count > 0)
             {

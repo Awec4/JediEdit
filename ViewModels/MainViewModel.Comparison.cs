@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
             Editor.Text = file.RawDisplayText;
             Editor.IsEnabled = IsRawEditableFor(row);
             Form = BuildFormCore(row.Entry, _activeProfile);
-            ModelPreview.RefreshEditor();
+            SelectionPreview.RefreshEditor();
             RefreshDiagnostics();
         }
         if (ChangedOnlyFilter && !file.HasPendingEdits) ApplyFilter();

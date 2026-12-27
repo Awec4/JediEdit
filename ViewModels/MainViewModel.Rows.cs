@@ -189,7 +189,7 @@ public sealed partial class MainViewModel
     private void InstallRows(List<EntryRowViewModel> rows)
     {
         RowsReplacing?.Invoke();
-        ModelPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
+        SelectionPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
         EndRelatedView();
         _allRows = rows;
 

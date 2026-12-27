@@ -192,7 +192,7 @@ public sealed partial class MainViewModel
         if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
         {
             Editor.Text = file.RawDisplayText;
-            ModelPreview.RefreshEditor();
+            SelectionPreview.RefreshEditor();
         }
 
         RefreshFilteredMembership();

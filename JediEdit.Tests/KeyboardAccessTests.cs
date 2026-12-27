@@ -483,7 +483,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
 
         foreach (var (key, name) in new[]
         {
-            (PhysicalKey.Digit3, "ModelTab"), (PhysicalKey.Digit5, "DuplicatesTab"),
+            (PhysicalKey.Digit3, "PreviewTab"), (PhysicalKey.Digit5, "DuplicatesTab"),
             (PhysicalKey.Digit1, "FormTab"), (PhysicalKey.Digit2, "RawTab")
         })
         {

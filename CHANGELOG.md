@@ -9,7 +9,10 @@ releases yet; changes are grouped under Unreleased.
 
 - `.efx` effects have a form with a tab for each primitive. Primitives can be added, duplicated, moved and
   removed. Ranges, vectors, colours, flags and start/end changes have their own fields.
-- **Preview** plays an effect in a 3D window with particles, oriented particles, lines, tails, lights and
+- The **Model** tab is now **Preview**. It also plays the selected effect or material and follows edits. **Open in
+  window** shows it separately, and **Pin** keeps it while you select other files. This replaces the **Preview**
+  buttons in the forms and the **3D Preview** test scene on the toolbar.
+- The preview plays effects with particles, oriented particles, lines, tails, lights and
   flashes. Primitives can be hidden or shown alone, and a seed repeats the same random values. The other
   types are listed but not drawn.
 - Effect fields suggest loaded shaders, models, sounds and effects. Diagnostics reports missing ones, also

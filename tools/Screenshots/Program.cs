@@ -10,8 +10,8 @@ using JediEdit.Services;
 using JediEdit.ViewModels;
 using JediEdit.Views;
 
-string[] tabs = ["form", "raw", "model", "diagnostics", "duplicates", "references"];
-string[] windows = ["effect", "material", "compare", "settings", "shortcuts"];
+string[] tabs = ["form", "raw", "preview", "diagnostics", "duplicates", "references"];
+string[] windows = ["window", "compare", "settings", "shortcuts"];
 
 if (args.Length < 7 || !int.TryParse(args[3], out int width) || !int.TryParse(args[4], out int height))
 {
@@ -95,40 +95,31 @@ async Task<int> CaptureAsync()
                 continue;
             }
             editor.SelectedItem = tab;
-            await SettleAsync(vm);
+            await SettleAsync(vm, main);
             Save(main, view);
             continue;
         }
 
-        if (await CreateWindowAsync(view, vm, profile, settings) is not { } window)
+        if (CreateWindow(view, vm, profile, settings) is not { } window)
         {
-            failures += Fail($"The {view} window is not available for {selected.DisplayName}. {vm.Form?.Error}".TrimEnd(), 1);
+            failures += Fail($"The {view} window is not available for {selected.DisplayName}.", 1);
             continue;
         }
-        if (!window.IsVisible) window.Show();
-        await SettleAsync(vm);
+        window.Show();
+        await SettleAsync(vm, window);
         Save(window, view);
         window.Close();
     }
     return failures == 0 ? 0 : 1;
 }
 
-static async Task<Window?> CreateWindowAsync(string view, MainViewModel vm, GameProfile profile, AppSettings settings)
+static Window? CreateWindow(string view, MainViewModel vm, GameProfile profile, AppSettings settings)
 {
     switch (view)
     {
-        case "effect":
-            if (vm.Form?.CreateEffectPreview() is not { } effect) return null;
-            var effectWindow = new EffectPreviewWindow();
-            effectWindow.Show();
-            await effectWindow.SetEffectAsync(effect);
-            return effectWindow;
-        case "material":
-            if (vm.Form?.CreateMaterialPreview() is not { } material) return null;
-            var materialWindow = new ViewportWindow();
-            materialWindow.Show();
-            await materialWindow.SetPreviewAsync(material);
-            return materialWindow;
+        case "window":
+            if (!vm.SelectionPreview.HasPlayer) return null;
+            return new PreviewWindow(vm.SelectionPreview);
         case "compare":
             return new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
         case "settings":
@@ -141,7 +132,7 @@ static async Task<Window?> CreateWindowAsync(string view, MainViewModel vm, Game
     }
 }
 
-static async Task SettleAsync(MainViewModel vm)
+static async Task SettleAsync(MainViewModel vm, Window? window = null)
 {
     // Work can start more work, so wait for a few idle rounds in a row.
     var timeout = System.Diagnostics.Stopwatch.StartNew();
@@ -150,7 +141,8 @@ static async Task SettleAsync(MainViewModel vm)
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         await Task.Delay(20);
-        idle = vm.IsBusy || vm.IsFormLoading || !vm.ModelPreview.Loading.IsCompleted ? 0 : idle + 1;
+        idle = vm.IsBusy || vm.IsFormLoading || !vm.ModelPreview.Loading.IsCompleted ||
+            window?.GetVisualDescendants().OfType<PreviewPane>().Any(p => !p.Loading.IsCompleted) == true ? 0 : idle + 1;
         if (timeout.Elapsed > TimeSpan.FromSeconds(30)) throw new TimeoutException("The UI did not finish loading in 30 seconds.");
     }
 }

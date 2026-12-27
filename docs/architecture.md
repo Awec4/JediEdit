@@ -106,7 +106,7 @@ keep edits byte-stable.
 ## Preview architecture
 
 See [planned preview architecture](preview-architecture.md) for asset resolution,
-materials, model readers, rendering, and the Model tab.
+materials, model readers, rendering, and the Preview tab.
 
 ## References
 

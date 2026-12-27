@@ -9,13 +9,14 @@ JediEdit without a mouse and making it easier to read.
 
 ## 3D preview
 
-Open the **Model** tab beside **Raw** to inspect an MD3 or GLM without launching
-the game. Search loaded models by part of their path, use the dropdown arrow (**Alt+Down** or **F4**)
+Open the **Preview** tab beside **Raw** to inspect an MD3 or GLM without launching
+the game. For effects and materials it plays [the selected one](#effects) instead. Select
+**Browse models** there to look at a model. Search loaded models by part of their path, use the dropdown arrow (**Alt+Down** or **F4**)
 to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
 You can also use **Open File(s)…** with the **Models and skins** filter. Loose
 models appear in the picker by filename and have no editable text row.
 
-The Model tab follows the selected row, including unsaved form and raw edits.
+The Preview tab follows the selected row, including unsaved form and raw edits.
 Browsing leaves the model, skins, shaders and referring text untouched. A missing
 or malformed model clears the previous mesh.
 
@@ -44,7 +45,7 @@ restores its specified skin.
 
 Skin entries marked `*off` hide the corresponding surface. Other mappings
 override the embedded shader. JediEdit uses the winning shader definition
-from the profile, including unsaved edits when you return to the Model tab.
+from the profile, including unsaved edits when you return to the Preview tab.
 If no supported stages are available it tries the name as a texture path.
 Missing images appear as a magenta and black checkerboard. The warning
 below the model identifies the affected material and path.
@@ -75,7 +76,7 @@ pose, and its automatic skin. It looks for hand bolts such as `*r_hand` and
 hand or equipment is unavailable, a warning appears and the character stays
 visible. These controls change only the preview.
 
-**Saber blades** — Select a `.sab` entry and open **Model** to see its hilt
+**Saber blades** — Select a `.sab` entry and open **Preview** to see its hilt
 and up to eight blades. The viewer reads `numBlades`, `saberColor`,
 `saberLength` and `saberRadius`. Numbered fields such as `saberLength2`
 override the base settings. Preview defaults are one blue blade, length 32
@@ -84,7 +85,7 @@ A zero length or radius hides that blade. Missing blade attachments produce
 a warning and leave the other blades visible. Opening a model by path or
 attaching it as equipment supplies no saber settings and shows the hilt alone.
 
-**Vehicles** — Select a `.veh` row and open **Model**. JediEdit follows the
+**Vehicles** — Select a `.veh` row and open **Preview**. JediEdit follows the
 block's `model` field and starts in **Flight**. A GLM opened directly also
 gets vehicle controls if it contains an `*exhaust1` bolt. Choose **Rest** for
 the idle pose, **Bind pose** for the unanimated mesh, or **GLA frame** to
@@ -106,7 +107,7 @@ to the same named meshes. Each pose is fitted to the viewport independently.
 
 **Editing a vehicle model**
 
-1. Select a vehicle, open **Model**, choose the pose you want to work in and
+1. Select a vehicle, open **Preview**, choose the pose you want to work in and
    click **Edit model**. This opens a private copy of the displayed GLM.
    The original model and the vehicle text remain unchanged.
 2. Under **Tags**, choose a tag. A cyan ring marks the origin. Enter relative
@@ -156,10 +157,7 @@ directions, including on models that contain only tags.
 Each MD3 surface above 999 vertices or 1,999 triangles gets a compatibility
 warning. The game can reject these models even when JediEdit displays them.
 
-Select **3D Preview** on the ribbon to open the test scene in a separate
-window. The three crystals are built in. For a shader, select a material
-in the grid and use **Preview** in its stage toolbar. All three previews
-share the camera controls below.
+Models, materials and effects share the camera controls below.
 
 | Action | Mouse | Keyboard with viewport focused |
 |---|---|---|
@@ -168,15 +166,14 @@ share the camera controls below.
 | Zoom | Wheel | + or − |
 | Reset | Reset camera | Home |
 
-The separate preview windows start paused. **Play** advances the preview. The crystal display
-turns once every eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
+The material preview starts paused. **Play** advances the preview. **Rotate shape**
+turns it once every eight seconds at 1×. Choose a speed from 0.25× to 4×. Drag the timeline to
 pause at a specific time. **Restart** plays from zero. Turn off **Loop** to
-stop at the end. Hiding or minimizing the window suspends playback until it
-returns. Closing the window ends the session.
+stop at the end. Playback waits while the preview is hidden or its window is minimized.
 
 **Game renderer** selects Classic, Rend2 or Vulkan for the current preview.
 Switching preserves the camera and leaves game settings and files untouched.
-Previews start on Classic. The crystals use vertex colours only. Rend2 previews
+Previews start on Classic. Rend2 previews
 use definitions from `.mtr` files where the game would, see
 [Rend2 materials](#rend2-materials), and light them with an adjustable light.
 Classic and Vulkan share the same approximate shader rendering.
@@ -418,7 +415,7 @@ appears when you select a shadowed copy. The game uses only the winning copy.
 
 ## Editing an entry
 
-Selecting a row opens its tabs on the right. **Raw** and **Model** are always present.
+Selecting a row opens its tabs on the right. **Raw** and **Preview** are always present.
 **Form** is hidden for `.txt` files and unstructured `.dat` files; `items.dat`
 and `weapons.dat` have structured forms. **Diagnostics** appears for
 errors or warnings and **Duplicates** appears for flagged entries. **References**
@@ -556,14 +553,13 @@ occurrence or clear an existing field to remove that directive.
 or **Remove** it. Duplicates include comments and unknown directives inside
 the stage. **Raw** edits the entire file, including other materials.
 
-**Preview** opens the selected definition, including unsaved edits. Click
-**Preview** again to refresh the window after editing. Choose **Plane**,
+The **Preview** tab shows the selected definition and updates after each edit.
+**Open in window** shows it [beside the form](#preview-window). Choose **Plane**,
 **Sphere** or **Cube**. The preview combines supported stages in file
 order. The stage selector shows the current frame and path for animated maps.
 
 Enable **Solo** to view just that pass. Switch stages to compare them,
-then clear **Solo** to restore the complete preview. Refreshing also turns
-Solo off. A solo pass uses `lequal` in place of `depthFunc equal` because
+then clear **Solo** to restore the complete preview. A solo pass uses `lequal` in place of `depthFunc equal` because
 earlier stages have not written any depth. These controls leave the file
 untouched.
 
@@ -578,13 +574,13 @@ halo for comparison. The preview toggle leaves the file unchanged. Use
 **Solo** to inspect a glowing stage by itself. Missing textures and white
 placeholders for unavailable lighting do not emit glow.
 
-**Partial preview** means the window has warnings above the viewport.
+**Partial preview** means there are warnings above the viewport.
 JediEdit keeps the original stage numbers, skips surface sprite stages,
 and displays the shape without vertex deformation. It uses white for
 missing map lightmaps and base UVs for unsupported coordinate generators.
 Map effects such as sky, fog and portals require a game scene. Skipped
 directives remain in the shader. If no supported stage remains, the
-form explains why the material cannot be previewed.
+tab explains why the material cannot be previewed.
 
 Classic and Vulkan use the same approximate preview. Rend2 adds
 [lighting](#rend2-lighting). All three support `blendFunc` shortcuts and explicit factors, `alphaFunc` tests,
@@ -833,8 +829,8 @@ definition. JediEdit never creates or merges the counterpart for you.
 
 **Preview** starts with the selected definition, on Rend2 for a `.mtr` file.
 Change **Game renderer** to see the definition another renderer uses for the
-same name. The file it comes from appears below the renderer. In the Model
-tab, the status lists materials taken from `.mtr` files.
+same name. Your choice stays for the next materials. The file the definition comes from
+appears below the renderer. For models, the status lists materials taken from `.mtr` files.
 
 #### Rend2 lighting
 
@@ -852,8 +848,8 @@ to move the light and **Reset light** to restore it. The files stay untouched.
 | Occlusion, roughness, metalness | `ormMap`, `ormsMap` | `_orm` |
 | Metalness, occlusion, unused, roughness | `moxrMap`, `mosrMap` | |
 
-For `gfx/hilt.tga`, Rend2 looks for `gfx/hilt_n`. The preview window lists the
-maps of the selected stage and says which ones were found by name. The Model tab
+For `gfx/hilt.tga`, Rend2 looks for `gfx/hilt_n`. The material preview lists the
+maps of the selected stage and says which ones were found by name. The model viewer
 lists them below the model. A missing map that the stage names is a warning in
 **Diagnostics** and the preview uses a neutral value. A missing optional map is not.
 
@@ -887,12 +883,12 @@ again. Open the base game's PK3s too, or their assets count as missing.
 If a group or a flags line appears twice in a primitive, the form edits only the last one and Diagnostics
 asks you to merge them.
 
-Select **Preview** to play the effect in its own window. Select it again after an edit to refresh the window.
-Nothing in this window changes the file.
+The **Preview** tab plays the selected effect and updates after each edit. Nothing in it changes the file.
 
-- Clear the box of a primitive to hide it, or select **Solo** to see it alone. The list also says what the
-  preview leaves out.
-- **Restart**, **Loop**, **Speed** and the timeline control playback. **Repeat** plays the effect again after
+- **Primitives** opens the list of primitives. Clear a box to hide one, or select **Solo** to see it alone.
+  The list also says what the preview leaves out.
+- **Restart**, **Loop**, **Speed** and the timeline control playback.
+- **Options** has **Repeat**, **Floor** and **Seed**. **Repeat** plays the effect again after
   its repeat delay, as an effect that loops on a map.
 - **Seed** picks other random values. The same seed always looks the same.
 - **Floor** shows a surface that receives the lights. It starts switched on if the effect has a light.
@@ -901,6 +897,13 @@ Nothing in this window changes the file.
 The preview draws particles, oriented particles, lines, tails, lights and flashes. It is approximate.
 Emitters, electricity, cylinders, decals, nested effects and collisions are not shown yet. Sounds do not play
 and the camera does not shake.
+
+#### Preview window
+
+For an effect or material, **Open in window** in the Preview tab shows the same preview in a separate window,
+so that you can watch it while you edit the form. It follows the selected row and your edits. Selecting
+a file that is neither leaves the last preview open. Turn on **Pin** to keep the current one, for example to
+compare it with another in the tab.
 
 ### Raw tab
 

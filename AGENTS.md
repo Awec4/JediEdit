@@ -13,7 +13,7 @@ PowerShell helpers work from the repo root. Full logs go to ignored `obj/agent/`
 - `./tools/test.ps1 -Full` or `dotnet test JediEdit.sln --nologo` once before finishing code changes
 - `dotnet run --project JediEdit.csproj`
 - `./tools/inspect-template.ps1 mbch -Field health` and `./tools/inspect-enum.ps1 animations -Search BOTH_RUN`
-- `./tools/screenshot.ps1 path/to/file.efx -View form,model` saves PNGs of the UI without opening the app
+- `./tools/screenshot.ps1 path/to/file.efx -View form,preview` saves PNGs of the UI without opening the app
 
 Add regression tests for fixes and behavior changes. Tests must work without game
 files. Use `JediEdit.Tests/Support/TestApp` for view models. Constructing MainViewModel
@@ -37,7 +37,7 @@ directly can overwrite real settings in %AppData%/JediEdit/settings.json.
   EntryRowViewModel and EditorViewModel handle grid rows and raw text.
 - `ViewModels/EntryFormViewModel.*` Commit, Visibility, Sections, RelatedFiles, Stages.
   `Form/` field binding, Fields and BlockListViewModels. ClassListViewModel handles mbtc.
-- `Views/` EntryFormPane.axaml, EntryGrid.axaml.cs and MainWindow.axaml.cs.
+- `Views/` PreviewPane (EffectPlayer, MaterialPlayer; chosen by SelectionPreviewViewModel), EntryFormPane.axaml, EntryGrid.axaml.cs and MainWindow.axaml.cs.
 - `Services/` ProfileLoader, TemplateService (includes EnumDataService), TemplateComposer,
   EnumComposer, GridValueResolver, FileDiagnosticsService (Scope, Fixes), MbchValidator,
   LoadErrorCheck, LineLayout. SaveCoordinator in ViewModels calls SaveService.
