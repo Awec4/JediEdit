@@ -888,15 +888,22 @@ The **Preview** tab plays the selected effect and updates after each edit. Nothi
 - **Primitives** opens the list of primitives. Clear a box to hide one, or select **Solo** to see it alone.
   The list also says what the preview leaves out.
 - **Restart**, **Loop**, **Speed** and the timeline control playback.
-- **Options** has **Repeat**, **Floor** and **Seed**. **Repeat** plays the effect again after
+- **Options** has **Repeat**, **Floor**, **Impacts** and **Seed**. **Repeat** plays the effect again after
   its repeat delay, as an effect that loops on a map.
 - **Seed** picks other random values. The same seed always looks the same.
 - **Floor** shows a surface that receives the lights. It starts switched on if the effect has a light.
+- **Impacts** lets the floor stop what falls on it. This also starts impact effects and shows decals.
+  **Height** is the distance between the effect and the floor. **Point at the floor** turns the effect around,
+  so that a traced line can hit it. A primitive only collides if it has the flags `usePhysics` and `expensivePhysics`.
 - **Game renderer** uses the materials that this renderer reads.
 
-The preview draws particles, oriented particles, lines, tails, lights and flashes. It is approximate.
-Emitters, electricity, cylinders, decals, nested effects and collisions are not shown yet. Sounds do not play
-and the camera does not shake.
+The preview also plays the effects that a primitive starts, with your unsaved edits. Hiding the primitive hides them too.
+It warns about missing effects and about effects that start themselves. Those stop after 8 nested effects.
+
+Another effect starts in the middle of the view, at about the same size as every other effect. Edits keep how far you
+turned and zoomed. If the effect has more copies than the preview can show, the line with the graphics card says so.
+
+The preview is approximate. It has no walls or wind. Sounds do not play and the camera does not shake.
 
 #### Preview window
 

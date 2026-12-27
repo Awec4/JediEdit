@@ -22,7 +22,8 @@ public sealed class EffectComponent(EffectPrimitive primitive) : ReactiveObject
     public string SoloName => $"Solo {primitive.Label}";
     public string Note { get; } = EffectMaterials.Limitations(primitive);
     public bool HasNote => Note.Length > 0;
-    public bool CanShow => primitive.IsDrawn;
+    /// <summary>A primitive that only starts other effects shows and hides those.</summary>
+    public bool CanShow => primitive.IsDrawn || !primitive.Starts.IsEmpty;
 
     public bool IsShown
     {
@@ -50,7 +51,10 @@ public partial class EffectPlayer : UserControl
     private EffectMaterials? _materials;
     private EffectScene? _scene;
     private EffectComponent[] _components = [];
-    private float _extent;
+    private EffectView _view;
+    private EffectGround? _ground;
+    /// <summary>The ground of the last load, which can still be running.</summary>
+    private EffectGround? _requestedGround;
     private bool _updatingSolo;
     private CancellationTokenSource? _loading;
 
@@ -68,6 +72,13 @@ public partial class EffectPlayer : UserControl
         Repeat.IsCheckedChanged += (_, _) => CreateScene();
         Seed.ValueChanged += (_, _) => CreateScene();
         Floor.IsCheckedChanged += (_, _) => UpdateVisible();
+        Impacts.IsCheckedChanged += async (_, _) =>
+        {
+            if (Impacts.IsChecked == true) Floor.IsChecked = true;
+            await ChangeGroundAsync();
+        };
+        GroundDistance.ValueChanged += async (_, _) => await ChangeGroundAsync();
+        PointDown.IsCheckedChanged += async (_, _) => await ChangeGroundAsync();
         Playback.Attach(Viewport, Status, [0.1, 0.25, 0.5, 1, 2], 0.01, () => false);
     }
 
@@ -86,14 +97,26 @@ public partial class EffectPlayer : UserControl
         {
             Display(preview, []);
             Seed.Value = 0;
-            Repeat.IsChecked = false;
+            // Impacts first, so that the other two do not load the effect.
+            _requestedGround = null;
+            Impacts.IsChecked = false;
+            Repeat.IsChecked = PointDown.IsChecked = false;
+            GroundDistance.Value = 1;
             Floor.IsChecked = preview.Effect.Primitives.Any(p => p.Type == EffectPrimitiveType.Light);
+            Viewport.ResetView();
             Clock.Restart();
             Playback.Refresh();
         }
 
         return LoadAsync(preview);
     }
+
+    private EffectGround? Ground => Impacts.IsChecked == true
+        ? new((float)(GroundDistance.Value ?? 1), PointDown.IsChecked == true) : null;
+
+    /// <summary>The ground changes where copies go, and so the size of the effect.</summary>
+    private Task ChangeGroundAsync() => _requested == null || Ground == _requestedGround
+        ? Task.CompletedTask : LoadAsync(_requested);
 
     private void Display(EffectPreview preview, EffectComponent[] last)
     {
@@ -115,7 +138,8 @@ public partial class EffectPlayer : UserControl
 
     private async Task LoadAsync(EffectPreview preview)
     {
-        var (effect, profile) = (preview.Effect, preview.Profile);
+        var (effect, profile, ground) = (preview.Effect, preview.Profile, Ground);
+        _requestedGround = ground;
         _loading?.Cancel();
         using var loading = new CancellationTokenSource();
         _loading = loading;
@@ -123,12 +147,11 @@ public partial class EffectPlayer : UserControl
         if (_scene == null) Warnings.Text = "";
         try
         {
-            var materials = EffectMaterials.PrepareAsync(effect, profile, Viewport.Target, loading.Token);
-            var extent = Task.Run(() => EffectScene.FindExtent(effect), loading.Token);
-            await Task.WhenAll(materials, extent);
+            var materials = await EffectMaterials.PrepareAsync(effect, profile, Viewport.Target, loading.Token);
+            var view = await Task.Run(() => EffectView.Find(effect, materials, ground), loading.Token);
             if (loading.IsCancellationRequested) return;
             if (!ReferenceEquals(preview, _preview)) Display(preview, _components);
-            (_materials, _extent) = (await materials, await extent);
+            (_materials, _view, _ground) = (materials, view, ground);
             Warnings.Text = string.Join(Environment.NewLine, _materials.Warnings);
             CreateScene();
         }
@@ -150,7 +173,7 @@ public partial class EffectPlayer : UserControl
     private void CreateScene()
     {
         if (_preview == null || _materials == null) return;
-        _scene = new(_preview.Effect, _materials, _extent, (int)(Seed.Value ?? 0), Repeat.IsChecked == true);
+        _scene = new(_preview.Effect, _materials, _view, (int)(Seed.Value ?? 0), Repeat.IsChecked == true, _ground);
         var end = _scene.Duration + Rest;
         Playback.SetDuration(end < EffectSimulator.MaxDuration ? end : EffectSimulator.MaxDuration);
         Viewport.SetEffect(_scene);

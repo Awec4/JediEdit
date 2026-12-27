@@ -404,7 +404,7 @@ use the same export path with a single game-relative entry.
 later lines win, a value that is not a number changes nothing and only the first 24 primitives
 count. `EffectSimulator` runs it in steps of 10 ms. `Seek` takes the position of a
 `PlaybackClock`. Going forward runs the missing steps, going back replays from the start, so
-the result depends only on the effect, the seed and the time.
+the result depends only on the effect, the seed, the ground and the time.
 
 - Random values are hashes of the seed, the play, the primitive and the copy. Editing one
   primitive leaves the others alone while the limits are not reached. `EffectParticle.Seed` is for a
@@ -412,7 +412,7 @@ the result depends only on the effect, the seed and the time.
 - A copy spawns in the first step at or after its delay. `Late` is the time in between. It is
   still alive in the step at its exact end.
 - `evenDistribution` spaces copies from 0, not from the shortest delay, as the game does.
-- Sounds, decals, camera shakes and runners only raise `SpawnedBy`. They have no life.
+- Sounds, camera shakes and runners only raise `SpawnedBy`. They have no life. The same goes for decals without a ground.
 - The file only has the repeat delay. Whether an effect repeats is up to the game code, so it
   is an option. The game repeats in the first frame after the delay, the preview in
   the first step at or after it.
@@ -420,6 +420,30 @@ the result depends only on the effect, the seed and the time.
 At most 1,800 copies are alive, as in the game, and 4,096 wait for their delay. One step
 starts at most 4,096 copies. `Dropped` counts the rest. The game replaces an old copy when it is full,
 the preview drops the new one. Playback ends after 30 seconds at most.
+
+### Nested effects
+
+`EffectLoader.Load` reads an effect together with every effect it can start, at most 64. It uses the files the game would
+use, with unsaved edits, so it runs on the UI thread. `EffectDefinition.Nested` is a flat list and effects refer to each other by
+name. `AllPrimitives` holds the primitives of the effect and then those of the nested ones. A copy's `Primitive` is an index into it.
+Its `Root` is the primitive of the played effect that it comes from, so hiding that one hides everything it started.
+
+- `playfx` starts when the runner spawns, `emitfx` each time an emitter has moved by its `density`, `deathfx` at the end
+  of a life and `impactfx` on a surface. Each copy picks one effect from its list when it spawns and keeps it, as in the game. Death effects point in a random direction.
+- Nested copies count toward the same limits. A chain ends after 8 nested effects and `Stopped` counts the rest. The game has no such limit.
+- `Problems` lists missing effects and cycles. The preview shows them with its other warnings.
+
+### Ground
+
+`EffectGround` is an optional floor. Without it nothing collides and there are no decals.
+
+- Particles, oriented particles, tails and emitters need both `usePhysics` and `expensivePhysics` to collide, as in the game. `bounce`, `min`, `max`
+  and `impactfx` turn the first one on. Only the lower corner of the box matters, because the floor is flat and below.
+- `EffectPath` is the motion since the last bounce. The time of an impact is solved exactly, so each crossing gives one impact
+  whatever the step. A bounce keeps `bounce` of the speed, and each one halves that value. A slow copy stops.
+- `impactKills` removes the copy without its death effect.
+- A line, bolt or cylinder with `org2fromTrace` ends at the floor when it points there.
+- A decal is cast along its direction, if the floor is within 20 units and not too steep. It stays until there are 100 newer ones.
 
 ## Effect preview
 
@@ -435,12 +459,20 @@ Hiding a primitive only skips its triangles, so the others keep their random val
 prepares each material once per renderer. `PreviewMaterial.Library` keeps their textures on the graphics
 card while no copy uses them.
 
-- The effect points up and is scaled so that nine out of ten sampled copies fit the view.
+- The effect points up. `EffectView.Find` looks at sampled copies from the first camera position and picks the point and distance
+  that fill about 80 % of a square window. A few stray copies can be outside. The scene is moved and scaled by it, so `OrbitCamera` starts at the
+  same place for every effect. `FitWidth` keeps the sides in view in narrow windows.
 - Particles face the camera. Oriented particles face their own direction.
   Their `origin2` is ignored, because the game only uses it on effects attached to a model. Lines and tails are flat strips
   that turn around their length. A tail points against the motion.
 - `rgbGen entity` and `alphaGen entity` use the colour of the copy. Without `useAlpha`, opacity darkens
   the colour, as in the game. With `setShaderTime`, the material's time starts with the copy.
+- Electricity is a jagged line of flat strips. The seed fixes its shape. Small jags change over time, as in the game.
+  It draws nothing below 20 units. `useModel` tapers it and `useBBox` makes it grow, which is how the game reads these flags.
+- A cylinder is an open tube with `size2` at its origin and `size` at its far end.
+- `EffectModel` holds the first pose of an `.md3` once. All copies are built from it, with one draw call for each material.
+- A frame has at most 1,572,864 vertices. `IsIncomplete` says when this or a limit on copies left something out,
+  and the player shows it.
 - Lights only reach the floor. As in the game, their picture shrinks and darkens with the distance
   from the surface, but its shape is approximate.
 - A flash covers the view. It fades with the distance from the camera and when the effect is out of view.
@@ -452,5 +484,7 @@ Differences from the game:
 - Movement is exact. The game adds it up per frame, so its result depends a little on the frame rate.
 - The `random` flag picks a new value every 10 ms instead of every frame.
 - Copies are ordered by material and age, not by distance. Depth-writing materials come first.
-- Collisions, wind, bolts and nested effects are missing. A line that ends at a surface is 256 units long.
-- Emitters, electricity, cylinders and decals are not drawn. Sounds and camera shakes are only listed.
+- The only surface is the flat floor. A traced line that misses it is 256 units long.
+- Emitters do not animate their model, and Rend2 ignores its normal maps. A model that lies still slows its turning as if at 60 frames per second.
+- Decals do not fade out when there are too many.
+- Wind, paper physics and effects attached to a model are missing. Sounds and camera shakes are only listed.

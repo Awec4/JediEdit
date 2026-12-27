@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,22 +21,32 @@ public sealed record EffectPreview(string Name, EffectDefinition Effect, GamePro
 }
 
 /// <summary>Prepared materials for one renderer. <paramref name="ByPrimitive"/> has an index into
-/// <paramref name="Materials"/> for each shader of each primitive.</summary>
+/// <paramref name="Materials"/> for each shader of each primitive, nested effects included.</summary>
 public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
     ImmutableArray<ImmutableArray<int>> ByPrimitive, ImmutableArray<string> Warnings)
 {
-    /// <summary>Call on the UI thread, because it reads unsaved shader edits. Images load on a worker.</summary>
-    public static Task<EffectMaterials> PrepareAsync(EffectDefinition effect, GameProfile profile, GameRenderer target,
+    public ImmutableArray<EffectModel> Models { get; init; } = [];
+
+    /// <summary>An index into <see cref="Models"/> for each model of each primitive, or -1 when it did not load.</summary>
+    public ImmutableArray<ImmutableArray<int>> ModelsByPrimitive { get; init; } = [];
+
+    /// <summary>The model of a copy, or null.</summary>
+    public EffectModel? ModelOf(int primitive, in EffectSample sample) => ModelsByPrimitive.IsDefaultOrEmpty || sample.Shader < 0 ||
+        ModelsByPrimitive[primitive] is not { IsEmpty: false } models || models[sample.Shader] < 0 ? null : Models[models[sample.Shader]];
+
+    /// <summary>Call on the UI thread, because it reads unsaved shader edits. Models and images load on a worker.</summary>
+    public static async Task<EffectMaterials> PrepareAsync(EffectDefinition effect, GameProfile profile, GameRenderer target,
         CancellationToken cancellation = default)
     {
         var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var compiled = new List<CompiledMaterial>();
-        var warnings = new List<string>();
+        var warnings = effect.Problems.ToList();
         var withoutMaterial = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var byPrimitive = ImmutableArray.CreateBuilder<ImmutableArray<int>>();
-        foreach (var primitive in effect.Primitives)
+        var primitives = effect.AllPrimitives;
+        foreach (var primitive in primitives)
         {
-            bool draws = primitive.IsDrawn && primitive.Type != EffectPrimitiveType.Light;
+            bool draws = primitive.IsDrawn && primitive.Type is not (EffectPrimitiveType.Light or EffectPrimitiveType.Emitter);
             if (draws && primitive.Shaders.IsEmpty)
                 warnings.Add(primitive.Type == EffectPrimitiveType.Flash
                     ? $"{primitive.Label} has no shader. The game does not draw it."
@@ -49,7 +60,8 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
             warnings.Add($"{users}: '{name}' has no material. The game only shows a plain image with the useAlpha flag.");
         }
 
-        return Task.Run(() =>
+        var (models, modelsByPrimitive) = await LoadModelsAsync();
+        return await Task.Run(() =>
         {
             var budget = new MaterialCompiler.TextureBudget();
             var prepared = ImmutableArray.CreateBuilder<PreparedMaterial>(compiled.Count);
@@ -57,21 +69,77 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
             {
                 cancellation.ThrowIfCancellationRequested();
                 var ready = MaterialCompiler.Prepare(material, profile.Textures, cancellation, budget);
+                // Turning copies have no tangents.
+                if (ready.IsLit) ready = ready with { Passes = ready.Passes.ToArray().Select(WithoutNormalMap).ToArray() };
                 warnings.AddRange(material.Diagnostics.Select(d => $"{material.Name} · {d}"));
                 foreach (var pass in ready.Passes.Span)
                     if (pass.Diagnostic != null) warnings.Add($"{material.Name} · Stage {pass.Definition.Stage} · {pass.Diagnostic}");
                 prepared.Add(ready);
             }
 
-            return new EffectMaterials(prepared.ToImmutable(), byPrimitive.ToImmutable(), [.. warnings.Distinct()]);
+            return new EffectMaterials(prepared.ToImmutable(), byPrimitive.ToImmutable(), [.. warnings.Distinct()])
+            {
+                Models = models, ModelsByPrimitive = modelsByPrimitive
+            };
         }, cancellation);
+
+        async Task<(ImmutableArray<EffectModel>, ImmutableArray<ImmutableArray<int>>)> LoadModelsAsync()
+        {
+            var emitters = primitives.Where(p => p.Type == EffectPrimitiveType.Emitter && p.IsDrawn).ToList();
+            if (emitters.Count == 0) return ([], []);
+            var names = emitters.SelectMany(p => p.Models).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var loaded = await Task.Run(() => names.ConvertAll(name =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                try
+                {
+                    return (Model: EffectModel.Load(profile, name, cancellation), Error: "");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
+                    or ArgumentException or OverflowException)
+                {
+                    return (Model: (EffectModel?)null, Error: ex.Message);
+                }
+            }), cancellation);
+
+            var ready = ImmutableArray.CreateBuilder<EffectModel>();
+            var places = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            // The same name can be a sprite too, which has other colours.
+            var surfaces = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (loaded[i].Model is not { } model)
+                {
+                    places.Add(names[i], -1);
+                    warnings.Add($"Model '{names[i]}' cannot be shown. {loaded[i].Error}");
+                    continue;
+                }
+
+                places.Add(names[i], ready.Count);
+                ready.Add(model with { Parts = [.. model.Parts.Select(part => part with { Material = Surface(part.Shader) })] });
+            }
+
+            return (ready.ToImmutable(), [.. primitives.Select(p => p.Type == EffectPrimitiveType.Emitter
+                ? p.Models.Select(name => places[name]).ToImmutableArray() : [])]);
+
+            int Surface(string name)
+            {
+                if (surfaces.TryGetValue(name, out int index)) return index;
+                surfaces.Add(name, compiled.Count);
+                compiled.Add(ModelMaterialResolver.Compile(profile, name, target).Material with { Name = name });
+                return compiled.Count - 1;
+            }
+        }
+
+        static PreparedPass WithoutNormalMap(PreparedPass pass) =>
+            pass.Lighting is { Normal: not null } lighting ? pass with { Lighting = lighting with { Normal = null } } : pass;
 
         int Include(string name, EffectPrimitive primitive)
         {
             var block = ModelMaterialResolver.Find(profile, name, target)?.ResolveBlock();
             var material = block == null ? null : MaterialCompiler.Compile(block, target: target, entityColor: true);
             bool image = material == null || material.Passes.Count == 0;
-            if (block == null && primitive.Type != EffectPrimitiveType.Flash && !primitive.Flags.HasFlag(EffectFlags.UseAlpha))
+            if (block == null && primitive.Type is not (EffectPrimitiveType.Flash or EffectPrimitiveType.Decal) && !primitive.Flags.HasFlag(EffectFlags.UseAlpha))
             {
                 if (!withoutMaterial.TryGetValue(name, out var labels)) withoutMaterial.Add(name, labels = []);
                 if (!labels.Contains(primitive.Label)) labels.Add(primitive.Label);
@@ -106,16 +174,16 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
         {
             case EffectPrimitiveType.Sound: return "Not played in the preview.";
             case EffectPrimitiveType.CameraShake: return "The preview camera does not shake.";
-            case EffectPrimitiveType.FxRunner: return "Nested effects are not shown yet.";
+            case EffectPrimitiveType.FxRunner: return primitive.PlayFx.IsEmpty ? "It names no effect to start." : "";
+            case EffectPrimitiveType.Decal: return "Only shown on the floor, with Impacts in the options.";
+            case EffectPrimitiveType.Emitter when primitive.Models.IsEmpty && primitive.Starts.IsEmpty:
+                return "It has no model and no effects to leave behind.";
         }
 
-        if (!primitive.IsDrawn) return "Not shown yet.";
-        if ((flags & (EffectFlags.UsePhysics | EffectFlags.ExpensivePhysics)) != 0) notes.Add("Collisions are not shown.");
-        if ((flags & (EffectFlags.ImpactFx | EffectFlags.DeathFx | EffectFlags.EmitFx)) != 0 ||
-            primitive.SpawnFlags.HasFlag(EffectSpawnFlags.TraceImpactFx))
-            notes.Add("Nested effects are not shown yet.");
-        if (primitive.Type == EffectPrimitiveType.Line && primitive.SpawnFlags.HasFlag(EffectSpawnFlags.Org2FromTrace))
-            notes.Add($"The line ends after {EffectMotion.TraceLength:0} units, because there is no surface to hit.");
+        if (primitive.Collides) notes.Add("Collides only with the floor, with Impacts in the options.");
+        if (primitive.Moves && flags.HasFlag(EffectFlags.PaperPhysics)) notes.Add("Paper physics are not shown.");
+        if (primitive.IsTraced)
+            notes.Add($"It ends after {EffectMotion.TraceLength:0} units when there is no surface to hit.");
         if (primitive.Type == EffectPrimitiveType.OrientedParticle && primitive.Origin2 != default)
             notes.Add("origin2 only turns it when the effect is attached to a model.");
         if (flags.HasFlag(EffectFlags.PlayerView) && primitive.Type == EffectPrimitiveType.Particle)

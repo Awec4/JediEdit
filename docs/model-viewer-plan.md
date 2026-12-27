@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7, E1–E4 and P1–P4 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7, E1–E4 and P1–P8 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Electricity and cylinders (P5) are the next step.
+Shader geometry from a selected model and refreshed previews (C1) are the next step.
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -539,6 +539,15 @@ On Windows 10 with ANGLE (OpenGL ES 3.0), a synthetic effect with all drawn type
 900 and 1200 ms. Sprites, tails, the light on the floor and the flash looked as expected and were gone after
 their life. It was not compared with game captures, and macOS and Linux were not checked.
 [Effect preview](preview-architecture.md#effect-preview) lists the differences from the game.
+
+P5 to P8 add [EffectBolt](../Services/Preview/EffectBolt.cs), [EffectModel](../Services/Preview/EffectModel.cs),
+[EffectLoader](../Services/Preview/EffectLoader.cs) and [EffectPath](../Services/Preview/EffectPath.cs). They follow
+the same OpenJK revision, with `tr_surface.cpp` and `tr_decals.cpp` in `codemp/rd-vanilla` for bolts, cylinders and
+decals. [Shape tests](../JediEdit.Tests/EffectShapeTests.cs) cover P5, P6 and decals.
+[Nested effect tests](../JediEdit.Tests/EffectNestedTests.cs) cover P7 and impacts. On Windows 10 with ANGLE
+(OpenGL ES 3.0), a synthetic effect with a floor was drawn at 450, 900 and 2500 ms in Classic and at 450 ms in Rend2.
+The bolt, cylinder, models, nested particle and decal looked as expected, and only the decal was left at the end.
+The MB2 .dlls, game captures, macOS and Linux were not checked.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

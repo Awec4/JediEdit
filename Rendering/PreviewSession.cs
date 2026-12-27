@@ -140,6 +140,7 @@ public sealed class PreviewSession
     {
         _batches = batches;
         _effect = null;
+        Camera.FitWidth = false;
         SetMesh(vertices);
         _surface = null;
         _shape = null;
@@ -152,6 +153,7 @@ public sealed class PreviewSession
     {
         _batches = default;
         _effect = null;
+        Camera.FitWidth = false;
         if (shape != _shape || tile != _tile)
             SetMesh(PreviewGeometry.Create(shape, tile));
         _shape = shape;
@@ -165,6 +167,7 @@ public sealed class PreviewSession
     public void SetEffect(EffectScene effect)
     {
         _effect = effect;
+        Camera.FitWidth = true;
         _surface = null;
         _shape = null;
         _batches = default;
@@ -221,6 +224,7 @@ public sealed class PreviewSession
         }
 
         string warning = _backend.Warning is { } message ? $"   ·   {message}" : string.Empty;
+        if (_effect is { IsIncomplete: true }) warning += "   ·   Too much to draw. Some copies are left out.";
         StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px{warning}");
     }
 

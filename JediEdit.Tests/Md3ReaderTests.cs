@@ -64,6 +64,17 @@ public sealed class Md3ReaderTests
     }
 
     [Fact]
+    public void OnePoseLeavesOutTheOthersButStillChecksThem()
+    {
+        var bytes = Fixture();
+        var (all, one) = (Md3Reader.Read(bytes), Md3Reader.Read(bytes, maxPoses: 1));
+        Assert.Equal((1, 1), (one.Frames.Length, one.Surfaces[0].Frames.Length));
+        Assert.Equal(all.Surfaces[1].Frames[0].AsEnumerable(), one.Surfaces[1].Frames[0]);
+        BitConverter.TryWriteBytes(bytes.AsSpan(Frames + 56), float.NaN);
+        Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes, maxPoses: 1));
+    }
+
+    [Fact]
     public void TwoFramesRetainTopologyCoordinatesAndTagOrientation()
     {
         var bytes = Fixture();

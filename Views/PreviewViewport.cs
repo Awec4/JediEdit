@@ -239,9 +239,15 @@ public sealed class PreviewViewport : Border
 
     public void ResetCamera()
     {
+        ResetView();
+        Focus();
+    }
+
+    /// <summary>Resets the camera without taking the focus.</summary>
+    public void ResetView()
+    {
         _session.Camera.Reset(Model?.IsVehicle == true);
         _requestFrame();
-        Focus();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -265,7 +271,8 @@ public sealed class PreviewViewport : Border
 
     private void MoveCamera(Vector delta, bool pan)
     {
-        if (pan) _session.Camera.Pan((float)delta.X, (float)delta.Y, (float)Bounds.Height);
+        if (pan) _session.Camera.Pan((float)delta.X, (float)delta.Y,
+            (float)(_session.Camera.FitWidth ? Math.Min(Bounds.Width, Bounds.Height) : Bounds.Height));
         else _session.Camera.Orbit((float)delta.X, (float)delta.Y);
         _requestFrame();
     }

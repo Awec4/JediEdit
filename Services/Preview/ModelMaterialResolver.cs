@@ -21,29 +21,35 @@ public static class ModelMaterialResolver
         {
             cancellation.ThrowIfCancellationRequested();
             if (materials.ContainsKey(surface.Shader)) continue;
-            var path = surface.Shader;
-            var entry = Find(profile, path, target);
+            var (material, entry) = Compile(profile, surface.Shader, target);
             if (entry?.Extension == ".mtr") replaced.Add($"{entry.BlockPath} from {ShaderResolver.Describe(entry.File)}");
-            var material = entry?.ResolveBlock() is { } block ? MaterialCompiler.Compile(block, modelLighting: true, target) : null;
-            if (material == null || material.Passes.Count == 0)
-            {
-                var diagnostics = material?.Diagnostics.ToList() ?? [];
-                if (material != null) diagnostics.Add("No supported stages. Trying the material name as an image.");
-                if (entry == null && target == GameRenderer.Rend2 && Find(profile, path, GameRenderer.Classic) is { } omitted)
-                    diagnostics.Add($"Rend2 has no definition. A .mtr file replaces {omitted.File.EntryPath} and omits it.");
-                if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
-                var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
-                    TextureAddress.Repeat, TextureUsage.SrgbColor) { Rgb = ColourSource.Vertex };
-                // Rend2 lights a bare image like a stage with rgbGen lightingDiffuse.
-                if (target == GameRenderer.Rend2)
-                    pass = pass with { Rgb = ColourSource.Identity, Lighting = MaterialCompiler.ImageLighting };
-                material = new(path, [pass], diagnostics, material?.Faces ?? VisibleFaces.Front);
-            }
-            materials.Add(path, material);
+            materials.Add(surface.Shader, material);
         }
         if (replaced.Count > 0)
             scene = scene with { Summary = $"{scene.Summary}{Environment.NewLine}Rend2 materials: {string.Join(", ", replaced)}" };
         return Task.Run(() => Prepare(scene, materials, profile.Textures, cancellation), cancellation);
+    }
+
+    /// <summary>The material of a model surface, or its name as an image. Call on the UI thread.</summary>
+    internal static (CompiledMaterial Material, GameEntry? Entry) Compile(GameProfile profile, string path, GameRenderer target)
+    {
+        var entry = Find(profile, path, target);
+        var material = entry?.ResolveBlock() is { } block ? MaterialCompiler.Compile(block, modelLighting: true, target) : null;
+        if (material == null || material.Passes.Count == 0)
+        {
+            var diagnostics = material?.Diagnostics.ToList() ?? [];
+            if (material != null) diagnostics.Add("No supported stages. Trying the material name as an image.");
+            if (entry == null && target == GameRenderer.Rend2 && Find(profile, path, GameRenderer.Classic) is { } omitted)
+                diagnostics.Add($"Rend2 has no definition. A .mtr file replaces {omitted.File.EntryPath} and omits it.");
+            if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
+            var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
+                TextureAddress.Repeat, TextureUsage.SrgbColor) { Rgb = ColourSource.Vertex };
+            // Rend2 lights a bare image like a stage with rgbGen lightingDiffuse.
+            if (target == GameRenderer.Rend2)
+                pass = pass with { Rgb = ColourSource.Identity, Lighting = MaterialCompiler.ImageLighting };
+            material = new(path, [pass], diagnostics, material?.Faces ?? VisibleFaces.Front);
+        }
+        return (material, entry);
     }
 
     internal static GameEntry? Find(GameProfile profile, string name, GameRenderer renderer) =>

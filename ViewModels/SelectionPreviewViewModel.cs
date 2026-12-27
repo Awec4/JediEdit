@@ -129,7 +129,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
             return;
         }
 
-        var effect = EffectReader.Read(_entry.File.Document);
+        var effect = EffectLoader.Load(_profile, _entry.File);
         Content = effect.Primitives.IsEmpty
             ? new(Message: "This effect has no primitives to preview.")
             : new(new EffectPreview(_entry.File.EntryPath, effect, _profile) { Source = source });

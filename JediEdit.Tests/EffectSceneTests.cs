@@ -30,8 +30,8 @@ public sealed class EffectSceneTests
         if (materials != null) profile.AddFile(new GameFile(Encoding.UTF8.GetBytes(materials), "shaders/t.shader", null, null, 0));
         var effect = Read(text);
         var prepared = EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic).GetAwaiter().GetResult();
-        // With this extent one game unit is one display unit.
-        return new(effect, prepared, 1.6f) { ShowFloor = false };
+        // From this distance one game unit is one display unit.
+        return new(effect, prepared, new(default, 5)) { ShowFloor = false };
     }
 
     private static PreviewVertex[] Build(EffectScene scene, double milliseconds, OrbitCamera? camera = null) =>
@@ -177,14 +177,6 @@ public sealed class EffectSceneTests
         var copies = At("Particle { count 20;life 1000;spawnFlags orgOnCylinder axisFromSphere;radius 10;height 0;velocity 0 0 5 }", 1000);
         Assert.All(copies, s => Assert.Equal(5, s.Position.Z, .01f));
     }
-
-    [Theory]
-    [InlineData("Particle { delay 5000;life 50;size { start 100;end 100 } }", 100)]
-    [InlineData("Light { delay 5000;life 50;size { start 100;end 100 } }", 30)]
-    [InlineData("Particle { life 5000;velocity 100 0 0 }", 501)]
-    [InlineData("Sound { }", 32)]
-    public void Extent_CountsLateCopies(string text, float expected) =>
-        Assert.Equal(expected, EffectScene.FindExtent(Read(text)), .01f);
 
     [Fact]
     public void OrientedParticle_OnlyUsesOrigin2OnModels()

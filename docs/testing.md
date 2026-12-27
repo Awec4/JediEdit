@@ -83,6 +83,7 @@ do not depend on which files they are:
   `items.dat` and `weapons.dat` counts as a file;
 - models load or are rejected as invalid;
 - effects play until no copy is left, and every copy has finite values;
+- effects that start others also finish with a floor (an even sample per archive);
 - material rows agree with shader lookup.
 
 A failure lists the number of files and the first 10. Do not add file names, expected values
@@ -235,7 +236,10 @@ by name, tangents and the light. It does not run the GPU program. After changing
 
 `EffectSceneTests` covers how copies move and fade, sprites, lines and tails while orbiting, hidden
 primitives, lights, flashes and their materials. `EffectSimulatorTests` covers effect timing, defaults, replay with the same seed and the limits
-for extreme counts. It needs no viewport.
+for extreme counts. It needs no viewport. `EffectShapeTests` covers electricity, cylinders, models and decals.
+`EffectNestedTests` covers effects that start others, missing ones, cycles and impacts on the floor. `EffectViewTests` measures
+how much of the window an effect fills. All three build effects with
+`Support/EffectFixtures`.
 
 `ShaderGlowTests` covers glow flags, isolation, fallback frames and unsupported
 map inputs. For the GPU check, use a red texture with an opaque left half

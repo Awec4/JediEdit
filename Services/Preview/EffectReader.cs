@@ -58,6 +58,17 @@ public static partial class EffectReader
                 "height" => p with { Height = Range(value) ?? p.Height },
                 "rotation" => p with { Rotation = Range(value) ?? p.Rotation },
                 "rotationdelta" => p with { RotationDelta = Range(value) ?? p.RotationDelta },
+                "angle" or "angles" => p with { Angle = Vector(value) ?? p.Angle },
+                "angledelta" => p with { AngleDelta = Vector(value) ?? p.AngleDelta },
+                "density" => p with { Density = Range(value) ?? p.Density },
+                "variance" => p with { Variance = Range(value) ?? p.Variance },
+                // These turn physics on.
+                "bounce" or "intensity" => Range(value) is { } bounce
+                    ? p with { Bounce = bounce, Flags = p.Flags | EffectFlags.UsePhysics } : p,
+                "min" => Vector(value) is { } min
+                    ? p with { Min = min.First, Flags = p.Flags | EffectFlags.UsePhysics | EffectFlags.UseBBox } : p,
+                "max" => Vector(value) != null
+                    ? p with { Flags = p.Flags | EffectFlags.UsePhysics | EffectFlags.UseBBox } : p,
                 // Several lines add up.
                 "flags" or "flag" => p with { Flags = p.Flags | Flags<EffectFlags>(value, MaxFlags).Aggregate(EffectFlags.None, (a, b) => a | b) },
                 "spawnflags" or "spawnflag" => p with
@@ -68,7 +79,17 @@ public static partial class EffectReader
             };
         }
 
-        p = p with { Shaders = Shaders(block) };
+        p = p with
+        {
+            Shaders = Names(block, "shaders", "shader"), Models = Names(block, "models", "model"),
+            PlayFx = Names(block, "playfx"), ImpactFx = Names(block, "impactfx"),
+            DeathFx = Names(block, "deathfx"), EmitFx = Names(block, "emitfx")
+        };
+        // Each list turns its flag on.
+        if (!p.Models.IsEmpty) p = p with { Flags = p.Flags | EffectFlags.UseModel };
+        if (!p.ImpactFx.IsEmpty) p = p with { Flags = p.Flags | EffectFlags.ImpactFx | EffectFlags.UsePhysics };
+        if (!p.DeathFx.IsEmpty) p = p with { Flags = p.Flags | EffectFlags.DeathFx };
+        if (!p.EmitFx.IsEmpty) p = p with { Flags = p.Flags | EffectFlags.EmitFx };
         foreach (var group in block.Children.OfType<FaBlockToken>())
         {
             p = group.Key.ToLowerInvariant() switch
@@ -76,6 +97,7 @@ public static partial class EffectReader
                 "rgb" => p with { Color = ReadColor(group, p.Color) },
                 "alpha" => p with { Alpha = ReadTransition(group, p.Alpha) },
                 "size" or "width" => p with { Size = ReadTransition(group, p.Size) },
+                "size2" or "width2" => p with { Size2 = ReadTransition(group, p.Size2) },
                 "length" or "height" => p with { Length = ReadTransition(group, p.Length) },
                 _ => p
             };
@@ -84,17 +106,15 @@ public static partial class EffectReader
         return p;
     }
 
-    private static ImmutableArray<string> Shaders(FaBlockToken block) =>
+    private static ImmutableArray<string> Names(FaBlockToken block, params string[] keys) =>
     [
         .. block.Children.SelectMany(token => token switch
         {
-            FaKeyValueToken pair when IsShader(pair.Key) => [pair.Value],
-            FaListToken list when IsShader(list.Key) => list.Items.Select(i => i.Value),
+            FaKeyValueToken pair when keys.Any(key => Is(pair.Key, key)) => [pair.Value],
+            FaListToken list when keys.Any(key => Is(list.Key, key)) => list.Items.Select(i => i.Value),
             _ => Enumerable.Empty<string>()
         }).Select(name => name.Trim()).Where(name => name.Length > 0)
     ];
-
-    private static bool IsShader(string key) => Is(key, "shaders") || Is(key, "shader");
 
     private static EffectTransition ReadTransition(FaBlockToken group, EffectTransition t)
     {

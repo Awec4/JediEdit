@@ -21,9 +21,9 @@ public sealed partial class EffectScene
 
     private readonly Vector3[] _floorLight = new Vector3[(FloorCells + 1) * (FloorCells + 1)];
 
-    /// <summary>Height of the floor in game units. It is a little lower than the effect, so that flat sprites at the
-    /// origin stay visible.</summary>
-    private float FloorHeight => -Math.Max(1, .02f / _scale);
+    /// <summary>Height of the floor in game units. Without collisions it is a little lower than the effect, so that
+    /// flat sprites at the origin stay visible.</summary>
+    private float FloorHeight => -(_ground?.Distance ?? Math.Max(1, .02f / _scale));
 
     /// <summary>A checkered floor that receives the lights.</summary>
     private void AddFloor()
@@ -50,9 +50,10 @@ public sealed partial class EffectScene
 
         _batches.Add(new(first, _vertices.Count - first, FloorMaterial));
 
-        Vector3 Corner(int x, int y) => new((x * cell - FloorSize / 2) / _scale, (y * cell - FloorSize / 2) / _scale, FloorHeight);
+        Vector3 Corner(int x, int y) => new(_center.X + (x * cell - FloorSize / 2) / _scale,
+            _center.Y + (y * cell - FloorSize / 2) / _scale, FloorHeight);
 
-        void Point(int x, int y, float shade) => _vertices.Add(new(Display(Corner(x, y)) * _scale,
+        void Point(int x, int y, float shade) => _vertices.Add(new(Place(Corner(x, y)),
             Vector3.Clamp(_floorLight[y * (FloorCells + 1) + x] * shade, Vector3.Zero, Vector3.One), default));
     }
 
@@ -94,10 +95,10 @@ public sealed partial class EffectScene
     {
         // Just behind the near plane, so that nothing covers it.
         const float depth = .06f;
-        float half = depth * OrbitCamera.HalfWidth(aspect);
-        var toFlash = Display(sample.Position) - camera.Eye / _scale;
+        float half = depth * camera.HalfWidth(aspect);
+        var toFlash = Display(sample.Position - _center) - camera.Eye / _scale;
         var center = camera.Eye + depth * camera.Forward;
-        float size = half;
+        float size = Math.Max(half, depth * camera.HalfHeight(aspect));
         var paint = sample with { Color = sample.Color * FlashStrength(toFlash, camera.Forward) };
         if (localized)
         {
@@ -111,6 +112,6 @@ public sealed partial class EffectScene
             paint = sample with { Color = Vector3.One, Alpha = 1 };
         }
 
-        Quad(paint, Game(center) / _scale, Game(-camera.Right) / _scale * size, Game(camera.Up) / _scale * size);
+        Quad(paint, Game(center) / _scale + _center, Game(-camera.Right) / _scale * size, Game(camera.Up) / _scale * size);
     }
 }

@@ -51,13 +51,23 @@
     </Grid>
     <views:PlaybackBar Grid.Row="2" x:Name="Playback" Margin="16,8,16,12">
       <views:PlaybackBar.Extra>
-        <Button x:Name="OptionsButton" Content="Options" ToolTip.Tip="Repeat, floor and random seed">
+        <Button x:Name="OptionsButton" Content="Options" ToolTip.Tip="Repeat, floor, impacts and random seed">
           <Button.Flyout>
             <Flyout Placement="TopEdgeAlignedLeft">
               <StackPanel Spacing="6">
                 <CheckBox x:Name="Repeat" Content="Repeat" />
                 <CheckBox x:Name="Floor" Content="Floor"
                           ToolTip.Tip="Show a floor that receives the lights of the effect" />
+                <CheckBox x:Name="Impacts" Content="Impacts"
+                          ToolTip.Tip="Let the floor stop what falls on it, start impact effects and show decals" />
+                <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding #Impacts.IsChecked, TargetNullValue=False}">
+                  <TextBlock Text="Height" VerticalAlignment="Center" />
+                  <NumericUpDown x:Name="GroundDistance" Minimum="0" Maximum="4096" Value="1" Increment="8" FormatString="0.##" MinWidth="120"
+                                 AutomationProperties.Name="Height above the floor"
+                                 ToolTip.Tip="Distance between the effect and the floor in game units" />
+                </StackPanel>
+                <CheckBox x:Name="PointDown" Content="Point at the floor" IsEnabled="{Binding #Impacts.IsChecked, TargetNullValue=False}"
+                          ToolTip.Tip="Turn the effect around, for example to let a traced line hit the floor" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Seed" VerticalAlignment="Center" />
                   <NumericUpDown x:Name="Seed" Minimum="0" Maximum="999999" Value="0" Increment="1" FormatString="0" MinWidth="120"

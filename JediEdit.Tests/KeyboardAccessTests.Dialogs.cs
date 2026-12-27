@@ -245,6 +245,21 @@ public sealed partial class KeyboardAccessTests
         await loading;
         Assert.InRange(timeline.Maximum, 5, 6);
         Assert.Equal(3, seed.Value);
+
+        // Impacts need the floor, and the other two options need impacts.
+        var impacts = (CheckBox)Option("Impacts");
+        var height = (NumericUpDown)Option("GroundDistance");
+        var row = (StackPanel)height.Parent!;
+        var down = (CheckBox)Option("PointDown");
+        Assert.Equal("Height above the floor", AutomationProperties.GetName(height));
+        Assert.Equal((false, false, false), (impacts.IsChecked, row.IsEnabled, down.IsEnabled));
+        floor.IsChecked = false;
+        impacts.IsChecked = true;
+        height.Value = 50;
+        down.IsChecked = true;
+        Assert.Equal((true, true, true), (floor.IsChecked, row.IsEnabled, down.IsEnabled));
+        await player.SetEffectAsync(preview);
+        Assert.Equal((false, 1m, false), (impacts.IsChecked, height.Value, down.IsChecked));
         Assert.Contains("2 of 3 primitives shown", info.Text);
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(text, vm.SelectedRow.Entry.File.CurrentText);

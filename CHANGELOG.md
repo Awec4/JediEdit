@@ -12,9 +12,9 @@ releases yet; changes are grouped under Unreleased.
 - The **Model** tab is now **Preview**. It also plays the selected effect or material and follows edits. **Open in
   window** shows it separately, and **Pin** keeps it while you select other files. This replaces the **Preview**
   buttons in the forms and the **3D Preview** test scene on the toolbar.
-- The preview plays effects with particles, oriented particles, lines, tails, lights and
-  flashes. Primitives can be hidden or shown alone, and a seed repeats the same random values. The other
-  types are listed but not drawn.
+- The preview plays effects, including electricity, cylinders, models and the effects they start. An optional
+  floor adds impacts and decals. Every effect starts at about the same size in the window. Primitives can be hidden or shown alone, and a seed repeats the same random
+  values. Sounds and camera shakes are listed but not played.
 - Effect fields suggest loaded shaders, models, sounds and effects. Diagnostics reports missing ones, also
   in nested effects, and effects that start themselves, with the full path.
 - SWGL `.wpn` files have a form for the weapon, its scope, ammo and sounds, and a tab for each attack

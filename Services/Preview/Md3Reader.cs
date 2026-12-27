@@ -23,8 +23,10 @@ public static class Md3Reader
         int Vertices, int IndexOffset, int ShaderOffset, int UvOffset, int VertexOffset);
 
     /// <summary>Reads a little-endian IDP3 v15 asset without retaining the source buffer.</summary>
+    /// <param name="maxPoses">Most frames to decode. The whole file is checked either way.</param>
     /// <exception cref="InvalidDataException">The asset is malformed or exceeds inspection limits.</exception>
-    public static Md3Model Read(ReadOnlySpan<byte> bytes, CancellationToken cancellation = default)
+    public static Md3Model Read(ReadOnlySpan<byte> bytes, CancellationToken cancellation = default,
+        int maxPoses = int.MaxValue)
     {
         cancellation.ThrowIfCancellationRequested();
         if (bytes.Length < HeaderSize || bytes.Length > AssetResolver.MaxAssetBytes)
@@ -73,8 +75,9 @@ public static class Md3Reader
         if (surfaceOffset != end)
             throw new InvalidDataException("MD3 surface chain does not end at the declared file boundary.");
 
-        var metadata = ImmutableArray.CreateBuilder<Md3Frame>(frames);
-        for (int i = 0; i < frames; i++)
+        int poses = Math.Clamp(maxPoses, 1, frames);
+        var metadata = ImmutableArray.CreateBuilder<Md3Frame>(poses);
+        for (int i = 0; i < poses; i++)
         {
             var frameTags = ImmutableArray.CreateBuilder<Md3Tag>(tags);
             for (int j = 0; j < tags; j++)
@@ -92,7 +95,7 @@ public static class Md3Reader
         var warnings = ImmutableArray.CreateBuilder<string>();
         foreach (var layout in layouts[..surfaces])
         {
-            var mesh = DecodeSurface(bytes.Slice(layout.Offset, layout.Length), layout, frames, cancellation);
+            var mesh = DecodeSurface(bytes.Slice(layout.Offset, layout.Length), layout, poses, cancellation);
             meshes.Add(mesh);
             // R_LoadMD3 rejects equality with SHADER_MAX_VERTEXES and SHADER_MAX_INDEXES.
             if (layout.Vertices >= 1000 || layout.Triangles >= 2000)

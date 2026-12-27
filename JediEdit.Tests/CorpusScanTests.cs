@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.IO.Compression;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Models.Preview;
 using JediEdit.Rendering;
 using JediEdit.Services;
 using JediEdit.Services.Preview;
@@ -164,8 +165,37 @@ public sealed class CorpusScanTests
                 if (!float.IsFinite(sum)) return $"{effect.Primitives[copy.Primitive].Label} is not finite at {time} ms";
             }
         }
-        return float.IsFinite(JediEdit.Rendering.EffectScene.FindExtent(effect)) ? null : "extent is not finite";
+        return float.IsFinite(EffectView.Find(effect).Center.LengthSquared()) ? null : "view is not finite";
     });
+
+    /// <summary>With the effects they start and a floor, for a part of the effects that start others.</summary>
+    [CorpusFact]
+    public void Effects_StartOthersWithinTheLimits()
+    {
+        var errors = new List<string>();
+        foreach (string archive in Corpus.Archives)
+        {
+            var profile = new GameProfile(new ProfileSettings { Name = "t" });
+            foreach (var (name, bytes) in Corpus.ReadArchive(archive, ".efx"))
+                profile.AddFile(new GameFile(bytes, name[(name.IndexOf('/') + 1)..], archive, null, 0));
+            var starting = profile.Files.Where(f => EffectReader.Read(f.Document).Primitives.Any(p => !p.Starts.IsEmpty)).ToList();
+            // Loading reads the shared documents, so only playing runs at the same time.
+            var effects = starting.Where((_, i) => i % Math.Max(1, starting.Count / 60) == 0)
+                .Select(f => EffectLoader.Load(profile, f)).ToList();
+            Parallel.ForEach(effects, effect =>
+            {
+                var ground = new EffectGround(24);
+                var simulator = new EffectSimulator(effect, ground: ground);
+                simulator.Seek(simulator.Duration);
+                bool left = simulator.Duration < EffectSimulator.MaxDuration && (simulator.PendingCount > 0 ||
+                    simulator.Live.ToArray().Any(p => effect.AllPrimitives[p.Primitive].Type != EffectPrimitiveType.Decal));
+                bool finite = float.IsFinite(EffectView.Find(effect, ground: ground).Center.LengthSquared());
+                if (left || !finite) lock (errors) errors.Add($"{effect.Name}: {(left ? "copies left at the end" : "view is not finite")}");
+            });
+        }
+
+        Assert.True(errors.Count == 0, string.Join('\n', errors.Take(10)));
+    }
 
     [CorpusFact]
     public async Task ArchivedMaterials_RowsAgreeWithLookupAndStayUnchanged()

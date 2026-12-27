@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -12,12 +13,16 @@ namespace JediEdit.Rendering;
 /// same time gives other triangles after orbiting. Hiding a primitive does not change the others.</summary>
 public sealed partial class EffectScene
 {
-    /// <summary>Size of the effect on the preview's scale, on which models are 3 units long.</summary>
-    private const float DisplayExtent = 1.6f;
+    /// <summary>Most vertices in one frame. A model has the same limit.</summary>
+    public const int MaxVertices = 3 * 524288;
 
     private readonly EffectSimulator _simulator;
     private readonly EffectMaterials _materials;
+    private readonly ImmutableArray<EffectPrimitive> _primitives;
+    private readonly EffectGround? _ground;
     private readonly bool[] _hidden;
+    // Game units are moved and scaled so that the camera can start at the same place for every effect.
+    private readonly Vector3 _center;
     private readonly float _scale;
     private readonly List<PreviewVertex> _vertices = [];
     private readonly List<MaterialBatch> _batches = [];
@@ -26,19 +31,27 @@ public sealed partial class EffectScene
     private MaterialBatch[] _batchFrame = [];
     // One list per material. The last one is for copies without a shader.
     private readonly List<(EffectParticle Particle, EffectSample Sample)>[] _copies;
+    // The same for models. A model is in the list of each of its materials.
+    private readonly List<(EffectSample Sample, EffectModelPart Part, long Start)>[] _parts;
+    private readonly List<BoltSegment> _bolt = [];
     private readonly List<EffectSample> _lights = [];
     private readonly PreparedMaterial[] _library;
     private readonly int[] _order;
 
-    /// <param name="extent">Size of the effect in game units, from <see cref="FindExtent"/>.</param>
-    public EffectScene(EffectDefinition effect, EffectMaterials materials, float extent, int seed = 0, bool repeat = false)
+    /// <param name="view">What the camera shows first, from <see cref="EffectView.Find"/>.</param>
+    public EffectScene(EffectDefinition effect, EffectMaterials materials, EffectView view, int seed = 0, bool repeat = false,
+        EffectGround? ground = null)
     {
-        _simulator = new(effect, seed, repeat);
+        _simulator = new(effect, seed, repeat, ground);
+        _primitives = effect.AllPrimitives;
+        _ground = ground;
         _materials = materials;
         _hidden = new bool[effect.Primitives.Length];
-        _scale = DisplayExtent / extent;
+        _center = view.Center;
+        _scale = OrbitCamera.StartDistance / view.Distance;
         _library = [.. materials.Materials, Checkerboard, FloorMaterial];
         _copies = [.. Enumerable.Range(0, materials.Materials.Length + 1).Select(_ => new List<(EffectParticle, EffectSample)>())];
+        _parts = [.. materials.Materials.Select(_ => new List<(EffectSample, EffectModelPart, long)>())];
         // Translucent materials need the depth of all others.
         _order = [.. Enumerable.Range(0, _copies.Length).OrderBy(i => !WritesDepth(_library[i]))];
     }
@@ -55,46 +68,16 @@ public sealed partial class EffectScene
     public TimeSpan Duration => _simulator.Duration;
     public long Dropped => _simulator.Dropped;
     public bool ShowFloor { get; set; } = true;
+
+    /// <summary>Whether the last frame left something out because of <see cref="MaxVertices"/>.</summary>
+    public bool Truncated { get; private set; }
+
+    /// <summary>Whether a limit left out copies, so far or in the last frame.</summary>
+    public bool IsIncomplete => Truncated || Dropped > 0;
     internal ReadOnlyMemory<PreparedMaterial> Library => _library;
 
+    /// <summary>Also applies to the effects that the primitive starts.</summary>
     public void SetVisible(int primitive, bool visible) => _hidden[primitive] = !visible;
-
-    /// <summary>The size that holds most copies, so that single stray ones do not shrink the rest. Lights and
-    /// flashes only count when there is nothing else.</summary>
-    public static float FindExtent(EffectDefinition effect)
-    {
-        var simulator = new EffectSimulator(effect);
-        var sizes = new List<(float Size, double Weight)>();
-        var lights = new List<(float Size, double Weight)>();
-        for (var time = TimeSpan.Zero; time <= simulator.Duration; time += TimeSpan.FromMilliseconds(EffectSimulator.StepMilliseconds))
-        {
-            simulator.Seek(time);
-            // New copies are at the end. Each one counts for as long as it is visible.
-            for (int i = simulator.Live.Length - 1; i >= 0 && simulator.Live[i].Start == (long)time.TotalMilliseconds; i--)
-                Add(simulator.Live[i]);
-        }
-
-        if (sizes.Count == 0) sizes = lights;
-        if (sizes.Count == 0) return 32;
-        sizes.Sort();
-        double rest = sizes.Sum(s => s.Weight) * .9;
-        return Math.Clamp(sizes.Find(s => (rest -= s.Weight) <= 0).Size, 2, 8192);
-
-        void Add(in EffectParticle particle)
-        {
-            const int samples = 4;
-            var primitive = effect.Primitives[particle.Primitive];
-            if (!primitive.IsDrawn) return;
-            bool light = primitive.Type is EffectPrimitiveType.Light or EffectPrimitiveType.Flash;
-            long life = particle.End - particle.Start;
-            for (int i = 0; i <= samples; i++)
-            {
-                var sample = EffectMotion.Sample(primitive, particle, particle.Start + (double)life * i / samples);
-                float size = Math.Max(sample.Position.Length(), sample.End.Length()) + Math.Abs(sample.Size) * (light ? .3f : 1);
-                if (float.IsFinite(size)) (light ? lights : sizes).Add((size, Math.Max(life, 1)));
-            }
-        }
-    }
 
     /// <summary>The result is valid until the next call.</summary>
     public (ReadOnlyMemory<PreviewVertex> Vertices, ReadOnlyMemory<MaterialBatch> Batches) Build(TimeSpan time,
@@ -104,35 +87,51 @@ public sealed partial class EffectScene
         _vertices.Clear();
         _batches.Clear();
         _lights.Clear();
+        Truncated = false;
         foreach (var list in _copies) list.Clear();
+        foreach (var list in _parts) list.Clear();
         var flashes = new List<(EffectParticle Particle, EffectSample Sample)>();
         foreach (var particle in _simulator.Live)
         {
-            var primitive = Effect.Primitives[particle.Primitive];
-            if (_hidden[particle.Primitive] || !primitive.IsDrawn) continue;
+            var primitive = _primitives[particle.Primitive];
+            if (_hidden[particle.Root] || !primitive.IsDrawn) continue;
             var sample = EffectMotion.Sample(primitive, particle, time.TotalMilliseconds);
             if (primitive.Type == EffectPrimitiveType.Light) _lights.Add(sample);
             else if (primitive.Type == EffectPrimitiveType.Flash)
             {
                 if (sample.Shader >= 0) flashes.Add((particle, sample));
             }
+            else if (primitive.Type == EffectPrimitiveType.Emitter)
+            {
+                if (_materials.ModelOf(particle.Primitive, sample) is not { } model) continue;
+                foreach (var part in model.Parts) _parts[part.Material].Add((sample, part, ShaderStart(particle)));
+            }
             else _copies[MaterialOf(particle, sample)].Add((particle, sample));
         }
 
         if (ShowFloor) AddFloor();
-        var view = new View(Game(camera.Eye) / _scale, Game(-camera.Right), Game(camera.Up));
+        var view = new View(Game(camera.Eye) / _scale + _center, Game(-camera.Right), Game(camera.Up));
         foreach (int material in _order)
         {
             int first = _vertices.Count;
+            // A batch has one time for its material.
             long start = 0;
+            if (material < _parts.Length)
+            {
+                foreach (var (sample, part, next) in _parts[material])
+                {
+                    if (next != start) Close(material, ref first, start);
+                    start = next;
+                    AddModel(sample, part);
+                }
+            }
+
             foreach (var (particle, sample) in _copies[material])
             {
-                var primitive = Effect.Primitives[particle.Primitive];
-                // A batch has one time for its material.
-                long next = primitive.Flags.HasFlag(EffectFlags.SetShaderTime) ? particle.Start : 0;
+                long next = ShaderStart(particle);
                 if (next != start) Close(material, ref first, start);
                 start = next;
-                Add(primitive.Type, sample, view);
+                Add(_primitives[particle.Primitive], particle, sample, view);
             }
 
             Close(material, ref first, start);
@@ -141,9 +140,9 @@ public sealed partial class EffectScene
         foreach (var (particle, sample) in flashes)
         {
             int first = _vertices.Count;
-            var primitive = Effect.Primitives[particle.Primitive];
+            var primitive = _primitives[particle.Primitive];
             AddFlash(sample, primitive.Flags.HasFlag(EffectFlags.LocalizedFlash), camera, aspect);
-            Close(MaterialOf(particle, sample), ref first, primitive.Flags.HasFlag(EffectFlags.SetShaderTime) ? particle.Start : 0);
+            Close(MaterialOf(particle, sample), ref first, ShaderStart(particle));
         }
 
         return (Fill(ref _vertexFrame, _vertices), Fill(ref _batchFrame, _batches));
@@ -159,6 +158,9 @@ public sealed partial class EffectScene
     private int MaterialOf(in EffectParticle particle, in EffectSample sample) =>
         sample.Shader < 0 ? _copies.Length - 1 : _materials.ByPrimitive[particle.Primitive][sample.Shader];
 
+    private long ShaderStart(in EffectParticle particle) =>
+        _primitives[particle.Primitive].Flags.HasFlag(EffectFlags.SetShaderTime) ? particle.Start : 0;
+
     private void Close(int material, ref int first, long start = 0)
     {
         if (_vertices.Count > first)
@@ -169,21 +171,32 @@ public sealed partial class EffectScene
     /// <summary>The camera in game units, with the directions the game builds sprites from.</summary>
     private readonly record struct View(Vector3 Eye, Vector3 Left, Vector3 Up);
 
-    private void Add(EffectPrimitiveType type, in EffectSample sample, in View view)
+    private void Add(EffectPrimitive primitive, in EffectParticle particle, in EffectSample sample, in View view)
     {
         Vector3 left, up;
-        switch (type)
+        switch (primitive.Type)
         {
             case EffectPrimitiveType.Line or EffectPrimitiveType.Tail:
-                // A flat strip that turns around its length to face the camera.
-                var side = Vector3.Cross(sample.Position - view.Eye, sample.End - view.Eye);
-                if (side.LengthSquared() < 1e-12f) return;
-                side = Vector3.Normalize(side) * sample.Size;
-                Triangle(sample, (sample.Position + side, new(0, 0)), (sample.Position - side, new(1, 0)), (sample.End + side, new(0, 1)));
-                Triangle(sample, (sample.End + side, new(0, 1)), (sample.Position - side, new(1, 0)), (sample.End - side, new(1, 1)));
+                if (Across(sample, view) is { } side)
+                    Strip(sample, new(sample.Position, sample.End, sample.Size, sample.Size), side);
+                return;
+            case EffectPrimitiveType.Electricity:
+                if (Across(sample, view) is not { } across) return;
+                _bolt.Clear();
+                // The game reads useModel as tapering off. usePhysics means branches, but it never draws any.
+                EffectBolt.Build(sample.Position, sample.End, sample.Size, particle.Path.Bounce,
+                    primitive.Flags.HasFlag(EffectFlags.UseModel), particle.Seed,
+                    (ulong)_simulator.Time.TotalMilliseconds, _bolt);
+                foreach (var segment in _bolt) Strip(sample, segment, across);
+                return;
+            case EffectPrimitiveType.Cylinder:
+                AddCylinder(sample, view);
+                return;
+            case EffectPrimitiveType.Decal:
+                AddDecal(sample);
                 return;
             case EffectPrimitiveType.OrientedParticle:
-                (_, left, up) = EffectMotion.Axis.From(sample.Normal);
+                (_, left, up) = EffectAxis.From(sample.Normal);
                 break;
             default:
                 (left, up) = (view.Left, view.Up);
@@ -192,6 +205,21 @@ public sealed partial class EffectScene
 
         var (sin, cos) = MathF.SinCos(sample.Rotation * MathF.PI / 180);
         Quad(sample, sample.Position, (cos * left - sin * up) * sample.Size, (cos * up + sin * left) * sample.Size);
+    }
+
+    /// <summary>The direction across a line that faces the camera, or null when the line has no length on screen.</summary>
+    private static Vector3? Across(in EffectSample sample, in View view)
+    {
+        var side = Vector3.Cross(sample.Position - view.Eye, sample.End - view.Eye);
+        return side.LengthSquared() < 1e-12f ? null : Vector3.Normalize(side);
+    }
+
+    /// <summary>A flat strip that turns around its length to face the camera.</summary>
+    private void Strip(in EffectSample sample, in BoltSegment line, Vector3 side)
+    {
+        var (start, end) = (line.StartSize * side, line.EndSize * side);
+        Triangle(sample, (line.Start + start, new(0, 0)), (line.Start - start, new(1, 0)), (line.End + end, new(0, 1)));
+        Triangle(sample, (line.End + end, new(0, 1)), (line.Start - start, new(1, 0)), (line.End - end, new(1, 1)));
     }
 
     // The corner order of the game decides which side a one-sided material shows.
@@ -204,10 +232,19 @@ public sealed partial class EffectScene
     private void Triangle(in EffectSample sample, (Vector3 Position, Vector2 UV) a, (Vector3 Position, Vector2 UV) b,
         (Vector3 Position, Vector2 UV) c)
     {
+        if (!HasRoom(3)) return;
         foreach (var (position, uv) in (ReadOnlySpan<(Vector3, Vector2)>)[a, b, c])
-            _vertices.Add(new(Display(position) * _scale, sample.Color, uv, sample.Alpha));
+            _vertices.Add(new(Place(position), sample.Color, uv, sample.Alpha));
     }
 
-    private static Vector3 Display(Vector3 game) => new(game.X, game.Z, -game.Y);
-    private static Vector3 Game(Vector3 display) => new(display.X, -display.Z, display.Y);
+    private bool HasRoom(int vertices)
+    {
+        if (_vertices.Count + vertices <= MaxVertices) return true;
+        Truncated = true;
+        return false;
+    }
+
+    private Vector3 Place(Vector3 game) => Display(game - _center) * _scale;
+    internal static Vector3 Display(Vector3 game) => new(game.X, game.Z, -game.Y);
+    internal static Vector3 Game(Vector3 display) => new(display.X, -display.Z, display.Y);
 }
