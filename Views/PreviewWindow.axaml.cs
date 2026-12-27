@@ -24,9 +24,13 @@ public partial class PreviewWindow : Window
         Header.IsVisible = true;
         Pin.IsCheckedChanged += (_, _) => Follow();
         selection.PropertyChanged += OnSelectionChanged;
+        selection.ProfileChanged += ClearProfile;
+        selection.MaterialsChanged += RefreshMaterials;
         Closed += (_, _) =>
         {
             selection.PropertyChanged -= OnSelectionChanged;
+            selection.ProfileChanged -= ClearProfile;
+            selection.MaterialsChanged -= RefreshMaterials;
             selection.WindowOpen = false;
         };
         selection.WindowOpen = true;
@@ -34,6 +38,22 @@ public partial class PreviewWindow : Window
     }
 
     public Task Loading => Pane.Loading;
+
+    private void ClearProfile()
+    {
+        Pin.IsChecked = false;
+        Pane.CancelLoading();
+        Pane.Preview = new(Message: "Select a material or effect to preview it.");
+        PreviewName.Text = "";
+        Title = "JediEdit · Preview";
+    }
+
+    private void RefreshMaterials()
+    {
+        // Pin freezes the effect definition. Its shader dependencies still come from the live profile.
+        if (Pane.Preview?.Effect is { } effect)
+            Pane.RefreshEffect(effect);
+    }
 
     private void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {

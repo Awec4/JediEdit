@@ -11,7 +11,7 @@ public readonly record struct SaberBlade(float Length, float Radius, Vector3 Col
 
 internal sealed record BladeRig(ImmutableArray<BladeRig.Binding> Bindings, bool Ghoul2)
 {
-    internal sealed record Binding(SaberBlade Blade, int Tag, GlmSurface? Bolt);
+    internal sealed record Binding(SaberBlade Blade, int Tag, GlmSurface? Bolt, int Number);
     private const int Sides = 12;
     private const int VertexCount = Sides * 12;
     internal int Count => Bindings.Length * VertexCount;
@@ -36,13 +36,13 @@ internal sealed record BladeRig(ImmutableArray<BladeRig.Binding> Bindings, bool 
                     int index = Enumerable.Range(0, tags.Length).FirstOrDefault(j =>
                         tags[j].Name.Equals(candidate, StringComparison.OrdinalIgnoreCase), -1);
                     if (index < 0 || !(tags[index].AxisX.LengthSquared() > 1e-10f)) continue;
-                    binding = new(blade, index, null);
+                    binding = new(blade, index, null, i + 1);
                 }
                 else
                 {
                     var bolt = bolts.FirstOrDefault(b => b.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase));
                     if (bolt == null || VehiclePose.Bolt(bolt, bones) == null) continue;
-                    binding = new(blade, -1, bolt);
+                    binding = new(blade, -1, bolt, i + 1);
                 }
                 break;
             }

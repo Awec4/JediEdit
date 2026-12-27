@@ -64,7 +64,9 @@ public sealed partial class EffectScene
         {
             // This turns game axes to display axes, as Place does.
             var position = sample.Position + sample.Size * axis.Transform(vertex.Position) - _center;
-            _vertices.Add(ModelPreviewScene.LitVertex(position * _scale, axis.Transform(vertex.Normal), vertex.UV, out _));
+            var point = Vector3.Transform(Display(position) * _scale, _placement);
+            var normal = Vector3.TransformNormal(Display(axis.Transform(vertex.Normal)), _placement);
+            _vertices.Add(ModelPreviewScene.LitVertex(Game(point), Game(normal), vertex.UV, out _));
         }
     }
 }

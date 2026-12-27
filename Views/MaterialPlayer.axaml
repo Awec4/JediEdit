@@ -3,6 +3,7 @@
              xmlns:views="clr-namespace:JediEdit.Views"
              x:Class="JediEdit.Views.MaterialPlayer">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
+    <ScrollViewer Name="Options" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="16,10" Spacing="5">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
         <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -26,6 +27,11 @@
           <CheckBox x:Name="Turntable" Content="Rotate shape" Margin="12,0,0,0"
                     ToolTip.Tip="Rotate the geometry during playback" />
         </WrapPanel>
+        <StackPanel Name="ModelPanel" IsVisible="False" Spacing="4">
+          <views:FilterableDropdown Name="GeometryPath" AutomationProperties.Name="Shader preview model"
+                                    PlaceholderText="Search models or enter an MD3 or GLM path" />
+          <TextBlock Name="GeometryStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="LightingInputs" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
         <views:LightControls x:Name="LightPanel" IsVisible="False" Viewport="{Binding #Viewport}" />
@@ -34,6 +40,7 @@
         </ScrollViewer>
       </StackPanel>
     </StackPanel>
+    </ScrollViewer>
     <views:PreviewViewport Grid.Row="1" x:Name="Viewport" Focusable="True"
                            AutomationProperties.Name="3D preview"
                            AutomationProperties.HelpText="Arrows orbit, Shift and arrows pan, plus and minus zoom, Home resets" />

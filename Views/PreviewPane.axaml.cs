@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using JediEdit.ViewModels;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Views;
 
@@ -20,6 +21,8 @@ public partial class PreviewPane : UserControl
     public bool Compact { get => GetValue(CompactProperty); set => SetValue(CompactProperty, value); }
 
     public Task Loading { get; private set; } = Task.CompletedTask;
+
+    internal void RefreshEffect(EffectPreview effect) => Loading = Effects.SetEffectAsync(effect);
 
     public PreviewPane() => InitializeComponent();
 

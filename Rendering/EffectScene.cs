@@ -80,9 +80,16 @@ public sealed partial class EffectScene
     public void SetVisible(int primitive, bool visible) => _hidden[primitive] = !visible;
 
     /// <summary>The result is valid until the next call.</summary>
+    private Matrix4x4 _placement, _inverse;
+
     public (ReadOnlyMemory<PreviewVertex> Vertices, ReadOnlyMemory<MaterialBatch> Batches) Build(TimeSpan time,
-        OrbitCamera camera, float aspect)
+        OrbitCamera camera, float aspect) => Build(time, camera, aspect, Matrix4x4.Identity);
+
+    internal (ReadOnlyMemory<PreviewVertex> Vertices, ReadOnlyMemory<MaterialBatch> Batches) Build(TimeSpan time,
+        OrbitCamera camera, float aspect, Matrix4x4 placement)
     {
+        _placement = placement;
+        if (!Matrix4x4.Invert(placement, out _inverse)) return default;
         _simulator.Seek(time);
         _vertices.Clear();
         _batches.Clear();
@@ -110,7 +117,7 @@ public sealed partial class EffectScene
         }
 
         if (ShowFloor) AddFloor();
-        var view = new View(Game(camera.Eye) / _scale + _center, Game(-camera.Right), Game(camera.Up));
+        var view = new View(Local(camera.Eye), Direction(-camera.Right), Direction(camera.Up));
         foreach (int material in _order)
         {
             int first = _vertices.Count;
@@ -244,7 +251,9 @@ public sealed partial class EffectScene
         return false;
     }
 
-    private Vector3 Place(Vector3 game) => Display(game - _center) * _scale;
+    private Vector3 Place(Vector3 game) => Vector3.Transform(Display(game - _center) * _scale, _placement);
+    private Vector3 Local(Vector3 point) => Game(Vector3.Transform(point, _inverse)) / _scale + _center;
+    private Vector3 Direction(Vector3 vector) => Game(Vector3.TransformNormal(vector, _inverse));
     internal static Vector3 Display(Vector3 game) => new(game.X, game.Z, -game.Y);
     internal static Vector3 Game(Vector3 display) => new(display.X, -display.Z, display.Y);
 }

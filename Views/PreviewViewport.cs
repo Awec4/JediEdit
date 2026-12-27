@@ -39,6 +39,25 @@ public sealed class PreviewViewport : Border
         set => SetValue(AnimateMaterialsProperty, value);
     }
 
+    private readonly PlaybackClock _effects = new(TimeSpan.FromSeconds(1)) { Loop = false };
+
+    internal void ReplayEffects()
+    {
+        if (Model?.Effects is not { } effects) return;
+        _effects.SetDuration(effects.Duration);
+        _effects.Restart();
+        SampleEffects();
+        UpdateAnimation();
+        _requestFrame();
+    }
+
+    private void SampleEffects()
+    {
+        if (Model?.Effects is not { } effects) return;
+        _session.SampleEffects(_effects.Position, Model.EffectPlacement(effects.Blade,
+            Model.CanPlay ? Timeline.Sample : default, Model.CanPlay ? _glmPlayer?.Bones : null));
+    }
+
     private void UpdateAnimation()
     {
         if (Model == null)
@@ -51,7 +70,8 @@ public sealed class PreviewViewport : Border
         if (visible && Model.HasAnimation && AnimateMaterials && !(ShowDamage && Model.IsVehicle))
             Playback.Play();
         else Playback.Pause();
-        _animationTimer.IsEnabled = Timeline.IsRunning || Playback.IsRunning;
+        _effects.SetSuspended(!visible);
+        _animationTimer.IsEnabled = Timeline.IsRunning || Playback.IsRunning || _effects.IsRunning;
     }
 
     private GlmAnimation.Player? _glmPlayer;
@@ -68,6 +88,7 @@ public sealed class PreviewViewport : Border
         }
         else _glmPlayer!.WriteVertices(sample, _pose);
         _session.SetPose(_pose);
+        SampleEffects();
         TimelineChanged?.Invoke();
         UpdateAnimation();
         _requestFrame();
@@ -80,6 +101,12 @@ public sealed class PreviewViewport : Border
 
     private void Animate()
     {
+        if (_effects.IsRunning)
+        {
+            _effects.Tick();
+            SampleEffects();
+            if (!_effects.IsRunning) UpdateAnimation();
+        }
         if (Playback.IsRunning)
         {
             Playback.Tick();
@@ -124,13 +151,16 @@ public sealed class PreviewViewport : Border
                 damage ? default : Model?.Batches ?? default);
             if (change.Property == ModelProperty)
             {
+                bool playing = _effects.IsPlaying;
+                _effects.Pause();
                 _pose = [];
                 Markers = Model?.Markers ?? [];
                 _glmPlayer = Model?.Glm is { } glm ? new(glm) : null;
                 // Equipment and skin reloads can replace the mesh while paused on a grip pose.
-                if (Model is { CanPlay: true, ModelPath: not null } current &&
+                bool keepPose = Model is { CanPlay: true, ModelPath: not null } current &&
                     change.OldValue is ModelPreviewScene previous && previous.ModelPath == current.ModelPath &&
-                    previous.FrameCount == current.FrameCount && previous.Clips.SequenceEqual(current.Clips))
+                    previous.FrameCount == current.FrameCount && previous.Clips.SequenceEqual(current.Clips);
+                if (keepPose)
                     RefreshTimeline();
                 else
                 {
@@ -141,6 +171,21 @@ public sealed class PreviewViewport : Border
                 if (change.OldValue is not ModelPreviewScene last || Model == null || !last.Vertices.Equals(Model.Vertices))
                     Playback.Seek(TimeSpan.Zero);
                 if (Model?.HasAnimation == true) Playback.SetDuration(Model.MaterialDuration);
+                _session.SetSample(Playback.Position, Matrix4x4.Identity);
+                if (Model?.Effects is { } effects)
+                {
+                    _session.SetModelEffects(effects);
+                    if (!keepPose && Model.CanPlay) RefreshTimeline();
+                    if (change.OldValue is ModelPreviewScene { Effects: { } old } prior &&
+                        prior.Vertices.Equals(Model.Vertices) && old.Blade == effects.Blade &&
+                        old.Burst?.Effect.Name == effects.Burst?.Effect.Name && old.Trail?.Effect.Name == effects.Trail?.Effect.Name)
+                    {
+                        _effects.SetDuration(effects.Duration);
+                        if (playing) _effects.Play();
+                        SampleEffects();
+                    }
+                    else ReplayEffects();
+                }
             }
             UpdateAnimation();
             if (change.Property == ModelProperty && change.OldValue == null && Model?.IsVehicle == true)
@@ -192,6 +237,7 @@ public sealed class PreviewViewport : Border
             _window = null;
             _animationTimer.Stop();
             Timeline.SetSuspended(true);
+            _effects.SetSuspended(true);
             if (Model == null) return;
             Playback.Pause();
         };
@@ -213,6 +259,12 @@ public sealed class PreviewViewport : Border
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
         _session.SetPreview(surface, shape, tile);
+        _requestFrame();
+    }
+
+    public void SetPreview(PreparedMaterial surface, ReadOnlyMemory<PreviewVertex> vertices)
+    {
+        _session.SetPreview(surface, vertices);
         _requestFrame();
     }
 

@@ -85,6 +85,24 @@ A zero length or radius hides that blade. Missing blade attachments produce
 a warning and leave the other blades visible. Opening a model by path or
 attaching it as equipment supplies no saber settings and shows the hilt alone.
 
+**Test effects** — With a non-vehicle model open, enable **Test effects** and
+choose an effect from the profile. **Replay** repeats the test from the start
+with the same seed. The camera, model pose and document stay as they are.
+
+- **Weapon shot** accepts a muzzle flash, a projectile trail or both. The
+  viewer follows the weapon in the selected hand, or the main model when
+  nothing is attached. It looks for `tag_flash` or `tag_muzzle` on MD3 and
+  `*flash` or `*muzzle` on GLM, including names ending in `1`. The trail
+  travels straight out along the current muzzle axis over its lifetime.
+- **Saber clash** uses the hilt and blades of a selected `.sab` entry.
+  Choose the clash effect and a blade number. The test impact is three
+  quarters of the way from that blade's base to its tip.
+
+These tests use a simulated shot or contact point. They do not simulate
+gameplay collisions, projectile speed or dynamic lighting on the model.
+If a tag, blade or effect is unavailable, the model stays visible with a warning.
+Use **Animate materials** to play the weapon's material alongside the shot.
+
 **Vehicles** — Select a `.veh` row and open **Preview**. JediEdit follows the
 block's `model` field and starts in **Flight**. A GLM opened directly also
 gets vehicle controls if it contains an `*exhaust1` bolt. Choose **Rest** for
@@ -555,7 +573,11 @@ the stage. **Raw** edits the entire file, including other materials.
 
 The **Preview** tab shows the selected definition and updates after each edit.
 **Open in window** shows it [beside the form](#preview-window). Choose **Plane**,
-**Sphere** or **Cube**. The preview combines supported stages in file
+**Sphere**, **Cube** or **Model**. For **Model**, search for an MD3 or GLM.
+The selected material covers every visible surface in the first MD3 frame
+or GLM bind pose, using the model's own UVs. Surfaces hidden by the automatic
+skin stay hidden. To inspect the normal surface
+assignments instead, use **Browse models**. The preview combines supported stages in file
 order. The stage selector shows the current frame and path for animated maps.
 
 Enable **Solo** to view just that pass. Switch stages to compare them,
@@ -563,7 +585,7 @@ then clear **Solo** to restore the complete preview. A solo pass uses `lequal` i
 earlier stages have not written any depth. These controls leave the file
 untouched.
 
-Turn on **2× UVs** to compare how the image behaves outside its edges.
+On the built-in shapes, turn on **2× UVs** to compare how the image behaves outside its edges.
 `map` repeats the image and `clampMap` extends the outermost pixels.
 Missing textures use a magenta and black checkerboard with the path shown
 above the viewport.
@@ -916,7 +938,8 @@ The preview is approximate. It has no walls or wind. Sounds do not play and the 
 For an effect or material, **Open in window** in the Preview tab shows the same preview in a separate window,
 so that you can watch it while you edit the form. It follows the selected row and your edits. Selecting
 a file that is neither leaves the last preview open. Turn on **Pin** to keep the current one, for example to
-compare it with another in the tab.
+compare it with another in the tab. A pinned effect keeps its definition
+while its materials follow shader edits and reverts. Switching profiles clears the pin.
 
 ### Raw tab
 

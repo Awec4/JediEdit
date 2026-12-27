@@ -307,6 +307,21 @@ compare `PreviewSource` to tell a new version of the same row from another row. 
 the settings and the old picture until its materials are loaded. `PlaybackBar` pauses while it is hidden.
 Other rows, and **Browse models**, activate the model viewer.
 
+`MaterialPlayer` can also load the first pose of a profile model independently
+of its shader passes. A single clockwise mesh batch uses the authored UVs.
+The geometry request is cancelled on model or profile changes. A shader edit
+refreshes the active model's batches and test effects from the current profile.
+The window keeps a pinned effect's definition and reloads its materials on
+shader edits and row rebuilds. Profile changes clear the pin.
+
+`ModelPreviewScene.EffectPlacement` converts a sampled tag or bolt into
+the model's display coordinates. Held weapons compose their first-pose muzzle
+with the animated hand transform. Blade contacts use the same numbered
+bindings as the blade mesh. `CombinedFrame` appends the test effects to the
+posed model in one depth buffer. The inverse attachment transform keeps
+sprites camera-facing. Batch start times account for the difference between
+the one-shot effect clock and looping model materials.
+
 The model viewer binds to `MainViewModel.ModelPreview`. On activation it gets
 paths from `AssetIndex.GetModelPaths` and follows MD3 and GLM references from
 the existing FA tokens. `ModelPreviewViewModel.Fields` reads the selected block

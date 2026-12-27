@@ -1,14 +1,14 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7, E1–E4 and P1–P8 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7, E1–E4, P1–P8 and C1–C3 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-Shader geometry from a selected model and refreshed previews (C1) are the next step.
-The first combined demo should show a
-weapon, its animated material and a replayable muzzle flash.
+For the combined demo, select a weapon, enable **Animate materials** and
+**Test effects**, then choose a muzzle flash under **Weapon shot** and use **Replay**.
+Renderer comparisons and the native Vulkan investigation remain open.
 
 ## Review rules
 
@@ -567,6 +567,14 @@ The MB2 .dlls, game captures, macOS and Linux were not checked.
 | C1 | 07, S2, S6, P2 | Offer a selected model as shader geometry. Refresh dependent model and effect previews after unsaved material edits. | Change a shared material, revert it and switch profiles. No stale frames or dependent file writes. |
 | C2 | C1, 12, P3 | Attach a muzzle flash and projectile trail to test transforms. | Check alignment during playback and standalone fallback for missing tags. |
 | C3 | C2, 13, P8 | Combine hilt, blades and selected clash effects with a test impact. | Check a dual blade, replay and missing effect fallback without changing saber settings. |
+
+[Combined preview tests](../JediEdit.Tests/CombinedPreviewTests.cs) use synthetic
+models, shaders and effects. They check unsaved material changes and revert,
+animated hand and muzzle alignment, replay on all three targets, a second
+blade contact and missing assets. Headless UI tests cover the shader geometry
+picker, pinned effect refresh and keyboard replay. These checks exercise
+scene data and controls on Windows without a GPU or running game.
+Matched game captures and other platforms remain open.
 
 ## Release checks
 

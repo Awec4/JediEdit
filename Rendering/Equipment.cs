@@ -44,6 +44,8 @@ public sealed partial record ModelPreviewScene
     private ImmutableArray<GlmSurface> Bolts { get; init; } = [];
     private Vector3 Center { get; init; }
     private float Scale { get; init; }
+    private Equipment? Held { get; init; }
+    private Md3Tag? HeldMuzzle { get; init; }
 
     internal ModelPreviewScene Attach(AssetResolver assets, string path, bool left, CancellationToken token)
     {
@@ -78,11 +80,13 @@ public sealed partial record ModelPreviewScene
         var skin = SkinResolver.Load(assets, path, SkinResolver.Automatic, token);
         ImmutableArray<Equipment.Part> parts;
         ImmutableArray<string> warnings;
+        Md3Tag? muzzle;
         // Equipment is rigid. Preserve the authored grip origin and game units, without a second camera fit.
         if (path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
         {
             var model = GlmReader.Read(bytes, token);
             warnings = model.Warnings;
+            muzzle = FindMuzzle(model.Surfaces, null);
             parts = model.Surfaces.Where(s => s.VisibleByDefault).Select(s => new Equipment.Part(s.SkinName,
                 skin.Resolve(s.SkinName, s.Shader, false), s.Vertices, s.TextureCoordinates, s.Indices))
                 .Where(Drawable).ToImmutableArray();
@@ -91,6 +95,8 @@ public sealed partial record ModelPreviewScene
         {
             var model = Md3Reader.Read(bytes, token);
             warnings = model.CompatibilityWarnings;
+            int flash = FindMuzzle(model.Frames[0].Tags);
+            muzzle = flash < 0 ? null : model.Frames[0].Tags[flash];
             parts = model.Surfaces.Select(s => new Equipment.Part(s.Name,
                 skin.Resolve(s.Name, s.Shaders.FirstOrDefault().Name ?? "", true), s.Frames[0], s.TextureCoordinates, s.Indices))
                 .Where(Drawable).ToImmutableArray();
@@ -114,6 +120,8 @@ public sealed partial record ModelPreviewScene
         return this with
         {
             Vertices = vertices,
+            Held = item,
+            HeldMuzzle = muzzle,
             Surfaces = ranges.ToImmutable(),
             Summary = $"{Summary} · {path} on {anchor.Value.Name}",
             Warnings = string.Join(Environment.NewLine, warnings.Insert(0, Warnings)).Trim(),

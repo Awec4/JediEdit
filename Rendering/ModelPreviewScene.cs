@@ -48,6 +48,15 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     private readonly record struct Mesh(ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
         ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null, GlmSurface? Glm = null);
 
+    internal static ModelPreviewScene ShaderGeometry(AssetResolver assets, string path, CancellationToken token)
+    {
+        var bytes = assets.ReadBytes(path, cancellation: token);
+        var skin = SkinResolver.Load(assets, path, SkinResolver.Automatic, token);
+        return path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)
+            ? Create(GlmReader.Read(bytes, token), token, skin)
+            : Create(Md3Reader.Read(bytes, token), token, skin);
+    }
+
     public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null,
         ImmutableArray<SaberBlade> blades = default) =>
         Build(model.Surfaces.Select(s => new Mesh(s.Indices, s.Frames[0], s.TextureCoordinates,
@@ -218,6 +227,8 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         return new(vertices, $"{geometry} · {details}", warnings)
         {
             BladeRange = (bodyCount, rig?.Count ?? 0),
+            Rig = rig,
+            InitialBones = bones,
             Center = center,
             Scale = scale,
             DamageVertices = damage,

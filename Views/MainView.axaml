@@ -76,18 +76,21 @@
             <Panel Grid.Row="1">
               <views:PreviewPane Name="SelectionPane" Compact="True" Preview="{Binding SelectionPreview.Content}"
                                  IsVisible="{Binding SelectionPreview.ShowPlayer}" />
-              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8"
+              <Grid Name="ModelArea" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8"
                     IsVisible="{Binding SelectionPreview.ShowModels}">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                   <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" ItemsSource="{Binding ModelPreview.Paths}"
                                             Text="{Binding ModelPreview.Path, Mode=TwoWay}"
                                             PlaceholderText="Search models or enter an MD3 or GLM path" />
                   <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
                           IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}" />
-                  <Button Grid.Column="2" Content="Reset camera" Click="ResetModelCamera"
+                  <Button Grid.Column="2" Name="ReplayEffects" Content="Replay" Click="ReplayModelEffects"
+                          IsVisible="{Binding ModelPreview.Preview.CanReplay, FallbackValue=False}" />
+                  <Button Grid.Column="3" Content="Reset camera" Click="ResetModelCamera"
                           IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </Grid>
-                <StackPanel Grid.Row="1" Spacing="6">
+                <ScrollViewer Grid.Row="1" Name="ModelControls" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="6">
                   <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModelPreview.HasVariants}">
                     <TextBlock Text="Appearance" VerticalAlignment="Center" />
                     <ComboBox Name="ModelVariant" AutomationProperties.Name="Appearance" ItemsSource="{Binding ModelPreview.Variants}"
@@ -119,6 +122,26 @@
                     <TextBlock Text="Approximate materials" VerticalAlignment="Center"
                                Foreground="{DynamicResource FgSecondary}" Margin="8,0,0,0" TextWrapping="Wrap" />
                   </WrapPanel>
+                  <StackPanel Spacing="5" IsVisible="{Binding !ModelPreview.Preview.IsVehicle, FallbackValue=False}">
+                    <WrapPanel>
+                      <CheckBox Content="Test effects" IsChecked="{Binding ModelPreview.TestEffects}" Margin="0,0,10,0" />
+                      <ComboBox ItemsSource="{Binding ModelPreview.EffectModes}" AutomationProperties.Name="Effect test"
+                                IsVisible="{Binding ModelPreview.TestEffects}" SelectedIndex="{Binding ModelPreview.EffectMode, Mode=TwoWay}" />
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding ModelPreview.TestEffects}">
+                      <views:FilterableDropdown ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
+                          Text="{Binding ModelPreview.FlashPath, Mode=TwoWay}" PlaceholderText="Muzzle flash (.efx)" AutomationProperties.Name="Muzzle flash" />
+                      <views:FilterableDropdown Grid.Column="1" ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
+                          Text="{Binding ModelPreview.TrailPath, Mode=TwoWay}" PlaceholderText="Projectile trail (.efx)" AutomationProperties.Name="Projectile trail" />
+                      <views:FilterableDropdown ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding ModelPreview.IsClash}"
+                          Text="{Binding ModelPreview.ClashPath, Mode=TwoWay}" PlaceholderText="Clash effect (.efx)" AutomationProperties.Name="Clash effect" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ModelPreview.IsClash}">
+                        <TextBlock VerticalAlignment="Center" Text="Blade" />
+                        <NumericUpDown Minimum="1" Maximum="8" FormatString="0" Value="{Binding ModelPreview.ImpactBlade, Mode=TwoWay}"
+                                       AutomationProperties.Name="Impact blade" />
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
                   <views:LightControls Name="ModelLight" Viewport="{Binding #ModelViewport}"
                                        IsVisible="{Binding ModelPreview.Preview.IsLit, FallbackValue=False}" />
                   <TextBlock Text="{Binding ModelPreview.Status}" TextWrapping="Wrap" />
@@ -175,6 +198,7 @@
                     </WrapPanel>
                   </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
                 <views:PreviewViewport Grid.Row="2" Name="ModelViewport" AutomationProperties.Name="3D model view" Focusable="True"
                                        Model="{Binding ModelPreview.Preview}"
                                        AnimateMaterials="{Binding #AnimateMaterials.IsChecked, TargetNullValue=False}"
@@ -182,14 +206,14 @@
                                        ShowMuzzles="{Binding ModelPreview.ShowMuzzles}"
                                        ShowDamage="{Binding ModelPreview.ShowDamage}"
                                        IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <ScrollViewer Grid.Row="3" MaxHeight="108" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.Row="3" Name="ModelWarnings" HorizontalScrollBarVisibility="Disabled">
                   <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"
                              Foreground="{DynamicResource Warning}" />
                 </ScrollViewer>
                 <StackPanel Grid.Row="4" Spacing="3">
                   <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}"
                              IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                  <TextBlock Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
+                  <TextBlock Name="CameraHint" Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
                              Foreground="{DynamicResource FgSecondary}" />
                 </StackPanel>
               </Grid>

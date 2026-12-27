@@ -96,7 +96,7 @@ public sealed partial class EffectScene
         // Just behind the near plane, so that nothing covers it.
         const float depth = .06f;
         float half = depth * camera.HalfWidth(aspect);
-        var toFlash = Display(sample.Position - _center) - camera.Eye / _scale;
+        var toFlash = (Place(sample.Position) - camera.Eye) / _scale;
         var center = camera.Eye + depth * camera.Forward;
         float size = Math.Max(half, depth * camera.HalfHeight(aspect));
         var paint = sample with { Color = sample.Color * FlashStrength(toFlash, camera.Forward) };
@@ -112,6 +112,6 @@ public sealed partial class EffectScene
             paint = sample with { Color = Vector3.One, Alpha = 1 };
         }
 
-        Quad(paint, Game(center) / _scale + _center, Game(-camera.Right) / _scale * size, Game(camera.Up) / _scale * size);
+        Quad(paint, Local(center), Direction(-camera.Right) / _scale * size, Direction(camera.Up) / _scale * size);
     }
 }

@@ -14,7 +14,7 @@ public sealed class Md3ReaderTests
     private const int Vertices = Uvs + 24, SurfaceSize = Vertices + 2 * 3 * 8;
     private const int End = Surfaces + 2 * SurfaceSize;
 
-    internal static byte[] Fixture()
+    internal static byte[] Fixture(string tagName = "tag_blade", bool markMuzzle = false)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -39,9 +39,9 @@ public sealed class Md3ReaderTests
             Floats(-2, -3, -4, 5, 6, 7 + i, 1, 2, i, 10 + i);
             Name($"pose{i}", 16);
         }
-        Name("tag_blade");
+        Name(tagName);
         Floats(1, 2, 3, 1, 0, 0, 0, 1, 0, 0, 0, 1);
-        Name("tag_blade");
+        Name(tagName);
         Floats(4, 5, 6, 0, 1, 0, -1, 0, 0, 0, 0, 1);
         for (int surface = 0; surface < 2; surface++)
         {
@@ -52,9 +52,19 @@ public sealed class Md3ReaderTests
             Name($"textures/Test{surface}");
             writer.Write(42);
             Floats(-0.5f, 1.25f, 1, 0, 0, 1);
-            Vertex(-96, 32, 128, 0, 0);
-            Vertex(64, 0, 0, 64, 0);
-            Vertex(0, 64, 0, 64, 64);
+            if (markMuzzle)
+            {
+                // Index order 2, 0, 1 draws the tag origin and the ends of its X and Y axes.
+                Vertex(128, 128, 192, 0, 0);
+                Vertex(64, 192, 192, 64, 0);
+                Vertex(64, 128, 192, 64, 64);
+            }
+            else
+            {
+                Vertex(-96, 32, 128, 0, 0);
+                Vertex(64, 0, 0, 64, 0);
+                Vertex(0, 64, 0, 64, 64);
+            }
             Vertex(16, -32, (short)(192 + surface * 64), 128, 0);
             Vertex(64, 0, 64, 64, 128);
             Vertex(0, 64, 64, 64, 192);

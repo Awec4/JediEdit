@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using JediEdit.Models.Game;
 using JediEdit.Rendering;
 using JediEdit.Services.Preview;
 
@@ -30,9 +31,20 @@ public partial class MaterialPlayer : UserControl
     public MaterialPlayer()
     {
         InitializeComponent();
-        ShapeSelector.ItemsSource = Enum.GetValues<PreviewShape>();
+        SizeChanged += (_, e) => Options.MaxHeight = e.NewSize.Height * .5;
+        ShapeSelector.ItemsSource = new object[] { PreviewShape.Plane, PreviewShape.Sphere, PreviewShape.Cube, "Model" };
         ShapeSelector.SelectedItem = PreviewShape.Plane;
-        ShapeSelector.SelectionChanged += (_, _) => UpdateShape();
+        ShapeSelector.SelectionChanged += (_, _) =>
+        {
+            ModelPanel.IsVisible = ShapeSelector.SelectedItem is string;
+            Tile.IsEnabled = !ModelPanel.IsVisible;
+            if (ModelPanel.IsVisible) GeometryPath.ItemsSource = _requested?.Profile?.Assets.GetModelPaths();
+            UpdateShape();
+        };
+        GeometryPath.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == AutoCompleteBox.TextProperty) GeometryLoading = LoadGeometryAsync();
+        };
         Tile.IsCheckedChanged += (_, _) => UpdateShape();
         Turntable.IsCheckedChanged += (_, _) =>
         {
@@ -60,7 +72,45 @@ public partial class MaterialPlayer : UserControl
     }
 
     public void FocusView() => Viewport.Focus();
-    public void CancelLoading() => _loading?.Cancel();
+    private CancellationTokenSource? _geometryRequest;
+    private ReadOnlyMemory<PreviewVertex> _geometry;
+    internal Task GeometryLoading { get; private set; } = Task.CompletedTask;
+
+    public void CancelLoading()
+    {
+        _loading?.Cancel();
+        _geometryRequest?.Cancel();
+    }
+
+    private async Task LoadGeometryAsync()
+    {
+        _geometryRequest?.Cancel();
+        _geometry = default;
+        UpdateShape();
+        string path = GeometryPath.Text?.Trim() ?? "";
+        GeometryStatus.Text = "Choose a model to apply this material to all visible surfaces.";
+        if (_requested?.Profile is not { } profile || !AssetIndex.IsPreviewModel(path)) return;
+        using var request = new CancellationTokenSource();
+        _geometryRequest = request;
+        GeometryStatus.Text = "Loading model…";
+        try
+        {
+            var scene = await Task.Run(() => ModelPreviewScene.ShaderGeometry(new(profile), path, request.Token), request.Token);
+            if (request.IsCancellationRequested) return;
+            _geometry = scene.Vertices;
+            GeometryStatus.Text = scene.Vertices.IsEmpty ? "No drawable triangles." : "First pose · All visible surfaces";
+            UpdateShape();
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!request.IsCancellationRequested) GeometryStatus.Text = $"Cannot preview model. {ex.Message}";
+        }
+        finally
+        {
+            if (_geometryRequest == request) _geometryRequest = null;
+        }
+    }
 
     private int? SelectedStage => _material != null && PassSelector.SelectedIndex is >= 0 and var pass && pass < _material.Passes.Count
         ? _material.Passes[pass].Stage : null;
@@ -86,6 +136,14 @@ public partial class MaterialPlayer : UserControl
     {
         var last = _requested;
         _requested = preview;
+        if (last?.Profile != preview.Profile)
+        {
+            _geometryRequest?.Cancel();
+            _geometry = default;
+            GeometryPath.Text = "";
+            GeometryPath.ItemsSource = ModelPanel.IsVisible ? preview.Profile?.Assets.GetModelPaths() : null;
+            UpdateShape();
+        }
         if (last is { Source: { } source } old && source == preview.Source && old.Textures == preview.Textures)
             return SetMaterialAsync(preview, (old.Stage == preview.Stage ? SelectedStage : null) ?? preview.Stage,
                 keepPicture: _prepared != null);
@@ -176,13 +234,15 @@ public partial class MaterialPlayer : UserControl
         Glow.IsEnabled = Solo.IsChecked != true || _material.Passes[index].Glow;
         UpdateImagePath();
         UpdateTargetInfo();
-        if (_prepared != null && ShapeSelector.SelectedItem is PreviewShape shape)
+        if (_prepared != null)
         {
             LightingInputs.Text = _prepared.Passes.Span[index].Lighting?.Summary;
             LightingInputs.IsVisible = !string.IsNullOrEmpty(LightingInputs.Text);
             var surface = Solo.IsChecked == true ? _prepared.Solo(index) : _prepared;
             if (Glow.IsChecked != true) surface = surface with { GlowEnabled = false };
-            Viewport.SetPreview(surface, shape, Tile.IsChecked == true);
+            if (ShapeSelector.SelectedItem is PreviewShape shape)
+                Viewport.SetPreview(surface, shape, Tile.IsChecked == true);
+            else Viewport.SetPreview(surface, _geometry);
         }
     }
 

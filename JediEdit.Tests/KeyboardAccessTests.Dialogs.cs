@@ -283,7 +283,9 @@ public sealed partial class KeyboardAccessTests
         await Settle(pane);
         Assert.True(effects.IsEffectivelyVisible);
         Assert.Contains("2 of 2 primitives", info.Text);
-        Assert.False(Find<ComboBox>(main, c => c.Name == "ModelSkin").IsEffectivelyVisible);
+        // The hidden scroll viewer creates the skin picker's visual tree only when first shown.
+        Assert.False(Find<ScrollViewer>(main, c => c.Name == "ModelControls").IsEffectivelyVisible);
+        Assert.False(Find<Grid>(main, c => c.Name == "ModelArea").IsEffectivelyVisible);
         Assert.True(CheckNames(main, "Preview tab") > 20);
 
         // Hidden primitives survive an edit of the same effect.
@@ -354,6 +356,93 @@ public sealed partial class KeyboardAccessTests
         Assert.Equal(1, swaps);
         Assert.Contains("2 of 3 primitives", Find<TextBlock>(player, t => t.Name == "Info").Text);
         Assert.DoesNotContain("Unable", Find<TextBlock>(player, t => t.Name == "Warnings").Text ?? "");
+        main.Close();
+    });
+
+    [Fact]
+    public Task PreviewTab_ReplayClashUsesPreviewControlsOnly() => Run(async () =>
+    {
+        string path = Path.Combine(_dir, "sample.md3");
+        File.WriteAllBytes(path, Md3ReaderTests.Fixture());
+        var (vm, main) = Open(path, Write("spark.efx", "Particle\n{\n life 500\n}\n"),
+            Write("s.sab", "hilt\n{\n saberModel sample.md3\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".sab"));
+        Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        var enable = Find<CheckBox>(main, c => c.Content as string == "Test effects");
+        enable.Focus();
+        Press(main, PhysicalKey.Space);
+        Assert.True(vm.ModelPreview.TestEffects);
+        Find<ComboBox>(main, c => AccessibleName(c) == "Effect test").SelectedIndex = 1;
+        Find<FilterableDropdown>(main, c => AccessibleName(c) == "Clash effect").Text = "spark.efx";
+        Dispatcher.UIThread.RunJobs();
+        await vm.ModelPreview.Loading;
+        Dispatcher.UIThread.RunJobs();
+        main.UpdateLayout();
+        var replay = Find<Button>(main, c => c.Name == "ReplayEffects");
+        Assert.True(replay.IsEffectivelyVisible, vm.ModelPreview.Preview?.Warnings ?? vm.ModelPreview.Status);
+        replay.Focus();
+        Press(main, PhysicalKey.Enter);
+        Assert.False(vm.HasUnsavedChanges);
+        var viewport = Find<PreviewViewport>(main, c => c.Name == "ModelViewport");
+        Assert.True(viewport.Bounds.Height >= 100, viewport.Bounds.ToString());
+        main.Close();
+    });
+
+    [Fact]
+    public Task PreviewTab_ShaderModelKeepsGeometryAcrossEditsAndDropsItOnProfileChange() => Run(async () =>
+    {
+        string path = Path.Combine(_dir, "sample.md3");
+        File.WriteAllBytes(path, Md3ReaderTests.Fixture());
+        var (vm, main) = Open(path, Write("model.shader", "gfx/a { { map $whiteimage } }\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".shader"));
+        Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
+        var pane = Find<PreviewPane>(main);
+        await Settle(pane);
+        var player = Find<MaterialPlayer>(pane);
+        Find<ComboBox>(player, c => c.Name == "ShapeSelector").SelectedItem = "Model";
+        var picker = Find<FilterableDropdown>(player, c => c.Name == "GeometryPath");
+        picker.Text = Assert.Single(picker.ItemsSource!.Cast<string>());
+        await player.GeometryLoading;
+        var status = Find<TextBlock>(player, t => t.Name == "GeometryStatus");
+        Assert.Contains("First pose", status.Text);
+        Assert.False(vm.HasUnsavedChanges);
+        vm.ApplyEditorText("gfx/a { { map $whiteimage } { map $whiteimage } }\n");
+        await Settle(pane);
+        Assert.Contains("First pose", status.Text);
+        Assert.Equal(2, Find<ComboBox>(player, c => c.Name == "PassSelector").ItemCount);
+        var profile = TestApp.LoadLoose(Write("other.shader", "gfx/b { { map $whiteimage } }\n"));
+        vm.SetActiveProfile(profile);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await Settle(pane);
+        Assert.True(string.IsNullOrEmpty(picker.Text));
+        Assert.DoesNotContain("First pose", status.Text ?? "");
+        main.Close();
+    });
+
+    [Fact]
+    public Task PreviewWindow_PinnedEffectRefreshesSharedShaderAndClearsOnProfileSwitch() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("spark.efx", "Particle\n{\n life 500\n shaders\n [\n gfx/a\n ]\n}\n"),
+            Write("test.shader", "gfx/a { { map $whiteimage } }\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".efx"));
+        var window = new PreviewWindow(vm.SelectionPreview);
+        window.Show();
+        await window.Loading;
+        Find<CheckBox>(window, c => c.Name == "Pin").IsChecked = true;
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".shader"));
+        var warnings = Find<TextBlock>(Find<EffectPlayer>(window), t => t.Name == "Warnings");
+        Assert.DoesNotContain("missing_image", warnings.Text ?? "");
+        vm.ApplyEditorText("gfx/a { { map gfx/missing_image } }\n");
+        await window.Loading;
+        Assert.Contains("missing_image", warnings.Text);
+        vm.RevertAllUnsavedChanges();
+        await window.Loading;
+        Assert.DoesNotContain("missing_image", warnings.Text ?? "");
+        vm.SetActiveProfile(new(new ProfileSettings()));
+        Assert.False(Find<EffectPlayer>(window).IsVisible);
+        window.Close();
         main.Close();
     });
 

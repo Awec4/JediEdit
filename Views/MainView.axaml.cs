@@ -19,6 +19,13 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         ConfigureMd3Playback();
+        ModelArea.SizeChanged += (_, e) =>
+        {
+            double height = e.NewSize.Height;
+            ModelControls.MaxHeight = System.Math.Clamp(height - 300, height * .34, height * .5);
+            ModelWarnings.MaxHeight = System.Math.Min(108, height * .1);
+            CameraHint.IsVisible = height >= 500;
+        };
         ModelViewport.StatusChanged += status => ModelBackend.Text = status;
         ModelRenderer.ItemsSource = System.Enum.GetValues<GameRenderer>();
         ModelRenderer.SelectedItem = ModelViewport.Target;
@@ -33,6 +40,8 @@ public partial class MainView : UserControl
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
     }
+
+    private void ReplayModelEffects(object? sender, RoutedEventArgs e) => ModelViewport.ReplayEffects();
 
     private void ConfigureMd3Playback()
     {

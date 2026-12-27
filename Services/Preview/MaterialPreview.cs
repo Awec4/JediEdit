@@ -17,6 +17,7 @@ public readonly record struct MaterialPreview(CompiledMaterial Material, Texture
     MaterialVersion Classic, MaterialVersion Rend2, GameRenderer OwnTarget)
 {
     public PreviewSource? Source { get; init; }
+    internal GameProfile? Profile { get; init; }
 
     /// <summary>Vulkan reads the same files as Classic.</summary>
     public MaterialVersion For(GameRenderer target) => target == GameRenderer.Rend2 ? Rend2 : Classic;
@@ -28,7 +29,7 @@ public readonly record struct MaterialPreview(CompiledMaterial Material, Texture
         return new(material, profile.Textures, stage,
             Version(profile, file, block, material, GameRenderer.Classic),
             Version(profile, file, block, material, GameRenderer.Rend2),
-            rend2File ? GameRenderer.Rend2 : GameRenderer.Classic);
+            rend2File ? GameRenderer.Rend2 : GameRenderer.Classic) { Profile = profile };
     }
 
     private static MaterialVersion Version(GameProfile profile, GameFile file, FaBlockToken block,

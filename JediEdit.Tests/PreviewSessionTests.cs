@@ -78,6 +78,26 @@ public sealed class PreviewSessionTests
     }
 
     [Fact]
+    public void ShaderOnModelUsesMeshWindingAndKeepsTheMaterialClock()
+    {
+        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture()));
+        var session = new PreviewSession(PrototypeMesh.Create());
+        var backend = new RecordingBackend();
+        var surface = new PreparedMaterial(VisibleFaces.Front, default);
+        session.Open(backend);
+        session.SetSample(TimeSpan.FromSeconds(2), System.Numerics.Matrix4x4.CreateRotationY(.5f));
+        session.SetPreview(surface, scene.Vertices);
+        session.Render(800, 600);
+        var frame = Assert.Single(backend.Frames);
+        Assert.Equal(scene.Vertices, frame.Vertices);
+        Assert.Null(frame.Material.Surface);
+        Assert.Equal(new MaterialBatch(0, scene.Vertices.Length, surface), Assert.Single(frame.Material.Batches.ToArray()));
+        Assert.Equal(TimeSpan.FromSeconds(2), frame.SampleTime);
+        Assert.NotEqual(System.Numerics.Matrix4x4.Identity, frame.ModelTransform);
+        session.Close();
+    }
+
+    [Fact]
     public void TargetSwitchChangesMaterialOnlyAndKeepsBackendIdentity()
     {
         var session = new PreviewSession(PrototypeMesh.Create());

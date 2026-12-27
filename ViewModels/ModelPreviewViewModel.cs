@@ -237,16 +237,19 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         if (activeChanged) this.RaiseAndSetIfChanged(ref _active, isActive, nameof(Active));
         bool changed = !ReferenceEquals(profile, _profile);
         bool entryChanged = !ReferenceEquals(entry, _entry);
+        bool sameDefinition = entry != null && entry.File == _entry?.File &&
+            entry.BlockIndex == _entry.BlockIndex && entry.BlockPath == _entry.BlockPath;
         if (!changed && !assetsChanged && !entryChanged && !activeChanged) return;
         _profile = profile;
         _entry = entry;
         if (changed || assetsChanged)
         {
+            ResetEffects(changed);
             Paths = [];
             _skinPaths = [];
             Skins = [SkinResolver.Automatic, SkinResolver.Embedded];
         }
-        if (changed || entryChanged)
+        if (changed || (entryChanged && !sameDefinition))
         {
             _choices = [];
             _reference = null;
@@ -283,6 +286,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         try
         {
             var result = await ModelMaterialResolver.PrepareAsync(scene, _profile!, request.Token, Target);
+            request.Token.ThrowIfCancellationRequested();
+            result = await PrepareEffectsAsync(result, _profile!, Target, request.Token);
             if (request.IsCancellationRequested) return;
             Status = result.Summary;
             Preview = result;
@@ -352,6 +357,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
                 scene = result;
                 result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token, target);
             }
+            if (request.IsCancellationRequested) return;
+            result = await PrepareEffectsAsync(result, profile, target, request.Token);
             if (request.IsCancellationRequested) return;
             _scene = scene == null ? null : scene with { ModelPath = path };
             Status = result.Summary;

@@ -20,6 +20,8 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
     private PreviewContent? _content;
 
     internal Func<EntryFormViewModel?>? CurrentForm { get; init; }
+    internal event Action? ProfileChanged;
+    internal event Action? MaterialsChanged;
 
     /// <summary>True for rows that play in the tab: effects and materials.</summary>
     public bool HasPlayer => _entry is { File: { Extension: ".efx" } or { IsMaterialFile: true } };
@@ -78,8 +80,11 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
         // Rebuilding the rows makes new entries for the same definitions.
         bool sameRow = Source(entry) == Source(_entry);
         if (ReferenceEquals(profile, _profile) && ReferenceEquals(entry, _entry) && !assetsChanged) return;
+        bool changed = !ReferenceEquals(profile, _profile);
         _profile = profile;
         _entry = entry;
+        if (changed) ProfileChanged?.Invoke();
+        else if (assetsChanged) MaterialsChanged?.Invoke();
         if (!sameRow) this.RaiseAndSetIfChanged(ref _browseModels, false, nameof(BrowseModels));
         RaiseMode();
         models.SetContext(profile, entry, assetsChanged, TabActive && ShowModels);
@@ -90,6 +95,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
     internal void RefreshEditor()
     {
         models.RefreshEditor();
+        if (_entry?.File.IsMaterialFile == true) MaterialsChanged?.Invoke();
         Refresh();
     }
 

@@ -46,7 +46,12 @@ public sealed partial class ModelPreviewViewModel
 
     internal void RefreshEditor()
     {
-        if (Active && _profile != null && UpdateReferences(true)) Loading = LoadAsync();
+        if (!Active || _profile == null) return;
+        if (UpdateReferences(true)) Loading = LoadAsync();
+        else if (_entry?.File.IsMaterialFile == true || _entry?.Extension == ".efx")
+        {
+            RefreshEffects();
+        }
     }
 
     private bool UpdateReferences(bool readEditors)

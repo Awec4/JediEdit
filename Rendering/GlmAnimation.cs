@@ -16,6 +16,7 @@ public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurfa
     {
         private readonly SkeletalPose _pose = new(animation.Skeleton);
         private readonly Matrix4x4[] _bones = new Matrix4x4[animation.Skeleton.Bones.Length];
+        internal Matrix4x4[] Bones => _bones;
         private PreviewVertex[] _surface = [];
 
         public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output)

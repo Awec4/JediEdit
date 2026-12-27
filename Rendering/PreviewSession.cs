@@ -139,6 +139,7 @@ public sealed class PreviewSession
         ReadOnlyMemory<MaterialBatch> batches = default)
     {
         _batches = batches;
+        _combined = null;
         _effect = null;
         Camera.FitWidth = false;
         SetMesh(vertices);
@@ -151,6 +152,7 @@ public sealed class PreviewSession
 
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
+        _combined = null;
         _batches = default;
         _effect = null;
         Camera.FitWidth = false;
@@ -161,16 +163,33 @@ public sealed class PreviewSession
         _surface = surface;
     }
 
+    public void SetPreview(PreparedMaterial surface, ReadOnlyMemory<PreviewVertex> vertices)
+    {
+        // Mesh batches use clockwise winding. Generated shapes use the opposite winding.
+        var time = SampleTime;
+        var transform = ModelTransform;
+        SetModel(vertices, false, new MaterialBatch[] { new(0, vertices.Length, surface) });
+        SetSample(time, transform);
+    }
+
     private EffectScene? _effect;
 
     /// <summary>Draws an effect instead of a mesh. The scene builds new triangles for every frame.</summary>
     public void SetEffect(EffectScene effect)
     {
+        _combined = null;
         _effect = effect;
         Camera.FitWidth = true;
         _surface = null;
         _shape = null;
         _batches = default;
+    }
+
+    private CombinedFrame? _combined;
+    internal void SetModelEffects(ModelEffects effects) => _combined = new(effects);
+    internal void SampleEffects(TimeSpan time, Matrix4x4? placement)
+    {
+        if (_combined != null) (_combined.Time, _combined.Placement) = (time, placement);
     }
 
     public event Action? TargetChanged;
@@ -215,6 +234,7 @@ public sealed class PreviewSession
             { Eye = Camera.Eye, Light = Light, Tangents = _effect == null ? Tangents() : default };
         try
         {
+            if (_combined != null) frame = _combined.Build(frame, Camera, aspect);
             _backend.Draw(frame);
         }
         catch (Exception ex)
@@ -224,7 +244,8 @@ public sealed class PreviewSession
         }
 
         string warning = _backend.Warning is { } message ? $"   ·   {message}" : string.Empty;
-        if (_effect is { IsIncomplete: true }) warning += "   ·   Too much to draw. Some copies are left out.";
+        if (_effect is { IsIncomplete: true } || _combined?.Effects.Incomplete == true)
+            warning += "   ·   Too much to draw. Some copies are left out.";
         StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px{warning}");
     }
 
