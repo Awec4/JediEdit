@@ -3,8 +3,8 @@
 [Removal plan](mbii-foundry-removal-plan.md) · Phase 1 · JediEdit `40fc2459da52468e69a597e1f473f194a1ba41fd`
 
 The [third review](#third-review) signed off on the source replacements.
-The source snapshot removes the old notice. D2 tracks release verification. The baseline
-sections describe the tree before replacement.
+The [release verification](#phase-6-release-verification) closes D2. The
+baseline sections describe the tree before replacement.
 
 ## Baseline
 
@@ -430,6 +430,76 @@ with the existing CS8602 warning at `MbchContractTests.cs` line 237.
 All five temporary probes from the second review passed unchanged in a
 separate run. This export still includes the license and copy rule.
 
+## Phase 6 release verification
+
+**First independent source release** — local annotated tag `source-2026-12-27`,
+commit `6b5ca03d1078639d184a2599162a9293fe814c6f`. Its parent
+`f5a8ef88d227127d89e7c2efffcb385013234a36` is the exact [reviewed tree](#third-review).
+The release removes the old license, copy item and notice references.
+The GPL and unrelated notices remain. This record follows the tag so it can
+identify the actual commit and hashes. Use the tagged archives for source
+distribution. Full Git history still includes the historical imports.
+
+### Clean build and data
+
+On Windows with .NET SDK 10.0.405, a depth-one checkout of the release
+commit had no game files, earlier commits or sibling vendor checkout.
+`./tools/build.ps1` succeeded with the existing CS8602 at
+`MbchContractTests.cs` line 237. `./tools/test.ps1 -Full` passed 1,648,
+failed 0 and skipped the 8 corpus cases. The checkout stayed clean.
+
+The JSON files are maintained directly. There is no vendor regeneration
+step. The suite recomputed the resolved fingerprints and the following
+commands composed the attribute entry and its form field from the checkout.
+
+```powershell
+./tools/inspect-enum.ps1 attributes -Search MB_ATT_PISTOL -Limit 1
+./tools/inspect-template.ps1 mbch -Field attributes -Limit 1
+```
+
+### Source archives
+
+Both archives contain exactly the 524 tracked files. Every extracted file
+matched its Git blob. Repeating `git -c core.autocrlf=false archive` with
+`--prefix=JediEdit/` and the tag instead of the commit reproduced both hashes.
+
+| Format | Bytes | SHA-256 |
+| --- | ---: | --- |
+| zip | 1,275,109 | `52beb01f40a460b3e53a436db92c7cd52fde47fcc43589568a1b35df866eee61` |
+| tar.gz | 1,007,280 | `23d53f573abe4c34837e5c1ab4824e8ad871cc334faf2bce0c534ab918ea9894` |
+
+The only source name matches were historical entries in `CHANGELOG.md`,
+audit links in `docs/mbch-behavior.md`, this ledger and the removal plan.
+
+### Publish inventory
+
+Built from the extracted ZIP with `dotnet publish JediEdit.csproj -c Release
+-r <rid> --self-contained false -o <empty-directory> -p:NuGetAudit=false`
+for each row. Windows is the tested platform. Linux and macOS are additional
+packaging checks. These are local verification outputs. No binaries were
+distributed or run on the other platforms. The separate binary redistribution
+checklist in `THIRD-PARTY-NOTICES.md` still applies.
+
+| Target | Files | Bytes | SHA-256 of file manifest |
+| --- | ---: | ---: | --- |
+| `win-x64` | 168 | 35,472,388 | `0054a87d9aa123de58db0441f15bdabe7f731ddd1a0ccc7133750a0ec69721a8` |
+| `win-arm64` | 168 | 34,092,570 | `65b1812d14f83ffcad54d40b5493102931cd22ab4915f831f06422e63d26ac05` |
+| `win-x86` | 168 | 33,039,884 | `aea0d5b6498ee5e22ae20ec12e2e054f7151fcbbce97b9b02c3876a00ce919f8` |
+| `linux-x64` | 167 | 30,526,503 | `c31494c0fd6ada4c591f7d74d333a489fd3695fea84c08f3f459b8f888143a63` |
+| `linux-arm64` | 167 | 30,052,939 | `a5b00213141d25e79676ffdfaaace80b37f95a5aa8eed9b07bb3049dc14911d7` |
+| `osx-x64` | 168 | 36,232,131 | `d961eeec0583a95abda820f24221fa2271bf9ac65e04b0d2dfda98cb0c8d2250` |
+| `osx-arm64` | 168 | 36,268,827 | `3c1c885645064f444eb3a7e300c473f7d0878cc99243eb62f7f01902ed5e5aa4` |
+
+Each manifest lists lowercase SHA-256, two spaces and the relative path
+with forward slashes, sorted by path and encoded as UTF-8 with LF endings.
+All seven outputs contained the correct runtime target, app host, managed
+assembly, native libraries, GPL, notices and 121 byte-identical JSON files.
+Scanned paths and file contents including binaries for the historical names
+and schema paths in the baseline search, using ASCII and UTF-16LE. No publish
+match was found. Neither source nor publish artifacts contained a historical
+vendor blob, stale license copy, game archive or game class file. Pre-existing
+ignored build folders can retain older copies and were excluded.
+
 ## Review ledger
 
 Each ID is a review unit. **Replace** means reauthor using independent
@@ -462,7 +532,7 @@ and `JediEdit.Tests/` for tests. Test names omit the `Tests` suffix.
 | U1 · `ViewModels/Form/Fields/LevelsFieldViewModel.cs` and `Views/EntryFormPane.axaml` | Grid inspiration credited in `1ae4c03`, file split in `796f77a` | Compared with attribute_grid.go. Ordered rows and unchanged XAML use JediEdit bindings | Replaced, verified in third review | FlagsAndLevelsField, UnsavedChangesBehavior | `f5a8ef8` | Codex |
 | Q1 · Fixtures, assertions and hashes listed below | Generated data expectations and later hand edits | Enum, template, description and budget expectations are now synthetic or taken from M. The other fixtures hold game tokens or synthetic text, see O7 | Independently verified | Full suite | `f5a8ef8` | Codex |
 | D1 · `TemplateServiceTests.cs` and `Templates/enums/README.md` illustrative source names | Literal upstream schema paths | Synthetic example sufficient | Replaced, verified | TemplateService, documentation review | `f5a8ef8` | Codex |
-| D2 · Packaging and notices | License moved in `dced439`, copied by `JediEdit.csproj` | Reviewed release inventory pending | Unresolved | Phase 6 artifact inspection | — | — |
+| D2 · Packaging and notices | License moved in `dced439`, copied by `JediEdit.csproj` | See the phase 6 release inventory | Removed and verified | Two source archives and seven publish targets | `6b5ca03` | Codex |
 
 ## How the material reached the current tree
 

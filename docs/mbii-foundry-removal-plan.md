@@ -11,8 +11,9 @@ the [results](mbii-foundry-inventory.md#phases-4-and-5-template-editor-and-servi
 The [open points](#open-points-after-phase-5) are closed, see the
 [evidence](mbii-foundry-inventory.md#open-points-o1-to-o8).
 The [third review](mbii-foundry-inventory.md#third-review) verified both
-behavior corrections and signed off on the source replacements. Phase 6
-continues with verification of the `source-2026-12-27` snapshot.
+behavior corrections and signed off on the source replacements. Phase 6 is
+complete for [source-2026-12-27](mbii-foundry-inventory.md#phase-6-release-verification)
+at commit `6b5ca03`.
 
 ## Goal and scope
 
@@ -218,11 +219,11 @@ step of phase 6. The author of phases 3 to 5 had seen the old text and code.
 - [x] Once signed off, remove `LICENSE-mbii-foundry.txt`, its copy item in
   `JediEdit.csproj`, and its section and release-checklist reference in
   `THIRD-PARTY-NOTICES.md`. Retain unrelated notices and copy rules.
-- [ ] Run `./tools/build.ps1` and `./tools/test.ps1 -Full` from a fresh checkout
+- [x] Run `./tools/build.ps1` and `./tools/test.ps1 -Full` from a fresh checkout
   without game files. Publish each supported release target into an empty
   directory. Inspect packaged templates, binaries, notices and source archives
   for leftover material and stale license copies. Classify remaining name
   matches as historical or investigate them.
-- [ ] Record the reviewed commit, evidence ledger, test results, artifact
+- [x] Record the reviewed commit, evidence ledger, test results, artifact
   inventory and first independent release. Confirm that building and
   regenerating data require no historical vendor checkout.
