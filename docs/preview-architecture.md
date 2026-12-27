@@ -381,6 +381,8 @@ use the same export path with a single game-relative entry.
 3. **Sample.** PlaybackClock supplies time to animation, material evaluation and
    fixed-step effect simulation. Use seeded replay for seeking. Bound archive
    reads, decoded image sizes, live instances, recursion and work per tick.
+   `EffectReader` captures an effect's timing and `EffectSimulator` lists the live copies.
+   See [Effect timing](#effect-timing).
 4. **Render.** The selected surface manages context callbacks and its backend
    owns GPU resources. PreviewRenderer draws meshes and particles through the same
    material passes. Missing assets produce local diagnostics. Graphics failure
@@ -388,3 +390,60 @@ use the same export path with a single game-relative entry.
 5. **Invalidate.** Key caches by profile, resolved source and revision. Cancel
    obsolete loads and discard late results. Stop updates while hidden and
    release GPU resources on context teardown. Never serialize preview state.
+
+## Effect timing
+
+`EffectReader` turns an `.efx` document into an immutable `EffectDefinition`. As in the game,
+later lines win, a value that is not a number changes nothing and only the first 24 primitives
+count. `EffectSimulator` runs it in steps of 10 ms. `Seek` takes the position of a
+`PlaybackClock`. Going forward runs the missing steps, going back replays from the start, so
+the result depends only on the effect, the seed and the time.
+
+- Random values are hashes of the seed, the play, the primitive and the copy. Editing one
+  primitive leaves the others alone while the limits are not reached. `EffectParticle.Seed` is for a
+  copy's other random values, such as velocity.
+- A copy spawns in the first step at or after its delay. `Late` is the time in between. It is
+  still alive in the step at its exact end.
+- `evenDistribution` spaces copies from 0, not from the shortest delay, as the game does.
+- Sounds, decals, camera shakes and runners only raise `SpawnedBy`. They have no life.
+- The file only has the repeat delay. Whether an effect repeats is up to the game code, so it
+  is an option. The game repeats in the first frame after the delay, the preview in
+  the first step at or after it.
+
+At most 1,800 copies are alive, as in the game, and 4,096 wait for their delay. One step
+starts at most 4,096 copies. `Dropped` counts the rest. The game replaces an old copy when it is full,
+the preview drops the new one. Playback ends after 30 seconds at most.
+
+## Effect preview
+
+`EffectPreviewWindow` plays an `EffectPreview`, which is a copy of the primitives. Its switches, seed,
+floor and playback never reach the document. For each frame:
+
+1. `EffectSimulator` finds the live copies.
+2. `EffectMotion.Sample` finds position, size, colour, opacity and rotation of a copy, in game units.
+   This is a function of the copy and the time. Nothing is added up from frame to frame.
+3. `EffectScene.Build` makes triangles for the camera and groups them by material.
+
+Hiding a primitive only skips its triangles, so the others keep their random values. `EffectMaterials`
+prepares each material once per renderer. `PreviewMaterial.Library` keeps their textures on the graphics
+card while no copy uses them.
+
+- The effect points up and is scaled so that nine out of ten sampled copies fit the view.
+- Particles face the camera. Oriented particles face their own direction.
+  Their `origin2` is ignored, because the game only uses it on effects attached to a model. Lines and tails are flat strips
+  that turn around their length. A tail points against the motion.
+- `rgbGen entity` and `alphaGen entity` use the colour of the copy. Without `useAlpha`, opacity darkens
+  the colour, as in the game. With `setShaderTime`, the material's time starts with the copy.
+- Lights only reach the floor. As in the game, their picture shrinks and darkens with the distance
+  from the surface, but its shape is approximate.
+- A flash covers the view. It fades with the distance from the camera and when the effect is out of view.
+  With `localizedFlash` it is a picture at the effect that keeps its brightness. The game shrinks it from 100
+  to 900 units and shows it in full size beyond.
+
+Differences from the game:
+
+- Movement is exact. The game adds it up per frame, so its result depends a little on the frame rate.
+- The `random` flag picks a new value every 10 ms instead of every frame.
+- Copies are ordered by material and age, not by distance. Depth-writing materials come first.
+- Collisions, wind, bolts and nested effects are missing. A line that ends at a surface is 256 units long.
+- Emitters, electricity, cylinders and decals are not drawn. Sounds and camera shakes are only listed.

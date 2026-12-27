@@ -138,6 +138,36 @@ public sealed class CorpusScanTests
     }
 
     [CorpusFact]
+    public void Effects_PlayToAnEmptyScene() => Check(Corpus.Read(".efx"), (name, bytes) =>
+    {
+        var effect = EffectReader.Read(new GameFile(bytes, name, null, null, 0).Document);
+        var simulator = new EffectSimulator(effect);
+        simulator.Seek(simulator.Duration);
+        return simulator.Duration < EffectSimulator.MaxDuration && (simulator.Live.Length > 0 || simulator.PendingCount > 0)
+            ? "copies left at the end" : null;
+    });
+
+    [CorpusFact]
+    public void Effects_SampleToFiniteValues() => Check(Corpus.Read(".efx"), (name, bytes) =>
+    {
+        var effect = EffectReader.Read(new GameFile(bytes, name, null, null, 0).Document);
+        var simulator = new EffectSimulator(effect);
+        for (int i = 0; i <= 10; i++)
+        {
+            double time = simulator.Duration.TotalMilliseconds * i / 10;
+            simulator.Seek(TimeSpan.FromMilliseconds(time));
+            foreach (var copy in simulator.Live)
+            {
+                var s = EffectMotion.Sample(effect.Primitives[copy.Primitive], copy, time);
+                float sum = s.Position.LengthSquared() + s.End.LengthSquared() + s.Normal.LengthSquared() +
+                    s.Size + s.Rotation + s.Color.LengthSquared() + s.Alpha;
+                if (!float.IsFinite(sum)) return $"{effect.Primitives[copy.Primitive].Label} is not finite at {time} ms";
+            }
+        }
+        return float.IsFinite(JediEdit.Rendering.EffectScene.FindExtent(effect)) ? null : "extent is not finite";
+    });
+
+    [CorpusFact]
     public async Task ArchivedMaterials_RowsAgreeWithLookupAndStayUnchanged()
     {
         var profile = new GameProfile(new ProfileSettings { Name = "t" });

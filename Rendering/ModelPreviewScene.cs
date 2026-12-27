@@ -13,7 +13,8 @@ namespace JediEdit.Rendering;
 public sealed record VehicleMarker(string Name, Vector3 Origin, Vector3? FiringDirection, Vector3? TagDirection = null);
 public sealed record RegionSurfaces(DamageRegion Region, string Names);
 public readonly record struct ModelSurface(string Name, string Shader, int First, int Count);
-public readonly record struct MaterialBatch(int First, int Count, PreparedMaterial Material);
+/// <param name="Start">The time at which animations of the material begin.</param>
+public readonly record struct MaterialBatch(int First, int Count, PreparedMaterial Material, TimeSpan Start = default);
 
 public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, string Summary, string Warnings)
 {

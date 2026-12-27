@@ -22,14 +22,14 @@ public static class ModelMaterialResolver
             cancellation.ThrowIfCancellationRequested();
             if (materials.ContainsKey(surface.Shader)) continue;
             var path = surface.Shader;
-            var entry = Find(path, target);
+            var entry = Find(profile, path, target);
             if (entry?.Extension == ".mtr") replaced.Add($"{entry.BlockPath} from {ShaderResolver.Describe(entry.File)}");
             var material = entry?.ResolveBlock() is { } block ? MaterialCompiler.Compile(block, modelLighting: true, target) : null;
             if (material == null || material.Passes.Count == 0)
             {
                 var diagnostics = material?.Diagnostics.ToList() ?? [];
                 if (material != null) diagnostics.Add("No supported stages. Trying the material name as an image.");
-                if (entry == null && target == GameRenderer.Rend2 && Find(path, GameRenderer.Classic) is { } omitted)
+                if (entry == null && target == GameRenderer.Rend2 && Find(profile, path, GameRenderer.Classic) is { } omitted)
                     diagnostics.Add($"Rend2 has no definition. A .mtr file replaces {omitted.File.EntryPath} and omits it.");
                 if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
                 var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
@@ -44,11 +44,11 @@ public static class ModelMaterialResolver
         if (replaced.Count > 0)
             scene = scene with { Summary = $"{scene.Summary}{Environment.NewLine}Rend2 materials: {string.Join(", ", replaced)}" };
         return Task.Run(() => Prepare(scene, materials, profile.Textures, cancellation), cancellation);
-
-        GameEntry? Find(string name, GameRenderer renderer) => profile.Shaders.Resolve(name, renderer) ??
-            (Path.GetExtension(name) is { Length: > 0 } extension
-                ? profile.Shaders.Resolve(name[..^extension.Length], renderer) : null);
     }
+
+    internal static GameEntry? Find(GameProfile profile, string name, GameRenderer renderer) =>
+        profile.Shaders.Resolve(name, renderer) ?? (Path.GetExtension(name) is { Length: > 0 } extension
+            ? profile.Shaders.Resolve(name[..^extension.Length], renderer) : null);
 
     private static ModelPreviewScene Prepare(ModelPreviewScene scene,
         Dictionary<string, CompiledMaterial> materials, TextureLoader textures, CancellationToken cancellation)

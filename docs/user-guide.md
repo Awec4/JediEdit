@@ -885,7 +885,22 @@ effects it shows the path, such as `a → b → gfx/none`. It also reports effec
 again. Open the base game's PK3s too, or their assets count as missing.
 
 If a group or a flags line appears twice in a primitive, the form edits only the last one and Diagnostics
-asks you to merge them. Effects cannot be played yet.
+asks you to merge them.
+
+Select **Preview** to play the effect in its own window. Select it again after an edit to refresh the window.
+Nothing in this window changes the file.
+
+- Clear the box of a primitive to hide it, or select **Solo** to see it alone. The list also says what the
+  preview leaves out.
+- **Restart**, **Loop**, **Speed** and the timeline control playback. **Repeat** plays the effect again after
+  its repeat delay, as an effect that loops on a map.
+- **Seed** picks other random values. The same seed always looks the same.
+- **Floor** shows a surface that receives the lights. It starts switched on if the effect has a light.
+- **Game renderer** uses the materials that this renderer reads.
+
+The preview draws particles, oriented particles, lines, tails, lights and flashes. It is approximate.
+Emitters, electricity, cylinders, decals, nested effects and collisions are not shown yet. Sounds do not play
+and the camera does not shake.
 
 ### Raw tab
 

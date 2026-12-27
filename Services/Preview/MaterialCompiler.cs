@@ -105,20 +105,22 @@ public static partial class MaterialCompiler
 
     // Snapshot the exact selected block before any background texture work.
     public static CompiledMaterial Compile(FaBlockToken material, bool modelLighting = false,
-        GameRenderer target = GameRenderer.Classic)
+        GameRenderer target = GameRenderer.Classic, bool entityColor = false)
     {
         var compiled = new Dictionary<FaBlockToken, MaterialPass>();
         var diagnostics = new List<string>();
         var faces = Faces(material, diagnostics);
         CheckMaterialInputs(material, diagnostics);
-        var litStages = target == GameRenderer.Rend2 ? FindLitStages(material) : [];
+        // Sprites have the colour of their entity instead of light.
+        bool lights = target == GameRenderer.Rend2 && !entityColor;
+        var litStages = lights ? FindLitStages(material) : [];
         int number = 0;
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {
             number++;
             if (SkipSpriteStage(stage, number, diagnostics)) continue;
             var lit = litStages.GetValueOrDefault(stage);
-            if (target == GameRenderer.Rend2) CheckLighting(stage, number, lit, diagnostics);
+            if (lights) CheckLighting(stage, number, lit, diagnostics);
             var maps = stage.Children.OfType<FaKeyValueToken>()
                 .Where(d => d.Key.ToLowerInvariant() is "map" or "clampmap" or "animmap" or "clampanimmap" or "oneshotanimmap").ToList();
             if (maps.Count == 0)
@@ -148,7 +150,7 @@ public static partial class MaterialCompiler
             if (animation == null && UnavailableInput(path) is { } warning)
                 diagnostics.Add($"Stage {number}: {warning}");
             var pass = ApplyState(new(number, path, address, TextureUsage.SrgbColor) { Animation = animation },
-                stage, diagnostics, modelLighting || lit != null);
+                stage, diagnostics, modelLighting || lit != null, entityColor);
             if (lit != null)
             {
                 pass = pass with { Lighting = lit.Lighting };

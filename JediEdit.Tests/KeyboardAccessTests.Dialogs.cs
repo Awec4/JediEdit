@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -163,6 +164,73 @@ public sealed partial class KeyboardAccessTests
         Assert.Equal(start, viewport.LightYaw);
         Assert.Equal(start, slider.Value);
         Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+        main.Close();
+    });
+
+    [Fact]
+    public Task EffectWindow_HidesPrimitivesWithoutChangingTheFile() => Run(async () =>
+    {
+        var (vm, main) = Open(Write("t.efx", "Particle\n{\n\tlife 500\n}\n\nLight\n{\n\tlife 500\n}\n\nSound\n{\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await WaitForForm(vm);
+        string text = vm.SelectedRow!.Entry.File.CurrentText;
+        var window = new EffectPreviewWindow();
+        window.Show();
+        await window.SetEffectAsync(vm.Form!.CreateEffectPreview()!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(CheckNames(window, "3D preview") >= 14);
+        var info = Find<TextBlock>(window, t => t.Name == "Info");
+        Assert.Contains("2 of 3 primitives shown", info.Text);
+        Assert.Contains("1 cannot be shown", info.Text);
+        Assert.True(Find<CheckBox>(window, c => c.Name == "Floor").IsChecked);
+
+        var sound = Find<CheckBox>(window, c => AccessibleName(c) == "Sound 3");
+        Assert.False(sound.IsEnabled);
+        Assert.Equal("Not played in the preview.", AccessibleHelp(sound));
+        Find<CheckBox>(window, c => AccessibleName(c) == "Particle 1").Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Contains("1 of 3 primitives shown", info.Text);
+        var solo = Find<ToggleButton>(window, b => AccessibleName(b) == "Solo Particle 1");
+        solo.Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Contains("Only Particle 1", info.Text);
+        var other = Find<ToggleButton>(window, b => AccessibleName(b) == "Solo Light 2");
+        other.Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Contains("Only Light 2", info.Text);
+        Assert.False(solo.IsChecked);
+
+        // Refreshing keeps what the user chose.
+        await window.SetEffectAsync(vm.Form!.CreateEffectPreview()!);
+        Assert.Contains("Only Light 2", info.Text);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Find<CheckBox>(window, c => AccessibleName(c) == "Particle 1").IsChecked);
+        Find<NumericUpDown>(window, n => n.Name == "Seed").Value = 7;
+        Find<CheckBox>(window, c => c.Name == "Repeat").IsChecked = true;
+        var timeline = Find<Slider>(window, s => s.Name == "Timeline");
+        Assert.Equal(30, timeline.Maximum);
+
+        // Another effect starts afresh. Its materials are not ready yet, so the controls must wait for them.
+        var preview = vm.Form!.CreateEffectPreview()!;
+        var primitives = preview.Effect.Primitives;
+        var loading = window.SetEffectAsync(preview with
+        {
+            Name = "other.efx",
+            Effect = preview.Effect with { Primitives = [primitives[0] with { Life = new(5000) }, .. primitives.Skip(1)] }
+        });
+        Assert.False(loading.IsCompleted);
+        Assert.Equal(0, Find<NumericUpDown>(window, n => n.Name == "Seed").Value);
+        Assert.False(Find<CheckBox>(window, c => c.Name == "Repeat").IsChecked);
+        Assert.Equal(30, timeline.Maximum);
+        Find<NumericUpDown>(window, n => n.Name == "Seed").Value = 3;
+        Assert.Equal(30, timeline.Maximum);
+        await loading;
+        Assert.InRange(timeline.Maximum, 5, 6);
+        Assert.Equal(3, Find<NumericUpDown>(window, n => n.Name == "Seed").Value);
+        Assert.Contains("2 of 3 primitives shown", info.Text);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.Equal(text, vm.SelectedRow.Entry.File.CurrentText);
         window.Close();
         main.Close();
     });

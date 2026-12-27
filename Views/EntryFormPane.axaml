@@ -812,6 +812,8 @@
           <Button Content="Remove" Command="{Binding RemoveStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
         </WrapPanel>
         <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowPrimitives}">
+          <Button Content="Preview" Click="PreviewEffect" Margin="2"
+                  ToolTip.Tip="Play the effect in a 3D window, or refresh that window" />
           <ComboBox ItemsSource="{Binding PrimitiveTypes}" SelectedItem="{Binding NewPrimitiveType, Mode=TwoWay}"
                     MinWidth="150" Margin="2" AutomationProperties.Name="Type of the new primitive" />
           <Button Content="Add primitive" Command="{Binding AddPrimitive}" Margin="2" />

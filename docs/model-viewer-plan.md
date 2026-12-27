@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7 and E1–E4 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7, E1–E4 and P1–P4 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-The effect simulation (P1) is the next step.
+Electricity and cylinders (P5) are the next step.
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -523,6 +523,22 @@ was checked in headless renderings on Windows. The MB2 .dlls were not checked.
 Each step adds a primitive family to the same preview. Show unsupported
 components in the inspector and allow temporary mute and solo. Sound,
 camera shake and force feedback remain inspectable without triggering them.
+
+P1 added [EffectReader](../Services/Preview/EffectReader.cs) and
+[EffectSimulator](../Services/Preview/EffectSimulator.cs) without a view. The timing follows
+`FxScheduler.cpp`, `FxTemplate.cpp` and `FxUtil.cpp` in OpenJK `codemp/client` at
+revision `e0d2d8e`. [Simulator tests](../JediEdit.Tests/EffectSimulatorTests.cs) cover
+delays, lifetimes, repeats, replay after restart and seek, and extreme counts. In the
+local corpus no effect reached a limit when played once. The MB2 .dlls were not checked.
+
+P2 to P4 add [EffectMotion](../Services/Preview/EffectMotion.cs),
+[EffectMaterials](../Services/Preview/EffectMaterials.cs), [EffectScene](../Rendering/EffectScene.cs)
+and the [effect window](../Views/EffectPreviewWindow.axaml.cs). Motion, curves and sprite corners follow
+the same OpenJK revision. [Scene tests](../JediEdit.Tests/EffectSceneTests.cs) cover the evidence below.
+On Windows 10 with ANGLE (OpenGL ES 3.0), a synthetic effect with all drawn types was compared at 20, 400,
+900 and 1200 ms. Sprites, tails, the light on the floor and the flash looked as expected and were gone after
+their life. It was not compared with game captures, and macOS and Linux were not checked.
+[Effect preview](preview-architecture.md#effect-preview) lists the differences from the game.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

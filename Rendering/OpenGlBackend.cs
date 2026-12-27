@@ -26,6 +26,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
     private readonly Dictionary<TextureImage, int> _textures = new(ReferenceEqualityComparer.Instance);
     private PreparedMaterial? _resident;
     private ReadOnlyMemory<MaterialBatch> _residentBatches;
+    private ReadOnlyMemory<PreparedMaterial> _residentLibrary;
     private const int Blend = 0x0BE2;
     private delegate void BlendFunc(int source, int destination);
     private delegate void CullFace(int face);
@@ -156,7 +157,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
     {
         Warning = null;
         var mesh = frame.Vertices.Span;
-        if (_data.Length != 3 * mesh.Length) _data = new Vector4[3 * mesh.Length];
+        // Effects change their size with every frame, so keep the largest buffer.
+        if (_data.Length < 3 * mesh.Length) _data = new Vector4[3 * mesh.Length];
         var transform = frame.ModelTransform * frame.ViewProjection;
         // Convert [0,w] to OpenGL clip depth [-w,w] after projection.
         for (int i = 0; i < mesh.Length; i++)
@@ -199,7 +201,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         }
         else
         {
-            UploadVertices(_data);
+            UploadVertices(_data, 0, 3 * mesh.Length);
             gl.Uniform1i(_uniforms.Mode, 0);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
         }
@@ -232,7 +234,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
     {
         if (frame.Material.Surface is { } surface)
         {
-            DrawPasses(frame, surface, glowMask, 0, frame.Vertices.Length, false);
+            DrawPasses(frame, surface, glowMask, 0, frame.Vertices.Length, false, frame.SampleTime);
             return surface.HasGlow;
         }
         bool glow = false;
@@ -240,20 +242,20 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         {
             // MD3 and Ghoul2 triangles wind clockwise, unlike the generated preview shapes.
             SetFaces(batch.Material.Faces, clockwise: true);
-            DrawPasses(frame, batch.Material, glowMask, batch.First, batch.Count, true);
+            DrawPasses(frame, batch.Material, glowMask, batch.First, batch.Count, true, frame.SampleTime - batch.Start);
             glow |= batch.Material.HasGlow;
         }
         return glow;
     }
 
     private void DrawPasses(in PreviewFrame frame, PreparedMaterial surface, bool glowMask, int first, int count,
-        bool clockwise)
+        bool clockwise, TimeSpan time)
     {
         var mesh = frame.Vertices.Span.Slice(first, count);
         bool uploadedBase = false;
         foreach (var pass in surface.Passes.Span)
         {
-            var sample = pass.Sample(frame.SampleTime);
+            var sample = pass.Sample(time);
             if (!sample.Modifiers.IsEmpty || !uploadedBase)
             {
                 // Each pass starts from the same authored UVs, including after a seek.
@@ -290,7 +292,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
 
     private void RetainTextures(PreviewMaterial material)
     {
-        if (ReferenceEquals(material.Surface, _resident) && material.Batches.Equals(_residentBatches)) return;
+        if (ReferenceEquals(material.Surface, _resident) && material.Library.Equals(_residentLibrary) &&
+            (!material.Library.IsEmpty || material.Batches.Equals(_residentBatches))) return;
         var keep = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
         void Retain(PreparedMaterial surface)
         {
@@ -304,6 +307,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         }
         if (material.Surface != null) Retain(material.Surface);
         foreach (var batch in material.Batches.Span) Retain(batch.Material);
+        foreach (var other in material.Library.Span) Retain(other);
         foreach (var image in _textures.Keys.Where(image => !keep.Contains(image)).ToArray())
         {
             gl.DeleteTexture(_textures[image]);
@@ -311,6 +315,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         }
         _resident = material.Surface;
         _residentBatches = material.Batches;
+        _residentLibrary = material.Library;
     }
 
     private static int Factor(BlendFactor factor) => factor switch
@@ -396,6 +401,7 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         _textures.Clear();
         _resident = null;
         _residentBatches = default;
+        _residentLibrary = default;
         if (_array != 0) gl.DeleteVertexArray(_array);
         if (_buffer != 0) gl.DeleteBuffer(_buffer);
         if (_program != 0) gl.DeleteProgram(_program);

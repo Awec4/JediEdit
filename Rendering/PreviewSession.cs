@@ -25,6 +25,8 @@ public readonly record struct PreviewMaterial(GameRenderer Target, PreparedMater
     VisibleFaces GeometryFaces = VisibleFaces.Front, ReadOnlyMemory<MaterialBatch> Batches = default)
 {
     public VisibleFaces Faces => Surface?.Faces ?? GeometryFaces;
+    /// <summary>Every material that later frames can use, when the batches change from frame to frame.</summary>
+    public ReadOnlyMemory<PreparedMaterial> Library { get; init; }
     internal bool HasNormalMaps => Any(static pass => pass.Lighting?.Normal != null);
     internal bool IsLit => Any(static pass => pass.Lighting != null);
 
@@ -137,6 +139,7 @@ public sealed class PreviewSession
         ReadOnlyMemory<MaterialBatch> batches = default)
     {
         _batches = batches;
+        _effect = null;
         SetMesh(vertices);
         _surface = null;
         _shape = null;
@@ -148,12 +151,25 @@ public sealed class PreviewSession
     public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
     {
         _batches = default;
+        _effect = null;
         if (shape != _shape || tile != _tile)
             SetMesh(PreviewGeometry.Create(shape, tile));
         _shape = shape;
         _tile = tile;
         _surface = surface;
     }
+
+    private EffectScene? _effect;
+
+    /// <summary>Draws an effect instead of a mesh. The scene builds new triangles for every frame.</summary>
+    public void SetEffect(EffectScene effect)
+    {
+        _effect = effect;
+        _surface = null;
+        _shape = null;
+        _batches = default;
+    }
+
     public event Action? TargetChanged;
     public event Action<string>? StatusChanged;
 
@@ -183,9 +199,17 @@ public sealed class PreviewSession
     {
         if (_backend == null || width < 1 || height < 1) return;
 
-        var frame = new PreviewFrame(width, height, Camera.ViewProjection((float)width / height),
-            new Vector4(0.045f, 0.065f, 0.105f, 1), _vertices, Material, SampleTime, ModelTransform)
-            { Eye = Camera.Eye, Light = Light, Tangents = Tangents() };
+        float aspect = (float)width / height;
+        var (vertices, material) = (_vertices, Material);
+        if (_effect != null)
+        {
+            (vertices, var batches) = _effect.Build(SampleTime, Camera, aspect);
+            material = new(Target, Batches: batches) { Library = _effect.Library };
+        }
+
+        var frame = new PreviewFrame(width, height, Camera.ViewProjection(aspect),
+            new Vector4(0.045f, 0.065f, 0.105f, 1), vertices, material, SampleTime, ModelTransform)
+            { Eye = Camera.Eye, Light = Light, Tangents = _effect == null ? Tangents() : default };
         try
         {
             _backend.Draw(frame);

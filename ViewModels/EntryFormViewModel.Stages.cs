@@ -47,6 +47,21 @@ public sealed partial class EntryFormViewModel
         return MaterialPreview.Create(_profile, _file, _targetBlock!, material, System.Array.IndexOf(Stages, SelectedStage) + 1);
     }
 
+    /// <summary>Captures the effect, so playing it cannot change the document.</summary>
+    public EffectPreview? CreateEffectPreview()
+    {
+        if (_profile == null || !ShowPrimitives) return null;
+        Commit();
+        if (Error.Length > 0) return null;
+        var effect = EffectReader.Read(_file.Document);
+        if (effect.Primitives.IsEmpty)
+        {
+            Error = "This effect has no primitives to preview.";
+            return null;
+        }
+        return new(_file.EntryPath, effect, _profile);
+    }
+
     private bool PrepareStageEdit()
     {
         if (!ShowPrimitives && (!ShowStages || !_file.Document.Tokens.Contains(_targetBlock!))) return false;

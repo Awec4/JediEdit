@@ -218,6 +218,12 @@ public sealed class PreviewViewport : Border
         _requestFrame();
     }
 
+    public void SetEffect(EffectScene effect)
+    {
+        _session.SetEffect(effect);
+        _requestFrame();
+    }
+
     public PlaybackClock Playback { get; } = new(TimeSpan.FromSeconds(8));
 
     public void SamplePlayback(bool rotate = true)

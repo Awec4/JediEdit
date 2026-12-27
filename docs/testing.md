@@ -82,6 +82,7 @@ do not depend on which files they are:
   an error and no more than a tenth an error that stops the game loading them. Each block of
   `items.dat` and `weapons.dat` counts as a file;
 - models load or are rejected as invalid;
+- effects play until no copy is left, and every copy has finite values;
 - material rows agree with shader lookup.
 
 A failure lists the number of files and the first 10. Do not add file names, expected values
@@ -231,6 +232,10 @@ expect white at 0.25 seconds and black at 0.75 seconds.
 `Rend2LightingTests` covers which stages Rend2 lights, its texture inputs, maps found
 by name, tangents and the light. It does not run the GPU program. After changing
 `OpenGlBackend.Lighting.cs`, open a lit material on Rend2 and move the light.
+
+`EffectSceneTests` covers how copies move and fade, sprites, lines and tails while orbiting, hidden
+primitives, lights, flashes and their materials. `EffectSimulatorTests` covers effect timing, defaults, replay with the same seed and the limits
+for extreme counts. It needs no viewport.
 
 `ShaderGlowTests` covers glow flags, isolation, fallback frames and unsupported
 map inputs. For the GPU check, use a red texture with an opaque left half

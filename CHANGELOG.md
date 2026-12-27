@@ -9,6 +9,9 @@ releases yet; changes are grouped under Unreleased.
 
 - `.efx` effects have a form with a tab for each primitive. Primitives can be added, duplicated, moved and
   removed. Ranges, vectors, colours, flags and start/end changes have their own fields.
+- **Preview** plays an effect in a 3D window with particles, oriented particles, lines, tails, lights and
+  flashes. Primitives can be hidden or shown alone, and a seed repeats the same random values. The other
+  types are listed but not drawn.
 - Effect fields suggest loaded shaders, models, sounds and effects. Diagnostics reports missing ones, also
   in nested effects, and effects that start themselves, with the full path.
 - SWGL `.wpn` files have a form for the weapon, its scope, ammo and sounds, and a tab for each attack
