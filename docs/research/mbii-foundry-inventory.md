@@ -1,6 +1,6 @@
 # mbii-foundry inventory and baseline
 
-[Removal plan](mbii-foundry-removal-plan.md) · Phase 1 · JediEdit `40fc2459da52468e69a597e1f473f194a1ba41fd`
+[Removal plan](../archive/mbii-foundry-removal-plan.md) · Phase 1 · JediEdit `40fc2459da52468e69a597e1f473f194a1ba41fd`
 
 The [third review](#third-review) signed off on the source replacements.
 The [release verification](#phase-6-release-verification) closes D2. The
@@ -18,7 +18,7 @@ This was a working-tree baseline, not the clean release check in phase 6.
 
 ## Phase 2 evidence review
 
-The [authoring brief](mbch-behavior.md) records the independent sources,
+The [authoring brief](../mbch-behavior.md) records the independent sources,
 versions and synthetic examples. The comparisons below are for reviewers
 checking omissions. Do not use the existing lists as replacement inputs.
 The same reviewer performed both phases, so this is not an independent
@@ -69,7 +69,7 @@ The tokens now come from the parser name tables in the three M DLLs, not
 from printable strings alone. All three hold the same tables: 24 class
 flags, 26 classes, 8 saber styles, 68 weapons plus `NULL`, 26 powers, 15
 holdables, 23 powerups and 301 attributes plus the sentinel
-`MB_ATT_INVALID`. [How to read them](../Templates/enums/README.md#mb2-name-tables).
+`MB_ATT_INVALID`. [How to read them](../../Templates/enums/README.md#mb2-name-tables).
 
 **Provenance limits.** The replacement author had read the old text and the
 vendor snapshot, so this is not a clean-room rewrite. A phase 6 reviewer
@@ -81,7 +81,7 @@ still has to compare the results. Nothing here is signed off.
   release notes, DLL text and rank data. The other attribute text (`076f983`)
   and the class flag descriptions (`756f0e1`) had no notable overlap and
   were kept.
-- **Remaining similarities.** The [per-file comparison](mbii-foundry-removal-plan.md#evidence-from-the-current-tree)
+- **Remaining similarities.** The [per-file comparison](../archive/mbii-foundry-removal-plan.md#evidence-from-the-current-tree)
   fell from 47 matches in 13 files to 10 in 7, all in phase 4 files. None
   are in `enums/` or `enum-values/`. Shorter matches remain: labels that use
   the game's own names or spell out the token, and counts such as
@@ -179,7 +179,7 @@ phase 6 reviewer still has to compare the result.
 - **O4 and O5.** Each field was traced to its use, and its help was rewritten
   or confirmed. `FPmultiplier`, `CorrectedWorldModel` and both `disruptorBeam`
   fields have no known use, and their help says so. The rules are in the
-  [behavior notes](mbch-behavior.md#r227-effects-of-single-fields).
+  [behavior notes](../mbch-behavior.md#r227-effects-of-single-fields).
 - **O6.** All resource rates match M. Stability loses about 22% of the reduced
   damage per hit, not a third, and the help was corrected. Nine of the ten
   attributes with a `MaxRank` clamp or ignore higher ranks in M. The limit of
@@ -259,7 +259,7 @@ author had read the findings and the old labels. See the [second review](#second
    `enums/weapons.json` (E7). 28 changed. The keys and the slot mapping did not.
    `WeaponFlagsTests` compares the two lists.
 2. **E1.** The block point help was rewritten from the M server
-   (`jampgamex86.dll`, digest in the [brief](mbch-behavior.md#reproducing-the-observations)).
+   (`jampgamex86.dll`, digest in the [brief](../mbch-behavior.md#reproducing-the-observations)).
    The routine at `0x100e4780` adds twice the rank every 250 ms and stops at 100.
    It treats health, armor and Force the same way, each with its own maximum, so
    their help follows the same new sentence. The two saber labels are now
@@ -371,7 +371,7 @@ passes. Overall sign-off remains open for the behavior findings below.**
    and repeated generation. The guide and changelog promise preservation.
 2. **Medium — bare attributes show the wrong rank.** The shared default
    in `ViewModels/Form/Fields/LevelsFieldViewModel.cs` lines 105–114
-   displays `MB_ATT_PISTOL` as 1. The [parser notes](mbch-behavior.md#r227-class-parser)
+   displays `MB_ATT_PISTOL` as 1. The [parser notes](../mbch-behavior.md#r227-class-parser)
    specify 3, consistent with `ResourceRegeneration.ParseRanks`. The
    level box is bound directly to that value. A new attribute enabled at
    the displayed 1 also emits a bare token. Use a field-specific omitted
@@ -630,7 +630,7 @@ group by `EnumRef` and check `DynamicFields` separately. Count
 ## Search coverage and limits
 
 At the baseline, `git grep -ilE 'foundry|desc_generator\.go|mbch_pointbuy.go|mbch_schema|schemas/enums|EnumVendor'`
-returned 17 tracked files. The [plan's per-file comparison](mbii-foundry-removal-plan.md#evidence-from-the-current-tree)
+returned 17 tracked files. The [plan's per-file comparison](../archive/mbii-foundry-removal-plan.md#evidence-from-the-current-tree)
 was repeated against both `5da0e63` and `dced439^`. Each yielded 903
 distinct normalized vendor strings of at least 45 characters and the same
 47 file/string matches in 13 JSON files. No such strings occurred verbatim

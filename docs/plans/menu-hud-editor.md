@@ -1,15 +1,38 @@
-# Game menu and HUD editing plan
+# Game menu and HUD editing
 
-Proposed work for [asset editing](ROADMAP.md#editing-every-asset). This covers
-the game UI. [JediEdit's own interface](ui-design.md) has a separate design.
+[Plan index](README.md) · [Roadmap](../ROADMAP.md)
+
+[KnownFormats](../../Models/Game/KnownFormats.cs) excludes .menu. The
+[asset inspector](asset-authoring.md#editing-every-asset) offers generic text
+editing. This plan adds structured game UI editing.
+[JediEdit’s interface](../ui-design.md) has a separate design.
 
 ## First deliverable
 
 Open a HUD from a PK3, find a health indicator by name, move it four virtual
-units with the keyboard, inspect the two views of the change, undo it and
-save a second version to a new archive. Reopen the output and show the same
+units with the keyboard, inspect the source and layout, undo the move, redo it
+and save to a new archive. Reopen the output and show the same
 position. Only the changed coordinate token may differ in the member. No game
 installation, existing UI editor or renderer should be required for this test.
+
+## Delivery sequence
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MENU-01 | Ready | S | — | Register .menu across loading, filters and selector. Open a standalone loose file and a PK3 member. Verify exact bytes after browsing and saving. |
+| MENU-02 | Proposed | M | MENU-01 | Identify menu and item spans with balanced scripts. Preserve unknown text and recover safely from malformed input. |
+| MENU-03 | Proposed | S | MENU-02 | Find a named item and jump to its source. Resolve duplicate names by position. |
+| MENU-04 | Proposed | S | MENU-02 | Change one literal rect coordinate. Assert only that token differs. |
+| MENU-05 | Proposed | M | MENU-03 | Draw a basic HUD outline and check virtual coordinates against source. |
+| MENU-12 | Proposed | M | MENU-04 | Add an explicit change history before keyboard movement. Store the token span, expected revision and prior spelling for each coordinate change. Test undo after a raw edit and exact restoration of a fractional coordinate. |
+| MENU-06 | Proposed | M | MENU-04, MENU-05, MENU-12 | Move the focused item by keyboard through MENU-12 and verify source and layout agree. |
+| MENU-07 | Proposed | M | MENU-06 | Undo, redo through MENU-12 and reopen a fresh PK3. Run the first deliverable above. |
+| MENU-08 | Proposed | M | MENU-01 | Resolve manifests and includes. Test cycles, shadowing and repeated loads. |
+| MENU-09 | Proposed | M | MENU-08 | Trace preprocessor origins and reject ambiguous edits. |
+| MENU-10 | Proposed | M | MENU-02, MENU-09 | Diagnose scripts without executing commands. Verify unknown actions remain intact. |
+| MENU-11 | Proposed | L | MENU-07, MENU-09 | Expand resource previews and menu creation. Reopen a new menu with its references. |
+
+The first milestone uses a standalone HUD with literal coordinates. Manifest support can proceed independently. Apply the detailed requirements below as their corresponding tasks land.
 
 ## Learn the dialects
 
@@ -27,11 +50,11 @@ MBII and SWGL separately before labelling a preview accurate.
 Use the engines as behavior references. Write an independent implementation
 with original fixtures. No borrowed editor code, SDK headers, artwork, fonts
 or game menus are needed. Record provenance for any future dependencies in
-the [tool review](asset-tool-review.md).
+the [tool review](../research/asset-tool-review.md).
 
-## Implementation order
+## Technical requirements
 
-### 1. Load and navigate source
+### Source handling for MENU-01 to MENU-03 and MENU-08 to MENU-09
 
 - Admit `.menu` in `KnownFormats`, loose and archive loading, filters and the
   editor selector together. Identify manifest `.txt` files by path and
@@ -58,7 +81,7 @@ the [tool review](asset-tool-review.md).
 **Exit test** — inspect a multi-file set with duplicate items, a missing include
 and an unfamiliar script. Browsing and switching tabs leave every byte intact.
 
-### 2. Edit one rectangle
+### Rectangle editing for MENU-04 to MENU-07
 
 - Arrange the menu/item tree, zoomable canvas and property inspector around
   the existing Raw and Diagnostics views. Link selection to the corresponding
@@ -80,7 +103,7 @@ and an unfamiliar script. Browsing and switching tabs leave every byte intact.
 **Exit test** — pass the first deliverable, plus drag at two zoom levels,
 cancel, undo to byte identity and raw edits while an item is selected.
 
-### 3. Author menus and preview resources
+### MENU-11 Author menus and preview resources
 
 - Add, duplicate, reorder and delete items and menus. Insert using adjacent
   indentation and line endings. Show a diff for comment ownership, new files,
@@ -94,7 +117,7 @@ cancel, undo to byte identity and raw edits while an item is selected.
   clipping warnings. Distinguish virtual coordinates from display pixels.
   Compare screenshots on each target before claiming widescreen parity.
 
-### 4. Inspect behavior without running game commands
+### MENU-10 Inspect behavior without running game commands
 
 - Index open/close links, groups, cvars, bindings, focus events, actions,
   feeders and owner-draw IDs. Check argument counts and broken references
@@ -111,7 +134,7 @@ cancel, undo to byte identity and raw edits while an item is selected.
 
 Use the existing save coordinator for changed members. Default loose files
 to copies and confirm overwrites. Build a new archive atomically from the
-source. Use [mixed asset staging](ROADMAP.md#editing-every-asset) for new
+source. Use [mixed asset staging](asset-authoring.md#editing-every-asset) for new
 members and cross-archive exports. Show output paths and conflicts before
 publishing. Keep edits pending after cancellation or failure.
 

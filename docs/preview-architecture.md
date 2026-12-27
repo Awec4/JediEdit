@@ -93,7 +93,7 @@ frame and changes the material key while retaining the mesh and camera.
 The window reports the backend name from the active device separately from
 the target's shading support. The crystal scene has no game shader to verify.
 
-The [renderer plan](model-viewer-plan.md#game-renderer-compatibility) separates
+The [renderer plan](plans/renderer-compatibility.md#game-renderer-compatibility) separates
 the game target (Classic, Rend2 or Vulkan) from the editor graphics backend.
 The target controls material selection, including Rend2 `.mtr` definitions,
 and pass compilation. Cache compiled passes by target, settings and source
@@ -101,9 +101,9 @@ revision. The backend owns its device resources and presentation surface.
 Keep OpenGL-specific handles out of shared scene data. Native Vulkan
 presentation is a separate feasibility milestone.
 
-The [implementation plan](model-viewer-plan.md) introduces one viewport for
+The [implementation record](archive/model-viewer-plan.md) describes one viewport for
 models, materials and effects. The following layout includes the resolver
-and proposed additions.
+and the additions described there.
 See the [screen layouts](ui-design.md#planned-preview-workspace).
 
 ```text

@@ -202,21 +202,18 @@ value is used. None of it was watched in a running game.
 The budget differs from the game on purpose: it still counts numbers after a
 malformed cost, so the estimate is not too low.
 
-## Decisions still requiring evidence
+## Verification results
 
-The removal plan tracks these as
-[open points](mbii-foundry-removal-plan.md#open-points-after-phase-5).
-Preserve existing support while investigating these cases. The
-[review ledger](mbii-foundry-inventory.md) tracks scope and outstanding
-provenance. The synthetic cases above are minimum coverage, not a complete
-game schema.
+The [removal plan](archive/mbii-foundry-removal-plan.md#open-points-after-phase-5)
+and [review ledger](research/mbii-foundry-inventory.md#open-points-o1-to-o8)
+record closure of all eight points. Further game checks could extend the synthetic coverage.
 
 - No game limit is open. Aliases, name tables, default resources and special
   slots came from M in phase 3
-  ([results](mbii-foundry-inventory.md#phase-3-enum-rebuild)). Resource rates,
+  ([results](research/mbii-foundry-inventory.md#phase-3-enum-rebuild)). Resource rates,
   rank limits and index bounds were checked against M afterwards, and the JA
   and SWGL lists against J and the SWGL source
-  ([results](mbii-foundry-inventory.md#open-points-o1-to-o8)). A test in a
+  ([results](research/mbii-foundry-inventory.md#open-points-o1-to-o8)). A test in a
   running game would still add confidence, above all for the respawn fields.
 - Settled in phase 5: compact and mixed skill slots, exclusive groups and
   repeated keys in the budget, and unmarked text such as `Meet at dawn.` in

@@ -202,7 +202,7 @@ appears for animated stages. The model summary shows the resolved skin path.
 Compatibility warnings, missing images and backend details
 appear below the viewport. The larger workspace mockups remain future work.
 
-These mockups illustrate the [viewer and editor plan](model-viewer-plan.md).
+These mockups illustrate the [viewer implementation record](archive/model-viewer-plan.md).
 Keep the existing Form, Raw and Diagnostics tabs. Dock a collapsible preview
 beside the editor. On narrow windows let Expand open a larger view sharing
 the same selection and clock. Keep the editing controls available when a
@@ -318,7 +318,7 @@ unsupported components selectable for inspection and raw editing.
 
 ## Planned map workspace
 
-Proposed for [EmBeeMap integration](embeemap-integration-plan.md). Opening a
+Proposed for [EmBeeMap integration](plans/embeemap/README.md). Opening a
 project adds the explorer, document tabs and map commands to the existing
 Avalonia shell. Opening a loose file keeps the current grid and editor layout.
 
@@ -453,7 +453,8 @@ Designs must not imply behavior that violates `AGENTS.md`:
 
 ## Open design targets
 
-See `docs/ROADMAP.md` for the full list. UI-heavy items that need design passes
+See the [roadmap](ROADMAP.md) for priorities and the [plan index](plans/README.md)
+for details. UI-heavy items that need design passes
 before implementation include: background-parse progress, field-state legend,
 template editor window and JSON preview, map/linkage browsing, image/audio
 viewers and thumbnails, advanced filters, configurable grid columns, similar-entry

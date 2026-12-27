@@ -1,6 +1,6 @@
 # Jedi Academy asset tool review
 
-Decision record for the [roadmap](ROADMAP.md#additional-authoring-work).
+Decision record for the [asset authoring plan](../plans/asset-authoring.md#additional-authoring-work).
 Scope is public repository source, build definitions and notices. Links in
 the four primary reviews pin the inspected revisions. No binaries were run
 and no dependencies have been added.
@@ -12,7 +12,7 @@ the explicitly GPL-2.0-or-later Python modules below.
 
 ## How to interpret reuse
 
-[JediEdit is GPL-3.0-or-later](../README.md#license). A C# translation of
+[JediEdit is GPL-3.0-or-later](../../README.md#license). A C# translation of
 protected implementation code still needs permission. Public GitHub access
 [alone does not grant reuse rights](https://choosealicense.com/no-permission/).
 Where no grant was found, request one from the relevant rights holders or
@@ -22,9 +22,9 @@ tests. A dependency's license does not license its host.
 [GPLv2-only and GPLv3 cannot govern the same combined program](https://www.gnu.org/doc/Press-use/fsfs3-hardcover.pdf#page=216).
 A v2-or-later grant allows choosing v3. Check individual files, included
 data and upstream derivations before porting. Record revision and provenance
-in [third-party notices](../THIRD-PARTY-NOTICES.md), retain notices, identify
+in [third-party notices](../../THIRD-PARTY-NOTICES.md), retain notices, identify
 changes and dates, and provide license text and corresponding source when
-distributing under [GPLv3](../LICENSE). A v3-only component also restricts
+distributing under [GPLv3](../../LICENSE). A v3-only component also restricts
 the combined distribution to v3. Preserve JediEdit's later-version option
 by preferring compatible or-later grants.
 
@@ -72,7 +72,7 @@ third-party converters out of the distribution unless separately cleared.
   HUDs and [checks engine limits](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/include/bhed/menue/pruefung.h)
   for Jedi Academy, Jedi Outcast and Movie Duels. No MBII or SWGL support
   was found. Use it as a behavior reference for the
-  [menu editing plan](ui-editing-plan.md), subject to the license limits below.
+  [menu editing plan](../plans/menu-hud-editor.md), subject to the license limits below.
 - The project specifies GPL version 2 without an overall later-version grant.
   [Third-party terms](https://github.com/DennisHerrm/JK-Studio/blob/e893e9d429fabdc5ccae3888fd74cb6488edc685/THIRD-PARTY.md)
   and excluded game data need separate treatment. **Treat the combined core

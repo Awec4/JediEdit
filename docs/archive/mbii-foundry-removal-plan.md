@@ -1,18 +1,18 @@
 # Replacing mbii-foundry material in JediEdit
 
 Phases 1 and 2 are complete against baseline `40fc245`. See the
-[inventory and review ledger](mbii-foundry-inventory.md),
-[independent behavior specification](mbch-behavior.md) and
-[synthetic regression tests](../JediEdit.Tests/MbchContractTests.cs).
+[inventory and review ledger](../research/mbii-foundry-inventory.md),
+[independent behavior specification](../mbch-behavior.md) and
+[synthetic regression tests](../../JediEdit.Tests/MbchContractTests.cs).
 The phase 3 enum rebuild is done, see its
-[results and open points](mbii-foundry-inventory.md#phase-3-enum-rebuild).
+[results and open points](../research/mbii-foundry-inventory.md#phase-3-enum-rebuild).
 The phase 4 template and editor work and the phase 5 services are done, see
-the [results](mbii-foundry-inventory.md#phases-4-and-5-template-editor-and-services).
+the [results](../research/mbii-foundry-inventory.md#phases-4-and-5-template-editor-and-services).
 The [open points](#open-points-after-phase-5) are closed, see the
-[evidence](mbii-foundry-inventory.md#open-points-o1-to-o8).
-The [third review](mbii-foundry-inventory.md#third-review) verified both
+[evidence](../research/mbii-foundry-inventory.md#open-points-o1-to-o8).
+The [third review](../research/mbii-foundry-inventory.md#third-review) verified both
 behavior corrections and signed off on the source replacements. Phase 6 is
-complete for [source-2026-12-27](mbii-foundry-inventory.md#phase-6-release-verification)
+complete for [source-2026-12-27](../research/mbii-foundry-inventory.md#phase-6-release-verification)
 at commit `6b5ca03`.
 
 ## Goal and scope
@@ -138,7 +138,7 @@ byte-for-byte across encodings, BOMs, quoting and line endings.
 
 ## Open points after phase 5
 
-All points are closed. The [ledger](mbii-foundry-inventory.md#open-points-o1-to-o8)
+All points are closed. The [ledger](../research/mbii-foundry-inventory.md#open-points-o1-to-o8)
 has the evidence. It comes from reading the DLLs, not from tests in the game.
 
 - [x] **O1 · Melee specials of Bounty Hunter and Wookiee** (E3). The R22.7
@@ -184,7 +184,7 @@ has the evidence. It comes from reading the DLLs, not from tests in the game.
   fields say that no use is known.
 - [x] **O6 · Remaining game limits.** Resource rates, rank limits, mode
   restrictions and index bounds still need checks, see the
-  [behavior notes](mbch-behavior.md#decisions-still-requiring-evidence). JA and
+  [behavior notes](../mbch-behavior.md#verification-results). JA and
   SWGL need their own checks.
   *Done when* the values are confirmed or the limits are removed.
   *Closed:* MB2 limits, JA lists and SWGL lists confirmed. The rank limit of

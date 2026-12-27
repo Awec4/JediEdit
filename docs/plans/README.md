@@ -1,0 +1,88 @@
+# Implementation plans
+
+Start with the [roadmap](../ROADMAP.md) for priority. Each plan owns its task
+status, prerequisites and checks. The roadmap links to those decisions.
+
+| Plan | First useful outcome |
+| --- | --- |
+| [Save integrity](save-integrity.md) | Make ordinary and mixed saves reject the same invalid edits without touching unrelated members |
+| [Editor improvements](editor-improvements.md) | Reproduce or rule out a stale form build, then improve grid and form navigation |
+| [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
+| [Template editing](template-editing.md) | Override a bundled format safely |
+| [Asset authoring](asset-authoring.md) | Open a supported package member in its native editor |
+| [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
+| [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
+| [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
+| [Platform and maintenance](platform-maintenance.md) | Verify test discovery through a runner migration and triage [audit proposals](platform-maintenance.md#audit-follow-ups) |
+
+## Working on a task
+
+Keep IDs stable when reordering. Pick a Ready task and check its prerequisites
+against the current tree. A dash means no prerequisite task. For proposed work,
+resolve uncertainties and split large changes before implementation. For map
+phases use the numbered checkboxes and the phase exit check.
+
+| Status | Meaning |
+| --- | --- |
+| Proposed | Scope or approach needs review |
+| Ready | Defined, testable and prerequisites satisfied |
+| In progress | Work started |
+| Blocked | Waiting on a named dependency or decision |
+| Done | Acceptance checks verified |
+| Deferred | Intentionally postponed |
+
+Sizes describe scope. XS is a local correction, S a focused change, M spans
+components, L changes a subsystem and XL needs splitting. For a larger task,
+use the following outline in its plan.
+
+```markdown
+### AREA-01 Short outcome
+Status — Proposed · Size — M · Requires — none
+
+Describe the current behavior and the first usable change. State exclusions.
+- [ ] Identify affected code and implement the smallest useful change.
+- [ ] Verify the expected result and failure case with a synthetic fixture.
+- [ ] Record any manual checks and remaining gaps.
+```
+
+## Definition of done
+
+- Apply the [repository invariants](../../AGENTS.md#invariants). Preserve encoding,
+  BOM, whitespace, quoting, unknown tokens and untouched bytes. Keep form, raw
+  text and grid synchronized. Confirm overwrites and create fresh archives atomically.
+- Add synthetic regression tests for behavior changes. Use TestApp for view
+  models. Follow [testing guidance](../testing.md), including the full suite
+  for code changes. Check affected UI and record manual verification separately.
+- Update affected user and architecture docs, record acceptance evidence and
+  update dependent tasks and roadmap links. Archive finished plans after
+  extracting remaining work. Keep original IDs and evidence links.
+
+## Standing risks
+
+- Byte-identical round-trip remains the hard constraint: every new template,
+  diagnostic fix, and editor path must leave unmodified tokens untouched.
+- Validate template overlays and test that loading them leaves bundled templates intact.
+- Conditional fields must never write or clear hidden values on browse/edit.
+- Enum metadata must carry a source note; MB2/SWGL enums drift across releases.
+- Power-estimate formulas stay in one place and remain labeled as estimates; any
+  profile change must update the grid and the settings preview from one source.
+
+## Reconciliation baseline
+
+Reviewed against `ec19841`. The review used source code and existing test cases. It did not run the suite. The later [code and plan review](../research/code-and-plans-audit-2026-12-27.md#coverage-and-evidence) ran the isolated non-corpus suite (1,663 tests passed) and recorded save findings B01–B08, tracked as [SAVE-01 to SAVE-08](save-integrity.md#save-validation-and-member-identity).
+
+| Finding | Evidence and disposition |
+| --- | --- |
+| Playback, attachments and combined previews exist | [Effect player](../../Views/EffectPlayer.axaml.cs), [simulation tests](../../JediEdit.Tests/EffectSimulatorTests.cs) and [combined tests](../../JediEdit.Tests/CombinedPreviewTests.cs). Keep game comparisons open. |
+| Rend2 inputs and lighting exist | [Lighting compiler](../../Services/Preview/MaterialCompiler.Lighting.cs) and [lighting tests](../../JediEdit.Tests/Rend2LightingTests.cs). Target selection does not verify native Vulkan. |
+| Asset browsing, organization and mixed saves exist | [Browser tests](../../JediEdit.Tests/AssetBrowserTests.cs) and [inspector](../../Services/AssetInspector.cs). Track model staging and reference review separately. |
+| Structured and raw support differ | [KnownFormats](../../Models/Game/KnownFormats.cs) lists 19 extensions. Two .dat names opt into forms. .ent has raw loading and reference scanning. .menu still needs registration. |
+| Existing milestones | Core M1, class M2, team and map linkage M3, siege, items, weapons and shader forms, UX overhaul, Avalonia 12 and ReactiveUI 24 are recorded in [history](../../CHANGELOG.md). |
+
+## Evidence and history
+
+- [Code and plan review, 27 December 2026](../research/code-and-plans-audit-2026-12-27.md) — save findings, measurements and proposed improvements
+- [Viewer implementation record](../archive/model-viewer-plan.md) and [preview architecture](../preview-architecture.md)
+- [Asset tool research](../research/asset-tool-review.md) and [UI design](../ui-design.md)
+- [Completed replacement plan](../archive/mbii-foundry-removal-plan.md), [review ledger](../research/mbii-foundry-inventory.md) and [behavior specification](../mbch-behavior.md)
+- [December audit](../archive/audit-2026-12-25.md) and [changelog](../../CHANGELOG.md)

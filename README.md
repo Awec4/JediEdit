@@ -116,8 +116,10 @@ saber colors and ordered attribute lists are in [enum-values](Templates/enum-val
 - [Architecture](docs/architecture.md) — layers, data flow, invariants, diagnostics, UI patterns
 - [Preview architecture](docs/preview-architecture.md) — asset resolution, model readers, materials, rendering
 - [Testing](docs/testing.md) — test corpus, template checks, writing tests
-- [Roadmap](docs/ROADMAP.md) — remaining formats, features, and platform work
-- [Viewer and editor plan](docs/model-viewer-plan.md) — models, animations, shaders and effects
+- [Roadmap](docs/ROADMAP.md) — priorities and next tasks
+- [Implementation plans](docs/plans/README.md) — task IDs, dependencies and verification
+- [Renderer comparisons](docs/plans/renderer-compatibility.md) — remaining preview work
+- [Viewer implementation record](docs/archive/model-viewer-plan.md) — models, animations, shaders and effects
 - [UI design](docs/ui-design.md) — interface conventions and preview mockups
 - [Contributing](CONTRIBUTING.md) — setup, conventions, adding templates
 - [Format template schema](Templates/formats/README.md)

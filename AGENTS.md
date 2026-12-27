@@ -29,6 +29,13 @@ directly can overwrite real settings in %AppData%/JediEdit/settings.json.
   Avoid unrelated refactoring. Read only relevant doc headings, skip historical audits
   and plans unless needed. Update affected docs with behavior changes.
 
+## Planning
+
+Use [the roadmap](docs/ROADMAP.md) for priorities and the [plan index](docs/plans/README.md)
+for task conventions and verification. For a named task, read its plan and relevant
+dependencies. Keep IDs stable, record verified outcomes in the owning plan and
+update affected links when moving work. Historical audits describe their revision.
+
 ## File map
 
 - `Models/Fa/` tokens, parser, document mutations. `Models/Game/` profile, files, assets, duplicate winners.
