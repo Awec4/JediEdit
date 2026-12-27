@@ -1,0 +1,22 @@
+repeatDelay 400
+
+Particle
+{
+	name sparks
+	count 8 12
+	life 600 900
+	velocity -40 -40 60 40 40 120
+	shaders
+	[
+		gfx/sample/spark
+	]
+}
+
+Light
+{
+	life 500
+}
+
+Sound
+{
+}

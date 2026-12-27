@@ -13,6 +13,7 @@ PowerShell helpers work from the repo root. Full logs go to ignored `obj/agent/`
 - `./tools/test.ps1 -Full` or `dotnet test JediEdit.sln --nologo` once before finishing code changes
 - `dotnet run --project JediEdit.csproj`
 - `./tools/inspect-template.ps1 mbch -Field health` and `./tools/inspect-enum.ps1 animations -Search BOTH_RUN`
+- `./tools/screenshot.ps1 path/to/file.efx -View form,model` saves PNGs of the UI without opening the app
 
 Add regression tests for fixes and behavior changes. Tests must work without game
 files. Use `JediEdit.Tests/Support/TestApp` for view models. Constructing MainViewModel

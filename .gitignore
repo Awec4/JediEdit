@@ -4,6 +4,8 @@
 /obj
 /tools/Inspector/bin
 /tools/Inspector/obj
+/tools/Screenshots/bin
+/tools/Screenshots/obj
 /JediEdit.Tests/obj
 /JediEdit.Tests/ParseProbe
 /JediEdit.Tests/TestResults

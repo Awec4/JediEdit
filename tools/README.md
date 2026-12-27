@@ -11,6 +11,7 @@ Each script resolves paths relative to itself. The normal dotnet commands still 
 ./tools/test.ps1 -Full
 ./tools/inspect-template.ps1 mbch -Field health
 ./tools/inspect-enum.ps1 animations -Search BOTH_RUN -Limit 3
+./tools/screenshot.ps1 -Row sample.efx -View form,effect
 ./tools/check-tools.ps1
 ```
 
@@ -59,6 +60,31 @@ Use the template tests to validate schema changes.
   without regard to case. Omit it to browse.
 - Both commands print up to 20 matches by default. Set `-Limit` from 1 to 100.
   Lines are capped at 240 characters. Unknown names and empty results return 1.
+
+## Looking at the UI
+
+`screenshot.ps1` draws the real views on Avalonia's headless platform and saves PNGs under
+`obj/agent/screenshots/`. It prints each path and size. It never opens a window or reads
+or writes the user's settings and profiles, and it does not save the files it opens.
+
+```powershell
+./tools/screenshot.ps1
+./tools/screenshot.ps1 path/to/fire.efx, path/to/fire.shader -Row fire.efx -Section 'Particle 1' -View form,effect
+./tools/screenshot.ps1 path/to/assets.pk3 -Row kyle -View raw,diagnostics -Theme light -Width 1000
+```
+
+- Paths are loose files or pk3s. Without any, it opens the small files in `Screenshots/Samples`.
+- `-Row` selects the first row whose name contains the text. The default is the first row.
+- `-Section` selects a form tab by its title.
+- `-View` takes the editor tabs `form`, `raw`, `model`, `diagnostics`, `duplicates` and
+  `references`, and the windows `effect`, `material`, `compare`, `settings` and `shortcuts`.
+- `-Theme` takes a theme ID. `-Width` and `-Height` set the size of the main window.
+- Each view replaces its last PNG. Copy it first to compare before and after a change.
+- An unavailable view, row or section returns 1 and an unknown view or theme returns 2.
+
+There is no OpenGL, so 3D viewports stay empty and say "Starting OpenGL…". Run the app to check
+what they draw. Playback runs in real time, so the timeline differs between captures.
+Add new windows to `CreateWindowAsync` in `Screenshots/Program.cs`.
 
 ## Giving agents a focused task
 
