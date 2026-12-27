@@ -74,8 +74,24 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     }
 }
 
-public sealed class AssetBrowserViewModel(GameProfile? profile, AssetSource? initial = null) : ViewModelBase
+/// <param name="templates">Templates for the save load check on included text edits;
+/// defaults to the bundled templates beside the app, as the main window loads them.</param>
+/// <param name="countErrors">Ordinary diagnostic error count per file, used to confirm
+/// before writing files with errors, as ordinary Save does. Without it (or without
+/// <paramref name="confirm"/>) only the blocking load check runs.</param>
+/// <param name="confirm">Asks whether to save despite ordinary validation errors.</param>
+public sealed class AssetBrowserViewModel(
+    GameProfile? profile, AssetSource? initial = null,
+    TemplateService? templates = null,
+    Func<GameFile, int>? countErrors = null,
+    Func<string, string, Task<bool>>? confirm = null) : ViewModelBase
 {
+    private readonly TemplateService _templates = templates ?? DefaultTemplates();
+
+    private static TemplateService DefaultTemplates() => new(
+        Path.Combine(AppContext.BaseDirectory, "Templates", "formats"),
+        new EnumDataService(Path.Combine(AppContext.BaseDirectory, "Templates", "enums")));
+
     private readonly List<AssetRow> _all = [];
     private readonly Dictionary<string, List<string>> _directories = new(ProfileSettings.PathComparer);
     private Task? _profileLoad;
@@ -477,7 +493,24 @@ public sealed class AssetBrowserViewModel(GameProfile? profile, AssetSource? ini
     public async Task SaveAsync(string target, CancellationToken token)
     {
         var rows = ChangesFor(Selected!.Member.Source).ToArray();
-        var write = SaveService.PrepareAssets(rows.Select(r => r.Change!).ToArray(), profile?.Files ?? [], target, token);
+        var changes = rows.Select(r => r.Change!).ToArray();
+        // Validate the exact pending documents going into this output, as ordinary Save
+        // does: refuse load-blocking problems outright, confirm ordinary errors. A
+        // refusal or a declined confirmation leaves the output unwritten and every
+        // staged change and dirty document in place for correction and retry.
+        var write = SaveService.PrepareAssets(changes, profile?.Files ?? [], target, token, _templates, out var included);
+        if (countErrors is { } count && confirm is { } ask)
+        {
+            var errors = included.Select(f => (File: f, Count: count(f))).Where(f => f.Count > 0).ToList();
+            if (errors.Count > 0 && !await ask(
+                    "Files have errors",
+                    "Validation errors in the text edits going into the new file:\n\n" +
+                    SavePreflight.FormatErrorCounts(errors) +
+                    "\n\nSave anyway?"))
+                throw new InvalidOperationException(
+                    "Save canceled. Nothing was saved; staged changes and text edits are unchanged.");
+        }
+
         await Task.Run(write, token);
         ClearChanges(rows);
         Status = $"Saved {target}. Original sources and editor text are unchanged.";

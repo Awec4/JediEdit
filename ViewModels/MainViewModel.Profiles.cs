@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
     internal AssetBrowserViewModel CreateAssetBrowser(AssetSource? initial = null)
     {
         CommitPendingEditorEdits();
-        return new AssetBrowserViewModel(_activeProfile, initial);
+        return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm);
     }
 
     internal GlossaryViewModel CreateGlossary(GlossaryTarget? target = null) => new(_templateService, ActiveEnums, target);

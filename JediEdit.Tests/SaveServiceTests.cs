@@ -91,7 +91,7 @@ public class SaveServiceTests : TempFolderTests
     }
 
     [Fact]
-    public void SaveToNewPk3_DuplicateEditedEntries_DoesNotThrowAndLeavesNoTemp()
+    public void SaveToNewPk3_DuplicateEditedEntries_ThrowsAndLeavesNoTemp()
     {
         string source = CreateSourcePk3();
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
@@ -105,9 +105,12 @@ public class SaveServiceTests : TempFolderTests
         mbchFiles[1].ReplaceDocument(FaParser.Parse("ClassInfo\r\n{\r\n\tname \"vader\"\r\n}\r\n"));
 
         string target = Path.Combine(_dir, "duplicates_out.pk3");
-        new SaveService().SaveToNewPk3(source, target, mbchFiles);
+        // Two inputs for one member name are ambiguous; refuse instead of letting
+        // dictionary order pick a winner (SAVE-02).
+        Assert.Throws<InvalidOperationException>(
+            () => new SaveService().SaveToNewPk3(source, target, mbchFiles));
 
-        Assert.True(File.Exists(target));
+        Assert.False(File.Exists(target));
         Assert.Empty(TempArtifacts());
     }
 

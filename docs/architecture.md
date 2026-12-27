@@ -99,9 +99,15 @@ keep edits byte-stable.
    - Raw edits replace the `FaDocument` with a newly parsed one.
    - Form commits push the serialized text back to the raw editor; raw edits
      rebuild the form and refresh grid columns.
-5. **Save.** `GameFile.ToBytes()` serializes the document with its original
-   encoding and BOM. `SaveService` writes copies, overwrites loose files, or
-   rebuilds a new pk3 with all edited files from the source archive.
+5. **Save.** `GameFile.ToBytes()` returns the original bytes untouched while the
+   document is unedited; edits serialize with the original encoding and BOM and are
+   refused when the original bytes do not decode losslessly. Before writing, ordinary
+   and mixed asset saves run the same `SavePreflight` load check over the exact pending
+   documents included in the output. For renames and duplicates that carry editor
+   changes, the asset writer parses the captured bytes under each destination name
+   and checks them before asking for confirmation. `SaveService` writes copies, overwrites loose
+   files, or rebuilds a new pk3 with all edited files from the source archive,
+   refusing edits whose normalized member name is ambiguous.
 
 ## Preview architecture
 

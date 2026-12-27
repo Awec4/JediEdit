@@ -663,8 +663,19 @@ public sealed partial class MainViewModel : ViewModelBase
         if (_templateService.FindForFile(file.EntryPath) is not { } template) return 0;
         var blocks = GameEntry.TopLevelBlocks(file.Document);
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
+        IEnumerable<EntryRowViewModel> rows = _allRows.Where(r => ReferenceEquals(r.Entry.File, file));
+        // Renamed and duplicated outputs have no grid rows in the source profile.
+        if (_activeProfile is { } profile && !profile.Files.Contains(file))
+        {
+            List<GameEntry> entries = template.IsBlockEntries
+                ? GameEntry.ForBlocks(file, includeEmpty: true, includeAnonymous: template.HasAnonymousEntries)
+                : [new GameEntry(file)];
+            rows = entries.Select(entry => new EntryRowViewModel(entry, profile.Textures, profile.Vehicles,
+                profile.WeaponItems, () => profile.Effects(_templateService)));
+        }
+
         // Entries of one file can report the same file-wide issue.
-        return _allRows.Where(r => ReferenceEquals(r.Entry.File, file))
+        return rows
             .SelectMany(r => r.ScanDiagnostics(template, ActiveEnums,
                 template.IsBlockEntries ? r.Entry.ResolveBlock(blocks) : null, resolveImage))
             .Where(i => i.Severity == DiagnosticSeverity.Error)
@@ -766,8 +777,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var saved = files.Where(f => f.HasPendingEdits).ToDictionary(f => f, f => f.Revision);
         try
         {
-            foreach (var file in saved.Keys.GroupBy(f => (object?)f.SourcePk3Path?.ToLowerInvariant() ?? f)
-                         .Select(g => g.First()))
+            foreach (var file in SaveCoordinator.SaveRepresentatives(saved.Keys))
             {
                 if (await _saves.SaveAsync(file, files) is not { } message) return false;
                 ShowTransientStatus(message);

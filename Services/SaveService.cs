@@ -109,13 +109,18 @@ public sealed partial class SaveService
     }
 
     /// <summary>Captures the files as they are now and returns the write, which can then
-    /// run on another thread while the user keeps editing.</summary>
+    /// run on another thread while the user keeps editing. Two files for one normalized
+    /// member name are ambiguous (without a member ordinal there is no way to tell which
+    /// edit belongs where), so they are refused here, as the asset writer refuses them.</summary>
     internal static Action PrepareNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
     {
         var edits = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in editedFiles.Where(f =>
-                     string.Equals(f.SourcePk3Path, sourcePk3Path, StringComparison.OrdinalIgnoreCase)))
-            edits[file.NormalizedPath] = file.ToBytes();
+        foreach (var file in editedFiles.Where(f => f.SourcePk3Path != null &&
+                     ProfileSettings.PathComparer.Equals(f.SourcePk3Path, sourcePk3Path)))
+        {
+            if (!edits.TryAdd(file.NormalizedPath, file.ToBytes()))
+                throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
+        }
         return () => WriteArchive(sourcePk3Path, targetPk3Path, edits);
     }
 
@@ -155,6 +160,33 @@ public sealed partial class SaveService
                     if (matches.Length != 1 || matches[0].Length != originalModel.Length ||
                         !FileService.ReadEntryBytes(matches[0], originalModel.Length, default).AsSpan().SequenceEqual(originalModel))
                         throw new InvalidDataException("The source model changed or is ambiguous. Reload its archive before editing.");
+                }
+
+                // One edit must never replace several members that share a normalized
+                // name (exact, case-only or slash variants). Refuse before writing any
+                // entry; the temp archive is discarded. Untouched duplicates beside an
+                // unrelated edit are copied byte for byte below.
+                if (source != null && editedByPath.Count > 0)
+                {
+                    var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    var firstNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var entry in source.Entries)
+                    {
+                        if (entry.FullName.EndsWith('/')) continue;
+                        string key = Normalize(entry.FullName);
+                        if (!editedByPath.ContainsKey(key)) continue;
+                        counts[key] = counts.GetValueOrDefault(key) + 1;
+                        firstNames.TryAdd(key, entry.FullName);
+                    }
+
+                    foreach (var (key, count) in counts)
+                    {
+                        if (count > 1)
+                        {
+                            throw new InvalidDataException(
+                                $"Cannot assign a text edit to duplicate members: {firstNames[key]}. Nothing was saved.");
+                        }
+                    }
                 }
 
                 var missing = source == null ? [] : editedByPath.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);

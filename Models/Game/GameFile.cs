@@ -20,6 +20,7 @@ public sealed class GameFile
     private int? _contentHash;
     private bool _editedSinceLoad;
     private bool? _isTextContent;
+    private bool? _decodesLosslessly;
 
     public GameFile(
         byte[] rawBytes,
@@ -153,6 +154,7 @@ public sealed class GameFile
         _editedSinceLoad = false;
         _editedBytes = null;
         _contentHash = null;
+        _decodesLosslessly = null;
         HasPendingEdits = false;
     }
 
@@ -178,11 +180,31 @@ public sealed class GameFile
     /// into the editor (and never parsed).</summary>
     public string RawDisplayText => IsTextContent ? CurrentText : string.Empty;
 
-    /// <summary>Encodes the current document back to bytes (BOM restored when present).</summary>
-    /// <exception cref="UnsupportedCharacterException">The encoding cannot store the text.</exception>
+    /// <summary>Encodes the current document back to bytes (BOM restored when present).
+    /// A document with no edits since it was loaded (or last saved) returns the original
+    /// bytes untouched, so even malformed bytes survive a save exactly. Edits to a file
+    /// whose original bytes do not decode losslessly are refused: re-encoding the decoded
+    /// text would silently change bytes the user never touched.</summary>
+    /// <exception cref="UnsupportedCharacterException">The encoding cannot store the text,
+    /// or the original bytes were not valid in it.</exception>
     public byte[] ToBytes()
     {
+        if (!_editedSinceLoad)
+        {
+            return (byte[])RawBytes.Clone();
+        }
+
         string text = Document.Serialize();
+        if (string.Equals(text, DecodedText, StringComparison.Ordinal))
+        {
+            return (byte[])RawBytes.Clone();
+        }
+
+        if (!DecodesLosslessly)
+        {
+            throw new UnsupportedCharacterException(DescribeLossyOriginal());
+        }
+
         try
         {
             return WithBom(StrictEncoding().GetBytes(text));
@@ -196,7 +218,17 @@ public sealed class GameFile
     /// <summary>Explains which character keeps the file from being saved, or null.</summary>
     internal string? UnsupportedCharacter()
     {
+        if (!_editedSinceLoad)
+        {
+            return null;
+        }
+
         string text = Document.Serialize();
+        if (!string.Equals(text, DecodedText, StringComparison.Ordinal) && !DecodesLosslessly)
+        {
+            return DescribeLossyOriginal();
+        }
+
         try
         {
             StrictEncoding().GetByteCount(text);
@@ -206,6 +238,27 @@ public sealed class GameFile
         {
             return DescribeUnsupportedCharacter(text);
         }
+    }
+
+    /// <summary>Whether decoding <see cref="RawBytes"/> and re-encoding the result gives
+    /// back the same bytes, as the asset inspector requires before text can be edited.
+    /// A real U+FFFD round-trips; an invalid byte that decoded to U+FFFD does not.</summary>
+    private bool DecodesLosslessly => _decodesLosslessly ??= Encoding.GetBytes(DecodedText)
+        .AsSpan().SequenceEqual(RawBytes.AsSpan(BomLength));
+
+    private string DescribeLossyOriginal()
+    {
+        byte[] roundTripped = Encoding.GetBytes(DecodedText);
+        int offset = BomLength;
+        while (offset < RawBytes.Length && offset - BomLength < roundTripped.Length &&
+               RawBytes[offset] == roundTripped[offset - BomLength])
+        {
+            offset++;
+        }
+
+        return $"The original bytes are not valid {Encoding.WebName} text (first invalid byte at offset {offset}), " +
+            "so saving edits would change untouched bytes. Export the original file instead, " +
+            $"or replace its contents with valid {Encoding.WebName} text.";
     }
 
     // The default fallback silently writes "?" or a similar-looking letter.

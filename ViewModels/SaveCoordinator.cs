@@ -30,7 +30,7 @@ internal sealed class SaveCoordinator(
         List<GameFile> filesToWrite = file.LoosePath != null
             ? [file]
             : profileFiles
-                .Where(f => string.Equals(f.SourcePk3Path, file.SourcePk3Path, StringComparison.OrdinalIgnoreCase) &&
+                .Where(f => f.SourcePk3Path != null && ProfileSettings.PathComparer.Equals(f.SourcePk3Path, file.SourcePk3Path) &&
                             (f.HasPendingEdits || ReferenceEquals(f, file)))
                 .ToList();
         if (await RefuseUnsafeFilesAsync(filesToWrite))
@@ -146,7 +146,6 @@ internal sealed class SaveCoordinator(
     /// <summary>Save-time gate (M9): asks before writing files that still have hard diagnostics.</summary>
     private async Task<bool> ConfirmErrorsAsync(IReadOnlyList<GameFile> files)
     {
-        const int shown = 8;
         var errors = files.Select(f => (File: f, Count: countErrors(f))).Where(f => f.Count > 0).ToList();
         if (errors.Count == 0)
         {
@@ -160,36 +159,46 @@ internal sealed class SaveCoordinator(
                 $"The file has {errors[0].Count} validation error(s) (see the Diagnostics tab). Save anyway?");
         }
 
-        string more = errors.Count > shown ? $"\n...and {errors.Count - shown} more." : string.Empty;
         return await confirm(
             "Files have errors",
             "Validation errors in the files going into the pk3:\n\n" +
-            string.Join("\n", errors.Take(shown).Select(f => $"{f.File.FileName}: {f.Count}")) + more +
+            SavePreflight.FormatErrorCounts(errors) +
             "\n\nSelect a file to see them in the Diagnostics tab. Save anyway?");
     }
 
     /// <summary>Refuses a save when any file it writes would crash the game or lose characters.</summary>
     private async Task<bool> RefuseUnsafeFilesAsync(IReadOnlyList<GameFile> files)
     {
-        const int shown = 8;
-        var problems = files
-            .Select(f => (File: f, Template: templates.FindForFile(f.EntryPath)))
-            .Where(f => f.Template != null)
-            .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
-                .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))
-            .Concat(files.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
-                .Where(f => f.Problem != null)
-                .Select(f => $"{f.File.FileName} - {f.Problem}"))
-            .ToList();
+        var problems = SavePreflight.FindBlockingProblems(files, templates);
         if (problems.Count == 0)
         {
             return false;
         }
 
-        string more = problems.Count > shown ? $"\n\n...and {problems.Count - shown} more." : string.Empty;
-        await notify(
-            "Cannot save",
-            "Fix these problems first. Nothing was saved.\n\n" + string.Join("\n\n", problems.Take(shown)) + more);
+        await notify("Cannot save", SavePreflight.FormatBlockingProblems(problems));
         return true;
+    }
+
+    /// <summary>One representative file per physical source for Save All: pk3 files are
+    /// grouped by the profile path comparer (case-sensitive on case-sensitive volumes, so
+    /// Mods/A.pk3 and Mods/a.pk3 stay separate), and every loose file is its own prompt.
+    /// Virtual game-name matching elsewhere stays case-insensitive.</summary>
+    internal static IReadOnlyList<GameFile> SaveRepresentatives(IEnumerable<GameFile> dirtyFiles)
+    {
+        var representatives = new List<GameFile>();
+        var pk3Sources = new HashSet<string>(ProfileSettings.PathComparer);
+        foreach (var file in dirtyFiles)
+        {
+            if (file.SourcePk3Path is { } source)
+            {
+                if (pk3Sources.Add(source)) representatives.Add(file);
+            }
+            else
+            {
+                representatives.Add(file);
+            }
+        }
+
+        return representatives;
     }
 }

@@ -1004,7 +1004,23 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
   - A file with a character its encoding cannot store cannot be saved either. JediEdit
     names the character and its line. Files with only plain ASCII text are saved as
     Windows-1252, which is what the game displays.
+  - A file whose original bytes are not valid text in its own encoding (for example a
+    bad byte after a BOM) is copied byte for byte while you have not edited it, but
+    edits to it cannot be saved, because re-saving would change untouched bytes too.
+    Export the original file instead.
+  - If two members of one pk3 share a name that differs only by case (or by slash),
+    editing one of them cannot be saved into a new pk3: JediEdit refuses to guess
+    which member the edit belongs to. Members you have not edited are always copied
+    unchanged.
   - If the source pk3 changed and no longer contains a file you edited, nothing is saved.
+- **Mixed asset saves** (the Assets window) check the text edits going into the new
+  file the same way: a problem that would crash the game refuses the save before
+  anything is written. Renamed or duplicated text edits are checked using each
+  destination's file format. For ordinary errors, the confirmation lists up to
+  eight files and reports how many more have errors. Refusing
+  or canceling keeps your staged renames and unsaved text edits in place. Members you
+  have not edited — including ones that were already broken on disk — are copied
+  byte for byte.
 - **Overwrite** writes a loose file back over its original path after explicit
   confirmation, and warns if another program changed or deleted it after JediEdit loaded
   it, or if it cannot be read to check. It is

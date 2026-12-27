@@ -55,9 +55,49 @@ public sealed partial class SaveService
         });
     }
 
+    // WriteMembers reads edits by original path, including for duplicates without
+    // their own payload. Parse the captured bytes under each resulting name.
+    private static Dictionary<string, byte[]> CaptureTextEdits(IReadOnlyList<AssetEdit> changes,
+        IEnumerable<GameFile> files, out List<GameFile> outputs)
+    {
+        outputs = [];
+        var text = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        var source = changes.First().Member;
+        var dirty = files.Where(f => f.HasPendingEdits && ProfileSettings.PathComparer.Equals(
+            source.Archived ? f.SourcePk3Path : f.LoosePath, source.Source)).ToArray();
+        foreach (var file in dirty)
+        {
+            var related = changes.Where(c => c.Member.GamePath.Equals(file.NormalizedPath,
+                StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (!source.Archived || related.Any(c => !c.IsNew && (c.Destination == null || c.Payload != null)) ||
+                text.ContainsKey(file.NormalizedPath))
+                throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
+
+            byte[] bytes;
+            try
+            {
+                bytes = file.ToBytes();
+            }
+            catch (UnsupportedCharacterException ex)
+            {
+                throw new InvalidDataException(SavePreflight.FormatBlockingProblems([$"{file.FileName} - {ex.Message}"]), ex);
+            }
+
+            text.Add(file.NormalizedPath, bytes);
+            string original = related.FirstOrDefault(c => !c.IsNew)?.Destination ?? file.EntryPath;
+            outputs.Add(original == file.EntryPath ? file : Destination(original));
+            foreach (var copy in related.Where(c => c.IsNew && c.Payload == null && c.Destination != null))
+                outputs.Add(Destination(copy.Destination!));
+
+            GameFile Destination(string path) => new(bytes, path, source.Source, null, file.AddOrder);
+        }
+
+        return text;
+    }
+
     // Capture text edits on the UI thread. Source documents stay dirty after writing a copy.
     internal static Action PrepareAssets(IReadOnlyList<AssetEdit> changes, IEnumerable<GameFile> files,
-        string target, CancellationToken token)
+        string target, CancellationToken token, TemplateService templates, out List<GameFile> outputs)
     {
         RequireNewFile(target);
         if (changes.Count == 0) throw new InvalidOperationException("Stage a change before saving.");
@@ -67,16 +107,10 @@ public sealed partial class SaveService
             !ProfileSettings.PathComparer.Equals(c.Member.Source, source.Source)))
             throw new InvalidOperationException("Save one source at a time.");
 
-        var dirty = files.Where(f => f.HasPendingEdits && ProfileSettings.PathComparer.Equals(
-            source.Archived ? f.SourcePk3Path : f.LoosePath, source.Source)).ToArray();
-        var text = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in dirty)
-        {
-            if (!source.Archived || changes.Any(c => !c.IsNew && (c.Destination == null || c.Payload != null) &&
-                    c.Member.GamePath.Equals(file.NormalizedPath, StringComparison.OrdinalIgnoreCase)) ||
-                !text.TryAdd(file.NormalizedPath, file.ToBytes()))
-                throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
-        }
+        var text = CaptureTextEdits(changes, files, out outputs);
+        var problems = SavePreflight.FindBlockingProblems(outputs, templates);
+        if (problems.Count > 0)
+            throw new InvalidDataException(SavePreflight.FormatBlockingProblems(problems));
 
         if (source.Archived && !target.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Choose a new .pk3 file.");

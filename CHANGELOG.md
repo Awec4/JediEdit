@@ -7,6 +7,20 @@ All notable changes to JediEdit are documented here.
 First independent source snapshot. The earlier import entries below document
 the development history leading up to this tag.
 
+### Fixed
+
+- Mixed asset saves now run the same load-error validation as ordinary Save: a text edit
+  that would crash the game refuses the whole save (nothing is written, staged renames and
+  dirty text stay put), and ordinary diagnostic errors ask before writing.
+- Saving an edit no longer replaces several pk3 members that share a name differing only
+  by case or slash; the save is refused instead of guessing. Unedited members are copied
+  byte for byte.
+- Unedited files keep their exact original bytes even when they contain malformed text
+  (for example an invalid byte after a BOM). Editing such a file is refused with an
+  explanation instead of silently rewriting untouched bytes.
+- Save-on-close groups archives with the profile path comparer, so archives whose names
+  differ only by case stay separate on case-sensitive volumes.
+
 ### Added
 
 - `.efx` effects have a form with a tab for each primitive. Primitives can be added, duplicated, moved and
