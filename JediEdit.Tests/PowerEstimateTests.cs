@@ -60,6 +60,33 @@ public class PowerEstimateTests
         Assert.Equal(0, budget.SlotsUsed);
     }
 
+    // Every price is worked out by hand from the lines given.
+    [Theory]
+    [InlineData("zero-cost and owned ranks", 0, 1, "c_att_0 \"MB_ATT_PISTOL|Arc|-1,0,0|Free\"")]
+    [InlineData("at most three ranks", 7, 1, "c_att_0 \"MB_ATT_PISTOL|Arc|1,2,4,50|\"")]
+    [InlineData("malformed and out of range", 9, 1, "c_att_0 \"MB_ATT_PISTOL|Arc|x,9,128|\"")]
+    [InlineData("no costs", 0, 1, "c_att_skill_0 MB_ATT_PISTOL")]
+    [InlineData("gaps between slots", 11, 2, "c_att_0 \"MB_ATT_PISTOL|Arc|5\"", "c_att_skill_9 MB_ATT_BLASTER", "c_att_ranks_9 \"2,4\"")]
+    [InlineData("compact line wins", 5, 1, "c_att_0 \"MB_ATT_PISTOL|Arc|5\"", "c_att_skill_0 MB_ATT_BLASTER", "c_att_ranks_0 60")]
+    [InlineData("first of equal keys", 5, 1, "c_att_0 \"MB_ATT_PISTOL|Arc|5\"", "C_ATT_0 \"MB_ATT_PISTOL|Arc|60\"")]
+    [InlineData("empty skill", 0, 0, "c_att_skill_0 MB_ATT_INVALID", "c_att_ranks_0 60")]
+    [InlineData("exclusive pair", 9, 3, "c_att_0 \"MB_ATT_PISTOL|A|4\"", "c_att_3 \"MB_ATT_BLASTER|B|5\"", "c_att_5 \"MB_ATT_ARMOUR|C|3\"", "c_att_exclusive \"3,5\"")]
+    // 0 excludes 1 and 2, which can go together: 4 + 4 beats 7.
+    [InlineData("overlapping groups", 8, 3, "c_att_0 \"MB_ATT_PISTOL|A|7\"", "c_att_1 \"MB_ATT_BLASTER|B|4\"", "c_att_2 \"MB_ATT_ARMOUR|C|4\"", "c_att_exclusive \"0,1|0,2\"")]
+    [InlineData("broken group", 9, 2, "c_att_0 \"MB_ATT_PISTOL|A|4\"", "c_att_1 \"MB_ATT_BLASTER|B|5\"", "c_att_exclusive \"0,99|x|\"")]
+    [InlineData("slot of a hidden page", 4, 1, "c_att_0 \"MB_ATT_PISTOL|A|4\"", "c_att_15 \"MB_ATT_BLASTER|B|5\"")]
+    [InlineData("three pages", 15, 3, "hasCustomSpec 3", "c_att_0 \"MB_ATT_PISTOL|A|4\"", "c_att_15 \"MB_ATT_BLASTER|B|5\"", "c_att_30 \"MB_ATT_ARMOUR|C|6\"")]
+    [InlineData("one page only", 6, 3, "hasCustomSpec 3", "isOnlyOneSpec 1", "c_att_0 \"MB_ATT_PISTOL|A|4\"", "c_att_15 \"MB_ATT_BLASTER|B|5\"", "c_att_30 \"MB_ATT_ARMOUR|C|6\"")]
+    public void Budget_PricesTheMostExpensiveAllowedSelection(string rule, int spent, int slots, params string[] lines)
+    {
+        string input = $"ClassInfo\n{{\nisCustomBuild 1\nmbPoints 6\n{string.Join('\n', lines)}\n}}\n";
+        var document = FaParser.Parse(input);
+        Assert.True(new PowerEstimate.BudgetResult(6, spent, slots, true) == PowerEstimate.ComputeBudget(document),
+            $"{rule}: {PowerEstimate.ComputeBudget(document)}");
+        Assert.Equal(6 - spent, PowerEstimate.ComputeBudget(document).PointsRemaining);
+        Assert.Equal(input, document.Serialize());
+    }
+
     [Fact]
     public void Heuristic_StrongerLoadout_ScoresHigher()
     {

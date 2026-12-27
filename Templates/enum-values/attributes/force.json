@@ -67,9 +67,7 @@
         "Costs 10 Force."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#fp_battlemed"
-    },
+    { "ValuesRef": "attributes/incomplete#fp_battlemed" },
     {
       "Value": "MB_ATT_FP_BLIND",
       "Label": "Force Blind",
@@ -78,6 +76,16 @@
         "Blind the target for 2 seconds.",
         "Blind the target for 3 seconds.",
         "Blind the target for 4 seconds."
+      ]
+    },
+    {
+      "Value": "MB_ATT_FP_DARKRAGE",
+      "Label": "Force Dark Rage",
+      "Description": "Drains health and Force every 750 ms while active. Moves you 10% faster, and each kill adds another 10% up to 50% and restores health and Force. After a kill you also regain health when it ends. Separate from MB_ATT_FP_RAGE. Added in MB2 R22.0.",
+      "LevelEffects": [
+        "Costs 15 Force. Drains 9 health and 12 Force per tick. A kill restores 25 of each.",
+        "Costs 15 Force. Drains 6 health and 8 Force per tick. A kill restores 25 of each.",
+        "Costs 10 Force. Drains 6 health and 8 Force per tick. A kill restores 35 of each."
       ]
     },
     {
@@ -162,15 +170,11 @@
     },
     {
       "Value": "MB_ATT_FP_MIRALUKA",
-      "Label": "Miraluka Vision",
-      "Description": "Keeps Force Sense on permanently with no sound and no Force cost. Requires MB_ATT_FP_SEE. Does not work with Deadly Sight."
+      "Label": "Permanent Force Sense",
+      "Description": "Force Sense stays active silently and costs no Force. The class also needs MB_ATT_FP_SEE. It cannot be combined with Deadly Sight."
     },
-    {
-      "ValuesRef": "attributes/incomplete#fp_multiplier"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#fp_projection"
-    },
+    { "ValuesRef": "attributes/incomplete#fp_multiplier" },
+    { "ValuesRef": "attributes/incomplete#fp_projection" },
     {
       "Value": "MB_ATT_FP_PROTECT",
       "Label": "Force Protect",
@@ -203,7 +207,7 @@
     },
     {
       "Value": "MB_ATT_FP_RAGE",
-      "Label": "Dark Rage",
+      "Label": "Force Rage",
       "Description": "Increases movement speed for a short time, then slows you during recovery. Needs at least 10 health and drains Force while active.",
       "LevelEffects": [
         "Costs 50 Force and lasts up to 5 seconds.",
@@ -228,7 +232,7 @@
     },
     {
       "Value": "MB_ATT_FP_SABER_DEFENSE",
-      "Label": "Saber Defense (Parry)",
+      "Label": "Saber Defense",
       "Description": "Sets how well you hold a saber block. Block points recover every 400 ms while you are eligible.",
       "Levels": [
         {
@@ -240,7 +244,7 @@
         {
           "Level": 1,
           "Name": "Level 1",
-          "Effect": "Blocks cost 40% more block points. Recover 3 per tick.",
+          "Effect": "Blocks cost 20% more block points. Recover 3 per tick.",
           "FpCost": 0
         },
         {

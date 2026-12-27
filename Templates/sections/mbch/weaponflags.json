@@ -29,7 +29,7 @@
     },
     {
       "Field": "WP_WelderFlags",
-      "Label": "Welder / Fusioncutter",
+      "Label": "Welder",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -38,7 +38,7 @@
     },
     {
       "Field": "WP_BlasterPistolFlags",
-      "Label": "DL-44 Blaster Pistol",
+      "Label": "Pistol",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -74,7 +74,7 @@
     },
     {
       "Field": "WP_BryarOldFlags",
-      "Label": "Old Bryar Pistol",
+      "Label": "Bryar Pistol",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -92,7 +92,7 @@
     },
     {
       "Field": "WP_DCCarbineFlags",
-      "Label": "DC-15S Carbine",
+      "Label": "DC-15 Carbine",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -101,7 +101,7 @@
     },
     {
       "Field": "WP_CR2Flags",
-      "Label": "CR-2",
+      "Label": "CR-2 Repeating Pistol",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -110,7 +110,7 @@
     },
     {
       "Field": "WP_E22Flags",
-      "Label": "E-22",
+      "Label": "E-22 Heavy Blaster",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -119,7 +119,7 @@
     },
     {
       "Field": "WP_DLT19Flags",
-      "Label": "DLT-19 Heavy Blaster",
+      "Label": "DLT-19 Heavy Blaster Rifle",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -137,7 +137,7 @@
     },
     {
       "Field": "WP_RepeaterFlags",
-      "Label": "Heavy Repeater",
+      "Label": "Imperial Heavy Repeater",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -155,7 +155,7 @@
     },
     {
       "Field": "WP_T21Flags",
-      "Label": "T-21 Heavy Blaster",
+      "Label": "T-21",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -173,7 +173,7 @@
     },
     {
       "Field": "WP_ThrowerFlags",
-      "Label": "Elemental Thrower",
+      "Label": "Thrower",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -191,7 +191,7 @@
     },
     {
       "Field": "WP_DEMP2Flags",
-      "Label": "DEMP 2",
+      "Label": "DEMP2",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -209,7 +209,7 @@
     },
     {
       "Field": "WP_FA3Flags",
-      "Label": "Golan Arms FA3 Flechette",
+      "Label": "FA-3 Flechette Launcher",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -245,7 +245,7 @@
     },
     {
       "Field": "WP_FlechetteFlags",
-      "Label": "Flechette Launcher",
+      "Label": "Golan Arms Flechette",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -263,7 +263,7 @@
     },
     {
       "Field": "WP_DLT20AFlags",
-      "Label": "DLT-20A",
+      "Label": "DLT-20A Rifle",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -299,7 +299,7 @@
     },
     {
       "Field": "WP_RocketLauncherFlags",
-      "Label": "Rocket Launcher",
+      "Label": "Merr-Sonn Missile System",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -308,7 +308,7 @@
     },
     {
       "Field": "WP_PLX1Flags",
-      "Label": "PLX-1 Missile Launcher",
+      "Label": "PLX-1",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -317,7 +317,7 @@
     },
     {
       "Field": "WP_EqualizerFlags",
-      "Label": "Equalizer Rocket Launcher",
+      "Label": "Equalizer Ion Launcher",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -326,7 +326,7 @@
     },
     {
       "Field": "WP_MIRVFlags",
-      "Label": "MIRV Rocket Launcher",
+      "Label": "MIRV Launcher",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -362,7 +362,7 @@
     },
     {
       "Field": "WP_RockNadeFlags",
-      "Label": "Rock Grenade",
+      "Label": "Rock",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -398,7 +398,7 @@
     },
     {
       "Field": "WP_ThermalFlags",
-      "Label": "Thermal Detonator",
+      "Label": "Thermal Detonator (base)",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -425,7 +425,7 @@
     },
     {
       "Field": "WP_GasNadeFlags",
-      "Label": "Dioxis Gas Grenade",
+      "Label": "Dioxis Grenade",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -443,7 +443,7 @@
     },
     {
       "Field": "WP_CryoNadeFlags",
-      "Label": "Cryo Grenade",
+      "Label": "Cryoban Grenade",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -452,7 +452,7 @@
     },
     {
       "Field": "WP_GlopNadeFlags",
-      "Label": "Glop Grenade",
+      "Label": "G-20 Glop Grenade",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -515,7 +515,7 @@
     },
     {
       "Field": "WP_DetPackFlags",
-      "Label": "Detonation Pack",
+      "Label": "Det Pack",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -533,7 +533,7 @@
     },
     {
       "Field": "WP_WeldPulseFlags",
-      "Label": "Weld Pulse",
+      "Label": "Welding Laser (pulse)",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -542,7 +542,7 @@
     },
     {
       "Field": "WP_WeldBeamFlags",
-      "Label": "Weld Beam",
+      "Label": "Welding Laser (beam)",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -551,7 +551,7 @@
     },
     {
       "Field": "WP_AmbanFlags",
-      "Label": "Amban Sniper",
+      "Label": "Amban Rifle",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,
@@ -569,7 +569,7 @@
     },
     {
       "Field": "WP_CyclerFlags",
-      "Label": "Tusken Cycler Rifle",
+      "Label": "Cycler Rifle",
       "Type": "enumFlags",
       "EnumRef": "weapon_flags",
       "Multi": true,

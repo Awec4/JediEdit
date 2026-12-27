@@ -12,7 +12,7 @@
     },
     {
       "Value": "CFL_REALTD",
-      "Label": "\u2622\uFE0F Real Thermal Detonator",
+      "Label": "Real Thermal Detonators",
       "Description": "The game accepts this flag but never uses it in the checked source. Use MB_ATT_THERMALS to give the class real thermal detonators.",
       "Games": [
         "mb2"

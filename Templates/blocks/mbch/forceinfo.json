@@ -2,112 +2,106 @@
   "Fields": [
     {
       "Field": "ForceToReplace",
-      "Required": true,
-      "Label": "Force To Replace",
+      "Label": "Power to Replace",
       "Type": "enum",
       "EnumRef": "force_powers",
-      "Description": "REQUIRED: Force power to replace (FP_*)"
-    },
-    {
-      "Field": "Icon",
       "Required": true,
-      "AllowBlank": true,
-      "Label": "Icon",
-      "Type": "shaderRef",
-      "Quoted": true,
-      "Description": "REQUIRED: Force power icon shader. The line must be present; \"\" uses the default icon."
+      "Description": "Force power whose look and sound this block changes."
     },
     {
       "Field": "ForcePowerName",
-      "Label": "Force Power Name",
+      "Label": "Display Name",
       "Type": "string",
       "Quoted": true,
-      "Description": "Display name override"
+      "Description": "Name shown to players."
+    },
+    {
+      "Field": "Icon",
+      "Label": "HUD Icon",
+      "Type": "shaderRef",
+      "Quoted": true,
+      "Required": true,
+      "AllowBlank": true,
+      "Description": "The line is mandatory, but \"\" keeps the normal icon."
     },
     {
       "Field": "HandShader",
-      "Label": "Hand Shader",
+      "Label": "First Hand Glow",
       "Type": "string",
       "RefKind": "shader",
-      "Quoted": true,
-      "Description": "Primary hand glow shader"
+      "Quoted": true
     },
     {
       "Field": "HandShaderRed",
-      "Label": "Hand Shader Red",
+      "Label": "First Glow Red",
       "Type": "float",
-      "Description": "Hand shader red (0-255)"
+      "Description": "Red part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShaderGreen",
-      "Label": "Hand Shader Green",
+      "Label": "First Glow Green",
       "Type": "float",
-      "Description": "Hand shader green (0-255)"
+      "Description": "Green part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShaderBlue",
-      "Label": "Hand Shader Blue",
+      "Label": "First Glow Blue",
       "Type": "float",
-      "Description": "Hand shader blue (0-255)"
+      "Description": "Blue part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShader2",
-      "Label": "Hand Shader2",
+      "Label": "Second Hand Glow",
       "Type": "string",
-      "RefKind": "shader",
-      "Description": "Secondary hand shader"
+      "RefKind": "shader"
     },
     {
       "Field": "HandShader2Red",
-      "Label": "Hand Shader2 Red",
+      "Label": "Second Glow Red",
       "Type": "float",
-      "Description": "Hand shader 2 red"
+      "Description": "Red part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShader2Green",
-      "Label": "Hand Shader2 Green",
+      "Label": "Second Glow Green",
       "Type": "float",
-      "Description": "Hand shader 2 green"
+      "Description": "Green part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShader2Blue",
-      "Label": "Hand Shader2 Blue",
+      "Label": "Second Glow Blue",
       "Type": "float",
-      "Description": "Hand shader 2 blue"
+      "Description": "Blue part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "ConeEffect",
       "Label": "Cone Effect",
       "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Cone/area effect path"
+      "Quoted": true
     },
     {
       "Field": "StartSound",
       "Label": "Start Sound",
       "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Activation sound"
+      "Quoted": true
     },
     {
       "Field": "LoopSound",
       "Label": "Loop Sound",
       "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Looping/sustained sound"
+      "Quoted": true
     },
     {
       "Field": "HitSound",
       "Label": "Hit Sound",
       "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Impact/hit sound"
+      "Quoted": true
     },
     {
       "Field": "gripDamage",
       "Label": "Grip Damage",
       "Type": "int",
-      "Description": "Grip-style force damage override (-1000 = use base power)"
+      "Description": "Damage for Grip. -1000, the default, keeps the normal damage."
     }
   ]
 }

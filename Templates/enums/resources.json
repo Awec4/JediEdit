@@ -1,6 +1,6 @@
 {
   "Id": "resources",
-  "Source": "Movie Battles II resourceTable in source/game/bg_saga.c. Regeneration comes from the resource switch in w_force.c and bar colors from CG_DrawResourceBar in cg_draw.c.",
+  "Source": "Movie Battles II resourceTable in source/game/bg_saga.c. Regeneration, priorities and damage reduction were checked against the R22.7.00 server DLL. Bar colors come from CG_DrawResourceBar in cg_draw.c.",
   "Values": [
     {
       "Value": "RESOURCE_NONE",
@@ -42,7 +42,7 @@
       "Regeneration": {
         "IntervalMs": 1000,
         "RankAttributes": ["MB_RES_BATTERY", "MB_ATT_RECHARGE"],
-        "Priority": 5,
+        "Priority": 6,
         "Rates": [
           { "State": "Resting", "Amounts": [1, 2, 3, 4] },
           { "State": "Running", "Amounts": [-2, -1, 0, 1] },
@@ -59,7 +59,7 @@
       "Regeneration": {
         "IntervalMs": 1000,
         "RankAttributes": ["MB_RES_RAGE", "MB_ATT_WOOKIEE_FURY"],
-        "Priority": 4,
+        "Priority": 5,
         "Rates": [
           { "State": "OutOfCombat", "Amounts": [-1] },
           { "State": "Raging", "Amounts": [-8] }
@@ -73,7 +73,7 @@
       "Regeneration": {
         "IntervalMs": 1000,
         "RankAttributes": ["MB_RES_STAMINA", "MB_ATT_STAMINA"],
-        "Priority": 3,
+        "Priority": 4,
         "Rates": [
           { "State": "Resting", "Amounts": [3, 5, 7, 9] },
           { "State": "Running", "Amounts": [2, 3, 4, 5] },
@@ -110,9 +110,11 @@
     {
       "Value": "RESOURCE_STABILITY",
       "Label": "Stability",
-      "Description": "Purple bar. Grants 20% damage reduction above 70, 10% for 40-69, but none below. Regenerates 3/s normally, 2/s when running. Drains 1 per 3 damage taken.",
+      "Description": "Purple bar. Reduces damage taken by 20% at 70 or more points and 10% at 40 to 69. Below 40 there is no reduction. Each hit drains about 22% of the reduced damage.\nRecovers 3 points per second, or 2 while running. Every rank recovers at the same rate. Overclock drains it.",
       "Regeneration": {
         "IntervalMs": 1000,
+        "RankAttributes": ["MB_RES_STABILITY", "MB_ATT_CYBERNETICS"],
+        "Priority": 3,
         "Rates": [
           { "State": "Resting", "Amounts": [3] },
           { "State": "Running", "Amounts": [2] }

@@ -13,7 +13,7 @@ public class EnumTemplateTests
         var enums = TestApp.Enums()
             .ForGame(GameKind.MB2);
         var attributes = enums.GetEnum("attributes")!.Values.ToDictionary(v => v.Value);
-        Assert.Equal(303, attributes.Count);
+        Assert.Equal(305, attributes.Count);
         Assert.DoesNotContain(attributes.Values, v => v.Label == v.Value && string.IsNullOrWhiteSpace(v.Description));
         Assert.Contains("rankArmourRegenCap", attributes["MB_ATT_ARMOUR_REGEN_CAP"].Levels![1].Effect);
         Assert.Contains("immediately", attributes["MB_ATT_REMOTE_DETONATE"].Levels![2].Effect);
@@ -75,14 +75,15 @@ public class EnumTemplateTests
         Assert.Equal(3, pistol.Levels!.Count);
 
         var ugl = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_UGL");
-        Assert.Equal(3, ugl.MaxRank);
+        Assert.Null(ugl.MaxRank);
 
         var heal = enums.GetEnum("attributes")!.Values.First(v => v.Value == "MB_ATT_FP_HEAL");
         Assert.Equal("Force Heal", heal.Label);
         Assert.Equal(3, heal.Levels!.Count);
 
         var soldier = enums.GetEnum("classes")!.Values.First(v => v.Value == "MB_CLASS_SOLDIER");
-        Assert.Contains("Soldier", soldier.Description);
+        Assert.Equal("Soldier", soldier.Label);
+        Assert.False(string.IsNullOrWhiteSpace(soldier.Description));
         Assert.Equal("Imperial Medic", enums.GetEnum("classes")!.Values.First(v => v.Value == "MB_CLASS_IMPMEDIC").Label);
     }
 
@@ -125,7 +126,7 @@ public class EnumTemplateTests
         Assert.DoesNotContain(mb.GetEnum("weapons")!.Values, v => v.Value is "WP_NUM_WEAPONS" or "WP_ATST_MAIN");
         Assert.Contains(mb.GetEnum("weapons")!.Values, v => v.Value == "WP_FA3_FLECHETTE");
         Assert.Contains(mb.GetEnum("attributes")!.Values, v => v.Value == "MB_ATT_TEMP_PSHIELD");
-        Assert.Contains(mb.GetEnum("classes")!.Values, v => v.Value == "MB_CLASS_OPERATIVE" && v.Description == "Operative class.");
+        Assert.Contains(mb.GetEnum("classes")!.Values, v => v.Value == "MB_CLASS_OPERATIVE" && v.Label == "Operative");
         Assert.Contains(mb.GetEnum("force_powers")!.Values, v => v.Value == "FP_SUMMON");
         Assert.Contains(mb.GetEnum("npc_classes")!.Values, v => v.Value == "CLASS_ADEPT");
         Assert.Contains(mb.GetEnum("npc_classes")!.Values, v => v.Value == "CLASS_ALORA" && v.Mode == null);
@@ -138,5 +139,76 @@ public class EnumTemplateTests
         Assert.Contains(swgl.GetEnum("sab_saber_types")!.Values, v => v.Value == "SABER_INQUISITOR");
         Assert.Equal(["SABER_SINGLE", "SABER_STAFF"], mb.GetEnum("sab_saber_types")!.Values.Select(v => v.Value));
         Assert.Contains(ja.GetEnum("npc_saber_styles")!.Values, v => v.Value == "4" && v.Label == "Desann Style");
+    }
+
+    [Fact]
+    public void Mb2Lists_FollowTheGameNameTables()
+    {
+        var enums = TestApp.Enums();
+        var mb = enums.ForGame(GameKind.MB2);
+        Dictionary<string, EnumValue> Values(string id) => mb.GetEnum(id)!.Values.ToDictionary(v => v.Value);
+
+        Assert.Equal(Values("attributes")["MB_ATT_FP_DARKRAGE"].Description, Values("force_powers")["FP_DARKRAGE"].Description);
+        Assert.False(Values("attributes")["MB_ATT_FP_DARKRAGE"].IsIncomplete);
+        Assert.Contains("MB_RES_STABILITY", Values("resources")["RESOURCE_STABILITY"].Regeneration!.RankAttributes!);
+        Assert.True(Values("attributes").ContainsKey("MB_RES_STABILITY"));
+
+        // Two names share one weapon id.
+        Assert.True(Values("weapons").ContainsKey("WP_BRYAR_PISTOL"));
+        Assert.Contains("WP_BRYAR_PISTOL", Values("weapons")["WP_BLASTER_PISTOL"].Description);
+
+        // These names stay selectable as incomplete because existing files can contain them.
+        Assert.Equal(["MB_CLASS_IMPMEDIC", "MB_CLASS_REBMEDIC"],
+            Values("classes").Values.Where(v => v.IsIncomplete).Select(v => v.Value));
+        Assert.True(Values("holdables")["HI_YSALIMIRI"].IsIncomplete);
+    }
+
+    [Fact]
+    public void ItemLists_OnlyShowNamesTheGameParses()
+    {
+        var enums = TestApp.Enums();
+        HashSet<string> Tokens(GameKind game, string id) =>
+            enums.ForGame(game).GetEnum(id)!.Values.Select(v => v.Value).ToHashSet();
+
+        Assert.All(new[] { "HI_HEALTHDISP", "HI_AMMODISP" }, token =>
+        {
+            Assert.Contains(token, Tokens(GameKind.JA, "holdables"));
+            Assert.DoesNotContain(token, Tokens(GameKind.MB2, "holdables"));
+        });
+        Assert.Contains("HI_STIMPACK", Tokens(GameKind.MB2, "holdables"));
+        Assert.DoesNotContain("HI_STIMPACK", Tokens(GameKind.JA, "holdables"));
+        Assert.Contains("PW_PSHIELD", Tokens(GameKind.MB2, "powerups"));
+        Assert.DoesNotContain("PW_PSHIELD", Tokens(GameKind.JA, "powerups"));
+    }
+
+    [Fact]
+    public void AttributeRankLimits_AreOnlySetWhereTheGameHasOne()
+    {
+        var limits = TestApp.Enums().ForGame(GameKind.MB2).GetEnum("attributes")!.Values
+            .Where(v => v.MaxRank != null).ToDictionary(v => v.Value, v => v.MaxRank);
+        Assert.Equal(9, limits.Count);
+        Assert.Equal(5, limits["MB_ATT_FLECHETTE_ALT_NUM"]);
+        Assert.Equal(5, limits["MB_ATT_MGL_BURST"]);
+        Assert.Equal(21, limits["MB_ATT_UGL_BURST"]);
+        // Every UGL rank adds a frag grenade in Open mode.
+        Assert.DoesNotContain("MB_ATT_UGL", limits.Keys);
+    }
+
+    [Fact]
+    public void ClassDefaults_MatchTheGameClassData()
+    {
+        var classes = TestApp.Enums().ForGame(GameKind.MB2).GetEnum("classes")!.Values.ToDictionary(v => v.Value);
+        Assert.Equal(["EAS_HI_DODGE", "EAS_HI_DASH"], classes["MB_CLASS_COMMANDER"].DefaultSpecials!);
+        Assert.Equal(["EAS_HI_DODGE", "EAS_HI_STIMPACK"], classes["MB_CLASS_ELITETROOPER"].DefaultSpecials!);
+        Assert.Equal(["EAS_HI_OVERCLOCK"], classes["MB_CLASS_SHOCKTROOPER"].DefaultSpecials!);
+        Assert.Equal(["EAS_HI_TEMP_PSHIELD", "EAS_HI_TEMP_CLOAK"], classes["MB_CLASS_OPERATIVE"].DefaultSpecials!);
+        Assert.Equal(["EAS_NONE", "EAS_HI_KICK", "EAS_HI_KICK"], classes["MB_CLASS_BOUNTY_HUNTER"].DefaultSpecials!);
+        Assert.Equal(["EAS_HI_POISON", "EAS_HI_TRACKER"], classes["MB_CLASS_BOUNTY_HUNTER"].DefaultMeleeSpecials!);
+        Assert.Empty(classes["MB_CLASS_WOOKIE"].DefaultSpecials!);
+        Assert.Equal(["EAS_HI_FURY", "EAS_HI_BARGE"], classes["MB_CLASS_WOOKIE"].DefaultMeleeSpecials!);
+        Assert.Equal(["MB_CLASS_ARCTROOPER", "MB_CLASS_BOUNTY_HUNTER", "MB_CLASS_JEDI", "MB_CLASS_SITH", "MB_CLASS_WOOKIE"],
+            classes.Values.Where(c => c.DefaultMeleeSpecials != null).Select(c => c.Value).Order());
+        Assert.Equal("RESOURCE_NONE", classes["MB_CLASS_SHOCKTROOPER"].DefaultResource);
+        Assert.Equal("RESOURCE_NONE", classes["MB_CLASS_OPERATIVE"].DefaultResource);
     }
 }

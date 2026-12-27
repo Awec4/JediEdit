@@ -34,6 +34,7 @@ internal sealed class EnumComposer(string root)
         public string? Mode { get; init; }
         public SpecialBinding? SpecialBinding { get; init; }
         public string[]? DefaultSpecials { get; init; }
+        public string[]? DefaultMeleeSpecials { get; init; }
         public string? DefaultResource { get; init; }
         public ResourceRegen? Regeneration { get; init; }
     }
@@ -77,7 +78,7 @@ internal sealed class EnumComposer(string root)
                         entry.DescribedBy != null || entry.MaxRank != null || entry.Levels != null || entry.LevelEffects != null ||
                         entry.Games != null || entry.Mode != null ||
                         entry.SpecialBinding != null || entry.DefaultSpecials != null ||
-                        entry.DefaultResource != null || entry.Regeneration != null)
+                        entry.DefaultMeleeSpecials != null || entry.DefaultResource != null || entry.Regeneration != null)
                         throw new JsonException($"ValuesRef must stand alone: {reference}");
                     if (!active.Add(reference) || active.Count > 64)
                         throw new JsonException($"Circular or too deeply nested ValuesRef: {reference}");
@@ -101,6 +102,7 @@ internal sealed class EnumComposer(string root)
                     IsIncomplete = incomplete || help.Incomplete,
                     SpecialBinding = entry.SpecialBinding,
                     DefaultSpecials = entry.DefaultSpecials,
+                    DefaultMeleeSpecials = entry.DefaultMeleeSpecials,
                     DefaultResource = entry.DefaultResource,
                     Regeneration = entry.Regeneration
                 });
@@ -177,9 +179,11 @@ internal sealed class EnumComposer(string root)
             (binding.Specials is not { Count: > 0 } || binding.Specials.Any(string.IsNullOrWhiteSpace) ||
              binding.Unless?.Any(u => u == null || (u.Class == null && u.Attribute == null)) == true))
             throw new JsonException($"Invalid SpecialBinding for {entry.Value}.");
-        if (entry.DefaultSpecials is { } defaults &&
-            (defaults.Length > 4 || defaults.Any(string.IsNullOrWhiteSpace)))
-            throw new JsonException($"Invalid DefaultSpecials for {entry.Value}.");
+        if (new[] { entry.DefaultSpecials, entry.DefaultMeleeSpecials }.Any(defaults =>
+                defaults != null && (defaults.Length > 4 || defaults.Any(string.IsNullOrWhiteSpace))))
+            throw new JsonException($"Invalid default specials for {entry.Value}.");
+        if (entry.DefaultMeleeSpecials != null && entry.DefaultSpecials == null)
+            throw new JsonException($"DefaultMeleeSpecials needs DefaultSpecials for {entry.Value}.");
     }
 
     private static void ValidateRegeneration(Entry entry)

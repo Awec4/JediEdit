@@ -1,271 +1,179 @@
 {
-  "Groups": {
-    "saber1": [
-      {
-        "Field": "saber1",
-        "Label": "Saber1",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Primary saber hilt name",
-        "RefKind": "saber"
-      },
-      {
-        "Field": "saber2",
-        "Label": "Saber2",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Secondary saber hilt (dual wield)",
-        "RefKind": "saber"
-      },
-      {
-        "Field": "sabercolor",
-        "Label": "Sabercolor",
-        "Type": "float",
-        "Description": "Primary saber color (0-8 or HSL decimal)"
-      },
-      {
-        "Field": "saber2color",
-        "Label": "Saber2color",
-        "Type": "float",
-        "Description": "Secondary saber color"
-      },
-      {
-        "Field": "saberstyle",
-        "Label": "Saber Styles",
-        "Type": "enumFlags",
-        "EnumRef": "saber_styles",
-        "Multi": true,
-        "Description": "Pipe-separated saber styles (SS_*)"
-      },
-      {
-        "Field": "saberDamage",
-        "Label": "Saber Damage",
-        "Type": "int",
-        "Description": "Saber damage modifier"
-      },
-      {
-        "Field": "saberThrowDamage",
-        "Label": "Saber Throw Damage",
-        "Type": "int",
-        "Description": "Saber throw damage modifier"
-      },
-      {
-        "Field": "saberMaxChain",
-        "Label": "Saber Max Chain",
-        "Type": "int",
-        "Description": "Max saber chain hits"
-      },
-      {
-        "Field": "saberSpecialDamage",
-        "Label": "Saber Special Damage",
-        "Type": "float",
-        "Description": "Saber special-attack damage multiplier"
-      },
-      {
-        "Field": "saberDamageStyle",
-        "Label": "Saber Damage Style",
-        "Type": "string",
-        "Description": "Per-style saber damage overrides (consumed by BG_TranslateSaberDamageStyles)"
-      },
-      {
-        "Field": "saber1_1",
-        "Label": "Saber1 1",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Saber1 variant 1",
-        "RefKind": "saber",
-        "VariantGroup": "saber1"
-      },
-      {
-        "Field": "saber1_2",
-        "Label": "Saber1 2",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Saber1 variant 2",
-        "RefKind": "saber",
-        "VariantGroup": "saber1"
-      },
-      {
-        "Field": "saber2_1",
-        "Label": "Saber2 1",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Saber2 variant 1",
-        "RefKind": "saber",
-        "VariantGroup": "saber2"
-      },
-      {
-        "Field": "saber2_2",
-        "Label": "Saber2 2",
-        "Type": "fileRef",
-        "Quoted": true,
-        "Description": "Saber2 variant 2",
-        "RefKind": "saber",
-        "VariantGroup": "saber2"
-      },
-      {
-        "Field": "sabercolor_{i}",
-        "Label": "Sabercolor {i}",
-        "Type": "float",
-        "Description": "Saber color variant {i}",
-        "VariantGroup": "sabercolor",
-        "Repeat": {
-          "From": 1,
-          "To": 2
-        }
-      },
-      {
-        "Field": "saber2color_1",
-        "Label": "Saber2color 1",
-        "Type": "float",
-        "Description": "Saber2 color variant 1",
-        "VariantGroup": "saber2color"
-      },
-      {
-        "Field": "saber2color_2",
-        "Label": "Saber2color 2",
-        "Type": "float",
-        "Description": "Saber2 color variant 2",
-        "VariantGroup": "saber2color"
-      },
-      {
-        "Field": "saberstyle_{i}",
-        "Label": "Saberstyle {i}",
-        "Type": "enumFlags",
-        "EnumRef": "saber_styles",
-        "Multi": true,
-        "Description": "Saber style variant {i}",
-        "VariantGroup": "saberstyle",
-        "Repeat": {
-          "From": 1,
-          "To": 2
-        }
-      }
-    ],
-    "saberStanceAnim": [
-      {
-        "Field": "saberStanceAnim",
-        "Label": "Saber Stance Anim",
-        "Type": "string",
-        "EnumRef": "animations",
-        "Description": "Saber stance animation"
-      }
-    ],
-    "saber1_3": [
-      {
-        "Field": "saber1_{i}",
-        "Label": "Saber1 {i}",
-        "Type": "fileRef",
-        "Quoted": true,
-        "RefKind": "saber",
-        "VariantGroup": "saber1",
-        "Repeat": {
-          "From": 3,
-          "To": 20
-        }
-      },
-      {
-        "Field": "saber2_{i}",
-        "Label": "Saber2 {i}",
-        "Type": "fileRef",
-        "Quoted": true,
-        "RefKind": "saber",
-        "VariantGroup": "saber2",
-        "Repeat": {
-          "From": 3,
-          "To": 20
-        }
-      },
-      {
-        "Field": "sabercolor_{i}",
-        "Label": "Sabercolor {i}",
-        "Type": "float",
-        "VariantGroup": "sabercolor",
-        "Repeat": {
-          "From": 3,
-          "To": 20
-        }
-      },
-      {
-        "Field": "saber2color_{i}",
-        "Label": "Saber2color {i}",
-        "Type": "float",
-        "VariantGroup": "saber2color",
-        "Repeat": {
-          "From": 3,
-          "To": 20
-        }
-      },
-      {
-        "Field": "saberstyle_{i}",
-        "Label": "Saberstyle {i}",
-        "Type": "enumFlags",
-        "EnumRef": "saber_styles",
-        "Multi": true,
-        "VariantGroup": "saberstyle",
-        "Repeat": {
-          "From": 3,
-          "To": 20
-        }
-      }
-    ],
-    "stylePerks": [
-      {
-        "Field": "SS_FastPerks",
-        "Label": "Fast Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Fast saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_MediumPerks",
-        "Label": "Medium Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Medium saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_StrongPerks",
-        "Label": "Strong Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Strong saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_DesannPerks",
-        "Label": "Desann Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Desann saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_TavionPerks",
-        "Label": "Tavion Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Tavion saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_DualPerks",
-        "Label": "Dual Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Dual saber style (SSPERK_*)"
-      },
-      {
-        "Field": "SS_StaffPerks",
-        "Label": "Staff Style Perks",
-        "Type": "enumFlags",
-        "EnumRef": "saber_style_perks",
-        "Multi": true,
-        "Description": "Pipe-separated perks for the Staff saber style (SSPERK_*)"
-      }
-    ]
-  }
+  "Fields": [
+    {
+      "Field": "saber1",
+      "Label": "First Saber",
+      "Type": "fileRef",
+      "Quoted": true,
+      "RefKind": "saber",
+      "Description": "Saber in the right hand, named as in the .sab files."
+    },
+    {
+      "Field": "saber2",
+      "Label": "Second Saber",
+      "Type": "fileRef",
+      "Quoted": true,
+      "RefKind": "saber",
+      "Description": "Saber in the left hand. Leave it out for a single saber."
+    },
+    {
+      "Field": "sabercolor",
+      "Label": "First Blade Color",
+      "Type": "float",
+      "Description": "A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1."
+    },
+    {
+      "Field": "saber2color",
+      "Label": "Second Blade Color",
+      "Type": "float",
+      "Description": "A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1."
+    },
+    {
+      "Field": "saberstyle",
+      "Label": "Saber Styles",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "Description": "Styles the class can switch between."
+    },
+    {
+      "Field": "saberDamage",
+      "Label": "Swing Damage",
+      "Type": "int",
+      "Description": "Replaces the normal swing damage. 0 keeps the normal damage."
+    },
+    {
+      "Field": "saberDamageStyle",
+      "Label": "Swing Damage by Style",
+      "Type": "string",
+      "Description": "Swing damage for single styles. Write style,damage pairs separated by |, such as SS_FAST,60|SS_STRONG,150."
+    },
+    {
+      "Field": "saberThrowDamage",
+      "Label": "Throw Damage",
+      "Type": "int",
+      "Description": "Damage setting for a thrown saber. 0 keeps the normal damage."
+    },
+    {
+      "Field": "saberSpecialDamage",
+      "Label": "Special Attack Damage",
+      "Type": "float",
+      "Description": "Damage multiplier for special saber attacks. The default is 1."
+    },
+    {
+      "Field": "saberMaxChain",
+      "Label": "Longest Swing Chain",
+      "Type": "int",
+      "Description": "Number of swings allowed in a row. 0 keeps the limit of the saber style."
+    },
+    {
+      "Field": "saberStanceAnim",
+      "Label": "Saber Stance",
+      "Type": "string",
+      "EnumRef": "animations",
+      "Description": "Stance while holding an active saber."
+    },
+    {
+      "Field": "SS_FastPerks",
+      "Label": "Fast Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_FAST is active."
+    },
+    {
+      "Field": "SS_MediumPerks",
+      "Label": "Medium Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_MEDIUM is active."
+    },
+    {
+      "Field": "SS_StrongPerks",
+      "Label": "Strong Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_STRONG is active."
+    },
+    {
+      "Field": "SS_DesannPerks",
+      "Label": "Desann Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_DESANN is active."
+    },
+    {
+      "Field": "SS_TavionPerks",
+      "Label": "Tavion Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_TAVION is active."
+    },
+    {
+      "Field": "SS_DualPerks",
+      "Label": "Dual Sabers Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_DUAL is active."
+    },
+    {
+      "Field": "SS_StaffPerks",
+      "Label": "Saber Staff Style Perks",
+      "Type": "enumFlags",
+      "EnumRef": "saber_style_perks",
+      "Multi": true,
+      "Description": "Perks that apply while SS_STAFF is active."
+    },
+    {
+      "Field": "saber1_{i}",
+      "Label": "First Saber {i}",
+      "Type": "fileRef",
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber1",
+      "Description": "First saber of appearance {i}.",
+      "Repeat": { "From": 1, "To": 20 }
+    },
+    {
+      "Field": "saber2_{i}",
+      "Label": "Second Saber {i}",
+      "Type": "fileRef",
+      "Quoted": true,
+      "RefKind": "saber",
+      "VariantGroup": "saber2",
+      "Description": "Second saber of appearance {i}.",
+      "Repeat": { "From": 1, "To": 20 }
+    },
+    {
+      "Field": "sabercolor_{i}",
+      "Label": "First Blade Color {i}",
+      "Type": "float",
+      "VariantGroup": "sabercolor",
+      "Description": "First blade color of appearance {i}. Uses the same values as First Blade Color.",
+      "Repeat": { "From": 1, "To": 20 }
+    },
+    {
+      "Field": "saber2color_{i}",
+      "Label": "Second Blade Color {i}",
+      "Type": "float",
+      "VariantGroup": "saber2color",
+      "Description": "Second blade color of appearance {i}. Uses the same values as First Blade Color.",
+      "Repeat": { "From": 1, "To": 20 }
+    },
+    {
+      "Field": "saberstyle_{i}",
+      "Label": "Saber Styles {i}",
+      "Type": "enumFlags",
+      "EnumRef": "saber_styles",
+      "Multi": true,
+      "VariantGroup": "saberstyle",
+      "Description": "Styles available with appearance {i}.",
+      "Repeat": { "From": 1, "To": 20 }
+    }
+  ]
 }

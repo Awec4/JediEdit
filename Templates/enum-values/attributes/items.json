@@ -37,9 +37,8 @@
     },
     {
       "Value": "MB_ATT_TEMP_CLOAK",
-      "Label": "Single-use Cloaking Devices",
-      "Description": "Number of single-use cloaking devices.",
-      "MaxRank": 0,
+      "Label": "Temporary Cloaking Device",
+      "Description": "A cloak for a class special that lasts 10 seconds. Attacking, scoping, taking damage or using another ability ends it early. Each rank adds uses. Added in MB2 R22.5.",
       "SpecialBinding": {
         "Specials": ["EAS_HI_TEMP_CLOAK"]
       }
@@ -73,8 +72,6 @@
         "The drone fires every 200 to 400 ms, but only at targets within its range limit. The planned drone command modes are disabled in the checked source."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#fire_extinguisher"
-    }
+    { "ValuesRef": "attributes/incomplete#fire_extinguisher" }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "Id": "class_flags",
-  "Source": "MB2: bgSiegeClassFlagNames in source/game/bg_saga.c. JA/SWGL: bgSiegeClassFlagNames in OpenJK codemp/game/bg_saga.c (see Templates/enums/README.md)",
+  "Source": "Tokens and game scope from the class flag tables in the R22.7.00 MB2 DLLs and the Jedi Academy multiplayer DLL. CFL_SPEED_75 comes from shipped .scl files. Descriptions follow bgSiegeClassFlagNames and its uses in the MB2 and OpenJK code (see Templates/enums/README.md).",
   "Values": [
     {
       "Value": "CFL_ACIDBLOOD",
-      "Label": "\uD83E\uDE78 Acid Blood",
+      "Label": "Acid Blood",
       "Description": "Splashes acid when the character is killed by a dismembering attack: a lightsaber, heavy melee, or a close-range burst from an A280, DLT-20A, EE-4 or similar alt fire. With CFL_DISMEMBERFRAGILE, most other kills count too. No limb has to come off, so it still works with CFL_NODISMEMBER. Non-fatal hits do not trigger it.\n\nEveryone within 64 units, teammates included, takes 5 damage twice, one second apart. The damage ignores armor and does not stack. Characters with this flag are immune to the acid and to poison darts.",
       "Games": [
         "mb2"
@@ -12,7 +12,7 @@
     },
     {
       "Value": "CFL_AKIMBOPISTOL3",
-      "Label": "\uD83D\uDD2B Akimbo Pistol 3",
+      "Label": "Level 3 Dual Pistols",
       "Description": "Gives dual pistols level 3 shots. Applies to Westar, clone and old Bryar pistols, and only when both pistols are at level 3.\n\nShots deal 52 damage and are larger. Charged Westar shots build up to about 104 damage. Primary fire uses three times the ammo.",
       "Games": [
         "mb2"
@@ -20,7 +20,7 @@
     },
     {
       "Value": "CFL_BLOODYMELEE",
-      "Label": "\uD83E\uDE78 Bloody Melee",
+      "Label": "Bloody Melee",
       "Description": "Cosmetic. Punches and kicks draw blood when they hit a player, NPC or body.",
       "Games": [
         "mb2"
@@ -28,7 +28,7 @@
     },
     {
       "Value": "CFL_BPFREEJUMPS",
-      "Label": "\uD83C\uDD93 BP-Free Jumps",
+      "Label": "Free Jumps (block points)",
       "Description": "Jumping costs no Block Points. Normally a jump drains 2 BP, and holding a Force jump keeps draining more.",
       "Games": [
         "mb2"
@@ -36,7 +36,7 @@
     },
     {
       "Value": "CFL_BUBBLESHIELD",
-      "Label": "\u26A1 Bubble Shield (Shockfield)",
+      "Label": "Electric Bubble Shield",
       "Description": "Surrounds the character with an electrified shield while they have armor left.\n\nEnemies within 75 units are repeatedly shocked for 3-8 damage and thrown back. Teammates are not affected.",
       "Games": [
         "mb2"
@@ -44,7 +44,7 @@
     },
     {
       "Value": "CFL_DISMEMBERFRAGILE",
-      "Label": "\uD83E\uDDB4 Fragile Dismemberment",
+      "Label": "Easily Dismembered",
       "Description": "The character can be dismembered by almost any killing blow, not only lightsabers and heavy melee. Damage marked as non-dismembering, such as disruptor sniper shots and poison, is excluded.",
       "Games": [
         "mb2"
@@ -52,7 +52,7 @@
     },
     {
       "Value": "CFL_DISRUPTOR_WALLS",
-      "Label": "\uD83E\uDDF1 Disruptor Walls",
+      "Label": "Disruptor Through Walls",
       "Description": "Fully charged disruptor alt-fire shots pass through walls, up to 256 units of solid material in total.\n\nRequires MB_ATT_DISRUPTOR level 2 or higher.",
       "Games": [
         "mb2"
@@ -78,7 +78,7 @@
     },
     {
       "Value": "CFL_FASTHACKING",
-      "Label": "\uD83D\uDCBB Fast Hacking",
+      "Label": "Fast Hacking",
       "Description": "Hacks objects in a quarter of the normal time.",
       "Games": [
         "mb2"
@@ -86,7 +86,7 @@
     },
     {
       "Value": "CFL_HASQ3",
-      "Label": "\u2694\uFE0F Quad 3 (Q3 Saber Deflect)",
+      "Label": "Deflect While Swinging (Q3)",
       "Description": "The lightsaber can deflect projectiles during attack swings (Quad 3, or Q3). It does not work while using saber throw or while holding block and attack together.",
       "Games": [
         "mb2"
@@ -94,12 +94,12 @@
     },
     {
       "Value": "CFL_HEAVYMELEE",
-      "Label": "\uD83E\uDD4A Heavy Melee",
+      "Label": "Heavy Melee",
       "Description": "Punches deal double damage, and melee kills can dismember.\n\nMB2: heavy punches also cannot be blocked. MB_ATT_WOOKIE_STRENGTH level 1 or higher already gives the same effect, and the two do not stack.\n\nJA/SWGL (Siege): fists can also damage doors and breakable objects that normally need heavy weapons."
     },
     {
       "Value": "CFL_INSTAGIB",
-      "Label": "\uD83C\uDFAF Instagib Disruptor",
+      "Label": "Instant-Kill Disruptor",
       "Description": "Disruptor shots (primary and alt fire) and the Amban rifle's alt fire deal effectively infinite damage.",
       "Games": [
         "mb2"
@@ -107,7 +107,7 @@
     },
     {
       "Value": "CFL_KILLTEAMONDEATH",
-      "Label": "\uD83D\uDC80 Kill Team on Death (VIP)",
+      "Label": "Team Dies With This Class (VIP)",
       "Description": "VIP. When this character dies, every living player on their team takes 999 damage from the same attacker.",
       "Games": [
         "mb2"
@@ -124,7 +124,7 @@
     },
     {
       "Value": "CFL_NODISMEMBER",
-      "Label": "No Dismemberment",
+      "Label": "Cannot Be Dismembered",
       "Description": "The character's limbs are never severed.",
       "Games": [
         "mb2"
@@ -132,7 +132,7 @@
     },
     {
       "Value": "CFL_NOLOCATIONALDAMAGE",
-      "Label": "\uD83D\uDDFF No Locational Damage",
+      "Label": "Uniform Hit Damage",
       "Description": "Hits deal the same damage wherever they land, with no headshot bonus and no limb reduction. Droid classes already behave this way.",
       "Games": [
         "mb2"
@@ -140,7 +140,7 @@
     },
     {
       "Value": "CFL_NOPICKUPS",
-      "Label": "\u274C No Pickups",
+      "Label": "Cannot Pick Up Items",
       "Description": "Cannot pick up weapons, ammo, armor, health, powerups or holdable items. Team items such as flags can still be picked up.",
       "Games": [
         "mb2"
@@ -148,7 +148,7 @@
     },
     {
       "Value": "CFL_NO_FUEL_USE",
-      "Label": "\uD83D\uDE80 Infinite Jetpack Fuel",
+      "Label": "Unlimited Jetpack Fuel",
       "Description": "Flying with the jetpack does not use fuel.",
       "Games": [
         "mb2"
@@ -156,7 +156,7 @@
     },
     {
       "Value": "CFL_NO_JETPACK_COOLDOWN",
-      "Label": "No Jetpack Cooldown",
+      "Label": "No Jetpack Restart Delay",
       "Description": "Removes the 5-second wait before the jetpack can be used again after switching it off.",
       "Games": [
         "mb2"
@@ -164,7 +164,7 @@
     },
     {
       "Value": "CFL_NO_JETPACK_OVERHEAT",
-      "Label": "\u2744\uFE0F No Jetpack Overheat",
+      "Label": "No Jetpack Time Limit",
       "Description": "Removes the 10-second limit on continuous jetpack flight. Fuel still runs out unless CFL_NO_FUEL_USE is also set.",
       "Games": [
         "mb2"
@@ -172,7 +172,7 @@
     },
     {
       "Value": "CFL_RUNFASTMELEE",
-      "Label": "\uD83C\uDFC3 Run Fast Melee",
+      "Label": "Faster With Melee",
       "Description": "Moves 15% faster while melee is the active weapon. Multiplies with the class speed value.",
       "Games": [
         "mb2"
@@ -180,7 +180,7 @@
     },
     {
       "Value": "CFL_SEEING_STEALTH",
-      "Label": "\uD83D\uDC41\uFE0F Seeing Stealth",
+      "Label": "Hidden From Force Sense",
       "Description": "Hides the character from enemy Force Sense: no outline, no health or armor readout, and cloaking is not revealed.\n\nTracking darts still broadcast the character's position. In the checked source, a nearby character may still show on a Force Sense user's radar.",
       "Games": [
         "mb2"
@@ -206,17 +206,17 @@
     },
     {
       "Value": "CFL_STATVIEWER",
-      "Label": "\uD83D\uDCC8 Stat Viewer",
+      "Label": "See Teammate Health and Ammo",
       "Description": "Shows health and ammo bars for the teammate under your crosshair. Armor is not shown. Updates once per second for teammates in potentially visible areas."
     },
     {
       "Value": "CFL_STRONGAGAINSTPHYSICAL",
-      "Label": "\uD83D\uDCAA Melee Resistance",
+      "Label": "Resists Physical Attacks",
       "Description": "MB2: takes half damage from punches, kicks and melee katas.\n\nJA/SWGL (Siege): takes half damage from every attack by a player or NPC, whatever the weapon."
     },
     {
       "Value": "CFL_THERMALROCKETS",
-      "Label": "\uD83D\uDE80 Thermal Rockets",
+      "Label": "Thermal Detonator Rockets",
       "Description": "PLX-1 and jetpack rockets explode like a real thermal detonator but fly at half speed.\n\nThe blast is lethal within 250 units and deals up to 270 damage out to 350 units. It can also blind.",
       "Games": [
         "mb2"

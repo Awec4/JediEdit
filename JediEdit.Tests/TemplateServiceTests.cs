@@ -19,7 +19,7 @@ public class TemplateServiceTests : TempFolderTests
         File.WriteAllText(Path.Combine(_dir, "enums", "force_powers.json"), """
             {
               "Id": "force_powers",
-              "Source": "mbii-foundry schemas/enums/force_powers.json",
+              "Source": "Example source",
               "Values": [
                 { "Value": "FP_LEVITATION", "Label": "Force Jump", "MaxRank": 3 },
                 { "Value": "FP_PUSH", "Label": "Force Push", "MaxRank": 3 }
@@ -172,6 +172,9 @@ public class TemplateServiceTests : TempFolderTests
     [InlineData("""{"Value":"x","SpecialBinding":{}}""")]
     [InlineData("""{"Value":"x","SpecialBinding":{"Specials":["EAS_X"],"Unless":[{}]}}""")]
     [InlineData("""{"Value":"x","DefaultSpecials":["1","2","3","4","5"]}""")]
+    [InlineData("""{"Value":"x","DefaultSpecials":[],"DefaultMeleeSpecials":["1","2","3","4","5"]}""")]
+    [InlineData("""{"Value":"x","DefaultMeleeSpecials":["1"]}""")]
+    [InlineData("""{"ValuesRef":"group#ok","DefaultMeleeSpecials":[]}""")]
     public void InvalidEnumComposition_SkipsOnlyAffectedList(string entries)
     {
         WriteTemplate("enum-values/group.json", """

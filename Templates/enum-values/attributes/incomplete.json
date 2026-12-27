@@ -73,8 +73,7 @@
       {
         "Value": "MB_ATT_FIBERCORD_WHIP",
         "Label": "Fibercord Whip",
-        "Description": "The whip’s code is compiled only with MANDO_FIBERCORD_WHIP, which is turned off. It has no effect in the checked source.",
-        "MaxRank": 0
+        "Description": "The whip’s code is compiled only with MANDO_FIBERCORD_WHIP, which is turned off. It has no effect in the checked source."
       }
     ],
     "fire_extinguisher": [
@@ -99,14 +98,13 @@
       {
         "Value": "MB_ATT_FP_BATTLEMED",
         "Label": "Battle Meditation",
-        "Description": "The skill can be assigned, but activating it does nothing in the checked source.",
-        "MaxRank": 0
+        "Description": "The skill can be assigned, but activating it does nothing in the checked source."
       }
     ],
     "fp_multiplier": [
       {
         "Value": "MB_ATT_FP_MULTIPLIER",
-        "Label": "Force Pool Multiplier",
+        "Label": "Force Points Multiplier",
         "Description": "The value is read from the class’s rankFP list and stored, but nothing uses it afterward. Set the Force pool with MB_ATT_POWER."
       }
     ],
@@ -114,15 +112,14 @@
       {
         "Value": "MB_ATT_FP_PROJECTION",
         "Label": "Force Projection",
-        "Description": "The skill can be assigned, but activating it does nothing in the checked source."
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it."
       }
     ],
     "glop_nade": [
       {
         "Value": "MB_ATT_GLOP_NADE",
         "Label": "Glop Grenade",
-        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
-        "MaxRank": 0
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source."
       }
     ],
     "heat_dumps": [
@@ -141,15 +138,14 @@
       {
         "Value": "MB_ATT_IMP_PISTOL",
         "Label": "Imperial Pistol",
-        "Description": "Listed in the Enforcer’s purchase table, but the code that turned it into a pistol is commented out. Use MB_ATT_PISTOL."
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it. Use MB_ATT_PISTOL."
       }
     ],
     "imploder_nade": [
       {
         "Value": "MB_ATT_IMPLODER_NADE",
         "Label": "Imploder Grenade",
-        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
-        "MaxRank": 0
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source."
       }
     ],
     "ionrifle": [
@@ -163,15 +159,14 @@
       {
         "Value": "MB_ATT_LASERCOVER",
         "Label": "Laser Cover",
-        "Description": "The parser accepts this name, but no game code reads it. The code that used it for the size and strength of the deployable shield is commented out."
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it."
       }
     ],
     "manualsaberthrow": [
       {
         "Value": "MB_ATT_MANUALSABERTHROW",
         "Label": "Manual Saber Throw",
-        "Description": "Lets the saber hover and follow your aim while attack is held, without needing Saber Throw. Parts of it run in the checked source, but the source marks it as unfinished.",
-        "MaxRank": 0
+        "Description": "Lets the saber hover and follow your aim while attack is held, without needing Saber Throw. Parts of it run in the checked source, but the source marks it as unfinished."
       }
     ],
     "quickdraw": [
@@ -189,15 +184,14 @@
       {
         "Value": "MB_ATT_SHIELD_NADE",
         "Label": "Shield Grenade",
-        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source.",
-        "MaxRank": 0
+        "Description": "Would grant this grenade, but its weapon code is compiled only with GCJ_KHORNE_NADES, which is turned off. It has no effect in the checked source."
       }
     ],
     "spy_pistol": [
       {
         "Value": "MB_ATT_SPY_PISTOL",
         "Label": "Spy Pistol",
-        "Description": "Listed in the Spy’s purchase table, but the code that turned it into a pistol is commented out. Use MB_ATT_PISTOL."
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it. Use MB_ATT_PISTOL."
       }
     ],
     "ss_greenstyle": [

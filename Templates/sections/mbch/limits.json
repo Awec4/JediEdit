@@ -1,0 +1,52 @@
+{
+  "Fields": [
+    {
+      "Field": "classNumberLimit",
+      "Label": "Players per Class",
+      "Type": "int",
+      "Description": "Number of players on the team who can use this class at once. 0, the default, sets no limit."
+    },
+    {
+      "Field": "extralives",
+      "Label": "Extra Lives",
+      "Type": "int",
+      "Description": "Lives in addition to the first one."
+    },
+    {
+      "Field": "respawnWait",
+      "Label": "Respawn Delay",
+      "Type": "int",
+      "Description": "Milliseconds before a dead player respawns, shown as a countdown. Only used in Full Authentic and Legends while the player has extra lives and the server's new respawn mode is off. 0 uses the normal delay."
+    },
+    {
+      "Field": "respawnCustomTime",
+      "Label": "Respawn Timer",
+      "Type": "int",
+      "Description": "Milliseconds before a respawn in the server's new respawn mode, on maps with capture or similar objectives. It applies in full with 16 or more players and drops to half at 8 or fewer. -1, the default, uses the built-in time for the number of extra lives."
+    },
+    {
+      "Field": "spawnerNPC",
+      "Label": "Spawner Item NPC",
+      "Type": "fileRef",
+      "RefKind": "npc",
+      "Quoted": true,
+      "Description": "NPC created by the spawner item. The game keeps the first 63 characters."
+    },
+    {
+      "Field": "roundNPC",
+      "Label": "Summon and Round NPC",
+      "Type": "fileRef",
+      "RefKind": "npc",
+      "Quoted": true,
+      "Description": "NPC created by Summon and at the round spawner. The game keeps the first 63 characters."
+    },
+    {
+      "Field": "customveh",
+      "Label": "Vehicle",
+      "Type": "fileRef",
+      "RefKind": "veh",
+      "Quoted": true,
+      "Description": "Vehicle that belongs to the class, named as in the .veh files."
+    }
+  ]
+}

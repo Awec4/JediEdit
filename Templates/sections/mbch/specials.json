@@ -1,0 +1,74 @@
+{
+  "Fields": [
+    {
+      "Field": "special1",
+      "Label": "Special 1",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 1. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "special2",
+      "Label": "Special 2",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 2. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "special3",
+      "Label": "Special 3",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 3. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "special4",
+      "Label": "Special 4",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 4. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "meleeSpecial1",
+      "Label": "Melee Special 1",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 1 while fighting bare-handed. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "meleeSpecial2",
+      "Label": "Melee Special 2",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 2 while fighting bare-handed. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "meleeSpecial3",
+      "Label": "Melee Special 3",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 3 while fighting bare-handed. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "meleeSpecial4",
+      "Label": "Melee Special 4",
+      "Type": "enum",
+      "EnumRef": "class_specials",
+      "Description": "Action on class special 4 while fighting bare-handed. Leave it out to use the default of the base class."
+    },
+    {
+      "Field": "special1HUD",
+      "Label": "Special 1 HUD Icon",
+      "Type": "enum",
+      "EnumRef": "special_hud",
+      "Description": "Built-in HUD icon for class special 1. It takes a name from the list, not an image path."
+    },
+    {
+      "Field": "special2HUD",
+      "Label": "Special 2 HUD Icon",
+      "Type": "enum",
+      "EnumRef": "special_hud",
+      "Description": "Built-in HUD icon for class special 2. It takes a name from the list, not an image path."
+    }
+  ]
+}

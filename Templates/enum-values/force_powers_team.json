@@ -2,7 +2,7 @@
   "Values": [
     {
       "Value": "FP_TEAM_FORCE",
-      "Label": "Team Force",
+      "Label": "Team Energize",
       "Description": "Restores Force to nearby allies. One ally gains 50, two gain 33 each and three or more gain 25 each.",
       "LevelEffects": [
         "Costs 50 Force and reaches 256 units.",

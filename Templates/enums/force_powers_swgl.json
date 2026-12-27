@@ -91,8 +91,8 @@
     },
     {
       "Value": "FP_LEVITATION",
-      "Label": "Levitation",
-      "Description": "Force Jump. Raises how high you can jump.",
+      "Label": "Jump",
+      "Description": "Raises how high you can jump.",
       "LevelEffects": [
         "Jump up to 130 units high, about twice the normal jump.",
         "Jump up to 226 units high.",
@@ -187,8 +187,8 @@
     },
     {
       "Value": "FP_SEE",
-      "Label": "See",
-      "Description": "Force Sight. Costs 20 Force and highlights what is in front of you.",
+      "Label": "Sense",
+      "Description": "Costs 20 Force and highlights what is in front of you.",
       "LevelEffects": [
         "Lasts 5 seconds. Shows characters within 1024 units.",
         "Lasts 10 seconds. Shows characters and other marked objects within 2048 units.",
@@ -221,8 +221,8 @@
     },
     {
       "Value": "FP_TELEPATHY",
-      "Label": "Telepathy",
-      "Description": "Mind Trick. Costs 20 Force. Confuses an enemy so it loses track of its target. Saber users, droids and some other NPCs are immune.",
+      "Label": "Mind Trick",
+      "Description": "Costs 20 Force. Confuses an enemy so it loses track of its target. Saber users, droids and some other NPCs are immune.",
       "LevelEffects": [
         "Lasts 10 seconds.",
         "Lasts 15 seconds. Aimed at the surroundings, it creates a distraction there.",

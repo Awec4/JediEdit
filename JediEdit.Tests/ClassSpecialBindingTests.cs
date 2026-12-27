@@ -16,11 +16,15 @@ public class ClassSpecialBindingTests
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_SELFEXPLODE,2", "EAS_HI_SELFEXPLODE")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes \"MB_ATT_PISTOL,1 | mb_att_barge , 1\"", "EAS_HI_BARGE")]
     // EAS_NONE or another special replaces the class default.
-    [InlineData("MBClass MB_CLASS_WOOKIE\nattributes MB_ATT_BARGE,1\nspecial2 EAS_NONE", "EAS_HI_BARGE")]
+    [InlineData("MBClass MB_CLASS_WOOKIE\nattributes MB_ATT_BARGE,1\nmeleeSpecial2 EAS_NONE", "EAS_HI_BARGE")]
+    [InlineData("MBClass MB_CLASS_BOUNTY_HUNTER\nattributes MB_ATT_POISON_DART,1\nmeleeSpecial1 EAS_HI_KICK", "EAS_HI_POISON")]
     [InlineData("MBClass MB_CLASS_HERO\nattributes MB_ATT_DASH,1\nspecial2 EAS_HI_KICK", "EAS_HI_DASH")]
+    // Only the flame special fires the wrist flamethrower.
+    [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_FLAMETHROWER,1\nspecial1 EAS_HI_ICE", "EAS_HI_FLAME")]
     // HUD keys do not bind an ability.
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_POISON_DART,1\nspecial1HUD HUD_POISONDART", "EAS_HI_POISON")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_SHOCKWAVE,1", "EAS_HI_SHOCKWAVE")]
+    [InlineData("MBClass MB_CLASS_SHOCKTROOPER\nattributes MB_ATT_DASH,1", "EAS_HI_DASH")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nisCustomBuild 1\nc_att_skill_3 \"MB_ATT_BARGE\"", "EAS_HI_BARGE")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nisCustomBuild 1\nc_att_21 \"MB_ATT_DASH|Dash|3,3|Text\"", "EAS_HI_DASH")]
     public void UnboundAbility_IsWarning(string classInfo, string special)
@@ -35,11 +39,16 @@ public class ClassSpecialBindingTests
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_SELFEXPLODE,1\nmeleespecial2 \"EAS_HI_SELFEXPLODE\"")]
     [InlineData("MBClass mb_class_wookie\nattributes MB_ATT_BARGE,1")]
     [InlineData("MBClass MB_CLASS_DROIDEKA\nattributes MB_ATT_SHOCKWAVE,1")]
-    [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_FLAMETHROWER,1\nspecial1 EAS_HI_ICE")]
+    // The normal slots do not replace the melee defaults, and the other way round.
+    [InlineData("MBClass MB_CLASS_WOOKIE\nattributes MB_ATT_BARGE,1\nspecial2 EAS_NONE")]
+    [InlineData("MBClass MB_CLASS_BOUNTY_HUNTER\nattributes MB_ATT_POISON_DART,1|MB_ATT_TRACKING_DART,1\nspecial1 EAS_NONE\nspecial2 EAS_NONE")]
+    [InlineData("MBClass MB_CLASS_COMMANDER\nattributes MB_ATT_DASH,1\nmeleeSpecial2 EAS_NONE")]
+    [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_FLAMETHROWER,1\nspecial1 EAS_HI_FLAME")]
     [InlineData("MBClass MB_CLASS_MANDALORIAN\nattributes MB_ATT_WRISTLASER,1|MB_ATT_FLAMETHROWER,1\nspecial2 EAS_HI_DASH")]
     [InlineData("MBClass MB_CLASS_MANDALORIAN\nattributes MB_ATT_ROCKET,1|MB_ATT_WHISTLINGBIRD,1\nspecial1 EAS_HI_WHISTLING_BIRDS")]
-    // Unknown default slots, passive abilities, items and unused point-buy entries.
-    [InlineData("MBClass MB_CLASS_SHOCKTROOPER\nattributes MB_ATT_DASH,1")]
+    // Default slots, unknown default slots, passive abilities, items and unused point-buy entries.
+    [InlineData("MBClass MB_CLASS_COMMANDER\nattributes MB_ATT_DASH,1")]
+    [InlineData("MBClass MB_CLASS_IMPMEDIC\nattributes MB_ATT_DASH,1")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_ATT_CLOAK,1|MB_ATT_STAMINA,1|MB_ATT_PETCONTROL|MB_ATT_FP_SUMMON,1")]
     [InlineData("MBClass MB_CLASS_SOLDIER\nisCustomBuild 0\nc_att_skill_3 MB_ATT_BARGE")]
     public void BoundOrIndependentAbility_HasNoWarning(string classInfo) => Assert.Empty(Check(classInfo));
@@ -60,8 +69,9 @@ public class ClassSpecialBindingTests
             Assert.True(u.Class == null || classes.Any(c => c.Value == u.Class));
             Assert.True(u.Attribute == null || attributes.Any(a => a.Value == u.Attribute));
         });
-        Assert.All(classes.SelectMany(c => c.DefaultSpecials ?? []), s => Assert.Contains(s, specials));
-        Assert.Equal(["MB_CLASS_OPERATIVE", "MB_CLASS_SHOCKTROOPER"],
+        Assert.All(classes.SelectMany(c => (c.DefaultSpecials ?? []).Concat(c.DefaultMeleeSpecials ?? [])),
+            s => Assert.Contains(s, specials));
+        Assert.Equal(["MB_CLASS_IMPMEDIC", "MB_CLASS_REBMEDIC"],
             classes.Where(c => c.DefaultSpecials == null).Select(c => c.Value));
     }
 

@@ -1,94 +1,105 @@
 {
   "Id": "powerups",
-  "Source": "mbii-foundry schemas/enums/powerups.json (bg_public.h PW_*); MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Source": "Tokens, order and game scope from the powerup tables in the R22.7.00 MB2 DLLs and the Jedi Academy multiplayer DLL (see Templates/enums/README.md).",
   "Values": [
-    {
-      "Value": "PW_BATTLESUIT",
-      "Label": "Battlesuit"
-    },
-    {
-      "Value": "PW_BLUEFLAG",
-      "Label": "Blueflag"
-    },
-    {
-      "Value": "PW_CLOAKED",
-      "Label": "Cloaked"
-    },
-    {
-      "Value": "PW_DISINT_4",
-      "Label": "Disint 4"
-    },
-    {
-      "Value": "PW_ELECTRIFY",
-      "Label": "Electrify"
-    },
-    {
-      "Value": "PW_FORCE_BOON",
-      "Label": "Force Boon"
-    },
-    {
-      "Value": "PW_FORCE_ENLIGHTENED_DARK",
-      "Label": "Force Enlightened Dark"
-    },
-    {
-      "Value": "PW_FORCE_ENLIGHTENED_LIGHT",
-      "Label": "Force Enlightened Light"
-    },
-    {
-      "Value": "PW_FREEZE",
-      "Label": "Freeze"
-    },
-    {
-      "Value": "PW_GALAKMECHSHIELD",
-      "Label": "Galakmechshield"
-    },
-    {
-      "Value": "PW_NEUTRALFLAG",
-      "Label": "Neutralflag"
-    },
     {
       "Value": "PW_NONE",
       "Label": "None"
     },
     {
-      "Value": "PW_POISON",
-      "Label": "Poison"
+      "Value": "PW_QUAD",
+      "Label": "Quad Damage"
+    },
+    {
+      "Value": "PW_BATTLESUIT",
+      "Label": "Battlesuit"
     },
     {
       "Value": "PW_PULL",
-      "Label": "Pull"
-    },
-    {
-      "Value": "PW_QUAD",
-      "Label": "Quad"
+      "Label": "Pulled"
     },
     {
       "Value": "PW_REDFLAG",
-      "Label": "Redflag"
+      "Label": "Red Flag"
+    },
+    {
+      "Value": "PW_BLUEFLAG",
+      "Label": "Blue Flag"
+    },
+    {
+      "Value": "PW_NEUTRALFLAG",
+      "Label": "Neutral Flag"
     },
     {
       "Value": "PW_SHIELDHIT",
-      "Label": "Shieldhit"
+      "Label": "Shield Hit"
+    },
+    {
+      "Value": "PW_SPEEDBURST",
+      "Label": "Speed Burst"
+    },
+    {
+      "Value": "PW_DISINT_4",
+      "Label": "Disintegration 4"
     },
     {
       "Value": "PW_SPEED",
       "Label": "Speed"
     },
     {
-      "Value": "PW_SPEEDBURST",
-      "Label": "Speedburst"
+      "Value": "PW_CLOAKED",
+      "Label": "Cloaked"
     },
     {
-      "Value": "PW_TRACKED_B",
-      "Label": "Tracked B"
+      "Value": "PW_FORCE_ENLIGHTENED_LIGHT",
+      "Label": "Force Enlightenment (Light)"
     },
     {
-      "Value": "PW_TRACKED_R",
-      "Label": "Tracked R"
+      "Value": "PW_FORCE_ENLIGHTENED_DARK",
+      "Label": "Force Enlightenment (Dark)"
+    },
+    {
+      "Value": "PW_FORCE_BOON",
+      "Label": "Force Boon"
     },
     {
       "Value": "PW_YSALAMIRI",
       "Label": "Ysalamiri"
+    },
+    {
+      "Value": "PW_POISON",
+      "Label": "Poisoned",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_TRACKED_R",
+      "Label": "Tracked by Red Team",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_TRACKED_B",
+      "Label": "Tracked by Blue Team",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_ELECTRIFY",
+      "Label": "Electrified",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_FREEZE",
+      "Label": "Frozen",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_GALAKMECHSHIELD",
+      "Label": "Galak Mech Shield",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "PW_PSHIELD",
+      "Label": "Personal Energy Shield",
+      "Games": ["mb2"]
     }
   ]
 }

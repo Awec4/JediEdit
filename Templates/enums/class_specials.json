@@ -5,7 +5,7 @@
     {
       "Value": "EAS_NONE",
       "Label": "None",
-      "Description": "Leaves the slot empty. It also replaces the class default for special1 to special4."
+      "Description": "Leaves the slot empty. It also replaces the class default of that slot."
     },
     {
       "Value": "EAS_MELEE",

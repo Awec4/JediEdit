@@ -1,6 +1,6 @@
 {
   "Id": "attributes",
-  "Source": "mbii-foundry schemas/enums/attributes.json (bg_public.h MB_ATT_*) + data/attributes.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Source": "Tokens from the attribute table in the R22.7.00 MB2 DLLs. Descriptions from the MB2 game code, then the R21.2 to R22.7 release notes where they differ (see Templates/enums/README.md).",
   "Values": [
     {
       "ValuesRef": "attributes/weapons#all"

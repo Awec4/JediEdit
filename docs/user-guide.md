@@ -796,8 +796,13 @@ and through the team→class chain for `.mbch`/`.scl` files. These links include
   faults in the checked game source come last, marked **(incomplete)**. To go back
   to the default special of the `MBClass`, delete the line in the raw text.
   Choosing **None** leaves the slot empty instead.
-- **Regenerate description** rebuilds the `.mbch` description from the other
-  fields, preserving the existing lore text when present.
+- **Regenerate description** writes a summary of the class into the `.mbch` description:
+  health, weapons, items, powers, attributes and skills. Your own text stays below a
+  **Details:** line. If JediEdit did not write the existing description, all of it is kept there,
+  so remove an old handwritten summary, or one from an earlier JediEdit version, yourself. Later runs replace only the generated part,
+  including changes made to its lists. A summary without lists or a **Details:** line is
+  only recognized while the class name above it is unchanged. After a rename, remove it yourself.
+  A heading such as **Weapons:** without list entries below it counts as your own text.
 - Conditional fields appear only when their rule holds; variant slots (for example
   `model_2`) appear only after the previous slot is filled. Hidden fields are not
   discarded and keep their values.
@@ -813,7 +818,8 @@ and through the team→class chain for `.mbch`/`.scl` files. These links include
 
 Changing fields never rewrites tokens you did not edit. Authored casing, token
 order, spacing, and omitted level suffixes are preserved until you change that
-field.
+field. The form shows an `.mbch` attribute without a rank as rank 3 and a Force power
+without a level as level 1.
 
 #### Rend2 materials
 
@@ -1035,8 +1041,10 @@ be saved.
 
 ## Power estimate
 
-For classes using a custom skill build, the grid shows points spent out of the
-total budget (for example `42/45 pts`, or `OVER` when the budget is exceeded).
+For classes with point buy, the grid compares the price of the skills with the points a player
+gets, for example `42/45 pts`. The price is that of the most expensive selection the class
+allows. It leaves out skills that exclude each other and, with **Single Specialization**, the
+other pages. `OVER` means that a player cannot buy everything, which is normal for most classes.
 For other classes it shows the tunable heuristic score from **Settings… →
 Balance**.
 
@@ -1064,13 +1072,11 @@ Balance**.
 
 ### Editing
 
-- Editing a flags or levels field rewrites that field's value and may normalize
-  casing, spacing, token order, or omitted level suffixes. Untouched fields are
-  never rewritten, and authored token order is used for existing entries where
-  possible.
-- Regenerating a description normalizes line endings inside the quoted description
-  value. Files that used mixed line endings keep them until the description is
-  regenerated.
+- Editing a flags field rewrites that field's value and may normalize casing and
+  spacing. Fields with levels, such as **Attributes**, keep every entry you do not change
+  exactly as written. Untouched fields are never rewritten.
+- Regenerating a description uses the line endings of the file. If the file mixes
+  them, the description uses CRLF.
 - **Add instance** on a block-list tab appends the new block at the end of the
   file, after the description block; the game accepts blocks after `ClassInfo`.
 - Junk keys from broken files (prose leaks, stray tokens) are preserved raw and

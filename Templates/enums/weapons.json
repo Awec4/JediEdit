@@ -1,68 +1,137 @@
 {
   "Id": "weapons",
-  "Source": "mbii-foundry schemas/enums/weapons.json (bg_weapons.h WP_*) \u002B data/weapons.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
-  "Games": [
-    "mb2"
-  ],
+  "Source": "Tokens, order and names from the weapon tables in the R22.7.00 MB2 DLLs. Descriptions from the R22.0 to R22.7 release notes and the matching attributes (see Templates/enums/README.md).",
+  "Games": ["mb2"],
   "Values": [
     {
-      "Value": "WP_A280",
-      "Label": "A280 Rifle",
-      "Description": "Rebel Heavy Blaster Rifle."
+      "Value": "WP_NONE",
+      "Label": "None",
+      "Description": "No weapon."
     },
     {
-      "Value": "WP_ADHESIVE_NADE",
-      "Label": "Adhesive Grenade",
-      "Description": "Present in the R22.7 game files, but not mentioned in the release notes."
+      "Value": "WP_STUN_BATON",
+      "Label": "Stun Baton",
+      "Description": "Melee weapon that can shock its target. See MB_ATT_STUN_BATON."
     },
     {
-      "Value": "WP_AMBAN",
-      "Label": "Amban Sniper",
-      "Description": "Mandalorian Phase-Pulse Rifle."
+      "Value": "WP_MELEE",
+      "Label": "Melee",
+      "Description": "Unarmed combat. Several class abilities, such as the grappling hook, need it selected."
     },
     {
-      "Value": "WP_BACTA_BOMB",
-      "Label": "Bacta Bomb",
-      "Description": "Deployed medical canister dispersing pressurized restorative bacta mist to heal allies in its blast radius."
+      "Value": "WP_SABER",
+      "Label": "Lightsaber",
+      "Description": "Uses the hilts set in saber1 and saber2."
     },
     {
-      "Value": "WP_BLASTER",
-      "Label": "E-11 Blaster Rifle",
-      "Description": "Standard Imperial issue rifle."
-    },
-    {
-      "Value": "WP_BOWCASTER",
-      "Label": "Wookiee Bowcaster",
-      "Description": "Traditional Wookiee weapon firing explosive quarrels."
-    },
-    {
-      "Value": "WP_BRYAR_OLD",
-      "Label": "WP_BRYAR_OLD"
+      "Value": "WP_WELDER",
+      "Label": "Welder",
+      "Description": "Primary fire deals rapid damage and sets targets on fire from rank 2 of MB_ATT_WELDER. Alternate fire repairs the armor of allies and the health of droids. Added in MB2 R22.3."
     },
     {
       "Value": "WP_BRYAR_PISTOL",
-      "Label": "DL-44 Blaster Pistol",
-      "Description": "The standard sidearm for many classes."
+      "Label": "Pistol",
+      "Description": "Standard blaster pistol. See MB_ATT_PISTOL."
+    },
+    {
+      "Value": "WP_BLASTER_PISTOL",
+      "Label": "Pistol (alternate name)",
+      "Description": "Selects the same weapon as WP_BRYAR_PISTOL."
+    },
+    {
+      "Value": "WP_HEAVY_PISTOL",
+      "Label": "Heavy Pistol",
+      "Description": "Slow-firing pistol. See MB_ATT_HEAVY_PISTOL."
+    },
+    {
+      "Value": "WP_BRYAR_OLD",
+      "Label": "Bryar Pistol",
+      "Description": "Separate from the standard pistol. See MB_ATT_BRYAR_OLD."
     },
     {
       "Value": "WP_CLONE_PISTOL",
       "Label": "Clone Pistol",
-      "Description": "DC-17 Hand Blaster."
+      "Description": "DC-17 pistol. Alternate-fire shots bounce. See MB_ATT_CLONE_PISTOL."
+    },
+    {
+      "Value": "WP_MANDO_PISTOL",
+      "Label": "Westar Pistol",
+      "Description": "WESTAR-34 pistol. See MB_ATT_MANDO_PISTOL."
+    },
+    {
+      "Value": "WP_BLASTER",
+      "Label": "E-11 Blaster Rifle",
+      "Description": "See MB_ATT_BLASTER."
+    },
+    {
+      "Value": "WP_DC_CARBINE",
+      "Label": "DC-15 Carbine",
+      "Description": "See MB_ATT_DC_CARBINE."
+    },
+    {
+      "Value": "WP_CR2",
+      "Label": "CR-2 Repeating Pistol",
+      "Description": "See MB_ATT_CR2."
+    },
+    {
+      "Value": "WP_E_22",
+      "Label": "E-22 Heavy Blaster",
+      "Description": "See MB_ATT_E_22."
+    },
+    {
+      "Value": "WP_DLT19",
+      "Label": "DLT-19 Heavy Blaster Rifle",
+      "Description": "Repeater whose shots spread more as you keep firing. Higher ranks help you regain accuracy. Alternate fire is a scope. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_BOWCASTER",
+      "Label": "Wookiee Bowcaster",
+      "Description": "Primary fire can be charged. See MB_ATT_BOWCASTER."
+    },
+    {
+      "Value": "WP_REPEATER",
+      "Label": "Imperial Heavy Repeater",
+      "Description": "Alternate fire uses the energy blasts from MB_ATT_REPEATER_NADES."
     },
     {
       "Value": "WP_CLONE_RIFLE",
       "Label": "Clone Rifle",
-      "Description": "DC-15A Blaster Rifle."
+      "Description": "DC-15A rifle. Alternate fire launches concussion or ion blobs."
     },
     {
-      "Value": "WP_CONCUSSION",
-      "Label": "Concussion Rifle",
-      "Description": "Trandoshan Heavy Rifle."
+      "Value": "WP_T21",
+      "Label": "T-21",
+      "Description": "Slow, heavy blaster. See MB_ATT_T21."
     },
     {
-      "Value": "WP_CONC_NADE",
-      "Label": "WP_CONC_NADE",
-      "Description": "Concussion Grenade"
+      "Value": "WP_SBD",
+      "Label": "SBD Arm Blaster",
+      "Description": "Built-in weapon of the Super Battle Droid. See MB_ATT_FIREPOWER."
+    },
+    {
+      "Value": "WP_THROWER",
+      "Label": "Thrower",
+      "Description": "Sprays flame, ice, lightning, plasma or poison. The MB_ATT_THROWER_* attributes choose which."
+    },
+    {
+      "Value": "WP_MINIGUN",
+      "Label": "Minigun",
+      "Description": "Rotary blaster cannon. See MB_ATT_MINIGUN."
+    },
+    {
+      "Value": "WP_DEMP2",
+      "Label": "DEMP2",
+      "Description": "Ion weapon. Alternate fire uses its own ammo from MB_ATT_DEMP2_BLASTS."
+    },
+    {
+      "Value": "WP_TRAD_BOWCASTER",
+      "Label": "Traditional Bowcaster",
+      "Description": "See MB_ATT_TRAD_BOWCASTER."
+    },
+    {
+      "Value": "WP_FA3_FLECHETTE",
+      "Label": "FA-3 Flechette Launcher",
+      "Description": "Fires six shards of 20 damage per shot. Alternate fire aims and tightens the spread. Energy shields give little protection against it. Added in MB2 R22.5."
     },
     {
       "Value": "WP_CR1_BLAST",
@@ -70,289 +139,212 @@
       "Description": "Present in the R22.7 game files, but not mentioned in the release notes."
     },
     {
-      "Value": "WP_CR2",
-      "Label": "CR-2",
-      "Description": "Repeating Blaster Pistol."
-    },
-    {
-      "Value": "WP_CRYO_NADE",
-      "Label": "Cryo Grenade",
-      "Description": "Freezing Grenade."
-    },
-    {
-      "Value": "WP_CYCLER",
-      "Label": "Tusken Cycler Rifle",
-      "Description": "Heavy, single-shot ballistic slugthrower favored by Tusken Raiders, firing solid kinetic slugs that bypass lightsaber deflection."
-    },
-    {
-      "Value": "WP_DC_CARBINE",
-      "Label": "WP_DC_CARBINE"
-    },
-    {
-      "Value": "WP_DEMP2",
-      "Label": "DEMP 2",
-      "Description": "Pulse rifle specialized against droids."
-    },
-    {
-      "Value": "WP_DET_PACK",
-      "Label": "Detonation Pack",
-      "Description": "Remote explosive charge."
-    },
-    {
-      "Value": "WP_DISRUPTOR",
-      "Label": "Tenloss Disruptor Rifle",
-      "Description": "Illegal sniper rifle capable of disintegration."
-    },
-    {
-      "Value": "WP_DLT19",
-      "Label": "DLT-19 Heavy Blaster",
-      "Description": "Heavy repeating blaster rifle featuring high-velocity primary fire and a high-damage optical marksman alt-fire mode."
-    },
-    {
-      "Value": "WP_DLT20A",
-      "Label": "DLT-20A",
-      "Description": "Long range blaster rifle."
-    },
-    {
-      "Value": "WP_EE3",
-      "Label": "EE-3 Carbine",
-      "Description": "Boba Fett\u0027s blaster."
-    },
-    {
-      "Value": "WP_EE4",
-      "Label": "EE-4 Carbine",
-      "Description": "Short range burst blaster."
-    },
-    {
-      "Value": "WP_EMPLACED_GUN",
-      "Label": "Emplaced Gun",
-      "Description": "Static map-mounted heavy blaster turret that players mount with \u002Buse to unleash a fixed 100ms firing cadence."
-    },
-    {
-      "Value": "WP_EQUALIZER",
-      "Label": "Equalizer Rocket Launcher",
-      "Description": "Specialized heavy rocket ordnance launcher with modified ballistic trajectories and severe explosive contact force."
-    },
-    {
-      "Value": "WP_E_22",
-      "Label": "E-22",
-      "Description": "Imperial Heavy Blaster."
-    },
-    {
-      "Value": "WP_FA3_FLECHETTE",
-      "Label": "Golan Arms FA3 Flechette",
-      "Description": "Combat shotgun variant firing multi-pellet razor flechette spreads and explosive bouncing canister alternate fire."
-    },
-    {
-      "Value": "WP_FIRE_NADE",
-      "Label": "Fire Grenade",
-      "Description": "Incendiary Grenade."
-    },
-    {
-      "Value": "WP_FLASH_NADE",
-      "Label": "Flash Grenade",
-      "Description": "Tactical disorientation grenade producing a violet concussive burst that blinds and disorients targets across a 200-unit AoE."
+      "Value": "WP_SHOTGUN",
+      "Label": "Shotgun",
+      "Description": "See MB_ATT_SHOTGUN."
     },
     {
       "Value": "WP_FLECHETTE",
-      "Label": "Flechette Launcher",
-      "Description": "Golan Arms Flechette Launcher."
+      "Label": "Golan Arms Flechette",
+      "Description": "Alternate fire launches grenades from MB_ATT_FLECHETTE_NADES."
     },
     {
-      "Value": "WP_FRAG_NADE",
-      "Label": "Frag Grenade",
-      "Description": "Fragmentation Grenade."
+      "Value": "WP_A280",
+      "Label": "A280 Rifle",
+      "Description": "See MB_ATT_A280."
     },
     {
-      "Value": "WP_GAS_NADE",
-      "Label": "Dioxis Gas Grenade",
-      "Description": "Chemical warfare canister dispersing caustic dioxis vapor that bypasses shields to inflict damage over time on organic targets."
-    },
-    {
-      "Value": "WP_GLOP_NADE",
-      "Label": "Glop Grenade"
-    },
-    {
-      "Value": "WP_HEAVY_PISTOL",
-      "Label": "Heavy Pistol",
-      "Description": "High caliber blaster pistol."
-    },
-    {
-      "Value": "WP_IMPACT_NADE",
-      "Label": "Impact Grenade",
-      "Description": "Instant-detonation contact explosive grenade with zero fuse timer that explodes on contact with surfaces or enemies."
+      "Value": "WP_DLT20A",
+      "Label": "DLT-20A Rifle",
+      "Description": "See MB_ATT_DLT20A."
     },
     {
       "Value": "WP_M5",
       "Label": "Westar M5",
-      "Description": "ARC Trooper Rifle."
+      "Description": "Can take a scope or a grenade launcher. See MB_ATT_WESTARM5."
     },
     {
-      "Value": "WP_MANDO_PISTOL",
-      "Label": "Westar Pistol",
-      "Description": "Mandalorian Westar-34."
+      "Value": "WP_EE3",
+      "Label": "EE-3 Carbine",
+      "Description": "Fires three-shot bursts. See MB_ATT_EE3."
     },
     {
-      "Value": "WP_MELEE",
-      "Label": "Melee",
-      "Description": "Hand-to-hand combat.\n\nCharacteristics:\n- Punch: Standard attack.\n- Kick: Alt-fire (if class allows).\n- Wookiee: With MB_ATT_WOOKIE_STRENGTH, this becomes a lethal weapon.\n\nUse Cases:\n- Last resort for most classes.\n- Primary weapon for Wookiees and SBDs."
+      "Value": "WP_EE4",
+      "Label": "EE-4 Carbine",
+      "Description": "See MB_ATT_EE4."
+    },
+    {
+      "Value": "WP_CONCUSSION",
+      "Label": "Concussion Rifle",
+      "Description": "See MB_ATT_CONCUSSION."
+    },
+    {
+      "Value": "WP_ROCKET_LAUNCHER",
+      "Label": "Merr-Sonn Missile System",
+      "Description": "PLX-2M launcher with homing rockets. See MB_ATT_ROCKET_LAUNCHER."
+    },
+    {
+      "Value": "WP_PLX1",
+      "Label": "PLX-1",
+      "Description": "Rocket launcher. Shares its ammo with the MIRV and Equalizer."
+    },
+    {
+      "Value": "WP_EQUALIZER",
+      "Label": "Equalizer Ion Launcher",
+      "Description": "Fires an ion blast that knocks down and shocks targets. Alternate fire detonates the last rocket, or locks on when held. Shares its ammo with the PLX-1. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_MIRV",
+      "Label": "MIRV Launcher",
+      "Description": "Fires several rockets at once, set by MB_ATT_MIRV. Shares its ammo with the PLX-1. Added in MB2 R22.3."
     },
     {
       "Value": "WP_MGL",
       "Label": "Micro Grenade Launcher",
-      "Description": "Micro grenade launcher firing sticky bombs for area denial and explosive breaching."
+      "Description": "Fires sticky bombs. Alternate fire detonates them."
     },
     {
-      "Value": "WP_MINIGUN",
-      "Label": "Minigun",
-      "Description": "Z-6 Rotary Blaster Cannon."
+      "Value": "WP_UGL",
+      "Label": "Universal Grenade Launcher",
+      "Description": "Fires the grenades you carry. Alternate fire detonates them."
     },
     {
-      "Value": "WP_MIRV",
-      "Label": "MIRV Rocket Launcher",
-      "Description": "Multi-warhead rocket system sharing ammunition with PLX-1, firing a cluster volley scaled by MB_ATT_MIRV rank."
+      "Value": "WP_IMPACT_NADE",
+      "Label": "Impact Grenade",
+      "Description": "Light grenade with a small blast. Primary fire explodes on hitting a target and alternate fire on hitting anything. Added in MB2 R22.5."
     },
     {
-      "Value": "WP_NONE",
-      "Label": "None"
+      "Value": "WP_ROCK_NADE",
+      "Label": "Rock",
+      "Description": "Base for custom grenades, with its own ammo from MB_ATT_ROCK_NADE. Deals very little damage by itself. Added in MB2 R22.3."
     },
     {
-      "Value": "WP_PLX1",
-      "Label": "WP_PLX1"
+      "Value": "WP_FRAG_NADE",
+      "Label": "Frag Grenade",
+      "Description": "Ammo comes from MB_ATT_FRAGS."
     },
     {
-      "Value": "WP_PROJ",
-      "Label": "Projectile Rifle",
-      "Description": "Slugthrower Sniper Rifle."
+      "Value": "WP_CONC_NADE",
+      "Label": "Concussion Grenade",
+      "Description": "Ammo comes from MB_ATT_MICRO_GRENADES."
+    },
+    {
+      "Value": "WP_REAL_TD",
+      "Label": "Real Thermal Detonator",
+      "Description": "Much stronger than the base thermal detonator. Ammo comes from MB_ATT_THERMALS."
+    },
+    {
+      "Value": "WP_THERMAL",
+      "Label": "Thermal Detonator (base)",
+      "Description": "Ammo comes from MB_ATT_BASE_TD."
+    },
+    {
+      "Value": "WP_FIRE_NADE",
+      "Label": "Fire Grenade",
+      "Description": "Leaves a burning area. Ammo comes from MB_ATT_FIRE_GRENADES."
+    },
+    {
+      "Value": "WP_PULSE_NADE",
+      "Label": "Pulse Grenade",
+      "Description": "Strong against droids. Ammo comes from MB_ATT_PULSE_GRENADES."
+    },
+    {
+      "Value": "WP_GAS_NADE",
+      "Label": "Dioxis Grenade",
+      "Description": "Poisons targets in a large area. Droids and vehicles are immune. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_SONIC_NADE",
+      "Label": "Sonic Grenade",
+      "Description": "Ammo comes from MB_ATT_SONIC_DETONATOR."
+    },
+    {
+      "Value": "WP_CRYO_NADE",
+      "Label": "Cryoban Grenade",
+      "Description": "Freezes targets. Since MB2 R22.5 it also leaves a patch of ice that freezes anyone who enters it."
+    },
+    {
+      "Value": "WP_GLOP_NADE",
+      "Label": "G-20 Glop Grenade"
+    },
+    {
+      "Value": "WP_FLASH_NADE",
+      "Label": "Flash Grenade",
+      "Description": "Blinds nearby targets and briefly flashes anyone in sight. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_SMOKE_NADE",
+      "Label": "Smoke Grenade",
+      "Description": "Fills a large area with smoke and deals no damage. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_BACTA_BOMB",
+      "Label": "Bacta Bomb",
+      "Description": "Heals allies and enemies in a large area, but not droids or vehicles. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_ADHESIVE_NADE",
+      "Label": "Adhesive Grenade",
+      "Description": "Present in the R22.7 game files, but not mentioned in the release notes."
     },
     {
       "Value": "WP_PROTON_NADE",
       "Label": "Proton Grenade"
     },
     {
-      "Value": "WP_PULSE_NADE",
-      "Label": "Pulse Grenade",
-      "Description": "EMP Grenade."
-    },
-    {
-      "Value": "WP_REAL_TD",
-      "Label": "Real Thermal Detonator",
-      "Description": "Canon-accurate Thermal Detonator (Nuke)."
-    },
-    {
-      "Value": "WP_REPEATER",
-      "Label": "Heavy Repeater",
-      "Description": "Imperial Heavy Repeater."
-    },
-    {
-      "Value": "WP_ROCKET_LAUNCHER",
-      "Label": "Rocket Launcher",
-      "Description": "PLX-1 Portable Missile System.\n\nCharacteristics:\n- Primary: Dumb-fire rocket. High explosive damage.\n- Secondary: Guided rocket (requires tracking/lock-on).\n\nUse Cases:\n- Anti-vehicle, Anti-SBD, and crowd clearing.\n- Dangerous in close quarters."
-    },
-    {
-      "Value": "WP_ROCK_NADE",
-      "Label": "Rock Grenade",
-      "Description": "Primitive thrown stone dealing impact and splash damage; sits in the 4th Quick-Throw grenade queue slot."
-    },
-    {
-      "Value": "WP_SABER",
-      "Label": "Lightsaber",
-      "Description": "The elegant weapon of a more civilized age.\n\nDamage Potential (Base):\n- Fast (Blue): ~120\n- Medium (Yellow): ~240\n- Strong (Red): ~520 (Massive)\n- Staff/Duals: ~260\n- Cyan: ~120\n- Purple (Desann): ~400"
-    },
-    {
-      "Value": "WP_SBD",
-      "Label": "SBD Arm Blaster",
-      "Description": "Wrist-mounted blaster for Super Battle Droids."
-    },
-    {
-      "Value": "WP_SHOTGUN",
-      "Label": "Shotgun",
-      "Description": "Scattergun."
-    },
-    {
-      "Value": "WP_SMOKE_NADE",
-      "Label": "Smoke Grenade",
-      "Description": "Tactical obscuration canister deploying dense thermal smoke to obscure sniper sightlines and disrupt automated turret locks."
-    },
-    {
-      "Value": "WP_SONIC_NADE",
-      "Label": "Sonic Grenade",
-      "Description": "Stun Grenade."
-    },
-    {
-      "Value": "WP_STUN_BATON",
-      "Label": "Stun Baton",
-      "Description": "A melee weapon that delivers an electric shock.\nDefault: None.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Name": "Level 1",
-          "Effect": "Damage: 25.\nPulse: No shock pulse.",
-          "FpCost": 0
-        },
-        {
-          "Level": 2,
-          "Name": "Level 2",
-          "Effect": "Damage: 25.\nPulse: Emits a shock pulse effect on hit.",
-          "FpCost": 0
-        }
-      ]
-    },
-    {
-      "Value": "WP_T21",
-      "Label": "T-21 Heavy Blaster",
-      "Description": "Heavy Repeating Blaster."
-    },
-    {
-      "Value": "WP_THERMAL",
-      "Label": "Thermal Detonator",
-      "Description": "Standard Thermal Detonator grenade."
-    },
-    {
-      "Value": "WP_THROWER",
-      "Label": "WP_THROWER"
-    },
-    {
-      "Value": "WP_TRAD_BOWCASTER",
-      "Label": "Traditional Bowcaster",
-      "Description": "Solid projectile bowcaster."
-    },
-    {
       "Value": "WP_TRIP_MINE",
       "Label": "Trip Mine",
-      "Description": "Laser-actuated mine."
+      "Description": "Ammo comes from MB_ATT_TRIP_MINES."
+    },
+    {
+      "Value": "WP_DET_PACK",
+      "Label": "Det Pack",
+      "Description": "Explosive that you detonate remotely. Ammo comes from MB_ATT_DET_PACK."
+    },
+    {
+      "Value": "WP_DISRUPTOR",
+      "Label": "Tenloss Disruptor Rifle",
+      "Description": "Alternate fire is a scoped shot that you can charge. See MB_ATT_DISRUPTOR."
+    },
+    {
+      "Value": "WP_WELD_PULSE",
+      "Label": "Welding Laser (pulse)",
+      "Description": "See MB_ATT_WELDING_LASER."
+    },
+    {
+      "Value": "WP_WELD_BEAM",
+      "Label": "Welding Laser (beam)",
+      "Description": "Needs rank 2 of MB_ATT_WELDING_LASER."
+    },
+    {
+      "Value": "WP_AMBAN",
+      "Label": "Amban Rifle",
+      "Description": "See MB_ATT_AMBAN."
+    },
+    {
+      "Value": "WP_PROJ",
+      "Label": "Projectile Rifle",
+      "Description": "Scoped rifle that energy shields barely stop. See MB_ATT_PROJECTILE_RIFLE."
+    },
+    {
+      "Value": "WP_CYCLER",
+      "Label": "Cycler Rifle",
+      "Description": "Slug rifle that deals 70 damage. Accurate while you stand still. Alternate fire is a scope, but it also fires unscoped. Added in MB2 R22.5."
+    },
+    {
+      "Value": "WP_EMPLACED_GUN",
+      "Label": "Emplaced Gun",
+      "Description": "Weapon of mounted guns."
     },
     {
       "Value": "WP_TURRET",
       "Label": "Turret Gun",
-      "Description": "Entity-spawned automated turret weapon driven by map AI or remote control triggers rather than player loadouts."
-    },
-    {
-      "Value": "WP_UGL",
-      "Label": "Universal Grenade Launcher",
-      "Description": "Universal grenade launcher firing high-explosive impact, timed, or burst rounds."
-    },
-    {
-      "Value": "WP_WELDER",
-      "Label": "Welder / Fusioncutter",
-      "Description": "Versatile close-range repair and cutting tool with thermal cutting arc primary and armor/droid repair secondary fire."
-    },
-    {
-      "Value": "WP_WELD_BEAM",
-      "Label": "Weld Beam"
-    },
-    {
-      "Value": "WP_WELD_PULSE",
-      "Label": "Weld Pulse"
-    },
-    {
-      "Value": "WP_BLASTER_PISTOL",
-      "Label": "DL-44 Blaster Pistol",
-      "Description": "Standard semi-automatic blaster pistol. High accuracy and moderate damage."
+      "Description": "Weapon of turrets."
     },
     {
       "Value": "NULL",
-      "Label": "Null"
+      "Label": "Null",
+      "Description": "Selects the same weapon as WP_NONE."
     }
   ]
 }

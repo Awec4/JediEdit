@@ -24,9 +24,7 @@
         "Gain 2 ammo for 10 shield, or 32 shield for 1 ammo. Works while rolling."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#turn_rate"
-    },
+    { "ValuesRef": "attributes/incomplete#turn_rate" },
     {
       "Value": "MB_ATT_SHOCKWAVE",
       "Label": "Shockwave",
@@ -53,9 +51,7 @@
         "Attacks other than melee fill the meter 50% faster. Keeps the shorter recovery and stronger barge."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#wookie_balance"
-    },
+    { "ValuesRef": "attributes/incomplete#wookie_balance" },
     {
       "Value": "MB_ATT_WOOKIE_STRENGTH",
       "Label": "Wookiee Strength",
@@ -68,23 +64,14 @@
     },
     {
       "Value": "MB_ATT_FAKE_WOOKIEE",
-      "Label": "Wookalike (Fake Wookiee)",
-      "Description": "Allows a character of any class to inherit signature Wookiee mechanics including animations, secondary melee slap, and Fury.\n\nMechanics:\n- Skeleton: Wookiee animation skeleton and stances.\n- Melee: Wookiee Slap secondary melee attack.\n- Fury: Enables Wookiee Fury mechanics on non-Wookiee classes.",
-      "Levels": [
-        {
-          "Level": 1,
-          "Effect": "Inherit Wookiee animation skeleton, slap attack, and fury mechanics."
-        }
-      ]
+      "Label": "Wookiee Traits",
+      "Description": "Gives a class other than Wookiee the Wookiee animations, slap and Fury. Added in MB2 R22.3."
     },
-    {
-      "ValuesRef": "attributes/incomplete#et_cctraining"
-    },
+    { "ValuesRef": "attributes/incomplete#et_cctraining" },
     {
       "Value": "MB_ATT_CYBERNETICS",
       "Label": "Cybernetics",
-      "Description": "Shock Trooper attribute used by the Overclock special action.",
-      "MaxRank": 0
+      "Description": "Gives the class Stability, which reduces damage by 20% from 70 points and by 10% from 40. Every 3 damage taken costs 1 point. It also allows Overclock, which adds speed and doubles melee damage but drains 8 points per second. Without Stability, Overclock costs health instead. Added in MB2 R22.5."
     },
     {
       "Value": "MB_ATT_SELFEXPLODE",
@@ -114,8 +101,6 @@
         "Drains 1 point every 250 ms. Attacks and class specials no longer end it."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#lasercover"
-    }
+    { "ValuesRef": "attributes/incomplete#lasercover" }
   ]
 }

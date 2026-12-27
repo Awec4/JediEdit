@@ -50,6 +50,28 @@ public class ResourceRegenerationTests
         Assert.Equal(3000.0 / intervalMs, Rate(result, RegenState.Meditating), 6);
     }
 
+    [Theory]
+    [InlineData("MBClass MB_CLASS_SHOCKTROOPER", "RESOURCE_NONE")]
+    [InlineData("MBClass MB_CLASS_SHOCKTROOPER\nattributes MB_ATT_CYBERNETICS,1", "RESOURCE_STABILITY")]
+    [InlineData("MBClass MB_CLASS_SOLDIER\nattributes MB_RES_STABILITY,1", "RESOURCE_STABILITY")]
+    public void Stability_ComesFromAnAttribute(string classInfo, string expected) =>
+        Assert.Equal(expected, Calculate(classInfo)!.Resource);
+
+    [Theory]
+    [InlineData("MB_ATT_FUELREGEN", "MB_RES_ENERGY", "RESOURCE_ENERGY")]
+    [InlineData("MB_RES_ENERGY", "MB_ATT_CYBERNETICS", "RESOURCE_STABILITY")]
+    [InlineData("MB_RES_STABILITY", "MB_ATT_STAMINA", "RESOURCE_STAMINA")]
+    [InlineData("MB_RES_STAMINA", "MB_ATT_WOOKIEE_FURY", "RESOURCE_RAGE")]
+    [InlineData("MB_RES_RAGE", "MB_ATT_RECHARGE", "RESOURCE_BATTERY")]
+    public void AttributePriority_FollowsTheGameOrder(string lower, string higher, string expected)
+    {
+        // The order in the file does not matter.
+        Assert.Equal(expected, Calculate($"attributes {lower},1|{higher},2")!.Resource);
+        var result = Calculate($"attributes {higher},2|{lower},1")!;
+        Assert.Equal(expected, result.Resource);
+        Assert.Equal(2, result.Rank);
+    }
+
     [Fact]
     public void ServerFrames_LimitTheRate()
     {
@@ -124,7 +146,7 @@ public class ResourceRegenerationTests
     [Fact]
     public void Describe_ExplainsMissingRatesAndExtraRegeneration()
     {
-        Assert.Contains("unknown", ResourceRegeneration.Describe(Calculate("MBClass MB_CLASS_OPERATIVE"), Enums, false));
+        Assert.Contains("unknown", ResourceRegeneration.Describe(Calculate("MBClass MB_CLASS_IMPMEDIC"), Enums, false));
         string text = ResourceRegeneration.Describe(
             Calculate("resource RESOURCE_SUPPLY\nresourceRegenAmount 2\nresourceRegenRate 500"), Enums, false);
         Assert.Contains("Resting or walking: +6", text);
@@ -134,8 +156,8 @@ public class ResourceRegenerationTests
     [Fact]
     public void UnknownDefaultResource_HasNoResult()
     {
-        Assert.Null(Calculate("MBClass MB_CLASS_OPERATIVE"));
-        Assert.Equal("RESOURCE_SUPPLY", Calculate("MBClass MB_CLASS_OPERATIVE\nresource RESOURCE_SUPPLY")!.Resource);
+        Assert.Null(Calculate("MBClass MB_CLASS_IMPMEDIC"));
+        Assert.Equal("RESOURCE_SUPPLY", Calculate("MBClass MB_CLASS_IMPMEDIC\nresource RESOURCE_SUPPLY")!.Resource);
         Assert.Null(ResourceRegeneration.Calculate(FaParser.Parse("name x\r\n"), Enums));
     }
 
@@ -150,6 +172,7 @@ public class ResourceRegenerationTests
         var classes = Enums.GetEnum("classes")!.Values;
         Assert.All(classes.Where(c => c.DefaultResource != null),
             c => Assert.Contains(resources, r => r.Value == c.DefaultResource));
-        Assert.Equal("MB_CLASS_OPERATIVE", Assert.Single(classes, c => c.DefaultResource == null).Value);
+        Assert.Equal(["MB_CLASS_IMPMEDIC", "MB_CLASS_REBMEDIC"],
+            classes.Where(c => c.DefaultResource == null).Select(c => c.Value));
     }
 }

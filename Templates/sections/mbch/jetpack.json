@@ -1,0 +1,82 @@
+{
+  "Fields": [
+    {
+      "Field": "jetpackThrustEffect",
+      "Label": "Thrust Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackIdleEffect",
+      "Label": "Idle Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackStartSound",
+      "Label": "Start Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackThrustSound",
+      "Label": "Thrust Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackIdleSound",
+      "Label": "Idle Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackFinishSound",
+      "Label": "Stop Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "jetpackJetTag",
+      "Label": "First Jet Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Model tag that the first flame is attached to."
+    },
+    {
+      "Field": "jetpackJetOffset",
+      "Label": "First Jet Offset",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Position relative to the tag. Write three numbers with commas, such as 0, 0, 21."
+    },
+    {
+      "Field": "jetpackJetAngles",
+      "Label": "First Jet Angles",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Direction of the flame. Write three angles with commas."
+    },
+    {
+      "Field": "jetpackJet2Tag",
+      "Label": "Second Jet Tag",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Model tag that the second flame is attached to."
+    },
+    {
+      "Field": "jetpackJet2Offset",
+      "Label": "Second Jet Offset",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Position relative to the tag. Write three numbers with commas."
+    },
+    {
+      "Field": "jetpackJet2Angles",
+      "Label": "Second Jet Angles",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Direction of the flame. Write three angles with commas."
+    }
+  ]
+}

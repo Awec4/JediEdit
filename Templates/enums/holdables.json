@@ -1,78 +1,87 @@
 {
   "Id": "holdables",
-  "Source": "mbii-foundry schemas/enums/holdables.json (bg_public.h HI_*); extended_abilities (EAS_*) excluded; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Source": "Tokens and game scope from the item tables in the R22.7.00 MB2 DLLs and the Jedi Academy multiplayer DLL (see Templates/enums/README.md).",
   "Values": [
     {
-      "Value": "HI_BASESEEKER",
-      "Label": "Baseseeker"
+      "Value": "HI_NONE",
+      "Label": "None"
+    },
+    {
+      "Value": "HI_SEEKER",
+      "Label": "Seeker Drone"
+    },
+    {
+      "Value": "HI_SHIELD",
+      "Label": "Portable Force Field"
+    },
+    {
+      "Value": "HI_MEDPAC",
+      "Label": "Bacta Canister"
+    },
+    {
+      "Value": "HI_MEDPAC_BIG",
+      "Label": "Large Bacta Canister"
     },
     {
       "Value": "HI_BINOCULARS",
       "Label": "Binoculars"
     },
     {
-      "Value": "HI_CLOAK",
-      "Label": "Cloak"
-    },
-    {
-      "Value": "HI_EWEB",
-      "Label": "Eweb"
+      "Value": "HI_SENTRY_GUN",
+      "Label": "Sentry Gun"
     },
     {
       "Value": "HI_JETPACK",
       "Label": "Jetpack"
     },
     {
-      "Value": "HI_MEDPAC",
-      "Label": "Medpac"
-    },
-    {
-      "Value": "HI_MEDPAC_BIG",
-      "Label": "Medpac Big"
-    },
-    {
-      "Value": "HI_NONE",
-      "Label": "None"
-    },
-    {
-      "Value": "HI_PSHIELD",
-      "Label": "Pshield"
-    },
-    {
-      "Value": "HI_SEEKER",
-      "Label": "Seeker"
-    },
-    {
-      "Value": "HI_SENTRY_GUN",
-      "Label": "Sentry Gun"
-    },
-    {
-      "Value": "HI_SHIELD",
-      "Label": "Shield"
-    },
-    {
-      "Value": "HI_SHOCKFIELD",
-      "Label": "Shockfield"
-    },
-    {
-      "Value": "HI_SPAWNER",
-      "Label": "Spawner"
-    },
-    {
-      "Value": "HI_STIMPACK",
-      "Label": "Stimpack"
+      "Value": "HI_HEALTHDISP",
+      "Label": "Health Dispenser",
+      "Games": ["ja", "swgl"]
     },
     {
       "Value": "HI_AMMODISP",
-      "Label": "Ammodisp"
+      "Label": "Ammo Dispenser",
+      "Games": ["ja", "swgl"]
     },
     {
-      "Value": "HI_HEALTHDISP",
-      "Label": "Healthdisp"
+      "Value": "HI_EWEB",
+      "Label": "E-Web"
     },
     {
-      "Value": "HI_YSALIMIRI",
-      "Label": "Ysalimiri"
-    }
+      "Value": "HI_CLOAK",
+      "Label": "Cloaking Device"
+    },
+    {
+      "Value": "HI_SPAWNER",
+      "Label": "NPC Spawner",
+      "Description": "Spawns an allied NPC. See MB_ATT_SPAWNER.",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "HI_STIMPACK",
+      "Label": "Stimpack",
+      "Description": "Adds 30 health and 20% movement speed for 20 seconds. Extra health is lost afterward.",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "HI_PSHIELD",
+      "Label": "Personal Energy Shield",
+      "Description": "Halves most incoming damage for 20 seconds. See MB_ATT_PSHIELD. Added in MB2 R22.0.",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "HI_BASESEEKER",
+      "Label": "Standard Seeker",
+      "Description": "See MB_ATT_BASESEEKER.",
+      "Games": ["mb2"]
+    },
+    {
+      "Value": "HI_SHOCKFIELD",
+      "Label": "Shock Field",
+      "Description": "See MB_ATT_SHOCKFIELD.",
+      "Games": ["mb2"]
+    },
+    { "ValuesRef": "unrecognized#holdables" }
   ]
 }

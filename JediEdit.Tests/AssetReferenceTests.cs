@@ -42,7 +42,7 @@ public sealed class AssetReferenceTests : TempFolderTests
 
         Assert.Equal(["one.mbch", "guard", "hilt_a"],
             (await ReferencesToAsync("hilt_b")).Select(s => s.Split(':')[0]));
-        Assert.Equal("Saber1, Saber2", _vm.ReferenceItems[0].Fields);
+        Assert.Equal("First Saber, Second Saber", _vm.ReferenceItems[0].Fields);
         Assert.Equal("Referenced by (3)", _vm.ReferenceSummary);
         Assert.Equal(["map.ent", "two.mbch"], (await ReferencesToAsync("guard")).Select(s => s.Split(':')[0]));
         Assert.Equal("NPC_type", _vm.ReferenceItems[0].Fields);

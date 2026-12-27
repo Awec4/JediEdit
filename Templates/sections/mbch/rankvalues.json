@@ -1,0 +1,214 @@
+{
+  "Fields": [
+    {
+      "Field": "rankHealth",
+      "Label": "Health per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Maximum Health."
+    },
+    {
+      "Field": "rankArmor",
+      "Label": "Armor per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Maximum Armor."
+    },
+    {
+      "Field": "rankForcePool",
+      "Label": "Force Pool per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Force Pool."
+    },
+    {
+      "Field": "rankForceRegen",
+      "Label": "Force Regeneration per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Force Regeneration."
+    },
+    {
+      "Field": "rankBaseSpeed",
+      "Label": "Base Speed per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Base Speed."
+    },
+    {
+      "Field": "rankModelScale",
+      "Label": "Model Scale per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Model Scale."
+    },
+    {
+      "Field": "rankDmgGiven",
+      "Label": "Damage Dealt per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Damage Dealt."
+    },
+    {
+      "Field": "rankDmgTaken",
+      "Label": "Damage Received per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Damage Received."
+    },
+    {
+      "Field": "rankKbGiven",
+      "Label": "Knockback Dealt per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Knockback Dealt."
+    },
+    {
+      "Field": "rankKbTaken",
+      "Label": "Knockback Received per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Knockback Received."
+    },
+    {
+      "Field": "rankROF",
+      "Label": "Ranged Attack Delay per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Ranged Attack Delay."
+    },
+    {
+      "Field": "rankROFMelee",
+      "Label": "Melee Attack Delay per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Melee Attack Delay."
+    },
+    {
+      "Field": "rankSTM",
+      "Label": "Skill Cooldown per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Skill Cooldown."
+    },
+    {
+      "Field": "rankHack",
+      "Label": "Hacking Time per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Hacking Time."
+    },
+    {
+      "Field": "rankAP",
+      "Label": "Saber Attack Power per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Saber Attack Power."
+    },
+    {
+      "Field": "rankBP",
+      "Label": "Saber Defense per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Saber Defense."
+    },
+    {
+      "Field": "rankAS",
+      "Label": "Saber Swing Speed per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Saber Swing Speed."
+    },
+    {
+      "Field": "rankCS",
+      "Label": "Saber Chain Speed per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Saber Chain Speed."
+    },
+    {
+      "Field": "rankFP",
+      "Label": "Force Point Multiplier per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Force Point Multiplier."
+    },
+    {
+      "Field": "rankSaberDamage",
+      "Label": "Swing Damage per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Swing Damage."
+    },
+    {
+      "Field": "rankSaberThrowDamage",
+      "Label": "Throw Damage per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Throw Damage."
+    },
+    {
+      "Field": "rankSaberSpecialDamage",
+      "Label": "Special Attack Damage per Rank",
+      "Type": "string",
+      "Description": "Three numbers separated by commas, one for each attribute rank. A missing value falls back to Special Attack Damage."
+    },
+    {
+      "Field": "rankSaberMaxChain",
+      "Label": "Longest Swing Chain per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Longest Swing Chain."
+    },
+    {
+      "Field": "rankHealthRegenAmount",
+      "Label": "Health Regeneration Amount per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Health Regeneration Amount."
+    },
+    {
+      "Field": "rankHealthRegenRate",
+      "Label": "Health Regeneration Interval per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Health Regeneration Interval."
+    },
+    {
+      "Field": "rankHealthRegenCap",
+      "Label": "Health Regeneration Threshold per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Health Regeneration Threshold."
+    },
+    {
+      "Field": "rankArmourRegenAmount",
+      "Label": "Armor Regeneration Amount per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Armor Regeneration Amount."
+    },
+    {
+      "Field": "rankArmourRegenRate",
+      "Label": "Armor Regeneration Interval per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Armor Regeneration Interval."
+    },
+    {
+      "Field": "rankArmourRegenCap",
+      "Label": "Armor Regeneration Threshold per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Armor Regeneration Threshold."
+    },
+    {
+      "Field": "rankResourceRegenAmount",
+      "Label": "Resource Regeneration Amount per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Resource Regeneration Amount."
+    },
+    {
+      "Field": "rankResourceRegenRate",
+      "Label": "Resource Regeneration Interval per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Resource Regeneration Interval."
+    },
+    {
+      "Field": "rankResourceRegenCap",
+      "Label": "Resource Regeneration Threshold per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Resource Regeneration Threshold."
+    },
+    {
+      "Field": "rankBlockRegenAmount",
+      "Label": "Block Point Regeneration Amount per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Block Point Regeneration Amount."
+    },
+    {
+      "Field": "rankBlockRegenRate",
+      "Label": "Block Point Regeneration Interval per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Block Point Regeneration Interval."
+    },
+    {
+      "Field": "rankBlockRegenCap",
+      "Label": "Block Point Regeneration Threshold per Rank",
+      "Type": "string",
+      "Description": "Three whole numbers separated by commas, one for each attribute rank. A missing value falls back to Block Point Regeneration Threshold."
+    }
+  ]
+}

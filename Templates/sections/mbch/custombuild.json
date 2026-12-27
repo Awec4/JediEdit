@@ -1,355 +1,137 @@
 {
-  "Groups": {
-    "isCustomBuild": [
-      {
-        "Field": "isCustomBuild",
-        "Label": "Is Custom Build",
-        "Type": "int",
-        "Description": "Enable custom build system (0/1)"
-      },
-      {
-        "Field": "mbPoints",
-        "Label": "Mb Points",
-        "Type": "int",
-        "Description": "Starting points for custom build",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
+  "Fields": [
+    {
+      "Field": "isCustomBuild",
+      "Label": "Point Buy",
+      "Type": "bool",
+      "Description": "Lets players spend points on the skills listed below."
+    },
+    {
+      "Field": "mbPoints",
+      "Label": "Points to Spend",
+      "Type": "int",
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Points each player gets for this class."
+    },
+    {
+      "Field": "hasCustomSpec",
+      "Label": "Specializations",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3,
+      "Description": "Number of skill pages, up to 3. Each page holds 15 skill slots. 0 uses one page without a name."
+    },
+    {
+      "Field": "isOnlyOneSpec",
+      "Label": "Single Specialization",
+      "Type": "bool",
+      "VisibleWhen": {
         "Field": "hasCustomSpec",
-        "Label": "Has Custom Spec",
-        "Type": "int",
-        "Min": 0,
-        "Max": 3,
-        "Description": "Configured specialization layout selector/count"
+        "OneOf": ["1", "2", "3"]
       },
-      {
-        "Field": "isOnlyOneSpec",
-        "Label": "Is Only One Spec",
-        "Type": "int",
-        "Description": "Can only invest in one spec (0/1)",
-        "VisibleWhen": {
-          "Field": "hasCustomSpec",
-          "OneOf": ["1", "2", "3"]
-        }
+      "Description": "Players can only buy skills of the page that is open. Switching pages clears their choices."
+    },
+    {
+      "Field": "defaultSpec",
+      "Label": "Default Specialization",
+      "Type": "int",
+      "Min": 0,
+      "Max": 3,
+      "VisibleWhen": {
+        "Field": "hasCustomSpec",
+        "OneOf": ["1", "2", "3"]
       },
-      {
-        "Field": "defaultSpec",
-        "Label": "Default Spec",
-        "Type": "int",
-        "Min": 0,
-        "Max": 3,
-        "Description": "Configured default specialization index",
-        "VisibleWhen": {
-          "Field": "hasCustomSpec",
-          "OneOf": ["1", "2", "3"]
-        }
+      "Description": "Page that is open first. 2 and 3 open that page, any other value opens page 1."
+    },
+    {
+      "Field": "customSpecName_{i}",
+      "Label": "Specialization {i} Name",
+      "Type": "string",
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "hasCustomSpec",
+        "OneOf": ["1", "2", "3"]
       },
-      {
-        "Field": "customSpecName_{i}",
-        "Label": "Custom Spec Name {i}",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "Name for spec tab {i}",
-        "VisibleWhen": {
-          "Field": "hasCustomSpec",
-          "OneOf": ["1", "2", "3"]
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 3
-        }
+      "Description": "Title of page {i}.",
+      "Repeat": { "From": 1, "To": 3 }
+    },
+    {
+      "Field": "customSpecIcon_{i}",
+      "Label": "Specialization {i} Icon",
+      "Type": "shaderRef",
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "hasCustomSpec",
+        "OneOf": ["1", "2", "3"]
       },
-      {
-        "Field": "customSpecIcon_{i}",
-        "Label": "Custom Spec Icon {i}",
-        "Type": "shaderRef",
-        "Quoted": true,
-        "Description": "Icon shader for spec {i}",
-        "VisibleWhen": {
-          "Field": "hasCustomSpec",
-          "OneOf": ["1", "2", "3"]
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 3
-        }
+      "Description": "Picture of page {i}.",
+      "Repeat": { "From": 1, "To": 3 }
+    },
+    {
+      "Field": "customSpecDesc_{i}",
+      "Label": "Specialization {i} Description",
+      "Type": "string",
+      "Quoted": true,
+      "VisibleWhen": {
+        "Field": "hasCustomSpec",
+        "OneOf": ["1", "2", "3"]
       },
-      {
-        "Field": "customSpecDesc_{i}",
-        "Label": "Custom Spec Desc {i}",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "Description for spec {i}",
-        "VisibleWhen": {
-          "Field": "hasCustomSpec",
-          "OneOf": ["1", "2", "3"]
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 3
-        }
-      },
-      {
-        "Field": "c_att_skill_0",
-        "Label": "Custom Skill Slot 0",
-        "Type": "string",
-        "EnumRef": "attributes",
-        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
-        "Description": "Skill slot 0 attribute (MB_ATT_*)",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_skill_{i}",
-        "Label": "C Att Skill {i}",
-        "Type": "string",
-        "EnumRef": "attributes",
-        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 14
-        }
-      },
-      {
-        "Field": "c_att_names_0",
-        "Label": "C Att Names 0",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "Display name for slot 0",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_names_{i}",
-        "Label": "C Att Names {i}",
-        "Type": "string",
-        "Quoted": true,
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 14
-        }
-      },
-      {
-        "Field": "c_att_ranks_0",
-        "Label": "C Att Ranks 0",
-        "Type": "string",
-        "Description": "Max ranks per level (comma-sep)",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_ranks_{i}",
-        "Label": "C Att Ranks {i}",
-        "Type": "string",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 14
-        }
-      },
-      {
-        "Field": "c_att_descs_0",
-        "Label": "C Att Descs 0",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "Description for slot 0",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_descs_{i}",
-        "Label": "C Att Descs {i}",
-        "Type": "string",
-        "Quoted": true,
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 1,
-          "To": 14
-        }
-      }
-    ],
-    "c_att_skill_15": [
-      {
-        "Field": "c_att_skill_{i}",
-        "Label": "C Att Skill {i}",
-        "Type": "string",
-        "EnumRef": "attributes",
-        "StandaloneValues": [{ "Value": "MB_ATT_INVALID", "Label": "None" }],
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 15,
-          "To": 44
-        }
-      },
-      {
-        "Field": "c_att_names_{i}",
-        "Label": "C Att Names {i}",
-        "Type": "string",
-        "Quoted": true,
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 15,
-          "To": 44
-        }
-      },
-      {
-        "Field": "c_att_ranks_{i}",
-        "Label": "C Att Ranks {i}",
-        "Type": "string",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 15,
-          "To": 44
-        }
-      },
-      {
-        "Field": "c_att_descs_{i}",
-        "Label": "C Att Descs {i}",
-        "Type": "string",
-        "Quoted": true,
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 15,
-          "To": 44
-        }
-      }
-    ],
-    "c_att_exclusive": [
-      {
-        "Field": "c_att_exclusive",
-        "Label": "C Att Exclusive",
-        "Type": "string",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_0",
-        "Label": "Combined skill 0",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_1",
-        "Label": "Combined skill 1",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_{i}",
-        "Label": "Combined skill {i}",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 2,
-          "To": 6
-        }
-      },
-      {
-        "Field": "c_att_7",
-        "Label": "Combined skill 7",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_{i}",
-        "Label": "Combined skill {i}",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 8,
-          "To": 21
-        }
-      },
-      {
-        "Field": "c_att_22",
-        "Label": "Combined skill 22",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        }
-      },
-      {
-        "Field": "c_att_{i}",
-        "Label": "Combined skill {i}",
-        "Type": "string",
-        "Quoted": true,
-        "Description": "R22.7 point buy slot: attribute|name|costs|description. Use -1 for a pre-purchased level.",
-        "VisibleWhen": {
-          "Field": "isCustomBuild",
-          "Equals": "1"
-        },
-        "Repeat": {
-          "From": 23,
-          "To": 44
-        }
-      }
-    ]
-  }
+      "Description": "Text shown for page {i}.",
+      "Repeat": { "From": 1, "To": 3 }
+    },
+    {
+      "Field": "c_att_exclusive",
+      "Label": "Mutually Exclusive Skills",
+      "Type": "string",
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Groups of slot numbers of which a player can pick only one. Put commas inside a group and | between groups, such as 3,4|7,8,9. The game reads 8 groups with up to 8 slots each."
+    },
+    {
+      "Field": "c_att_{i}",
+      "Label": "Skill {i}",
+      "Type": "string",
+      "Quoted": true,
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "The whole skill in one line: attribute|title|costs|description. Costs work as in Skill {i} Costs. This line wins over the four separate fields of slot {i}. Title and costs are required.",
+      "Repeat": { "From": 0, "To": 44 }
+    },
+    {
+      "Field": "c_att_skill_{i}",
+      "Label": "Skill {i} Attribute",
+      "Type": "string",
+      "EnumRef": "attributes",
+      "StandaloneValues": [
+        { "Value": "MB_ATT_INVALID", "Label": "None" }
+      ],
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Attribute that slot {i} upgrades. A slot with an attribute also needs costs.",
+      "Repeat": { "From": 0, "To": 44 }
+    },
+    {
+      "Field": "c_att_names_{i}",
+      "Label": "Skill {i} Title",
+      "Type": "string",
+      "Quoted": true,
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Title that players see for slot {i}.",
+      "Repeat": { "From": 0, "To": 44 }
+    },
+    {
+      "Field": "c_att_ranks_{i}",
+      "Label": "Skill {i} Costs",
+      "Type": "string",
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Point cost of each rank, up to three whole numbers separated by commas. 0 is free and -1 is a rank the class already owns.",
+      "Repeat": { "From": 0, "To": 44 }
+    },
+    {
+      "Field": "c_att_descs_{i}",
+      "Label": "Skill {i} Description",
+      "Type": "string",
+      "Quoted": true,
+      "VisibleWhen": { "Field": "isCustomBuild", "Equals": "1" },
+      "Description": "Text that players see for slot {i}.",
+      "Repeat": { "From": 0, "To": 44 }
+    }
+  ]
 }

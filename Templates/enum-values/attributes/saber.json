@@ -23,7 +23,7 @@
       },
       {
         "Value": "MB_ATT_SABER_COMBO",
-        "Label": "EX Saber Training",
+        "Label": "Saber Combos",
         "Description": "Loosens the limits on which direction a saber swing can chain into.",
         "LevelEffects": [
           "A swing can chain into any direction except the one just used.",
@@ -32,7 +32,7 @@
       },
       {
         "Value": "MB_ATT_SABER_COMBO_NONE",
-        "Label": "No Saber Training",
+        "Label": "Unrestricted Saber Combos",
         "Description": "Lets saber swings chain freely until the saber is parried or bounces, which returns it to the ready stance. Any rank enables it."
       },
       {
@@ -108,7 +108,7 @@
     "modifiers": [
       {
         "Value": "MB_ATT_AP_MULTIPLIER",
-        "Label": "Attack Power Multiplier",
+        "Label": "Saber Attack Power",
         "Description": "Selects the multiplier for the block points your saber attacks drain. The class’s rankAP list defines the values.",
         "LevelEffects": [
           "Use the first rankAP value.",
@@ -118,7 +118,7 @@
       },
       {
         "Value": "MB_ATT_AS_MULTIPLIER",
-        "Label": "Attack Speed Multiplier",
+        "Label": "Saber Attack Speed",
         "Description": "Selects the multiplier for saber attack speed. The class’s rankAS list defines the values.",
         "LevelEffects": [
           "Use the first rankAS value.",
@@ -128,7 +128,7 @@
       },
       {
         "Value": "MB_ATT_CS_MULTIPLIER",
-        "Label": "Chain Speed Multiplier",
+        "Label": "Saber Chain Speed",
         "Description": "Selects the multiplier for how quickly saber swings can be chained. The class’s rankCS list defines the values.",
         "LevelEffects": [
           "Use the first rankCS value.",
@@ -146,9 +146,7 @@
         "Label": "Saber Purchase",
         "Description": "Makes WP_SABER purchasable in a custom point build. Define saber1 in the class first."
       },
-      {
-        "ValuesRef": "attributes/incomplete#manualsaberthrow"
-      }
+      { "ValuesRef": "attributes/incomplete#manualsaberthrow" }
     ],
     "blocking": [
       {
@@ -194,7 +192,7 @@
       },
       {
         "Value": "MB_ATT_BP_MULTIPLIER",
-        "Label": "Block Points Multiplier",
+        "Label": "Saber Block Strength",
         "Description": "Selects the multiplier for your saber blocking strength. Zero removes block points and their recovery. The class’s rankBP list defines the values.",
         "LevelEffects": [
           "Use the first rankBP value.",
@@ -232,9 +230,7 @@
           "Use the third rankBlockRegenRate value."
         ]
       },
-      {
-        "ValuesRef": "attributes/incomplete#viewbaseddrain"
-      }
+      { "ValuesRef": "attributes/incomplete#viewbaseddrain" }
     ],
     "styles": [
       {
@@ -252,9 +248,7 @@
         "Label": "Dual Saber Style",
         "Description": "Adds the dual-saber stance to the available saber styles at any positive rank. A compatible saber setup is still required."
       },
-      {
-        "ValuesRef": "attributes/incomplete#ss_greenstyle"
-      },
+      { "ValuesRef": "attributes/incomplete#ss_greenstyle" },
       {
         "Value": "MB_ATT_SS_PURPLESTYLE",
         "Label": "Purple Saber Style",

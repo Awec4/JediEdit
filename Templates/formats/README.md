@@ -247,6 +247,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `StandaloneValues` | Optional array of enum values for an `enumLevels` field. Each replaces the entire list and takes no level. MBCH `.mbch` and JA `.scl` `forcepowers` declare `FP_ALL`; `.scl` also declares `0`. |
 | `EnumRef` | Id of an enum in `Templates/enums/` for enum-typed fields. |
 | `MinLevel` | Minimum level for `enumLevels`; defaults to 1. JA `.scl` `forcepowers` uses 0. |
+| `OmittedLevel` | Level the game uses for an `enumLevels` token without one; defaults to 1. The form shows it for such tokens and for unused ones. `.mbch` `attributes` uses 3. |
 | `MaxLevel` | Maximum level for `enumLevels`; falls back to enum `MaxRank`. |
 | `Multi` | Marks a field as accepting multiple pipe-separated values. |
 | `Repeated` | The key may appear as several separate lines in one block (e.g. `.npc` `weapon` / `saberStyle`). Editors bind all lines as a pipe list and commit them back as separate lines. |

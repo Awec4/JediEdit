@@ -20,7 +20,7 @@
     },
     {
       "Value": "MB_ATT_DEXTERITY",
-      "Label": "Dextrous Movement",
+      "Label": "Dexterity",
       "Description": "Enables dexterity moves such as combat rolls, which spend stamina. Any rank also gives the fastest standard getup and recovery rolls.",
       "LevelEffects": [
         "Unlocks rolls and fast getups. Scoped WESTAR-M5 shots stay accurate while moving.",
@@ -66,9 +66,7 @@
         "Recover one stamina point every 25 ms while resting or 75 ms while running."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#stealth"
-    },
+    { "ValuesRef": "attributes/incomplete#stealth" },
     {
       "Value": "MB_ATT_DASH",
       "Label": "Dash",
@@ -85,7 +83,7 @@
     {
       "Value": "MB_ATT_DASH_JUMP",
       "Label": "Dash Jump",
-      "Description": "Allows a jump at any point during a dash. Requires MB_ATT_DASH. Any rank enables it."
+      "Description": "Lets the class jump out of a dash. Without MB_ATT_DASH it has no effect. Any rank enables it."
     },
     {
       "Value": "MB_ATT_BUNNY_HOP",
@@ -108,7 +106,7 @@
     },
     {
       "Value": "MB_ATT_GETUPS",
-      "Label": "Getup Ranks",
+      "Label": "Knockdown Recovery",
       "Description": "Selects how quickly the class recovers from a knockdown. Only FA classes use it. Without it, the class default applies.",
       "Levels": [
         {
@@ -203,15 +201,17 @@
     },
     {
       "Value": "MB_ATT_TEMP_GRAP_HOOKS",
-      "Label": "Single-use Grappling Hooks",
-      "Description": "Number of single-use grappling hooks.",
-      "MaxRank": 0,
+      "Label": "Temporary Grappling Hook",
+      "Description": "A grappling hook with limited uses for a class special. A use is spent only when the hook hits something. Added in MB2 R22.5.",
+      "LevelEffects": [
+        "2 uses.",
+        "4 uses.",
+        "6 uses."
+      ],
       "SpecialBinding": {
         "Specials": ["EAS_HI_TEMP_GRAPPLEHOOK"]
       }
     },
-    {
-      "ValuesRef": "attributes/incomplete#wookiee_agility"
-    }
+    { "ValuesRef": "attributes/incomplete#wookiee_agility" }
   ]
 }

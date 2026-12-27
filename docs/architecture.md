@@ -181,7 +181,8 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
   field-specific `StandaloneValues` such as `FP_ALL`.
 - `ClassSpecialBindings` warns when an `.mbch` class has an ability that only a
   class special can trigger but no slot binds it. Omitted slots use the defaults
-  of the `MBClass`. The rules come from `SpecialBinding` and `DefaultSpecials`
+  of the `MBClass`, separately for the normal and the melee slots. The rules come
+  from `SpecialBinding`, `DefaultSpecials` and `DefaultMeleeSpecials`
   in the enum data (see `Templates/enums/README.md`).
 - `FileDiagnosticsService.Scan` adds structural checks: duplicate keys, duplicate
   block instances, unknown keys with closest-match suggestions, unrecognized

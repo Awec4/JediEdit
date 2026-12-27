@@ -1,0 +1,24 @@
+{
+  "Incomplete": true,
+  "Groups": {
+    "classes": [
+      {
+        "Value": "MB_CLASS_IMPMEDIC",
+        "Label": "Imperial Medic",
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it."
+      },
+      {
+        "Value": "MB_CLASS_REBMEDIC",
+        "Label": "Rebel Medic",
+        "Description": "The name tables in the R22.7 game files do not contain this name, so the game ignores it."
+      }
+    ],
+    "holdables": [
+      {
+        "Value": "HI_YSALIMIRI",
+        "Label": "Ysalimiri",
+        "Description": "Neither the MB2 R22.7 nor the Jedi Academy item table contains this name, so the game ignores it."
+      }
+    ]
+  }
+}

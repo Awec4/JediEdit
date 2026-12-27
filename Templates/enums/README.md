@@ -4,10 +4,10 @@ Enum JSON files in this directory are loaded by `EnumDataService` and referenced
 from format templates through `FieldTemplate.EnumRef`.
 
 Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `class_flags`, `class_specials`,
-`force_powers`, `holdables`, `jkb_campers`, `npc_classes`, `npc_move_types`, `npc_ranks`,
+`force_powers`, `holdables`, `jkb_campers`, `melee_moves`, `npc_classes`, `npc_move_types`, `npc_ranks`,
 `npc_saber_colors`, `npc_saber_styles`, `npc_sexes`, `npc_teams`, `powerups`, `resources`,
 `sab_saber_colors`, `sab_saber_styles`, `sab_saber_types`, `saber_styles`,
-`saber_style_perks`, `siege_help_icons`, `swgl_attributes`, `swgl_lightning_colors`,
+`saber_style_perks`, `siege_help_icons`, `special_hud`, `swgl_attributes`, `swgl_lightning_colors`,
 `time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`,
 `item_names`, `item_tags`, `item_types`, `ammo_types`, `weapon_types`,
 `weapon_missile_funcs`, `effect_flags`, `effect_spawn_flags`, `effect_transition_flags`, and for `.wpn` files `swgl_attack_types`, `swgl_means_of_death`,
@@ -18,7 +18,7 @@ Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `cla
 ```json
 {
   "Id": "force_powers",
-  "Source": "mbii-foundry schemas/enums/force_powers.json ...",
+  "Source": "Force power table in the game DLL, version ...",
   "Values": [
     {
       "Value": "FP_HEAL",
@@ -54,7 +54,8 @@ Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `cla
 | `Effect` | Level description/effect text. |
 | `FpCost` | Optional force-point cost. |
 | `SpecialBinding` | On an attribute, the class specials needed to use it. See below. |
-| `DefaultSpecials` | On a class, its default specials in slot order. See below. |
+| `DefaultSpecials` | On a class, its default `special1` to `special4` in slot order. See below. |
+| `DefaultMeleeSpecials` | On a class, its default `meleeSpecial1` to `meleeSpecial4`. Leave it out if all are empty. |
 | `DefaultResource` | On a class, the resource it has without a `resource` key or attribute. |
 | `Regeneration` | On a resource, its built-in regeneration rates. See below. |
 
@@ -125,7 +126,8 @@ whose game supports it.
 [weapons.json](../enum-values/attributes/weapons.json) holds weapon skills,
 ammunition, explosives, attachments and handling upgrades as named groups. Its
 `all` group inserts every weapon group together. Weapon-related incomplete
-entries are referenced in place or at the end. Saber combat, modifiers, blocking and styles remain in their
+entries are referenced in place or at the end. The groups are pistols, rifles, snipers,
+heavy, launchers, grenades, placed, throwers, equipment, melee, droids and fire rate. Saber combat, modifiers, blocking and styles remain in their
 own file. Other attribute fragments group abilities by topic: movement, defense,
 health, resources, items, support, class abilities and general stats.
 
@@ -144,6 +146,27 @@ When an attribute becomes supported, move its definition into the appropriate
 regular fragment and replace its reference in place. Keep the token spelling,
 rank metadata and position. A missing description or zero `MaxRank` alone
 does not classify a value as incomplete.
+
+[unrecognized.json](../enum-values/unrecognized.json) holds class and item names that the
+game's name tables lack. They stay in the lists, marked **(incomplete)**, so that files using
+them keep their labels. Unrecognized attributes are in the attribute file above.
+
+## MB2 name tables
+
+The R22.7.00 `jampgamex86.dll`, `cgamex86.dll` and `uix86.dll` each contain the tables that the
+parsers use, as pairs of a name pointer and a number. They are the source for the tokens in
+`attributes`, `classes`, `class_flags`, `force_powers`, `holdables`, `powerups`, `saber_styles` and
+`weapons`. Except for attributes, which are grouped by topic, and class flags, the MB2 lists follow the
+order of the numbers. To check a new release:
+
+1. Find a known name such as `WP_STUN_BATON` as a complete string and note its address.
+2. Search the data section for that address. The match is one table entry.
+3. Read entries in both directions until the first field no longer points to a name.
+
+Compare all three DLLs. Two names with one number are aliases, such as `WP_BRYAR_PISTOL` and
+`WP_BLASTER_PISTOL`. Leave out sentinels such as `MB_ATT_INVALID`. A name in a table is
+accepted, but that does not prove it has an effect. The Jedi Academy DLL has the same kind of tables,
+which decide the `Games` scope of items and powerups.
 
 ## Label rules
 
@@ -189,7 +212,7 @@ and no class special triggers it.
 {
   "Value": "MB_ATT_FLAMETHROWER",
   "SpecialBinding": {
-    "Specials": ["EAS_HI_FLAME", "EAS_HI_PLASMA"],
+    "Specials": ["EAS_HI_FLAME"],
     "Unless": [
       { "Class": "MB_CLASS_MANDALORIAN", "Attribute": "MB_ATT_WRISTLASER" }
     ]
@@ -200,7 +223,10 @@ and no class special triggers it.
 Binding any one of `Specials` is enough. `Unless` lists the cases where the game
 triggers the ability without a binding. An entry applies when its `Class` and
 `Attribute` both match, and either can be omitted. Leave `SpecialBinding` out for
-Force powers, held items and attributes that also work passively.
+Force powers, held items and attributes that also work passively. All bindings were
+compared with the server DLL's table of required attributes and the code that runs each
+special. The plasma, poison and ice throwers have their own attributes, so their specials
+do not fire the wrist flamethrower.
 
 [class_specials.json](class_specials.json) lists the values accepted by `special1`
 to `special4` and `meleeSpecial1` to `meleeSpecial4`. Specials that do nothing in
@@ -210,9 +236,15 @@ the dropdown, marked **(incomplete)**. A special that release notes describe as
 working stays in the main list even when the checked source lacks it.
 
 `DefaultSpecials` in [classes.json](classes.json) lists what slots 1 to 4 hold when
-a class file omits `special1` to `special4`. The values come from `classData` in
-`bg_misc.c`. Use `[]` for a class with no defaults. Omit the property when the
-defaults are unknown, and the check is skipped unless all four slots are set.
+a class file omits `special1` to `special4`. The values come from the class data in the
+R22.7.00 `jampgamex86.dll`, which has one record per class with its name, default resource and
+two groups of four specials. The R22.5 release notes confirm the Commander, Elite Trooper,
+Shock Trooper and Operative defaults. The second group is used while melee is selected and
+fills omitted `meleeSpecial1` to `meleeSpecial4` keys. `DefaultMeleeSpecials` holds it. Only
+Bounty Hunter, Wookiee, Sith, Jedi and ARC Trooper have one. Use `[]` for a class with no
+defaults. Omit `DefaultSpecials` when the defaults are unknown, and the check is skipped
+unless all four slots are set. `DefaultMeleeSpecials` needs `DefaultSpecials`.
+A list with an entry that has only the melee defaults does not load.
 
 ## Resource regeneration
 
@@ -226,7 +258,7 @@ into points per second for an `.mbch` class.
   "Regeneration": {
     "IntervalMs": 1000,
     "RankAttributes": ["MB_RES_STAMINA", "MB_ATT_STAMINA"],
-    "Priority": 3,
+    "Priority": 4,
     "Rates": [
       { "State": "Resting", "Amounts": [3, 5, 7, 9] },
       { "State": "Sprinting", "Amounts": [-4] }
@@ -242,7 +274,8 @@ walking. The other states are `Running`, `Sprinting`, `Firing`, `RunningFiring`,
 a resource without its own regeneration.
 
 `RankAttributes` select the resource and set its rank. The first one held wins.
-When a class has attributes for several resources, the highest `Priority` wins. A
+When a class has attributes for several resources, the highest `Priority` wins. The game
+checks them in the order Fuel, Energy, Stability, Stamina, Rage, Battery, and later ones win. A
 `resource` key replaces the type but keeps that rank.
 
 The multiplier is `forceregen`, or the `rankForceRegen` entry for the class's
@@ -257,9 +290,10 @@ multiplier. In custom builds the player picks the ranks, so pass them to the
 calculator. The rates leave out temporary effects such as poison, being airborne,
 an active jetpack or cloak, and Rage gained from damage.
 
-`RESOURCE_STABILITY` is not in the checked source. Its rates come from its
-description, and the one-second interval, equal rates at every rank and normal
-multiplier are assumptions.
+All rates, intervals and priorities match the R22.7.00 server DLL. `RESOURCE_STABILITY`
+comes from there alone: `MB_RES_STABILITY` or `MB_ATT_CYBERNETICS` grants it, it recovers
+once per second at the same rate for every rank, and it uses the normal multiplier. Overclock
+drains 8 points per second instead. The calculator leaves that out.
 
 ### Battery effects
 
@@ -297,6 +331,12 @@ that are commented out in the MB2 table, even if old `.mbch` files use them.
 Flags that are accepted but have no effect are in
 [incomplete.json](../enum-values/class_flags/incomplete.json) and are marked
 **(incomplete)**. Descriptions appear as plain-text tooltips, so avoid Markdown.
+
+## Melee moves and special HUD icons
+
+[melee_moves.json](melee_moves.json) lists the flags for `meleeMoves`, and
+[special_hud.json](special_hud.json) the names for `special1HUD` and `special2HUD`. Both come from
+name tables in the R22.7 MB2 .dll files. `special1HUD` does not accept a shader path.
 
 ## Weapon flags
 
@@ -363,8 +403,7 @@ The MB2 lists exclude sentinels and include additions documented in the
 and [R22.7](https://community.moviebattles.org/threads/moviebattles-ii-r22-7-00-released.20207/)
 release notes. `WP_CR1_BLAST`, `WP_ADHESIVE_NADE` and their `MB_ATT_*` attributes come
 from the R22.7 DLLs instead.
-The spelling `FP_DARKRAGE` also appears in shipped FA files, but the checked MB2 source only
-recognizes `FP_RAGE`.
+`FP_DARKRAGE` and `FP_RAGE` are separate powers with their own numbers in the R22.7 DLLs.
 
 ## Adding an enum
 

@@ -1,0 +1,15 @@
+{
+  "Id": "melee_moves",
+  "Source": "Names from the meleeMoves table in the R22.7.00 MB2 DLLs.",
+  "Values": [
+    { "Value": "M_PUNCH", "Label": "Punch" },
+    { "Value": "M_KICK", "Label": "Kick" },
+    { "Value": "M_KATA", "Label": "Kata" },
+    { "Value": "M_LEGSWEEP", "Label": "Leg Sweep" },
+    { "Value": "M_JUMPKICK", "Label": "Jump Kick" },
+    { "Value": "M_RLKICK", "Label": "Side Kicks" },
+    { "Value": "M_FBKICK", "Label": "Front and Back Kicks" },
+    { "Value": "M_UPPERCUT", "Label": "Uppercut" },
+    { "Value": "M_BLOCK", "Label": "Block" }
+  ]
+}

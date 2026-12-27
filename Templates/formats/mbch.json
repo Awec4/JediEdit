@@ -1,12 +1,8 @@
 {
   "Format": "mbch",
-  "Source": "Originally based on mbii-foundry schemas/mbch_schema.json v2.0.0. Checked against MB2 source/game/bg_saga.c (BG_SiegeParseClassFile, ParseWeaponOverrides, ParseForceOverrides, BG_SiegeParseTeamFile). Includes MB2 FA release notes through R22.7.00.",
-  "Games": [
-    "mb2"
-  ],
-  "Extensions": [
-    ".mbch"
-  ],
+  "Source": "Keys, value types, defaults and limits from the class, weapon and Force block parsers in the R22.7.00 MB2 DLLs. See docs/mbch-behavior.md.",
+  "Games": ["mb2"],
+  "Extensions": [".mbch"],
   "EntryType": "file",
   "EntryNameField": "name",
   "Header": {
@@ -15,24 +11,18 @@
   "Fields": [
     {
       "Field": "name",
-      "Required": true,
       "Label": "Name",
       "Type": "string",
       "Quoted": true,
-      "Description": "Internal class name (e.g., '_H_C1_JSage'). Required; the game stops loading with an error without it."
+      "Required": true,
+      "Description": "Name that team files use to find the class. The game stops loading with an error if it is missing."
     },
     {
       "Field": "MBClass",
-      "Label": "MB Class",
+      "Label": "Base Class",
       "Type": "enum",
       "EnumRef": "classes",
-      "Description": "Base class identifier in the recorded source-default enum; does not establish deployed availability or gameplay behavior."
-    },
-    {
-      "SectionPart": "mbch/appearance#model"
-    },
-    {
-      "SectionPart": "mbch/saber#saber1"
+      "Description": "Built-in class that supplies the default rules, specials and resource."
     },
     {
       "Field": "weapons",
@@ -40,15 +30,15 @@
       "Type": "enumFlags",
       "EnumRef": "weapons",
       "Multi": true,
-      "Description": "Pipe-separated weapons (WP_*)"
+      "Description": "Weapons the class starts with."
     },
     {
       "Field": "holdables",
-      "Label": "Holdables",
+      "Label": "Items",
       "Type": "enumFlags",
       "EnumRef": "holdables",
       "Multi": true,
-      "Description": "Pipe-separated holdable items (HI_*)"
+      "Description": "Usable items the class carries."
     },
     {
       "Field": "powerups",
@@ -56,7 +46,21 @@
       "Type": "enumFlags",
       "EnumRef": "powerups",
       "Multi": true,
-      "Description": "Pipe-separated powerups"
+      "Description": "Powerups that are active from the start."
+    },
+    {
+      "Field": "disableGunBash",
+      "Label": "No Gun Bash",
+      "Type": "bool",
+      "Description": "Turns off gun bashing."
+    },
+    {
+      "Field": "held_freeze_stacks",
+      "Label": "Freeze Strength",
+      "Type": "int",
+      "Min": 0,
+      "Max": 15000,
+      "Description": "Milliseconds of freeze that each hit with the Freeze weapon flag adds to the target. The attacker's class sets it. Freeze time builds up to 15 seconds at most. The default is 600."
     },
     {
       "Field": "forcepowers",
@@ -72,16 +76,36 @@
       ],
       "MaxLevel": 3,
       "Multi": true,
-      "Description": "Force powers with levels (FP_*,level)"
+      "Description": "Powers and their levels. A power without a level gets level 1."
+    },
+    {
+      "Field": "forcepool",
+      "Label": "Force Pool",
+      "Type": "int",
+      "Description": "Force points when full. The default is 100."
+    },
+    {
+      "Field": "forceregen",
+      "Label": "Force Regeneration",
+      "Type": "float",
+      "Description": "Speeds up the built-in regeneration of the class resource, and its drains. The default is 1, and 0 counts as 1. It applies twice to Force, so 2 is about four times as fast there."
     },
     {
       "Field": "attributes",
       "Label": "Attributes",
       "Type": "enumLevels",
       "EnumRef": "attributes",
+      "OmittedLevel": 3,
       "MaxLevel": 5,
       "Multi": true,
-      "Description": "Attributes with levels (MB_ATT_*,level)"
+      "Description": "Attributes and their ranks."
+    },
+    {
+      "Field": "resource",
+      "Label": "Resource",
+      "Type": "enum",
+      "EnumRef": "resources",
+      "Description": "What the resource bar shows. Leave it out to take it from the base class or the attributes. An unknown name shows no resource."
     },
     {
       "Field": "classflags",
@@ -89,168 +113,45 @@
       "Type": "enumFlags",
       "EnumRef": "class_flags",
       "Multi": true,
-      "Description": "Pipe-separated class flags (CFL_*)"
-    },
-    {
-      "SectionPart": "mbch/stats#maxhealth"
-    },
-    {
-      "Field": "forcepool",
-      "Label": "Force Pool",
-      "Type": "int",
-      "Description": "Maximum force pool"
-    },
-    {
-      "Field": "forceregen",
-      "Label": "Force Regen",
-      "Type": "float",
-      "Description": "Force regeneration multiplier"
-    },
-    {
-      "SectionPart": "mbch/stats#speed"
-    },
-    {
-      "Field": "baseSpeed",
-      "Label": "Base Speed",
-      "Type": "int",
-      "Description": "Base speed value override"
-    },
-    {
-      "SectionPart": "mbch/stats#APmultiplier"
-    },
-    {
-      "Field": "disableGunBash",
-      "Label": "Disable Gun Bash",
-      "Type": "int",
-      "Description": "Disable gun bash (0/1)"
-    },
-    {
-      "SectionPart": "mbch/stats#healthRegenAmount"
-    },
-    {
-      "SectionPart": "mbch/animations#runForward"
-    },
-    {
-      "SectionPart": "mbch/saber#saberStanceAnim"
-    },
-    {
-      "SectionPart": "mbch/animations#runLeft"
-    },
-    {
-      "Field": "special1",
-      "Label": "Special1",
-      "Type": "enum",
-      "EnumRef": "class_specials",
-      "Description": "Special action bound to class special 1"
-    },
-    {
-      "Field": "special2",
-      "Label": "Special2",
-      "Type": "enum",
-      "EnumRef": "class_specials",
-      "Description": "Special action bound to class special 2"
-    },
-    {
-      "Field": "special3",
-      "Label": "Special3",
-      "Type": "enum",
-      "EnumRef": "class_specials",
-      "Description": "Special action bound to class special 3"
-    },
-    {
-      "Field": "special4",
-      "Label": "Special4",
-      "Type": "enum",
-      "EnumRef": "class_specials",
-      "Description": "Special action bound to class special 4"
-    },
-    {
-      "SectionPart": "mbch/stats#meleeSpecial1"
-    },
-    {
-      "Field": "special1HUD",
-      "Label": "Special1 H U D",
-      "Type": "shaderRef",
-      "Quoted": true,
-      "Description": "HUD shader/tag for special slot 1"
-    },
-    {
-      "Field": "special2HUD",
-      "Label": "Special2 H U D",
-      "Type": "shaderRef",
-      "Quoted": true,
-      "Description": "HUD shader/tag for special slot 2"
-    },
-    {
-      "Field": "resource",
-      "Label": "Resource",
-      "Type": "enum",
-      "EnumRef": "resources",
-      "Description": "Resource type shown on the class's resource bar. Overrides the MBClass default and the type set by attributes. The game treats unknown names as RESOURCE_NONE."
-    },
-    {
-      "SectionPart": "mbch/stats#classNumberLimit"
-    },
-    {
-      "SectionPart": "mbch/animations#jetpackThrustEffect"
-    },
-    {
-      "SectionPart": "mbch/appearance#humanoidSkeleton"
-    },
-    {
-      "SectionPart": "mbch/custombuild#isCustomBuild"
-    },
-    {
-      "SectionPart": "mbch/appearance#model_4"
-    },
-    {
-      "SectionPart": "mbch/saber#saber1_3"
-    },
-    {
-      "SectionPart": "mbch/custombuild#c_att_skill_15"
+      "Description": "Special rules for the class."
     },
     {
       "Field": "spinEnabled",
-      "Label": "Spin Enabled",
-      "Type": "bool"
-    },
-    {
-      "SectionPart": "mbch/animations#bargeAnim"
+      "Label": "Allow !spin",
+      "Type": "bool",
+      "Default": "1",
+      "Description": "On by default. 0 blocks the !spin command for this class."
     },
     {
       "Field": "petCamShader",
-      "Label": "Pet Cam Shader",
+      "Label": "Pet Camera Shader",
       "Type": "shaderRef",
-      "Quoted": true
+      "Quoted": true,
+      "Description": "Replaces the overlay of the pet camera."
     },
     {
       "Field": "petCamTint",
-      "Label": "Pet Cam Tint",
-      "Type": "string"
-    },
-    {
-      "SectionPart": "mbch/saber#stylePerks"
-    },
-    {
-      "SectionPart": "mbch/custombuild#c_att_exclusive"
+      "Label": "Pet Camera Tint",
+      "Type": "string",
+      "Description": "Red, green, blue and alpha as four numbers with commas. The shader has to support tinting."
     },
     {
       "Field": "description",
       "Label": "Description",
       "Type": "multilineString",
       "Quoted": true,
-      "Description": "Trailing multiline description block (displayed on the class selection screen)."
+      "Description": "Text about the class in the class menu."
     },
     {
       "Field": "WeaponInfo",
-      "Label": "WeaponInfo",
+      "Label": "Weapon Changes",
       "Type": "blockList",
       "BlockName": "WeaponInfo",
       "FieldsRef": "mbch/weaponinfo"
     },
     {
       "Field": "ForceInfo",
-      "Label": "ForceInfo",
+      "Label": "Force Power Changes",
       "Type": "blockList",
       "BlockName": "ForceInfo",
       "FieldsRef": "mbch/forceinfo"
@@ -258,140 +159,55 @@
   ],
   "Grid": {
     "Columns": [
-      {
-        "Field": "name",
-        "Header": "Name",
-        "Format": "plain"
-      },
-      {
-        "Field": "MBClass",
-        "Header": "Class",
-        "Format": "enum"
-      },
-      {
-        "Field": "model",
-        "Header": "Model",
-        "Format": "plain"
-      },
-      {
-        "Field": "skin",
-        "Header": "Skin",
-        "Format": "plain"
-      },
-      {
-        "Field": "maxhealth",
-        "Header": "HP",
-        "Format": "number"
-      },
-      {
-        "Field": "maxarmor",
-        "Header": "Armor",
-        "Format": "number"
-      },
-      {
-        "Field": "forcepool",
-        "Header": "Force Pool",
-        "Format": "number"
-      },
-      {
-        "Field": "weapons",
-        "Header": "Weapons",
-        "Format": "count"
-      },
-      {
-        "Field": "powerEstimate",
-        "Header": "Power",
-        "Format": "computed"
-      }
+      { "Field": "name", "Header": "Name", "Format": "plain" },
+      { "Field": "MBClass", "Header": "Base Class", "Format": "enum" },
+      { "Field": "model", "Header": "Model", "Format": "plain" },
+      { "Field": "skin", "Header": "Skin", "Format": "plain" },
+      { "Field": "maxhealth", "Header": "Health", "Format": "number" },
+      { "Field": "maxarmor", "Header": "Armor", "Format": "number" },
+      { "Field": "forcepool", "Header": "Force", "Format": "number" },
+      { "Field": "weapons", "Header": "Weapons", "Format": "count" },
+      { "Field": "powerEstimate", "Header": "Power", "Format": "computed" }
     ]
   },
   "Sections": [
     {
       "Title": "Identity",
-      "Fields": [
-        "name",
-        "MBClass"
-      ]
+      "Fields": ["name", "MBClass"]
     },
-    {
-      "Title": "Model / Appearance",
-      "FieldsRef": "mbch/appearance"
-    },
-    {
-      "Title": "Saber",
-      "FieldsRef": "mbch/saber"
-    },
+    { "Title": "Model / Appearance", "FieldsRef": "mbch/appearance" },
+    { "Title": "Saber", "FieldsRef": "mbch/saber" },
     {
       "Title": "Weapons",
-      "Fields": [
-        "weapons",
-        "holdables",
-        "powerups"
-      ]
+      "Fields": ["weapons", "holdables", "powerups", "disableGunBash", "held_freeze_stacks"]
     },
-    {
-      "Title": "Weapon Flags",
-      "FieldsRef": "mbch/weaponflags"
-    },
+    { "Title": "Weapon Flags", "FieldsRef": "mbch/weaponflags" },
     {
       "Title": "Force Powers",
-      "Fields": [
-        "forcepowers",
-        "forcepool",
-        "forceregen"
-      ]
+      "Fields": ["forcepowers", "forcepool", "forceregen"]
     },
     {
       "Title": "Attributes",
-      "Fields": [
-        "attributes",
-        "resource"
-      ]
+      "Fields": ["attributes", "resource"]
     },
     {
       "Title": "Class Flags",
-      "Fields": [
-        "classflags"
-      ]
+      "Fields": ["classflags"]
     },
-    {
-      "Title": "Stats & Balance",
-      "FieldsRef": "mbch/stats"
-    },
-    {
-      "Title": "Custom Build",
-      "FieldsRef": "mbch/custombuild"
-    },
-    {
-      "Title": "Animations & Sounds",
-      "FieldsRef": "mbch/animations"
-    },
-    {
-      "Title": "Specials",
-      "Fields": [
-        "special1",
-        "special2",
-        "special3",
-        "special4",
-        "special1HUD",
-        "special2HUD"
-      ]
-    },
+    { "Title": "Specials", "FieldsRef": "mbch/specials" },
+    { "Title": "Stats & Balance", "FieldsRef": "mbch/stats" },
+    { "Title": "Rank Values", "FieldsRef": "mbch/rankvalues" },
+    { "Title": "Custom Build", "FieldsRef": "mbch/custombuild" },
+    { "Title": "Lives & Limits", "FieldsRef": "mbch/limits" },
+    { "Title": "Animations & Sounds", "FieldsRef": "mbch/animations" },
+    { "Title": "Jetpack", "FieldsRef": "mbch/jetpack" },
     {
       "Title": "Description",
-      "Fields": [
-        "description"
-      ]
+      "Fields": ["description"]
     },
     {
       "Title": "Other",
-      "Fields": [
-        "baseSpeed",
-        "disableGunBash",
-        "spinEnabled",
-        "petCamShader",
-        "petCamTint"
-      ]
+      "Fields": ["spinEnabled", "petCamShader", "petCamTint"]
     }
   ],
   "Computed": [

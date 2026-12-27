@@ -2,593 +2,550 @@
   "Fields": [
     {
       "Field": "WeaponToReplace",
-      "Required": true,
-      "Label": "Weapon To Replace",
+      "Label": "Weapon to Replace",
       "Type": "enum",
       "EnumRef": "weapons",
-      "Description": "REQUIRED: Weapon type to replace (WP_*)"
+      "Required": true,
+      "Description": "Weapon of the class that this block changes."
     },
     {
       "Field": "WeaponBasedOff",
-      "Required": true,
-      "Label": "Weapon Based Off",
+      "Label": "Behaves Like",
       "Type": "enum",
       "EnumRef": "weapons",
-      "Description": "REQUIRED: Base weapon behavior (WP_*)"
-    },
-    {
-      "Field": "NewWorldModel",
       "Required": true,
-      "AllowBlank": true,
-      "Label": "New World Model",
-      "Type": "modelRef",
-      "Quoted": true,
-      "Description": "REQUIRED: World model path. The line must be present; \"\" shows no model."
-    },
-    {
-      "Field": "NewViewModel",
-      "Required": true,
-      "AllowBlank": true,
-      "Label": "New View Model",
-      "Type": "modelRef",
-      "Quoted": true,
-      "Description": "REQUIRED: First-person view model path. The line must be present; \"\" shows no model."
-    },
-    {
-      "Field": "Icon",
-      "Required": true,
-      "AllowBlank": true,
-      "Label": "Icon",
-      "Type": "shaderRef",
-      "Quoted": true,
-      "Description": "REQUIRED: HUD icon shader path. The line must be present; \"\" uses the replaced weapon's icon."
+      "Description": "Weapon that supplies the firing behavior."
     },
     {
       "Field": "WeaponName",
-      "Label": "Weapon Name",
+      "Label": "Display Name",
       "Type": "string",
       "Quoted": true,
-      "Description": "Display name"
+      "Description": "Name shown to players."
     },
     {
-      "Field": "altFireEnabled",
-      "Label": "Alt Fire Enabled",
-      "Type": "int",
-      "Description": "Enable alt-fire (0/1)"
+      "Field": "NewWorldModel",
+      "Label": "World Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Required": true,
+      "AllowBlank": true,
+      "Description": "Model that other players see. The line is mandatory, but \"\" shows nothing."
     },
     {
-      "Field": "primFireEnabled",
-      "Label": "Prim Fire Enabled",
-      "Type": "int",
-      "Description": "Enable primary fire (0/1)"
+      "Field": "NewViewModel",
+      "Label": "First-Person Model",
+      "Type": "modelRef",
+      "Quoted": true,
+      "Required": true,
+      "AllowBlank": true,
+      "Description": "Model that the player sees. The line is mandatory, but \"\" shows nothing."
     },
     {
-      "Field": "clipSize",
-      "Label": "Clip Size",
-      "Type": "int",
-      "Description": "Clip/magazine size"
-    },
-    {
-      "Field": "isMinigun",
-      "Label": "Is Minigun",
-      "Type": "int",
-      "Description": "Is minigun type (0/1)"
-    },
-    {
-      "Field": "customAmmo",
-      "Label": "Custom Ammo",
-      "Type": "int",
-      "Description": "Custom ammo count"
-    },
-    {
-      "Field": "primHitscanShot",
-      "Label": "Prim Hitscan Shot",
-      "Type": "int",
-      "Description": "Primary is hitscan (0/1)"
-    },
-    {
-      "Field": "primHitscanTracer",
-      "Label": "Prim Hitscan Tracer",
-      "Type": "int",
-      "Description": "Primary hitscan tracer type"
-    },
-    {
-      "Field": "altHitscanShot",
-      "Label": "Alt Hitscan Shot",
-      "Type": "int",
-      "Description": "Alt-fire is hitscan (0/1)"
-    },
-    {
-      "Field": "altHitscanTracer",
-      "Label": "Alt Hitscan Tracer",
-      "Type": "int",
-      "Description": "Alt-fire hitscan tracer type"
+      "Field": "Icon",
+      "Label": "HUD Icon",
+      "Type": "shaderRef",
+      "Quoted": true,
+      "Required": true,
+      "AllowBlank": true,
+      "Description": "The line is mandatory, but \"\" keeps the icon of the replaced weapon."
     },
     {
       "Field": "NewHandsModel",
-      "Label": "New Hands Model",
+      "Label": "First-Person Hands Model",
       "Type": "modelRef",
       "Quoted": true,
-      "Description": "Hands model path"
+      "Description": "Replaces the first-person hands of the base weapon. First-Person Hand Model wins if both are set."
     },
     {
       "Field": "NewHandModel",
-      "Label": "New Hand Model",
+      "Label": "First-Person Hand Model",
       "Type": "modelRef",
       "Quoted": true,
-      "Description": "Hand model path (alias)"
+      "Description": "Another key for the first-person hands model. It wins over First-Person Hands Model if both are set."
     },
     {
       "Field": "NewBarrelModel",
-      "Label": "New Barrel Model",
+      "Label": "First-Person Barrel Model",
       "Type": "modelRef",
-      "Quoted": true,
-      "Description": "Barrel model path"
+      "Quoted": true
     },
     {
       "Field": "CorrectedWorldModel",
       "Label": "Corrected World Model",
       "Type": "modelRef",
       "Quoted": true,
-      "Description": "Corrected world model"
+      "Description": "The game stores this value but R22.7 never uses it."
     },
     {
-      "Field": "missileModel",
-      "Label": "Missile Model",
-      "Type": "modelRef",
-      "Quoted": true,
-      "Description": "Primary projectile model"
+      "Field": "primFireEnabled",
+      "Label": "Primary Fire",
+      "Type": "bool",
+      "Default": "1",
+      "Description": "On by default. 0 turns primary fire off."
     },
     {
-      "Field": "altMissileModel",
-      "Label": "Alt Missile Model",
-      "Type": "modelRef",
-      "Quoted": true,
-      "Description": "Alt-fire projectile model"
+      "Field": "altFireEnabled",
+      "Label": "Secondary Fire",
+      "Type": "bool",
+      "Default": "1",
+      "Description": "On by default. 0 turns secondary fire off."
     },
     {
-      "Field": "MuzzleEffect",
-      "Label": "Muzzle Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Primary muzzle flash effect"
+      "Field": "clipSize",
+      "Label": "Magazine Size",
+      "Type": "int",
+      "Description": "Shots before a reload. 0 keeps the size of the base weapon. With -1 the weapon has no magazine and fires straight from its ammo."
     },
     {
-      "Field": "AltMuzzleEffect",
-      "Label": "Alt Muzzle Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Alt-fire muzzle flash effect"
-    },
-    {
-      "Field": "missileEffect",
-      "Label": "Missile Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Primary projectile trail effect"
-    },
-    {
-      "Field": "AltmissileEffect",
-      "Label": "Altmissile Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Alt-fire projectile trail"
-    },
-    {
-      "Field": "missile3Effect",
-      "Label": "Missile3 Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Third missile effect variant"
-    },
-    {
-      "Field": "PowerupShotEffect",
-      "Label": "Powerup Shot Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Powerup shot effect"
-    },
-    {
-      "Field": "ChargeEffect",
-      "Label": "Charge Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Charging visual effect"
-    },
-    {
-      "Field": "missileMissEffect",
-      "Label": "Missile Miss Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Primary miss/wall impact"
-    },
-    {
-      "Field": "missileMissEffectEnhanced",
-      "Label": "Missile Miss Effect Enhanced",
-      "Type": "string",
-      "RefKind": "effect",
-      "Description": "Enhanced miss effect"
-    },
-    {
-      "Field": "altMissileMissEffect",
-      "Label": "Alt Missile Miss Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Alt-fire miss effect"
-    },
-    {
-      "Field": "altMissileMissEffectEnhanced",
-      "Label": "Alt Missile Miss Effect Enhanced",
-      "Type": "string",
-      "RefKind": "effect",
-      "Description": "Alt enhanced miss effect"
-    },
-    {
-      "Field": "missileHitHumanEffect",
-      "Label": "Missile Hit Human Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Primary hit human effect"
-    },
-    {
-      "Field": "missileHitDroidEffect",
-      "Label": "Missile Hit Droid Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Primary hit droid effect"
-    },
-    {
-      "Field": "altMissileHitHumanEffect",
-      "Label": "Alt Missile Hit Human Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Alt hit human effect"
-    },
-    {
-      "Field": "altMissileHitDroidEffect",
-      "Label": "Alt Missile Hit Droid Effect",
-      "Type": "effectRef",
-      "Quoted": true,
-      "Description": "Alt hit droid effect"
-    },
-    {
-      "Field": "disruptorBeam1",
-      "Label": "Disruptor Beam1",
-      "Type": "string",
-      "Quoted": true,
-      "Description": "Disruptor beam effect 1"
-    },
-    {
-      "Field": "disruptorBeam2",
-      "Label": "Disruptor Beam2",
-      "Type": "string",
-      "Quoted": true,
-      "Description": "Disruptor beam effect 2"
-    },
-    {
-      "Field": "FlashSound0",
-      "Label": "Flash Sound0",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Primary fire sound 1"
-    },
-    {
-      "Field": "FlashSound1",
-      "Label": "Flash Sound1",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Primary fire sound 2"
-    },
-    {
-      "Field": "FlashSound2",
-      "Label": "Flash Sound2",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Primary fire sound 3"
-    },
-    {
-      "Field": "FlashSound3",
-      "Label": "Flash Sound3",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Primary fire sound 4"
-    },
-    {
-      "Field": "AltFlashSound0",
-      "Label": "Alt Flash Sound0",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt-fire sound 1"
-    },
-    {
-      "Field": "AltFlashSound1",
-      "Label": "Alt Flash Sound1",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt-fire sound 2"
-    },
-    {
-      "Field": "AltFlashSound2",
-      "Label": "Alt Flash Sound2",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt-fire sound 3"
-    },
-    {
-      "Field": "AltFlashSound3",
-      "Label": "Alt Flash Sound3",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt-fire sound 4"
-    },
-    {
-      "Field": "ChargeSound",
-      "Label": "Charge Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Charging sound"
-    },
-    {
-      "Field": "primChargeSound",
-      "Label": "Prim Charge Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Primary charge sound"
-    },
-    {
-      "Field": "altChargeSound",
-      "Label": "Alt Charge Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt charge sound"
-    },
-    {
-      "Field": "SelectSound",
-      "Label": "Select Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Weapon select sound"
-    },
-    {
-      "Field": "missileSound",
-      "Label": "Missile Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Projectile flight sound"
-    },
-    {
-      "Field": "altMissileSound",
-      "Label": "Alt Missile Sound",
-      "Type": "soundRef",
-      "Quoted": true,
-      "Description": "Alt projectile sound"
+      "Field": "customAmmo",
+      "Label": "Ammo",
+      "Type": "int",
+      "Description": "Ammo the player spawns with for this weapon. 0 keeps the normal amount."
     },
     {
       "Field": "ReloadTimeModifier",
-      "Label": "Reload Time Modifier",
+      "Label": "Reload Time",
       "Type": "float",
-      "Description": "Reload time multiplier"
+      "Description": "Multiplier for the reload time. 0.5 halves it and 0 reloads at once. A minus sign is ignored. Leave it out to keep the normal time."
     },
     {
       "Field": "damageMod",
-      "Label": "Damage Mod",
+      "Label": "Damage",
       "Type": "float",
-      "Description": "Damage multiplier"
+      "Description": "Damage multiplier. The default is 1. 0 deals no damage."
     },
     {
       "Field": "velocityMod",
-      "Label": "Velocity Mod",
+      "Label": "Projectile Speed",
       "Type": "float",
-      "Description": "Projectile velocity multiplier"
+      "Description": "Speed multiplier for projectiles. The default is 1."
     },
     {
       "Field": "rateMod",
-      "Label": "Rate Mod",
+      "Label": "Attack Delay",
       "Type": "float",
-      "Description": "Fire rate multiplier"
+      "Description": "Multiplier for the time between shots. The default is 1."
     },
     {
       "Field": "splashDamage",
       "Label": "Splash Damage",
       "Type": "int",
-      "Description": "Splash damage override (-1 = use base weapon)"
+      "Description": "Damage of the explosion. -1, the default, keeps the normal value."
     },
     {
       "Field": "splashRadius",
       "Label": "Splash Radius",
       "Type": "int",
-      "Description": "Splash radius override (-1 = use base weapon)"
+      "Description": "Size of the explosion. -1, the default, keeps the normal value."
     },
     {
-      "Field": "FPBlockMinMult",
-      "Label": "F P Block Min Mult",
-      "Type": "float",
-      "Description": "FP block min multiplier"
+      "Field": "isMinigun",
+      "Label": "Minigun",
+      "Type": "bool",
+      "Description": "Treats the weapon as a minigun."
     },
     {
-      "Field": "FPBlockMaxMult",
-      "Label": "F P Block Max Mult",
-      "Type": "float",
-      "Description": "FP block max multiplier"
+      "Field": "primHitscanShot",
+      "Label": "Primary Hitscan",
+      "Type": "bool",
+      "Description": "Primary shots hit at once instead of flying."
     },
     {
-      "Field": "FPNoBlockMinMult",
-      "Label": "F P No Block Min Mult",
-      "Type": "float",
-      "Description": "FP no-block min multiplier"
+      "Field": "primHitscanTracer",
+      "Label": "Primary Tracer",
+      "Type": "int",
+      "Description": "How often primary hitscan shots draw a tracer. 0, the default, never does and 10 or more always does. From 1 to 9, higher values draw fewer."
     },
     {
-      "Field": "FPNoBlockMaxMult",
-      "Label": "F P No Block Max Mult",
-      "Type": "float",
-      "Description": "FP no-block max multiplier"
+      "Field": "altHitscanShot",
+      "Label": "Secondary Hitscan",
+      "Type": "bool",
+      "Description": "Secondary shots hit at once instead of flying."
     },
     {
-      "Field": "FPChargeMult",
-      "Label": "F P Charge Mult",
-      "Type": "float",
-      "Description": "FP charge multiplier"
+      "Field": "altHitscanTracer",
+      "Label": "Secondary Tracer",
+      "Type": "int",
+      "Description": "How often secondary hitscan shots draw a tracer. 0, the default, never does and 10 or more always does. From 1 to 9, higher values draw fewer."
     },
     {
       "Field": "FPMult",
-      "Label": "F P Mult",
+      "Label": "Force Point Drain",
       "Type": "float",
-      "Description": "General FP multiplier"
+      "Description": "Multiplier for the Force points a saber user loses when stopping a shot from this weapon. If set, the game ignores the five fields below. It applies twice to charged shots. 0 means not set."
+    },
+    {
+      "Field": "FPChargeMult",
+      "Label": "Charged Force Point Drain",
+      "Type": "float",
+      "Description": "Multiplier for charged shots, on top of the fields below. 0 means not set."
+    },
+    {
+      "Field": "FPBlockMinMult",
+      "Label": "Lowest Drain When Blocked",
+      "Type": "float",
+      "Description": "Multiplier for distant shots, from 600 units, while the saber user holds block. 0 means not set."
+    },
+    {
+      "Field": "FPBlockMaxMult",
+      "Label": "Highest Drain When Blocked",
+      "Type": "float",
+      "Description": "Multiplier for close shots, up to 200 units, while the saber user holds block. 0 means not set."
+    },
+    {
+      "Field": "FPNoBlockMinMult",
+      "Label": "Lowest Drain Without Block",
+      "Type": "float",
+      "Description": "Multiplier for distant shots, from 600 units, while the saber user does not hold block. 0 means not set."
+    },
+    {
+      "Field": "FPNoBlockMaxMult",
+      "Label": "Highest Drain Without Block",
+      "Type": "float",
+      "Description": "Multiplier for close shots, up to 200 units, while the saber user does not hold block. 0 means not set."
     },
     {
       "Field": "primGore",
-      "Label": "Prim Gore",
-      "Type": "int",
-      "Description": "Primary fire gore (0/1)"
+      "Label": "Primary Gore",
+      "Type": "bool",
+      "Description": "Hits leave the wound mark that the victim's model defines in its gore.cfg instead of a burn mark. Models without one keep the burn mark."
     },
     {
       "Field": "altGore",
-      "Label": "Alt Gore",
-      "Type": "int",
-      "Description": "Alt-fire gore (0/1)"
+      "Label": "Secondary Gore",
+      "Type": "bool",
+      "Description": "Same as Primary Gore, for secondary shots."
+    },
+    {
+      "Field": "missileModel",
+      "Label": "Primary Projectile Model",
+      "Type": "modelRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altMissileModel",
+      "Label": "Secondary Projectile Model",
+      "Type": "modelRef",
+      "Quoted": true
+    },
+    {
+      "Field": "MuzzleEffect",
+      "Label": "Primary Muzzle Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltMuzzleEffect",
+      "Label": "Secondary Muzzle Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missileEffect",
+      "Label": "Primary Projectile Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltmissileEffect",
+      "Label": "Secondary Projectile Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missile3Effect",
+      "Label": "Third Projectile Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Replaces the primary projectile effect on strengthened shots, such as a full shot from dual pistols. In R22.7 only pistol projectiles have them."
+    },
+    {
+      "Field": "PowerupShotEffect",
+      "Label": "Powered-Up Shot Effect",
+      "Type": "effectRef",
+      "Quoted": true,
+      "Description": "Replaces the secondary projectile effect on shots charged for at least one second. In R22.7 only pistol projectiles have them."
+    },
+    {
+      "Field": "ChargeEffect",
+      "Label": "Charge Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missileMissEffect",
+      "Label": "Primary Wall Hit Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missileMissEffectEnhanced",
+      "Label": "Enhanced Primary Wall Hit Effect",
+      "Type": "string",
+      "RefKind": "effect",
+      "Description": "Used instead of Primary Wall Hit Effect when the player has cg_enhancedEffects on. Without a normal effect, everyone sees this one."
+    },
+    {
+      "Field": "altMissileMissEffect",
+      "Label": "Secondary Wall Hit Effect",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altMissileMissEffectEnhanced",
+      "Label": "Enhanced Secondary Wall Hit Effect",
+      "Type": "string",
+      "RefKind": "effect",
+      "Description": "Used instead of Secondary Wall Hit Effect when the player has cg_enhancedEffects on. Without a normal effect, everyone sees this one."
+    },
+    {
+      "Field": "missileHitHumanEffect",
+      "Label": "Primary Hit Effect on Humans",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missileHitDroidEffect",
+      "Label": "Primary Hit Effect on Droids",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altMissileHitHumanEffect",
+      "Label": "Secondary Hit Effect on Humans",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altMissileHitDroidEffect",
+      "Label": "Secondary Hit Effect on Droids",
+      "Type": "effectRef",
+      "Quoted": true
+    },
+    {
+      "Field": "disruptorBeam1",
+      "Label": "First Disruptor Beam",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Shader that the game loads. No use of it was found in R22.7, so its effect is unknown."
+    },
+    {
+      "Field": "disruptorBeam2",
+      "Label": "Second Disruptor Beam",
+      "Type": "string",
+      "Quoted": true,
+      "Description": "Shader that the game loads. No use of it was found in R22.7, so its effect is unknown."
+    },
+    {
+      "Field": "FlashSound0",
+      "Label": "Primary Fire Sound 1",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "FlashSound1",
+      "Label": "Primary Fire Sound 2",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "FlashSound2",
+      "Label": "Primary Fire Sound 3",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "FlashSound3",
+      "Label": "Primary Fire Sound 4",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltFlashSound0",
+      "Label": "Secondary Fire Sound 1",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltFlashSound1",
+      "Label": "Secondary Fire Sound 2",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltFlashSound2",
+      "Label": "Secondary Fire Sound 3",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "AltFlashSound3",
+      "Label": "Secondary Fire Sound 4",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "ChargeSound",
+      "Label": "Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "primChargeSound",
+      "Label": "Primary Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altChargeSound",
+      "Label": "Secondary Charge Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "SelectSound",
+      "Label": "Weapon Switch Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "missileSound",
+      "Label": "Primary Projectile Sound",
+      "Type": "soundRef",
+      "Quoted": true
+    },
+    {
+      "Field": "altMissileSound",
+      "Label": "Secondary Projectile Sound",
+      "Type": "soundRef",
+      "Quoted": true
     },
     {
       "Field": "hasAnimOverrides",
-      "Label": "Has Anim Overrides",
-      "Type": "int",
-      "Description": "Enable anim overrides (0/1)"
-    },
-    {
-      "Field": "animReady",
-      "Label": "Anim Ready",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready animation"
-    },
-    {
-      "Field": "animReadyWalk",
-      "Label": "Anim Ready Walk",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready walk animation"
-    },
-    {
-      "Field": "animReadyNoAmmo",
-      "Label": "Anim Ready No Ammo",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready no-ammo animation"
-    },
-    {
-      "Field": "animReadyZoom",
-      "Label": "Anim Ready Zoom",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready zoom animation"
-    },
-    {
-      "Field": "animReadyRun",
-      "Label": "Anim Ready Run",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready run animation"
-    },
-    {
-      "Field": "animReadyZoomRun",
-      "Label": "Anim Ready Zoom Run",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Ready zoom-run animation"
-    },
-    {
-      "Field": "animAttack",
-      "Label": "Anim Attack",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Attack animation"
-    },
-    {
-      "Field": "animAttackWalk",
-      "Label": "Anim Attack Walk",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Attack walk animation"
-    },
-    {
-      "Field": "animAttackZoom",
-      "Label": "Anim Attack Zoom",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Attack zoom animation"
-    },
-    {
-      "Field": "animAttackRun",
-      "Label": "Anim Attack Run",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Attack run animation"
-    },
-    {
-      "Field": "animAttackZoomRun",
-      "Label": "Anim Attack Zoom Run",
-      "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Attack zoom-run animation"
+      "Label": "Custom Animations",
+      "Type": "bool",
+      "Description": "Turns on the animations below. Without it the game ignores them."
     },
     {
       "Field": "animStand",
-      "Label": "Anim Stand",
+      "Label": "Stand",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Standing animation"
+      "EnumRef": "animations"
     },
     {
-      "Field": "animCharge",
-      "Label": "Anim Charge",
+      "Field": "animReady",
+      "Label": "Hold",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Charging animation"
+      "EnumRef": "animations"
     },
     {
-      "Field": "typeCharge",
-      "Label": "Type Charge",
-      "Type": "int",
-      "Description": "Charge type (0=none, 1=regular, 2=continue)"
+      "Field": "animReadyWalk",
+      "Label": "Hold While Walking",
+      "Type": "string",
+      "EnumRef": "animations"
     },
     {
-      "Field": "animRunAttackR",
-      "Label": "Anim Run Attack R",
+      "Field": "animReadyRun",
+      "Label": "Hold While Running",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Run attack right (dual)"
+      "EnumRef": "animations"
     },
     {
-      "Field": "animRunAttackL",
-      "Label": "Anim Run Attack L",
+      "Field": "animReadyNoAmmo",
+      "Label": "Hold Without Ammo",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Run attack left (dual)"
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animReadyZoom",
+      "Label": "Hold While Zoomed",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animReadyZoomRun",
+      "Label": "Hold While Zoomed and Running",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animAttack",
+      "Label": "Fire",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animAttackWalk",
+      "Label": "Fire While Walking",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animAttackRun",
+      "Label": "Fire While Running",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animAttackZoom",
+      "Label": "Fire While Zoomed",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animAttackZoomRun",
+      "Label": "Fire While Zoomed and Running",
+      "Type": "string",
+      "EnumRef": "animations"
     },
     {
       "Field": "animWalkAttackR",
-      "Label": "Anim Walk Attack R",
+      "Label": "Right Hand Fire While Walking",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Walk attack right (dual)"
+      "EnumRef": "animations"
     },
     {
       "Field": "animWalkAttackL",
-      "Label": "Anim Walk Attack L",
+      "Label": "Left Hand Fire While Walking",
       "Type": "string",
-      "EnumRef": "animations",
-      "Description": "Walk attack left (dual)"
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animRunAttackR",
+      "Label": "Right Hand Fire While Running",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animRunAttackL",
+      "Label": "Left Hand Fire While Running",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "animCharge",
+      "Label": "Charge",
+      "Type": "string",
+      "EnumRef": "animations"
+    },
+    {
+      "Field": "typeCharge",
+      "Label": "Charge Animation Type",
+      "Type": "int",
+      "Description": "How the charge animation plays. 0 plays none, 1 starts it and 2 keeps it running without a restart. Without a value, the base weapon decides. Needs Custom Animations."
     },
     {
       "Field": "idleAnim",
-      "Label": "Idle Anim (Deprecated)",
+      "Label": "Idle Animation (Deprecated)",
       "Type": "string",
-      "Description": "Deprecated: MB2 no longer reads this key, so it has no effect. It set the idle animation. Use animReady with hasAnimOverrides 1 instead."
+      "Description": "No longer read by the game. Set Custom Animations to 1 and use animReady."
     },
     {
       "Field": "firingAnim",
-      "Label": "Firing Anim (Deprecated)",
+      "Label": "Firing Animation (Deprecated)",
       "Type": "string",
-      "Description": "Deprecated: MB2 no longer reads this key, so it has no effect. It set the firing animation. Use animAttack with hasAnimOverrides 1 instead."
+      "Description": "No longer read by the game. Set Custom Animations to 1 and use animAttack."
     }
   ]
 }

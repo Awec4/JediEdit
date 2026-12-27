@@ -23,7 +23,7 @@
     {
       "Value": "MB_ATT_DISP_ARMOR",
       "Label": "Armor Dispenser",
-      "Description": "Hold Use on an ally to restore their armor.",
+      "Description": "Refills the armor of an ally while you hold Use on them.",
       "LevelEffects": [
         "Restore 2 points every 250 ms.",
         "Restore 4 points every 250 ms.",
@@ -33,7 +33,7 @@
     {
       "Value": "MB_ATT_DISP_BLOCK",
       "Label": "Block Point Dispenser",
-      "Description": "Hold Use on an ally to restore their block points.",
+      "Description": "Refills the block points of an ally, up to 100, while you hold Use on them.",
       "LevelEffects": [
         "Restore 2 points every 250 ms.",
         "Restore 4 points every 250 ms.",
@@ -42,8 +42,8 @@
     },
     {
       "Value": "MB_ATT_DISP_FORCE",
-      "Label": "Resource Dispenser",
-      "Description": "Hold Use on an ally to restore their Force or other class resource.",
+      "Label": "Force and Resource Dispenser",
+      "Description": "Refills the Force or other class resource of an ally while you hold Use on them.",
       "LevelEffects": [
         "Restore 2 points every 250 ms.",
         "Restore 4 points every 250 ms.",
@@ -53,28 +53,18 @@
     {
       "Value": "MB_ATT_DISP_HEALTH",
       "Label": "Health Dispenser",
-      "Description": "Hold Use on an ally to restore their health.",
+      "Description": "Refills the health of an ally while you hold Use on them.",
       "LevelEffects": [
         "Restore 2 points every 250 ms.",
         "Restore 4 points every 250 ms.",
         "Restore 6 points every 250 ms."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#drop_ammo"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#drop_armor"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#drop_block"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#drop_force"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#drop_health"
-    },
+    { "ValuesRef": "attributes/incomplete#drop_ammo" },
+    { "ValuesRef": "attributes/incomplete#drop_armor" },
+    { "ValuesRef": "attributes/incomplete#drop_block" },
+    { "ValuesRef": "attributes/incomplete#drop_force" },
+    { "ValuesRef": "attributes/incomplete#drop_health" },
     {
       "Value": "MB_ATT_SUPPLYDROP",
       "Label": "Supply Drop",
@@ -113,14 +103,12 @@
     {
       "Value": "MB_ATT_PETCONTROL",
       "Label": "Pet Control",
-      "Description": "Lets the class control NPCs spawned via MB_ATT_SPAWNER.",
-      "MaxRank": 1
+      "Description": "Lets the player take over the NPC they spawned, with its weapons and abilities, while their own character stands idle. Placed assault sentries work too. Added in MB2 R22.0."
     },
     {
       "Value": "MB_ATT_SLAVE",
-      "Label": "Pet Control Target",
-      "Description": "Attribute for controlling NPC pets.",
-      "MaxRank": 0
+      "Label": "Follow or Guard Orders",
+      "Description": "For NPCs, in their .npc file. The player who spawned the NPC can press Use on it to switch between following and standing guard. Added in MB2 R22.2."
     },
     {
       "Value": "MB_ATT_RADAR",
@@ -157,7 +145,7 @@
     },
     {
       "Value": "MB_ATT_USE_DISTANCE",
-      "Label": "Extended Interaction",
+      "Label": "Use Key Reach",
       "Description": "Extends the reach of the Use key beyond the standard 64 units. Each rank adds 32 units.",
       "LevelEffects": [
         "Reach 96 units.",
@@ -165,8 +153,6 @@
         "Reach 160 units."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#data_spikes"
-    }
+    { "ValuesRef": "attributes/incomplete#data_spikes" }
   ]
 }

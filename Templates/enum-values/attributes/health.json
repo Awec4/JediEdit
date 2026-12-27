@@ -85,20 +85,10 @@
       "Label": "Stimpack",
       "Description": "Grants the Stimpack inventory item. Temporarily boosts movement speed and grants 30 temporary health for 20 seconds."
     },
-    {
-      "ValuesRef": "attributes/incomplete#stim_ammo"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#stim_armor"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#stim_block"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#stim_force"
-    },
-    {
-      "ValuesRef": "attributes/incomplete#stim_health"
-    }
+    { "ValuesRef": "attributes/incomplete#stim_ammo" },
+    { "ValuesRef": "attributes/incomplete#stim_armor" },
+    { "ValuesRef": "attributes/incomplete#stim_block" },
+    { "ValuesRef": "attributes/incomplete#stim_force" },
+    { "ValuesRef": "attributes/incomplete#stim_health" }
   ]
 }

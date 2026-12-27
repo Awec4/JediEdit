@@ -65,6 +65,11 @@
       ]
     },
     {
+      "Value": "MB_RES_STABILITY",
+      "Label": "Stability Resource",
+      "Description": "Listed next to the other MB_RES_* names in the R22.7 game files, but not described in the release notes. MB_ATT_CYBERNETICS is the documented way to get Stability."
+    },
+    {
       "Value": "MB_RES_STAMINA",
       "Label": "Stamina Resource",
       "Description": "Gives the class a stamina resource. Works like MB_ATT_STAMINA for recovery and drain and takes priority over it.",
@@ -74,8 +79,6 @@
         "Recover 9 points per second at rest or 5 while moving."
       ]
     },
-    {
-      "ValuesRef": "attributes/incomplete#heat_dumps"
-    }
+    { "ValuesRef": "attributes/incomplete#heat_dumps" }
   ]
 }

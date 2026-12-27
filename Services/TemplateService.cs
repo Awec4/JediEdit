@@ -179,6 +179,11 @@ public sealed class FieldTemplate
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? MinLevel { get; set; }
+
+    /// <summary>Level the game uses for an <c>enumLevels</c> token without one; 1 when omitted.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? OmittedLevel { get; set; }
     public int? MaxLevel { get; set; }
     public bool Multi { get; set; }
     public bool Quoted { get; set; }
@@ -474,6 +479,10 @@ public sealed record EnumValue(
     /// <summary>Specials an MB2 class has in slots 1-4 when it omits them. Null when unknown.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string>? DefaultSpecials { get; init; }
+
+    /// <summary>The same for melee slots 1-4. Null when there are none or DefaultSpecials is null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string>? DefaultMeleeSpecials { get; init; }
 
     /// <summary>Resource an MB2 class has without a resource key or attribute. Null when unknown.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

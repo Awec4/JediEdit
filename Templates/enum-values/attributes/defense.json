@@ -99,7 +99,7 @@
     },
     {
       "Value": "MB_ATT_ANTI_MT",
-      "Label": "Anti-Mind Trick",
+      "Label": "See Through Mind Trick",
       "Description": "Counters enemies hidden by Mind Trick.",
       "LevelEffects": [
         "Shows Mind Tricked enemies as a faint shimmer.",
@@ -108,7 +108,7 @@
     },
     {
       "Value": "MB_ATT_DMG_TAKEN_MULTIPLIER",
-      "Label": "Damage Taken Multiplier",
+      "Label": "Incoming Damage Multiplier",
       "Description": "Selects the incoming damage multiplier. Values below 1 reduce damage. The class’s rankDmgTaken list defines the values.",
       "LevelEffects": [
         "Use the first rankDmgTaken value.",
@@ -118,7 +118,7 @@
     },
     {
       "Value": "MB_ATT_KB_TAKEN_MULTIPLIER",
-      "Label": "Knockback Taken Multiplier",
+      "Label": "Incoming Knockback Multiplier",
       "Description": "Selects the multiplier for knockback received. Values below 1 reduce knockback. The class’s rankKbTaken list defines the values.",
       "LevelEffects": [
         "Use the first rankKbTaken value.",
@@ -129,14 +129,12 @@
     {
       "Value": "MB_ATT_PSHIELD",
       "Label": "Personal Energy Shield",
-      "Description": "Activates a 20-second 50% damage-reduction shield.",
-      "MaxRank": 1
+      "Description": "Grants the Personal Energy Shield item, which can be used once. It halves incoming damage for 20 seconds. Projectile rifle shots are only reduced by 20%. Melee, disruptor, ion, poison and pulse damage ignore it. Added in MB2 R22.0."
     },
     {
       "Value": "MB_ATT_TEMP_PSHIELD",
-      "Label": "Single-use Personal Shields",
-      "Description": "Number of single-use personal shields.",
-      "MaxRank": 0,
+      "Label": "Quick Personal Energy Shield",
+      "Description": "A shield for a class special that halves incoming damage for 10 seconds. Slugs and flechettes are only reduced by 20%. Melee, ion and poison damage ignore it. Each rank adds one use. Added in MB2 R22.5.",
       "SpecialBinding": {
         "Specials": ["EAS_HI_TEMP_PSHIELD"]
       }
@@ -183,7 +181,7 @@
     },
     {
       "Value": "MB_ATT_DEKA_HULL",
-      "Label": "Droideka Hull",
+      "Label": "Droideka Hull Points",
       "Description": "Sets the Droideka’s hull points. The hull has 260 points without it.",
       "LevelEffects": [
         "390 hull points.",
@@ -193,7 +191,7 @@
     },
     {
       "Value": "MB_ATT_DEKA_SHIELD",
-      "Label": "Droideka Shield",
+      "Label": "Droideka Shield Points",
       "Description": "Sets the Droideka’s shield points. The shield has 260 points without it.",
       "LevelEffects": [
         "390 shield points.",

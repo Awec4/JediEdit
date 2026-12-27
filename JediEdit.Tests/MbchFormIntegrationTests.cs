@@ -361,7 +361,7 @@ public class MbchFormIntegrationTests : TempFolderTests
         clipSize.Value = "not-a-number";
         form.Commit();
 
-        Assert.Contains("Clip Size", form.Error);
+        Assert.Contains("Magazine Size", form.Error);
         Assert.Contains("not a valid integer", form.Error);
     }
 
@@ -383,7 +383,7 @@ public class MbchFormIntegrationTests : TempFolderTests
 
         Assert.True(clipSize.HasError);
         Assert.Contains("not a valid integer", clipSize.Error);
-        Assert.Contains("Clip Size", form.Error);
+        Assert.Contains("Magazine Size", form.Error);
         Assert.Contains("not a valid integer", form.Error);
 
         clipSize.Value = "5";
@@ -391,6 +391,6 @@ public class MbchFormIntegrationTests : TempFolderTests
         form.Commit();
 
         Assert.False(clipSize.HasError);
-        Assert.DoesNotContain("Clip Size", form.Error);
+        Assert.DoesNotContain("Magazine Size", form.Error);
     }
 }

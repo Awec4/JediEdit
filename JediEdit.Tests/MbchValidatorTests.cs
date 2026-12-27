@@ -104,7 +104,7 @@ public class MbchValidatorTests
         Assert.Equal(raw, doc.Serialize());
         Assert.DoesNotContain(MbchValidator.Validate(doc, template, enums, raw), i => i.Field == "attributes");
         vm.Rows.Single(r => r.Token == "MB_ATT_PISTOL").Enabled = true;
-        Assert.Equal("MB_ATT_GLOP_NADE|MB_ATT_DATA_SPIKES,2|MB_ATT_PISTOL", vm.Value);
+        Assert.Equal("mb_att_glop_nade | MB_ATT_DATA_SPIKES,2|MB_ATT_PISTOL", vm.Value);
         var powers = template.Fields.Single(f => f.Field == "forcepowers");
         var editor = new LevelsFieldViewModel(powers, "FP_PROJECTION,1", enums, false, () => { });
         Assert.True(editor.HasIncompleteOptions);
@@ -217,7 +217,7 @@ public class MbchValidatorTests
         Assert.False(allPowers.CanToggle);
         heal.Enabled = false;
         allPowers.Enabled = true;
-        Assert.Equal("FP_ALL", editor.Value);
+        Assert.Equal("fp_all", editor.Value);
     }
 
     [Theory]

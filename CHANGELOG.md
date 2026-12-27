@@ -30,6 +30,7 @@ releases yet; changes are grouped under Unreleased.
   that the active game's forms offer. Search it from the toolbar, or open it at a field's value with
   the **?** button, **Shift+F1** or the right-click menu. Values without a description are marked.
 - Force powers have descriptions and level effects, checked against each game's source.
+- The MB2 lists include `MB_ATT_FP_DARKRAGE`, `MB_RES_STABILITY` and `PW_PSHIELD`.
 - A **References** tab lists the entries that refer to the selected one, with the fields they do so in.
 - Form fields that name another asset have a **Go to** button. It selects the entry in the file list,
   or shows a model, skin, sound or image in the **Assets** window.
@@ -91,6 +92,12 @@ releases yet; changes are grouped under Unreleased.
 
 ### Fixed
 
+- The default specials of the Commander, Elite Trooper, Shock Trooper and Operative and the default resource
+  of the last two match MB2 R22.7. Checks for unusable abilities and the regeneration note use them.
+- Warnings about unusable abilities know the melee specials that Bounty Hunter, Wookiee, Sith, Jedi and ARC Trooper
+  have by default. The wrist flamethrower needs `EAS_HI_FLAME`, other thrower specials no longer count.
+- The regeneration note picks the right resource when attributes grant Stability together with another one.
+- `MB_ATT_UGL` ranks above 3 are no longer reported as errors.
 - Links between maps, teams and classes, including **Used by maps**, follow edits and reverts.
   They used to describe the files as they were loaded.
 - Closing with unsaved edits offers **Save…** as well as **Discard** and **Cancel**.
@@ -181,6 +188,29 @@ releases yet; changes are grouped under Unreleased.
 
 ### Changed
 
+- The `.mbch` form has new labels and help and separate tabs for **Rank Values**, **Lives & Limits** and
+  **Jetpack**. The HUD icons of the class specials and the melee moves are lists, on/off settings are checkboxes,
+  and **Freeze Strength** (`held_freeze_stacks`) is new.
+- Help for the respawn, player color, icon overlay and `WeaponInfo` fields of `.mbch` files says what MB2 R22.7 does with
+  them, and names the ones it does not use.
+- Editing one attribute or Force power no longer changes the spelling of the others or drops repeated entries.
+- The point budget of `.mbch` classes includes `c_att_N` lines and shows the most expensive selection the
+  class allows, taking exclusive skills and single specializations into account.
+- **Regenerate description** has a new format and no longer discards text without a **Details:** line. It also keeps
+  text around a handwritten health line and handwritten sections without a list.
+- The `.mbch` form shows attributes without a rank as rank 3, which is what the game uses, instead of 1. Choosing
+  rank 1 now writes it to the file.
+- Changing one level in a list keeps the spaces at the start and end of the list.
+- The **Weapon Flags** tab names weapons the same way as the weapons list.
+- MB2 classes, weapons, items, powerups, saber styles and many attributes have new names and
+  descriptions, checked against the R22.7 game files and release notes. Rank limits without evidence
+  were removed.
+- The `.mbch` template, the MB2 value lists, the point budget and the description generator were rewritten from the
+  R22.7 game files, release notes and JediEdit's own rules. They replace material adapted from mbii-foundry. Its notice
+  and license stay until the replacement has been reviewed.
+- Items and powerups are only offered in games that recognize them. The health and ammo dispensers are not
+  in the MB2 list, and MB2-only items are not in the JA and SWGL lists. Medic classes and `HI_YSALIMIRI`
+  are marked **(incomplete)**, because the game does not recognize them.
 - JediEdit now targets .NET 10, because support for .NET 8 has ended. Building it needs the .NET 10 SDK.
 - Large profiles load much faster. The file list appears first, and files are checked
   for issues in the background while you work. Adding or renaming blocks in **Raw**,

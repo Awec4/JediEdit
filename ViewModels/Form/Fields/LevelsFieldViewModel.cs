@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -9,94 +10,38 @@ using ReactiveUI;
 namespace JediEdit.ViewModels;
 
 /// <summary>
-/// enumLevels editor mirroring mbii-foundry's attribute grid: every enum value
-/// renders as a toggle row with a level entry; the value is the pipe-joined
-/// "TOKEN,level" list of enabled rows.
+/// Editor for a pipe list of names with optional levels (<c>NAME,2|NAME</c>). Every entry of the
+/// file gets its own row, followed by the unused names of the enum. An entry the user did not
+/// change is written back exactly as it was read, including unknown and repeated names.
 /// </summary>
 public sealed class LevelsFieldViewModel : FieldViewModel
 {
+    // A blank value would make the parser read the next line, so fields that know "0" fall back to it.
     private readonly string _emptyValue;
 
     public LevelsFieldViewModel(FieldTemplate template, string value, EnumDataService enums, bool isTopLevel, Action changed)
         : base(template, value, isTopLevel, changed)
     {
-        var options = enums.GetFieldValues(template);
-        Rows = [];
         _emptyValue = !string.IsNullOrWhiteSpace(value) && template.IsStandalone("0") ? "0" : string.Empty;
 
-        // Authored tokens in file order, deduplicated case-insensitively, with
-        // whether each authored level was explicit (TOKEN,level) or omitted
-        // (bare TOKEN). Untouched rows keep their authored form when the value
-        // is rebuilt; the old dictionary-enumeration code lost the file order
-        // and rewrote every bare token as TOKEN,1 (including FP_ALL).
-        var authoredOrder = new List<string>();
-        var authored = new Dictionary<string, (string Level, bool HasExplicitLevel)>(StringComparer.OrdinalIgnoreCase);
-        foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            int comma = token.IndexOf(',');
-            string id = (comma > 0 ? token[..comma] : token).Trim();
-            string level = (comma > 0 ? token[(comma + 1)..].Trim() : string.Empty);
-            if (id.Length == 0 || authored.ContainsKey(id))
-            {
-                continue;
-            }
+        string omittedLevel = (template.OmittedLevel ?? 1).ToString(CultureInfo.InvariantCulture);
+        var known = enums.GetFieldValues(template);
+        var rows = value.Split('|').Where(entry => !string.IsNullOrWhiteSpace(entry))
+            .Select(entry => LevelRowViewModel.FromFile(entry, known, omittedLevel)).ToList();
+        var used = rows.Select(row => row.Token).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        rows.AddRange(known.Where(v => !used.Contains(v.Value))
+            .Select(v => LevelRowViewModel.Unused(v, omittedLevel)));
 
-            authoredOrder.Add(id);
-            authored[id] = (level.Length > 0 ? level : "1", HasExplicitLevel: comma > 0 && level.Length > 0);
-        }
-
-        foreach (string id in authoredOrder)
-        {
-            var (level, hasExplicitLevel) = authored[id];
-            var match = options.FirstOrDefault(v => v.Value.Equals(id, StringComparison.OrdinalIgnoreCase));
-            var row = new LevelRowViewModel(match?.Value ?? id, match?.DisplayLabel ?? id, true, level,
-                hasExplicitLevel, match?.IsIncomplete == true) { Documentation = match };
-            Rows.Add(row);
-        }
-
-        foreach (var enumValue in options)
-        {
-            if (authored.ContainsKey(enumValue.Value))
-            {
-                continue;
-            }
-
-            var row = new LevelRowViewModel(enumValue.Value, enumValue.DisplayLabel, false,
-                isIncomplete: enumValue.IsIncomplete) { Documentation = enumValue };
-            Rows.Add(row);
-        }
-
-        HasIncompleteOptions = Rows.Any(row => row.IsIncomplete);
-        foreach (var row in Rows)
+        Rows = new ObservableCollection<LevelRowViewModel>(rows);
+        HasIncompleteOptions = rows.Any(row => row.IsIncomplete);
+        foreach (var row in rows)
         {
             row.IsStandalone = template.IsStandalone(row.Token);
-            row.PropertyChanged += (_, args) =>
-            {
-                if (args.PropertyName == nameof(LevelRowViewModel.Enabled))
-                {
-                    row.IsVisible = !row.IsIncomplete || row.Enabled || ShowIncomplete;
-                    RefreshChoices();
-                }
-                if (args.PropertyName is nameof(LevelRowViewModel.Enabled) or nameof(LevelRowViewModel.Level))
-                    OnLevelsChanged();
-            };
+            row.PropertyChanged += (_, e) => OnRowChanged(row, e.PropertyName);
         }
-        RefreshChoices();
+
+        UpdateAvailability();
         EndInit();
-    }
-
-    private void RefreshChoices()
-    {
-        if (FieldTemplate.StandaloneValues is not { Count: > 0 })
-            return;
-
-        bool standalone = Rows.Any(r => r.Enabled && r.IsStandalone);
-        bool individual = Rows.Any(r => r.Enabled && !r.IsStandalone);
-        foreach (var row in Rows)
-        {
-            // Authored conflicts can always be unchecked without discarding other choices.
-            row.CanToggle = row.Enabled || (!standalone && (!row.IsStandalone || !individual));
-        }
     }
 
     public ObservableCollection<LevelRowViewModel> Rows { get; }
@@ -110,8 +55,10 @@ public sealed class LevelsFieldViewModel : FieldViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _showIncomplete, value);
-            foreach (var row in Rows.Where(r => r.IsIncomplete))
-                row.IsVisible = row.Enabled || value;
+            foreach (var row in Rows)
+            {
+                UpdateVisibility(row);
+            }
         }
     }
 
@@ -119,40 +66,102 @@ public sealed class LevelsFieldViewModel : FieldViewModel
 
     protected override string? GlossaryValue => Rows.FirstOrDefault(r => r.Enabled)?.Token;
 
-    private void OnLevelsChanged()
+    private void OnRowChanged(LevelRowViewModel row, string? property)
     {
-        // Bare-authored tokens (and FP_ALL) stay bare unless the user edited
-        // their level; explicit TOKEN,level forms are preserved as authored.
-        string joined = string.Join("|", Rows
-            .Where(r => r.Enabled)
-            .Select(r => !r.IsStandalone && (r.HasExplicitLevel || r.LevelEdited)
-                ? r.Token + "," + (string.IsNullOrWhiteSpace(r.Level) ? "1" : r.Level)
-                : r.Token));
-        Value = joined.Length > 0 ? joined : _emptyValue;
+        switch (property)
+        {
+            case nameof(LevelRowViewModel.Enabled):
+                UpdateVisibility(row);
+                UpdateAvailability();
+                WriteValue();
+                break;
+            case nameof(LevelRowViewModel.Level):
+                WriteValue();
+                break;
+        }
+    }
+
+    private void UpdateVisibility(LevelRowViewModel row) =>
+        row.IsVisible = row.Enabled || !row.IsIncomplete || ShowIncomplete;
+
+    /// <summary>A standalone choice excludes all others. Checked rows stay available, so that a
+    /// conflicting list from a file can be fixed one entry at a time.</summary>
+    private void UpdateAvailability()
+    {
+        var chosen = Rows.Where(r => r.Enabled).ToList();
+        bool standaloneChosen = chosen.Any(r => r.IsStandalone);
+        foreach (var row in Rows)
+        {
+            row.CanToggle = row.Enabled || chosen.Count == 0 || !(standaloneChosen || row.IsStandalone);
+        }
+    }
+
+    private void WriteValue()
+    {
+        string text = string.Join('|', Rows.Where(r => r.Enabled).Select(r => r.EntryText));
+        Value = text.Length > 0 ? text : _emptyValue;
     }
 }
 
 public sealed class LevelRowViewModel : ViewModelBase
 {
-    public LevelRowViewModel(string token, string label, bool enabled, string level = "1",
-        bool hasExplicitLevel = false, bool isIncomplete = false)
+    private readonly string _sourceText;
+    private readonly string _omittedLevel;
+    private readonly EnumValue? _enumValue;
+
+    private LevelRowViewModel(string sourceText, string token, string? level, string omittedLevel, bool enabled, EnumValue? enumValue)
     {
-        Token = token;
-        Label = isIncomplete ? $"{label} (incomplete)" : label;
-        IsIncomplete = isIncomplete;
-        _isVisible = enabled || !isIncomplete;
+        _sourceText = sourceText;
+        _omittedLevel = omittedLevel;
+        _enumValue = enumValue;
+        _level = level ?? omittedLevel;
         _enabled = enabled;
-        _level = level;
-        _hasExplicitLevel = hasExplicitLevel;
+        Token = token;
+        HasExplicitLevel = level != null;
+        IsIncomplete = enumValue?.IsIncomplete == true;
+        Label = (enumValue?.DisplayLabel ?? token) + (IsIncomplete ? " (incomplete)" : string.Empty);
+        _isVisible = enabled || !IsIncomplete;
     }
 
+    internal static LevelRowViewModel FromFile(string entry, IReadOnlyList<EnumValue> known, string omittedLevel)
+    {
+        var (name, level) = Split(entry);
+        var match = known.FirstOrDefault(v => v.Value.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+        return new LevelRowViewModel(entry, match?.Value ?? name.Trim(),
+            string.IsNullOrWhiteSpace(level) ? null : level.Trim(), omittedLevel, true, match);
+    }
+
+    internal static LevelRowViewModel Unused(EnumValue value, string omittedLevel) =>
+        new(value.Value, value.Value, null, omittedLevel, false, value);
+
+    private static (string Name, string? Level) Split(string entry)
+    {
+        int comma = entry.IndexOf(',');
+        return comma > 0 ? (entry[..comma], entry[(comma + 1)..]) : (entry, null);
+    }
+
+    /// <summary>Name in the spelling of the enum, or as written when the enum does not list it.</summary>
     public string Token { get; }
     public string Label { get; }
     public bool IsIncomplete { get; }
-    internal EnumValue? Documentation { get; init; }
+    public bool IsStandalone { get; internal set; }
 
-    public string HelpText =>
-        string.Join(Environment.NewLine, (Documentation?.HelpLines() ?? []).Prepend(Token));
+    /// <summary>True when the file gave a level. A name without one has the field's
+    /// <see cref="FieldTemplate.OmittedLevel"/>.</summary>
+    public bool HasExplicitLevel { get; }
+
+    /// <summary>True after the first change to <see cref="Level"/>.</summary>
+    public bool LevelEdited { get; private set; }
+
+    internal EnumValue? Documentation => _enumValue;
+
+    public string HelpText => _enumValue == null
+        ? Token
+        : string.Join(Environment.NewLine, _enumValue.HelpLines().Prepend(Token));
+
+    internal string EntryText => LevelEdited && !IsStandalone
+        ? $"{Split(_sourceText).Name.TrimEnd()},{(string.IsNullOrWhiteSpace(Level) ? _omittedLevel : Level)}"
+        : _sourceText;
 
     private bool _isVisible;
     public bool IsVisible
@@ -160,7 +169,6 @@ public sealed class LevelRowViewModel : ViewModelBase
         get => _isVisible;
         internal set => this.RaiseAndSetIfChanged(ref _isVisible, value);
     }
-    public bool IsStandalone { get; internal set; }
 
     private bool _canToggle = true;
     public bool CanToggle
@@ -176,28 +184,17 @@ public sealed class LevelRowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _enabled, value);
     }
 
-    private readonly bool _hasExplicitLevel;
-
-    /// <summary>True when the authored token carried an explicit ",level" part.</summary>
-    public bool HasExplicitLevel => _hasExplicitLevel;
-
     private string _level;
-
-    /// <summary>True once the user edited the level box after construction.</summary>
-    public bool LevelEdited { get; private set; }
-
     public string Level
     {
         get => _level;
         set
         {
-            if (string.Equals(_level, value, StringComparison.Ordinal))
+            if (!string.Equals(_level, value, StringComparison.Ordinal))
             {
-                return;
+                LevelEdited = true;
+                this.RaiseAndSetIfChanged(ref _level, value);
             }
-
-            LevelEdited = true;
-            this.RaiseAndSetIfChanged(ref _level, value);
         }
     }
 }

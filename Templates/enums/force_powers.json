@@ -1,6 +1,6 @@
 {
   "Id": "force_powers",
-  "Source": "mbii-foundry schemas/enums/force_powers.json and the OpenJK FPTable. Descriptions follow the OpenJK multiplayer code (see Templates/enums/README.md).",
+  "Source": "Tokens from the Force power table in the Jedi Academy multiplayer DLL. Descriptions follow the OpenJK multiplayer code (see Templates/enums/README.md).",
   "Values": [
     {
       "Value": "FP_ABSORB",
@@ -44,8 +44,8 @@
     },
     {
       "Value": "FP_LEVITATION",
-      "Label": "Levitation",
-      "Description": "Force Jump. Raises how high you can jump.",
+      "Label": "Jump",
+      "Description": "Raises how high you can jump.",
       "LevelEffects": [
         "Jump up to 130 units high, about twice the normal jump.",
         "Jump up to 226 units high.",
@@ -134,8 +134,8 @@
     },
     {
       "Value": "FP_SEE",
-      "Label": "See",
-      "Description": "Force Sight. In multiplayer, costs 20 Force and highlights other players.",
+      "Label": "Sense",
+      "Description": "In multiplayer, costs 20 Force and highlights other players.",
       "LevelEffects": [
         "Lasts 10 seconds. Does not show players through walls.",
         "Lasts 20 seconds. Shows players through walls.",
@@ -157,8 +157,8 @@
     },
     {
       "Value": "FP_TELEPATHY",
-      "Label": "Telepathy",
-      "Description": "Mind Trick. In multiplayer, costs 20 Force and hides you from the affected players.",
+      "Label": "Mind Trick",
+      "Description": "In multiplayer, costs 20 Force and hides you from the affected players.",
       "LevelEffects": [
         "Affects the player you aim at for 20 seconds.",
         "Affects players in a 180-degree arc within 512 units for 25 seconds.",

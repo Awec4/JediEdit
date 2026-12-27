@@ -111,9 +111,10 @@ two archives have the same name, the first one found is used, starting with `Exa
 
 `MbchTemplateTests` checks the committed MBCH fields, types, sections, and
 grid columns.
-`MbchTemplateTests.ResolvedTemplate_MatchesOriginalInlineSchema` and
-`ResolvedTemplateTests.MatchesOriginalInlineSchema` fingerprint the complete
-serialized runtime templates for all eight formats from before extraction.
+`MbchTemplateTests.ResolvedTemplate_MatchesReviewedFingerprint` fingerprints the
+complete serialized MBCH runtime template.
+`ResolvedTemplateTests.MatchesOriginalInlineSchema` does the same for the other
+formats that were split into fragments.
 These checks include game restrictions, nested fields, visibility conditions,
 field order and tab order. They run without the corpus. Reformatting or moving
 definitions should leave this unchanged. For intentional schema or serializer
@@ -127,7 +128,7 @@ suggestions and the 16384-byte limit.
 `EnumTemplateTests` checks enum values, rank metadata, game-specific lists
 and attribute hover help. The attribute fingerprint includes the reviewed
 labels, descriptions and effects.
-`ResolvedEnumTests` compares all 43 enum IDs across unscoped, JA, SWGL
+`ResolvedEnumTests` compares all 45 enum IDs across unscoped, JA, SWGL
 and MB2 lookups against `JediEdit.Tests/EnumFingerprints.txt`. After the ID,
 each column in that order is a SHA-256 of the serialized enum and its display
 labels. A dash repeats the unscoped hash and `missing` records an unavailable
@@ -137,6 +138,10 @@ of how it is split across files.
 `MbchValidatorTests` checks the separate editor-only incomplete flag, including
 default visibility, toggling the filter, preserving authored levels and
 validating existing files. The enum fingerprints exclude this display hint.
+`WeaponFlagsTests` checks the `WP_*Flags` and `AB_*Flags` keys, and that each weapon
+key has the same label as its weapon in `weapons.json`. Change both labels together.
+`MbchContractTests` holds synthetic cases for the rules in
+[mbch-behavior.md](mbch-behavior.md).
 When the game parser changes, edit the JSON in `Templates/` directly and
 update the corresponding assertions.
 

@@ -47,6 +47,16 @@ public class WeaponFlagsTests
         Assert.All(values, v => Assert.False(string.IsNullOrWhiteSpace(v.Description)));
     }
 
+    [Fact]
+    public void WeaponKeys_UseTheLabelsOfTheWeaponsList()
+    {
+        var weapons = Enums.ForGame(GameKind.MB2).GetEnum("weapons")!.Values.ToDictionary(v => v.Value, v => v.Label);
+        var fields = Template.Fields.Where(f => f.EnumRef == "weapon_flags" && f.Field.StartsWith("WP_", StringComparison.Ordinal)).ToList();
+        Assert.Equal(64, fields.Count);
+        Assert.All(fields, f => Assert.Equal(
+            weapons[System.Text.RegularExpressions.Regex.Match(f.Description!, @"\bWP_\w+").Value], f.Label));
+    }
+
     [Theory]
     [InlineData("wp_CYCLERflags", "held_speed | HELD_STUN", null)]
     [InlineData("AB_WLaserFlags", "0", null)]

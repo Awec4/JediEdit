@@ -9,7 +9,7 @@ namespace JediEdit.Services;
 /// <summary>
 /// Finds MB2 abilities that can only be triggered from a class special slot but
 /// are not bound to one. <c>SpecialBinding</c> on the attributes enum and
-/// <c>DefaultSpecials</c> on the classes enum supply the game rules.
+/// <c>DefaultSpecials</c> and <c>DefaultMeleeSpecials</c> on the classes enum supply the game rules.
 /// </summary>
 public static class ClassSpecialBindings
 {
@@ -35,6 +35,7 @@ public static class ClassSpecialBindings
         var classInfo = enums.GetEnum("classes")?.Values
             .FirstOrDefault(v => v.Value.Equals(mbClass, StringComparison.OrdinalIgnoreCase));
         IReadOnlyList<string>? defaults = classInfo == null ? [] : classInfo.DefaultSpecials;
+        var meleeDefaults = classInfo?.DefaultMeleeSpecials ?? [];
         var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int slot = 1; slot <= 4; slot++)
         {
@@ -47,6 +48,8 @@ public static class ClassSpecialBindings
 
             if (values.TryGetValue($"meleeSpecial{slot}", out string? melee))
                 bound.Add(melee);
+            else if (slot <= meleeDefaults.Count)
+                bound.Add(meleeDefaults[slot - 1]);
         }
 
         foreach (var attribute in bindings)

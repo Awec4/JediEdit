@@ -1,249 +1,197 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 
 namespace JediEdit.Services;
 
 /// <summary>
-/// Regenerates the trailing description block of a .mbch (feature 15) using the
-/// exact layout seen in ExampleFiles/ext_data/MB2/character/Arena_anakin.mbch:
+/// Writes the menu text of a .mbch class from its settings:
+/// <code>
+/// Name
+/// 120 health, 50 armor, 100 Force points
 ///
-///   name
+/// Weapons:
+/// - Blaster
 ///
-///   Weapons:
-///   ...
-///
-///   Force Attributes:
-///   ...
-///
-///   Saber Attributes:
-///   ...
-///
-///   Details:
-///   (preserved lore)
-///
-/// Section semantics adapted from mbii-foundry desc_generator.go
-/// (GenerateStandardDescription + extractExistingLore lore preservation).
+/// Details:
+/// Text by the author of the class
+/// </code>
+/// The line with the health identifies a text as generated when the lines around it fit this format
+/// too, see <see cref="IsGenerated"/>. Only what this format defines is replaced later. Everything
+/// else is the author's and moves below <c>Details:</c>.
 /// </summary>
-public static class DescriptionGenerator
+public static partial class DescriptionGenerator
 {
+    private const string DetailsHeading = "Details:";
+    private const string Bullet = "- ";
+
+    // Heading, key of the class and the enum with the labels.
+    private static readonly (string Heading, string Key, string EnumId)[] Lists =
+    [
+        ("Weapons:", "weapons", "weapons"),
+        ("Items:", "holdables", "holdables"),
+        ("Force Powers:", "forcepowers", "force_powers"),
+        ("Attributes:", "attributes", "attributes")
+    ];
+
+    private const string SkillsHeading = "Skills:";
+
+    private static readonly HashSet<string> Headings =
+        [.. Lists.Select(l => l.Heading), SkillsHeading];
+
+    [GeneratedRegex(@"^\d+ health, \d+ armor(, \d+ Force points)?$")]
+    private static partial Regex StatsLine { get; }
+
     public static string Generate(FaDocument document, EnumDataService? enums = null)
     {
-        var sb = new StringBuilder();
-
-        string name = GetValue(document, "name");
-        if (name.Length > 0)
+        var values = new ClassInfoValues(document);
+        string stats = $"{Math.Max(0, values.Int("maxhealth", 100))} health, {Math.Max(0, values.Int("maxarmor"))} armor";
+        if (values.List("forcepowers").Any())
         {
-            sb.AppendLine(name);
-            sb.AppendLine();
+            stats += $", {Math.Max(0, values.Int("forcepool", 100))} Force points";
         }
 
-        AppendTokenList(sb, "Weapons:", "weapons", GetValue(document, "weapons"), enums, withLevels: false);
-        AppendTokenList(sb, "Force Attributes:", "force_powers", GetValue(document, "forcepowers"), enums, withLevels: true);
+        string name = values["name"];
+        List<string> paragraphs = [name.Length > 0 ? name + "\n" + stats : stats];
+        foreach (var (heading, key, enumId) in Lists)
+        {
+            AddList(heading, values.List(key).Select(entry =>
+                Label(entry.Name, enums?.GetEnum(enumId)) + (entry.Level.Length > 0 ? $" ({entry.Level})" : string.Empty)));
+        }
 
-        // Engine attributes share the Force Attributes section (matching the
-        // Arena_anakin sample, where Force Block etc. appear there).
-        AppendTokenList(sb, null, "attributes", GetValue(document, "attributes"), enums, withLevels: true);
+        if (values.Int("isCustomBuild") != 0)
+        {
+            AddList(SkillsHeading, Enumerable.Range(0, ClassInfoValues.SkillSlots).Select(values.Skill).OfType<PurchasableSkill>()
+                .Select(skill => skill.Title.Length > 0 ? skill.Title : Label(skill.Attribute, enums?.GetEnum("attributes"))));
+        }
 
-        AppendBalance(sb, document);
-
-        AppendTokenList(sb, "Inventory:", "holdables", GetValue(document, "holdables"), enums, withLevels: false);
-
-        AppendCustomSkills(sb, document);
-
-        string lore = ExtractExistingLore(GetValue(document, "description"));
+        string lore = ExtractExistingLore(CurrentDescription(document), name);
         if (lore.Length > 0)
         {
-            sb.AppendLine("Details:");
-            sb.AppendLine(lore);
+            paragraphs.Add(DetailsHeading + "\n" + lore);
         }
 
-        // Quoted FA values cannot carry an unescaped double quote; keep the
-        // generated description structurally safe while preserving readability.
-        return sb.ToString().TrimEnd().Replace('"', '\'');
-    }
+        // A quoted value cannot contain a double quote.
+        string text = string.Join("\n\n", paragraphs).Replace('"', '\'');
+        return document.Serialize().Contains("\r\n", StringComparison.Ordinal) ? text.Replace("\n", "\r\n") : text;
 
-    private static void AppendCustomSkills(StringBuilder sb, FaDocument document)
-    {
-        var names = new List<string>();
-        for (int i = 0; i < 45; i++)
+        void AddList(string heading, IEnumerable<string> entries)
         {
-            string customName = GetValue(document, $"c_att_names_{i}");
-            if (!string.IsNullOrWhiteSpace(customName))
+            var lines = entries.Distinct().Select(entry => Bullet + entry).ToList();
+            if (lines.Count > 0)
             {
-                names.Add(customName);
+                paragraphs.Add(heading + "\n" + string.Join('\n', lines));
             }
         }
-
-        if (names.Count == 0)
-        {
-            return;
-        }
-
-        sb.AppendLine("Abilities:");
-        foreach (string customName in names)
-        {
-            sb.AppendLine(customName);
-        }
-
-        sb.AppendLine();
     }
 
-    private static void AppendTokenList(
-        StringBuilder sb, string? header, string enumId, string fieldValue, EnumDataService? enums, bool withLevels)
+    private static string? CurrentDescription(FaDocument document) =>
+        document.Tokens.Concat(document.FindBlock("ClassInfo")?.Children ?? [])
+            .OfType<FaKeyValueToken>()
+            .FirstOrDefault(t => t.Key.Equals("description", StringComparison.OrdinalIgnoreCase))?.Value;
+
+    /// <summary>The author's part of a description, with line feeds between the lines. A text that
+    /// was not generated, or may not have been, is returned whole, apart from a leading <c>Details:</c>.</summary>
+    public static string ExtractExistingLore(string? description, string className = "")
     {
-        var lines = new List<string>();
-
-        foreach (string token in SplitPipe(fieldValue))
+        string text = (description ?? string.Empty).ReplaceLineEndings("\n").Trim();
+        string[] lines = text.Split('\n');
+        if (IsDetails(lines[0]))
         {
-            int comma = token.IndexOf(',');
-            string id = (comma > 0 ? token[..comma] : token).Trim();
-            string level = comma > 0 ? token[(comma + 1)..].Trim() : string.Empty;
+            return Join(lines[1..]);
+        }
 
-            if (id.Length == 0 || (enumId == "force_powers" && id.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase)))
+        string name = className.Replace('"', '\'').Trim();
+        int stats = Enumerable.Range(0, lines.Length).FirstOrDefault(i => IsGenerated(lines, i, name), -1);
+        if (stats < 0)
+        {
+            return text;
+        }
+
+        // The name is the line right above the stats. Lines above it were added later.
+        var kept = lines[..Math.Max(0, stats - 1)].Append(string.Empty).ToList();
+        bool inList = false, inText = false;
+        for (int i = stats + 1; i < lines.Length; i++)
+        {
+            string line = lines[i].Trim();
+            if (line.Length == 0)
             {
-                continue;
+                inList = inText = false;
+                if (kept[^1].Length > 0)
+                {
+                    kept.Add(string.Empty);
+                }
             }
-
-            string display = DisplayName(enumId, id, enums);
-            lines.Add(withLevels && level.Length > 0 && level != "0"
-                ? $"{display} ({level})"
-                : display);
-        }
-
-        if (lines.Count == 0)
-        {
-            return;
-        }
-
-        if (header != null)
-        {
-            sb.AppendLine(header);
-        }
-
-        foreach (string line in lines)
-        {
-            sb.AppendLine(line);
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AppendBalance(StringBuilder sb, FaDocument document)
-    {
-        var lines = new List<string>();
-        AddBalanceLine(lines, document, "forcepool", "Force Pool");
-        AddBalanceLine(lines, document, "forceregen", "Force Pool Regen");
-        AddBalanceLine(lines, document, "APmultiplier", "Attack Power");
-        AddBalanceLine(lines, document, "BPmultiplier", "Defense Power");
-        AddBalanceLine(lines, document, "CSmultiplier", "Clash Speed");
-        AddBalanceLine(lines, document, "ASmultiplier", "Swing Speed");
-        AddBalanceLine(lines, document, "FPmultiplier", "Force Regen");
-
-        if (lines.Count == 0)
-        {
-            return;
-        }
-
-        sb.AppendLine("Balance:");
-        foreach (string line in lines)
-        {
-            sb.AppendLine(line);
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AddBalanceLine(List<string> lines, FaDocument document, string key, string label)
-    {
-        string value = GetValue(document, key);
-        if (value.Length > 0)
-        {
-            lines.Add($"{label}: ({value})");
-        }
-    }
-
-    /// <summary>Preserves the lore paragraph ("Details:" section) from the
-    /// existing description (extractExistingLore port).</summary>
-    public static string ExtractExistingLore(string? oldDescription)
-    {
-        if (string.IsNullOrWhiteSpace(oldDescription))
-        {
-            return string.Empty;
-        }
-
-        var lines = oldDescription.Replace("\r\n", "\n").Split('\n');
-        int detailsIndex = -1;
-        for (int i = lines.Length - 1; i >= 0; i--)
-        {
-            if (lines[i].Trim().Equals("Details:", StringComparison.OrdinalIgnoreCase))
+            else if (!inText && IsDetails(line))
             {
-                detailsIndex = i;
+                kept.AddRange(lines[(i + 1)..]);
                 break;
             }
-        }
-
-        if (detailsIndex < 0 || detailsIndex == lines.Length - 1)
-        {
-            return string.Empty;
-        }
-
-        return string.Join("\n", lines[(detailsIndex + 1)..]).Trim();
-    }
-
-    private static string GetValue(FaDocument document, string key)
-    {
-        // ClassInfo children first (fields), then top level (description block).
-        var classInfo = document.FindBlock("ClassInfo");
-        if (classInfo != null)
-        {
-            var child = classInfo.Children.OfType<FaKeyValueToken>()
-                .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
-            if (child != null)
+            else if (!inText && IsList(lines, i))
             {
-                return child.Value;
+                inList = true;
+            }
+            else if (!inList || !line.StartsWith(Bullet, StringComparison.Ordinal))
+            {
+                inText = !inList;
+                kept.Add(lines[i]);
             }
         }
 
-        return document.Tokens.OfType<FaKeyValueToken>()
-            .FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-            ?.Value ?? string.Empty;
+        return Join(kept);
+
+        static string Join(IEnumerable<string> lines) => string.Join('\n', lines).Trim();
     }
 
-    private static IEnumerable<string> SplitPipe(string value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? []
-            : value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(t => t.Length > 0 && t != "0" && !t.Equals("WP_NONE", StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>Display name via bundled enum data when available; falls back
-    /// to a prettified raw token.</summary>
-    private static string DisplayName(string enumId, string token, EnumDataService? enums)
+    /// <summary>True when the line is the health line of a generated text. An author can write such a
+    /// line too, so the line above must be the class name. After a rename or without a name, a generated
+    /// list or <c>Details:</c> must follow as its own paragraph, unless the line is the whole text.</summary>
+    private static bool IsGenerated(string[] lines, int index, string className)
     {
-        var data = enums?.GetEnum(enumId);
-        var match = data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
-        if (match != null)
+        if (!StatsLine.IsMatch(lines[index].Trim()))
         {
-            return match.Label;
+            return false;
         }
 
-        string body = token;
-        foreach (string prefix in new[] { "WP_", "MB_ATT_", "FP_", "HI_", "PW_", "EAS_HI_", "EAS_FP_", "EAS_" })
+        if (index > 0 && className.Length > 0 && lines[index - 1].Trim().Equals(className, StringComparison.Ordinal))
         {
-            if (body.StartsWith(prefix, StringComparison.Ordinal) && body.Length > prefix.Length)
-            {
-                body = body[prefix.Length..];
-                break;
-            }
+            return true;
         }
 
-        var words = body.Split('_', StringSplitOptions.RemoveEmptyEntries);
-        return string.Join(" ", words.Select(w =>
-            w.Length <= 1 ? w :
-            char.IsDigit(w[^1]) || (w.Length <= 3 && w.All(char.IsDigit))
-                ? w
-                : char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
+        int next = Array.FindIndex(lines, index + 1, line => !string.IsNullOrWhiteSpace(line));
+        return next < 0 ? index == 0 : next > index + 1 && (IsList(lines, next) || IsDetails(lines[next]));
     }
+
+    /// <summary>True for a generated heading with at least one bullet in its paragraph. The generator
+    /// never writes a heading without entries, so such a heading is the author's.</summary>
+    private static bool IsList(string[] lines, int index) =>
+        Headings.Contains(lines[index].Trim()) &&
+        lines.Skip(index + 1).TakeWhile(line => !string.IsNullOrWhiteSpace(line))
+            .Any(line => line.Trim().StartsWith(Bullet, StringComparison.Ordinal));
+
+    private static bool IsDetails(string line) => line.Trim().Equals(DetailsHeading, StringComparison.OrdinalIgnoreCase);
+
+    private static string Label(string token, EnumData? data)
+    {
+        if (data?.Values.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)) is { } known)
+        {
+            return known.Label;
+        }
+
+        // The class parser accepts this name in place of a list of powers.
+        if (token.Equals("FP_ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            return "All Force Powers";
+        }
+
+        // Unknown name: drop the type prefix and write words normally. Names with digits stay as they are.
+        string name = Prefix.Replace(token, string.Empty);
+        return string.Join(' ', name.Split('_', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.Any(char.IsDigit) ? word : char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant()));
+    }
+
+    [GeneratedRegex("^(MB_ATT|WP|HI|FP)_(?=.)", RegexOptions.IgnoreCase)]
+    private static partial Regex Prefix { get; }
 }

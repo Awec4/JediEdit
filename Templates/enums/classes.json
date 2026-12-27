@@ -1,195 +1,188 @@
 {
   "Id": "classes",
-  "Source": "mbii-foundry schemas/enums/classes.json (bg_public.h MB_CLASS_*) \u002B data/classes.json; MB2 parser and R22 release adjustments (see Templates/enums/README.md)",
+  "Source": "Names, order and defaults from the class tables in the R22.7.00 MB2 DLLs. Descriptions from those tables, their in-game tips and the R22.0, R22.3 and R22.5 release notes (see Templates/enums/README.md).",
   "Values": [
     {
-      "Value": "MB_CLASS_ARCTROOPER",
-      "Label": "MB_CLASS_ARCTROOPER",
-      "Description": "ARC Trooper\nComes with Stamina (0), default binds CS1:",
-      "DefaultSpecials": ["EAS_HI_SPRINT", "EAS_HI_DEX"],
-      "DefaultResource": "RESOURCE_STAMINA"
+      "Value": "MB_CLASS_NOCLASS",
+      "Label": "No Class",
+      "Description": "The game uses this when MBClass is missing or not recognized.",
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_FORCE"
     },
     {
-      "Value": "MB_CLASS_ASSASSINDROID",
-      "Label": "Assassin Droid",
-      "Description": "Assassin Droid class.",
+      "Value": "MB_CLASS_SOLDIER",
+      "Label": "Soldier",
+      "Description": "Basic Imperial infantry.",
       "DefaultSpecials": [],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
-      "Value": "MB_CLASS_ASTRODROID",
-      "Label": "Astrodroid",
-      "Description": "Astrodroid class.",
-      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
-      "DefaultResource": "RESOURCE_FUEL"
-    },
-    {
-      "Value": "MB_CLASS_ASTROMECH",
-      "Label": "Astromech",
-      "Description": "Astromech class.",
-      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
-      "DefaultResource": "RESOURCE_FUEL"
-    },
-    {
-      "Value": "MB_CLASS_BATTLEDROID",
-      "Label": "Battle Droid",
-      "Description": "Battle Droid class.",
+      "Value": "MB_CLASS_TROOPER",
+      "Label": "Trooper",
+      "Description": "Basic Rebel infantry.",
       "DefaultSpecials": [],
       "DefaultResource": "RESOURCE_NONE"
-    },
-    {
-      "Value": "MB_CLASS_BOUNTY_HUNTER",
-      "Label": "MB_CLASS_BOUNTY_HUNTER",
-      "Description": "Bounty Hunter",
-      "DefaultSpecials": ["EAS_HI_POISON", "EAS_HI_TRACKER", "EAS_HI_KICK"],
-      "DefaultResource": "RESOURCE_NONE"
-    },
-    {
-      "Value": "MB_CLASS_CLONETROOPER",
-      "Label": "MB_CLASS_CLONETROOPER",
-      "Description": "Clone Trooper\nComes with Stamina (0), default binds CS1:",
-      "DefaultSpecials": ["EAS_HI_SPRINT"],
-      "DefaultResource": "RESOURCE_STAMINA"
     },
     {
       "Value": "MB_CLASS_COMMANDER",
-      "Label": "MB_CLASS_COMMANDER",
-      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_SPAWNER"],
+      "Label": "Commander",
+      "Description": "Imperial officer. Since MB2 R22.5 it supports its team with grenades and Dash.",
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_DASH"],
       "DefaultResource": "RESOURCE_ENERGY"
-    },
-    {
-      "Value": "MB_CLASS_DROIDEKA",
-      "Label": "MB_CLASS_DROIDEKA",
-      "Description": "Destroyer Droid",
-      "DefaultSpecials": [],
-      "DefaultResource": "RESOURCE_DEKASHIELD"
     },
     {
       "Value": "MB_CLASS_ELITETROOPER",
-      "Label": "MB_CLASS_ELITETROOPER",
-      "Description": "Elite Trooper",
-      "DefaultSpecials": ["EAS_HI_DODGE"],
+      "Label": "Elite Trooper",
+      "Description": "Rebel guerrilla fighter. Since MB2 R22.5 it can carry a Stimpack.",
+      "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_STIMPACK"],
       "DefaultResource": "RESOURCE_ENERGY"
     },
     {
-      "Value": "MB_CLASS_ENFORCER",
-      "Label": "Enforcer",
-      "Description": "Enforcer class.",
-      "DefaultSpecials": [],
+      "Value": "MB_CLASS_SITH",
+      "Label": "Sith",
+      "Description": "Imperial-side saber and Force user.",
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_GRIP", "EAS_FP_LIGHTNING"],
+      "DefaultMeleeSpecials": ["EAS_FP_REPULSE"],
+      "DefaultResource": "RESOURCE_FORCE"
+    },
+    {
+      "Value": "MB_CLASS_JEDI",
+      "Label": "Jedi",
+      "Description": "Rebel-side saber and Force user.",
+      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_SPEED", "EAS_FP_TELEPATHY"],
+      "DefaultMeleeSpecials": ["EAS_FP_REPULSE"],
+      "DefaultResource": "RESOURCE_FORCE"
+    },
+    {
+      "Value": "MB_CLASS_BOUNTY_HUNTER",
+      "Label": "Bounty Hunter",
+      "Description": "Imperial-side marksman with poison and tracking darts.",
+      "DefaultSpecials": ["EAS_NONE", "EAS_HI_KICK", "EAS_HI_KICK"],
+      "DefaultMeleeSpecials": ["EAS_HI_POISON", "EAS_HI_TRACKER"],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_HERO",
-      "Label": "MB_CLASS_HERO",
-      "Description": "Hero",
+      "Label": "Hero",
+      "Description": "Rebel-side gunner with Dodge, Dash and Quick Throw.",
       "DefaultSpecials": ["EAS_HI_DODGE", "EAS_HI_DASH", "EAS_HI_QUICKTHROW"],
       "DefaultResource": "RESOURCE_ENERGY"
     },
     {
-      "Value": "MB_CLASS_IMPMEDIC",
-      "Label": "Imperial Medic",
-      "Description": "Imperial Medic class.",
-      "DefaultSpecials": [],
-      "DefaultResource": "RESOURCE_ENERGY"
+      "Value": "MB_CLASS_SBD",
+      "Label": "Super Battle Droid",
+      "Description": "Runs on a battery. Low-power mode recharges it faster.",
+      "DefaultSpecials": ["EAS_HI_RECHARGE", "EAS_HI_SBD_PM", "EAS_HI_SBD_ZOOM"],
+      "DefaultResource": "RESOURCE_BATTERY"
     },
     {
-      "Value": "MB_CLASS_JEDI",
-      "Label": "MB_CLASS_JEDI",
-      "Description": "Jedi / Sith\n10% universal damage reduction",
-      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_SPEED", "EAS_FP_TELEPATHY"],
-      "DefaultResource": "RESOURCE_FORCE"
+      "Value": "MB_CLASS_WOOKIE",
+      "Label": "Wookiee",
+      "Description": "Uses its own animations, a slap as its alternate melee attack, and Fury. MB_ATT_FAKE_WOOKIEE gives these to other classes.",
+      "DefaultSpecials": [],
+      "DefaultMeleeSpecials": ["EAS_HI_FURY", "EAS_HI_BARGE"],
+      "DefaultResource": "RESOURCE_RAGE"
     },
     {
-      "Value": "MB_CLASS_JETTROOPER",
-      "Label": "Jet Trooper",
-      "Description": "Jet Trooper class.",
+      "Value": "MB_CLASS_DROIDEKA",
+      "Label": "Droideka",
+      "Description": "Shielded droid that can roll. It cannot carry other weapons.",
       "DefaultSpecials": [],
-      "DefaultResource": "RESOURCE_FUEL"
+      "DefaultResource": "RESOURCE_DEKASHIELD"
+    },
+    {
+      "Value": "MB_CLASS_CLONETROOPER",
+      "Label": "Clone Trooper",
+      "Description": "Rebel-side clone infantry that can sprint.",
+      "DefaultSpecials": ["EAS_HI_SPRINT"],
+      "DefaultResource": "RESOURCE_STAMINA"
     },
     {
       "Value": "MB_CLASS_MANDALORIAN",
-      "Label": "MB_CLASS_MANDALORIAN",
-      "Description": "Mandalorian",
+      "Label": "Mandalorian",
+      "Description": "Imperial-side fighter with fuel for a jetpack and flamethrower, and a backpack rocket.",
       "DefaultSpecials": ["EAS_HI_ROCKET", "EAS_HI_FLAME"],
       "DefaultResource": "RESOURCE_FUEL"
     },
     {
-      "Value": "MB_CLASS_NOCLASS",
-      "Label": "Noclass",
-      "DefaultSpecials": [],
-      "DefaultResource": "RESOURCE_FORCE"
+      "Value": "MB_CLASS_ARCTROOPER",
+      "Label": "ARC Trooper",
+      "Description": "Rebel-side clone that can sprint and use dexterity moves.",
+      "DefaultSpecials": ["EAS_HI_SPRINT", "EAS_HI_DEX"],
+      "DefaultMeleeSpecials": ["EAS_NONE", "EAS_NONE", "EAS_NONE", "EAS_HI_TEMP_GRAPPLEHOOK"],
+      "DefaultResource": "RESOURCE_STAMINA"
     },
     {
-      "Value": "MB_CLASS_OBSERVER",
-      "Label": "Observer",
-      "Description": "Observer class.",
-      "DefaultSpecials": [],
+      "Value": "MB_CLASS_SHOCKTROOPER",
+      "Label": "Shock Trooper",
+      "Description": "Imperial heavy infantry added in MB2 R22.5. MB_ATT_CYBERNETICS gives it Stability and lets it use Overclock.",
+      "DefaultSpecials": ["EAS_HI_OVERCLOCK"],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_OPERATIVE",
       "Label": "Operative",
-      "Description": "Operative class."
-    },
-    {
-      "Value": "MB_CLASS_PATROLIAN",
-      "Label": "Patrolian",
-      "Description": "Patrolian class.",
-      "DefaultSpecials": [],
+      "Description": "Rebel sniper added in MB2 R22.5. Its default specials are the single-use shield and cloak.",
+      "DefaultSpecials": ["EAS_HI_TEMP_PSHIELD", "EAS_HI_TEMP_CLOAK"],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
-      "Value": "MB_CLASS_REBMEDIC",
-      "Label": "Rebel Medic",
-      "Description": "Rebel Medic class.",
-      "DefaultSpecials": [],
-      "DefaultResource": "RESOURCE_ENERGY"
-    },
-    {
-      "Value": "MB_CLASS_SBD",
-      "Label": "MB_CLASS_SBD",
-      "Description": "Super Battle Droid\nAny resource given to this class falls under the same properties as Battery",
-      "DefaultSpecials": ["EAS_HI_RECHARGE", "EAS_HI_SBD_PM", "EAS_HI_SBD_ZOOM"],
-      "DefaultResource": "RESOURCE_BATTERY"
-    },
-    {
-      "Value": "MB_CLASS_SHOCKTROOPER",
-      "Label": "Shock Trooper",
-      "Description": "Shock Trooper class.",
-      "DefaultResource": "RESOURCE_STABILITY"
-    },
-    {
-      "Value": "MB_CLASS_SITH",
-      "Label": "MB_CLASS_SITH",
-      "DefaultSpecials": ["EAS_FP_SABERTHROW", "EAS_MELEE", "EAS_FP_GRIP", "EAS_FP_LIGHTNING"],
-      "DefaultResource": "RESOURCE_FORCE"
-    },
-    {
-      "Value": "MB_CLASS_SOLDIER",
-      "Label": "MB_CLASS_SOLDIER",
-      "Description": "Soldier",
+      "Value": "MB_CLASS_ENFORCER",
+      "Label": "Enforcer",
       "DefaultSpecials": [],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
       "Value": "MB_CLASS_SPY",
       "Label": "Spy",
-      "Description": "Spy class.",
       "DefaultSpecials": [],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
-      "Value": "MB_CLASS_TROOPER",
-      "Label": "MB_CLASS_TROOPER",
+      "Value": "MB_CLASS_ASTRODROID",
+      "Label": "Astrodroid (Imperial)",
+      "Description": "Imperial-side astromech. Uses fuel.",
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
+      "DefaultResource": "RESOURCE_FUEL"
+    },
+    {
+      "Value": "MB_CLASS_ASTROMECH",
+      "Label": "Astromech (Rebel)",
+      "Description": "Rebel-side astromech. Uses fuel.",
+      "DefaultSpecials": ["EAS_HI_HEATDUMP"],
+      "DefaultResource": "RESOURCE_FUEL"
+    },
+    {
+      "Value": "MB_CLASS_BATTLEDROID",
+      "Label": "Battle Droid",
+      "Description": "For humanoid droids. Immune to poison, sonic damage, locational damage and drowning. Without a battery it takes five times the damage from ion and pulse weapons. Only for Full Authentic classes when added in MB2 R22.0.",
       "DefaultSpecials": [],
       "DefaultResource": "RESOURCE_NONE"
     },
     {
-      "Value": "MB_CLASS_WOOKIE",
-      "Label": "MB_CLASS_WOOKIE",
-      "Description": "Wookiee\nSec fire melee becomes Wookiee Slap, takes 2x damage from burning, must be granted uppercut melee if desired. Default binds CS1: Fury CS2: Shoulder Barge",
-      "DefaultSpecials": ["EAS_HI_FURY", "EAS_HI_BARGE"],
-      "DefaultResource": "RESOURCE_RAGE"
-    }
+      "Value": "MB_CLASS_JETTROOPER",
+      "Label": "Jet Trooper",
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_FUEL"
+    },
+    {
+      "Value": "MB_CLASS_ASSASSINDROID",
+      "Label": "Assassin Droid",
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
+    },
+    {
+      "Value": "MB_CLASS_PATROLIAN",
+      "Label": "Patrolian",
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
+    },
+    {
+      "Value": "MB_CLASS_OBSERVER",
+      "Label": "Observer",
+      "DefaultSpecials": [],
+      "DefaultResource": "RESOURCE_NONE"
+    },
+    { "ValuesRef": "unrecognized#classes" }
   ]
 }
