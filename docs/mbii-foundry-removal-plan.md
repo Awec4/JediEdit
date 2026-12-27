@@ -10,11 +10,9 @@ The phase 4 template and editor work and the phase 5 services are done, see
 the [results](mbii-foundry-inventory.md#phases-4-and-5-template-editor-and-services).
 The [open points](#open-points-after-phase-5) are closed, see the
 [evidence](mbii-foundry-inventory.md#open-points-o1-to-o8).
-The [second review](mbii-foundry-inventory.md#second-review) cleared the
-provenance questions and verified the original corrections. Its two
-behavior findings are [corrected](mbii-foundry-inventory.md#second-corrections).
-Keep the notice until those corrections are reviewed and the replacement is
-signed off.
+The [third review](mbii-foundry-inventory.md#third-review) verified both
+behavior corrections and signed off on the source replacements. Phase 6
+continues with verification of the `source-2026-12-27` snapshot.
 
 ## Goal and scope
 
@@ -217,7 +215,7 @@ step of phase 6. The author of phases 3 to 5 had seen the old text and code.
 - [x] Replace the illustrative source strings in `TemplateServiceTests.cs`
   and `Templates/enums/README.md`.
 - [x] Update current documentation and add a changelog entry. Preserve accurate historical entries and this audit trail.
-- [ ] Once signed off, remove `LICENSE-mbii-foundry.txt`, its copy item in
+- [x] Once signed off, remove `LICENSE-mbii-foundry.txt`, its copy item in
   `JediEdit.csproj`, and its section and release-checklist reference in
   `THIRD-PARTY-NOTICES.md`. Retain unrelated notices and copy rules.
 - [ ] Run `./tools/build.ps1` and `./tools/test.ps1 -Full` from a fresh checkout

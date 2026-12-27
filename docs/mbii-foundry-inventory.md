@@ -2,9 +2,8 @@
 
 [Removal plan](mbii-foundry-removal-plan.md) · Phase 1 · JediEdit `40fc2459da52468e69a597e1f473f194a1ba41fd`
 
-**Keep the attribution and license in place.** The [second review](#second-review)
-cleared the outstanding provenance questions. Its two behavior findings are
-[corrected](#second-corrections), but no reviewer has checked that yet. The baseline
+The [third review](#third-review) signed off on the source replacements.
+The source snapshot removes the old notice. D2 tracks release verification. The baseline
 sections describe the tree before replacement.
 
 ## Baseline
@@ -391,7 +390,7 @@ or inspected. The reviewed identifier is a tree, not a release commit.
 ### Second corrections
 
 Made on 2026-12-27 in the working tree, on top of the tree of the second
-review. The reviewer still has to check them.
+review. See the [third review](#third-review).
 
 1. **S3.** A heading counts as generated only with a bullet in its paragraph.
    A health line on the first line needs a generated section below it, unless
@@ -402,38 +401,67 @@ review. The reviewer still has to check them.
    token. It is 3 for `.mbch` attributes and 1 elsewhere. Bare tokens stay
    bare until edited, and choosing rank 1 writes `,1`.
 
+## Third review
+
+**Replacement review passed.** Codex signs off on the source replacements in
+staged tree `b3a982065feee74a80c21a9306f60255b6e1960c` over `40fc245`.
+This is commit `f5a8ef88d227127d89e7c2efffcb385013234a36`. The release commit, notice
+changes and package inspection are separate D2 work.
+
+Compared all 13 changed files against `f3990478`. The previous provenance
+review stands. Neither set of 903 normalized long strings from `5da0e63`
+and `2f95f6d` intersects the 121 current JSON templates. The tracked name
+search still finds only the changelog, audit documents, project and notices.
+
+- **S3 closed.** Both handwritten inputs from the second review survive
+  generation, regeneration and a rename. A heading without a bullet in
+  its paragraph no longer identifies a generated list. The recognition
+  rule remains heuristic. Handwritten text that follows the same stats
+  and list structure can still be treated as generated. Text after the
+  generated Details marker is preserved.
+- **U1 closed.** The only change to the MBCH format is `OmittedLevel` 3
+  on attributes. Bare Force powers still show 1. Tests cover browsing
+  without a write, setting an explicit rank 1, and adding a new attribute
+  with either the implicit rank or an explicit suffix.
+
+In a fresh index export without game files, `./tools/build.ps1` succeeded
+with the existing CS8602 warning at `MbchContractTests.cs` line 237.
+`./tools/test.ps1 -Full` passed 1,648, failed 0 and skipped 8 corpus tests.
+All five temporary probes from the second review passed unchanged in a
+separate run. This export still includes the license and copy rule.
+
 ## Review ledger
 
 Each ID is a review unit. **Replace** means reauthor using independent
 evidence. **Unresolved** means investigate before retaining or discarding.
 Passing tests establish behavior only. The phase 6 comparison above covers
 the staged replacements. A reviewer entry records comparison, not release
-approval. Dashes in the commit column remain until changes land.
+approval. The replacement commit is the reviewed tree recorded above.
 
 Paths below are relative to `Templates/` for JSON, `Services/` for services
 and `JediEdit.Tests/` for tests. Test names omit the `Tests` suffix.
 
 | ID and scope | Origin | Independent evidence to check | Decision | Tests or check | Replacement commit | Reviewer |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 · `enums/attributes.json` and all 12 `enum-values/attributes/*.json` | Schema and data merge, split in `076f983` | M attribute table, R22.0 to R22.7 notes. Text kept from `076f983` follows the MB2 game code | Replaced, verified | EnumTemplate, ResolvedEnum, FlagsAndLevelsField, Glossary | — | Codex |
-| E2 · `enums/classes.json` names, labels and descriptions | Schema and data merge in initial import | M class table and class data, R22.0, R22.3 and R22.5 notes | Replaced | EnumTemplate, ResolvedEnum, GridRow | — | Codex |
-| E3 · Class defaults and attribute bindings in E1/E2 | Later additions including `4a891d2` and `d3dd14d` | M server class data, R22.5 notes. Both special groups, all 18 attribute bindings and the resource order were read from the M server, see O1 to O3 | Replaced, verified | ClassSpecialBinding, ResourceRegeneration, EnumTemplate | — | Codex |
-| E4 · `enums/class_flags.json` and `enum-values/class_flags/incomplete.json` | Original import, reworked in `756f0e1` | M and J flag tables. `CFL_SPEED_75` only from shipped `.scl` files. Descriptions kept from `756f0e1`, labels rewritten | Replaced | SclTeamEditor, ResolvedEnum | — | Codex |
-| E5 · `enums/force_powers.json` and `force_powers_mb2.json` | Original schema, profile split in `88007d2`, help from E1 | M and J power tables, descriptions through E1 and the OpenJK multiplayer code | Replaced | EnumTemplate, ResolvedEnum | — | Codex |
-| E6 · `enums/force_powers_swgl.json` and `enum-values/force_powers_team.json` | Shared team help in `88007d2` links JA and SWGL | S power declarations, J power table. Descriptions kept from `88007d2`, labels rewritten | Replaced | EnumTemplate, ResolvedEnum, Glossary | — | Codex |
-| E7 · `enums/weapons.json` | Original schema and weapon data | M weapon table, R22.0 to R22.7 notes | Replaced | EnumTemplate, ResolvedEnum, NpcEditor | — | Codex |
-| E8 · `enums/weapons_openjk.json` | Separate JA/SWGL provider of E7's logical ID | J weapon table, S declarations and `WPTable`. List unchanged | Independently verified | NpcEditor, ResolvedEnum | — | Codex |
-| E9 · `enums/holdables.json`, `powerups.json`, `saber_styles.json` | Imported schemas, additional saber style data | M and J holdable, powerup and style tables | Replaced | EnumTemplate, ResolvedEnum, SclTeamEditor | — | Codex |
-| T1 · `formats/mbch.json` | Generated from schema v2.0.0, later extended | M class parser and tables, R22.0 and R22.7 notes | Replaced | MbchTemplate, ShippedKeys, MbchFormIntegration | — | Codex |
-| T2 · `sections/mbch/{animations,appearance,custombuild,saber,stats}.json` | Extracted in `27c7e4d` | M class parser, R22.0 to R22.7 notes. Now 9 fragments, with rankvalues, specials, limits and jetpack split off | Replaced | MbchTemplate, MbchValidator | — | Codex |
-| T3 · `blocks/mbch/{weaponinfo,forceinfo}.json` | Extracted in `27c7e4d`, both contain text matches | M weapon and Force block parsers, R22.0 notes on block sizes | Replaced | MbchTemplate, EffectiveValue | — | Codex |
-| T4 · `sections/mbch/weaponflags.json` | Later extraction/addition in `32dfb9a`, old generator also emitted flag fields | M supports the 72 keys and 64 weapon slots. Labels now come from E7, see correction 1 | Replaced, verified | MbchValidator, ShippedKeys | — | Codex |
-| S1 · `PowerEstimate.ComputeBudget`, rank costs and associated helpers | Attributed point-buy port in `1ae4c03` | M point-buy parser and R22.7 notes, hand-calculated cases | Replaced | PowerEstimate, PowerProfile, GridRow | — | Codex |
-| S2 · `PowerEstimate.ComputeHeuristicScore`, shared parsing and `PowerProfile` | Heuristic separately credited as local, shared assumptions with S1 | No outside source. Weights, caps and expected scores are JediEdit's own. Parsing helpers rewritten, `PowerProfile` kept | Independently verified | PowerEstimate, PowerProfile | — | Codex |
-| S3 · `DescriptionGenerator.cs`, including lore extraction | Attributed Go adaptation in `1ae4c03` | Headings and bullets seen in A, format and lore rules designed for JediEdit | Replaced, second correction (1) awaits review | DescriptionGenerator, EffectiveValue | — | Codex |
-| U1 · `ViewModels/Form/Fields/LevelsFieldViewModel.cs` and `Views/EntryFormPane.axaml` | Grid inspiration credited in `1ae4c03`, file split in `796f77a` | Compared with attribute_grid.go. Ordered rows and unchanged XAML use JediEdit bindings | Replaced, second correction (2) awaits review | FlagsAndLevelsField, UnsavedChangesBehavior | — | Codex |
-| Q1 · Fixtures, assertions and hashes listed below | Generated data expectations and later hand edits | Enum, template, description and budget expectations are now synthetic or taken from M. The other fixtures hold game tokens or synthetic text, see O7 | Independently verified | Full suite | — | Codex |
-| D1 · `TemplateServiceTests.cs` and `Templates/enums/README.md` illustrative source names | Literal upstream schema paths | Synthetic example sufficient | Replaced, verified | TemplateService, documentation review | — | Codex |
+| E1 · `enums/attributes.json` and all 12 `enum-values/attributes/*.json` | Schema and data merge, split in `076f983` | M attribute table, R22.0 to R22.7 notes. Text kept from `076f983` follows the MB2 game code | Replaced, verified | EnumTemplate, ResolvedEnum, FlagsAndLevelsField, Glossary | `f5a8ef8` | Codex |
+| E2 · `enums/classes.json` names, labels and descriptions | Schema and data merge in initial import | M class table and class data, R22.0, R22.3 and R22.5 notes | Replaced | EnumTemplate, ResolvedEnum, GridRow | `f5a8ef8` | Codex |
+| E3 · Class defaults and attribute bindings in E1/E2 | Later additions including `4a891d2` and `d3dd14d` | M server class data, R22.5 notes. Both special groups, all 18 attribute bindings and the resource order were read from the M server, see O1 to O3 | Replaced, verified | ClassSpecialBinding, ResourceRegeneration, EnumTemplate | `f5a8ef8` | Codex |
+| E4 · `enums/class_flags.json` and `enum-values/class_flags/incomplete.json` | Original import, reworked in `756f0e1` | M and J flag tables. `CFL_SPEED_75` only from shipped `.scl` files. Descriptions kept from `756f0e1`, labels rewritten | Replaced | SclTeamEditor, ResolvedEnum | `f5a8ef8` | Codex |
+| E5 · `enums/force_powers.json` and `force_powers_mb2.json` | Original schema, profile split in `88007d2`, help from E1 | M and J power tables, descriptions through E1 and the OpenJK multiplayer code | Replaced | EnumTemplate, ResolvedEnum | `f5a8ef8` | Codex |
+| E6 · `enums/force_powers_swgl.json` and `enum-values/force_powers_team.json` | Shared team help in `88007d2` links JA and SWGL | S power declarations, J power table. Descriptions kept from `88007d2`, labels rewritten | Replaced | EnumTemplate, ResolvedEnum, Glossary | `f5a8ef8` | Codex |
+| E7 · `enums/weapons.json` | Original schema and weapon data | M weapon table, R22.0 to R22.7 notes | Replaced | EnumTemplate, ResolvedEnum, NpcEditor | `f5a8ef8` | Codex |
+| E8 · `enums/weapons_openjk.json` | Separate JA/SWGL provider of E7's logical ID | J weapon table, S declarations and `WPTable`. List unchanged | Independently verified | NpcEditor, ResolvedEnum | `f5a8ef8` | Codex |
+| E9 · `enums/holdables.json`, `powerups.json`, `saber_styles.json` | Imported schemas, additional saber style data | M and J holdable, powerup and style tables | Replaced | EnumTemplate, ResolvedEnum, SclTeamEditor | `f5a8ef8` | Codex |
+| T1 · `formats/mbch.json` | Generated from schema v2.0.0, later extended | M class parser and tables, R22.0 and R22.7 notes | Replaced | MbchTemplate, ShippedKeys, MbchFormIntegration | `f5a8ef8` | Codex |
+| T2 · `sections/mbch/{animations,appearance,custombuild,saber,stats}.json` | Extracted in `27c7e4d` | M class parser, R22.0 to R22.7 notes. Now 9 fragments, with rankvalues, specials, limits and jetpack split off | Replaced | MbchTemplate, MbchValidator | `f5a8ef8` | Codex |
+| T3 · `blocks/mbch/{weaponinfo,forceinfo}.json` | Extracted in `27c7e4d`, both contain text matches | M weapon and Force block parsers, R22.0 notes on block sizes | Replaced | MbchTemplate, EffectiveValue | `f5a8ef8` | Codex |
+| T4 · `sections/mbch/weaponflags.json` | Later extraction/addition in `32dfb9a`, old generator also emitted flag fields | M supports the 72 keys and 64 weapon slots. Labels now come from E7, see correction 1 | Replaced, verified | MbchValidator, ShippedKeys | `f5a8ef8` | Codex |
+| S1 · `PowerEstimate.ComputeBudget`, rank costs and associated helpers | Attributed point-buy port in `1ae4c03` | M point-buy parser and R22.7 notes, hand-calculated cases | Replaced | PowerEstimate, PowerProfile, GridRow | `f5a8ef8` | Codex |
+| S2 · `PowerEstimate.ComputeHeuristicScore`, shared parsing and `PowerProfile` | Heuristic separately credited as local, shared assumptions with S1 | No outside source. Weights, caps and expected scores are JediEdit's own. Parsing helpers rewritten, `PowerProfile` kept | Independently verified | PowerEstimate, PowerProfile | `f5a8ef8` | Codex |
+| S3 · `DescriptionGenerator.cs`, including lore extraction | Attributed Go adaptation in `1ae4c03` | Headings and bullets seen in A, format and lore rules designed for JediEdit | Replaced, verified in third review | DescriptionGenerator, EffectiveValue | `f5a8ef8` | Codex |
+| U1 · `ViewModels/Form/Fields/LevelsFieldViewModel.cs` and `Views/EntryFormPane.axaml` | Grid inspiration credited in `1ae4c03`, file split in `796f77a` | Compared with attribute_grid.go. Ordered rows and unchanged XAML use JediEdit bindings | Replaced, verified in third review | FlagsAndLevelsField, UnsavedChangesBehavior | `f5a8ef8` | Codex |
+| Q1 · Fixtures, assertions and hashes listed below | Generated data expectations and later hand edits | Enum, template, description and budget expectations are now synthetic or taken from M. The other fixtures hold game tokens or synthetic text, see O7 | Independently verified | Full suite | `f5a8ef8` | Codex |
+| D1 · `TemplateServiceTests.cs` and `Templates/enums/README.md` illustrative source names | Literal upstream schema paths | Synthetic example sufficient | Replaced, verified | TemplateService, documentation review | `f5a8ef8` | Codex |
 | D2 · Packaging and notices | License moved in `dced439`, copied by `JediEdit.csproj` | Reviewed release inventory pending | Unresolved | Phase 6 artifact inspection | — | — |
 
 ## How the material reached the current tree

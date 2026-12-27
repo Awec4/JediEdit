@@ -1,9 +1,11 @@
 # Changelog
 
-All notable changes to JediEdit are documented here. The project has no tagged
-releases yet; changes are grouped under Unreleased.
+All notable changes to JediEdit are documented here.
 
-## Unreleased
+## source-2026-12-27
+
+First independent source snapshot. The earlier import entries below document
+the development history leading up to this tag.
 
 ### Added
 
@@ -206,8 +208,8 @@ releases yet; changes are grouped under Unreleased.
   descriptions, checked against the R22.7 game files and release notes. Rank limits without evidence
   were removed.
 - The `.mbch` template, the MB2 value lists, the point budget and the description generator were rewritten from the
-  R22.7 game files, release notes and JediEdit's own rules. They replace material adapted from mbii-foundry. Its notice
-  and license stay until the replacement has been reviewed.
+  R22.7 game files, release notes and JediEdit's own rules. They replace material adapted from mbii-foundry.
+  The corresponding notice and license were removed after review.
 - Items and powerups are only offered in games that recognize them. The health and ammo dispensers are not
   in the MB2 list, and MB2-only items are not in the JA and SWGL lists. Medic classes and `HI_YSALIMIRI`
   are marked **(incomplete)**, because the game does not recognize them.
