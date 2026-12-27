@@ -45,6 +45,12 @@ public static class GridValueResolver
                             .ToString(CultureInfo.InvariantCulture);
                         break;
                     }
+                    if (template.RepeatedBlocks is { } repeated && repeated.Field == column.Field)
+                    {
+                        result[column.Field] = TemplateBlocks.Repeated(scope, repeated).Count()
+                            .ToString(CultureInfo.InvariantCulture);
+                        break;
+                    }
                     string value = GetColumnValue(scope, column.Field, template);
                     result[column.Field] = CountLoadoutTokens(value).ToString();
                     break;
@@ -193,7 +199,8 @@ public static class GridValueResolver
                 .Select(t => t.Value));
         }
 
-        return FaDocument.FindEffective(scope, field, template.LastValueWins)?.Value ?? string.Empty;
+        bool lastWins = fieldTemplate == null ? template.LastValueWins : template.LastValueWinsFor(fieldTemplate);
+        return FaDocument.FindEffective(scope, field, lastWins)?.Value ?? string.Empty;
     }
 
     /// <summary>Counts real loadout tokens: excludes empties, "0" and WP_NONE so

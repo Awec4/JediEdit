@@ -122,6 +122,14 @@ public sealed partial class EntryFormViewModel
             }
         }
 
+        foreach (var group in block.Groups)
+        {
+            if (FindBlockError(group) is { } error)
+            {
+                return $"{block.Title} / {error}";
+            }
+        }
+
         foreach (var list in block.BlockLists)
         {
             if (FindBlockListError(block.Title, list) is { } error)

@@ -480,8 +480,7 @@ Open **References** to list every entry that names the selected class, team, sab
 vehicle, vehicle weapon, SWGL weapon, material or effect. Each result shows the fields that contain the
 name. **Go to file** selects that entry and clears filters that hide it. Unsaved edits count.
 
-The search covers the text files in the profile that have a form, plus `.efx` effects and `.ent`
-map entities. Fields that the profile's game does not read are left out, as in the form. It does not read skins, models or compiled maps, so an entry without results can
+The search covers the text files in the profile that have a form, plus `.ent` map entities. Fields that the profile's game does not read are left out, as in the form. It does not read skins, models or compiled maps, so an entry without results can
 still be in use. All copies of an entry with the same name share the same results.
 
 ### Go to an asset from a field
@@ -520,10 +519,12 @@ Field editors depend on the field type:
 | Field type | Editor |
 | --- | --- |
 | `string`, `int`, `float` | Text box with validation |
+| `range`, `vectorRange`, `colorRange` | One or two values in `.efx`. See [Effects](#effects) |
+| `list` | One box per name with autocomplete, **Add** and **Remove** |
 | `vector3` | Three `X` / `Y` / `Z` text boxes (for example `.veh` `centerOfGravity`), or named ones such as **Easy**, **Medium** and **Hard** in `.wpn` |
 | `bool` | Checkbox (`1` / `0`; existing numeric qboolean values are accepted) |
 | `enum` | Dropdown with labels and descriptions |
-| `enumFlags` | Checkbox list of pipe-separated tokens |
+| `enumFlags` | Checkbox list of tokens separated by pipes, or by spaces in `.efx` |
 | `enumLevels` | Checkbox list with an optional level number per token |
 | `bitmask` | Checkbox per bit in a numeric bitmask (`.mbtc` `ClassesAllowed`) |
 | `multilineString` | Multiline text box |
@@ -862,6 +863,29 @@ lists them below the model. A missing map that the stage names is a warning in
 
 The preview light replaces baked map lighting. Reflections, shadows, parallax and
 dynamic lights are not shown. Edit the inputs in **Raw**.
+
+#### Effects
+
+An `.efx` form has a **General** tab and one tab per primitive, such as **Particle 1** or **Sound 2**.
+The number is the position in the file. To add a primitive, choose its type and select **Add primitive**.
+**Duplicate**, **Move up**, **Move down** and **Remove** act on the selected tab. Other primitives,
+comments and unknown blocks stay as they are. The form shows the fields the type uses, plus any others
+the file already has.
+
+- **Ranges** have two boxes. Leave the second one empty for a single value. The game picks a random
+  value between both. Vectors and colours have three boxes for each end. They are written once all
+  three are filled in. Colours go from 0 to 1 and show a swatch.
+- **Colour**, **Opacity**, **Size** and **Length** have a start, an end, a parameter and flags. A
+  missing group is added with its first value. The end only counts with a flag such as **Linear**.
+- **Shaders**, **Models**, **Sounds** and the effect lists take several names. The game picks one at
+  random. Names that are not loaded stay editable.
+
+**Diagnostics** warns about shaders, models, sounds and effects that are not in the profile. For nested
+effects it shows the path, such as `a → b → gfx/none`. It also reports effects that start themselves
+again. Open the base game's PK3s too, or their assets count as missing.
+
+If a group or a flags line appears twice in a primitive, the form edits only the last one and Diagnostics
+asks you to merge them. Effects cannot be played yet.
 
 ### Raw tab
 

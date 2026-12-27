@@ -32,7 +32,7 @@ public sealed partial class EntryFormViewModel
                     (_template.IsTopLevel || fieldTemplate.Type == "multilineString");
                 List<FaToken>? scope = isTopLevel ? document.Tokens : headerScope;
                 foreach (var created in FormFieldBinding.CreateFields(scope, fieldTemplate, _enums, _assets, isTopLevel, _changed,
-                             _template.LastValueWins))
+                             _template.LastValueWinsFor(fieldTemplate)))
                 {
                     HookField(created, section.Fields);
                     section.Fields.Add(created);
@@ -54,7 +54,7 @@ public sealed partial class EntryFormViewModel
     private void BuildBlocks(FaDocument document)
     {
         foreach (var blockTemplate in _template.Fields.Where(f =>
-                     (f.Type is "block" or "anonymousBlocks") && IsForActiveGame(f)))
+                     (f.Type is "block" or "anonymousBlocks" or "repeatedBlocks") && IsForActiveGame(f)))
         {
             if (blockTemplate.Type == "anonymousBlocks")
             {
@@ -63,6 +63,16 @@ public sealed partial class EntryFormViewModel
                 {
                     AddTab(new FormBlockViewModel(_file, child, blockTemplate, _enums, _assets, _changed, ++index,
                         _template.LastValueWins));
+                }
+                continue;
+            }
+
+            if (blockTemplate.Type == "repeatedBlocks")
+            {
+                foreach (var (child, label) in TemplateBlocks.Repeated(document.Tokens, blockTemplate))
+                {
+                    AddTab(new FormBlockViewModel(_file, child, blockTemplate, _enums, _assets, _changed,
+                        lastWins: _template.LastValueWins, title: label));
                 }
                 continue;
             }
@@ -101,6 +111,11 @@ public sealed partial class EntryFormViewModel
             foreach (var field in vm.Fields)
             {
                 HookField(field, vm.Fields);
+            }
+
+            foreach (var field in vm.Groups.SelectMany(g => g.AllFields))
+            {
+                HookField(field);
             }
 
             foreach (var list in vm.BlockLists)

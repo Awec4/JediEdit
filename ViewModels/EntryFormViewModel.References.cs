@@ -14,8 +14,8 @@ public sealed partial class EntryFormViewModel
     public IReadOnlyList<AssetReference> ReferencesIn(FieldViewModel field)
     {
         var scope = FieldScopes().FirstOrDefault(fields => fields.Contains(field)) ?? [];
-        return AssetReferences.Parse(field.FieldTemplate, field.Key, field.Value, key =>
-            scope.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value, field.GameId);
+        return field.References(key =>
+            scope.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value);
     }
 
     public Task GoToReferenceAsync(AssetReference reference) => _openReference?.Invoke(reference) ?? Task.CompletedTask;
@@ -24,7 +24,7 @@ public sealed partial class EntryFormViewModel
     private IEnumerable<IReadOnlyCollection<FieldViewModel>> FieldScopes()
     {
         yield return Sections.SelectMany(s => s.Fields).ToList();
-        foreach (var block in Blocks) yield return block.Fields;
+        foreach (var block in Blocks) yield return block.AllFields.ToList();
         foreach (var list in BlockLists.Concat(Blocks.SelectMany(b => b.BlockLists)))
         {
             foreach (var fields in InList(list)) yield return fields;

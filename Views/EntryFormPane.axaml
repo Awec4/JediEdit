@@ -32,6 +32,66 @@
                  AutomationProperties.HelpText="{Binding AccessibleHelp}" />
       </Grid>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:RangeFieldViewModel}">
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto"
+            AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+            AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
+            ToolTip.Tip="{Binding FieldTemplate.Description}">
+        <Grid Grid.Column="0" ColumnDefinitions="*,Auto">
+          <ItemsControl ItemsSource="{Binding First}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RangePartViewModel">
+                <TextBox Text="{Binding Text, Mode=TwoWay}" PlaceholderText="{Binding Label}" Margin="0,0,6,0"
+                         ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Name}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Grid.Column="1" Width="26" Height="26" Margin="0,0,6,0" CornerRadius="4" VerticalAlignment="Center"
+                  BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}"
+                  Background="{Binding FirstBrush}" IsVisible="{Binding IsColor}" />
+        </Grid>
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+          <ItemsControl ItemsSource="{Binding Second}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RangePartViewModel">
+                <TextBox Text="{Binding Text, Mode=TwoWay}" PlaceholderText="{Binding Label}" Margin="0,0,6,0"
+                         ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Name}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Grid.Column="1" Width="26" Height="26" Margin="0,0,6,0" CornerRadius="4" VerticalAlignment="Center"
+                  BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}"
+                  Background="{Binding SecondBrush}" IsVisible="{Binding IsColor}" />
+        </Grid>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ListFieldViewModel}">
+      <StackPanel Spacing="4"
+                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ListRowViewModel">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                <views:FilterableDropdown Text="{Binding Text, Mode=TwoWay}" ItemsSource="{Binding Owner.Suggestions}"
+                                          AutomationProperties.Name="{Binding AccessibleName}" />
+                <Button Grid.Column="1" Content="Remove" Margin="6,0,0,0"
+                        Command="{Binding Owner.RemoveCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding RemoveName}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="Add" Command="{Binding AddCommand}" HorizontalAlignment="Left"
+                AutomationProperties.Name="{Binding AddName}" ToolTip.Tip="{Binding FieldTemplate.Description}" />
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
       <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}"
                                 ItemsSource="{Binding Suggestions}"
@@ -286,6 +346,33 @@
                     <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
                     <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
                   </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FormBlockViewModel">
+                  <StackPanel Margin="0,10,0,0"
+                              AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
+                              AutomationProperties.Name="{Binding Title}">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,2" />
+                    <ItemsControl ItemsSource="{Binding Fields}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                        <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
+                              Classes.dirty="{Binding IsDirty}"
+                              Classes.error="{Binding HasError}"
+                              IsVisible="{Binding IsVisible}">
+                          <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                          <ContentControl Grid.Column="1" Content="{Binding}" />
+                          <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
+                          <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
+                        </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -719,6 +806,15 @@
           <Button Content="Preview" Click="PreviewMaterial" Margin="2"
                   ToolTip.Tip="Open or refresh the selected material in the 3D viewport" />
           <Button Content="Add stage" Command="{Binding AddStage}" Margin="2" />
+          <Button Content="Duplicate" Command="{Binding DuplicateStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
+          <Button Content="Move up" Command="{Binding MoveStageUp}" IsEnabled="{Binding CanMoveStageUp}" Margin="2" />
+          <Button Content="Move down" Command="{Binding MoveStageDown}" IsEnabled="{Binding CanMoveStageDown}" Margin="2" />
+          <Button Content="Remove" Command="{Binding RemoveStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
+        </WrapPanel>
+        <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowPrimitives}">
+          <ComboBox ItemsSource="{Binding PrimitiveTypes}" SelectedItem="{Binding NewPrimitiveType, Mode=TwoWay}"
+                    MinWidth="150" Margin="2" AutomationProperties.Name="Type of the new primitive" />
+          <Button Content="Add primitive" Command="{Binding AddPrimitive}" Margin="2" />
           <Button Content="Duplicate" Command="{Binding DuplicateStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
           <Button Content="Move up" Command="{Binding MoveStageUp}" IsEnabled="{Binding CanMoveStageUp}" Margin="2" />
           <Button Content="Move down" Command="{Binding MoveStageDown}" IsEnabled="{Binding CanMoveStageDown}" Margin="2" />

@@ -48,7 +48,7 @@ public static class MbchValidator
         {
             foreach (var kv in headerScope.OfType<FaKeyValueToken>())
             {
-                var field = fields.FirstOrDefault(f => f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
+                var field = fields.FirstOrDefault(f => f.Matches(kv.Key))
                             ?? FindDynamic(template, kv.Key);
                 if (field == null)
                 {
@@ -96,10 +96,28 @@ public static class MbchValidator
             }
         }
 
+        if (template.RepeatedBlocks is { } repeated)
+        {
+            foreach (var (block, label) in TemplateBlocks.Repeated(document.Tokens, repeated))
+            {
+                ValidateBlockChildren(block, repeated.Fields, enums, issues, label);
+                foreach (var nested in TemplateBlocks.ChildBlocks(repeated.Fields))
+                {
+                    foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, nested)))
+                    {
+                        ValidateBlockChildren(child, nested.Fields, enums, issues, $"{label}:{child.Key}");
+                    }
+                }
+            }
+        }
+
         issues.AddRange(CheckFileLimits(template, document, serialized, enums, targetBlock));
 
         return issues.Distinct().ToList();
     }
+
+    /// <summary>The loader reads into 65536 bytes and refuses a file that leaves no room for the end.</summary>
+    internal const int EffectByteLimit = 65535;
 
     internal static IEnumerable<ValidationIssue> CheckFileLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums,
@@ -134,6 +152,11 @@ public static class MbchValidator
         if (template.Extensions.Contains(".siege", StringComparer.OrdinalIgnoreCase))
         {
             return CheckSiegeSizes(bytes, enums);
+        }
+
+        if (template.Extensions.Contains(".efx", StringComparer.OrdinalIgnoreCase) && bytes >= EffectByteLimit)
+        {
+            return [new("(file)", $"File is {bytes} bytes. The game does not load effects of {EffectByteLimit} bytes or more.", true)];
         }
 
         return [];
@@ -217,7 +240,7 @@ public static class MbchValidator
 
         foreach (var kv in block.Children.OfType<FaKeyValueToken>())
         {
-            var field = blockFields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))
+            var field = blockFields.FirstOrDefault(f => f.IsScalar && f.Matches(kv.Key))
                         ?? (template != null && ReferenceEquals(blockFields, template.Fields)
                             ? FindDynamic(template, kv.Key)
                             : null);
@@ -267,6 +290,32 @@ public static class MbchValidator
         }
 
         return null;
+    }
+
+    /// <summary>Numbers per end of a range: one, or three for vectors and colours.</summary>
+    internal static int RangeComponents(FieldTemplate field) => field.Type == "range" ? 1 : 3;
+
+    /// <summary>A range is one value or a pair of values. The game stops at the first part that is not a
+    /// number, keeps its default when a vector is incomplete, and accepts pairs in either order.</summary>
+    private static ValidationIssue? NumberRangeIssue(string fieldKey, string value, FieldTemplate field)
+    {
+        int size = RangeComponents(field);
+        string[] parts = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string part in parts.Take(size * 2))
+        {
+            if (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) || !float.IsFinite(number))
+                return new ValidationIssue(fieldKey, $"'{part}' is not a valid finite number.", true);
+            if (field.Min is { } min && number < min)
+                return new ValidationIssue(fieldKey, $"Value {part} is below minimum {min.ToString(CultureInfo.InvariantCulture)}.", true);
+            if (field.Max is { } max && number > max)
+                return new ValidationIssue(fieldKey, $"Value {part} is above maximum {max.ToString(CultureInfo.InvariantCulture)}.", true);
+        }
+
+        if (parts.Length > size * 2)
+            return new ValidationIssue(fieldKey, $"The game reads only the first {size * 2} numbers.", false);
+        return parts.Length % size == 0
+            ? null
+            : new ValidationIssue(fieldKey, $"'{value}' must have {size} or {size * 2} numbers. The game ignores it.", true);
     }
 
     /// <summary>Checks a value against the pattern of its field.</summary>
@@ -401,6 +450,16 @@ public static class MbchValidator
                 break;
             }
 
+            case "range" or "vectorRange" or "colorRange":
+                if (NumberRangeIssue(fieldKey, trimmed, field) is { } rangeIssue) issues.Add(rangeIssue);
+                break;
+
+            // The game reads the rest of the line as one name.
+            case "list" when trimmed.StartsWith('['):
+                issues.Add(new ValidationIssue(fieldKey,
+                    "The game reads this line as one name. Put '[' and ']' on lines of their own.", true));
+                break;
+
             // Free text with a list of known names. The list may be incomplete, so only warn.
             case "string" when field.EnumRef != null && WeaponNames.Accepts(field, trimmed, enums.Game):
                 if (WeaponNames.UnusualClass(fieldKey, trimmed) is { } unusual) issues.Add(unusual);
@@ -459,7 +518,13 @@ public static class MbchValidator
                     break;
                 }
 
-                foreach (string token in trimmed.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                string[] flags = field.SplitFlags(trimmed);
+                if (field.MaxTokens is int limit && flags.Length > limit)
+                {
+                    issues.Add(new ValidationIssue(fieldKey, $"The game reads only the first {limit} flags of a line.", false));
+                }
+
+                foreach (string token in flags)
                 {
                     if (data.Contains(token)) continue;
                     if (WeaponNames.Accepts(field, token, enums.Game))
@@ -603,7 +668,7 @@ public static class MbchValidator
     public static FieldTemplate? FindField(FormatTemplate template, string key)
     {
         return template.Fields.FirstOrDefault(f => f.IsScalar &&
-                        f.Field.Equals(key, StringComparison.OrdinalIgnoreCase))
+                        f.Matches(key))
                ?? FindDynamic(template, key);
     }
 

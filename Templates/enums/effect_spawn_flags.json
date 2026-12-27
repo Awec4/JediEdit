@@ -1,0 +1,21 @@
+{
+  "Id": "effect_spawn_flags",
+  "Source": "OpenJK codemp/client/FxTemplate.cpp, ParseSpawnFlags.",
+  "Values": [
+    {"Value": "orgOnSphere", "Label": "Origin on sphere", "Description": "Spawns on a sphere or ellipsoid with the given radius and height."},
+    {"Value": "orgOnCylinder", "Label": "Origin on cylinder", "Description": "Spawns on a cylinder or disk with the given radius and height."},
+    {"Value": "axisFromSphere", "Label": "Axis from sphere", "Description": "Points away from the centre of the sphere or cylinder, so velocity moves outwards."},
+    {"Value": "org2fromTrace", "Label": "Second origin from trace", "Description": "A line ends at the first surface in front of it."},
+    {"Value": "traceImpactFx", "Label": "Trace impact effects", "Description": "Starts an impact effect where that line ends."},
+    {"Value": "org2isOffset", "Label": "Second origin is offset", "Description": "The second origin shifts the target of the trace."},
+    {"Value": "cheapOrgCalc", "Label": "World origin axes", "Description": "The origin uses the world axes instead of the direction of the effect."},
+    {"Value": "cheapOrg2Calc", "Label": "World second origin axes", "Description": "The second origin uses the world axes instead of the direction of the effect."},
+    {"Value": "absoluteVel", "Label": "Absolute velocity", "Description": "The velocity uses the world axes instead of the direction of the effect."},
+    {"Value": "absoluteAccel", "Label": "Absolute acceleration", "Description": "The acceleration uses the world axes instead of the direction of the effect."},
+    {"Value": "randrotaroundfwd", "Label": "Random roll", "Description": "Rotates right and up by a random angle around the forward direction."},
+    {"Value": "evenDistribution", "Label": "Even distribution", "Description": "Spreads the copies evenly over the delay range instead of at random."},
+    {"Value": "rgbComponentInterpolation", "Label": "Blend random colour", "Description": "Picks a random colour on the line between the two colours instead of mixing each channel separately."},
+    {"Value": "affectedByWind", "Label": "Affected by wind", "Description": "Accepted, but OpenJK does not apply wind."},
+    {"Value": "lessAttenuation", "Label": "Less attenuation", "Description": "Single player only. The sound carries further. The multiplayer loader ignores it.", "Mode": "sp"}
+  ]
+}

@@ -73,7 +73,7 @@ public sealed partial class EntryFormViewModel
                     break;
 
                 case FormBlockViewModel block:
-                    EvaluateFields(block.Fields);
+                    EvaluateFields(block.AllFields);
                     foreach (var list in block.BlockLists)
                     {
                         EvaluateBlockListVisibility(list);

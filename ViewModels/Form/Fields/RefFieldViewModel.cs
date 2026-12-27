@@ -39,7 +39,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             ? string.Empty : WeaponNames.NotLoaded;
     }
 
-    private static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets) =>
+    internal static IReadOnlyList<string> BuildSuggestions(string? refKind, AssetIndex assets) =>
         refKind switch
         {
             "model" => assets.GetNames(AssetKind.PlayerModel),

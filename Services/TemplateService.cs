@@ -70,10 +70,23 @@ public sealed class FormatTemplate
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsBlockEntries => EntryType.Equals("block", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Which duplicate of a key the game uses: the last in block-entry formats,
-    /// the first everywhere else.</summary>
+    /// <summary>For <c>file</c> formats whose loader assigns each line as it reads it (.efx).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LastValue { get; set; }
+
+    /// <summary>Which duplicate of a key the game uses: the last in block-entry formats and those
+    /// with <see cref="LastValue"/>, the first everywhere else.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool LastValueWins => IsBlockEntries;
+    public bool LastValueWins => IsBlockEntries || LastValue;
+
+    /// <summary>Which duplicate of one field counts. A leading key at the top of an effect is only read as
+    /// the first pair.</summary>
+    internal bool LastValueWinsFor(FieldTemplate field) => LastValueWins && !(LastValue && field.Leading);
+
+    /// <summary>The blocks of a file that the form shows as ordered tabs, or null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public FieldTemplate? RepeatedBlocks => Fields.FirstOrDefault(f => f.Type == "repeatedBlocks");
 
     /// <summary>Name of the block that owns the header fields, or null when the
     /// template is top-level. Templates without an explicit Header default to
@@ -104,11 +117,52 @@ public sealed class FieldTemplate
         gameId != null && Games.Contains(gameId, StringComparer.OrdinalIgnoreCase);
 
     internal static bool IsScalarType(string type) =>
-        type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks");
+        type is not ("blockList" or "block" or "classList" or "rawBlockList" or "anonymousBlocks" or "repeatedBlocks");
 
     public string Field { get; set; } = string.Empty;
+
+    /// <summary>Other names the game accepts for the same key or block. The form keeps the authored one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Aliases { get; set; }
+
+    internal bool Matches(string key) => key.Equals(Field, StringComparison.OrdinalIgnoreCase) ||
+        Aliases?.Contains(key, StringComparer.OrdinalIgnoreCase) == true;
+
     public string Label { get; set; } = string.Empty;
     public string Type { get; set; } = "string";
+
+    /// <summary>For <c>enumFlags</c> fields: spaces separate the flags instead of <c>|</c>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SpaceSeparated { get; set; }
+
+    internal string[] SplitFlags(string value) => SpaceSeparated
+        ? value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        : value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    internal string FlagSeparator => SpaceSeparated ? " " : "|";
+
+    /// <summary>For <c>enumFlags</c> fields: how many flags the game reads from one line.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxTokens { get; set; }
+
+    /// <summary>For <c>repeatedBlocks</c>: the names a block may have.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? BlockNames { get; set; }
+
+    /// <summary>For <c>repeatedBlocks</c>: how many blocks the game keeps.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxBlocks { get; set; }
+
+    /// <summary>Inside <c>repeatedBlocks</c>: the block names that use this field. In other blocks the
+    /// form shows it only when the file already has it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? AppliesTo { get; set; }
     public string? EnumRef { get; set; }
     public List<EnumValue>? StandaloneValues { get; set; }
 

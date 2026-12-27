@@ -62,7 +62,8 @@ public sealed partial class MainViewModel
 
             var old = known.GetValueOrDefault((file, entry.BlockIndex));
             if (old?.Revision != file.Revision) old = null;
-            var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems);
+            var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems,
+                () => profile.Effects(_templateService));
             rows.Add(row);
             if (template == null) continue;
 
@@ -157,6 +158,7 @@ public sealed partial class MainViewModel
                     }
 
                     var weaponItems = profile.WeaponItems(enums);
+                    var effects = batch.Exists(c => EffectDependencies.IsSource(c.File)) ? profile.Effects(_templateService) : null;
                     var results = new List<(EntryRowViewModel Row, RowValues Values)>[batch.Count];
                     await Task.Run(() => Parallel.For(0, batch.Count, options, i =>
                     {
@@ -168,14 +170,17 @@ public sealed partial class MainViewModel
                         {
                             token.ThrowIfCancellationRequested();
                             values.Add((row, row.Compute(document, blocks, check.Template, enums, power, resolveImage,
-                                columns: row.NeedsColumns, checks: true, weaponItems)));
+                                columns: row.NeedsColumns, checks: true, weaponItems, effects)));
                         }
                         results[i] = values;
                     }), token);
                     if (token.IsCancellationRequested) return;
 
+                    bool effectsChanged = effects != null && profile.Effects(_templateService) != effects;
                     for (int i = 0; i < batch.Count; i++)
                     {
+                        // The checks read other effects too, so look at these files again.
+                        if (effectsChanged && EffectDependencies.IsSource(batch[i].File)) continue;
                         if (batch[i].File.Revision != batch[i].Revision) continue;
                         // An edited item file already updated these rows, or they are still waiting.
                         if (batch[i].File.Extension == ".wpn" && profile.WeaponItems(enums) != weaponItems) continue;

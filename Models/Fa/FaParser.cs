@@ -9,7 +9,7 @@ namespace JediEdit.Models.Fa;
 /// anything that does not fit the grammar is preserved as an <see cref="FaUnknownToken"/>.
 /// Parsing and serializing are therefore always byte-stable round-trips.
 /// </summary>
-public sealed class FaParser
+public sealed partial class FaParser
 {
     private const int MaxBlockDepth = 256;
 
@@ -18,14 +18,16 @@ public sealed class FaParser
     private readonly bool _commentsEndWords;
     private readonly bool _valuesOnNextLine;
     private readonly bool _namedBlocks;
+    private readonly bool _bracketLists;
     private bool InDirectiveScope => _anonymousNestedBlocks && _depth > 0;
     private int _pos;
     private int _depth;
 
     private FaParser(string text, bool anonymousNestedBlocks = false, bool commentsEndWords = false,
-        bool valuesOnNextLine = false, bool namedBlocks = false)
+        bool valuesOnNextLine = false, bool namedBlocks = false, bool bracketLists = false)
     {
         _s = text;
+        _bracketLists = bracketLists;
         _namedBlocks = namedBlocks;
         _valuesOnNextLine = valuesOnNextLine;
         _commentsEndWords = commentsEndWords;
@@ -39,11 +41,14 @@ public sealed class FaParser
     /// <c>//</c> needs whitespace before it, as in the game's plain tokenizer.
     /// When values can be on the next line, a quoted text below a key without a value belongs to it.
     /// With named blocks, <c>attackDefinition main {</c> opens a block on one line, and a comment may
-    /// stand between the name and the brace.</summary>
+    /// stand between the name and the brace.
+    /// With bracket lists, a key above <c>[</c> opens an <see cref="FaListToken"/>. A list that never
+    /// closes stays an <see cref="FaUnknownToken"/>.</summary>
     public static FaDocument Parse(string text, bool anonymousNestedBlocks, bool commentsEndWords = false,
-        bool valuesOnNextLine = false, bool namedBlocks = false)
+        bool valuesOnNextLine = false, bool namedBlocks = false, bool bracketLists = false)
     {
-        var parser = new FaParser(text, anonymousNestedBlocks, commentsEndWords, valuesOnNextLine, namedBlocks);
+        var parser = new FaParser(text, anonymousNestedBlocks, commentsEndWords, valuesOnNextLine, namedBlocks,
+            bracketLists);
         var document = new FaDocument();
         try
         {
@@ -219,6 +224,12 @@ public sealed class FaParser
 
     private void ParseAfterKey(List<FaToken> tokens, string leading, string key, bool isKeyQuoted)
     {
+        if (_bracketLists && FindListOpen() is { } bracket)
+        {
+            tokens.Add(ParseList(leading, key, isKeyQuoted, bracket));
+            return;
+        }
+
         string separator = ReadWhitespaceRun();
         if (_valuesOnNextLine && !isKeyQuoted && FindValueOnNextLine() is { } valueStart)
         {

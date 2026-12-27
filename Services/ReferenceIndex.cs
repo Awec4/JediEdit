@@ -74,7 +74,8 @@ public sealed class ReferenceIndex(TemplateService templates)
         string? gameId)
     {
         var found = new List<FoundReference>();
-        if (template == null)
+        // Effects list their references in any block, and none of them needs a form field.
+        if (template == null || extension == ".efx")
         {
             ScanWords(extension, document.Serialize(), gameId, found);
             return found;

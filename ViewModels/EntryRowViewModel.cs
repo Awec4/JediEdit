@@ -19,8 +19,9 @@ public sealed class EntryRowViewModel : ViewModelBase
     private readonly Func<EnumDataService, WeaponItems?>? _weaponItems;
 
     internal EntryRowViewModel(GameEntry entry, TextureLoader? textures, VehicleDiagnostics? vehicles,
-        Func<EnumDataService, WeaponItems?>? weaponItems = null)
+        Func<EnumDataService, WeaponItems?>? weaponItems = null, Func<EffectDependencies>? effects = null)
     {
+        _effects = effects;
         Entry = entry;
         _weaponItems = weaponItems;
         _vehicles = vehicles;
@@ -35,6 +36,8 @@ public sealed class EntryRowViewModel : ViewModelBase
         _isShadowed = entry.IsShadowed;
         _isModified = entry.File.HasPendingEdits;
     }
+
+    private readonly Func<EffectDependencies>? _effects;
 
     public GameEntry Entry { get; }
 
@@ -165,7 +168,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         NeedsChecks = old.NeedsChecks || Extension switch
         {
             ".shader" or ".mtr" => assetsChanged || _checkedShadow != ShadowState,
-            ".veh" => assetsChanged,
+            ".veh" or ".efx" => assetsChanged,
             // Items in other files decide about a warning. There are only a few weapons.
             ".wpn" => true,
             _ => false
@@ -174,10 +177,10 @@ public sealed class EntryRowViewModel : ViewModelBase
     }
 
     /// <summary>Computes the row's values without changing the row, so a worker can call it. A worker
-    /// has to pass <paramref name="weaponItems"/>.</summary>
+    /// has to pass <paramref name="weaponItems"/> and <paramref name="effects"/>.</summary>
     internal RowValues Compute(FaDocument document, List<FaBlockToken> blocks, FormatTemplate template,
         EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks,
-        WeaponItems? weaponItems = null)
+        WeaponItems? weaponItems = null, EffectDependencies? effects = null)
     {
         var block = template.IsBlockEntries ? Entry.ResolveBlock(blocks) : null;
         string? shadow = ShadowState;
@@ -185,7 +188,7 @@ public sealed class EntryRowViewModel : ViewModelBase
             columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
             columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
                 ? GridValueResolver.ResolveEntryName(document, template, block) : null,
-            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems)) : null,
+            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems, effects)) : null,
             shadow);
     }
 
@@ -262,13 +265,16 @@ public sealed class EntryRowViewModel : ViewModelBase
         ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage);
 
     private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
-        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage, WeaponItems? weaponItems = null)
+        EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage, WeaponItems? weaponItems = null,
+        EffectDependencies? effects = null)
     {
         var issues = FileDiagnosticsService.Scan(document, template, enums, block);
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension == ".wpn" && block != null && (weaponItems ?? _weaponItems?.Invoke(enums)) is { } items)
             return issues.Concat(items.Scan(block, enums)).ToList();
+        if (EffectDependencies.IsSource(Entry.File) && (effects ?? _effects?.Invoke()) is { } dependencies)
+            return issues.Concat(dependencies.Scan(Entry.File, document)).ToList();
         if (!Entry.File.IsMaterialFile || _textures == null) return issues;
         return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
     }

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace JediEdit.Models.Fa;
 
-public sealed class FaDocument
+public sealed partial class FaDocument
 {
     public List<FaToken> Tokens { get; } = new List<FaToken>();
 
@@ -47,6 +47,10 @@ public sealed class FaDocument
                     yield return child;
                 }
             }
+            else if (token is FaListToken list)
+            {
+                foreach (var child in list.Children) yield return child;
+            }
         }
     }
 
@@ -61,6 +65,10 @@ public sealed class FaDocument
                 {
                     yield return child;
                 }
+            }
+            else if (token is FaListToken list)
+            {
+                foreach (var child in list.Children) yield return child;
             }
         }
     }
@@ -116,7 +124,7 @@ public sealed class FaDocument
         string eol = FileLineEnding();
         string indent = parent.ChildIndent;
         block.LeadingWhitespace = block.BraceLeadingWhitespace = block.CloseLeadingWhitespace = indent;
-        block.KeySeparator = sibling is { KeySeparator.Length: > 0 } ? sibling.KeySeparator : " ";
+        block.KeySeparator = block.HeaderValue.Length == 0 ? string.Empty : sibling is { KeySeparator.Length: > 0 } ? sibling.KeySeparator : " ";
         block.BraceOnSameLine = false;
         block.HeaderLineEnding = block.BraceLineEnding = block.CloseLineEnding = eol;
         foreach (var pair in block.Children.OfType<FaKeyValueToken>())
@@ -195,6 +203,8 @@ public sealed class FaDocument
         switch (token)
         {
             case FaKeyValueToken { LineEnding.Length: 0 } pair: pair.LineEnding = lineEnding; break;
+            case FaListToken { CloseLineEnding.Length: 0 } list: list.CloseLineEnding = lineEnding; break;
+            case FaListItemToken { LineEnding.Length: 0 } item: item.LineEnding = lineEnding; break;
             case FaCommentToken { LineEnding.Length: 0 } comment: comment.LineEnding = lineEnding; break;
             case FaBlankToken { LineEnding.Length: 0 } blank: blank.LineEnding = lineEnding; break;
             case FaBlockToken { IsClosed: true, CloseLineEnding.Length: 0 } block: block.CloseLineEnding = lineEnding; break;
@@ -272,6 +282,10 @@ public sealed class FaDocument
             {
                 nextBlock.LeadingWhitespace = token.LeadingWhitespace;
             }
+            else if (scope[index + 1] is FaListToken { LeadingWhitespace.Length: 0 } nextList)
+            {
+                nextList.LeadingWhitespace = token.LeadingWhitespace;
+            }
         }
         else if (index > 0 && scope[index - 1] is FaKeyValueToken { LineEnding.Length: 0 } previous)
         {
@@ -326,9 +340,15 @@ public sealed class FaDocument
             return true;
         }
 
-        // A leading key goes before the first existing pair, below any comments.
+        // A leading key goes before the first existing pair or block, below any comments.
         int first = leading ? tokens.FindIndex(t => t is FaKeyValueToken) : -1;
         var token = CreateStyledKeyValue(tokens, key, value, quoted);
+        if (leading && first < 0)
+        {
+            first = tokens.FindIndex(t => t is FaBlockToken);
+            if (owner == null) token.LeadingWhitespace = string.Empty;
+        }
+
         InsertLine(tokens, first >= 0 ? first : tokens.Count, token, owner, token.LineEnding);
         return false;
     }
@@ -474,6 +494,25 @@ public sealed class FaDocument
                        && kv1.TrailingWhitespace == kv2.TrailingWhitespace
                        && kv1.TrailingComment == kv2.TrailingComment
                        && kv1.LineEnding == kv2.LineEnding;
+            case FaListToken l1 when b is FaListToken l2:
+                return l1.LeadingWhitespace == l2.LeadingWhitespace
+                       && l1.IsKeyQuoted == l2.IsKeyQuoted
+                       && l1.Key == l2.Key
+                       && l1.OpenGapRaw == l2.OpenGapRaw
+                       && l1.OpenTrailing == l2.OpenTrailing
+                       && l1.OpenLineEnding == l2.OpenLineEnding
+                       && l1.CloseLeadingWhitespace == l2.CloseLeadingWhitespace
+                       && l1.CloseTrailing == l2.CloseTrailing
+                       && l1.CloseLineEnding == l2.CloseLineEnding
+                       && l1.Children.Count == l2.Children.Count
+                       && l1.Children.Zip(l2.Children, (x, y) => DeepEquals(x, y)).All(equal => equal);
+            case FaListItemToken i1 when b is FaListItemToken i2:
+                return i1.LeadingWhitespace == i2.LeadingWhitespace
+                       && i1.IsQuoted == i2.IsQuoted
+                       && i1.Value == i2.Value
+                       && i1.TrailingWhitespace == i2.TrailingWhitespace
+                       && i1.TrailingComment == i2.TrailingComment
+                       && i1.LineEnding == i2.LineEnding;
             case FaCommentToken c1 when b is FaCommentToken c2:
                 return c1.Text == c2.Text && c1.LineEnding == c2.LineEnding;
             case FaBlankToken b1 when b is FaBlankToken b2:

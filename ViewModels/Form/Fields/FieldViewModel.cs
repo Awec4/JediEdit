@@ -24,7 +24,7 @@ public abstract class FieldViewModel : ViewModelBase
     }
 
     public FieldTemplate FieldTemplate { get; }
-    public string Key { get; }
+    public string Key { get; internal set; }
     public string Label { get; private set; }
     private FaKeyValueToken? _occurrence;
 
@@ -67,7 +67,11 @@ public abstract class FieldViewModel : ViewModelBase
     internal string? GameId { get; set; }
 
     /// <summary>False while the field is blank or holds a built-in name such as $lightmap.</summary>
-    public bool CanGoToReference => AssetReferences.Parse(FieldTemplate, Key, Value, gameId: GameId).Count > 0;
+    public bool CanGoToReference => References().Count > 0;
+
+    /// <summary>The assets the current text names. See <see cref="AssetReferences.Parse"/>.</summary>
+    internal virtual IReadOnlyList<AssetReference> References(Func<string, string?>? sibling = null) =>
+        AssetReferences.Parse(FieldTemplate, Key, Value, sibling, GameId);
 
     /// <summary>The enum list that explains this field's values, or null if there is none.</summary>
     public string? GlossaryId { get; internal set; }
@@ -262,7 +266,8 @@ public abstract class FieldViewModel : ViewModelBase
             // take the next line as its value. Clearing the field unsets the key.
             Error = string.Empty;
             // All occurrences go, so that no shadowed line takes over.
-            return document.RemoveValueAll(blockKey, Key, targetBlock) > 0;
+            return (FieldTemplate.Aliases ?? []).Prepend(FieldTemplate.Field).Append(Key)
+                .Sum(key => document.RemoveValueAll(blockKey, key, targetBlock)) > 0;
         }
 
         document.SetValue(blockKey, Key, commitValue, quoted, targetBlock, FieldTemplate.Leading, LastValueWins);
@@ -411,7 +416,7 @@ public abstract class FieldViewModel : ViewModelBase
 
         if (FieldTemplate.Unquoted)
         {
-            return false;
+            return EndsUnquoted(Value);
         }
 
         if (FieldTemplate.Quoted ||
@@ -421,7 +426,7 @@ public abstract class FieldViewModel : ViewModelBase
             return true;
         }
 
-        return FieldTemplate.Type == "string" && RequiresQuoting(Value);
+        return FieldTemplate.Type == "string" ? RequiresQuoting(Value) : EndsUnquoted(Value);
     }
 
     private static bool MustQuoteType(string type) =>
@@ -431,7 +436,11 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>Types for which the game accepts a quoted blank value.</summary>
     private static bool IsTextType(string type) => type == "string" || MustQuoteType(type);
 
-    private static bool RequiresQuoting(string value)
+    /// <summary>Text that would end an unquoted value early, or open or end a block.</summary>
+    private static bool EndsUnquoted(string value) =>
+        value.StartsWith('{') || value.Contains('}') || value.Contains("//", StringComparison.Ordinal) || value.Contains("/*", StringComparison.Ordinal);
+
+    protected static bool RequiresQuoting(string value)
     {
         if (value.Length == 0)
         {
@@ -440,14 +449,14 @@ public abstract class FieldViewModel : ViewModelBase
 
         foreach (char c in value)
         {
-            // An unquoted closing brace would end the surrounding block.
-            if (char.IsWhiteSpace(c) || c == '}')
+            if (char.IsWhiteSpace(c))
             {
                 return true;
             }
         }
 
-        return value.Contains("//", StringComparison.Ordinal) ||
+        return value.StartsWith('{') || value.Contains('}') ||
+               value.Contains("//", StringComparison.Ordinal) ||
                value.StartsWith("/*", StringComparison.Ordinal);
     }
 

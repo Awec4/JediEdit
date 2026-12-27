@@ -175,7 +175,7 @@ public static partial class FileDiagnosticsService
 
         bool changed = false;
         var corrected = new List<string>();
-        foreach (string rawToken in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (string rawToken in field.SplitFlags(value))
         {
             // enumLevels tokens carry ",level"; the id part is what gets matched.
             int comma = rawToken.IndexOf(',');
@@ -227,7 +227,7 @@ public static partial class FileDiagnosticsService
         if (!changed)
             return null;
 
-        string candidate = string.Join("|", corrected);
+        string candidate = string.Join(field.FlagSeparator, corrected);
         return field.StandaloneValues is { Count: > 0 } &&
                MbchValidator.ValidateValue(field.Field, candidate, field, enums) != null
             ? null : candidate;

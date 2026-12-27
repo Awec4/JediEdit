@@ -33,9 +33,22 @@ public static partial class TemplateBlocks
             .ToList();
     }
 
+    /// <summary>The ordered blocks of a <c>repeatedBlocks</c> field with their labels, such as "Particle 2".
+    /// The number is the position among all of them.</summary>
+    public static IEnumerable<(FaBlockToken Block, string Label)> Repeated(IEnumerable<FaToken> scope, FieldTemplate field) =>
+        scope.OfType<FaBlockToken>().Where(b => RepeatedName(b, field) != null)
+            .Select((b, i) => (b, $"{RepeatedName(b, field)} {i + 1}"));
+
+    public static string? RepeatedName(FaBlockToken block, FieldTemplate field) =>
+        field.BlockNames?.Find(name => name.Equals(block.Key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Single blocks inside another block, such as the size of an effect primitive.</summary>
+    public static IEnumerable<FieldTemplate> ChildBlocks(IEnumerable<FieldTemplate> fields) =>
+        fields.Where(f => f.Type == "block" && f.HeaderValue == null);
+
     /// <summary>Whether a block is the one a <c>block</c> field edits, by key and, if the field has one, header value.</summary>
     public static bool IsBlockOf(FaBlockToken block, FieldTemplate field) =>
-        block.Key.Equals(field.BlockName ?? field.Field, StringComparison.OrdinalIgnoreCase) &&
+        (field.BlockName == null ? field.Matches(block.Key) : block.Key.Equals(field.BlockName, StringComparison.OrdinalIgnoreCase)) &&
         (field.HeaderValue == null || HeaderName(block).Equals(field.HeaderValue, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The name after a block's key, without the comments that the game skips around it.</summary>

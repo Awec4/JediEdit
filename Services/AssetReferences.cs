@@ -182,7 +182,7 @@ public static class AssetReferences
         block != null && FaDocument.FindEffective(block.Children, "weaponclass", true)?.Value.Trim() is { Length: > 0 } name
             ? name : null;
 
-    private static string EffectName(GameFile file)
+    internal static string EffectName(GameFile file)
     {
         // A loose file does not keep its folders in EntryPath.
         string path = (file.LoosePath ?? file.EntryPath).Replace('\\', '/');
@@ -229,18 +229,20 @@ public static class AssetReferences
         return matches.First(e => e.File == file);
     }
 
-    /// <summary>The model, skin, sound or image a reference names, or null when it is not available.</summary>
-    internal static AssetSource? FindSource(GameProfile profile, AssetReference reference)
+    /// <summary>The model, skin, sound or image a reference names, or null when it is not available. A bulk
+    /// scan passes its own <paramref name="resolver"/> and <paramref name="images"/> lookup.</summary>
+    internal static AssetSource? FindSource(GameProfile profile, AssetReference reference,
+        AssetResolver? resolver = null, Func<string, AssetSource?>? images = null)
     {
         try
         {
             string name = reference.Name.Trim().Replace('\\', '/').TrimStart('/');
             if (reference.Kind is "shader" or "image")
             {
-                return AssetIndex.GamePath(name) == null ? null : profile.Textures.Resolve(name);
+                return AssetIndex.GamePath(name) == null ? null : (images ?? profile.Textures.Resolve)(name);
             }
 
-            var resolver = new AssetResolver(profile);
+            resolver ??= new AssetResolver(profile);
             return Candidates(profile, reference, name).Where(path => AssetIndex.GamePath(path) != null)
                 .Select(resolver.Resolve).FirstOrDefault(source => source != null);
         }

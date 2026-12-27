@@ -112,7 +112,10 @@ public sealed partial class MainViewModel
         _rowGeneration++;
         _formGeneration++;
         CancelRowChecks();
+        // Checking the changed rows already replaces the profile's snapshot.
+        var effects = _activeProfile?.LastEffects;
         InstallRows(CreateRowViewModels(_activeProfile, Power, previous));
+        if (previous != null) RefreshDependentEffects(effects, _activeProfile?.Textures.CreateScanProbe());
         StartRowChecks();
         IsFormLoading = false;
         Form = _selectedRow == null ? null : BuildFormCore(_selectedRow.Entry, _activeProfile);
@@ -134,6 +137,7 @@ public sealed partial class MainViewModel
         CancelRowChecks();
         var profile = _activeProfile;
         var power = Power;
+        var effects = profile?.LastEffects;
         var rows = await Task.Run(() => CreateRowViewModels(profile, power, previous, assetsChanged, checkNow: false));
         if (rowGeneration != _rowGeneration || !ReferenceEquals(profile, _activeProfile))
         {
@@ -141,6 +145,8 @@ public sealed partial class MainViewModel
         }
 
         InstallRows(rows);
+        // New assets make every effect wait for its checks anyway.
+        if (previous != null && !assetsChanged) MarkDependentEffects(effects);
         StartRowChecks();
         if (_selectedRow == null)
         {
@@ -318,6 +324,7 @@ public sealed partial class MainViewModel
         }
 
         if (file.IsMaterialFile && _activeProfile is { } profile) RefreshRendererNotes(profile, file, resolveImage);
+        if (file.IsMaterialFile || EffectDependencies.IsSource(file)) RefreshDependentEffects(_activeProfile?.LastEffects, resolveImage);
 
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
@@ -335,6 +342,28 @@ public sealed partial class MainViewModel
         }
         RefreshDuplicateDetails();
         RefreshReferences();
+    }
+
+    /// <summary>Checks the effects again that need an edited effect or material. Rows that still wait for the
+    /// background checks keep waiting. Pass the snapshot from before the edit.</summary>
+    private void RefreshDependentEffects(EffectDependencies? before, Func<string, AssetSource?>? resolveImage)
+    {
+        foreach (var row in DependentEffects(before))
+            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+    }
+
+    /// <summary>Leaves the same effects to the background checks.</summary>
+    private void MarkDependentEffects(EffectDependencies? before)
+    {
+        foreach (var row in DependentEffects(before)) row.NeedsChecks = true;
+    }
+
+    private List<EntryRowViewModel> DependentEffects(EffectDependencies? before)
+    {
+        if (before == null || _activeProfile is not { } profile ||
+            !_allRows.Exists(r => EffectDependencies.IsSource(r.Entry.File))) return [];
+        var affected = profile.Effects(_templateService).AffectedSince(before);
+        return _allRows.Where(r => !r.NeedsChecks && affected.Contains(r.Entry.File)).ToList();
     }
 
     /// <summary>The other renderer's definitions of the edited materials compare themselves with this file.</summary>

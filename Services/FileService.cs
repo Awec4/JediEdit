@@ -146,6 +146,10 @@ public sealed class FileService
             case ".veh": IndexBlockKeys(profile, file, AssetKind.Vehicle); break;
             case ".npc": IndexBlockKeys(profile, file, AssetKind.Npc); break;
             case ".wpn": IndexWeaponClasses(profile, file); break;
+            // Archives add their effects by path.
+            case ".efx" when file.LoosePath != null:
+                profile.Assets.Add(AssetKind.Effect, AssetReferences.KeyOf(new AssetReference("effect", AssetReferences.EffectName(file))).Name);
+                break;
             case ".dat" when KnownFormats.IsWeaponData(file.EntryPath): IndexWeaponClasses(profile, file); break;
         }
     }

@@ -1,12 +1,12 @@
 # Model viewer, shader editor and effect editor
 
-Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2 and S1–S7 are implemented.
+Status — 01–13, R1, the R2 prototype selector, R3, R4, F1, F2, S1–S7 and E1–E4 are implemented.
 Each ID represents one reviewable pull request. Keep the
 original model IDs 01–13 stable. Dependencies determine merge order.
 See the [UI mockups](ui-design.md#planned-preview-workspace) and
 [architecture](preview-architecture.md).
 
-The effect grammar (E1) is the next independent step.
+The effect simulation (P1) is the next step.
 The first combined demo should show a
 weapon, its animated material and a replayable muzzle flash.
 
@@ -489,6 +489,27 @@ colour against the Classic target in a game build remains open.
 settings refresh the preview without altering authored values.
 
 ## Effect editing
+
+E1 reads `.efx` lists as [FaListToken](../Models/Fa/FaToken.cs) with exact
+separators, quoting and comments. The rules follow `GetToken` and
+`CGPValue::Parse` in OpenJK `codemp/qcommon/GenericParser2.cpp` at revision
+`e0d2d8e`. Truncated lists stay raw text and end before the next brace, so
+other blocks remain editable. [List tests](../JediEdit.Tests/BracketListTests.cs)
+cover item edits, truncation and reopening.
+
+E2 and E3 add [efx.json](../Templates/formats/efx.json) with one tab per
+primitive. Field names, aliases, flags and limits follow
+`codemp/client/FxTemplate.cpp` and `FxScheduler.cpp` at the same revision.
+[Editor tests](../JediEdit.Tests/EffectEditorTests.cs) cover byte round-trips,
+targeted and raw edits, neighbouring and unknown blocks, omitted values and
+reopening from loose files and PK3s. The loader accepts ranges with reversed
+ends, so they are not reported.
+
+E4 follows nested effects in
+[EffectDependencies](../Services/EffectDependencies.cs).
+[Dependency tests](../JediEdit.Tests/EffectDependencyTests.cs) cover missing
+assets, cycles with their full path, and the refresh after an edit. The form
+was checked in headless renderings on Windows. The MB2 .dlls were not checked.
 
 | PR | Depends on | Scope | Review evidence |
 |---|---|---|---|

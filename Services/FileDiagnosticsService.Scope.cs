@@ -13,7 +13,10 @@ public static partial class FileDiagnosticsService
         List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false,
         FaBlockToken? layoutBlock = null)
     {
-        string candidateScope = targetBlock?.IsAnonymous == true ? blockLabel : blockKey ?? "(top level)";
+        string candidateScope = targetBlock?.IsAnonymous == true || (targetBlock != null && template.RepeatedBlocks != null)
+            ? blockLabel : blockKey ?? "(top level)";
+        if (template.RepeatedBlocks is { } repeated)
+            ScanOrderedBlocks(scope, blockLabel, fields, repeated, template, enums, issues, targetBlock);
         foreach (var group in fields.Where(f => f.Type == "anonymousBlocks"))
         {
             int number = 0;
@@ -42,7 +45,7 @@ public static partial class FileDiagnosticsService
         }
 
         FieldTemplate? ResolveField(string key) =>
-            fields.FirstOrDefault(f => f.Field.Equals(key, StringComparison.OrdinalIgnoreCase) &&
+            fields.FirstOrDefault(f => f.Matches(key) &&
                                        f.IsScalar)
             ?? (scopeIsEntryFields || fields == template.Fields ? MbchValidator.FindField(template, key) : null);
 
@@ -60,27 +63,33 @@ public static partial class FileDiagnosticsService
         // (.npc weapon / saberStyle); block-entry files commonly override an
         // earlier line, so report those as warnings instead of hard errors.
         foreach (var duplicate in scope.OfType<FaKeyValueToken>().Where(k => !ignored.Contains(k))
-                     .GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
+                     .GroupBy(k => ResolveField(k.Key)?.Field ?? k.Key, StringComparer.OrdinalIgnoreCase)
                      .Where(g => g.Count() > 1))
         {
             var repeatedField = ResolveField(duplicate.Key);
-            if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true ||
+            // The game adds the entries of all lists together.
+            if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true || repeatedField?.Type == "list" ||
                 (repeatedField == null && template.Fields.Any(f => f.Type == "anonymousBlocks")))
             {
                 continue;
             }
 
+            bool lastWins = repeatedField == null ? template.LastValueWins : template.LastValueWinsFor(repeatedField);
             issues.Add(new DiagnosticIssue(
-                template.IsBlockEntries ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
+                template.LastValueWins ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
                 $"{candidateScope} / {duplicate.Key}",
-                $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the {(template.LastValueWins ? "last" : "first")} occurrence.",
+                repeatedField?.SpaceSeparated == true
+                    ? $"Key '{duplicate.Key}' appears {duplicate.Count()} times. The game combines the flags of all lines, and the form shows only the last. Merge them in Raw."
+                    : $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the {(lastWins ? "last" : "first")} occurrence.",
                 null,
-                DiagnosticFixKind.RemoveDuplicateKey,
+                // The fix looks for one spelling.
+                repeatedField?.SpaceSeparated == true || duplicate.Select(k => k.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1
+                    ? DiagnosticFixKind.None : DiagnosticFixKind.RemoveDuplicateKey,
                 BlockKey: blockKey,
                 Key: duplicate.Key,
                 CanonicalValue: null,
                 TargetBlock: targetBlock,
-                LastValueWins: template.LastValueWins));
+                LastValueWins: lastWins));
         }
 
         var leadingKeys = fields.Where(f => f.Leading).Select(f => f.Field).ToList();
@@ -97,7 +106,7 @@ public static partial class FileDiagnosticsService
         }
 
         var knownKeys = fields.Where(f => f.IsScalar)
-            .Select(f => f.Field).ToList();
+            .SelectMany(f => (f.Aliases ?? []).Prepend(f.Field)).ToList();
 
         foreach (var kv in scope.OfType<FaKeyValueToken>().Where(k => !ignored.Contains(k)))
         {
@@ -167,7 +176,7 @@ public static partial class FileDiagnosticsService
             }
 
             // Only the paired-value parsers are known to look for comments inside quotes.
-            if (!template.IsBlockEntries)
+            if (!template.IsBlockEntries && template.RepeatedBlocks == null)
             {
                 CheckQuotedComment(kv, candidateScope, blockKey, targetBlock, issues);
             }
@@ -220,6 +229,64 @@ public static partial class FileDiagnosticsService
                     ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}",
                         nested.Fields, template, enums, issues, child);
                 }
+            }
+        }
+    }
+
+    /// <summary>Checks a format of ordered blocks (.efx) that may hold single blocks and lists.</summary>
+    private static void ScanOrderedBlocks(
+        List<FaToken> scope, string blockLabel, List<FieldTemplate> fields, FieldTemplate repeated,
+        FormatTemplate template, EnumDataService enums, List<DiagnosticIssue> issues, FaBlockToken? owner)
+    {
+        bool root = owner == null;
+        void Add(DiagnosticSeverity severity, string message, string? key = null, string? location = null) =>
+            issues.Add(new DiagnosticIssue(severity, location ?? (key == null ? blockLabel : $"{blockLabel} / {key}"), message, null,
+                DiagnosticFixKind.None, owner?.Key, key, null, owner));
+
+        if (root)
+        {
+            int count = 0;
+            foreach (var (block, label) in TemplateBlocks.Repeated(scope, repeated))
+            {
+                count++;
+                ScanScope(block.Children, block.Key, label, repeated.Fields, template, enums, issues, block);
+            }
+
+            if (repeated.MaxBlocks is int max && count > max)
+                Add(DiagnosticSeverity.Warning, $"The game keeps only the first {max} of {count} blocks.");
+        }
+
+        var singles = root ? [] : TemplateBlocks.ChildBlocks(fields).ToList();
+        foreach (var single in singles)
+        {
+            var found = scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, single)).ToList();
+            if (found.Count > 1)
+                Add(DiagnosticSeverity.Warning, $"'{found[^1].Key}' appears {found.Count} times. The game applies them in order, " +
+                    "and the form shows only the last. Merge them in Raw.", found[^1].Key);
+            foreach (var child in found)
+                ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}", single.Fields, template, enums, issues, child);
+        }
+
+        foreach (var token in scope)
+        {
+            switch (token)
+            {
+                case FaBlockToken block when root ? TemplateBlocks.RepeatedName(block, repeated) == null
+                    : !singles.Any(s => TemplateBlocks.IsBlockOf(block, s)):
+                    // Shipped effects contain blocks that only other loaders read.
+                    Add(DiagnosticSeverity.Information,
+                        $"The form does not know the block '{block.Key}'. It is kept. Edit it in Raw.", block.Key);
+                    break;
+                case FaListToken list when !fields.Any(f => f.Type == "list" && f.Matches(list.Key)):
+                    Add(DiagnosticSeverity.Warning, $"'{list.Key}' does not take a list.", list.Key);
+                    break;
+                case FaListToken list when !list.Items.Any():
+                    Add(DiagnosticSeverity.Warning, $"The list '{list.Key}' is empty.", list.Key);
+                    break;
+                // The caller of the root scan reports unknown text there.
+                case FaUnknownToken when !root:
+                    Add(DiagnosticSeverity.Error, "The game cannot read this text, for example a list without ']'. Fix it in Raw.");
+                    break;
             }
         }
     }

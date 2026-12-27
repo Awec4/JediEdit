@@ -190,7 +190,12 @@ S1 uses `GameFile.ParseText` for initial loading and raw edits. For
 formats retain the default grammar for nested named and valued headers.
 The `anonymousBlocks` and `PerOccurrence` template options bind the exact
 block and directive tokens. Rebuild bindings after raw edits or structural
-changes. Typed bracket lists are planned in E1.
+changes. For `.efx`, `GameFile.ParseText` enables bracket lists. A lone `[`
+below a key opens an `FaListToken` that holds its items, comments and blank
+lines. Change an item with `FaListItemToken.SetValue`, which adds quotes only
+when needed. `key [ a ]` on one line is a plain value, as in the game.
+The `repeatedBlocks` option binds ordered effect primitives, and
+`FaDocument.AddListEntry` and `RemoveListEntry` change single list lines.
 Templates describe fields and valid repetitions so diagnostics can distinguish
 legal repeated primitives from accidental duplicates. Only explicit editor
 commands mutate tokens. Existing dirty tracking and SaveService remain in force.

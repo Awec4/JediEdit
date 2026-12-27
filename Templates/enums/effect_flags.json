@@ -1,0 +1,23 @@
+{
+  "Id": "effect_flags",
+  "Source": "OpenJK codemp/client/FxTemplate.cpp, ParseFlags.",
+  "Values": [
+    {"Value": "useAlpha", "Label": "Use alpha", "Description": "Fades through the alpha channel. Without it, fades darken the colour."},
+    {"Value": "usePhysics", "Label": "Use physics", "Description": "Collides with the world."},
+    {"Value": "expensivePhysics", "Label": "Expensive physics", "Description": "Also collides with players and other entities. Needs physics."},
+    {"Value": "useBBox", "Label": "Use bounds", "Description": "Collides with the box from the bounds fields instead of a point."},
+    {"Value": "impactKills", "Label": "Impact kills", "Description": "Disappears on impact. Needs physics."},
+    {"Value": "impactFx", "Label": "Impact effects", "Description": "Starts one of the impact effects on impact."},
+    {"Value": "deathFx", "Label": "Death effects", "Description": "Starts one of the death effects at the end of its life."},
+    {"Value": "emitFx", "Label": "Emit effects", "Description": "An emitter leaves its emitted effects behind."},
+    {"Value": "useModel", "Label": "Use model", "Description": "Draws a model. Set automatically when the primitive lists models."},
+    {"Value": "relative", "Label": "Relative", "Description": "Stays attached to the entity that plays the effect."},
+    {"Value": "depthHack", "Label": "Depth hack", "Description": "Draws in front of nearby geometry, for effects on first-person weapons."},
+    {"Value": "setShaderTime", "Label": "Set shader time", "Description": "Starts shader animations when the primitive spawns."},
+    {"Value": "ghoul2Collision", "Label": "Model collision", "Description": "Collides with the exact shape of models. Turns on expensive physics."},
+    {"Value": "ghoul2Decals", "Label": "Model decals", "Description": "Leaves marks on models."},
+    {"Value": "paperPhysics", "Label": "Paper physics", "Description": "Falls like a sheet of paper. Do not use it on cylinders."},
+    {"Value": "localizedFlash", "Label": "Localized flash", "Description": "A screen flash gets weaker with distance. Do not use it on cylinders."},
+    {"Value": "playerView", "Label": "Player view", "Description": "A screen flash is drawn over the view of the player who plays it. Do not use it on cylinders."}
+  ]
+}

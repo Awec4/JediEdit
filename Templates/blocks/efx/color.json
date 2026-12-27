@@ -1,0 +1,8 @@
+{
+  "Fields": [
+    { "Field": "start", "Label": "Start", "Type": "colorRange", "Description": "Colour at spawn as red, green and blue from 0 to 1. A second colour picks a random one between the two. The game uses white when this is missing." },
+    { "Field": "end", "Label": "End", "Type": "colorRange", "Description": "Colour at the end of the life. It only applies with a flag such as linear. The game uses white when this is missing." },
+    { "Field": "parm", "Aliases": ["parms"], "Label": "Parameter", "Type": "range", "Description": "Setting for the nonlinear, wave and clamp flags. Nonlinear and clamp: percentage of the life at which the change starts or ends. Wave: frequency." },
+    { "Field": "flags", "Aliases": ["flag"], "Label": "Flags", "Type": "enumFlags", "EnumRef": "effect_transition_flags", "SpaceSeparated": true, "MaxTokens": 4, "Collapsible": true, "Description": "How the value changes from start to end." }
+  ]
+}

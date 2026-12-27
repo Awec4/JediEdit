@@ -7,6 +7,10 @@ releases yet; changes are grouped under Unreleased.
 
 ### Added
 
+- `.efx` effects have a form with a tab for each primitive. Primitives can be added, duplicated, moved and
+  removed. Ranges, vectors, colours, flags and start/end changes have their own fields.
+- Effect fields suggest loaded shaders, models, sounds and effects. Diagnostics reports missing ones, also
+  in nested effects, and effects that start themselves, with the full path.
 - SWGL `.wpn` files have a form for the weapon, its scope, ammo and sounds, and a tab for each attack
   (main, alt and the two scoped ones). Entering the first value of a missing attack creates it.
   Checks cover the value limits of the game's loader and attacks that would stop it from loading.

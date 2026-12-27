@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,6 +9,8 @@ public enum FaTokenKind
 {
     KeyValue,
     Block,
+    List,
+    ListItem,
     Comment,
     Blank,
     Unknown
@@ -192,6 +195,83 @@ public sealed class FaBlockToken : FaToken
             return sb.ToString();
         }
     }
+}
+
+/// <summary>A key with a bracketed list of values, such as the <c>shaders</c> of an effect.</summary>
+public sealed class FaListToken : FaToken
+{
+    public override FaTokenKind Kind => FaTokenKind.List;
+
+    public string LeadingWhitespace { get; set; } = string.Empty;
+    public bool IsKeyQuoted { get; set; }
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Everything between the key and '[', including line breaks and comments.</summary>
+    public string OpenGapRaw { get; set; } = string.Empty;
+
+    /// <summary>Whitespace and comment after '[' on the same line.</summary>
+    public string OpenTrailing { get; set; } = string.Empty;
+    public string OpenLineEnding { get; set; } = string.Empty;
+
+    /// <summary>List items with the comments and blank lines between them, in file order.</summary>
+    public List<FaToken> Children { get; } = [];
+
+    public IEnumerable<FaListItemToken> Items => Children.OfType<FaListItemToken>();
+
+    public string CloseLeadingWhitespace { get; set; } = string.Empty;
+    public string CloseTrailing { get; set; } = string.Empty;
+    public string CloseLineEnding { get; set; } = string.Empty;
+
+    public override string RawText =>
+        LeadingWhitespace
+        + (IsKeyQuoted ? "\"" + Key + "\"" : Key)
+        + OpenGapRaw + "[" + OpenTrailing + OpenLineEnding
+        + string.Concat(Children.Select(c => c.RawText))
+        + CloseLeadingWhitespace + "]" + CloseTrailing + CloseLineEnding;
+}
+
+/// <summary>One value of a <see cref="FaListToken"/>. Unquoted values extend to the end of the line,
+/// so only quoted ones can share a line.</summary>
+public sealed class FaListItemToken : FaToken
+{
+    public override FaTokenKind Kind => FaTokenKind.ListItem;
+
+    public string LeadingWhitespace { get; set; } = string.Empty;
+    public bool IsQuoted { get; set; }
+    public string Value { get; private set; } = string.Empty;
+    public string TrailingWhitespace { get; set; } = string.Empty;
+    public string TrailingComment { get; set; } = string.Empty;
+    public string LineEnding { get; set; } = string.Empty;
+
+    public override string RawText =>
+        LeadingWhitespace
+        + (IsQuoted ? "\"" + Value + "\"" : Value)
+        + TrailingWhitespace + TrailingComment + LineEnding;
+
+    internal static FaListItemToken Parsed(string leading, string value, bool quoted) =>
+        new() { LeadingWhitespace = leading, Value = value, IsQuoted = quoted };
+
+    /// <summary>Changes the value and keeps its quoting. Quotes are added only when the unquoted
+    /// text would not read back as this one item.</summary>
+    /// <exception cref="ArgumentException">The value contains a quote or a line break.</exception>
+    public void SetValue(string value)
+    {
+        if (value.AsSpan().IndexOfAny('"', '\r', '\n') >= 0)
+        {
+            throw new ArgumentException("A list item cannot contain quotes or line breaks.", nameof(value));
+        }
+
+        if (value == Value) return;
+        IsQuoted |= !CanBeUnquoted(value);
+        Value = value;
+    }
+
+    /// <summary>Braces and lone brackets mark the end of a truncated list, see <see cref="FaParser"/>.</summary>
+    internal static bool CanBeUnquoted(string value) =>
+        value.Length > 0 && value.Trim(' ', '\t').Length == value.Length
+        && value is not ("[" or "]") && value[0] is not ('{' or '}' or '"') && value[^1] != '{'
+        && !value.Contains("//", StringComparison.Ordinal)
+        && !value.Contains("/*", StringComparison.Ordinal);
 }
 
 public sealed class FaCommentToken : FaToken

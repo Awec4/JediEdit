@@ -85,7 +85,8 @@ public sealed class GameFile
     public FaDocument ParseText(string text)
     {
         var document = FaParser.Parse(text, anonymousNestedBlocks: IsMaterialFile,
-            CommentsEndWords(Extension), ValuesOnNextLine(Extension), namedBlocks: Extension == ".wpn");
+            CommentsEndWords(Extension), ValuesOnNextLine(Extension), namedBlocks: Extension == ".wpn",
+            bracketLists: Extension == ".efx");
         document.Encoding = Encoding;
         document.BomLength = BomLength;
         return document;
@@ -96,9 +97,9 @@ public sealed class GameFile
         extension is ".mbch" or ".mbtc" or ".scl" or ".team" or ".siege";
 
     /// <summary>Formats whose loader looks for <c>//</c> inside words (BG_SiegeGetPairedValue), or
-    /// removes comments before it reads words (COM_Compress).</summary>
+    /// removes comments before it reads words (COM_Compress). Effect values run to the end of the line or a comment.</summary>
     private static bool CommentsEndWords(string extension) => extension is
-        ".mbch" or ".mbtc" or ".scl" or ".team" or ".siege" or ".sab" or ".npc" or ".shader" or ".mtr";
+        ".mbch" or ".mbtc" or ".scl" or ".team" or ".siege" or ".sab" or ".npc" or ".shader" or ".mtr" or ".efx";
 
     /// <summary>Swaps in a newly parsed document (used by raw-text editing).</summary>
     public void ReplaceDocument(FaDocument document)

@@ -8,7 +8,7 @@ keep edits byte-stable.
 
 - **`Models/Fa/` — generic text grammar.**
   - `FaParser` tokenizes block/key-value text into `FaToken` instances.
-  - Token types (`FaBlockToken`, `FaKeyValueToken`, `FaUnknownToken`, raw tokens)
+  - Token types (`FaBlockToken`, `FaKeyValueToken`, `FaListToken`, `FaUnknownToken`, raw tokens)
     keep exact raw segments: leading whitespace, quoting, separators, and line
     endings.
   - `FaSerializer` writes tokens back verbatim. Untouched files are therefore
@@ -118,8 +118,12 @@ source, which the view shows in the asset browser.
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
 their own copy of each document. Results are kept per file and `Revision`, so later searches
 read only edited files. Fields for other games are skipped as in the form, so changing the
-profile's game reads all files again. Formats without a template (`.efx`, `.ent`) are searched for a few
+profile's game reads all files again. `.efx` effects and `.ent` files are searched for a few
 known keys.
+
+`EffectDependencies` finds missing assets and cycles behind effects. `GameProfile.Effects` creates it on the UI
+thread and hands it to the row checks. It parses its own copies, so workers can share it. After an edit,
+`AffectedSince` names the other effects whose checks can change. Loading files or assets discards its caches.
 
 `RefGames` limits a field's `RefKind` to some games. SWGL weapon fields use it: they combine an
 `EnumRef` of built-in `WP_*` tokens with `"RefKind": "weapon"`, which adds the `weaponclass` names of loaded

@@ -149,6 +149,7 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
     {
         FaKeyValueToken field => field.Value.Length > 0 ? field.Value :
             field.IsValueQuoted ? "\"\"" : "(present)",
+        FaListToken list => string.Join(", ", list.Items.Select(i => i.Value)),
         FaBlockToken block when item.Field?.Type == "rawBlockList" => FaSerializer.Serialize(block.Children),
         FaBlockToken block => block.RawText,
         _ => null
@@ -165,7 +166,7 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
         {
             cancellation.ThrowIfCancellationRequested();
             var token = tokens[i];
-            string? key = token switch { FaKeyValueToken kv => kv.Key, FaBlockToken b => b.Key, _ => null };
+            string? key = token switch { FaKeyValueToken kv => kv.Key, FaBlockToken b => b.Key, FaListToken l => l.Key, _ => null };
             if (key == null) continue;
             FieldTemplate? descriptor;
             string label;
@@ -186,6 +187,7 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
                             ? TemplateBlocks.IsListBlock(tokens, f, key)
                             : key.StartsWith(f.BlockName ?? f.Field, StringComparison.OrdinalIgnoreCase)),
                     "block" => TemplateBlocks.IsBlockOf((FaBlockToken)token, f),
+                    "repeatedBlocks" => root && TemplateBlocks.RepeatedName((FaBlockToken)token, f) != null,
                     "classList" => Same(f.BlockName ?? f.Field, key),
                     _ => false
                 });
@@ -195,7 +197,7 @@ internal sealed class TemplateComparison(TemplateService templates, FormatTempla
             }
             else
             {
-                descriptor = fields.FirstOrDefault(f => f.IsScalar && Same(f.Field, key) &&
+                descriptor = fields.FirstOrDefault(f => f.IsScalar && f.Matches(key) &&
                     (parent != null || (f.Type == "multilineString" ? root : header)));
                 if (descriptor == null && header) descriptor = templates.FindDynamicField(template, key);
                 if (descriptor == null) continue;

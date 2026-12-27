@@ -80,6 +80,25 @@ public sealed class GameProfile
     // Null after the list of files changed.
     private ItemSnapshot? _weaponItems;
 
+    /// <summary>What the loaded effects need. As <see cref="MapLinks"/>, it is rebuilt on access after an
+    /// edit: call it on the UI thread and hand the result to workers.</summary>
+    public EffectDependencies Effects(TemplateService templates)
+    {
+        var cache = _effectCache;
+        if (_effects is { } effects && effects.Cache == cache && effects.Value.IsCurrent(this)) return effects.Value;
+        var created = new EffectDependencies(this, templates, cache);
+        _effects = (created, cache);
+        return created;
+    }
+
+    /// <summary>The last result of <see cref="Effects"/>, possibly outdated.</summary>
+    internal EffectDependencies? LastEffects => _effects?.Value;
+
+    private (EffectDependencies Value, EffectDependencies.Cache Cache)? _effects;
+
+    // Replaced when files or assets change.
+    private EffectDependencies.Cache _effectCache = new();
+
     private static bool IsLinkSource(GameFile file) => file.Extension is ".siege" or ".team" or ".mbtc";
 
     private sealed record LinkSnapshot(MapLink Links, List<(GameFile File, int Revision)> Sources);
@@ -98,6 +117,7 @@ public sealed class GameProfile
     private void ClearModelCaches()
     {
         Animations.Clear();
+        _effectCache = new();
         Vehicles.Clear();
     }
 
@@ -126,6 +146,7 @@ public sealed class GameProfile
         Files.Add(file);
         if (IsLinkSource(file)) _mapLinks = null;
         if (Services.WeaponItems.IsSource(file)) _weaponItems = null;
+        if (EffectDependencies.IsSource(file)) _effectCache = new();
         if (file.IsMaterialFile) Shaders.Register(file);
     }
 

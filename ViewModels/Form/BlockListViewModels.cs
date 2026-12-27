@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using JediEdit.Models.Fa;
@@ -16,22 +17,37 @@ public sealed class FormBlockViewModel
     private readonly FaBlockToken? _parent;
 
     public FormBlockViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
-        AssetIndex assets, Action changed, int? occurrence = null, bool lastWins = false, FaBlockToken? parent = null)
+        AssetIndex assets, Action changed, int? occurrence = null, bool lastWins = false, FaBlockToken? parent = null, string? title = null)
     {
         _parent = parent;
         Block = block;
         string label = string.IsNullOrWhiteSpace(template.Label) ? (block.IsAnonymous ? template.Field : block.Key) : template.Label;
-        Title = occurrence.HasValue ? $"{label} {occurrence}" : label;
+        Title = title ?? (occurrence.HasValue ? $"{label} {occurrence}" : label);
         Fields = [];
         BlockLists = [];
+        string? kind = TemplateBlocks.RepeatedName(block, template);
+        bool Applies(FieldTemplate field) => field.AppliesTo == null || field.AppliesTo.Contains(kind ?? "") ||
+            block.Children.Any(t => t switch
+            {
+                FaKeyValueToken pair => field.IsScalar && field.Matches(pair.Key),
+                FaListToken list => field.IsScalar && field.Matches(list.Key),
+                FaBlockToken child => !field.IsScalar && field.Matches(child.Key),
+                _ => false
+            });
 
-        foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar))
+        foreach (var fieldTemplate in template.Fields.Where(f => f.IsScalar && Applies(f)))
         {
             foreach (var field in FormFieldBinding.CreateFields(block.Children, fieldTemplate, enums, assets, false, () => { }, lastWins))
             {
                 Fields.Add(field);
             }
         }
+
+        Groups = template.Type != "repeatedBlocks" ? [] : TemplateBlocks.ChildBlocks(template.Fields).Where(Applies)
+            .Select(single => new FormBlockViewModel(file,
+                block.Children.OfType<FaBlockToken>().LastOrDefault(b => TemplateBlocks.IsBlockOf(b, single))
+                    ?? new FaBlockToken { Key = single.Field },
+                single, enums, assets, changed, lastWins: lastWins, parent: block)).ToList();
 
         foreach (var listTemplate in template.Fields.Where(f => f.Type == "blockList" && !f.HideInForm))
         {
@@ -44,12 +60,23 @@ public sealed class FormBlockViewModel
     public ObservableCollection<FieldViewModel> Fields { get; }
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
 
+    /// <summary>Single blocks inside this one, such as the size of an effect primitive. A block the
+    /// file does not have yet is added with its first value.</summary>
+    public IReadOnlyList<FormBlockViewModel> Groups { get; }
+
+    internal IEnumerable<FieldViewModel> AllFields => Fields.Concat(Groups.SelectMany(g => g.AllFields));
+
     public bool Commit(FaDocument document, EnumDataService enums)
     {
         bool changed = false;
         foreach (var field in Fields)
         {
             changed |= field.Commit(document, Block.Key, enums, Block);
+        }
+
+        foreach (var group in Groups)
+        {
+            changed |= group.Commit(document, enums);
         }
 
         foreach (var list in BlockLists)

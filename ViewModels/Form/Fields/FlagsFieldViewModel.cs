@@ -19,7 +19,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
         : base(template, value, isTopLevel, changed)
     {
         FlagItems = [];
-        _emptyValue = template.Repeated || string.IsNullOrWhiteSpace(value) ? string.Empty : "0";
+        _emptyValue = template.Repeated || template.SpaceSeparated || string.IsNullOrWhiteSpace(value) ? string.Empty : "0";
         var options = WeaponNames.Options(template, value, enums, assets);
 
         // Authored tokens in file order, deduplicated case-insensitively. The old
@@ -29,7 +29,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
         bool zeroSentinel = string.Equals(value.Trim(), "0", StringComparison.Ordinal);
         if (!zeroSentinel)
         {
-            foreach (string token in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (string token in template.SplitFlags(value))
             {
                 if (!authored.Contains(token, StringComparer.OrdinalIgnoreCase))
                 {
@@ -41,7 +41,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
         foreach (string token in authored)
         {
             var match = options.FirstOrDefault(v => v.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
-            var item = new FlagItemViewModel(match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true, match);
+            var item = new FlagItemViewModel(template.SpaceSeparated ? token : match?.Value ?? token, match?.DisplayLabel ?? PrettifyToken(token), true, match);
             item.PropertyChanged += (_, _) => OnFlagsChanged();
             FlagItems.Add(item);
         }
@@ -110,7 +110,7 @@ public sealed class FlagsFieldViewModel : FieldViewModel
 
     private void OnFlagsChanged()
     {
-        string joined = string.Join("|", FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
+        string joined = string.Join(FieldTemplate.FlagSeparator, FlagItems.Where(f => f.IsChecked).Select(f => f.Value));
         Value = joined.Length > 0 ? joined : _emptyValue;
         this.RaisePropertyChanged(nameof(Summary));
     }

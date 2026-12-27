@@ -47,6 +47,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `AnonymousEntries` | Marks a `block` format whose rows are anonymous top-level blocks (`.wpn`, `.itm`). Formats with `FileNames` always work this way. |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
 | `EntryNameFields` | Additional entry-name keys tried in order when `EntryNameField` is unset or empty (for example `weapons.dat` checks `weapontype`, `ammo`, then `weaponclass`). |
+| `LastValue` | For `file` formats: the game uses the last of several equal keys (`.efx`). `Leading` fields still use the first. |
 | `Header` | `Block` naming the main block (default `ClassInfo` if absent), or `{ "TopLevel": true }` when scalar fields live at the document root (`.mbtc`) or at the root of each entry block (`EntryType: "block"`). |
 | `Fields` | Field definitions for the header block and block lists. |
 | `Grid` | `Columns` shown in the entry grid. |
@@ -265,12 +266,17 @@ duplicate expanded names cause the affected format to be skipped.
 | `MaxLength` | Hard character limit for a fixed OpenJK allocation. Exceeding it is a major error that blocks saving (for example `weaponData.classname[32]` holds 31 characters plus the NUL terminator). Supersedes `WarningLength` when both are exceeded. |
 | `StoreEnumIndex` | For `enum` fields: the editor shows `EnumRef` tokens, but the document stores the selected option's zero-based index (profile-filtered enum order). Used by `weapons.dat` `ammotype`, which displays `AMMO_*` values and writes the numeric `ammo_t` index. |
 | `Leading` | The game expects this key first in its block (`weapons.dat` `weapontype` / `ammo`). A new value is inserted before the existing keys, and diagnostics warn when another key comes first. |
+| `Aliases` | Other names the game accepts for the same key or block. An edit keeps the authored one. |
+| `SpaceSeparated` | For `enumFlags` fields: spaces separate the flags instead of pipes. Clearing the last box removes the key. |
+| `MaxTokens` | For `enumFlags` fields: how many flags the game reads from one line. |
 | `Default` | Default value metadata for new entries. |
 | `Min` / `Max` | Numeric validation bounds for `int`, `float`, `vector3` components, and `bitmask`. |
 | `Regex` | Pattern that the whole value must match, ignoring case. Other values are errors that quote the `Description`, so describe the format there. |
 | `Description` | Tooltip/help text; copied from enum metadata where available. |
 | `Games` | Optional list of game ids (`ja`, `mb2`, `swgl`) that restrict the field to matching profiles. Fields with a non-empty `Games` list (for example `["mb2"]` for Movie Battles II-only properties) stay in diagnostics and raw editing but are hidden in the form unless the active profile's game id matches. On a top-level `block` or `blockList` it hides the whole tab. |
 | `BlockName` | Block prefix for `blockList` fields (e.g. `WeaponInfo`) or exact block name for `block` / `classList` fields (e.g. `Classes`). For `rawBlockList` fields without a `Marker`, the block-name prefix to list. |
+| `BlockNames` / `MaxBlocks` | For `repeatedBlocks` fields: the names a block may have, and how many blocks the game keeps. |
+| `AppliesTo` | For fields inside `repeatedBlocks`: the block names that use the field. Other blocks show it only if the file already has it. |
 | `BlockNamesFrom` | For top-level `blockList` fields: name of a block whose key values name the listed blocks instead of matching a `BlockName` prefix (`.siege` `Teams` `team1`/`team2` name the team blocks). Those blocks cannot be added or removed from the form. |
 | `HeaderValue` | For `block` fields inside an entry: the name after the block's key, such as `main` in `attackDefinition main { }`. See [Named blocks](#named-blocks-inside-an-entry). |
 | `ComponentLabels` | For `vector3` fields: three names shown instead of X, Y and Z. |
@@ -294,6 +300,9 @@ duplicate expanded names cause the affected format to be skipped.
 | `int` | Text box | Integer, `Min`/`Max` |
 | `float` | Text box | Finite float, `Min`/`Max` |
 | `vector3` | Three text boxes (`X`, `Y`, `Z`) | Exactly three space-separated finite floats, each within `Min`/`Max`; committed quoted unless `Unquoted: true` |
+| `range` | Two number boxes | One or two finite floats, each within `Min`/`Max`. An omitted second value stays omitted |
+| `vectorRange`, `colorRange` | Two sets of three number boxes, for colours with swatches | Three or six finite floats, each within `Min`/`Max` |
+| `list` | One text box per name | The names of all matching keys and `key [ ... ]` lists, combined |
 | `bool` | Checkbox | `0`, `1`, `true`, `false`, or any finite numeric qboolean token |
 | `enum` | Dropdown | Value must be in `EnumRef`; with `StoreEnumIndex: true` the stored integer must be a valid index in the profile-filtered enum list |
 | `enumFlags` | Checkbox list | Every pipe token must be in `EnumRef`. Unless `Repeated`, a lone `0` means none and is written when the last box is cleared |
@@ -305,6 +314,7 @@ duplicate expanded names cause the affected format to be skipped.
 | `presence` | Checkbox | Checked writes a bare key, unchecked removes it |
 | `block` | Form tab editing one named block's child fields | Applies child `Fields` to the exact `BlockName` block |
 | `anonymousBlocks` | One numbered tab per anonymous child in document order | Applies child `Fields` within the selected entry or header scope |
+| `repeatedBlocks` | One numbered tab per top-level block named in `BlockNames`, in file order, with buttons to add, copy, move and remove | Applies child `Fields`. Child fields of type `block` are single nested blocks, shown as groups |
 | `blockList` | Instance list tab | Applies child `Fields` to each block with `BlockName` prefix |
 | `rawBlockList` | Raw-text tab with one multiline editor per matched block | Edits the block's inner lines verbatim; untouched blocks keep their original tokens |
 | `forceInfo` | Interactive `.jkb` force-power editor | Parses `rank-side-18 digits` in OpenJK `FP_*` order into rank/side/level controls and rebuilds the packed 22-character value on edits |

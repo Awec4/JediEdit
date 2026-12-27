@@ -1,15 +1,34 @@
+using System.Collections.Generic;
 using System.Linq;
 using JediEdit.Models.Fa;
+using JediEdit.Services;
 using JediEdit.Services.Preview;
+using ReactiveUI;
 
 namespace JediEdit.ViewModels;
 
 public sealed partial class EntryFormViewModel
 {
     public bool ShowStages => _targetBlock != null && _template.Fields.Any(f => f.Type == "anonymousBlocks");
-    private FaBlockToken? SelectedStage => SelectedTab is FormBlockViewModel { Block.IsAnonymous: true } tab
+    /// <summary>True for effects, whose primitives are ordered blocks at the top of the file.</summary>
+    public bool ShowPrimitives => _template.RepeatedBlocks != null;
+    public IReadOnlyList<string> PrimitiveTypes => _template.RepeatedBlocks?.BlockNames ?? [];
+
+    private string? _newPrimitiveType;
+    public string? NewPrimitiveType
+    {
+        get => _newPrimitiveType ?? PrimitiveTypes.FirstOrDefault();
+        set => this.RaiseAndSetIfChanged(ref _newPrimitiveType, value);
+    }
+
+    private FaBlockToken? SelectedStage => SelectedTab is FormBlockViewModel tab && (ShowPrimitives || tab.Block.IsAnonymous)
         ? tab.Block : null;
-    private FaBlockToken[] Stages => _targetBlock?.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous).ToArray() ?? [];
+
+    // The blocks that the buttons add, copy and move: stages of a material or primitives of an effect.
+    private List<FaToken>? StageScope => ShowPrimitives ? _file.Document.Tokens : _targetBlock?.Children;
+    private FaBlockToken[] Stages => _template.RepeatedBlocks is { } repeated
+        ? TemplateBlocks.Repeated(_file.Document.Tokens, repeated).Select(b => b.Block).ToArray()
+        : _targetBlock?.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous).ToArray() ?? [];
     public bool HasSelectedStage => SelectedStage != null;
     public bool CanMoveStageUp => HasSelectedStage && SelectedStage != Stages.FirstOrDefault();
     public bool CanMoveStageDown => HasSelectedStage && SelectedStage != Stages.LastOrDefault();
@@ -30,9 +49,16 @@ public sealed partial class EntryFormViewModel
 
     private bool PrepareStageEdit()
     {
-        if (!ShowStages || !_file.Document.Tokens.Contains(_targetBlock!)) return false;
+        if (!ShowPrimitives && (!ShowStages || !_file.Document.Tokens.Contains(_targetBlock!))) return false;
         Commit();
         if (Error.Length > 0) return false;
+        if (ShowPrimitives)
+        {
+            if (_file.Document.Tokens.OfType<FaBlockToken>().All(b => b.IsClosed)) return true;
+            Error = "Close the braces in Raw before changing primitives.";
+            return false;
+        }
+
         if (!_targetBlock!.IsClosed || Stages.Any(stage => !stage.IsClosed))
         {
             Error = "Close the material and stage braces in Raw before changing stages.";
@@ -65,12 +91,20 @@ public sealed partial class EntryFormViewModel
         FinishStageEdit(stage);
     }
 
+    public void AddPrimitive()
+    {
+        if (NewPrimitiveType is not { } type || !PrepareStageEdit()) return;
+        FinishStageEdit(_file.Document.AddBlock(type));
+    }
+
     public void DuplicateStage()
     {
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
-        var copy = FaParser.Parse(stage.RawText, anonymousNestedBlocks: true, commentsEndWords: true).Tokens.OfType<FaBlockToken>().Single();
-        var children = _targetBlock!.Children;
-        children.Insert(children.IndexOf(stage) + 1, copy);
+        var copy = FaParser.Parse(stage.RawText, anonymousNestedBlocks: ShowStages, commentsEndWords: true, bracketLists: ShowPrimitives)
+            .Tokens.OfType<FaBlockToken>().Single();
+        var children = StageScope!;
+        if (ShowPrimitives) _file.Document.InsertBlock(children, children.IndexOf(stage) + 1, copy);
+        else children.Insert(children.IndexOf(stage) + 1, copy);
         FinishStageEdit(copy);
     }
 
@@ -79,7 +113,7 @@ public sealed partial class EntryFormViewModel
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);
-        _targetBlock!.Children.Remove(stage);
+        StageScope!.Remove(stage);
         FinishStageEdit(stages.ElementAtOrDefault(index + 1) ?? stages.ElementAtOrDefault(index - 1));
     }
 
@@ -92,10 +126,7 @@ public sealed partial class EntryFormViewModel
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);
         if (stages.ElementAtOrDefault(index + direction) is not { } other) return;
-        var children = _targetBlock!.Children;
-        int a = children.IndexOf(stage);
-        int b = children.IndexOf(other);
-        (children[a], children[b]) = (children[b], children[a]);
+        _file.Document.SwapBlocks(StageScope!, stage, other);
         FinishStageEdit(stage);
     }
 

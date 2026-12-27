@@ -1,0 +1,39 @@
+{
+  "Format": "efx",
+  "Source": "Authored from OpenJK codemp/client/FxTemplate.cpp and FxScheduler.cpp at revision e0d2d8e. ForceFeedback blocks occur in shipped files, but this loader does not read them.",
+  "Games": ["ja", "swgl", "mb2"],
+  "Extensions": [".efx"],
+  "EntryType": "file",
+  "LastValue": true,
+  "Header": { "TopLevel": true },
+  "Fields": [
+    {
+      "Field": "repeatDelay",
+      "Label": "Repeat delay",
+      "Type": "int",
+      "Leading": true,
+      "Min": 0,
+      "Description": "Milliseconds between repeats when the effect is played in a loop. The game reads this key only when it is the first one in the file."
+    },
+    {
+      "Field": "Primitives",
+      "Label": "Primitive",
+      "Type": "repeatedBlocks",
+      "BlockNames": [
+        "Particle", "Line", "Tail", "Cylinder", "Electricity", "Emitter", "Decal", "OrientedParticle",
+        "Sound", "Light", "CameraShake", "Flash", "FxRunner"
+      ],
+      "MaxBlocks": 24,
+      "FieldsRef": "efx/primitive"
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      { "Field": "Primitives", "Header": "Primitives", "Format": "count" },
+      { "Field": "repeatDelay", "Header": "Repeat delay", "Format": "number" }
+    ]
+  },
+  "Sections": [
+    { "Title": "General", "Fields": ["repeatDelay"] }
+  ]
+}

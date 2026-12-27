@@ -1,0 +1,11 @@
+{
+  "Id": "effect_transition_flags",
+  "Source": "OpenJK codemp/client/FxTemplate.cpp, ParseGroupFlags.",
+  "Values": [
+    {"Value": "linear", "Label": "Linear", "Description": "Changes evenly from start to end."},
+    {"Value": "nonlinear", "Label": "Nonlinear", "Description": "Keeps the start value until the parameter's share of the life has passed, then changes to the end value."},
+    {"Value": "wave", "Label": "Wave", "Description": "Multiplies the value by a cosine wave. The parameter sets the frequency."},
+    {"Value": "clamp", "Label": "Clamp", "Description": "Reaches the end value when the parameter's share of the life has passed, then stays there."},
+    {"Value": "random", "Label": "Random", "Description": "Multiplies the value by a new random factor every frame."}
+  ]
+}

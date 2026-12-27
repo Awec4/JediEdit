@@ -66,6 +66,33 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task EffectForm_AddsPrimitivesAndListEntriesByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.efx",
+            "Particle\n{\n\tshader gfx/a\n\torigin 1 2 3\n\trgb\n\t{\n\t\tstart 1 0 0\n\t}\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        vm.Form!.SelectedTab = vm.Form.Blocks.Single();
+        Dispatcher.UIThread.RunJobs();
+
+        TextBox Box(string name) => Find<TextBox>(window, b => AutomationProperties.GetName(b) == name);
+        Assert.Equal(("2", ""), (Box("Origin Y").Text, Box("Origin Y max").Text));
+        Assert.True(Box("Start Red").IsEffectivelyVisible);
+
+        Find<Button>(window, b => AutomationProperties.GetName(b) == "Add to Shaders").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Contains(window.GetVisualDescendants().OfType<FilterableDropdown>(),
+            d => AutomationProperties.GetName(d) == "Shaders 2" && d.IsEffectivelyVisible);
+        Find<Button>(window, b => AutomationProperties.GetName(b) == "Remove Shaders 2").Focus();
+        Press(window, PhysicalKey.Enter);
+
+        Find<Button>(window, b => Equals(b.Content, "Add primitive")).Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(["Particle 1", "Particle 2"], vm.Form!.Blocks.Select(b => b.Title));
+        Assert.StartsWith("Particle\n{\n\tshader gfx/a\n\torigin 1 2 3\n", vm.SelectedRow!.Entry.File.CurrentText);
+        window.Close();
+    });
+
+    [Fact]
     public Task GoToButton_ShowsTheAssetInTheAssetsWindow() => Run(async () =>
     {
         string pk3 = Path.Combine(_dir, "a.pk3");
