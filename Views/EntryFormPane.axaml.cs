@@ -174,6 +174,39 @@ public partial class EntryFormPane : UserControl
     private async void OnShowGlossary(object? sender, RoutedEventArgs e) =>
         await GlossaryDialog.OpenAsync(this, GlossaryDialog.TargetOf(sender));
 
+    /// <summary>Moves keyboard focus to a field's editor after a diagnostic
+    /// jump (EDIT-02), preferring its text/combo editor over the auxiliary
+    /// buttons beside it. Returns false when the field has no visible
+    /// focusable editor (for example a composite flags editor).</summary>
+    public bool FocusField(FieldViewModel field)
+    {
+        var controls = this.GetVisualDescendants().OfType<Control>()
+            .Where(c => c.IsEffectivelyVisible && c.Focusable && BelongsToField(c, field))
+            .ToList();
+        var control = controls.FirstOrDefault(c => c is TextBox)
+            ?? controls.FirstOrDefault(c => c is ComboBox)
+            ?? controls.FirstOrDefault(c => c is NumericUpDown)
+            ?? controls.FirstOrDefault(c => c is not Button)
+            ?? controls.FirstOrDefault();
+        if (control == null)
+        {
+            return false;
+        }
+
+        control.Focus(NavigationMethod.Tab);
+        control.BringIntoView();
+        if (control is TextBox textBox)
+        {
+            textBox.SelectAll();
+        }
+
+        return true;
+    }
+
+    private static bool BelongsToField(Control control, FieldViewModel field) =>
+        ReferenceEquals(control.DataContext, field) ||
+        control.GetVisualAncestors().Any(a => ReferenceEquals(a.DataContext, field));
+
     private void OnFormContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (e.Source is not Control control || GlossaryDialog.TargetOf(control) is not { } target) return;

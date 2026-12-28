@@ -38,6 +38,10 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>Which duplicate of the key this editor shows and changes.</summary>
     internal bool LastValueWins { get; set; }
 
+    /// <summary>The exact token this editor is bound to, for per-occurrence
+    /// fields (directives); null for fields that resolve their token by key.</summary>
+    internal FaKeyValueToken? OccurrenceToken => _occurrence;
+
     protected Action ChangedCallback { get; }
 
     private string _value;

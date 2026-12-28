@@ -220,6 +220,148 @@ public class ConditionalFieldTests : TempFolderTests
         Assert.True(mb2Form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "mb2Field").IsVisible);
     }
 
+    private static string[] VisibleTitles(EntryFormViewModel form) =>
+        form.VisibleTabs.Select(t => t.GetType().GetProperty("Title")!.GetValue(t) as string ?? "").ToArray();
+
+    [Fact]
+    public void SectionTab_HiddenWhenEveryFieldIsHidden_AndReturnsWhenOneShows()
+    {
+        var template = new FormatTemplate
+        {
+            Header = new TemplateHeaderRef { Block = "ClassInfo" },
+            Sections =
+            [
+                new TemplateSection { Title = "Gate", Fields = ["isCustomBuild"] },
+                new TemplateSection { Title = "Custom", Fields = ["mbPoints"] }
+            ],
+            Fields =
+            [
+                GateField(),
+                new FieldTemplate
+                {
+                    Field = "mbPoints",
+                    Label = "MB Points",
+                    Type = "int",
+                    VisibleWhen = new FieldVisibilityCondition { Field = "isCustomBuild", Equal = "1" }
+                }
+            ]
+        };
+
+        var (form, _) = BuildFormWith("\tisCustomBuild\t\t0\r\n\tmbPoints\t\t10\r\n", template);
+        var gate = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "isCustomBuild");
+        var custom = form.Sections.Single(s => s.Title == "Custom");
+
+        Assert.Equal(["Gate"], VisibleTitles(form));
+        Assert.Equal(["Gate", "Custom"], form.AllTabs.Select(t =>
+            t.GetType().GetProperty("Title")!.GetValue(t) as string ?? "").ToArray());
+
+        gate.Value = "1";
+        Assert.Equal(["Gate", "Custom"], VisibleTitles(form));
+
+        // Hiding the selected tab moves selection to the remaining tab.
+        form.SelectedTab = custom;
+        gate.Value = "0";
+        Assert.Equal(["Gate"], VisibleTitles(form));
+        Assert.Same(form.Sections.Single(s => s.Title == "Gate"), form.SelectedTab);
+
+        gate.Value = "1";
+        Assert.Equal(["Gate", "Custom"], VisibleTitles(form));
+        Assert.Same(form.Sections.Single(s => s.Title == "Gate"), form.SelectedTab);
+    }
+
+    [Fact]
+    public void SectionTab_VariantChainHidingEveryField_HidesTheTab()
+    {
+        var template = new FormatTemplate
+        {
+            Header = new TemplateHeaderRef { Block = "ClassInfo" },
+            Sections =
+            [
+                new TemplateSection { Title = "Gate", Fields = ["model_1"] },
+                new TemplateSection { Title = "Models", Fields = ["model_2"] }
+            ],
+            Fields =
+            [
+                new FieldTemplate { Field = "model_1", Label = "Model 1", Type = "string", VariantGroup = "model" },
+                new FieldTemplate { Field = "model_2", Label = "Model 2", Type = "string", VariantGroup = "model" }
+            ]
+        };
+
+        var (form, _) = BuildFormWith("\tname\t\t\"cond\"\r\n", template);
+        var slot1 = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "model_1");
+
+        Assert.Equal(["Gate"], VisibleTitles(form));
+
+        slot1.Value = "stormtrooper";
+        Assert.Equal(["Gate", "Models"], VisibleTitles(form));
+
+        slot1.Value = "";
+        Assert.Equal(["Gate"], VisibleTitles(form));
+    }
+
+    [Fact]
+    public void Section_HasVisibleContent_ThroughVisibleFieldsOrRelatedFiles()
+    {
+        var section = new FormSectionViewModel("Identity");
+        var field = new TextFieldViewModel(
+            new FieldTemplate { Field = "name", Label = "Name", Type = "string" }, "", false, () => { });
+        section.Fields.Add(field);
+
+        Assert.True(section.HasVisibleContent);
+        field.IsVisible = false;
+        Assert.False(section.HasVisibleContent);
+
+        var team = new GameFile(System.Text.Encoding.UTF8.GetBytes("x"), "team.mbtc", null, null, 0);
+        var related = new FormRelatedFileViewModel(team, () => System.Threading.Tasks.Task.CompletedTask);
+        section.RelatedFiles.Add(related);
+        Assert.True(section.HasVisibleContent);
+
+        section.RelatedFiles.Remove(related);
+        Assert.False(section.HasVisibleContent);
+    }
+
+    [Fact]
+    public void SectionTab_WithRelatedFiles_StaysVisibleWhenEveryFieldIsHidden()
+    {
+        var template = new FormatTemplate
+        {
+            Extensions = [".mbch"],
+            Header = new TemplateHeaderRef { Block = "ClassInfo" },
+            Sections =
+            [
+                new TemplateSection { Title = "Gate", Fields = ["isCustomBuild"] },
+                new TemplateSection { Title = "Identity", Fields = ["mbPoints"] }
+            ],
+            Fields =
+            [
+                GateField(),
+                new FieldTemplate
+                {
+                    Field = "mbPoints",
+                    Label = "MB Points",
+                    Type = "int",
+                    VisibleWhen = new FieldVisibilityCondition { Field = "isCustomBuild", Equal = "1" }
+                }
+            ]
+        };
+
+        string mbch = WriteText("linked.mbch",
+            "ClassInfo\r\n{\r\n\tname\t\t\"linked\"\r\n\tisCustomBuild\t\t0\r\n\tmbPoints\t\t10\r\n}\r\n");
+        string mbtc = WriteText("linked.mbtc",
+            "name \"linked_team\"\r\nClasses\r\n{\r\n\tclass1 \"linked\"\r\n}\r\n");
+        var profile = new GameProfile(new ProfileSettings { Name = "t" });
+        new FileService().LoadLooseFiles(profile, [mbch, mbtc]);
+        var file = profile.Files.Single(f => f.FileName == "linked.mbch");
+
+        var form = new EntryFormViewModel(file, template, TestApp.Enums(), profile.Assets,
+            () => { }, profile.MapLinks, profile);
+
+        var identity = form.Sections.Single(s => s.Title == "Identity");
+        Assert.False(identity.Fields.Single().IsVisible);
+        Assert.True(identity.HasRelatedFiles);
+        Assert.Contains("Identity", VisibleTitles(form));
+    }
+
     private (EntryFormViewModel Form, GameFile File) BuildFormWith(
         string classInfoBody, FormatTemplate? template = null, GameKind kind = GameKind.JA)
     {

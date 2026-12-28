@@ -61,7 +61,7 @@
           </Panel>
         </TabItem>
         <TabItem Name="RawTab" Header="Raw">
-          <views:EditorPane />
+          <views:EditorPane Name="RawEditor" />
         </TabItem>
         <TabItem Name="PreviewTab" Header="Preview" IsSelected="{Binding SelectionPreview.TabActive, Mode=TwoWay}">
           <Grid RowDefinitions="Auto,*">
@@ -222,7 +222,7 @@
         </TabItem>
         <TabItem Name="DiagnosticsTab" Header="Diagnostics"
                  IsVisible="{Binding ShowDiagnosticsTab}">
-          <views:DiagnosticsPane />
+          <views:DiagnosticsPane Name="Diagnostics" />
         </TabItem>
         <TabItem Name="DuplicatesTab" Header="Duplicates" IsVisible="{Binding ShowDuplicatesTab}"
                  IsSelected="{Binding DuplicatesActive, Mode=TwoWay}">

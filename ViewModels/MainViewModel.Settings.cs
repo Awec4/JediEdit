@@ -131,6 +131,7 @@ public sealed partial class MainViewModel
 
         Settings = updated;
         NormalizePowerProfile();
+        NormalizeGridColumnWidths();
         SaveSettings();
         if (profilesProvided)
         {
@@ -189,5 +190,97 @@ public sealed partial class MainViewModel
         {
             ShowTransientStatus("Warning: could not save settings.json - settings last for this session only.");
         }
+    }
+
+    /// <summary>The resized width stored for one grid column under one file
+    /// type (EDIT-01), or null when the column was never resized and its
+    /// measured width applies.</summary>
+    public double? GridColumnWidth(string fileTypeId, string columnId)
+    {
+        if (Settings.GridColumnWidths != null &&
+            Settings.GridColumnWidths.TryGetValue(fileTypeId, out var byColumn) &&
+            byColumn != null &&
+            byColumn.TryGetValue(columnId, out double width) &&
+            IsUsableColumnWidth(width))
+        {
+            return width;
+        }
+
+        return null;
+    }
+
+    /// <summary>Stores resized grid column widths (EDIT-01) and saves the
+    /// settings once for the whole batch. Invalid widths are dropped.</summary>
+    public void SetGridColumnWidths(
+        IEnumerable<(string FileTypeId, string ColumnId, double Width)> widths)
+    {
+        Settings.GridColumnWidths ??= new Dictionary<string, Dictionary<string, double>>(
+            StringComparer.OrdinalIgnoreCase);
+        bool changed = false;
+        foreach (var (fileTypeId, columnId, width) in widths)
+        {
+            if (string.IsNullOrEmpty(fileTypeId) || string.IsNullOrEmpty(columnId) ||
+                !IsUsableColumnWidth(width))
+            {
+                continue;
+            }
+
+            if (!Settings.GridColumnWidths.TryGetValue(fileTypeId, out var byColumn) || byColumn == null)
+            {
+                byColumn = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+                Settings.GridColumnWidths[fileTypeId] = byColumn;
+            }
+
+            double clamped = Math.Clamp(width, MinColumnWidth, MaxColumnWidth);
+            if (!byColumn.TryGetValue(columnId, out double existing) || existing != clamped)
+            {
+                byColumn[columnId] = clamped;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            SaveSettings();
+        }
+    }
+
+    internal const double MinColumnWidth = 20;
+    internal const double MaxColumnWidth = 10000;
+
+    private static bool IsUsableColumnWidth(double width) =>
+        width > 0 && double.IsFinite(width);
+
+    /// <summary>Rebuilds the persisted column widths with case-insensitive keys
+    /// and drops unusable entries; deserialization loses the comparers.</summary>
+    private void NormalizeGridColumnWidths()
+    {
+        var normalized = new Dictionary<string, Dictionary<string, double>>(StringComparer.OrdinalIgnoreCase);
+        if (Settings.GridColumnWidths != null)
+        {
+            foreach (var (fileTypeId, byColumn) in Settings.GridColumnWidths)
+            {
+                if (string.IsNullOrEmpty(fileTypeId) || byColumn == null)
+                {
+                    continue;
+                }
+
+                var columns = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (columnId, width) in byColumn)
+                {
+                    if (!string.IsNullOrEmpty(columnId) && IsUsableColumnWidth(width))
+                    {
+                        columns[columnId] = Math.Clamp(width, MinColumnWidth, MaxColumnWidth);
+                    }
+                }
+
+                if (columns.Count > 0)
+                {
+                    normalized[fileTypeId] = columns;
+                }
+            }
+        }
+
+        Settings.GridColumnWidths = normalized;
     }
 }

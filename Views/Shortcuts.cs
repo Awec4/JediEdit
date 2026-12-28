@@ -10,7 +10,7 @@ namespace JediEdit.Views;
 public enum ShortcutAction
 {
     None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
-    FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab
+    FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics
 }
 
 /// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
@@ -21,14 +21,23 @@ public sealed record Shortcut(
 {
     public bool StartsSection { get; init; }
 
-    public string DisplayKeys => OperatingSystem.IsMacOS() && Action != ShortcutAction.None
-        ? Keys.Replace("Ctrl", "Cmd", StringComparison.Ordinal) : Keys;
+    /// <summary>A different key on macOS, where the usual one edits text.</summary>
+    public (string Keys, Key Key, KeyModifiers Modifiers)? Mac { get; init; }
 
-    public bool Matches(KeyEventArgs e)
+    public string DisplayKeys => KeysFor(OperatingSystem.IsMacOS());
+
+    internal string KeysFor(bool mac) => mac && Action != ShortcutAction.None
+        ? Mac?.Keys ?? Keys.Replace("Ctrl", "Cmd", StringComparison.Ordinal) : Keys;
+
+    public bool Matches(KeyEventArgs e) => Matches(e.Key, e.KeyModifiers, OperatingSystem.IsMacOS());
+
+    internal bool Matches(Key key, KeyModifiers pressed, bool mac)
     {
-        var modifiers = OperatingSystem.IsMacOS() && Modifiers.HasFlag(KeyModifiers.Control)
+        if (Action == ShortcutAction.None) return false;
+        if (mac && Mac is { } own) return key == own.Key && pressed == own.Modifiers;
+        var modifiers = mac && Modifiers.HasFlag(KeyModifiers.Control)
             ? (Modifiers & ~KeyModifiers.Control) | KeyModifiers.Meta : Modifiers;
-        return Action != ShortcutAction.None && e.Key == Key && e.KeyModifiers == modifiers;
+        return key == Key && pressed == modifiers;
     }
 
     public override string ToString() => $"{Section}. {DisplayKeys}: {Description}";
@@ -61,6 +70,11 @@ public static class Shortcuts
         new(Tabs, "Ctrl+4", "Diagnostics, when the file has any", ShortcutAction.DiagnosticsTab, Key.D4, KeyModifiers.Control),
         new(Tabs, "Ctrl+5", "Duplicates, when the file has any", ShortcutAction.DuplicatesTab, Key.D5, KeyModifiers.Control),
         new(Tabs, "Ctrl+6", "References, when other files can refer to the entry", ShortcutAction.ReferencesTab, Key.D6, KeyModifiers.Control),
+        new(Tabs, "Alt+Left", "Return to the diagnostic you jumped from", ShortcutAction.ReturnToDiagnostics, Key.Left, KeyModifiers.Alt)
+        {
+            // Option+Left moves the caret by a word there.
+            Mac = ("Cmd+[", Key.OemOpenBrackets, KeyModifiers.Meta)
+        },
         new(Focused, "Up / Down", "File list: select another file"),
         new(Focused, "Menu key / Shift+F10", "File list: open the menu for a changed or duplicated file"),
         new(Focused, "Enter", "Sort button: choose a column and direction"),

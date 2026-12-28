@@ -29,6 +29,7 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _diagnosticRawOffset = null;
         var document = file.ParseText(text);
         bool blocksChanged = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
             (!BlockKeys(file.Document).SequenceEqual(BlockKeys(document)) ||

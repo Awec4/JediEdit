@@ -1,0 +1,401 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
+using JediEdit.Services;
+using ReactiveUI;
+using ReactiveUI.Primitives;
+
+namespace JediEdit.ViewModels;
+
+/// <summary>Where a diagnostic jump landed (EDIT-02).</summary>
+public enum DiagnosticJumpKind
+{
+    None,
+    FormField,
+    RawText
+}
+
+/// <summary>Diagnostic navigation (EDIT-02): jump from an issue to its form
+/// field when one is visible, otherwise to the exact occurrence in raw text.</summary>
+public sealed partial class MainViewModel
+{
+    /// <summary>Jumps to the place a clicked diagnostic location refers to.</summary>
+    public ReactiveCommand<DiagnosticIssue, RxVoid> JumpToDiagnosticCommand { get; }
+
+    /// <summary>Raised after a jump so the view can switch editor tabs and
+    /// move focus (the view models own no controls).</summary>
+    public event Action<DiagnosticJumpKind, FieldViewModel?>? DiagnosticNavigationRequested;
+
+    private int? _diagnosticRawOffset;
+    private DiagnosticIssue? _diagnosticReturnIssue;
+
+    internal DiagnosticJumpKind NavigateToDiagnostic(DiagnosticIssue issue)
+    {
+        if (_selectedRow?.Entry.File is not { } file)
+        {
+            return DiagnosticJumpKind.None;
+        }
+
+        // Settle pending edits first; they may rebuild the form and replace
+        // the document, so targets are resolved afterwards by search when
+        // the issue's token is no longer in the document.
+        CommitPendingEditorEdits();
+        if (_selectedRow?.Entry.File is not { } currentFile)
+        {
+            return DiagnosticJumpKind.None;
+        }
+
+        file = currentFile;
+
+        issue = CurrentIssue(file, issue);
+        _diagnosticReturnIssue = issue;
+        var template = _templateService.FindForFile(file.EntryPath);
+        issue = WithTarget(file, template, issue);
+        if (Form is { } form && issue.Key != null &&
+            FindVisibleFieldTarget(form, file, template, issue) is { } target)
+        {
+            _diagnosticRawOffset = null;
+            form.SelectedTab = target.Tab;
+            Announce($"Showing {target.Field.AccessibleName} ({issue.Location})");
+            DiagnosticNavigationRequested?.Invoke(DiagnosticJumpKind.FormField, target.Field);
+            return DiagnosticJumpKind.FormField;
+        }
+
+        _diagnosticRawOffset = ResolveDiagnosticRawOffset(file, template, issue);
+        Editor.NotifySelected();
+        Announce(_diagnosticRawOffset != null
+            ? $"Showing raw text at {issue.Location}"
+            : $"{issue.Location} has no exact position. Showing raw text.");
+        DiagnosticNavigationRequested?.Invoke(DiagnosticJumpKind.RawText, null);
+        return DiagnosticJumpKind.RawText;
+    }
+
+    /// <summary>True while a jump can still be returned from.</summary>
+    internal bool HasDiagnosticReturn => _diagnosticReturnIssue != null;
+
+    /// <summary>Applying pending raw text replaces the document, so an issue from
+    /// before it is exchanged for the matching one of the new scan.</summary>
+    private DiagnosticIssue CurrentIssue(GameFile file, DiagnosticIssue issue)
+    {
+        bool InDocument(FaToken? token) => token == null || file.Document.OffsetOf(token) >= 0;
+        if (InDocument(issue.Token) && InDocument(issue.TargetBlock)) return issue;
+
+        var same = DiagnosticIssues.Where(i => i.Location == issue.Location && i.Key == issue.Key).ToList();
+        return same.FirstOrDefault(i => i.Message == issue.Message) ?? same.FirstOrDefault() ?? issue;
+    }
+
+    /// <summary>Adds the block and key that some issues only name in their
+    /// location: load checks ("WeaponInfo0:Icon") and whole-block issues.</summary>
+    private DiagnosticIssue WithTarget(GameFile file, FormatTemplate? template, DiagnosticIssue issue)
+    {
+        if (issue.TargetBlock != null || issue.BlockKey != null || issue.Token != null) return issue;
+
+        var document = file.Document;
+        var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
+        FaBlockToken? Block(string key) =>
+            blocks.FirstOrDefault(b => b.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+
+        if (issue.FixKind == DiagnosticFixKind.RemoveDuplicateBlock)
+        {
+            // The first block is the one to keep.
+            var repeated = blocks.Where(b => b.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+            return issue with { Key = null, TargetBlock = repeated.ElementAtOrDefault(1) ?? repeated.FirstOrDefault() };
+        }
+
+        if (issue.Key != null || issue.Location.StartsWith('(')) return issue;
+
+        var entryBlock = template?.IsBlockEntries == true ? _selectedRow?.Entry.ResolveBlock() : null;
+        int colon = issue.Location.LastIndexOf(':');
+        if (colon > 0 && (entryBlock ?? Block(issue.Location[..colon])) is { } owner)
+        {
+            return issue with { TargetBlock = owner, Key = issue.Location[(colon + 1)..] };
+        }
+
+        if ((entryBlock ?? Block(issue.Location)) is { } named) return issue with { TargetBlock = named };
+
+        var list = template?.Fields.FirstOrDefault(f => f.Type == "blockList" &&
+            (f.BlockName ?? f.Field).Equals(issue.Location, StringComparison.OrdinalIgnoreCase));
+        if (list != null) return issue with { TargetBlock = TemplateBlocks.Find(document, list).FirstOrDefault() };
+
+        var header = template is { IsTopLevel: false, HeaderBlock: { } headerKey } ? document.FindBlock(headerKey) : null;
+        bool inHeader = header?.Children.OfType<FaKeyValueToken>()
+            .Any(kv => kv.Key.Equals(issue.Location, StringComparison.OrdinalIgnoreCase)) == true;
+        return issue with { Key = issue.Location, TargetBlock = inHeader ? header : null };
+    }
+
+    /// <summary>The issue the user last jumped from, taken once by the return
+    /// shortcut (Alt+Left). Matching back to a pane row is by reference when
+    /// the issue object survived, else by location and key.</summary>
+    internal bool TakeDiagnosticReturn(out DiagnosticIssue? issue)
+    {
+        issue = _diagnosticReturnIssue;
+        _diagnosticReturnIssue = null;
+        return issue != null;
+    }
+
+    private sealed record FieldCandidate(
+        object Tab, FieldViewModel Field, FaBlockToken? ScopeBlock, string? ScopeBlockKey);
+
+    /// <summary>Finds the visible form field an issue refers to, or null when
+    /// there is none, it is hidden, or it does not show the exact occurrence
+    /// the issue was reported on (a shadowed duplicate).</summary>
+    private FieldCandidate? FindVisibleFieldTarget(
+        EntryFormViewModel form, GameFile file, FormatTemplate? template, DiagnosticIssue issue)
+    {
+        var candidates = DiagnosticFieldCandidates(form, file, template)
+            .Where(c => issue.Key != null &&
+                        (c.Field.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase) ||
+                         c.Field.FieldTemplate.Matches(issue.Key)) &&
+                        BlockMatches(c, issue))
+            .Where(c => c.Field.IsVisible && form.VisibleTabs.Contains(c.Tab))
+            .ToList();
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        if (issue.Token != null)
+        {
+            var exact = candidates.FirstOrDefault(c => ReferenceEquals(c.Field.OccurrenceToken, issue.Token));
+            if (exact != null)
+            {
+                return exact;
+            }
+
+            // Repeated and list fields show every occurrence at once.
+            var multi = candidates.FirstOrDefault(c =>
+                c.Field.FieldTemplate.Repeated || c.Field.FieldTemplate.Type == "list");
+            if (multi != null)
+            {
+                return multi;
+            }
+
+            // A scalar field shows only the occurrence the game uses. When the
+            // reported occurrence is a shadowed duplicate, the raw text is the
+            // exact place instead.
+            var candidate = candidates[0];
+            var effective = EffectiveToken(file, template, issue, candidate.Field);
+            if (effective != null && !ReferenceEquals(effective, issue.Token))
+            {
+                return null;
+            }
+        }
+
+        return candidates[0];
+    }
+
+    /// <summary>Block names can repeat, so a known block is compared by reference.</summary>
+    private static bool BlockMatches(FieldCandidate candidate, DiagnosticIssue issue) =>
+        issue.TargetBlock != null ? ReferenceEquals(candidate.ScopeBlock, issue.TargetBlock)
+        : issue.BlockKey != null
+            ? string.Equals(candidate.ScopeBlockKey, issue.BlockKey, StringComparison.OrdinalIgnoreCase)
+            : candidate.ScopeBlock == null;
+
+    private static IEnumerable<FieldCandidate> DiagnosticFieldCandidates(
+        EntryFormViewModel form, GameFile file, FormatTemplate? template)
+    {
+        FaBlockToken? sectionBlock = null;
+        string? sectionBlockKey = null;
+        if (template != null)
+        {
+            if (template.IsBlockEntries)
+            {
+                sectionBlock = form.TargetBlock;
+                sectionBlockKey = sectionBlock?.Key;
+            }
+            else if (!template.IsTopLevel)
+            {
+                sectionBlockKey = template.HeaderBlock;
+                sectionBlock = sectionBlockKey == null ? null : file.Document.FindBlock(sectionBlockKey);
+            }
+        }
+
+        foreach (var tab in form.AllTabs)
+        {
+            switch (tab)
+            {
+                case FormSectionViewModel:
+                    foreach (var field in ((FormSectionViewModel)tab).Fields)
+                    {
+                        // Such as the class description, which sits outside the header block.
+                        yield return field.IsTopLevel
+                            ? new FieldCandidate(tab, field, null, null)
+                            : new FieldCandidate(tab, field, sectionBlock, sectionBlockKey);
+                    }
+
+                    break;
+                case FormBlockViewModel block:
+                    foreach (var (scopeBlock, field) in BlockFields(block))
+                    {
+                        yield return new FieldCandidate(tab, field, scopeBlock, scopeBlock?.Key);
+                    }
+
+                    break;
+                case FormBlockListViewModel list:
+                    foreach (var (scopeBlock, field) in BlockListFields(list))
+                    {
+                        yield return new FieldCandidate(tab, field, scopeBlock, scopeBlock?.Key);
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private static IEnumerable<(FaBlockToken? Block, FieldViewModel Field)> BlockFields(FormBlockViewModel block)
+    {
+        foreach (var field in block.Fields)
+        {
+            yield return (block.Block, field);
+        }
+
+        foreach (var group in block.Groups)
+        {
+            foreach (var entry in BlockFields(group))
+            {
+                yield return entry;
+            }
+        }
+
+        foreach (var list in block.BlockLists)
+        {
+            foreach (var entry in BlockListFields(list))
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    private static IEnumerable<(FaBlockToken? Block, FieldViewModel Field)> BlockListFields(
+        FormBlockListViewModel list)
+    {
+        foreach (var instance in list.Instances)
+        {
+            foreach (var field in instance.Fields)
+            {
+                yield return (instance.Block, field);
+            }
+
+            foreach (var child in instance.BlockLists)
+            {
+                foreach (var entry in BlockListFields(child))
+                {
+                    yield return entry;
+                }
+            }
+        }
+    }
+
+    /// <summary>The token in the issue's scope that the form field shows:
+    /// the first matching occurrence, or the last for last-value-wins fields.</summary>
+    private FaKeyValueToken? EffectiveToken(
+        GameFile file, FormatTemplate? template, DiagnosticIssue issue, FieldViewModel field)
+    {
+        var matches = MatchingTokens(file, template, issue);
+        if (matches.Count == 0)
+        {
+            return null;
+        }
+
+        bool lastWins = template?.LastValueWinsFor(field.FieldTemplate) ?? issue.LastValueWins;
+        return lastWins ? matches[^1] : matches[0];
+    }
+
+    private List<FaKeyValueToken> MatchingTokens(GameFile file, FormatTemplate? template, DiagnosticIssue issue)
+    {
+        if (issue.Key == null)
+        {
+            return [];
+        }
+
+        var fieldTemplate = template?.Fields.FirstOrDefault(f => f.Matches(issue.Key));
+        return ResolveIssueScope(file, template, issue).OfType<FaKeyValueToken>()
+            .Where(kv => kv.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase) ||
+                         fieldTemplate?.Matches(kv.Key) == true)
+            .ToList();
+    }
+
+    private List<FaToken> ResolveIssueScope(GameFile file, FormatTemplate? template, DiagnosticIssue issue)
+    {
+        var document = file.Document;
+        if (issue.TargetBlock != null && document.OffsetOf((FaToken)issue.TargetBlock) >= 0)
+        {
+            return issue.TargetBlock.Children;
+        }
+
+        if (issue.BlockKey != null && document.FindBlock(issue.BlockKey) is { } block)
+        {
+            return block.Children;
+        }
+
+        if (template?.IsBlockEntries == true && _selectedRow?.Entry.ResolveBlock() is { } entryBlock)
+        {
+            return entryBlock.Children;
+        }
+
+        return document.Tokens;
+    }
+
+    /// <summary>The exact position of an issue, or null when it has none, such
+    /// as a file size limit.</summary>
+    private int? ResolveDiagnosticRawOffset(GameFile file, FormatTemplate? template, DiagnosticIssue issue)
+    {
+        var document = file.Document;
+        if (issue.Token != null)
+        {
+            int tokenOffset = document.OffsetOf((FaToken)issue.Token);
+            if (tokenOffset >= 0)
+            {
+                return tokenOffset;
+            }
+        }
+
+        if (issue.Key != null)
+        {
+            var matches = MatchingTokens(file, template, issue);
+            if (matches.Count > 0)
+            {
+                var fieldTemplate = template?.Fields.FirstOrDefault(f => f.Matches(issue.Key));
+                bool lastWins = fieldTemplate != null
+                    ? template!.LastValueWinsFor(fieldTemplate)
+                    : issue.LastValueWins;
+                var token = lastWins ? matches[^1] : matches[0];
+                int matchOffset = document.OffsetOf((FaToken)token);
+                if (matchOffset >= 0)
+                {
+                    return matchOffset;
+                }
+            }
+
+            // The key can also name a nested block or list the form does not know.
+            var container = ResolveIssueScope(file, template, issue).FirstOrDefault(t =>
+                string.Equals((t as FaBlockToken)?.Key ?? (t as FaListToken)?.Key, issue.Key, StringComparison.OrdinalIgnoreCase));
+            if (container != null && document.OffsetOf(container) is >= 0 and var containerOffset)
+            {
+                return containerOffset;
+            }
+        }
+
+        if (issue.TargetBlock != null)
+        {
+            int blockOffset = document.OffsetOf((FaToken)issue.TargetBlock);
+            if (blockOffset >= 0)
+            {
+                return blockOffset;
+            }
+        }
+
+        if (issue.BlockKey != null && document.FindBlock(issue.BlockKey) is { } namedBlock)
+        {
+            int namedOffset = document.OffsetOf((FaToken)namedBlock);
+            if (namedOffset >= 0)
+            {
+                return namedOffset;
+            }
+        }
+
+        return null;
+    }
+}

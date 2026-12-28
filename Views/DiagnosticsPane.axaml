@@ -20,6 +20,18 @@
     <Style Selector="TextBlock.severityLabel.warningSeverity">
       <Setter Property="Foreground" Value="{DynamicResource Warning}" />
     </Style>
+    <Style Selector="Button.locationButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="2,1" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Foreground" Value="{DynamicResource FgSecondary}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.locationButton:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*" Margin="10,8,10,8">
     <TextBlock Grid.Row="0" Text="{Binding DiagnosticsCount}" FontSize="12" FontWeight="SemiBold"
@@ -34,7 +46,11 @@
                   <TextBlock Text="{Binding SeverityLabel}" Classes="severityLabel"
                              Classes.errorSeverity="{Binding IsError}"
                              Classes.warningSeverity="{Binding IsWarning}" />
-                  <TextBlock Text="{Binding Location}" Foreground="{DynamicResource FgSecondary}" />
+                  <Button Classes="locationButton" Content="{Binding Location}"
+                          AutomationProperties.Name="{Binding GoToLabel}"
+                          ToolTip.Tip="Show this location in the form or raw text (Enter)"
+                          Command="{Binding $parent[ItemsControl].DataContext.JumpToDiagnosticCommand}"
+                          CommandParameter="{Binding Issue}" />
                 </StackPanel>
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanFix}">

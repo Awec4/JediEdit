@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Avalonia.Threading;
 using JediEdit.Models.Game;
 using JediEdit.Rendering;
@@ -37,6 +38,9 @@ public partial class MainView : UserControl
         };
         // Bubbling lets an open dropdown or menu consume Escape first.
         AddHandler(KeyDownEvent, OnRelatedEscape, RoutingStrategies.Bubble);
+        // The raw editor consumes Alt+Left as word navigation while bubbling,
+        // so the diagnostic return shortcut is claimed on the way down.
+        AddHandler(KeyDownEvent, OnReturnShortcut, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
     }
@@ -189,6 +193,16 @@ public partial class MainView : UserControl
 
     private void OnShowDuplicates(object? sender, RoutedEventArgs e) => _vm?.ShowAllDuplicates();
 
+    private void OnReturnShortcut(object? sender, KeyEventArgs e)
+    {
+        // Without a jump to return from, the key stays with the focused text box.
+        if (_vm is not { IsBusy: false, HasDiagnosticReturn: true }) return;
+        var shortcut = Shortcuts.All.FirstOrDefault(s => s.Action == ShortcutAction.ReturnToDiagnostics);
+        if (shortcut == null || !shortcut.Matches(e)) return;
+        e.Handled = true;
+        ReturnToDiagnostics();
+    }
+
     private async void OnRelatedEscape(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape && _vm is { IsShowingRelated: true, IsBusy: false })
@@ -210,6 +224,7 @@ public partial class MainView : UserControl
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _vm.AssetRequested -= OnAssetRequested;
+            _vm.DiagnosticNavigationRequested -= OnDiagnosticNavigationRequested;
         }
 
         _vm = DataContext as MainViewModel;
@@ -217,8 +232,51 @@ public partial class MainView : UserControl
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
             _vm.AssetRequested += OnAssetRequested;
+            _vm.DiagnosticNavigationRequested += OnDiagnosticNavigationRequested;
             _vm.ModelPreview.Target = ModelViewport.Target;
         }
+    }
+
+    /// <summary>After a diagnostic jump (EDIT-02) show the form field or the
+    /// raw occurrence and move focus there once the tab is attached.</summary>
+    private void OnDiagnosticNavigationRequested(DiagnosticJumpKind kind, FieldViewModel? field)
+    {
+        if (kind == DiagnosticJumpKind.FormField && field != null)
+        {
+            if (FormTab.IsVisible) EditorTabs.SelectedItem = FormTab;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                this.GetVisualDescendants().OfType<EntryFormPane>().FirstOrDefault()?.FocusField(field);
+            }, Avalonia.Threading.DispatcherPriority.Background);
+        }
+        else if (kind == DiagnosticJumpKind.RawText)
+        {
+            if (RawTab.IsVisible) EditorTabs.SelectedItem = RawTab;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => RawEditor.FocusText(),
+                Avalonia.Threading.DispatcherPriority.Background);
+        }
+    }
+
+    /// <summary>Alt+Left: back to the Diagnostics tab and the location button
+    /// the user jumped from (EDIT-02).</summary>
+    public void ReturnToDiagnostics()
+    {
+        if (_vm is not { } vm || !vm.TakeDiagnosticReturn(out var issue) || issue == null)
+        {
+            _vm?.ShowTransientStatus("No diagnostic to return to.");
+            return;
+        }
+
+        // Moving focus first commits the field being left, which can resolve the
+        // issue and hide the tab.
+        if (DiagnosticsTab.IsVisible) DiagnosticsTab.Focus(NavigationMethod.Tab);
+        if (DiagnosticsTab.IsVisible) EditorTabs.SelectedItem = DiagnosticsTab;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (DiagnosticsTab.IsVisible && Diagnostics.FocusIssue(issue)) return;
+            FocusEditor();
+            vm.ShowTransientStatus($"{issue.Location} is no longer reported.");
+        }, DispatcherPriority.Background);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

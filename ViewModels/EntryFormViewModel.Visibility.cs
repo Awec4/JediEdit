@@ -88,6 +88,75 @@ public sealed partial class EntryFormViewModel
         }
 
         RefreshResourceRates();
+        RefreshVisibleTabs();
+    }
+
+    /// <summary>Rebuilds <see cref="VisibleTabs"/> after a visibility pass: a
+    /// section tab whose fields are all hidden (and which links no related
+    /// files) drops out of the strip and returns when a field shows again.
+    /// When the selected tab disappears, selection moves to the next visible
+    /// tab, or the previous one, or nothing when no tab remains.</summary>
+    private void RefreshVisibleTabs()
+    {
+        var desired = AllTabs
+            .Where(tab => tab is not FormSectionViewModel section || section.HasVisibleContent)
+            .ToList();
+
+        object? replacement = SelectedTab;
+        if (SelectedTab != null && !desired.Contains(SelectedTab))
+        {
+            replacement = null;
+            int index = AllTabs.IndexOf(SelectedTab);
+            if (index >= 0)
+            {
+                replacement = AllTabs.Skip(index + 1).FirstOrDefault(desired.Contains)
+                    ?? AllTabs.Take(index).LastOrDefault(desired.Contains);
+            }
+
+            replacement ??= desired.FirstOrDefault();
+        }
+
+        for (int i = VisibleTabs.Count - 1; i >= 0; i--)
+        {
+            if (!desired.Contains(VisibleTabs[i]))
+            {
+                VisibleTabs.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < desired.Count; i++)
+        {
+            if (VisibleTabs.Contains(desired[i]))
+            {
+                continue;
+            }
+
+            int insertAt = VisibleTabs.Count;
+            for (int j = 0; j < VisibleTabs.Count; j++)
+            {
+                if (desired.IndexOf(VisibleTabs[j]) > i)
+                {
+                    insertAt = j;
+                    break;
+                }
+            }
+
+            VisibleTabs.Insert(insertAt, desired[i]);
+        }
+
+        if (!VisibleTabs.SequenceEqual(desired))
+        {
+            VisibleTabs.Clear();
+            foreach (var tab in desired)
+            {
+                VisibleTabs.Add(tab);
+            }
+        }
+
+        if (!ReferenceEquals(replacement, SelectedTab))
+        {
+            SelectedTab = replacement;
+        }
     }
 
     private void EvaluateFields(IEnumerable<FieldViewModel> fields)

@@ -10,9 +10,7 @@ This is a suggested order. Independent tasks can proceed in parallel.
 | Task | Outcome |
 | --- | --- |
 | [SAVE-01](plans/save-integrity.md#save-validation-and-member-identity) | Save integrity complete (SAVE-01 to SAVE-08 done, including the Linux-verified SAVE-03): ordinary, close-time and mixed saves validate the same edits, member identity and external changes are checked before publication, and untouched bytes and empty directories are preserved. |
-| [EDIT-01](plans/editor-improvements.md#grid-and-form-polish) | Remember grid column widths by file type. |
-| [EDIT-02](plans/editor-improvements.md#grid-and-form-polish) | Navigate from a diagnostic to its field. |
-| [EDIT-03](plans/editor-improvements.md#grid-and-form-polish) | Hide empty form sections as field visibility changes. |
+| [EDIT-01](plans/editor-improvements.md#grid-and-form-polish) to [EDIT-03](plans/editor-improvements.md#grid-and-form-polish) | Grid and form polish complete: resized grid widths persist per file type, diagnostics jump to their field or exact raw occurrence (Alt+Left returns), and section tabs hide while every field is hidden. |
 
 ## Next
 

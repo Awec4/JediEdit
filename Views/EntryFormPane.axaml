@@ -786,7 +786,7 @@
         <TextBlock Text="{Binding BlockPath}" IsVisible="{Binding ShowStages}" Margin="10,4"
                    FontWeight="SemiBold" TextWrapping="Wrap" />
         <ListBox Name="SectionTabs" AutomationProperties.Name="Form sections"
-                 ItemsSource="{Binding AllTabs}"
+                 ItemsSource="{Binding VisibleTabs}"
                  SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                  x:CompileBindings="False"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"

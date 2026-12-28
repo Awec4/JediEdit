@@ -29,6 +29,7 @@ public sealed partial class EntryFormViewModel
         if (_profile != null) _mapLinks = _profile.MapLinks;
         RefreshUsedByMaps();
         foreach (var section in Sections) PopulateRelatedFiles(section);
+        RefreshVisibleTabs();
     }
 
     private void PopulateRelatedFiles(FormSectionViewModel section)

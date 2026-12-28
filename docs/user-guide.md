@@ -959,7 +959,9 @@ instead of being parsed into a broken tree.
 ### Diagnostics tab
 
 Diagnostics show per-file issues with severity, location, and a fix button when
-available. The tab is hidden while the selected file has no issues:
+available. Activating a location (Enter) jumps to its field in the form, or to
+the exact line in Raw when the field is hidden; Alt+Left returns to the
+diagnostic. The tab is hidden while the selected file has no issues:
 
 - duplicate keys inside a block or duplicate block instances; the fix keeps the one the
   game uses,

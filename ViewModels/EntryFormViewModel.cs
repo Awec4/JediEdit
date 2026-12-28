@@ -62,6 +62,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
         FileName = file.FileName;
         AllTabs = [];
+        VisibleTabs = [];
         Sections = [];
         Blocks = [];
         BlockLists = [];
@@ -132,6 +133,11 @@ public sealed partial class EntryFormViewModel : ViewModelBase
 
     /// <summary>All form tabs: template sections, single block fields, and blockList instance lists.</summary>
     public ObservableCollection<object> AllTabs { get; }
+
+    /// <summary>The tabs shown in the strip: every tab except a section whose
+    /// content is all hidden (EDIT-03). Logic that must see hidden fields
+    /// (commit, visibility rules) reads <see cref="AllTabs"/> instead.</summary>
+    public ObservableCollection<object> VisibleTabs { get; }
 
     private object? _selectedTab;
 
@@ -253,16 +259,19 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         ClassList = null;
         Preview = null;
         AllTabs.Clear();
+        VisibleTabs.Clear();
+        SelectedTab = null;
         BuildSections(_file.Document);
         BuildBlocks(_file.Document);
         BuildClassLists(_file.Document);
         BuildBlockLists(_file.Document);
         BuildRawBlockLists();
         BuildPreview();
-        SelectedTab = AllTabs.FirstOrDefault();
         this.RaisePropertyChanged(nameof(CharacterCount));
         RefreshValidation();
         EvaluateVisibility();
+        // The strip drops a selection it does not list yet, so this follows VisibleTabs.
+        SelectedTab = VisibleTabs.FirstOrDefault();
         RefreshVehicleFields();
     }
 }

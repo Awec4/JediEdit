@@ -28,6 +28,8 @@ public sealed partial class MainViewModel
         }
 
         int selection = ++_formGeneration;
+        _diagnosticRawOffset = null;
+        _diagnosticReturnIssue = null;
         SelectedRow = row;
         Editor.Text = row?.Entry.File.RawDisplayText;
         Editor.IsEnabled = false;
@@ -56,15 +58,15 @@ public sealed partial class MainViewModel
         return BuildFormForSelectionAsync(row, file, profile, selection);
     }
 
-    /// <summary>Where the selected block starts in the raw text; 0 for rows that
-    /// stand for a whole file.</summary>
-    public int SelectedRawOffset
+    /// <summary>Where the raw-text caret starts: the exact occurrence a
+    /// diagnostic jump landed on (EDIT-02), else where the selected block
+    /// starts; 0 for rows that stand for a whole file.</summary>
+    public int SelectedRawOffset => _diagnosticRawOffset ?? EntryRawOffset();
+
+    private int EntryRawOffset()
     {
-        get
-        {
-            var entry = _selectedRow?.Entry;
-            return entry?.ResolveBlock() is { } block ? Math.Max(0, entry.File.Document.OffsetOf(block)) : 0;
-        }
+        var entry = _selectedRow?.Entry;
+        return entry?.ResolveBlock() is { } block ? Math.Max(0, entry.File.Document.OffsetOf(block)) : 0;
     }
 
     /// <summary>Test seam: runs on the form-build worker before the form is built,

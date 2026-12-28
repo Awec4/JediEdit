@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using JediEdit.Models.Game;
@@ -34,6 +35,12 @@ public sealed class AppSettings
     /// and MainViewModel normalizes corrupt values back to defaults.
     /// </summary>
     public PowerProfile Power { get; set; } = new PowerProfile();
+
+    /// <summary>Resized file-list column widths (EDIT-01), by file type tab id
+    /// ("all" or an extension) and then by stable column id. A missing entry
+    /// means the measured width is used. Keys are case-insensitive file type
+    /// ids; MainViewModel normalizes the dictionary on load.</summary>
+    public Dictionary<string, Dictionary<string, double>> GridColumnWidths { get; set; } = new();
 
     public GameKind ParsedDefaultGameKind =>
         Enum.TryParse<GameKind>(DefaultGameKind, out var kind) ? kind : GameKind.JA;

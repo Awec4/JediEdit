@@ -80,6 +80,7 @@ public sealed partial class MainViewModel : ViewModelBase
         string? profilesProblem = null;
         Settings = settings ?? SettingsStore.Load(out settingsProblem);
         NormalizePowerProfile();
+        NormalizeGridColumnWidths();
         foreach (var p in profiles ?? ProfileStore.Load(out profilesProblem))
         {
             Profiles.Add(p);
@@ -109,6 +110,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
         OpenSettingsCommand = ReactiveCommand.CreateFromTask(OpenSettingsAsync);
         ApplyDiagnosticFixCommand = ReactiveCommand.Create<DiagnosticIssue>(ApplyDiagnosticFix);
+        JumpToDiagnosticCommand = ReactiveCommand.Create<DiagnosticIssue>(issue => NavigateToDiagnostic(issue));
         OpenRelatedEntryCommand = ReactiveCommand.CreateFromTask<DiagnosticIssue>(OpenRelatedEntryAsync);
         OpenRelatedEntryCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
 
@@ -217,6 +219,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         row.Entry.File.MarkEdited();
         RefreshFileRows(row.Entry.File);
+        _diagnosticRawOffset = null;
         _formGeneration++;
         IsFormLoading = false;
         Form = BuildFormCore(row.Entry, _activeProfile);

@@ -36,6 +36,87 @@ public sealed partial class FaDocument
         return -1;
     }
 
+    /// <summary>Position in the serialized text of any token in this document
+    /// (after its indentation), or -1 when the token is not in it. Used to
+    /// place the raw-text caret on one exact occurrence (EDIT-02).</summary>
+    public int OffsetOf(FaToken target)
+    {
+        int offset = 0;
+        foreach (var token in Tokens)
+        {
+            int found = OffsetWithin(token, target, offset);
+            if (found >= 0)
+            {
+                return found;
+            }
+
+            offset += token.RawText.Length;
+        }
+
+        return -1;
+    }
+
+    private static int OffsetWithin(FaToken scope, FaToken target, int scopeStart)
+    {
+        if (ReferenceEquals(scope, target))
+        {
+            return scopeStart + LeadingLength(scope);
+        }
+
+        var children = scope switch
+        {
+            FaBlockToken block => block.Children,
+            FaListToken list => list.Children,
+            _ => null
+        };
+        if (children == null)
+        {
+            return -1;
+        }
+
+        int offset = scopeStart + HeaderLength(scope);
+        foreach (var child in children)
+        {
+            int found = OffsetWithin(child, target, offset);
+            if (found >= 0)
+            {
+                return found;
+            }
+
+            offset += child.RawText.Length;
+        }
+
+        return -1;
+    }
+
+    private static int LeadingLength(FaToken token) => token switch
+    {
+        FaKeyValueToken pair => pair.LeadingWhitespace.Length,
+        FaBlockToken block => block.LeadingWhitespace.Length,
+        FaListToken list => list.LeadingWhitespace.Length,
+        FaListItemToken item => item.LeadingWhitespace.Length,
+        _ => 0
+    };
+
+    /// <summary>Length of a block's or list's text before its first child,
+    /// mirroring the RawText layout in FaToken.</summary>
+    private static int HeaderLength(FaToken token) => token switch
+    {
+        FaBlockToken block => block.LeadingWhitespace.Length
+            + (block.IsKeyQuoted ? block.Key.Length + 2 : block.Key.Length)
+            + block.KeySeparator.Length
+            + (block.IsHeaderValueQuoted ? block.HeaderValue.Length + 2 : block.HeaderValue.Length)
+            + (block.BraceOnSameLine
+                ? block.BraceSeparator.Length
+                : block.HeaderTrailingWhitespace.Length + block.HeaderLineEnding.Length +
+                  block.OpenGapRaw.Length + block.BraceLeadingWhitespace.Length)
+            + 1 + block.BraceTrailing.Length + block.BraceLineEnding.Length,
+        FaListToken list => list.LeadingWhitespace.Length
+            + (list.IsKeyQuoted ? list.Key.Length + 2 : list.Key.Length)
+            + list.OpenGapRaw.Length + 1 + list.OpenTrailing.Length + list.OpenLineEnding.Length,
+        _ => token.RawText.Length
+    };
+
     public IEnumerable<FaToken> Descendants()
     {
         foreach (var token in Tokens)

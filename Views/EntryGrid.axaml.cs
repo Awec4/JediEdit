@@ -27,6 +27,16 @@ public partial class EntryGrid : UserControl
     private MainViewModel? _vm;
     private EntryRowViewModel? _firstVisible;
 
+    // Resized widths (EDIT-01) are stored by file type and stable column id.
+    private readonly Dictionary<DataGridColumn, string> _columnIds = new();
+    private string _widthBucket = "all";
+    private ColumnDrag? _columnDrag;
+
+    private sealed record ColumnDrag(DataGridColumn Column, IPointer Pointer, double StartX, double StartWidth)
+    {
+        public double? Width { get; set; }
+    }
+
     public EntryGrid()
     {
         InitializeComponent();
@@ -35,6 +45,12 @@ public partial class EntryGrid : UserControl
         // Sorting is wired in XAML (Sorting="OnSorting"); subscribing here as well
         // ran the handler twice per click and inverted the direction toggle.
         DataContextChanged += (_, _) => HookViewModel();
+        // The grid clamps its own header drags to the locked column bounds, so
+        // edge drags are taken over before the headers see them.
+        EntriesGrid.AddHandler(PointerPressedEvent, OnHeaderPressed, RoutingStrategies.Tunnel);
+        EntriesGrid.AddHandler(PointerMovedEvent, OnHeaderMoved, RoutingStrategies.Tunnel);
+        EntriesGrid.AddHandler(PointerReleasedEvent, OnHeaderReleased, RoutingStrategies.Tunnel);
+        DetachedFromVisualTree += (_, _) => FinishColumnDrag();
     }
 
     public void FocusFilter()
@@ -47,6 +63,7 @@ public partial class EntryGrid : UserControl
 
     private void HookViewModel()
     {
+        FinishColumnDrag();
         if (_vm != null)
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
@@ -234,16 +251,30 @@ public partial class EntryGrid : UserControl
     /// </summary>
     private void RebuildColumns()
     {
+        FinishColumnDrag();
+        _columnIds.Clear();
+        _widthBucket = _vm?.SelectedFileTypeTab?.Id ?? "all";
         EntriesGrid.Columns.Clear();
-        EntriesGrid.Columns.Add(new DataGridTemplateColumn
+        var nameColumn = new DataGridTemplateColumn
         {
             CellStyleClasses = { "name" },
             Header = "Name",
             CellTemplate = (IDataTemplate)Resources["NameCell"]!,
             SortMemberPath = nameof(EntryRowViewModel.DisplayName),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
-            MinWidth = 140
-        });
+            MinWidth = 140,
+            // The grid throws when a shown column's maximum changes from infinity.
+            MaxWidth = MainViewModel.MaxColumnWidth
+        };
+        // A resized Name column is stored as pixels; until then it stays a
+        // star column that fills the leftover space.
+        if (_vm?.GridColumnWidth(_widthBucket, "name") is { } nameWidth)
+        {
+            ApplyPixelWidth(nameColumn, nameWidth);
+        }
+
+        _columnIds[nameColumn] = "name";
+        EntriesGrid.Columns.Add(nameColumn);
 
         string? activeType = _vm?.SelectedFileTypeTab?.Id;
         foreach (var column in _vm?.ActiveGridColumns ?? [])
@@ -273,27 +304,29 @@ public partial class EntryGrid : UserControl
 
             width = Math.Ceiling(Math.Clamp(width, 68, 300));
 
-            EntriesGrid.Columns.Add(new DataGridTextColumn
+            string columnId = $"field:{column.Field}";
+            var gridColumn = new DataGridTextColumn
             {
                 Header = header,
-                Binding = new Binding($"GridValues[{column.Field}]"),
-                Width = new DataGridLength(width),
-                MinWidth = width,
-                MaxWidth = width
-            });
+                Binding = new Binding($"GridValues[{column.Field}]")
+            };
+            ApplyPixelWidth(gridColumn, _vm?.GridColumnWidth(_widthBucket, columnId) ?? width);
+            _columnIds[gridColumn] = columnId;
+            EntriesGrid.Columns.Add(gridColumn);
         }
 
         if (_vm?.ShowTypeColumn != false)
         {
-            AddMeasuredColumn("Type", nameof(EntryRowViewModel.Extension), r => r.Extension, 52, 120);
+            AddMeasuredColumn("type", "Type", nameof(EntryRowViewModel.Extension), r => r.Extension, 52, 120);
         }
 
-        AddMeasuredColumn("Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
-        AddMeasuredColumn("Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 260);
-        AddMeasuredColumn("Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
+        AddMeasuredColumn("origin", "Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
+        AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 260);
+        AddMeasuredColumn("issues", "Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
     }
 
     private void AddMeasuredColumn(
+        string columnId,
         string header,
         string property,
         Func<EntryRowViewModel, string> selector,
@@ -307,10 +340,107 @@ public partial class EntryGrid : UserControl
         column.Header = header;
         // A template column has no binding to sort by and ignores header clicks without this.
         column.SortMemberPath = property;
-        column.Width = new DataGridLength(width);
-        column.MinWidth = width;
-        column.MaxWidth = width;
+        ApplyPixelWidth(column, _vm?.GridColumnWidth(_widthBucket, columnId) ?? width);
+        _columnIds[column] = columnId;
         EntriesGrid.Columns.Add(column);
+    }
+
+    /// <summary>Sets a pixel width and locks both bounds to it (see
+    /// MeasureColumnWidth).</summary>
+    private static void ApplyPixelWidth(DataGridColumn column, double width)
+    {
+        // MinWidth must never exceed MaxWidth, so widen MaxWidth first
+        // when growing and lower MinWidth first when shrinking.
+        if (width >= column.MaxWidth)
+        {
+            column.MaxWidth = width;
+            column.MinWidth = width;
+        }
+        else
+        {
+            column.MinWidth = width;
+            column.MaxWidth = width;
+        }
+
+        column.Width = new DataGridLength(width);
+    }
+
+    /// <summary>Distance from a header edge that starts a resize, as in DataGrid.</summary>
+    private const double ResizeEdge = 5;
+
+    private void OnHeaderPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var header = (e.Source as Visual)?.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true);
+        if (header == null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed ||
+            ColumnToResize(header, e.GetPosition(header).X) is not { } column)
+        {
+            return;
+        }
+
+        FinishColumnDrag();
+        _columnDrag = new ColumnDrag(column, e.Pointer, e.GetPosition(EntriesGrid).X, column.ActualWidth);
+        // Capturing the header keeps its resize cursor during the drag.
+        e.Pointer.Capture(header);
+        header.PointerCaptureLost += OnHeaderCaptureLost;
+        e.Handled = true;
+    }
+
+    private void OnHeaderCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (sender is DataGridColumnHeader header) header.PointerCaptureLost -= OnHeaderCaptureLost;
+        if (_columnDrag?.Pointer == e.Pointer) FinishColumnDrag();
+    }
+
+    /// <summary>The column whose edge is at <paramref name="x"/> in a header:
+    /// its own at the right edge, the one before it at the left edge.</summary>
+    private DataGridColumn? ColumnToResize(DataGridColumnHeader header, double x)
+    {
+        // Headers do not expose their column. Both lists are in display order;
+        // the filler after the last column has no content.
+        var headers = EntriesGrid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Where(h => h.IsVisible && h.Content != null).OrderBy(h => h.Bounds.X).ToList();
+        var columns = EntriesGrid.Columns.Where(c => c.IsVisible).OrderBy(c => c.DisplayIndex).ToList();
+        if (headers.Count != columns.Count) return null;
+
+        int index = headers.IndexOf(header);
+        if (index < 0) return null;
+        if (x >= header.Bounds.Width - ResizeEdge) return columns[index];
+        return x <= ResizeEdge && index > 0 ? columns[index - 1] : null;
+    }
+
+    private void OnHeaderMoved(object? sender, PointerEventArgs e)
+    {
+        if (_columnDrag is not { } drag || drag.Pointer != e.Pointer) return;
+        double delta = e.GetPosition(EntriesGrid).X - drag.StartX;
+        // A click on the edge must not turn a star column into a fixed one.
+        if (delta != 0 || drag.Width != null)
+        {
+            drag.Width = Math.Clamp(Math.Round(drag.StartWidth + delta),
+                MainViewModel.MinColumnWidth, MainViewModel.MaxColumnWidth);
+            ApplyPixelWidth(drag.Column, drag.Width.Value);
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnHeaderReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_columnDrag is not { } drag || drag.Pointer != e.Pointer) return;
+        FinishColumnDrag();
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    /// <summary>Ends a header drag and stores its width under the file type the
+    /// columns were built for.</summary>
+    private void FinishColumnDrag()
+    {
+        var drag = _columnDrag;
+        _columnDrag = null;
+        if (drag?.Width is { } width && _columnIds.TryGetValue(drag.Column, out var columnId))
+        {
+            _vm?.SetGridColumnWidths([(_widthBucket, columnId, width)]);
+        }
     }
 
     private static readonly TextBlock MeasureProbe = new() { FontSize = 14 };

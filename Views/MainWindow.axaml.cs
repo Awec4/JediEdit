@@ -47,6 +47,7 @@ public partial class MainWindow : Window
             case ShortcutAction.Filter: await Main.FocusFilterAsync(); break;
             case ShortcutAction.NextPane: MovePane(1); break;
             case ShortcutAction.PreviousPane: MovePane(-1); break;
+            case ShortcutAction.ReturnToDiagnostics: Main.ReturnToDiagnostics(); break;
             default: Main.ShowTab(shortcut.Action); break;
         }
     }

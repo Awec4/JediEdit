@@ -112,6 +112,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     private readonly Action<string, double> _applyPreview;
     private readonly string _originalThemeId;
     private readonly double _originalFontSize;
+    private readonly Dictionary<string, Dictionary<string, double>>? _gridColumnWidths;
 
     public SettingsDialogViewModel(
         AppSettings settings,
@@ -130,6 +131,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         AutoLoadLastProfile = settings.AutoLoadLastProfile;
         Profiles = new ObservableCollection<ProfileListItemViewModel>(
             profiles.Select(p => new ProfileListItemViewModel(p, ReferenceEquals(p, activeProfile))));
+        _gridColumnWidths = settings.GridColumnWidths;
         Power = new PowerSettingsViewModel(settings.Power ?? new PowerProfile(), selectedEntry);
         ResetToDefaultCommand = ReactiveCommand.Create(ResetToDefault);
     }
@@ -327,5 +329,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         EditorFontSize = EditorFontSize,
         LastProfileId = SelectedActiveProfile?.Id,
         Power = Power.BuildProfile(),
+        // The dialog does not edit grid widths; carry them over unchanged.
+        GridColumnWidths = _gridColumnWidths ?? new Dictionary<string, Dictionary<string, double>>(),
     };
 }

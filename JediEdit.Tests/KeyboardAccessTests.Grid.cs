@@ -111,4 +111,108 @@ public sealed partial class KeyboardAccessTests
         Assert.Contains("a, .mbtc, edited", window.GetVisualDescendants().OfType<DataGridRow>().Select(AccessibleName));
         window.Hide();
     });
+
+    private static DataGridColumn GridColumnOf(DataGrid grid, string header) =>
+        grid.Columns.Single(c => c.Header?.ToString() == header);
+
+    [Fact]
+    public Task GridColumnWidths_ApplyPerFileType_AndResizingPersists() => Run(async () =>
+    {
+        var (vm, window) = Open(
+            Write(SampleClasses.DroneFile, SampleClasses.Drone),
+            Write("grid_team.mbtc", "name \"grid_team\"\nClasses\n{\n\tclass1 \"Drone\"\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
+        Dispatcher.UIThread.RunJobs();
+
+        vm.Settings.GridColumnWidths[".mbch"] = new() { ["origin"] = 260, ["field:model"] = 240 };
+        vm.Settings.GridColumnWidths[".mbtc"] = new() { ["origin"] = 150 };
+        vm.Settings.GridColumnWidths["all"] = new() { ["origin"] = 190 };
+
+        var entries = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        void SelectFileType(string id)
+        {
+            vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == id);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        SelectFileType(".mbch");
+        Assert.Equal(260.0, GridColumnOf(entries, "Origin").ActualWidth);
+        Assert.Equal(240.0, GridColumnOf(entries, "Model").ActualWidth);
+        var issues = GridColumnOf(entries, "Issues"); // never resized: measured width
+        Assert.Equal(issues.Width.Value, issues.ActualWidth);
+        Assert.True(issues.ActualWidth > 0);
+
+        SelectFileType(".mbtc");
+        Assert.Equal(150.0, GridColumnOf(entries, "Origin").ActualWidth);
+
+        // "all" uses its own bucket.
+        SelectFileType("all");
+        Assert.Equal(190.0, GridColumnOf(entries, "Origin").ActualWidth);
+
+        // Resizing under .mbch persists and is reapplied when the type is reopened.
+        SelectFileType(".mbch");
+        entries.ScrollIntoView(null, GridColumnOf(entries, "Origin"));
+        Dispatcher.UIThread.RunJobs();
+        DragHeaderEdge(window, "Origin", 50);
+        Assert.Equal(310.0, GridColumnOf(entries, "Origin").ActualWidth);
+
+        SelectFileType(".mbtc");
+        Assert.Equal(310.0, vm.Settings.GridColumnWidths[".mbch"]["origin"]);
+
+        SelectFileType(".mbch");
+        Assert.Equal(310.0, GridColumnOf(entries, "Origin").ActualWidth);
+        window.Close();
+    });
+
+    /// <summary>Drags the right edge of a column header in two steps, or the left
+    /// edge of the header after it.</summary>
+    private static void DragHeaderEdge(Window window, string header, double by, bool fromNext = false)
+    {
+        var headers = window.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Where(h => h.IsVisible && h.Content != null).OrderBy(h => h.Bounds.X).ToList();
+        int index = headers.FindIndex(h => h.Content!.ToString() == header);
+        var target = headers[fromNext ? index + 1 : index];
+        var start = target.TranslatePoint(new Point(fromNext ? 2 : target.Bounds.Width - 2, 10), window)!.Value;
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Point(by / 2, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(start + new Point(by, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(start + new Point(by, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public Task GridColumns_HeaderEdgeDrag_ResizesAndStoresOncePerDrag() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.mbch", "ClassInfo\n{\n\tname \"x\"\n}\n"), Write("b.mbtc", "name \"g\"\n"));
+        window.Width = 1900;
+        await vm.TrySelectRowAsync(vm.Rows.First());
+        Dispatcher.UIThread.RunJobs();
+        var entries = Find<DataGrid>(window, d => d.Name == "EntriesGrid");
+        double Width(string header) => GridColumnOf(entries, header).ActualWidth;
+        var order = vm.Rows.ToList();
+
+        double type = Width("Type"), origin = Width("Origin"), name = Width("Name");
+        DragHeaderEdge(window, "Name", 0);
+        Assert.Empty(vm.Settings.GridColumnWidths); // a click on the edge resizes nothing
+
+        DragHeaderEdge(window, "Type", 40);
+        Assert.Equal(type + 40, Width("Type"));
+        Assert.Equal(origin, Width("Origin"));
+        DragHeaderEdge(window, "Type", -30);
+        Assert.Equal(type + 10, Width("Type"));
+        DragHeaderEdge(window, "Type", 20, fromNext: true);
+        Assert.Equal(type + 30, Width("Type"));
+
+        name = Width("Name");
+        DragHeaderEdge(window, "Name", -60);
+        Assert.Equal(Math.Round(name - 60), Width("Name"));
+
+        var stored = vm.Settings.GridColumnWidths["all"];
+        Assert.Equal(type + 30, stored["type"]);
+        Assert.Equal(Math.Round(name - 60), stored["name"]);
+        Assert.Equal(2, stored.Count);
+        Assert.Equal(order, vm.Rows); // resizing does not sort
+        window.Close();
+    });
 }

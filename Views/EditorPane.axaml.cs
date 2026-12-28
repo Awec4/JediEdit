@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -23,6 +24,14 @@ public partial class EditorPane : UserControl
         DataContextChanged += (_, _) => HookEditor();
         // The pane is detached while another tab is open; catch up when shown.
         AttachedToVisualTree += (_, _) => QueueScroll();
+    }
+
+    /// <summary>Focuses the raw text and queues the caret move to the offset
+    /// the view model selected (a diagnostic jump, EDIT-02).</summary>
+    public void FocusText()
+    {
+        EditorBox.Focus(NavigationMethod.Tab);
+        QueueScroll();
     }
 
     private void HookEditor()

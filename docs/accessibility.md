@@ -9,6 +9,7 @@ at the right of the toolbar. Toolbar tooltips also show their shortcuts.
 ## Keyboard shortcuts
 
 On macOS, use **Cmd** instead of **Ctrl** for the shortcuts in the first three tables.
+Returning to a diagnostic is **Cmd+[** there, because Option+Left moves the caret by a word.
 
 ### General
 
@@ -69,9 +70,15 @@ Ctrl+F returns from the related files view first, because the filter is hidden t
 | Ctrl+4 | Diagnostics, when the file has any |
 | Ctrl+5 | Duplicates, when the file has any |
 | Ctrl+6 | References, when other files can refer to the entry |
+| Alt+Left | Return to the diagnostic you jumped from |
 
 Focus lands on the tab itself. Press **Tab** to enter its contents. The numbers
 stay the same when a tab is hidden, and the status bar says if one is unavailable.
+
+In **Diagnostics**, each location is a button. Press **Enter** on it to jump to
+that field in the form, or to the exact line in **Raw** when the field is
+hidden or has no form editor. **Alt+Left** returns to the diagnostic, or to the
+editor tab when the issue is fixed. The jump is announced in the status bar.
 
 ### On the focused control
 
