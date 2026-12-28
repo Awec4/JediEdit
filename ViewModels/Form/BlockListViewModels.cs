@@ -151,6 +151,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public void AddInstance()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (!CanModify)
         {
             return;
@@ -167,6 +168,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
 
     public void RemoveInstance(FormBlockInstanceViewModel instance)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (!CanModify)
         {
             return;

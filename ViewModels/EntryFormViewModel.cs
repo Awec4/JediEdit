@@ -229,6 +229,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     /// <summary>Re-applies the description generator (feature 15).</summary>
     public void RegenerateDescription()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (!ShowRegenerateDescription)
         {
             return;

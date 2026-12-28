@@ -130,6 +130,7 @@ public sealed partial class FormClassListViewModel
 
     public FormSubclassItemViewModel? AddSubclass(FormClassItemViewModel? classItem)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (classItem == null || !Classes.Contains(classItem))
         {
             return null;
@@ -162,6 +163,7 @@ public sealed partial class FormClassListViewModel
 
     public bool MoveSubclass(FormSubclassItemViewModel? subclass, FormClassItemViewModel? targetClass)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (subclass == null || targetClass == null || subclass.Owner != this)
         {
             return false;
@@ -220,6 +222,7 @@ public sealed partial class FormClassListViewModel
 
     public bool RemoveSubclass(FormSubclassItemViewModel? subclass)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (subclass == null || subclass.Owner != this ||
             !subclass.ParentClass.Subclasses.Contains(subclass))
         {

@@ -15,6 +15,9 @@ public sealed class UnsupportedCharacterException(string message) : InvalidOpera
 /// </summary>
 public sealed class GameFile
 {
+    // Serialize live form construction with token edits and document replacement.
+    internal System.Threading.Lock DocumentLock { get; } = new();
+
     private FaDocument? _document;
     private byte[]? _editedBytes;
     private int? _contentHash;
@@ -105,6 +108,7 @@ public sealed class GameFile
     /// <summary>Swaps in a newly parsed document (used by raw-text editing).</summary>
     public void ReplaceDocument(FaDocument document)
     {
+        using var documentLock = DocumentLock.EnterScope();
         _document = document;
         MarkEdited();
         DocumentReplaced?.Invoke();
@@ -164,6 +168,7 @@ public sealed class GameFile
     /// </summary>
     public void RevertToOriginal()
     {
+        using var documentLock = DocumentLock.EnterScope();
         Revision++;
         _document = null;
         _editedSinceLoad = false;

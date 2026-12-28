@@ -57,6 +57,7 @@ public sealed partial class EntryFormViewModel
 
     public void AddStage()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (!PrepareStageEdit()) return;
         var parent = _targetBlock!;
         string eol = parent.PreferredLineEnding;
@@ -81,12 +82,14 @@ public sealed partial class EntryFormViewModel
 
     public void AddPrimitive()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (NewPrimitiveType is not { } type || !PrepareStageEdit()) return;
         FinishStageEdit(_file.Document.AddBlock(type));
     }
 
     public void DuplicateStage()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
         var copy = FaParser.Parse(stage.RawText, anonymousNestedBlocks: ShowStages, commentsEndWords: true, bracketLists: ShowPrimitives)
             .Tokens.OfType<FaBlockToken>().Single();
@@ -98,6 +101,7 @@ public sealed partial class EntryFormViewModel
 
     public void RemoveStage()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);
@@ -110,6 +114,7 @@ public sealed partial class EntryFormViewModel
 
     private void MoveStage(int direction)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);

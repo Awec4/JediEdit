@@ -209,6 +209,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
+        using var documentLock = row.Entry.File.DocumentLock.EnterScope();
         if (!FileDiagnosticsService.ApplyFix(row.Entry.File.Document, issue, null))
         {
             return;

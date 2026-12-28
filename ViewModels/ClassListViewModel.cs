@@ -261,6 +261,7 @@ public sealed partial class FormClassListViewModel : ViewModelBase
 
     public FormClassItemViewModel? AddClass()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         int? slot = FindFirstMissingClassSlot();
         if (slot == null)
         {
@@ -292,6 +293,7 @@ public sealed partial class FormClassListViewModel : ViewModelBase
 
     public bool RemoveClass(FormClassItemViewModel? classItem)
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         if (classItem == null || classItem.Owner != this || !Classes.Contains(classItem))
         {
             return false;

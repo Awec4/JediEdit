@@ -163,13 +163,14 @@ public sealed partial class MainViewModel
         IsFormLoading = true;
         Form = null;
         Editor.IsEnabled = false;
-        var links = profile?.MapLinks;
-        var form = await Task.Run(() => BuildFormCore(entry, profile, links));
-        if (formGeneration != _formGeneration ||
+        bool IsStale() => formGeneration != _formGeneration ||
             rowGeneration != _rowGeneration ||
             !ReferenceEquals(_selectedRow, row) ||
             !ReferenceEquals(row.Entry.File, file) ||
-            !ReferenceEquals(profile, _activeProfile))
+            !ReferenceEquals(profile, _activeProfile);
+
+        var form = await BuildCurrentFormAsync(entry, profile, IsStale);
+        if (IsStale())
         {
             return;
         }

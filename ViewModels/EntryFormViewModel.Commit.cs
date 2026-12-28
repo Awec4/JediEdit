@@ -24,6 +24,7 @@ public sealed partial class EntryFormViewModel
     /// <summary>Applies every field editor's content into the document.</summary>
     public void Commit()
     {
+        using var documentLock = _file.DocumentLock.EnterScope();
         var document = _file.Document;
         // Raw edits can replace the document before a previous editor loses focus.
         if (_template.IsBlockEntries && _targetBlock != null && !document.Tokens.Contains(_targetBlock))

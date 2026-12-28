@@ -8,16 +8,17 @@ Start with a deterministic test for the possible form race. Grid and navigation 
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| FIX-01 | Ready | S | — | Pause the worker with a barrier in a synthetic A → B → A selection test. Edit and revert A. Assert the active form writes into the current document; check for stale blocks, exceptions and lost writes. Compare with the existing snapshot path. Record the result before choosing a fix. |
+| FIX-01 | Done | S | — | Pause the worker with a barrier in a synthetic A → B → A selection test. Edit and revert A. Assert the active form writes into the current document; check for stale blocks, exceptions and lost writes. Compare with the existing snapshot path. Record the result before choosing a fix. |
 
 ### A form build can overlap edits to the same file
 
-Investigation only. The [selection](../../ViewModels/MainViewModel.Selection.cs)
+The [selection](../../ViewModels/MainViewModel.Selection.cs)
 and [row replacement](../../ViewModels/MainViewModel.Rows.cs) paths both dispatch
-`BuildFormCore` to a worker. The suspected race has not been reproduced.
-Selection checks its generation after the worker reads the live document, which
-prevents stale publication but cannot stop a concurrent read; compare with the
-[snapshot path](../../ViewModels/MainViewModel.RowChecks.cs) in row checks.
+form construction to a worker that reads the live document. Selection used to check
+its generation after the worker read the document, which prevented stale
+publication of that build but could not stop concurrent reads; compare with the
+[snapshot path](../../ViewModels/MainViewModel.RowChecks.cs) in row checks. The
+barrier test below reproduced the race; see the result note after the options.
 
 - **Cause:** `BuildFormForSelectionAsync` and `ReplaceRowsAsync` in `MainViewModel` build the
   form on a worker, which reads the live `GameFile.Document` of the selected file. Selecting
@@ -43,6 +44,56 @@ Options, simplest first:
 
 If the test confirms the race, try option 1 first. Measure selection latency
 and retain the test as a regression case.
+
+**Result (27 December 2026).** Confirmed, with the barrier test in
+`FormBuildConcurrencyTests`: pausing the first build of A inside the worker,
+selecting B then A again, and editing plus reverting A before releasing it
+failed on every run before the fix — the second build of A ran concurrently
+with the paused first build, and after the revert the published form's target
+block was not in the current document, so a commit would have been silently
+dropped by the stale-block guard in `EntryFormViewModel.Commit`. No exception
+surfaced in this scenario; the generation check discarded the outdated build
+but could not protect the form that had already been published. The snapshot approach used by row checks
+would leave the form holding tokens from a copy unless every editable block
+were rebound to the live document.
+
+**Option 1 verification (28 December 2026).** Selection and row replacement
+share a semaphore. After acquiring it, the UI thread skips stale requests,
+parses the document, resolves the block and reads the current map links for
+each attempt. Before publication it checks the link snapshot again because
+a team or siege edit can change the links without changing the selected file.
+The worker takes the same per-file lock as synchronous builds, form commits,
+structural edits, diagnostic fixes, replacement and revert. It checks the
+revision before reading any tokens, so a queued revert cannot trigger lazy parsing on the worker. A change before
+publication causes a retry for the current selection. Construction errors
+propagate. An edit can wait synchronously for construction already in progress
+on that file, but the worker releases the lock before returning to the UI.
+
+The regression tests observe the pending semaphore wait for both A → B → A
+and row replacement behind a paused selection. They check that the queued
+request builds only once after a revert and commits into the current document.
+A separate test commits the previous form during a same-selection rebuild
+and checks that the retry displays the edit. A field probe and a construction
+callback verify that commits and both build paths hold the same file lock.
+Changing a team reference while a class selection was queued or its row
+rebuild was in flight reproduced an empty map list in both cases before the
+snapshot fix. Both tests now show the linked map. The full suite passed
+all 1,702 tests with no skips.
+
+**Selection latency.** Local Windows Debug run through TestApp before the map-link snapshot fix, timing
+`TrySelectRowAsync` through completion with a stopwatch. Each run used 10
+warm-ups and 100 measured selections between two synthetic 11,403-character
+`.mbch` files (SampleClasses.Drone plus 500 extra key/value lines each).
+These timings exclude window rendering. The queued run held the first worker
+at the pre-construction hook for a requested 50 ms after starting the timed
+selection. Its delay includes timer scheduling and illustrates the cost of
+waiting behind stale work.
+
+| Scenario | Median | 95th percentile |
+| --- | ---: | ---: |
+| Original staged gate, alternating rows | 31.3 ms | 60.4 ms |
+| Revised gate and file lock, alternating rows | 32.6 ms | 53.8 ms |
+| Revised gate and file lock, queued behind paused selection | 83.4 ms | 95.0 ms |
 
 ## Grid and form polish
 
