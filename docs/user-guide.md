@@ -965,6 +965,7 @@ available. The tab is hidden while the selected file has no issues:
   game uses,
 - keys without a value in class, team, siege and bot files,
 - gaps in numbered blocks, which make the game skip the blocks after the gap,
+- files in UTF-16, which the game probably cannot read,
 - unknown keys (with a "did you mean" suggestion when close to a template key),
 - invalid values (enum tokens, numeric ranges, duplicate quotes, levels above the
   allowed maximum, invalid booleans),
@@ -1032,6 +1033,12 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
     which member the edit belongs to. Members you have not edited are always copied
     unchanged.
   - If the source pk3 changed and no longer contains a file you edited, nothing is saved.
+  - If another program changed a file you edited inside the source pk3 after JediEdit
+    loaded it, the save is refused and names the changed files; reload the archive and
+    reapply your edits. If only other contents changed, a confirmation offers a choice:
+    the new pk3 would include the current on-disk contents. A change made while the save
+    dialogs are open refuses the save; try again to check the new contents. Explicit empty
+    directory entries in the source pk3 are kept in the new pk3.
 - **Mixed asset saves** (the Assets window) check the text edits going into the new
   file the same way: a problem that would crash the game refuses the save before
   anything is written. Renamed or duplicated text edits are checked using each
@@ -1039,10 +1046,15 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
   eight files and reports how many more have errors. Refusing
   or canceling keeps your staged renames and unsaved text edits in place. Members you
   have not edited — including ones that were already broken on disk — are copied
-  byte for byte.
+  byte for byte. If the source archive or a text member changed on disk since it was
+  loaded, the save is refused; reload it and try again.
 - **Overwrite** writes a loose file back over its original path after explicit
   confirmation, and warns if another program changed or deleted it after JediEdit loaded
-  it, or if it cannot be read to check. It is
+  it, or if it cannot be read to check. The exact bytes shown in that confirmation are
+  checked again when the file is written, so a change made while the dialog was up
+  refuses the overwrite instead of being discarded; try again to overwrite the new
+  contents. (A change in the instant between that check and the atomic replace itself
+  cannot be ruled out on any filesystem.) It is
   unavailable for pk3-sourced files.
 - Saves write atomically (temp file, then move). A dialog explains any save that fails.
 - Copies and new pk3s are written in the background, and the status bar shows **Saving…**.

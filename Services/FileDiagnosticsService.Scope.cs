@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using JediEdit.Models.Fa;
 
 namespace JediEdit.Services;
@@ -11,19 +12,19 @@ public static partial class FileDiagnosticsService
         List<FaToken> scope, string? blockKey, string blockLabel,
         List<FieldTemplate> fields, FormatTemplate template, EnumDataService enums,
         List<DiagnosticIssue> issues, FaBlockToken? targetBlock, bool scopeIsEntryFields = false,
-        FaBlockToken? layoutBlock = null)
+        FaBlockToken? layoutBlock = null, Encoding? encoding = null)
     {
         string candidateScope = targetBlock?.IsAnonymous == true || (targetBlock != null && template.RepeatedBlocks != null)
             ? blockLabel : blockKey ?? "(top level)";
         if (template.RepeatedBlocks is { } repeated)
-            ScanOrderedBlocks(scope, blockLabel, fields, repeated, template, enums, issues, targetBlock);
+            ScanOrderedBlocks(scope, blockLabel, fields, repeated, template, enums, issues, targetBlock, encoding);
         foreach (var group in fields.Where(f => f.Type == "anonymousBlocks"))
         {
             int number = 0;
             foreach (var child in scope.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
             {
                 ScanScope(child.Children, child.Key, $"{blockLabel} / {group.Field} {++number}",
-                    group.Fields, template, enums, issues, child);
+                    group.Fields, template, enums, issues, child, encoding: encoding);
             }
         }
 
@@ -40,7 +41,7 @@ public static partial class FileDiagnosticsService
 
             foreach (var child in children)
             {
-                ScanScope(child.Children, name, $"{blockLabel} / {name}", named.Fields, template, enums, issues, child);
+                ScanScope(child.Children, name, $"{blockLabel} / {name}", named.Fields, template, enums, issues, child, encoding: encoding);
             }
         }
 
@@ -183,7 +184,7 @@ public static partial class FileDiagnosticsService
 
             string? value = LineLayout.CheckValue(
                 kv, field, candidateScope, blockKey, targetBlock, template, IsKey,
-                text => MbchValidator.ValidateValue(kv.Key, text, field, enums, false) is not { IsError: true }, issues);
+                text => MbchValidator.ValidateValue(kv.Key, text, field, enums, false, encoding) is not { IsError: true }, issues);
             if (value == null)
             {
                 continue;
@@ -191,7 +192,7 @@ public static partial class FileDiagnosticsService
 
             // An argument list can contain individually quoted paths, e.g. animMap frames.
             if (field.Type == "directive" && !kv.IsValueQuoted && field.Regex == null) continue;
-            var valueIssues = MbchValidator.ValidateValues(kv.Key, value, field, enums, kv.IsValueQuoted);
+            var valueIssues = MbchValidator.ValidateValues(kv.Key, value, field, enums, kv.IsValueQuoted, encoding);
             if (valueIssues.Count == 0) continue;
             // A warning (for example a flag count limit) must not hide later errors.
             string? canonical = field.PerOccurrence || value != kv.Value
@@ -228,7 +229,7 @@ public static partial class FileDiagnosticsService
                 foreach (var child in children)
                 {
                     ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}",
-                        nested.Fields, template, enums, issues, child);
+                        nested.Fields, template, enums, issues, child, encoding: encoding);
                 }
             }
         }
@@ -237,7 +238,8 @@ public static partial class FileDiagnosticsService
     /// <summary>Checks a format of ordered blocks (.efx) that may hold single blocks and lists.</summary>
     private static void ScanOrderedBlocks(
         List<FaToken> scope, string blockLabel, List<FieldTemplate> fields, FieldTemplate repeated,
-        FormatTemplate template, EnumDataService enums, List<DiagnosticIssue> issues, FaBlockToken? owner)
+        FormatTemplate template, EnumDataService enums, List<DiagnosticIssue> issues, FaBlockToken? owner,
+        Encoding? encoding = null)
     {
         bool root = owner == null;
         void Add(DiagnosticSeverity severity, string message, string? key = null, string? location = null) =>
@@ -250,7 +252,7 @@ public static partial class FileDiagnosticsService
             foreach (var (block, label) in TemplateBlocks.Repeated(scope, repeated))
             {
                 count++;
-                ScanScope(block.Children, block.Key, label, repeated.Fields, template, enums, issues, block);
+                ScanScope(block.Children, block.Key, label, repeated.Fields, template, enums, issues, block, encoding: encoding);
             }
 
             if (repeated.MaxBlocks is int max && count > max)
@@ -265,7 +267,7 @@ public static partial class FileDiagnosticsService
                 Add(DiagnosticSeverity.Warning, $"'{found[^1].Key}' appears {found.Count} times. The game applies them in order, " +
                     "and the form shows only the last. Merge them in Raw.", found[^1].Key);
             foreach (var child in found)
-                ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}", single.Fields, template, enums, issues, child);
+                ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}", single.Fields, template, enums, issues, child, encoding: encoding);
         }
 
         foreach (var token in scope)

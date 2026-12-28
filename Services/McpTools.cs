@@ -117,7 +117,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
         return new
         {
             f.Label, f.Description, f.Aliases, f.Default, f.Regex, f.Min, f.Max, f.WholeNumbers,
-            f.Quoted, f.Unquoted, f.AllowBlank, f.MaxLength, f.WarningLength, f.WarningPrefix,
+            f.Quoted, f.Unquoted, f.AllowBlank, f.MaxLength, f.WarningLength, f.LengthUnit, f.WarningPrefix,
             f.SpaceSeparated, f.MaxTokens, f.Multi, f.AllowOtherValues, f.StoreEnumIndex,
             f.MinLevel, f.MaxLevel, f.OmittedLevel, f.RequiredWhen, f.OptionalWhen,
             f.Repeated, f.PerOccurrence, f.Leading, f.Unique, f.UniqueIgnoreWhen,

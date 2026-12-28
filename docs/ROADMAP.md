@@ -9,7 +9,7 @@ This is a suggested order. Independent tasks can proceed in parallel.
 
 | Task | Outcome |
 | --- | --- |
-| [SAVE-01](plans/save-integrity.md#save-validation-and-member-identity) | Mixed saves now run the same load-error validation as ordinary Save (SAVE-01, SAVE-02 and SAVE-04 done). SAVE-03 awaits a case-sensitive-volume run; see [SAVE-02 to SAVE-08](plans/save-integrity.md#save-validation-and-member-identity) for member identity, lossless bytes and external changes. |
+| [SAVE-01](plans/save-integrity.md#save-validation-and-member-identity) | Save integrity complete (SAVE-01 to SAVE-08 done, including the Linux-verified SAVE-03): ordinary, close-time and mixed saves validate the same edits, member identity and external changes are checked before publication, and untouched bytes and empty directories are preserved. |
 | [EDIT-01](plans/editor-improvements.md#grid-and-form-polish) | Remember grid column widths by file type. |
 | [EDIT-02](plans/editor-improvements.md#grid-and-form-polish) | Navigate from a diagnostic to its field. |
 | [EDIT-03](plans/editor-improvements.md#grid-and-form-polish) | Hide empty form sections as field visibility changes. |

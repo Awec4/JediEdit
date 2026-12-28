@@ -45,7 +45,7 @@ internal sealed class SaveCoordinator(
 
         return file.LoosePath != null
             ? await SaveLooseCopyAsync(file)
-            : await SaveNewPk3Async(file, filesToWrite);
+            : await SaveNewPk3Async(file, filesToWrite.Where(f => f.HasPendingEdits).ToList());
     }
 
     public async Task<string?> OverwriteAsync(GameFile file)
@@ -93,8 +93,45 @@ internal sealed class SaveCoordinator(
         return await WriteAsync(target, () => preview.Save(target)) ? $"Exported new pk3: {target}" : null;
     }
 
-    private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> filesToWrite)
+    /// <summary>Writes the archive of <paramref name="file"/> with <paramref name="edits"/> applied.
+    /// The selected file is not an edit unless it was changed: like every other clean member it
+    /// is copied from the archive.</summary>
+    private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> edits)
     {
+        // External changes since load: an edited member that changed on disk is refused
+        // (saving would silently merge old edits over new content); a change elsewhere in
+        // the archive is offered for explicit acceptance, because the new pk3 copies the
+        // current on-disk members. The write verifies that the archive is still the one checked here.
+        // Synchronous, like the error scan above: it only reads the edited members, and
+        // staying synchronous lets the save reach its background write (and "Saving"
+        // status) without an extra yield.
+        var report = SaveService.CheckSource(file.SourcePk3Path!, edits, file.SourceStamp);
+        if (report.Error != null)
+        {
+            await notify(
+                "Cannot save",
+                $"The source archive could not be read, so JediEdit cannot tell whether it changed.\n\n{report.Error}\n\n{file.SourcePk3Path}\n\nNothing was saved.");
+            return null;
+        }
+
+        if (report.ChangedEdits.Count > 0)
+        {
+            await notify(
+                "Cannot save",
+                $"{Path.GetFileName(file.SourcePk3Path!)} changed on disk since it was loaded:\n\n" +
+                string.Join("\n", report.ChangedEdits.Select(f => $"- {f.EntryPath}")) +
+                "\n\nReload the archive to see the current contents, then reapply your edits. Nothing was saved; your edits are still in the editor.");
+            return null;
+        }
+
+        if (report.ChangedSinceLoad &&
+            !await confirm(
+                "Source archive changed",
+                $"{Path.GetFileName(file.SourcePk3Path!)} changed on disk since JediEdit loaded it. The files you edited are unchanged there, but other contents differ. The new pk3 will include the current on-disk contents.\n\n{file.SourcePk3Path}\n\nSave anyway?"))
+        {
+            return null;
+        }
+
         string sourceName = Path.GetFileNameWithoutExtension(file.SourcePk3Path!);
         string? target = await pickSaveTarget("Save into new pk3", $"{sourceName}_edited.pk3", true);
         if (target == null)
@@ -102,14 +139,18 @@ internal sealed class SaveCoordinator(
             return null;
         }
 
-        return await WriteAsync(target, SaveService.PrepareNewPk3(file.SourcePk3Path!, target, filesToWrite))
+        return await WriteAsync(target, SaveService.PrepareNewPk3(file.SourcePk3Path!, target, edits, report.Stamp))
             ? $"Saved new pk3: {target}"
             : null;
     }
 
     private async Task<string?> ConfirmAndOverwriteAsync(GameFile file)
     {
-        string question = await Task.Run(() => _saveService.CheckOriginal(file)) switch
+        // What is seen here is the confirmed baseline: the write verifies that the file is
+        // still in that state with the same bytes, so a change made while the dialog was up is
+        // refused (and can be retried) instead of silently discarded.
+        var original = await Task.Run(() => _saveService.ReadOriginal(file));
+        string question = original.State switch
         {
             OriginalFileState.Changed =>
                 "Another program changed this file after JediEdit loaded it. Overwriting discards those changes. Overwrite anyway?",
@@ -125,7 +166,7 @@ internal sealed class SaveCoordinator(
         }
 
         // This changes the file's baseline, so nothing may edit it until the rows are refreshed.
-        return await WriteAsync(file.LoosePath!, () => _saveService.OverwriteLoose(file), refreshRows)
+        return await WriteAsync(file.LoosePath!, () => _saveService.OverwriteLoose(file, original), refreshRows)
             ? $"Overwritten: {file.LoosePath}"
             : null;
     }

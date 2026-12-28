@@ -58,9 +58,11 @@ public sealed partial class SaveService
     // WriteMembers reads edits by original path, including for duplicates without
     // their own payload. Parse the captured bytes under each resulting name.
     private static Dictionary<string, byte[]> CaptureTextEdits(IReadOnlyList<AssetEdit> changes,
-        IEnumerable<GameFile> files, out List<GameFile> outputs)
+        IEnumerable<GameFile> files, out List<GameFile> outputs,
+        out Dictionary<string, byte[]> baselines)
     {
         outputs = [];
+        baselines = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var text = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var source = changes.First().Member;
         var dirty = files.Where(f => f.HasPendingEdits && ProfileSettings.PathComparer.Equals(
@@ -84,6 +86,7 @@ public sealed partial class SaveService
             }
 
             text.Add(file.NormalizedPath, bytes);
+            baselines[file.NormalizedPath] = file.RawBytes;
             string original = related.FirstOrDefault(c => !c.IsNew)?.Destination ?? file.EntryPath;
             outputs.Add(original == file.EntryPath ? file : Destination(original));
             foreach (var copy in related.Where(c => c.IsNew && c.Payload == null && c.Destination != null))
@@ -107,7 +110,7 @@ public sealed partial class SaveService
             !ProfileSettings.PathComparer.Equals(c.Member.Source, source.Source)))
             throw new InvalidOperationException("Save one source at a time.");
 
-        var text = CaptureTextEdits(changes, files, out outputs);
+        var text = CaptureTextEdits(changes, files, out outputs, out var baselines);
         var problems = SavePreflight.FindBlockingProblems(outputs, templates);
         if (problems.Count > 0)
             throw new InvalidDataException(SavePreflight.FormatBlockingProblems(problems));
@@ -119,7 +122,7 @@ public sealed partial class SaveService
         {
             source.Stamp.Verify(source.Source);
             if (source.Archived)
-                WriteMembers(source.Source, temp, changes, text, token);
+                WriteMembers(source.Source, temp, changes, text, baselines, token);
             else
             {
                 using var output = File.Create(temp);
@@ -137,7 +140,7 @@ public sealed partial class SaveService
     }
 
     private static void WriteMembers(string path, string temp, IReadOnlyList<AssetEdit> changes,
-        Dictionary<string, byte[]> text, CancellationToken token)
+        Dictionary<string, byte[]> text, IReadOnlyDictionary<string, byte[]> baselines, CancellationToken token)
     {
         using var archive = ZipFile.OpenRead(path);
         var edits = changes.Where(c => !c.IsNew).ToDictionary(c => c.Member.Index!.Value);
@@ -204,7 +207,20 @@ public sealed partial class SaveService
             else if (entry == null)
                 throw new InvalidDataException($"No input for {name}.");
             else if (text.TryGetValue(Normalize(entry.FullName), out var bytes))
+            {
+                // The text edit was made against the loaded member bytes; refuse to merge
+                // it over a member that changed on disk since (the source stamp check in
+                // PrepareAssets catches whole-archive changes, this catches the member
+                // itself even if the stamp happens to match).
+                if (baselines.TryGetValue(Normalize(entry.FullName), out var baseline) &&
+                    !EntryMatchesBaseline(entry, baseline))
+                {
+                    throw new InvalidDataException(
+                        $"{entry.FullName} changed on disk since it was loaded. Nothing was saved. Reload the archive, then reapply your edits.");
+                }
+
                 stream.Write(bytes);
+            }
             else
                 CopyEntry(entry, stream, token);
         }

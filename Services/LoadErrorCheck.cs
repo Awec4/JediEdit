@@ -32,7 +32,7 @@ public static class LoadErrorCheck
                 CheckBladeCounts(selectedBlocks, issues);
             if (template.Format.Equals("wpn", StringComparison.OrdinalIgnoreCase))
                 CheckAttacks(template, allBlocks, selectedBlocks, issues);
-            CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues);
+            CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues, document.Encoding);
             return issues;
         }
 
@@ -122,7 +122,7 @@ public static class LoadErrorCheck
     /// Type-scoped rules such as RequiredWhen are evaluated per block.</summary>
     private static void CheckBlockEntries(
         FormatTemplate template, List<FaBlockToken> allBlocks, List<FaBlockToken> selectedBlocks,
-        FaBlockToken? targetBlock, List<ValidationIssue> issues)
+        FaBlockToken? targetBlock, List<ValidationIssue> issues, System.Text.Encoding encoding)
     {
         var scalarFields = template.Fields.Where(f => f.IsScalar).ToList();
         foreach (var block in selectedBlocks)
@@ -137,7 +137,8 @@ public static class LoadErrorCheck
                     foreach (var occurrence in block.Children.OfType<FaKeyValueToken>()
                                  .Where(kv => kv.Key.Equals(field.Field, StringComparison.OrdinalIgnoreCase)))
                     {
-                        if (MbchValidator.LengthIssue($"{label}:{field.Field}", occurrence.Value, field)
+                        if (MbchValidator.LengthIssue($"{label}:{field.Field}", occurrence.Value, field,
+                                encoding, occurrence.IsValueQuoted)
                                 is { IsError: true } lengthIssue && !issues.Contains(lengthIssue))
                         {
                             issues.Add(lengthIssue);

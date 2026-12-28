@@ -49,7 +49,7 @@ public sealed class FileService
             }
 
             byte[] bytes = ReadEntryBytes(entry, MaxTextEntryBytes);
-            var file = new GameFile(bytes, entry.FullName, pk3Path, null, 0) { ArchiveIndex = i };
+            var file = new GameFile(bytes, entry.FullName, pk3Path, null, 0) { ArchiveIndex = i, SourceStamp = stamp };
             if (ShouldSkipUnsupportedDat(file))
             {
                 continue;

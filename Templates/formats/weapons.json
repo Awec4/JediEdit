@@ -54,7 +54,8 @@
       },
       "WarningLength": 31,
       "MaxLength": 31,
-      "Description": "Weapon class name stored in OpenJK's fixed char[32] field (31 characters plus terminator). OpenJK warns and truncates longer values; JediEdit blocks saving over 31 characters. Must be present on weapon blocks (except the stock WP_NONE placeholder) and unique within weapons.dat (the stock WP_BOT_LASER block intentionally reuses weapon_bryar_pistol). Stock convention matches the item classname (weapon_*) and SWGL uses the weapon_ prefix to derive ammo_* names.",
+      "LengthUnit": "bytes",
+      "Description": "Weapon class name stored in OpenJK's fixed char[32] field (31 bytes plus terminator, counted in the file's encoding). OpenJK warns and truncates longer values; JediEdit blocks saving over 31 bytes. Must be present on weapon blocks (except the stock WP_NONE placeholder) and unique within weapons.dat (the stock WP_BOT_LASER block intentionally reuses weapon_bryar_pistol). Stock convention matches the item classname (weapon_*) and SWGL uses the weapon_ prefix to derive ammo_* names.",
       "VisibleWhen": {
         "Field": "ammo",
         "Empty": true

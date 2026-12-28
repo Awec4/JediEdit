@@ -48,6 +48,12 @@ public sealed class GameFile
     public string EntryPath { get; }
     public string? SourcePk3Path { get; }
     internal int? ArchiveIndex { get; init; }
+
+    /// <summary>Stamp (length and write time) of <see cref="SourcePk3Path"/> when this file
+    /// was loaded from it, or null for loose files and files built by hand. Save compares it
+    /// with the source on disk to spot external changes; it is only a hint (an edit that keeps
+    /// length and write time slips past), so edited members are also compared byte for byte.</summary>
+    internal AssetStamp? SourceStamp { get; init; }
     public string? LoosePath { get; }
     public int AddOrder { get; private set; }
     public Encoding Encoding { get; }

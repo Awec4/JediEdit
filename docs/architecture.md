@@ -183,8 +183,12 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
 
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
   `StoreEnumIndex` numeric indexes, flag tokens, level bounds, `bool`/numeric qboolean
-  values, `vector3` components, `WarningLength` / `MaxLength` string limits, and
-  field-specific `StandaloneValues` such as `FP_ALL`.
+  values, `vector3` components, `WarningLength` / `MaxLength` string limits (in the
+  template's `LengthUnit`: file-encoded bytes for fixed C buffers, characters otherwise and in UTF-16 files;
+  quoted values measured untrimmed), and
+  field-specific `StandaloneValues` such as `FP_ALL`. Single-result callers select major,
+  then error, then warning, so a warning never hides a harder problem; list callers
+  (Diagnostics) return every issue.
 - `ClassSpecialBindings` warns when an `.mbch` class has an ability that only a
   class special can trigger but no slot binds it. Omitted slots use the defaults
   of the `MBClass`, separately for the normal and the melee slots. The rules come

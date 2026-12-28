@@ -229,7 +229,7 @@ public abstract class FieldViewModel : ViewModelBase
             if (ScopeTokens(document, blockKey, targetBlock)?.Contains(_occurrence) != true)
                 return false;
 
-            Error = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums)?.Message ?? string.Empty;
+            Error = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums, _occurrence.IsValueQuoted, document.Encoding)?.Message ?? string.Empty;
             if (string.Equals(_occurrence.Value, commitValue, StringComparison.Ordinal)) return false;
             _occurrence.SetValue(commitValue, _occurrence.IsValueQuoted);
             return true;
@@ -247,7 +247,7 @@ public abstract class FieldViewModel : ViewModelBase
             // value). The document is unchanged, but its validation state must
             // still be reported: an invalid value already written stays invalid
             // on subsequent commits until the user fixes it.
-            var existingIssue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums);
+            var existingIssue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums, encoding: document.Encoding);
             Error = existingIssue?.Message ?? string.Empty;
             return false;
         }
@@ -271,7 +271,7 @@ public abstract class FieldViewModel : ViewModelBase
         }
 
         document.SetValue(blockKey, Key, commitValue, quoted, targetBlock, FieldTemplate.Leading, LastValueWins);
-        var issue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums);
+        var issue = MbchValidator.ValidateValue(Key, commitValue, FieldTemplate, enums, quoted, document.Encoding);
         Error = issue?.Message ?? string.Empty;
         return true;
     }
@@ -365,7 +365,7 @@ public abstract class FieldViewModel : ViewModelBase
             }
         }
 
-        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums);
+        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums, encoding: document.Encoding);
         Error = issue?.Message ?? string.Empty;
         return changed;
     }

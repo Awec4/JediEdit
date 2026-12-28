@@ -29,8 +29,9 @@
       "Unique": true,
       "WarningLength": 31,
       "MaxLength": 31,
+      "LengthUnit": "bytes",
       "WarningPrefix": "weapon_",
-      "Description": "Classname that items, NPCs and other weapons use (up to 31 characters). A stock classname changes that weapon; any other name adds a new one. It must come before the other values. The game loads names without weapon_ at the start, but items.dat cannot use them, and weapons based on the thermal detonator, trip mine or det pack get a wrong ammo name."
+      "Description": "Classname that items, NPCs and other weapons use (up to 31 bytes in the file's encoding). A stock classname changes that weapon; any other name adds a new one. It must come before the other values. The game loads names without weapon_ at the start, but items.dat cannot use them, and weapons based on the thermal detonator, trip mine or det pack get a wrong ammo name."
     },
     {
       "Field": "baseweapon",

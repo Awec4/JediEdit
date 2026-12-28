@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
@@ -55,7 +56,7 @@ public static class MbchValidator
                     continue;
                 }
 
-                ValidateValue(kv.Key, kv.Value, field, enums, issues, kv.IsValueQuoted);
+                ValidateValue(kv.Key, kv.Value, field, enums, issues, kv.IsValueQuoted, document.Encoding);
             }
         }
 
@@ -73,7 +74,7 @@ public static class MbchValidator
                 }
 
                 string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
-                ValidateBlockChildren(block, template.Fields, enums, issues, label, template);
+                ValidateBlockChildren(block, template.Fields, enums, issues, label, document.Encoding, template);
             }
         }
 
@@ -83,7 +84,7 @@ public static class MbchValidator
             foreach (var block in document.Tokens.OfType<FaBlockToken>()
                          .Where(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase)))
             {
-                ValidateBlockChildren(block, blockField.Fields, enums, issues, blockName);
+                ValidateBlockChildren(block, blockField.Fields, enums, issues, blockName, document.Encoding);
             }
         }
 
@@ -92,7 +93,7 @@ public static class MbchValidator
         {
             foreach (var block in TemplateBlocks.Find(document, blockList))
             {
-                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName ?? blockList.Field);
+                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName ?? blockList.Field, document.Encoding);
             }
         }
 
@@ -100,12 +101,12 @@ public static class MbchValidator
         {
             foreach (var (block, label) in TemplateBlocks.Repeated(document.Tokens, repeated))
             {
-                ValidateBlockChildren(block, repeated.Fields, enums, issues, label);
+                ValidateBlockChildren(block, repeated.Fields, enums, issues, label, document.Encoding);
                 foreach (var nested in TemplateBlocks.ChildBlocks(repeated.Fields))
                 {
                     foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, nested)))
                     {
-                        ValidateBlockChildren(child, nested.Fields, enums, issues, $"{label}:{child.Key}");
+                        ValidateBlockChildren(child, nested.Fields, enums, issues, $"{label}:{child.Key}", document.Encoding);
                     }
                 }
             }
@@ -219,14 +220,14 @@ public static class MbchValidator
 
     private static void ValidateBlockChildren(
         FaBlockToken block, List<FieldTemplate> blockFields, EnumDataService enums,
-        List<ValidationIssue> issues, string blockName, FormatTemplate? template = null)
+        List<ValidationIssue> issues, string blockName, Encoding encoding, FormatTemplate? template = null)
     {
         foreach (var group in blockFields.Where(f => f.Type == "anonymousBlocks"))
         {
             int number = 0;
             foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
             {
-                ValidateBlockChildren(child, group.Fields, enums, issues, $"{blockName}:{group.Field} {++number}");
+                ValidateBlockChildren(child, group.Fields, enums, issues, $"{blockName}:{group.Field} {++number}", encoding);
             }
         }
 
@@ -234,7 +235,7 @@ public static class MbchValidator
         {
             foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
             {
-                ValidateBlockChildren(child, named.Fields, enums, issues, $"{blockName}:{child.Key} {named.HeaderValue}");
+                ValidateBlockChildren(child, named.Fields, enums, issues, $"{blockName}:{child.Key} {named.HeaderValue}", encoding);
             }
         }
 
@@ -249,43 +250,58 @@ public static class MbchValidator
                 continue;
             }
 
-            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues, kv.IsValueQuoted);
+            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues, kv.IsValueQuoted, encoding);
         }
 
         foreach (var nested in blockFields.Where(f => f.Type == "blockList"))
         {
             foreach (var child in TemplateBlocks.FindInScope(block.Children, nested))
             {
-                ValidateBlockChildren(child, nested.Fields, enums, issues, $"{blockName}:{child.Key}");
+                ValidateBlockChildren(child, nested.Fields, enums, issues, $"{blockName}:{child.Key}", encoding);
             }
         }
     }
 
     /// <summary>Checks template string-length limits. <see cref="FieldTemplate.MaxLength"/>
     /// is a blocking allocation limit; <see cref="FieldTemplate.WarningLength"/> is an
-    /// OpenJK-style warning threshold (skipped when the blocking limit already applies).</summary>
-    internal static ValidationIssue? LengthIssue(string fieldKey, string value, FieldTemplate field)
+    /// OpenJK-style warning threshold (skipped when the blocking limit already applies).
+    /// The count follows <see cref="FieldTemplate.LengthUnit"/>: bytes are counted in the
+    /// file's <paramref name="encoding"/> (the C loader reads file bytes, so a fixed
+    /// char[N] buffer truncates by bytes, not characters), characters in UTF-16 units.
+    /// UTF-16 files always count characters: every ASCII letter takes two bytes there, and
+    /// Diagnostics warns about the encoding itself.
+    /// A quoted value is measured untrimmed, as the game reads the inside of the quotes;
+    /// an unquoted token cannot contain surrounding whitespace. Severity is unchanged by
+    /// the unit: the verified char[32] fields were measured in characters only when every
+    /// character occupied one byte.</summary>
+    internal static ValidationIssue? LengthIssue(
+        string fieldKey, string value, FieldTemplate field, Encoding? encoding = null, bool isQuoted = false)
     {
-        string trimmed = value.Trim();
-        if (trimmed.Length == 0)
+        string measured = isQuoted ? value : value.Trim();
+        if (measured.Length == 0)
         {
             return null;
         }
 
-        if (field.MaxLength is int max && trimmed.Length > max)
+        bool bytes = encoding is not UnicodeEncoding &&
+            string.Equals(field.LengthUnit, "bytes", StringComparison.OrdinalIgnoreCase);
+        int count = bytes ? (encoding ?? Encoding.UTF8).GetByteCount(measured) : measured.Length;
+        string unit = bytes ? "bytes" : "characters";
+
+        if (field.MaxLength is int max && count > max)
         {
             return new ValidationIssue(
                 fieldKey,
-                $"Value is {trimmed.Length} characters; OpenJK's {max + 1}-byte allocation holds at most {max} characters plus a terminator.",
+                $"Value is {count} {unit}; OpenJK's {max + 1}-byte allocation holds at most {max} {unit} plus a terminator.",
                 true,
                 true);
         }
 
-        if (field.WarningLength is int warn && trimmed.Length > warn)
+        if (field.WarningLength is int warn && count > warn)
         {
             return new ValidationIssue(
                 fieldKey,
-                $"Value is {trimmed.Length} characters; OpenJK warns above {warn} characters.",
+                $"Value is {count} {unit}; OpenJK warns above {warn} {unit}.",
                 false);
         }
 
@@ -324,25 +340,32 @@ public static class MbchValidator
             ? null
             : new ValidationIssue(fieldKey, $"The game cannot read '{value.Trim()}' here. {field.Description}".TrimEnd(), true);
 
-    /// <summary>Validates a single value against its template field.</summary>
+    /// <summary>Validates a single value against its template field. Pass the file's
+    /// <paramref name="encoding"/> when known so byte-unit length limits count its bytes.</summary>
     public static ValidationIssue? ValidateValue(
-        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true)
+        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true,
+        Encoding? encoding = null)
     {
-        var issues = ValidateValues(fieldKey, value, field, enums, isQuotedValue);
-        return issues.FirstOrDefault(i => i.IsError) ?? issues.FirstOrDefault();
+        var issues = ValidateValues(fieldKey, value, field, enums, isQuotedValue, encoding);
+        // One result must never let a warning (or an ordinary error) hide a worse
+        // problem: report major first, then errors, then warnings.
+        return issues.FirstOrDefault(i => i.IsMajor)
+            ?? issues.FirstOrDefault(i => i.IsError)
+            ?? issues.FirstOrDefault();
     }
 
     internal static IReadOnlyList<ValidationIssue> ValidateValues(
-        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue)
+        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue,
+        Encoding? encoding = null)
     {
         var issues = new List<ValidationIssue>();
-        ValidateValue(fieldKey, value, field, enums, issues, isQuotedValue);
+        ValidateValue(fieldKey, value, field, enums, issues, isQuotedValue, encoding);
         return issues;
     }
 
     private static void ValidateValue(
         string fieldKey, string value, FieldTemplate field, EnumDataService enums, List<ValidationIssue> issues,
-        bool isQuotedValue = true)
+        bool isQuotedValue = true, Encoding? encoding = null)
     {
         if (value.Contains('"'))
         {
@@ -352,15 +375,16 @@ public static class MbchValidator
             return;
         }
 
+        // Quoted spaces are copied like any other text, so blank values can be too long as well.
+        if (LengthIssue(fieldKey, value, field, encoding, isQuotedValue) is { } lengthIssue)
+        {
+            issues.Add(lengthIssue);
+        }
+
         string trimmed = value.Trim();
         if (trimmed.Length == 0)
         {
             return;
-        }
-
-        if (LengthIssue(fieldKey, trimmed, field) is { } lengthIssue)
-        {
-            issues.Add(lengthIssue);
         }
 
         if (PatternIssue(fieldKey, trimmed, field) is { } patternIssue)

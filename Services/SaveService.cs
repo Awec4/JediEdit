@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Threading;
 using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
@@ -34,21 +35,25 @@ public sealed partial class SaveService
         ProfileSettings.PathComparer.Equals(Path.GetFullPath(targetPath), Path.GetFullPath(file.LoosePath));
 
     /// <summary>Compares a loose file on disk with what was loaded or last saved.</summary>
-    public OriginalFileState CheckOriginal(GameFile file)
+    public OriginalFileState CheckOriginal(GameFile file) => ReadOriginal(file).State;
+
+    /// <summary>Reads the loose original and compares it with the loaded baseline, returning
+    /// the bytes seen so a later overwrite can verify that exactly those bytes are still on
+    /// disk (null when the file was missing or unreadable at read time).</summary>
+    internal (OriginalFileState State, byte[]? Bytes) ReadOriginal(GameFile file)
     {
         try
         {
-            return File.ReadAllBytes(file.LoosePath!).AsSpan().SequenceEqual(file.RawBytes)
-                ? OriginalFileState.Unchanged
-                : OriginalFileState.Changed;
+            byte[] bytes = File.ReadAllBytes(file.LoosePath!);
+            return (bytes.AsSpan().SequenceEqual(file.RawBytes) ? OriginalFileState.Unchanged : OriginalFileState.Changed, bytes);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            return OriginalFileState.Missing;
+            return (OriginalFileState.Missing, null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return OriginalFileState.Unreadable;
+            return (OriginalFileState.Unreadable, null);
         }
     }
 
@@ -63,6 +68,86 @@ public sealed partial class SaveService
         WriteBytesAtomically(file.LoosePath, bytes);
         file.MarkSaved(bytes);
     }
+
+    /// <summary>Overwrites only if the original is still as <paramref name="confirmed"/>, the
+    /// <see cref="ReadOriginal"/> result the user confirmed overwriting: the same bytes, or
+    /// still missing or still unreadable. This closes the window between the overwrite
+    /// confirmation and publication: a change made while the dialog was up (or afterwards,
+    /// before this write) is refused instead of silently discarded. A residual race remains
+    /// between this check and the atomic replace itself; no portable compare-and-swap file
+    /// API exists, so another writer in that instant can still win.</summary>
+    internal void OverwriteLoose(GameFile file, (OriginalFileState State, byte[]? Bytes) confirmed)
+    {
+        if (file.LoosePath == null)
+        {
+            throw new InvalidOperationException("Only loose files can be overwritten in place.");
+        }
+
+        byte[] bytes = file.ToBytes();
+        var current = ReadOriginal(file);
+        if (current.State != confirmed.State ||
+            !current.Bytes.AsSpan().SequenceEqual(confirmed.Bytes))
+        {
+            throw new InvalidDataException("The file changed on disk after you confirmed the overwrite. " +
+                "Nothing was saved. Check its contents and try saving again.");
+        }
+
+        WriteBytesAtomically(file.LoosePath, bytes);
+        file.MarkSaved(bytes);
+    }
+
+    /// <summary>What an external-change check of a pk3 source found: the archive stamp moved
+    /// since load, the edits whose member bytes no longer match their loaded baseline, or a
+    /// read error. The caller decides: edited conflicts are refused, an unrelated-only change
+    /// needs the user's explicit go-ahead before the current contents are copied. Pass
+    /// <paramref name="Stamp"/> to <see cref="PrepareNewPk3"/> so that the write uses the
+    /// archive that was checked.</summary>
+    internal sealed record SourceChangeReport(
+        bool ChangedSinceLoad, IReadOnlyList<GameFile> ChangedEdits, string? Error, AssetStamp? Stamp = null);
+
+    internal static SourceChangeReport CheckSource(
+        string sourcePk3Path, IReadOnlyList<GameFile> filesToWrite, AssetStamp? loadedStamp)
+    {
+        AssetStamp current;
+        try
+        {
+            current = AssetStamp.Read(sourcePk3Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new SourceChangeReport(false, filesToWrite, ex.Message);
+        }
+
+        var conflicts = new List<GameFile>();
+        try
+        {
+            using var archive = ZipFile.OpenRead(sourcePk3Path);
+            var members = archive.Entries.Where(e => !e.FullName.EndsWith('/')).ToLookup(e => Normalize(e.FullName));
+            foreach (var file in filesToWrite)
+            {
+                var matches = members[file.NormalizedPath].ToArray();
+                // Duplicate matches are ambiguity (SAVE-02), not an external change;
+                // preparation refuses those with their own message.
+                if (matches.Length == 0 ||
+                    (matches.Length == 1 && !EntryMatchesBaseline(matches[0], file.RawBytes)))
+                {
+                    conflicts.Add(file);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            // Another program can hold the archive open although its stamp is readable.
+            return new SourceChangeReport(false, filesToWrite, ex.Message);
+        }
+
+        return new SourceChangeReport(
+            loadedStamp is { } stamp && current != stamp, conflicts, null, current);
+    }
+
+    private static bool EntryMatchesBaseline(ZipArchiveEntry entry, byte[] baseline) =>
+        entry.Length == baseline.Length &&
+        FileService.ReadEntryBytes(entry, FileService.MaxTextEntryBytes).AsSpan().SequenceEqual(baseline);
 
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
@@ -128,17 +213,35 @@ public sealed partial class SaveService
     /// <summary>Captures the files as they are now and returns the write, which can then
     /// run on another thread while the user keeps editing. Two files for one normalized
     /// member name are ambiguous (without a member ordinal there is no way to tell which
-    /// edit belongs where), so they are refused here, as the asset writer refuses them.</summary>
-    internal static Action PrepareNewPk3(string sourcePk3Path, string targetPk3Path, IReadOnlyList<GameFile> editedFiles)
+    /// edit belongs where), so they are refused here, as the asset writer refuses them.
+    /// <paramref name="confirmedStamp"/> is the source as <see cref="CheckSource"/> saw it,
+    /// before any dialog; without it the source as it is now is the baseline.</summary>
+    internal static Action PrepareNewPk3(string sourcePk3Path, string targetPk3Path,
+        IReadOnlyList<GameFile> editedFiles, AssetStamp? confirmedStamp = null)
     {
         var edits = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        var baselines = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in editedFiles.Where(f => f.SourcePk3Path != null &&
                      ProfileSettings.PathComparer.Equals(f.SourcePk3Path, sourcePk3Path)))
         {
             if (!edits.TryAdd(file.NormalizedPath, file.ToBytes()))
                 throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
+            baselines[file.NormalizedPath] = file.RawBytes;
         }
-        return () => WriteArchive(sourcePk3Path, targetPk3Path, edits);
+
+        // The write re-verifies the source stamp and the loaded member bytes, so an external
+        // change after the check is refused instead of silently merged. An unreadable source
+        // fails when the write opens it.
+        AssetStamp? stamp = confirmedStamp;
+        try
+        {
+            stamp ??= AssetStamp.Read(sourcePk3Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return () => WriteArchive(sourcePk3Path, targetPk3Path, edits, baselines: baselines, sourceStamp: stamp);
     }
 
     internal static void SaveModel(string? source, string target, string entryName, byte[] original, byte[] replacement)
@@ -151,7 +254,8 @@ public sealed partial class SaveService
     }
 
     private static void WriteArchive(string? sourcePk3Path, string targetPk3Path,
-        Dictionary<string, byte[]> editedByPath, byte[]? originalModel = null)
+        Dictionary<string, byte[]> editedByPath, byte[]? originalModel = null,
+        IReadOnlyDictionary<string, byte[]>? baselines = null, AssetStamp? sourceStamp = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPk3Path);
         if (File.Exists(targetPk3Path))
@@ -165,6 +269,10 @@ public sealed partial class SaveService
             using (var source = sourcePk3Path == null ? null : ZipFile.OpenRead(sourcePk3Path))
             using (var target = new ZipFileStream(tempPath))
             {
+                if (sourceStamp is { } stamp && sourcePk3Path != null)
+                {
+                    stamp.Verify(sourcePk3Path);
+                }
                 if (source == null)
                 {
                     var model = editedByPath.Single();
@@ -211,6 +319,20 @@ public sealed partial class SaveService
                 {
                     if (entry.FullName.EndsWith('/'))
                     {
+                        // Preserve explicit directory entries (including empty ones),
+                        // with their timestamp and attributes, as the asset writer does.
+                        // A directory entry carrying payload bytes (malformed, but seen in
+                        // the wild) keeps them too, matching the asset writer's copy.
+                        var directory = target.Archive.CreateEntry(entry.FullName, CompressionLevel.Optimal);
+                        directory.LastWriteTime = entry.LastWriteTime;
+                        directory.ExternalAttributes = entry.ExternalAttributes;
+                        directory.Comment = entry.Comment;
+                        if (entry.Length > 0)
+                        {
+                            using var dirOutput = directory.Open();
+                            CopyEntry(entry, dirOutput, CancellationToken.None);
+                        }
+
                         continue;
                     }
 
@@ -218,6 +340,14 @@ public sealed partial class SaveService
                     using var output = newEntry.Open();
                     if (editedByPath.TryGetValue(Normalize(entry.FullName), out byte[]? replacement))
                     {
+                        if (baselines != null && baselines.TryGetValue(Normalize(entry.FullName), out byte[]? baseline) &&
+                            !EntryMatchesBaseline(entry, baseline))
+                        {
+                            throw new InvalidDataException(
+                                $"{entry.FullName} changed on disk since it was loaded. Nothing was saved. " +
+                                "Reload the archive, then reapply your edits.");
+                        }
+
                         missing.Remove(Normalize(entry.FullName));
                         output.Write(replacement, 0, replacement.Length);
                     }
@@ -233,6 +363,11 @@ public sealed partial class SaveService
                     throw new InvalidDataException(
                         $"{Path.GetFileName(sourcePk3Path)} changed since it was opened and no longer contains " +
                         $"{string.Join(", ", missing.Order())}. Nothing was saved. Copy your edits from Raw, then reopen the archive.");
+                }
+
+                if (sourceStamp is { } stampAfter && sourcePk3Path != null)
+                {
+                    stampAfter.Verify(sourcePk3Path);
                 }
             }
         });

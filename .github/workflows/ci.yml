@@ -26,3 +26,20 @@ jobs:
 
       - name: Test
         run: dotnet test JediEdit.sln --configuration Release --no-build --logger "console;verbosity=normal"
+
+  # SAVE-03 needs a case-sensitive filesystem: Mods/A.pk3 and Mods/a.pk3 are
+  # distinct sources there and must prompt separately.
+  save-integrity-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test (Linux)
+        run: dotnet test JediEdit.Tests/JediEdit.Tests.csproj --configuration Release --filter "FullyQualifiedName~SaveIntegrityTests" --logger "console;verbosity=normal"

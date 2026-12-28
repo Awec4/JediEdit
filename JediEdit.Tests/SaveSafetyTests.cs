@@ -405,7 +405,8 @@ public sealed class SaveSafetyTests : TempFolderTests
 
         await Run(session.Vm.SaveEntryCommand);
 
-        Assert.Contains(target, Assert.Single(session.Notices));
+        // The external-change check refuses before a target is picked, naming the source.
+        Assert.Contains(pk3, Assert.Single(session.Notices));
         Assert.Empty(Directory.GetFiles(_dir));
     }
 

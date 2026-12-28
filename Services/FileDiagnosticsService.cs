@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 
@@ -55,6 +56,19 @@ public static partial class FileDiagnosticsService
     {
         var issues = new List<DiagnosticIssue>();
 
+        if (document.Encoding is UnicodeEncoding)
+        {
+            issues.Add(new DiagnosticIssue(
+                DiagnosticSeverity.Warning,
+                "(file)",
+                "This file is UTF-16, which the game probably cannot read. Convert it to Windows-1252 or UTF-8 in another editor.",
+                null,
+                DiagnosticFixKind.None,
+                BlockKey: null,
+                Key: null,
+                CanonicalValue: null));
+        }
+
         if (template.IsBlockEntries)
         {
             var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
@@ -86,7 +100,7 @@ public static partial class FileDiagnosticsService
 
                 string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
                 ScanScope(block.Children, block.Key, label, template.Fields, template, enums,
-                    issues, block, scopeIsEntryFields: true);
+                    issues, block, scopeIsEntryFields: true, encoding: document.Encoding);
                 if (template.Format.Equals("itm", StringComparison.OrdinalIgnoreCase))
                     issues.AddRange(WeaponItems.ScanItem(block, label, enums));
             }
@@ -99,7 +113,7 @@ public static partial class FileDiagnosticsService
             {
                 string headerLabel = template.IsTopLevel ? "(top level)" : template.HeaderBlock!;
                 ScanScope(headerScope, template.IsTopLevel ? null : template.HeaderBlock, headerLabel,
-                    template.Fields, template, enums, issues, null, layoutBlock: headerBlock);
+                    template.Fields, template, enums, issues, null, layoutBlock: headerBlock, encoding: document.Encoding);
             }
 
             if (!template.IsTopLevel)
@@ -121,7 +135,7 @@ public static partial class FileDiagnosticsService
             foreach (var block in document.Tokens.OfType<FaBlockToken>()
                          .Where(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase)))
             {
-                ScanScope(block.Children, block.Key, block.Key, blockField.Fields, template, enums, issues, block);
+                ScanScope(block.Children, block.Key, block.Key, blockField.Fields, template, enums, issues, block, encoding: document.Encoding);
             }
         }
 
@@ -148,7 +162,7 @@ public static partial class FileDiagnosticsService
 
             foreach (var block in blocks)
             {
-                ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues, block);
+                ScanScope(block.Children, block.Key, block.Key, blockList.Fields, template, enums, issues, block, encoding: document.Encoding);
             }
         }
 
@@ -226,7 +240,7 @@ public static partial class FileDiagnosticsService
             if (FieldFor(token.Key) is { } field)
             {
                 LineLayout.CheckValue(token, field, location, null, null, template, IsKey,
-                    text => MbchValidator.ValidateValue(token.Key, text, field, enums, false) is not { IsError: true }, issues);
+                    text => MbchValidator.ValidateValue(token.Key, text, field, enums, false, document.Encoding) is not { IsError: true }, issues);
             }
         }
     }

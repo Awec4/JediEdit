@@ -253,8 +253,8 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public FieldVisibilityCondition? UniqueIgnoreWhen { get; set; }
 
-    /// <summary>OpenJK warns above this character count (for example classname
-    /// over 31 characters). Validation reports a warning.</summary>
+    /// <summary>OpenJK warns above this count (for example classname
+    /// over 31). Measured in <see cref="LengthUnit"/>. Validation reports a warning.</summary>
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? WarningLength { get; set; }
@@ -265,12 +265,20 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? WarningPrefix { get; set; }
 
-    /// <summary>Hard character limit derived from a fixed OpenJK allocation.
+    /// <summary>Hard limit derived from a fixed OpenJK allocation.
     /// Exceeding it is a blocking save error (for example weaponData.classname[32]
-    /// holds 31 characters plus a terminator).</summary>
+    /// holds 31 bytes plus a terminator). Measured in <see cref="LengthUnit"/>.</summary>
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? MaxLength { get; set; }
+
+    /// <summary>Unit of <see cref="MaxLength"/> and <see cref="WarningLength"/>: "bytes" for a
+    /// fixed C buffer (the loader reads file bytes, so the count depends on the file's
+    /// encoding), or "characters" (the default) for a character-count threshold. A quoted
+    /// value is measured untrimmed, as the game reads the inside of the quotes.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LengthUnit { get; set; }
 
     /// <summary>For <c>enum</c> fields: the document stores the selected value's
     /// zero-based index in the profile-filtered enum list instead of its token

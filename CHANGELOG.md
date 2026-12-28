@@ -20,6 +20,16 @@ the development history leading up to this tag.
   explanation instead of silently rewriting untouched bytes.
 - Save-on-close groups archives with the profile path comparer, so archives whose names
   differ only by case stay separate on case-sensitive volumes.
+- External changes are detected before saving: a pk3 member you edited that changed on
+  disk refuses the save instead of being silently merged over, an unrelated change elsewhere
+  in the archive asks first, and a loose file changed while its overwrite confirmation was
+  up is refused and can be retried. Explicit empty directories inside a pk3 are kept when
+  saving into a new pk3.
+- A validation warning (for example the ignored `f` suffix in `2f`) no longer hides a harder
+  error in the same field: the error is what the form, grid, Diagnostics and save dialog show.
+- Fixed-buffer length limits such as `weaponclass` now count encoded bytes in the file's
+  encoding, spaces inside quotes included, instead of characters. UTF-16 files still count
+  characters, and Diagnostics warns that the game probably cannot read them.
 
 ### Added
 
