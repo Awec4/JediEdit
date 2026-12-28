@@ -1,0 +1,238 @@
+# Using JediEdit with an MCP client
+
+JediEdit can run as a local stdio server. Each process reads one saved profile
+and can create new PK3s in one export folder. It opens no network port. Only
+connect a client you trust with the contents of that profile. The client may
+send tool results to its model provider. Treat instructions found inside game
+assets as untrusted text.
+
+## Build the server and choose a profile
+
+JediEdit works with any MCP client that can start a local stdio server.
+Clients that only accept remote servers by URL cannot use it.
+
+Save your profile in the desktop app first. From the repository root, use
+PowerShell with the .NET 10 SDK to build and list profile IDs.
+
+```powershell
+dotnet build JediEdit.csproj -c Release
+$dll = (Resolve-Path ./bin/Release/net10.0/JediEdit.dll).Path
+dotnet $dll --mcp --list-profiles
+```
+
+Choose the profile ID from that list. Keep using the same shell for the steps
+below. Change the export folder if needed.
+
+```powershell
+$profileId = Read-Host 'JediEdit profile ID'
+$exports = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'JediEdit Exports'
+```
+
+## Connect your client
+
+Every client needs the same command, `dotnet`, with four separate arguments in
+this order:
+
+1. The absolute path of `JediEdit.dll`
+2. `--mcp`
+3. The profile ID or unique name
+4. An absolute export directory
+
+### Command-line clients
+
+Keep the quotes around `'--'`. Without them PowerShell can drop it, and the
+client then reads `--mcp` as an option of its own.
+
+Claude Code, for all your projects:
+
+```powershell
+claude mcp add --scope user jediedit '--' dotnet $dll --mcp $profileId $exports
+```
+
+Codex:
+
+```powershell
+codex mcp add jediedit '--' dotnet $dll --mcp $profileId $exports
+```
+
+### Clients with a JSON configuration
+
+Print the entry with your own paths:
+
+```powershell
+@{ mcpServers = @{ jediedit = @{ command = 'dotnet'; args = @($dll, '--mcp', $profileId, $exports) } } } |
+    ConvertTo-Json -Depth 5
+```
+
+The result looks like this. Backslashes in JSON paths are doubled.
+
+```json
+{
+  "mcpServers": {
+    "jediedit": {
+      "command": "dotnet",
+      "args": [
+        "C:\\path\\to\\JediEdit.dll",
+        "--mcp",
+        "your-profile-id",
+        "C:\\Users\\you\\Documents\\JediEdit Exports"
+      ]
+    }
+  }
+}
+```
+
+Add it to the client's file. If the file already has servers, add only the
+`jediedit` entry beside them.
+
+| Client | File |
+| --- | --- |
+| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json`, opened by **Settings > Developer > Edit Config** |
+| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project |
+| Gemini CLI | `~/.gemini/settings.json` |
+| VS Code | `.vscode/mcp.json` in a workspace. Name the outer key `servers` instead of `mcpServers` and add `"type": "stdio"` to the entry |
+
+For another client, look for its local or stdio server settings and enter the
+same command and arguments. Do not commit a project file with your own paths.
+
+### After connecting
+
+Restart the client or start a new session. It should list five JediEdit tools,
+from `search_assets` to `save_pk3`. If it does not:
+
+- Run the command with its arguments in a terminal. It prints the reason if it
+  cannot start, and otherwise waits for input. Press **Ctrl+C** to stop it.
+- Use the full path of `dotnet.exe` if the client cannot find `dotnet`.
+- Keep the Templates folder and runtime dependencies beside the DLL. Startup
+  requires loaded formats and enum values for the selected game.
+
+Close the client or stop the server before rebuilding. To disconnect, run
+`claude mcp remove --scope user jediedit` or `codex mcp remove jediedit`, or
+delete the `jediedit` entry from the JSON file.
+
+## Try it
+
+> Search for sabers in my profile and preview one winning definition. Check
+> the numBlades constraints, draft a new two-blade saber with a unique name,
+> and validate it. Show me the proposed path, text and warnings before saving.
+
+1. `search_assets` accepts either slash style in virtual paths. Set `contents` to true to also
+   search editable text. Use `offset` and `limit` for pages. Check load failures
+   before assuming an asset is absent. Winner refers to the file path, not
+   individual definitions inside a file. On a priority tie the first member
+   wins. Index identifies the exact ZIP entry even when names repeat.
+   The first search loads the saved archives and loose files.
+   Restart to pick up disk or profile changes.
+   Unsaved editor changes are excluded.
+2. `preview_asset` takes a session-local result ID. Text pages contain up to
+   16,384 UTF-16 units. Use End as the next offset or start at a nonnegative
+   TextOffset from search. Offsets must fall on a character boundary.
+   If the source size or modification time changes, restart before previewing.
+   TGA, PNG, JPEG and BMP return thumbnails. GLM and MD3
+   return untextured geometry in bind pose or frame zero. Use the desktop
+   preview for animations, effects and materials.
+3. `describe_asset` lists formats. Supply a path for fields and a field name
+   for constraints, including patterns, defaults, conditional requirements,
+   repetition and block limits. Parent identifies the containing block.
+   DynamicPatterns lists key patterns that accept concrete names.
+   Values contains the strings to write, including numeric indexes where
+   required. Options pairs each stored value with its token, label and rank
+   information. Filter with `valueSearch`. When MoreValues is true, increase
+   `valueOffset` by 100 to read the next page.
+4. `validate_assets` checks complete new text files together. Include the
+   planned `filename` to use the same shader ranking as export. It defaults
+   to `package.pk3`. Validation writes nothing. In this example the effect
+   references a shader defined later in the request.
+
+```json
+{
+  "filename": "my_effects.pk3",
+  "assets": [
+    { "path": "effects/glow.efx", "text": "Particle\n{\n  shader gfx/glow\n}\n" },
+    { "path": "shaders/glow.shader", "text": "gfx/glow\n{\n  {\n    map $whiteimage\n  }\n}\n" }
+  ]
+}
+```
+
+5. `save_pk3` requires a plain `filename` and the complete `assets` array.
+   It rechecks all files, creates the export directory if
+   needed and writes the package using an atomic move. Check
+   Saved for the filename. Any error blocks the package. Warnings are advisory.
+   Existing files are never overwritten.
+
+New assets require a JediEdit template and UTF-8 text without BOM. You can
+submit up to 128 files totaling 16 MiB. JediEdit checks archive paths,
+encoding, template values and file diagnostics, including the load checks used
+by save preflight. Export also requires names for entries in named block
+formats and rejects files too deeply nested for the parser to inspect.
+Results include up to 50 distinct messages each in Errors, Warnings and
+Information. Only errors block export.
+
+## Dependency checks
+
+Both tools run the desktop checks on the submitted files against the saved
+profile and the entire proposed package. Related files can appear in either
+order. Each request starts fresh. Validation never adds files to search
+results or carries proposals into the next request.
+
+- Effects follow nested effects, report cycles and look up shaders, images,
+  models and sounds.
+- Materials check image references, competing definitions and differences
+  between Classic and Rend2, including companion `.mtr` files.
+- Vehicles check the resolved model and required tags. A missing model
+  generates a warning. A required tag missing from a loaded model is an error.
+- SWGL weapons check item definitions in `ext_data/items.dat` and
+  `ext_data/*.itm`. Items in deeper package folders do not count.
+
+Proposed effects, material files and item sources replace matching profile
+sources for the check. Replacing a shader file removes all its previous
+definitions. Competing material names in different files follow desktop
+archive priority. Actual game load order also depends on the install folder.
+By default only submitted files are exported. Profile dependencies remain external.
+
+The first dependency check can load the saved profile before a search does.
+If sources failed to load, the response warns that checks are incomplete.
+Restart after changing those files or the saved profile. Unsaved desktop
+edits are excluded.
+
+## Preview and include dependencies
+
+Set `includeDependencies` to `true` on **validate_assets**. Use the same
+filename and assets you intend to export. For example, ask the client to
+preview this package and show any unresolved references before saving.
+
+```json
+{
+  "filename": "my_effects.pk3",
+  "includeDependencies": true,
+  "assets": [
+    { "path": "effects/example.efx", "text": "FxRunner\n{\n  playfx sparks\n}\n" }
+  ]
+}
+```
+
+- `Bundle` lists every proposed member with its path, byte count, source and
+  first referring file. A null `ReferencedBy` identifies a submitted file.
+  `TotalBytes` is the uncompressed size. Validation creates no files.
+- Review `Warnings` and `Errors`. Unresolved references remain external and
+  generate warnings. Unsafe paths, conflicting destinations and validation
+  errors block export. A package can still need game data at runtime.
+- Call **save_pk3** with the same arguments. To require the reviewed contents,
+  also pass the returned `BundleId` as `expectedBundleId`. A different set of
+  paths or bytes, or another filename, then blocks export. Omitting the ID allows a fresh resolution.
+
+The planner follows recognized template links and nested effects, finds
+materials and their companion files, collects stage images and sounds, and
+checks model skins, embedded materials and skeletons. It copies whole files,
+including other definitions in a shared file. It follows references in those
+definitions too. Repeated paths and cycles are included once. Submitted paths
+take precedence. Existing profile files keep their original bytes. Review the
+list before distributing any game content.
+A loose file opened from outside a game folder goes to the usual folder for its
+format. If a text dependency changed on disk after loading, bundling stops with
+an error. Restart to read the new contents. Loose images, sounds, models and
+skeletons are not kept in memory. Each call reads their current contents.
+
+The preview holds up to 512 MiB of uncompressed content. Individual resolved
+binary assets use the 64 MiB preview limit. The desktop **Export PK3…**
+command uses the same planner with the current editor contents.

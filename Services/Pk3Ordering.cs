@@ -91,6 +91,13 @@ public static class Pk3Ordering
     public static bool IsDownloadPak(string? pk3Path) =>
         pk3Path != null && FileName(pk3Path).StartsWith("dl_", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True for the folders the games are installed with.</summary>
+    internal static bool IsGameFolderName(string folder) =>
+        IsBase(folder) || FileName(folder).Equals("MBII", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsAssetFolderName(string folder) =>
+        VirtualRoots.Contains(FileName(folder), StringComparer.OrdinalIgnoreCase);
+
     private static bool IsBase(string folder) => FileName(folder).Equals("base", StringComparison.OrdinalIgnoreCase);
 
     private static string FileName(string path) => path[(path.LastIndexOfAny(Separators) + 1)..];

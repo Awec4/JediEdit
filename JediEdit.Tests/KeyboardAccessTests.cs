@@ -67,6 +67,61 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
+    public Task PackagePreview_TogglingDependenciesByKeyboardRefreshesManifest() => Run(async () =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(WriteText("base/effects/light.efx", "Particle\n{\n shader gfx/glow\n}\n"),
+            WriteText("base/gfx/glow.tga", "pixels"));
+        var dialog = new PackageDialog(vm, profile.Files.Single());
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var include = Find<CheckBox>(dialog, b => b.Name == "Include");
+            var export = Find<Button>(dialog, b => b.Name == "Export");
+            var members = Find<ListBox>(dialog, b => b.Name == "Members");
+            async Task WaitForPreview()
+            {
+                for (int i = 0; i < 200 && !export.IsEnabled; i++) await Task.Delay(10);
+                Assert.True(export.IsEnabled);
+            }
+            await WaitForPreview();
+            Assert.False(include.IsChecked);
+            Assert.Single(members.Items);
+            include.Focus();
+            Press(dialog, PhysicalKey.Space);
+            Assert.True(include.IsFocused);
+            await WaitForPreview();
+            Assert.Equal(2, members.Items.Count);
+            Assert.True(include.IsFocused);
+            // The second request replaces the first one.
+            Press(dialog, PhysicalKey.Space);
+            Press(dialog, PhysicalKey.Space);
+            await WaitForPreview();
+            Assert.Equal(2, members.Items.Count);
+            Find<TextBox>(dialog, b => b.Name == "GamePath").Text = "../light.efx";
+            Assert.False(export.IsEnabled);
+        }
+        finally { dialog.Close(); }
+    });
+
+    [Fact]
+    public Task PackagePreview_FinishingAfterCloseLeavesTheDialogAlone() => Run(async () =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(WriteText("base/effects/light.efx", "Particle\n{\n shader gfx/glow\n}\n"));
+        var dialog = new PackageDialog(vm, profile.Files.Single());
+        dialog.Show();
+        var summary = Find<TextBlock>(dialog, t => t.Name == "Summary");
+        // Let the plan finish while its result still waits for the dispatcher.
+        Thread.Sleep(300);
+        dialog.Close();
+        await Task.Delay(100);
+        Assert.Equal("Checking files…", summary.Text);
+        Assert.False(dialog.FindControl<Button>("Export")!.IsEnabled);
+    });
+
+    [Fact]
     public Task AssetBrowser_FailedInitialReadKeepsPageButtonsDisabled() => Run(async () =>
     {
         var browser = new AssetBrowserViewModel(null);

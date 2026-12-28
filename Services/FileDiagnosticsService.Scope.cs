@@ -191,8 +191,12 @@ public static partial class FileDiagnosticsService
 
             // An argument list can contain individually quoted paths, e.g. animMap frames.
             if (field.Type == "directive" && !kv.IsValueQuoted && field.Regex == null) continue;
-            var valueIssue = MbchValidator.ValidateValue(kv.Key, value, field, enums, kv.IsValueQuoted);
-            if (valueIssue != null)
+            var valueIssues = MbchValidator.ValidateValues(kv.Key, value, field, enums, kv.IsValueQuoted);
+            if (valueIssues.Count == 0) continue;
+            // A warning (for example a flag count limit) must not hide later errors.
+            string? canonical = field.PerOccurrence || value != kv.Value
+                ? null : BuildCanonicalFullValue(kv.Value, field, enums);
+            foreach (var valueIssue in valueIssues.Distinct())
             {
                 // LoadErrorCheck reports the overflow of every occurrence of an entry
                 // field as a major issue; avoid a duplicate.
@@ -201,9 +205,6 @@ public static partial class FileDiagnosticsService
                     continue;
                 }
 
-                // Key-based fixes cannot address one specific occurrence.
-                string? canonical = field.PerOccurrence || value != kv.Value
-                    ? null : BuildCanonicalFullValue(kv.Value, field, enums);
                 issues.Add(new DiagnosticIssue(
                     valueIssue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
                     $"{candidateScope} / {kv.Key}",

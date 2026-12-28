@@ -5,6 +5,9 @@ materials retain their upstream terms.
 
 ## Application dependencies
 
+ModelContextProtocol.Core 2.5.0 is distributed under Apache-2.0.
+Include its license and applicable notices in binary distributions.
+
 The resolved application packages for Avalonia 12.1.2 and ReactiveUI 24.2.0
 declare MIT in NuGet metadata, including the Avalonia controls, ReactiveUI,
 Splat, MicroCom.Runtime, SkiaSharp, HarfBuzzSharp, Tmds.DBus.Protocol and

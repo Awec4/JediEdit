@@ -372,6 +372,8 @@ The grid on the left lists every loaded entry.
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
   for warnings only. Click the **Issues** header to list the worst files first.
+- A field can have several issues. The form shows an error first when a value
+  also has a warning. The file diagnostics list both.
 - After a profile loads, you can work while JediEdit checks the files for issues. The
   status bar shows the progress. Badges, the **Major issues** and **Information**
   filters and an **Issues** sort are complete once it disappears.
@@ -990,6 +992,23 @@ until you apply a fix or edit a field.
 Edited files are tracked in memory. The status bar shows how many unsaved files
 exist (a file with many rows counts once), and **Changed only** filters the grid to them.
 
+- **Export PK3…** creates a new package starting with the entire selected
+  file, including current edits. Check the path inside the archive. For a
+  loose file you can change its game folder and keep its filename. Choose
+  **Update preview** after editing the path.
+  - **Include referenced dependencies from this profile** is off by default.
+    Select it to follow recognized links recursively, including effects,
+    shaders, images, sounds, models and related definitions. The preview lists
+    the source, size and referring path. Shared files are included whole,
+    including their other entries and current edits. A cycle adds each file once.
+  - Review warnings for unresolved dependencies. They remain external. Check
+    that you intend to include every file before sharing the package.
+    The preview supports 512 MiB total and 64 MiB per binary asset.
+  - If another program changed a text dependency after JediEdit loaded it, the
+    preview asks you to reload it. Your own unsaved edits are exported as they are.
+    Loose images, sounds and models are read from disk for each preview.
+  - **Choose destination…** saves the reviewed bytes to a new PK3 after
+    the usual save checks. Export never replaces an existing file or clears edits.
 - **Save** (**Ctrl+S**) saves the selected entry, including the field you are typing in:
   - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
     can choose any target path. Choosing the original file works like **Overwrite**.

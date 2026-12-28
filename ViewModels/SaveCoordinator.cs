@@ -82,6 +82,17 @@ internal sealed class SaveCoordinator(
             : null;
     }
 
+    internal async Task<string?> ExportPackageAsync(PackageBundle preview)
+    {
+        if (await RefuseUnsafeFilesAsync(preview.TextFiles) || !await ConfirmErrorsAsync(preview.TextFiles))
+            return null;
+        string stem = Path.GetFileNameWithoutExtension(preview.TextFiles[0].FileName);
+        string? target = await pickSaveTarget("Export PK3", $"{stem}.pk3", true);
+        if (target == null) return null;
+        if (!target.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)) target += ".pk3";
+        return await WriteAsync(target, () => preview.Save(target)) ? $"Exported new pk3: {target}" : null;
+    }
+
     private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> filesToWrite)
     {
         string sourceName = Path.GetFileNameWithoutExtension(file.SourcePk3Path!);

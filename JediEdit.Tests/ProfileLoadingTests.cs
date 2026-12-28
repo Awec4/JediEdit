@@ -166,7 +166,7 @@ public sealed class ProfileLoadingTests : TempFolderTests
         var settings = new ProfileSettings
         {
             Kind = GameKind.MB2,
-            Pk3Paths = [Pack("a.pk3", ("ext_data/mb2/teams/x.mbtc", "name x\nClasses\n{\n  class1 \"\"\n}\n"), ("a.txt", ""))]
+            Pk3Paths = [Pack("a.pk3", ("ext_data/mb2/teamconfig/x.mbtc", "name x\nClasses\n{\n  class1 \"\"\n}\n"), ("a.txt", ""))]
         };
         var vm = NewViewModel(settings);
         await vm.ActivateProfileAsync(settings);

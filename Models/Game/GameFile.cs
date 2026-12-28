@@ -47,6 +47,7 @@ public sealed class GameFile
     public byte[] RawBytes { get; private set; }
     public string EntryPath { get; }
     public string? SourcePk3Path { get; }
+    internal int? ArchiveIndex { get; init; }
     public string? LoosePath { get; }
     public int AddOrder { get; private set; }
     public Encoding Encoding { get; }
@@ -84,7 +85,17 @@ public sealed class GameFile
         ? $"pk3: {System.IO.Path.GetFileName(SourcePk3Path)}"
         : $"loose: {System.IO.Path.GetFileName(LoosePath ?? EntryPath)}";
 
-    public FaDocument Document => _document ??= ParseText(DecodedText);
+    /// <summary>Parsed on first use. Workers can ask for it at the same time as the UI thread, and all
+    /// of them must get the same instance, or edits would go to a document that is never saved.</summary>
+    public FaDocument Document
+    {
+        get
+        {
+            if (_document is { } document) return document;
+            var parsed = ParseText(DecodedText);
+            return System.Threading.Interlocked.CompareExchange(ref _document, parsed, null) ?? parsed;
+        }
+    }
 
     public FaDocument ParseText(string text)
     {

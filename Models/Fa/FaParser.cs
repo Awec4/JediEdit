@@ -58,6 +58,7 @@ public sealed partial class FaParser
         {
             // Pathologically nested input must never overflow the stack. Keep the
             // whole file as one opaque token so it still round-trips byte-exactly.
+            document.ExceededNestingLimit = true;
             document.Tokens.Clear();
             document.Tokens.Add(new FaUnknownToken { Raw = text });
         }

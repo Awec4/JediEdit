@@ -328,9 +328,16 @@ public static class MbchValidator
     public static ValidationIssue? ValidateValue(
         string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue = true)
     {
+        var issues = ValidateValues(fieldKey, value, field, enums, isQuotedValue);
+        return issues.FirstOrDefault(i => i.IsError) ?? issues.FirstOrDefault();
+    }
+
+    internal static IReadOnlyList<ValidationIssue> ValidateValues(
+        string fieldKey, string value, FieldTemplate field, EnumDataService enums, bool isQuotedValue)
+    {
         var issues = new List<ValidationIssue>();
         ValidateValue(fieldKey, value, field, enums, issues, isQuotedValue);
-        return issues.FirstOrDefault();
+        return issues;
     }
 
     private static void ValidateValue(

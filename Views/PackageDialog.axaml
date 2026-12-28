@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:JediEdit.Services"
+        x:Class="JediEdit.Views.PackageDialog"
+        Title="Export PK3" Icon="/Assets/jedi-logo.ico"
+        Width="780" Height="570" MinWidth="580" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="20" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
+    <TextBlock FontSize="18" FontWeight="SemiBold" Text="New PK3 from selected file" />
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <TextBox Name="GamePath" AutomationProperties.Name="File path inside the PK3"
+               PlaceholderText="Game path inside the PK3" />
+      <Button Grid.Column="1" Name="Refresh" Content="Update preview" />
+    </Grid>
+    <StackPanel Grid.Row="2" Spacing="3">
+      <CheckBox Name="Include" Content="Include referenced dependencies from this profile" />
+      <TextBlock Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"
+                 Text="Includes nested references and entire source files, with current edits. Review the list before exporting." />
+    </StackPanel>
+    <TextBlock Grid.Row="3" Name="Summary" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <ListBox Grid.Row="4" Name="Members" AutomationProperties.Name="Files to export"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="services:BundleMember">
+          <StackPanel Spacing="2" Margin="2,3">
+            <TextBlock Text="{Binding Path}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" Foreground="{DynamicResource FgSecondary}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBox Grid.Row="5" Name="Warnings" IsReadOnly="True" IsVisible="False"
+             AutomationProperties.Name="Dependency warnings" MaxHeight="100" TextWrapping="Wrap"
+             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button IsCancel="True" Content="Cancel" Click="Cancel" />
+      <Button Name="Export" IsEnabled="False" Content="Choose destination…" Classes="accent" Click="Accept" />
+    </StackPanel>
+  </Grid>
+</Window>

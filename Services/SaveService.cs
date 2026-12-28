@@ -67,6 +67,23 @@ public sealed partial class SaveService
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
 
+    internal static void SaveNewPackage(string targetPath, IReadOnlyDictionary<string, byte[]> assets)
+    {
+        RequireNewFile(targetPath);
+        WriteAtomically(targetPath, false, temp =>
+        {
+            using var archive = ZipFile.Open(temp, ZipArchiveMode.Create);
+            var paths = new ArchivePaths();
+            foreach (var (path, bytes) in assets)
+            {
+                string name = ArchivePaths.Destination(path);
+                paths.Register(name);
+                using var entry = archive.CreateEntry(name).Open();
+                entry.Write(bytes);
+            }
+        });
+    }
+
     private static void WriteAtomically(string targetPath, bool overwrite, Action<string> write)
     {
         string fullTarget = Path.GetFullPath(targetPath);

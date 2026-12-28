@@ -8,6 +8,7 @@ namespace JediEdit.Models.Fa;
 public sealed partial class FaDocument
 {
     public List<FaToken> Tokens { get; } = new List<FaToken>();
+    internal bool ExceededNestingLimit { get; set; }
 
     public string Serialize() => FaSerializer.Serialize(Tokens);
 

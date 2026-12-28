@@ -73,6 +73,14 @@ dotnet build JediEdit.sln
 dotnet run --project JediEdit.csproj
 ```
 
+## Local MCP server
+
+[Connect an MCP client to JediEdit](docs/mcp.md) to search a saved profile,
+preview text, textures and models, inspect templates, check dependencies
+across the profile and proposed assets, and export new text assets to a PK3.
+Both MCP and the desktop **Export PK3…** command can preview and include
+dependencies recursively.
+
 ## Tests
 
 ```powershell

@@ -22,12 +22,22 @@ internal static class ShaderDiagnostics
                 material, Related: note.Related);
         }
         if (material == null) yield break;
+        foreach (var image in Images(material))
+        {
+            if (image.Path == null)
+                yield return Warning(image.Location, "Animation has no image frames.", image.Scope, image.Directive.Key);
+            else if (CheckImage(image.Location, image.Scope, image.Directive, image.Path, resolveImage) is { } issue)
+                yield return issue;
+        }
+    }
 
+    internal static IEnumerable<(string Location, FaBlockToken Scope, FaKeyValueToken Directive, string? Path)>
+        Images(FaBlockToken material)
+    {
         foreach (var directive in material.Children.OfType<FaKeyValueToken>())
         {
-            if (directive.Key.ToLowerInvariant() is "qer_editorimage" or "q3map_lightimage" &&
-                CheckImage(material.Key, material, directive, directive.Value, resolveImage) is { } issue)
-                yield return issue;
+            if (directive.Key.ToLowerInvariant() is "qer_editorimage" or "q3map_lightimage")
+                yield return (material.Key, material, directive, directive.Value);
         }
 
         int number = 0;
@@ -42,8 +52,7 @@ internal static class ShaderDiagnostics
                     case "clampmap":
                     case "normalmap" or "normalheightmap" or "specmap" or "specularmap" or "rmomap" or "rmosmap"
                         or "ormmap" or "ormsmap" or "moxrmap" or "mosrmap":
-                        if (CheckImage(location, stage, directive, directive.Value, resolveImage) is { } issue)
-                            yield return issue;
+                        yield return (location, stage, directive, directive.Value);
                         break;
                     case "animmap":
                     case "clampanimmap":
@@ -53,12 +62,10 @@ internal static class ShaderDiagnostics
                         int frame = 0;
                         foreach (var path in frames)
                         {
-                            if (CheckImage($"{location} / Frame {++frame}", stage, directive,
-                                path, resolveImage) is { } frameIssue)
-                                yield return frameIssue;
+                            yield return ($"{location} / Frame {++frame}", stage, directive, path);
                         }
                         if (frame == 0)
-                            yield return Warning(location, "Animation has no image frames.", stage, directive.Key);
+                            yield return (location, stage, directive, null);
                         break;
                 }
             }

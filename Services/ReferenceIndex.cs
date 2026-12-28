@@ -71,6 +71,10 @@ public sealed class ReferenceIndex(TemplateService templates)
 
     /// <summary>All references to entries in one document.</summary>
     internal static List<FoundReference> Scan(string extension, FormatTemplate? template, FaDocument document,
+        string? gameId) => ScanAll(extension, template, document, gameId)
+            .Where(r => AssetReferences.PointsAtEntry(r.Reference.Kind)).ToList();
+
+    internal static List<FoundReference> ScanAll(string extension, FormatTemplate? template, FaDocument document,
         string? gameId)
     {
         var found = new List<FoundReference>();
@@ -139,8 +143,7 @@ public sealed class ReferenceIndex(TemplateService templates)
                 ? field.Label : token.Key;
             foreach (var reference in AssetReferences.Parse(field, token.Key, token.Value, Sibling, gameId))
             {
-                if (AssetReferences.PointsAtEntry(reference.Kind))
-                    found.Add(new FoundReference(blockIndex, location + label, reference));
+                found.Add(new FoundReference(blockIndex, location + label, reference));
             }
         }
     }

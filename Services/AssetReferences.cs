@@ -134,7 +134,7 @@ public static class AssetReferences
 
     /// <summary>The kind of reference that can point at a file, or null when nothing the editor
     /// reads refers to files of this type.</summary>
-    private static string? TargetKind(GameFile file) => file.Extension switch
+    internal static string? TargetKind(GameFile file) => file.Extension switch
     {
         ".mbch" => "mbch",
         ".scl" => "scl",

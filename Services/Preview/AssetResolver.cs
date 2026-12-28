@@ -48,17 +48,18 @@ public sealed class AssetResolver(GameProfile profile)
             yield break;
         }
 
-        var files = gamePaths.SelectMany(profile.Assets.LooseFiles).OrderByDescending(file => file.Order).ToArray();
+        var files = gamePaths.SelectMany(path => profile.Assets.LooseFiles(path).Select(file => (file.Path, file.Order, path.Length)))
+            .OrderByDescending(file => file.Order).ToArray();
         string directory = gamePaths[0][..(gamePaths[0].LastIndexOf('/') + 1)];
         var roots = _rankedRoots?.GetOrAdd(directory, RankRoots) ?? RankRoots(directory);
         string[][] paths = gamePaths.Select(path => path.Split('/')).ToArray();
         for (int tier = Pk3Ordering.TopTier; tier >= minTier; tier--)
         {
-            foreach (var (file, _) in files)
+            foreach (var (file, _, length) in files)
             {
                 if (Pk3Ordering.LooseFolderTier(file) == tier && IsRegularFile(file))
                 {
-                    yield return new AssetSource(Path.GetFileName(file), null, file);
+                    yield return new AssetSource(file[^length..].Replace('\\', '/'), null, file);
                 }
             }
 

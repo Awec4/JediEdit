@@ -21,6 +21,10 @@ public static class GameImageDecoder
 
     /// <summary>Raw, straight-alpha RGBA8 in top-left scanline order. Colour interpretation is deferred to sampling.</summary>
     public static bool DecodeTexture(byte[] raw, string extension, out int width, out int height, out byte[] rgba)
+        => DecodeImage(raw, extension, out width, out height, out rgba, allowBmp: false);
+
+    internal static bool DecodeImage(byte[] raw, string extension, out int width, out int height, out byte[] rgba,
+        bool allowBmp)
     {
         width = height = 0;
         rgba = [];
@@ -32,10 +36,17 @@ public static class GameImageDecoder
             return DecodeTga(raw, MaxTextureDimension, MaxTextureBytes / 4, out width, out height, out rgba);
         }
 
-        if (ext is not (".png" or ".jpg" or ".jpeg")) return false;
+        SKEncodedImageFormat? expected = ext switch
+        {
+            ".png" => SKEncodedImageFormat.Png,
+            ".jpg" or ".jpeg" => SKEncodedImageFormat.Jpeg,
+            ".bmp" when allowBmp => SKEncodedImageFormat.Bmp,
+            _ => null
+        };
+        if (expected == null) return false;
         using var stream = new MemoryStream(raw, writable: false);
         using var codec = SKCodec.Create(stream);
-        if (codec == null || codec.EncodedFormat != (ext == ".png" ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg))
+        if (codec == null || codec.EncodedFormat != expected)
         {
             return false;
         }

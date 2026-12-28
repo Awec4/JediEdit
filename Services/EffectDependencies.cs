@@ -39,17 +39,25 @@ public sealed class EffectDependencies
     private readonly Lazy<HashSet<string>> _shaders;
     private readonly IReadOnlyCollection<string> _shaderNames;
 
-    internal EffectDependencies(GameProfile profile, TemplateService templates, Cache cache)
+    internal EffectDependencies(GameProfile profile, TemplateService templates, Cache cache,
+        IEnumerable<GameFile>? proposed = null, IReadOnlyCollection<string>? shaderNames = null)
     {
         _profile = profile;
         _cache = cache;
         _primitives = templates.FindForExtension(Extension)?.RepeatedBlocks;
-        _files = profile.Files.Where(IsSource).ToDictionary(f => f, f => (f.Revision, f.EditedText));
+        var sources = profile.Files.Where(IsSource);
+        if (proposed != null)
+        {
+            var replacements = proposed.Where(IsSource).ToList();
+            var names = replacements.Select(f => Key(AssetReferences.EffectName(f))).ToHashSet(StringComparer.Ordinal);
+            sources = replacements.Concat(sources.Where(f => !names.Contains(Key(AssetReferences.EffectName(f)))));
+        }
+        _files = sources.ToDictionary(f => f, f => (f.Revision, f.EditedText));
         _winners = _files.Keys.GroupBy(f => Key(AssetReferences.EffectName(f)), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => DuplicateResolver.ByPriority(g).First(), StringComparer.Ordinal);
         _resolver = AssetResolver.ForScan(profile);
         _images = profile.Textures.CreateScanProbe();
-        _shaderNames = profile.Shaders.Names;
+        _shaderNames = shaderNames ?? profile.Shaders.Names;
         _shaders = new(() => _shaderNames.Select(AssetIndex.NormalizeImageKey).ToHashSet(StringComparer.Ordinal));
     }
 
@@ -161,13 +169,18 @@ public sealed class EffectDependencies
             _cache.Files[file] = (state.Revision, references.ConvertAll(r => r with { Block = null }));
     }
 
-    private List<Reference> Read(FaDocument document)
+    internal static IEnumerable<AssetReference> Assets(FaDocument document, FormatTemplate template) =>
+        Read(document, template.RepeatedBlocks).Select(r => r.Asset);
+
+    private List<Reference> Read(FaDocument document) => Read(document, _primitives);
+
+    private static List<Reference> Read(FaDocument document, FieldTemplate? primitives)
     {
         var found = new List<Reference>();
-        if (_primitives == null) return found;
-        foreach (var (block, label) in TemplateBlocks.Repeated(document.Tokens, _primitives))
+        if (primitives == null) return found;
+        foreach (var (block, label) in TemplateBlocks.Repeated(document.Tokens, primitives))
         {
-            foreach (var field in _primitives.Fields.Where(f => f.Type == "list"))
+            foreach (var field in primitives.Fields.Where(f => f.Type == "list"))
             {
                 foreach (var token in block.Children)
                 {

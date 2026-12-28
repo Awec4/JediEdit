@@ -631,6 +631,29 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public bool HasUnsavedChanges => _activeProfile?.Files.Any(f => f.HasPendingEdits) == true;
 
+    internal string PackagePath(GameFile file) => PackageBundle.GamePath(file, _activeProfile?.Settings);
+
+    internal Task<PackageBundle> PreviewPackageAsync(GameFile file, string path, bool includeDependencies,
+        CancellationToken cancellation = default)
+    {
+        if (cancellation.IsCancellationRequested) return Task.FromCanceled<PackageBundle>(cancellation);
+        var profile = _activeProfile ?? throw new InvalidOperationException("Open a profile before exporting.");
+        path = ArchivePaths.Destination(path);
+        if (!Path.GetFileName(path).Equals(file.FileName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Choose the game folder for {file.FileName}. Keep the original filename.");
+        var root = new GameFile(file.ToBytes(), path, "export.pk3", null, 0);
+        return Task.Run(() => PackageBundle.Plan(profile, _templateService, [root], includeDependencies, cancellation), cancellation);
+    }
+
+    internal async Task ExportPackageAsync(PackageBundle preview)
+    {
+        if (await _saves.ExportPackageAsync(preview) is { } message)
+        {
+            ShowTransientStatus(message);
+            UpdateStatus();
+        }
+    }
+
     private async Task SaveSelectedAsync()
     {
         // A shortcut saves without moving focus, so nothing has committed the

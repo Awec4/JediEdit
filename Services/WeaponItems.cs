@@ -14,10 +14,14 @@ public sealed class WeaponItems
     {
         public string? Type;
         public string? Tag;
+        public HashSet<GameFile> Sources { get; } = [];
     }
 
     private readonly HashSet<string> _classes = new(StringComparer.OrdinalIgnoreCase);
     private readonly bool _hasItemData;
+    private readonly Dictionary<string, HashSet<GameFile>> _sources = new(StringComparer.OrdinalIgnoreCase);
+
+    internal IEnumerable<GameFile> SourcesFor(string name) => _sources.GetValueOrDefault(name) ?? [];
 
     /// <summary>The game reads items.dat first and then every .itm file. Each <c>itemname</c> selects
     /// the item that the following keys change: a built-in one, which keeps its other values, or a new one.</summary>
@@ -49,6 +53,7 @@ public sealed class WeaponItems
                         case "type" when item != null: item.Type = value; break;
                         case "tag" when item != null: item.Tag = value; break;
                     }
+                    item?.Sources.Add(file);
                 }
             }
         }
@@ -59,7 +64,11 @@ public sealed class WeaponItems
                      .Concat(builtIn.Values.Where(i => IsWeapon(i) || i.Type == null && !_hasItemData)))
         {
             if (item.Tag is { } tag && (WeaponNames.IsClass(tag) ? tag : WeaponNames.StockClass(tag)) is { } name)
+            {
                 _classes.Add(name);
+                if (!_sources.TryGetValue(name, out var sources)) _sources[name] = sources = [];
+                sources.UnionWith(item.Sources);
+            }
         }
     }
 

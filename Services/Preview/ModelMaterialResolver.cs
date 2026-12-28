@@ -53,8 +53,7 @@ public static class ModelMaterialResolver
     }
 
     internal static GameEntry? Find(GameProfile profile, string name, GameRenderer renderer) =>
-        profile.Shaders.Resolve(name, renderer) ?? (Path.GetExtension(name) is { Length: > 0 } extension
-            ? profile.Shaders.Resolve(name[..^extension.Length], renderer) : null);
+        profile.Shaders.ResolveReference(name, renderer);
 
     private static ModelPreviewScene Prepare(ModelPreviewScene scene,
         Dictionary<string, CompiledMaterial> materials, TextureLoader textures, CancellationToken cancellation)

@@ -23,6 +23,14 @@ public sealed partial class ShaderResolver
     private readonly object _gate = new();
     private Index? _index;
 
+    // A read-only scan must not leave subscriptions on the profile's long-lived files.
+    internal static ShaderResolver Snapshot(IEnumerable<GameFile> files)
+    {
+        var resolver = new ShaderResolver();
+        resolver._files.AddRange(files);
+        return resolver;
+    }
+
     // Loading stays lazy. Stage and property edits leave names intact and ResolveBlock
     // reads the current document. Raw replacements and reverts can change the names.
     internal void Register(GameFile file)
@@ -63,6 +71,14 @@ public sealed partial class ShaderResolver
 
     public GameEntry? Resolve(string name, GameRenderer target = GameRenderer.Classic) =>
         Winners(Current, target).GetValueOrDefault(Normalize(name));
+
+    /// <summary>The definition a model, skin or effect means. They often name a material with an image extension.</summary>
+    internal GameEntry? ResolveReference(string name, GameRenderer target = GameRenderer.Classic)
+    {
+        name = name.Trim();
+        return Resolve(name, target) ?? (Path.GetExtension(name) is { Length: > 0 } extension
+            ? Resolve(name[..^extension.Length], target) : null);
+    }
 
     internal IEnumerable<GameEntry> EntriesFor(GameFile file) => Current.Rows[file];
 

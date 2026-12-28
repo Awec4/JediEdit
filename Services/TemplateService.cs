@@ -534,6 +534,7 @@ public sealed class EnumData
 public sealed class EnumDataService
 {
     private readonly Dictionary<string, EnumData> _enums = new(StringComparer.OrdinalIgnoreCase);
+    internal bool HasValues => _enums.Values.Any(data => data.Values.Count > 0);
 
     private readonly Dictionary<GameKind, EnumDataService> _profiles;
     private readonly List<string> _loadProblems = new();
