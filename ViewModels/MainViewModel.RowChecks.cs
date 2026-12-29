@@ -115,6 +115,10 @@ public sealed partial class MainViewModel
         _checkedPercent = percent;
         this.RaisePropertyChanged(nameof(IsCheckingRows));
         this.RaisePropertyChanged(nameof(EmptyGridMessage));
+        this.RaisePropertyChanged(nameof(CanPreviewBatchFixes));
+        // The whole-profile list says while checking that it is incomplete (AUD-01).
+        this.RaisePropertyChanged(nameof(DiagnosticsNotice));
+        this.RaisePropertyChanged(nameof(ShowDiagnosticsNotice));
     }
 
     /// <summary>The state of one file when a batch starts. Workers parse their own copy,
@@ -191,6 +195,8 @@ public sealed partial class MainViewModel
                         }
                     }
 
+                    // Keep the whole-profile diagnostics in step with this batch (AUD-01).
+                    RefreshProfileDiagnosticIssues();
                     SetCheckedPercent(100 * next / files.Count);
                     UpdateStatus();
                 }

@@ -11,12 +11,35 @@ namespace JediEdit.ViewModels;
 /// <summary>Presentational wrapper for one diagnostics issue (M9 pane).</summary>
 public sealed class DiagnosticIssueProxy
 {
-    public DiagnosticIssueProxy(DiagnosticIssue issue)
+    public DiagnosticIssueProxy(DiagnosticIssue issue, ProfileDiagnosticIssue? profileIssue = null,
+        string? fileLabel = null, bool isGroupHeader = false)
     {
         Issue = issue;
+        ProfileIssue = profileIssue;
+        FileLabel = fileLabel ?? profileIssue?.File.EntryPath;
+        IsGroupHeader = isGroupHeader;
     }
 
     public DiagnosticIssue Issue { get; }
+
+    /// <summary>The stored whole-profile entry this row came from (AUD-01), or
+    /// null in selected-file scope. Its issue may carry tokens of a worker's
+    /// parsed copy, so jumping and fixing re-scan the file first.</summary>
+    public ProfileDiagnosticIssue? ProfileIssue { get; }
+
+    /// <summary>Game path (with its archive) of the file the issue belongs to.</summary>
+    public string? FileLabel { get; }
+
+    /// <summary>Group header row in whole-profile scope; carries the group's
+    /// first issue but shows only the file name.</summary>
+    public bool IsGroupHeader { get; }
+
+    /// <summary>Whether another row stands for the same issue in the same role.</summary>
+    internal bool ShowsSame(DiagnosticIssueProxy other) =>
+        ReferenceEquals(Issue, other.Issue) && IsGroupHeader == other.IsGroupHeader &&
+        ReferenceEquals(ProfileIssue?.File, other.ProfileIssue?.File);
+
+    public bool ShowFileLabel => ProfileIssue != null && !IsGroupHeader;
 
     public bool IsError => Issue.Severity == DiagnosticSeverity.Error;
 
@@ -30,8 +53,11 @@ public sealed class DiagnosticIssueProxy
 
     /// <summary>Screen-reader name of the location button (EDIT-02). CamelCase
     /// keys and blocks are split into words ("NewViewModel" is a game key, not
-    /// a leaked type name), which reads better than the raw location.</summary>
-    public string GoToLabel => $"Go to {SplitCamelCase(Location)}";
+    /// a leaked type name), which reads better than the raw location. Whole-
+    /// profile rows name their file too, since locations repeat across files.</summary>
+    public string GoToLabel => ProfileIssue != null
+        ? $"Go to {SplitCamelCase(Location)} in {FileLabel}"
+        : $"Go to {SplitCamelCase(Location)}";
 
     private static string SplitCamelCase(string text)
     {
@@ -58,7 +84,7 @@ public sealed class DiagnosticIssueProxy
 
     public string Message => Issue.Message;
 
-    public bool CanFix => Issue.FixKind != DiagnosticFixKind.None;
+    public bool CanFix => !IsGroupHeader && Issue.FixKind != DiagnosticFixKind.None;
 
     public bool HasRelated => Issue.Related != null;
 

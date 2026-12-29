@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
         int selection = ++_formGeneration;
         _diagnosticRawOffset = null;
         _diagnosticReturnIssue = null;
+        _diagnosticReturnProfileIssue = null;
         SelectedRow = row;
         Editor.Text = row?.Entry.File.RawDisplayText;
         Editor.IsEnabled = false;

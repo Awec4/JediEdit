@@ -5,6 +5,11 @@ using JediEdit.Models.Fa;
 
 namespace JediEdit.Services;
 
+/// <summary>Old and new text of a fix, for the batch-fix preview (AUD-06).
+/// Texts are trimmed and capped; they describe the change, they are not the
+/// bytes that will be written beyond the fix itself.</summary>
+public sealed record DiagnosticFixPreview(string OldText, string NewText);
+
 public static partial class FileDiagnosticsService
 {
     /// <summary>Applies an explicit fix. <paramref name="replacementKey"/> overrides
@@ -91,6 +96,210 @@ public static partial class FileDiagnosticsService
 
             default:
                 return false;
+        }
+    }
+
+    /// <summary>The scope a fix acts in, mirroring <see cref="FaDocument"/>:
+    /// the reported block when it is still in the document, else the first
+    /// block of that name, else the top level.</summary>
+    private static List<FaToken> BatchScope(FaDocument document, DiagnosticIssue issue)
+    {
+        if (issue.TargetBlock != null && document.Descendants().Contains(issue.TargetBlock))
+        {
+            return issue.TargetBlock.Children;
+        }
+
+        if (issue.BlockKey != null && document.FindBlock(issue.BlockKey) is { } block)
+        {
+            return block.Children;
+        }
+
+        return document.Tokens;
+    }
+
+    private static List<FaKeyValueToken> Occurrences(FaDocument document, DiagnosticIssue issue) =>
+        issue.Key == null ? [] : BatchScope(document, issue).OfType<FaKeyValueToken>()
+            .Where(kv => kv.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private static List<FaBlockToken> DuplicateBlocks(FaDocument document, DiagnosticIssue issue) =>
+        string.IsNullOrEmpty(issue.Key) ? [] : document.Tokens.OfType<FaBlockToken>()
+            .Where(b => b.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private static bool InDocument(FaDocument document, FaToken? token) =>
+        token != null && document.Descendants().Contains(token);
+
+    /// <summary>Whether a batch may apply this fix without asking again
+    /// (AUD-06): the fix has one possible result and does not depend on a
+    /// guess. Spelling suggestions (key renames, nearest-name values) and
+    /// removals of differing values are left to the single-fix button, as is
+    /// anything whose target no longer matches.</summary>
+    public static bool IsSafeBatchFix(FaDocument document, DiagnosticIssue issue)
+    {
+        switch (issue.FixKind)
+        {
+            case DiagnosticFixKind.None:
+            case DiagnosticFixKind.RenameKey:
+                return false;
+
+            case DiagnosticFixKind.RemoveKey:
+                // A blank key the game reads past, or a key the template does
+                // not know and the game ignores: removing it is the only result.
+                if (issue.Token != null)
+                {
+                    return InDocument(document, issue.Token) &&
+                           issue.Token.Value.Length == 0 && !issue.Token.IsValueQuoted;
+                }
+
+                return Occurrences(document, issue).Count > 0;
+
+            case DiagnosticFixKind.RemoveDuplicateKey:
+            {
+                var occurrences = Occurrences(document, issue);
+                return occurrences.Count > 1 &&
+                       occurrences.TrueForAll(kv => string.Equals(kv.Value, occurrences[0].Value, StringComparison.Ordinal));
+            }
+
+            case DiagnosticFixKind.RemoveDuplicateBlock:
+            {
+                var blocks = DuplicateBlocks(document, issue);
+                return blocks.Count > 1 && blocks.Skip(1).All(b => FaDocument.DeepEquals(blocks[0], b));
+            }
+
+            case DiagnosticFixKind.ApplyCanonicalValue:
+                // Only casing differs: the same token the game already accepts.
+                // A nearest-name replacement is a spelling guess, so it stays
+                // a single fix even when only one name is close.
+                return InDocument(document, issue.Token) && !string.IsNullOrEmpty(issue.CanonicalValue) &&
+                       !string.Equals(issue.Token!.Value, issue.CanonicalValue, StringComparison.Ordinal) &&
+                       string.Equals(issue.Token.Value, issue.CanonicalValue, StringComparison.OrdinalIgnoreCase);
+
+            case DiagnosticFixKind.SplitLines:
+                return issue.SharedLineKeys is { Count: > 0 } &&
+                       BatchScope(document, issue).OfType<FaKeyValueToken>()
+                           .Any(t => LineLayout.IsPairList(t, issue.SharedLineKeys));
+
+            case DiagnosticFixKind.SeparateComment:
+            {
+                if (!InDocument(document, issue.Token))
+                {
+                    return false;
+                }
+
+                var token = issue.Token!;
+                if (token.Value.IndexOf("//", StringComparison.Ordinal) > 0)
+                {
+                    // An error means that the game reads "//" as part of the value, for
+                    // example in a path. Whether a comment was meant is a guess.
+                    return issue.Severity != DiagnosticSeverity.Error;
+                }
+
+                return (!token.IsValueQuoted && token.Value.Length > 0 &&
+                        token.TrailingWhitespace.Length == 0 && token.TrailingComment.Length > 0);
+            }
+
+            default:
+                return false;
+        }
+    }
+
+    private static string PreviewText(string text)
+    {
+        text = text.Trim();
+        const int max = 300;
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    private static string JoinPreview(IEnumerable<string> texts) =>
+        PreviewText(string.Join("\n", texts.Select(t => t.Trim())));
+
+    /// <summary>The old and new text of a fix for the batch preview (AUD-06).</summary>
+    public static DiagnosticFixPreview DescribeBatchFix(FaDocument document, DiagnosticIssue issue)
+    {
+        switch (issue.FixKind)
+        {
+            case DiagnosticFixKind.RemoveKey when issue.Token != null:
+                return new DiagnosticFixPreview(PreviewText(issue.Token.RawText), "(line removed)");
+
+            case DiagnosticFixKind.RemoveKey:
+            {
+                var occurrences = Occurrences(document, issue);
+                return occurrences.Count == 0
+                    ? new DiagnosticFixPreview(issue.Key ?? string.Empty, "(removed)")
+                    : new DiagnosticFixPreview(JoinPreview(occurrences.Select(kv => kv.RawText)), "(removed)");
+            }
+
+            case DiagnosticFixKind.RemoveDuplicateKey:
+            {
+                var occurrences = Occurrences(document, issue);
+                if (occurrences.Count == 0)
+                {
+                    return new DiagnosticFixPreview(issue.Key ?? string.Empty, "(duplicates removed)");
+                }
+
+                var kept = issue.LastValueWins ? occurrences[^1] : occurrences[0];
+                var removed = occurrences.Where(kv => !ReferenceEquals(kv, kept)).Select(kv => kv.RawText);
+                return new DiagnosticFixPreview(JoinPreview(removed), PreviewText(kept.RawText));
+            }
+
+            case DiagnosticFixKind.RemoveDuplicateBlock:
+            {
+                var blocks = DuplicateBlocks(document, issue);
+                return blocks.Count == 0
+                    ? new DiagnosticFixPreview(issue.Key ?? string.Empty, "(duplicates removed)")
+                    : new DiagnosticFixPreview(JoinPreview(blocks.Skip(1).Select(b => b.RawText)),
+                        PreviewText(blocks[0].RawText));
+            }
+
+            case DiagnosticFixKind.ApplyCanonicalValue when issue.Token != null:
+            {
+                var token = issue.Token;
+                string oldText = PreviewText(token.RawText);
+                string value = token.IsValueQuoted ? $"\"{issue.CanonicalValue}\"" : issue.CanonicalValue ?? string.Empty;
+                string newText = PreviewText($"{token.Key}{token.KeySeparator}{value}");
+                return new DiagnosticFixPreview(oldText, newText);
+            }
+
+            case DiagnosticFixKind.RenameKey:
+                return new DiagnosticFixPreview(issue.Key ?? string.Empty,
+                    string.IsNullOrWhiteSpace(issue.Suggestion) ? "(renamed)" : issue.Suggestion);
+
+            case DiagnosticFixKind.SplitLines:
+            {
+                var keys = issue.SharedLineKeys ?? [];
+                var oldLines = new List<string>();
+                var newLines = new List<string>();
+                foreach (var token in BatchScope(document, issue).OfType<FaKeyValueToken>()
+                             .Where(t => LineLayout.IsPairList(t, keys)))
+                {
+                    oldLines.Add(token.RawText);
+                    var (first, pairs) = LineLayout.SplitValue(token.Value);
+                    newLines.Add($"{token.Key}{token.KeySeparator}{first}");
+                    newLines.AddRange(pairs.Select(p => $"{p.Key} {p.Value}"));
+                }
+
+                return oldLines.Count == 0
+                    ? new DiagnosticFixPreview(issue.Key ?? string.Empty, "(split lines)")
+                    : new DiagnosticFixPreview(JoinPreview(oldLines), JoinPreview(newLines));
+            }
+
+            case DiagnosticFixKind.SeparateComment when issue.Token != null:
+            {
+                var token = issue.Token;
+                string after = token.Value;
+                string comment = token.TrailingComment;
+                int at = token.Value.IndexOf("//", StringComparison.Ordinal);
+                if (at > 0)
+                {
+                    comment = token.Value[at..] + token.TrailingWhitespace + token.TrailingComment;
+                    after = token.Value[..at].TrimEnd();
+                }
+
+                string New() => PreviewText(comment.Length > 0 ? $"{token.Key} {after} {comment}" : $"{token.Key} {after}");
+                return new DiagnosticFixPreview(PreviewText(token.RawText), New());
+            }
+
+            default:
+                return new DiagnosticFixPreview(issue.Key ?? string.Empty, issue.Message);
         }
     }
 

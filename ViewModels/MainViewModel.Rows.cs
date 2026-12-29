@@ -317,6 +317,15 @@ public sealed partial class MainViewModel
 
     private void RefreshFileRows(GameFile file, int editedBlock = -1, LoadErrorCheck.BlockIndex? index = null)
     {
+        RefreshFileRowValues(file, editedBlock, index);
+        // Edited and dependent rows carry fresh stored issues now (AUD-01).
+        RefreshProfileDiagnosticIssues();
+    }
+
+    /// <summary>As <see cref="RefreshFileRows"/>, but leaves the whole-profile list to a
+    /// caller that refreshes several files.</summary>
+    private void RefreshFileRowValues(GameFile file, int editedBlock = -1, LoadErrorCheck.BlockIndex? index = null)
+    {
         var previous = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
         if (previous == null) return;
         int oldLength = previous.Entry.ComparedLength;

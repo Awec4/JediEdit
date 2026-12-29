@@ -60,16 +60,20 @@ public class UiVisibilityTests : TempFolderTests
     }
 
     [Fact]
-    public async Task DiagnosticsTab_HiddenWhenNoIssues_ShownWhenIssuesExist()
+    public async Task DiagnosticsTab_ShownWhenProfileHasIssues_EvenForCleanSelectedFile()
     {
         string broken = WriteFile("broken.mbch",
-            "ClassInfo\r\n{\r\n\tname\t\"broken\"\r\n\tclassflagsx\tCFL_NOPICKUPS\r\n}\r\n");
+            "ClassInfo\r\n{\r\n\tname\t\t\"broken\"\r\n\tclassflagsx\tCFL_NOPICKUPS\r\n}\r\n");
         string clean = WriteFile("clean.mbch",
-            "ClassInfo\r\n{\r\n\tname\t\"clean\"\r\n}\r\n");
+            "ClassInfo\r\n{\r\n\tname\t\t\"clean\"\r\n}\r\n");
 
         var vm = CreateVm();
         Load(vm, broken, clean);
-        Assert.False(vm.ShowDiagnosticsTab);
+        // AUD-01: the tab stays reachable through the broken file, so the
+        // whole-profile scope can be opened from a clean file too.
+        Assert.False(vm.HasDiagnostics);
+        Assert.True(vm.ShowDiagnosticsTab);
+        Assert.Contains("Whole profile", vm.DiagnosticsNotice);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.EntryPath == "broken.mbch"));
         Assert.True(vm.HasDiagnostics);
@@ -77,7 +81,7 @@ public class UiVisibilityTests : TempFolderTests
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.EntryPath == "clean.mbch"));
         Assert.False(vm.HasDiagnostics);
-        Assert.False(vm.ShowDiagnosticsTab);
+        Assert.True(vm.ShowDiagnosticsTab);
     }
 
     [Fact]

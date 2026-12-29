@@ -72,7 +72,7 @@ Ctrl+F returns from the related files view first, because the filter is hidden t
 | Ctrl+1 | Form |
 | Ctrl+2 | Raw |
 | Ctrl+3 | Preview |
-| Ctrl+4 | Diagnostics, when the file has any |
+| Ctrl+4 | Diagnostics, when the file or the profile has any |
 | Ctrl+5 | Duplicates, when the file has any |
 | Ctrl+6 | References, when other files can refer to the entry |
 | Alt+Left | Return to the diagnostic you jumped from |
@@ -84,6 +84,12 @@ In **Diagnostics**, each location is a button. Press **Enter** on it to jump to
 that field in the form, or to the exact line in **Raw** when the field is
 hidden or has no form editor. **Alt+Left** returns to the diagnostic, or to the
 editor tab when the issue is fixed. The jump is announced in the status bar.
+The scope radios, the severity list and the text filter above the list are
+ordinary tab stops; in whole-profile scope each location button names its
+file, and **Alt+Left** returns to that file's row. **Fix safe issues...**
+opens a preview whose fixes are checkboxes with old and new text; **Apply
+fixes** is the default button and **Close** cancels without changes. While
+fixes are applied, **Cancel** stops after the current one.
 
 ### On the focused control
 

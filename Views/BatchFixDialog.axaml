@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+        x:Class="JediEdit.Views.BatchFixDialog"
+        x:DataType="vm:BatchFixDialogViewModel"
+        Icon="/Assets/jedi-logo.ico" Title="Fix safe issues"
+        Width="760" Height="520" MinWidth="520" MinHeight="300"
+        WindowStartupLocation="CenterOwner">
+  <Design.DataContext>
+    <vm:BatchFixDialogViewModel />
+  </Design.DataContext>
+  <Window.Styles>
+    <Style Selector="TextBlock.fileGroup">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.fixText">
+      <Setter Property="FontFamily" Value="{DynamicResource EditorFontFamily}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Window.Styles>
+  <Grid Margin="14" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
+    <TextBlock Text="Safe fixes have one possible result and need no guess. Files stay unsaved after applying."
+               TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+    <TextBlock Grid.Row="1" Text="{Binding SummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <ScrollViewer Grid.Row="2" IsEnabled="{Binding !IsApplying}">
+      <ItemsControl Name="FixList" ItemsSource="{Binding Items}" AutomationProperties.Name="Safe fixes">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatchFixItemViewModel">
+            <Grid>
+              <TextBlock Classes="fileGroup" Text="{Binding FileLabel}" IsVisible="{Binding IsGroupHeader}"
+                         AutomationProperties.Name="{Binding AutomationName}" />
+              <CheckBox IsVisible="{Binding !IsGroupHeader}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                        AutomationProperties.Name="{Binding AutomationName}" Margin="0,2">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Location}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource FgSecondary}" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Text="Now:" Foreground="{DynamicResource FgSecondary}" />
+                    <SelectableTextBlock Grid.Column="1" Classes="fixText" Text="{Binding OldText}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Text="After:" Foreground="{DynamicResource FgSecondary}" />
+                    <SelectableTextBlock Grid.Column="1" Classes="fixText" Text="{Binding NewText}" />
+                  </Grid>
+                </StackPanel>
+              </CheckBox>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <StackPanel Grid.Row="3" Spacing="6">
+      <ProgressBar Maximum="{Binding FixCount}" Value="{Binding Progress, Mode=OneWay}" IsVisible="{Binding IsApplying}"
+                   AutomationProperties.Name="Applying fixes" />
+      <!-- A skipped fix adds a line, so a long report scrolls. -->
+      <ScrollViewer MaxHeight="120">
+        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </ScrollViewer>
+    </StackPanel>
+    <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+      <Button Content="Undo batch" Command="{Binding UndoFixesCommand}" IsVisible="{Binding CanUndo}"
+              AutomationProperties.Name="Undo the batch fixes just applied" />
+      <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsApplying}"
+              HorizontalAlignment="Right" AutomationProperties.Name="Stop applying fixes" />
+      <Button Grid.Column="2" Content="Apply fixes" Classes="accent" IsDefault="True" IsEnabled="{Binding CanApply}"
+              Command="{Binding ApplyFixesCommand}" AutomationProperties.Name="Apply the ticked safe fixes" />
+      <Button Grid.Column="3" Content="Close" IsCancel="True" Click="OnClose"
+              AutomationProperties.Name="Close without applying more fixes" />
+    </Grid>
+  </Grid>
+</Window>

@@ -138,6 +138,21 @@ public static class InteractionHelper
         return (dialogViewModel.BuildSettings(), dialogViewModel.SelectedActiveProfile, finalProfiles);
     }
 
+    /// <summary>Shows the safe-fix batch preview (AUD-06); returns false when
+    /// no window is available to show it in.</summary>
+    public static async Task<bool> ShowBatchFixDialogAsync(BatchFixDialogViewModel viewModel)
+    {
+        var topLevel = GetTopLevelProvider?.Invoke();
+        if (topLevel is not Window owner)
+        {
+            return false;
+        }
+
+        var dialog = new BatchFixDialog { DataContext = viewModel };
+        await dialog.ShowDialog(owner);
+        return true;
+    }
+
     public static async Task<bool> ConfirmAsync(string title, string message)
     {
         var topLevel = GetTopLevelProvider?.Invoke();

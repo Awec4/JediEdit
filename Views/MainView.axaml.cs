@@ -41,6 +41,14 @@ public partial class MainView : UserControl
         // The raw editor consumes Alt+Left as word navigation while bubbling,
         // so the diagnostic return shortcut is claimed on the way down.
         AddHandler(KeyDownEvent, OnReturnShortcut, RoutingStrategies.Tunnel);
+        // Rebuilding the pane rows while the tab is shown replaces containers
+        // made while it was hidden; those can keep a stale disabled state
+        // from a jump command that was executing at the time (AUD-01).
+        // Lists inside the tabs raise the same event.
+        EditorTabs.SelectionChanged += (_, e) =>
+        {
+            if (e.Source == EditorTabs && EditorTabs.SelectedItem == DiagnosticsTab) _vm?.ShowDiagnosticsPane();
+        };
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
     }
@@ -273,10 +281,10 @@ public partial class MainView : UserControl
     }
 
     /// <summary>Alt+Left: back to the Diagnostics tab and the location button
-    /// the user jumped from (EDIT-02).</summary>
+    /// the user jumped from (EDIT-02, whole profile AUD-01).</summary>
     public void ReturnToDiagnostics()
     {
-        if (_vm is not { } vm || !vm.TakeDiagnosticReturn(out var issue) || issue == null)
+        if (_vm is not { } vm || !vm.TakeDiagnosticReturn(out var issue, out var profile) || issue == null)
         {
             _vm?.ShowTransientStatus("No diagnostic to return to.");
             return;
@@ -286,12 +294,26 @@ public partial class MainView : UserControl
         // issue and hide the tab.
         if (DiagnosticsTab.IsVisible) DiagnosticsTab.Focus(NavigationMethod.Tab);
         if (DiagnosticsTab.IsVisible) EditorTabs.SelectedItem = DiagnosticsTab;
-        Dispatcher.UIThread.Post(() =>
+        int attempts = 0;
+        Dispatcher.UIThread.Post(FocusReturn, DispatcherPriority.Background);
+        return;
+
+        void FocusReturn()
         {
-            if (DiagnosticsTab.IsVisible && Diagnostics.FocusIssue(issue)) return;
+            // A fixed profile issue must not lead to an equal one elsewhere. The selected-file
+            // list has no profile rows, in case the scope was switched since the jump.
+            if (DiagnosticsTab.IsVisible && (profile != null && vm.IsWholeProfileDiagnostics
+                    ? Diagnostics.FocusIssue(profile) : Diagnostics.FocusIssue(issue))) return;
+            // The tab presenter may not have realized the pane containers yet.
+            if (DiagnosticsTab.IsVisible && attempts++ < 5)
+            {
+                Dispatcher.UIThread.Post(FocusReturn, DispatcherPriority.Background);
+                return;
+            }
+
             FocusEditor();
             vm.ShowTransientStatus($"{issue.Location} is no longer reported.");
-        }, DispatcherPriority.Background);
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

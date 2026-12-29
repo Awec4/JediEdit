@@ -256,17 +256,18 @@ blocks, including the absolute block number when checking one anonymous block.
 Each task links to its origin in the [December audit](../archive/audit-2026-12-25.md) or the
 [27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
-single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22)
-and Chunk B (AUD-16) are Done (29 December 2026); the rest below is not yet implemented.
+single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22),
+Chunk B (AUD-16) and Chunk C (AUD-01, AUD-06) are Done (29 December 2026); the rest below is not yet
+implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUD-01 | Ready | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
+| AUD-01 | Done | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
 | AUD-02 | Done | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
 | AUD-03 | Ready | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
 | AUD-04 | Ready | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
 | AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
-| AUD-06 | Ready | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
+| AUD-06 | Done | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
 | AUD-07 | Ready | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
 | AUD-08 | Ready | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
 | AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
@@ -292,7 +293,9 @@ and Chunk B (AUD-16) are Done (29 December 2026); the rest below is not yet impl
    informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
    Chunks A and B are Done (29 December 2026).
 2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait.
-3. AUD-16 is Done, so AUD-01, AUD-06, AUD-08 and AUD-12 can use its codes.
+3. AUD-16 is Done, so AUD-08 and AUD-12 can use its codes. Chunk C (AUD-01, AUD-06) is Done
+   (29 December 2026); its batch undo is per-batch snapshots, so AUD-06 did not have to wait
+   for the general undo history in AUD-18.
 4. AUD-11 and AUD-14 serve rare cases and can wait.
 
 ### AUD-01 Profile-wide problems
@@ -301,15 +304,26 @@ and Chunk B (AUD-16) are Done (29 December 2026); the rest below is not yet impl
 diagnostics list covers the selected file only.
 Origin: [UI](../archive/audit-2026-12-25.md#1-ui-design).
 
-- [ ] Keep the issues found by the background checks instead of only their counts, with a
+- [x] Keep the issues found by the background checks instead of only their counts, with a
   limit on stored issues and a note when it is reached.
-- [ ] Add a scope switch to **Diagnostics**: selected file or whole profile. Filter by
+- [x] Add a scope switch to **Diagnostics**: selected file or whole profile. Filter by
   severity and text. Group by file.
-- [ ] Reuse the jump and return from EDIT-02. Check the file again before jumping when it
+- [x] Reuse the jump and return from EDIT-02. Check the file again before jumping when it
   changed.
-- [ ] Say while the checks are still running that the list is incomplete.
-- [ ] Test two files with the same key, a filtered-out row, an edit that removes a problem, a
+- [x] Say while the checks are still running that the list is incomplete.
+- [x] Test two files with the same key, a filtered-out row, an edit that removes a problem, a
   profile switch during the checks, and use by keyboard only.
+
+Done on 29 December 2026. `RowIssues` keeps the issues of the last check per row, and the
+pane aggregates them (deduplicated, profile order, capped at 10,000 with a note) behind the
+scope switch, severity and text filters. The Diagnostics tab stays shown while the profile
+has problems, so the switch is reachable from a clean file. Jumping to a profile issue
+opens its entry, re-scans its file and jumps to the freshest matching issue (or reports
+that it is no longer reported); Alt+Left returns to that file's row. Showing the tab
+rebuilds its rows, which also drops button containers made while a jump command was
+executing. [ProfileDiagnosticsTests](../../JediEdit.Tests/ProfileDiagnosticsTests.cs) and
+the profile case in [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Diagnostics.cs)
+cover the acceptance checks, including the cap and a profile switch during checks.
 
 Excluded: field search (EDIT-12), state texts and header contrast (EDIT-04), other
 contrast (PLAT-03) and new names for the save buttons.
@@ -395,15 +409,26 @@ Excluded: a separate parser rules page, since these rules are in the generated p
 [ApplyFix](../../Services/FileDiagnosticsService.Fixes.cs) applies one fix to one file. Origin:
 [workflows](../archive/audit-2026-12-25.md#6-implemented-features).
 
-- [ ] Mark fix kinds as safe only when they have one possible result that does not depend on
+- [x] Mark fix kinds as safe only when they have one possible result that does not depend on
   a guess. Leave spelling suggestions and removals of differing values out.
-- [ ] List the safe fixes of the chosen files by file, with old and new text. All can be
+- [x] List the safe fixes of the chosen files by file, with old and new text. All can be
   unticked one by one.
-- [ ] Apply them one at a time and scan again after each, because a fix can change other
+- [x] Apply them one at a time and scan again after each, because a fix can change other
   issues. Skip and report a fix that no longer applies.
-- [ ] Leave the files unsaved and offer to undo the whole batch.
-- [ ] Test two fixes in one block, a file edited while the preview is open, cancel and undo.
+- [x] Leave the files unsaved and offer to undo the whole batch.
+- [x] Test two fixes in one block, a file edited while the preview is open, cancel and undo.
   Text outside the fixes must stay the same.
+
+Done on 29 December 2026. `IsSafeBatchFix` admits blank and unknown key removals, duplicate
+removals only when every value (or block) is identical, casing-only canonical values, line
+splits and comment separation; renames and nearest-name values stay single fixes. The
+preview dialog lists old and new text per file with a checkbox per fix. Applying re-scans
+the file after each fix, re-checks safety and skips stale items with a reason; files stay
+unsaved. Undo restores per-file pre-batch snapshots through the raw-edit path (skipping
+files changed since), which is batch-local and does not replace AUD-18.
+[BatchFixTests](../../JediEdit.Tests/BatchFixTests.cs) covers classification, preview,
+two fixes in one block, a stale fix after an edit while the preview is open, cancel, undo
+and unticking in the dialog.
 
 Excluded: bulk edits (EDIT-15) and opening nested folders (EDIT-09).
 
@@ -612,6 +637,7 @@ Origin: [documentation](../research/code-and-plans-audit-2026-12-27.md#documenta
 ### AUD-18 Undo and redo
 
 Form commits have no undo. The raw editor only has its own while text is being typed.
+The batch undo of AUD-06 only restores applied batches; it is not this history.
 
 - [ ] Keep a history per file with the text before and after, the entry and the time. Limit it
   to 100 steps and 16 MiB per file, and drop the oldest.

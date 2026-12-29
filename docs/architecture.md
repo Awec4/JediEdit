@@ -91,6 +91,15 @@ keep edits byte-stable.
    - Each grid caches text widths until the profile changes. Saved widths bypass
      measurement and automatic sizing stops at the column maximum.
    - Tests can await `MainViewModel.RowChecks`.
+   - Each check also stores its issues on the row (`RowIssues.Issues`). The
+     Diagnostics pane's whole-profile scope (AUD-01) aggregates them per file
+     behind a 10,000-issue cap; stored tokens come from a worker's copy, so
+     jumping or fixing a profile issue re-scans its file and matches a fresh
+     issue first. Batch safe fixes (AUD-06, `MainViewModel.BatchFixes.cs`)
+     preview from a live scan, apply one fix at a time with a re-scan of its
+     entry before each, and undo from per-file pre-batch snapshots of up to ten batches. Items match by
+     token or block identity, never by equal text. The work runs on the UI thread in
+     short slices so that it can show progress and be canceled.
 3. **Select.** Selecting a row loads `GameFile.Document` (parsing on first access),
    fills the raw editor from `CurrentText`, builds the form, and refreshes
    diagnostics.

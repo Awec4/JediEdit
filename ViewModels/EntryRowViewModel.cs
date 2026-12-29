@@ -233,6 +233,11 @@ public sealed class EntryRowViewModel : ViewModelBase
     private string? _entryName;
     private RowIssues _issues = RowIssues.None;
 
+    /// <summary>The issues of the last completed check (AUD-01). Worker checks
+    /// scan a parsed copy, so their tokens are not usable in the live document;
+    /// jumping or fixing re-scans the file first.</summary>
+    internal IReadOnlyList<DiagnosticIssue> StoredIssues => _issues.Issues;
+
     private void ApplyColumns(IReadOnlyDictionary<string, string> values, string? entryName)
     {
         _columns = values;
@@ -343,10 +348,13 @@ internal sealed record RowValues(
     IReadOnlyDictionary<string, string>? Columns, string? EntryName, RowIssues? Issues, string? Shadow,
     IReadOnlyList<(string Field, string Value)> Duplicates);
 
-/// <summary>What the grid shows about a row's diagnostics.</summary>
-internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajor, string MajorTooltip, string SortKey)
+/// <summary>What the grid shows about a row's diagnostics, plus the issues
+/// themselves so the whole-profile diagnostics list (AUD-01) can reuse the
+/// background checks instead of scanning again.</summary>
+internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajor, string MajorTooltip, string SortKey,
+    IReadOnlyList<DiagnosticIssue> Issues)
 {
-    public static readonly RowIssues None = new(string.Empty, false, false, string.Empty, "0");
+    public static readonly RowIssues None = new(string.Empty, false, false, string.Empty, "0", []);
 
     public static RowIssues From(IReadOnlyList<DiagnosticIssue> diagnostics)
     {
@@ -360,6 +368,7 @@ internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajo
             major.Count > 0,
             string.Join("\n", major.Select(i => $"{i.Location} ({i.Code}): {i.Message}")),
             (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
-                .ToString(System.Globalization.CultureInfo.InvariantCulture));
+                .ToString(System.Globalization.CultureInfo.InvariantCulture),
+            diagnostics);
     }
 }

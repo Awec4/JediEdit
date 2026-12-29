@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -8,6 +9,29 @@ using ReactiveUI;
 using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
+
+/// <summary>Which files the Diagnostics pane lists (AUD-01).</summary>
+public enum DiagnosticScope
+{
+    SelectedFile,
+    WholeProfile
+}
+
+/// <summary>Severity filter of the Diagnostics pane (AUD-01).</summary>
+public enum DiagnosticSeverityFilter
+{
+    All,
+    Errors,
+    Warnings,
+    Information
+}
+
+/// <summary>One issue kept from the background row checks (AUD-01). The row's
+/// file revision is the one the check read; a different current revision means
+/// the file changed since, so it is checked again before jumping. The occurrence counts
+/// the equal issues before it in the same row.</summary>
+public sealed record ProfileDiagnosticIssue(
+    GameFile File, EntryRowViewModel Row, DiagnosticIssue Issue, int FileRevision, int Occurrence = 0);
 
 /// <summary>Where a diagnostic jump landed (EDIT-02).</summary>
 public enum DiagnosticJumpKind
@@ -72,6 +96,78 @@ public sealed partial class MainViewModel
         return DiagnosticJumpKind.RawText;
     }
 
+    private ProfileDiagnosticIssue? _diagnosticReturnProfileIssue;
+
+    /// <summary>The whole-profile entry a jump started from, so Alt+Left can
+    /// find its row again even when another file reports the same location.</summary>
+    internal ProfileDiagnosticIssue? DiagnosticReturnProfileIssue => _diagnosticReturnProfileIssue;
+
+    /// <summary>Jump command target: a selected-file issue jumps in place; a
+    /// whole-profile issue opens its entry first (AUD-01).</summary>
+    internal async Task<DiagnosticJumpKind> NavigateToDiagnosticAsync(DiagnosticIssue issue)
+    {
+        var profile = FindProfileIssue(issue);
+        if (profile != null && !ReferenceEquals(profile.Row, _selectedRow))
+        {
+            return await NavigateToProfileDiagnosticAsync(profile);
+        }
+
+        // The scan of the selected entry has the live tokens of the same occurrence.
+        var kind = NavigateToDiagnostic(profile == null ? issue : MatchFreshIssue(profile) ?? issue);
+        _diagnosticReturnProfileIssue = kind == DiagnosticJumpKind.None ? null : profile;
+        return kind;
+    }
+
+    /// <summary>Opens the entry a stored profile issue belongs to, checks its
+    /// file again and jumps to the freshest matching issue. Tokens of stored
+    /// issues come from a worker's parsed copy (or predate an edit), so they
+    /// are never followed directly; when no fresh issue matches any more,
+    /// nothing is jumped to.</summary>
+    internal async Task<DiagnosticJumpKind> NavigateToProfileDiagnosticAsync(ProfileDiagnosticIssue profile)
+    {
+        var row = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, profile.File) &&
+                        r.Entry.BlockIndex == profile.Row.Entry.BlockIndex &&
+                        r.Entry.BlockPath == profile.Row.Entry.BlockPath)
+            ?? _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, profile.File));
+        if (row == null || !await OpenEntryAsync(row))
+        {
+            return DiagnosticJumpKind.None;
+        }
+
+        // Opening the entry re-scanned its file (RefreshDiagnostics), which is
+        // the re-check for files edited since the stored issue.
+        if (MatchFreshIssue(profile) is not { } fresh)
+        {
+            _diagnosticReturnProfileIssue = null;
+            Announce($"{profile.Issue.Location} is no longer reported.");
+            return DiagnosticJumpKind.None;
+        }
+
+        var kind = NavigateToDiagnostic(fresh);
+        if (kind != DiagnosticJumpKind.None)
+        {
+            _diagnosticReturnProfileIssue = profile;
+        }
+
+        return kind;
+    }
+
+    /// <summary>The freshest selected-file issue matching a stored one: the same occurrence
+    /// of an equal issue first, then the same code, location and key.</summary>
+    internal DiagnosticIssue? MatchFreshIssue(ProfileDiagnosticIssue profile)
+    {
+        var stored = profile.Issue;
+        var similar = DiagnosticIssues.Where(i => i.Code == stored.Code && i.Location == stored.Location &&
+                                                  i.Key == stored.Key).ToList();
+        return similar.Where(i => i.Message == stored.Message).ElementAtOrDefault(profile.Occurrence)
+            ?? similar.FirstOrDefault(i => i.Message == stored.Message)
+            ?? similar.FirstOrDefault();
+    }
+
+    /// <summary>The stored profile entry a displayed issue object came from.</summary>
+    internal ProfileDiagnosticIssue? FindProfileIssue(DiagnosticIssue issue) =>
+        _profileDiagnosticIssues.FirstOrDefault(p => ReferenceEquals(p.Issue, issue));
+
     /// <summary>True while a jump can still be returned from.</summary>
     internal bool HasDiagnosticReturn => _diagnosticReturnIssue != null;
 
@@ -132,7 +228,16 @@ public sealed partial class MainViewModel
     {
         issue = _diagnosticReturnIssue;
         _diagnosticReturnIssue = null;
+        _diagnosticReturnProfileIssue = null;
         return issue != null;
+    }
+
+    /// <summary>As <see cref="TakeDiagnosticReturn(out DiagnosticIssue)"/>, also
+    /// handing back the whole-profile entry the jump started from (AUD-01).</summary>
+    internal bool TakeDiagnosticReturn(out DiagnosticIssue? issue, out ProfileDiagnosticIssue? profileIssue)
+    {
+        profileIssue = _diagnosticReturnProfileIssue;
+        return TakeDiagnosticReturn(out issue);
     }
 
     private sealed record FieldCandidate(

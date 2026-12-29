@@ -94,6 +94,8 @@ public sealed partial class MainViewModel
             row.NeedsColumns = row.NeedsChecks = _templateService.FindForFile(row.Entry.File.EntryPath) != null;
         }
 
+        // The checks refresh the whole-profile list; the selected file is not part of them.
+        RefreshDiagnostics();
         StartRowChecks();
         UpdateStatus();
     }
@@ -152,6 +154,7 @@ public sealed partial class MainViewModel
         _rowGeneration++;
         _formGeneration++;
         _activeProfile = null;
+        ClearBatchUndo();
         SelectedRow = null;
         IsFormLoading = false;
         RebuildRows();
@@ -169,6 +172,8 @@ public sealed partial class MainViewModel
             row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
         }
 
+        // The game may have changed, and with it the issues of both Diagnostics scopes.
+        RefreshDiagnostics();
         UpdateStatus();
     }
 

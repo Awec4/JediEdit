@@ -190,6 +190,7 @@ public sealed partial class MainViewModel
     public void SetActiveProfile(GameProfile profile)
     {
         _activeProfile = profile;
+        ClearBatchUndo();
         SelectedRow = null;
         RebuildRows();
     }
@@ -262,6 +263,7 @@ public sealed partial class MainViewModel
 
         var profile = new GameProfile(settings);
         _activeProfile = profile;
+        ClearBatchUndo();
         SelectedRow = null;
         IsFormLoading = false;
         IsBusy = true;
