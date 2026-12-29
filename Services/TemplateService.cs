@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using JediEdit.Models.Game;
 
@@ -712,28 +713,79 @@ public sealed class TemplateService
     public EnumData? ResolveEnum(string? enumRef) => _enums.GetEnum(enumRef);
 
     /// <summary>Finds a dynamic-field prototype whose regex matches the key.</summary>
-    public FieldTemplate? FindDynamicField(FormatTemplate template, string key)
+    public FieldTemplate? FindDynamicField(FormatTemplate template, string key) =>
+        FindDynamicFieldFor(template, key);
+
+    /// <summary>The one dynamic-field lookup used by the form, validation, comparison
+    /// and MCP tools. Copies every property of the prototype, then sets the key and
+    /// label; templates are immutable after loading, so nested lists stay shared.
+    /// DynamicField_CopiesEveryWritableProperty fails if a new schema property is
+    /// left out of this copy. Explicit assignments keep the per-token scan path
+    /// free of reflection.</summary>
+    internal static FieldTemplate? FindDynamicFieldFor(FormatTemplate template, string key)
     {
         foreach (var dynamic in template.DynamicFields)
         {
             if (System.Text.RegularExpressions.Regex.IsMatch(
                     key, dynamic.Pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             {
+                var prototype = dynamic.Field;
                 return new FieldTemplate
                 {
                     Field = key,
+                    Aliases = prototype.Aliases,
                     Label = PrettifyKey(key),
-                    Type = dynamic.Field.Type,
-                    EnumRef = dynamic.Field.EnumRef,
-                    StandaloneValues = dynamic.Field.StandaloneValues,
-                    RefKind = dynamic.Field.RefKind,
-                    RefGames = dynamic.Field.RefGames,
-                    Multi = dynamic.Field.Multi,
-                    Unquoted = dynamic.Field.Unquoted,
-                    Description = dynamic.Field.Description,
-                    Games = dynamic.Field.Games,
-                    VisibleWhen = dynamic.Field.VisibleWhen,
-                    VariantGroup = dynamic.Field.VariantGroup
+                    Type = prototype.Type,
+                    SpaceSeparated = prototype.SpaceSeparated,
+                    MaxTokens = prototype.MaxTokens,
+                    BlockNames = prototype.BlockNames,
+                    MaxBlocks = prototype.MaxBlocks,
+                    AppliesTo = prototype.AppliesTo,
+                    EnumRef = prototype.EnumRef,
+                    StandaloneValues = prototype.StandaloneValues,
+                    AllowOtherValues = prototype.AllowOtherValues,
+                    MinLevel = prototype.MinLevel,
+                    OmittedLevel = prototype.OmittedLevel,
+                    MaxLevel = prototype.MaxLevel,
+                    Multi = prototype.Multi,
+                    Quoted = prototype.Quoted,
+                    Unquoted = prototype.Unquoted,
+                    Leading = prototype.Leading,
+                    Repeated = prototype.Repeated,
+                    PerOccurrence = prototype.PerOccurrence,
+                    Collapsible = prototype.Collapsible,
+                    Required = prototype.Required,
+                    AllowBlank = prototype.AllowBlank,
+                    RequiredWhen = prototype.RequiredWhen,
+                    OptionalWhen = prototype.OptionalWhen,
+                    Unique = prototype.Unique,
+                    UniqueIgnoreWhen = prototype.UniqueIgnoreWhen,
+                    WarningLength = prototype.WarningLength,
+                    WarningPrefix = prototype.WarningPrefix,
+                    MaxLength = prototype.MaxLength,
+                    LengthUnit = prototype.LengthUnit,
+                    StoreEnumIndex = prototype.StoreEnumIndex,
+                    Default = prototype.Default,
+                    Min = prototype.Min,
+                    Max = prototype.Max,
+                    Regex = prototype.Regex,
+                    Description = prototype.Description,
+                    Games = prototype.Games,
+                    BlockName = prototype.BlockName,
+                    HeaderValue = prototype.HeaderValue,
+                    ComponentLabels = prototype.ComponentLabels,
+                    WholeNumbers = prototype.WholeNumbers,
+                    StartIndex = prototype.StartIndex,
+                    Numbering = prototype.Numbering,
+                    BlockNamesFrom = prototype.BlockNamesFrom,
+                    Marker = prototype.Marker,
+                    SubclassesField = prototype.SubclassesField,
+                    HideInForm = prototype.HideInForm,
+                    RefKind = prototype.RefKind,
+                    RefGames = prototype.RefGames,
+                    VisibleWhen = prototype.VisibleWhen,
+                    VariantGroup = prototype.VariantGroup,
+                    Fields = prototype.Fields
                 };
             }
         }
@@ -741,14 +793,28 @@ public sealed class TemplateService
         return null;
     }
 
+    // Split before each uppercase letter (after '_' becomes a space), trim the
+    // parts and drop empties: "WP_FooFlags" -> "W P Foo Flags". Handwritten so
+    // the per-token dynamic lookup does not pay for a regex split.
     private static string PrettifyKey(string key)
     {
-        var parts = System.Text.RegularExpressions.Regex
-            .Split(key.Replace("_", " "), @"(?<!^)(?=[A-Z])")
-            .Select(w => w.Trim())
-            .Where(w => w.Length > 0)
-            .ToArray();
-        return string.Join(" ", parts);
+        string spaced = key.Replace('_', ' ');
+        var parts = new List<string>();
+        var current = new StringBuilder();
+        for (int i = 0; i < spaced.Length; i++)
+        {
+            char c = spaced[i];
+            if (i > 0 && c is >= 'A' and <= 'Z')
+            {
+                parts.Add(current.ToString());
+                current.Clear();
+            }
+
+            current.Append(c);
+        }
+
+        parts.Add(current.ToString());
+        return string.Join(" ", parts.Select(p => p.Trim()).Where(p => p.Length > 0));
     }
 
     public FieldOptions GetFieldOptions(FieldTemplate field)

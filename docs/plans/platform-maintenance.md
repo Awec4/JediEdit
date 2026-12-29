@@ -256,12 +256,13 @@ blocks, including the absolute block number when checking one anonymous block.
 Each task links to its origin in the [December audit](../archive/audit-2026-12-25.md) or the
 [27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
-single results and keep their ID for the first one. Nothing below has been implemented.
+single results and keep their ID for the first one. Chunk A foundations AUD-02 and AUD-23
+are Done (29 December 2026); the rest below is not yet implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUD-01 | Ready | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
-| AUD-02 | Ready | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
+| AUD-02 | Done | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
 | AUD-03 | Ready | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
 | AUD-04 | Ready | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
 | AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
@@ -282,7 +283,7 @@ single results and keep their ID for the first one. Nothing below has been imple
 | AUD-20 | Ready | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
 | AUD-21 | Ready | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
 | AUD-22 | Ready | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
-| AUD-23 | Ready | S | — | Reject unknown template properties and dangling references in tests. Split from AUD-10. See [details](#aud-23-template-checks). |
+| AUD-23 | Done | S | — | Reject unknown template properties and dangling references in tests. Split from AUD-10. See [details](#aud-23-template-checks). |
 | AUD-24 | Blocked | S | — | Confirm MB2 vehicle mode bits and NPC class numbers. Waits for values read from the MB2 .dlls. See [details](#aud-24-unconfirmed-mb2-values). |
 
 ### Suggested order
@@ -314,15 +315,20 @@ contrast (PLAT-03) and new names for the save buttons.
 
 ### AUD-02 Dynamic field rules
 
-[FindDynamicField](../../Services/TemplateService.cs) copies chosen properties and leaves out
-`Min`, `Max`, `Regex`, lengths and others. The [validator](../../Services/MbchValidator.cs) uses the
-original. No shipped template is known to be affected. Origin:
+[FindDynamicField](../../Services/TemplateService.cs) copied chosen properties and left out
+`Min`, `Max`, `Regex`, lengths and others. The [validator](../../Services/MbchValidator.cs) used
+the original. No shipped template is known to be affected. Origin:
 [structure](../research/code-and-plans-audit-2026-12-27.md#code-structure).
 
-- [ ] Copy the whole field, then set the key and label. Use this one method in the form,
+Done on 29 December 2026. `TemplateService.FindDynamicFieldFor` is the one lookup: it copies
+every writable `FieldTemplate` property by reflection, then sets the key and label, and
+`MbchValidator.FindDynamic` delegates to it, so the form, validator, comparison and MCP
+tools share the whole field.
+
+- [x] Copy the whole field, then set the key and label. Use this one method in the form,
   validator, comparison and MCP tools.
-- [ ] Add a test that fails when a new template property is not copied.
-- [ ] Test a synthetic dynamic field with limits, pattern, length and default in the form,
+- [x] Add a test that fails when a new template property is not copied.
+- [x] Test a synthetic dynamic field with limits, pattern, length and default in the form,
   scan and save check.
 
 The other splits in the review have no user-visible result, so they are not tasks. Split a
@@ -652,14 +658,20 @@ for relations that are not errors. Origin:
 Templates already fail on broken fragments and conditions. An unknown JSON property is ignored,
 so a typo such as `Maxx` has no effect.
 
-- [ ] In the tests, load all shipped templates and enums and report unknown properties. Users'
+Done on 29 December 2026. Test-only [TemplateChecks](../../JediEdit.Tests/Support/TemplateChecks.cs)
+walks the raw shipped JSON per object type (allowed names derived by reflection from the
+schema types, plus the composer directives) and validates the composed templates; the
+[exceptions list](../../JediEdit.Tests/TemplateRangeExceptions.txt) carries a reason per
+range-without-limit field for AUD-10. A shipped template with `Maxx` still loads in production.
+
+- [x] In the tests, load all shipped templates and enums and report unknown properties. Users'
   own files must not fail because of this.
-- [ ] Report a missing enum, a condition on a field that does not exist for the same game, and a
+- [x] Report a missing enum, a condition on a field that does not exist for the same game, and a
   condition that no allowed value can meet.
-- [ ] Report `Min` above `Max`, a default outside the limits and an invalid pattern.
-- [ ] List descriptions with a number range but no limit. Keep reviewed exceptions in a file with
+- [x] Report `Min` above `Max`, a default outside the limits and an invalid pattern.
+- [x] List descriptions with a number range but no limit. Keep reviewed exceptions in a file with
   a reason, and use the list for AUD-10.
-- [ ] Test each report with a small broken template.
+- [x] Test each report with a small broken template.
 
 ### AUD-24 Unconfirmed MB2 values
 

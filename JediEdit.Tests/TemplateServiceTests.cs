@@ -1,4 +1,6 @@
 using System.IO;
+using System.Reflection;
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using Xunit;
@@ -348,6 +350,95 @@ public class TemplateServiceTests : TempFolderTests
         await vm.InitializeAsync();
         await vm.InitializeAsync();
         Assert.Contains("formats/nameless.json", Assert.Single(notices));
+    }
+
+    [Fact]
+    public void DynamicField_CopiesEveryWritableProperty()
+    {
+        var prototype = new FieldTemplate { Field = "proto", Label = "Proto" };
+        var writable = typeof(FieldTemplate)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanWrite && p.GetIndexParameters().Length == 0)
+            .ToArray();
+        object? DummyValue(PropertyInfo property) => property.PropertyType switch
+        {
+            Type t when t == typeof(string) => "x",
+            Type t when t == typeof(bool) => true,
+            Type t when t == typeof(int) => 3,
+            Type t when t == typeof(int?) => 7,
+            Type t when t == typeof(double?) => 1.5,
+            Type t when t == typeof(List<string>) => new List<string> { "a" },
+            Type t when t == typeof(List<EnumValue>) => new List<EnumValue> { new("v", "V") },
+            Type t when t == typeof(List<FieldTemplate>) => new List<FieldTemplate> { new() { Field = "child" } },
+            Type t when t == typeof(FieldVisibilityCondition) => new FieldVisibilityCondition { Field = "other" },
+            _ => Fail(property)
+        };
+
+        static object? Fail(PropertyInfo property)
+        {
+            Assert.Fail($"Add a dummy value for new FieldTemplate property {property.Name} ({property.PropertyType}).");
+            return null;
+        }
+
+        foreach (var property in writable)
+            property.SetValue(prototype, DummyValue(property));
+        prototype.Field = "proto";
+        prototype.Label = "Proto";
+
+        var template = new FormatTemplate
+        {
+            Format = "synthetic",
+            DynamicFields = [new DynamicFieldTemplate { Pattern = "^WP_", Field = prototype }]
+        };
+        var clone = LoadTemplates().FindDynamicField(template, "WP_FooFlags");
+
+        Assert.NotNull(clone);
+        Assert.Equal("WP_FooFlags", clone.Field);
+        Assert.Equal("W P Foo Flags", clone.Label);
+        Assert.Equal("proto", prototype.Field);
+        foreach (var property in writable.Where(p => p.Name is not ("Field" or "Label")))
+            Assert.Equal(property.GetValue(prototype), property.GetValue(clone));
+    }
+
+    [Fact]
+    public void DynamicField_WithLimitsPatternLengthAndDefault_AppliesInScanAndSaveCheck()
+    {
+        var template = new FormatTemplate
+        {
+            Format = "synthetic",
+            Extensions = [".synthetic"],
+            Header = new TemplateHeaderRef { TopLevel = true },
+            DynamicFields =
+            [
+                new DynamicFieldTemplate
+                {
+                    Pattern = "^dyn",
+                    Field = new FieldTemplate
+                    {
+                        Field = "dynProto", Type = "int", Min = 0, Max = 10,
+                        Regex = "^[0-9]+$", MaxLength = 2, Default = "5", Description = "Synthetic."
+                    }
+                }
+            ]
+        };
+        var enums = new EnumDataService(Path.Combine(_dir, "enums"));
+        var field = MbchValidator.FindField(template, "dynValue");
+        Assert.NotNull(field);
+        Assert.Equal("dynValue", field.Field);
+        Assert.Equal(0, field.Min);
+        Assert.Equal(10, field.Max);
+        Assert.Equal("^[0-9]+$", field.Regex);
+        Assert.Equal(2, field.MaxLength);
+        Assert.Equal("5", field.Default);
+
+        var document = FaParser.Parse("dynValue 999\ndynOther xyz\n");
+        var validation = MbchValidator.Validate(document, template, enums, document.Serialize());
+        Assert.Contains(validation, i => i.Field == "dynValue" && i.Message.Contains("maximum"));
+        Assert.Contains(validation, i => i.Field == "dynOther");
+
+        var scan = FileDiagnosticsService.Scan(document, template, enums);
+        Assert.Contains(scan, i => i.Key == "dynValue");
+        Assert.Contains(scan, i => i.Key == "dynOther");
     }
 
     [Fact]

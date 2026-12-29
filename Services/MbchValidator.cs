@@ -700,16 +700,8 @@ public static class MbchValidator
                ?? FindDynamic(template, key);
     }
 
-    private static FieldTemplate? FindDynamic(FormatTemplate template, string key)
-    {
-        foreach (var dynamic in template.DynamicFields)
-        {
-            if (Regex.IsMatch(key, dynamic.Pattern, RegexOptions.IgnoreCase))
-            {
-                return dynamic.Field;
-            }
-        }
-
-        return null;
-    }
+    // The validator uses the same whole-field copy as the form, comparison and
+    // MCP tools (AUD-02), instead of the prototype with its own key and label.
+    private static FieldTemplate? FindDynamic(FormatTemplate template, string key) =>
+        TemplateService.FindDynamicFieldFor(template, key);
 }

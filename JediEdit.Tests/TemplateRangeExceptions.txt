@@ -1,0 +1,82 @@
+﻿# AUD-23 reviewed exceptions: fields whose description states a number range
+# but which intentionally carry no Min/Max. One id per line: format/field // reason
+# AUD-10 consumes this list when adding warning-only limits.
+efx/start // colour components are 0 to 1; the range applies to colorRange components, not to a scalar field limit (AUD-10 candidate)
+jkb/forceinfo // packed rank-side-digits string; sub-ranges are not field limits
+mbch/HandShader2Blue // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/HandShader2Green // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/HandShader2Red // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/HandShaderBlue // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/HandShaderGreen // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/HandShaderRed // glow channel 0 to 255 described but unlimited; AUD-10 adds WarningMin/WarningMax for these six fields
+mbch/altHitscanTracer // 1 to 9 described, but 10 or more is meaningful (always draw a tracer), so it is not a limit
+mbch/customblue // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_1 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_10 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_11 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_12 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_13 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_14 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_15 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_16 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_17 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_18 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_19 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_2 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_20 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_3 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_4 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_5 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_6 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_7 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_8 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customblue_9 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_1 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_10 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_11 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_12 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_13 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_14 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_15 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_16 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_17 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_18 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_19 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_2 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_20 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_3 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_4 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_5 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_6 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_7 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_8 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customgreen_9 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_1 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_10 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_11 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_12 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_13 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_14 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_15 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_16 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_17 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_18 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_19 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_2 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_20 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_3 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_4 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_5 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_6 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_7 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_8 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/customred_9 // tint channel 0 to 1 described but unlimited; AUD-10 warning candidate
+mbch/primHitscanTracer // 1 to 9 described, but 10 or more is meaningful (always draw a tracer), so it is not a limit
+mbch/saber2color // decimal values set hue from 0 to 1, but whole numbers select fixed blade colors, so a field range would be wrong; AUD-10 handles separately
+mbch/sabercolor // decimal values set hue from 0 to 1, but whole numbers select fixed blade colors, so a field range would be wrong; AUD-10 handles separately
+mbtc/Classes // slot count 1-6 already enforced by the repeated class{i} child fields
+scl/forcepowers // level range 0-5 already carried by MinLevel/MaxLevel on this enumLevels field
+team/Classes // slot count 1-16 already enforced by the repeated class{i} child fields
+wpn/fireOptions // range applies to numeric tokens inside a directive value already limited by its Regex
