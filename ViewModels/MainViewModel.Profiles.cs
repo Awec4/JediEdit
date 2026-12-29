@@ -165,7 +165,7 @@ public sealed partial class MainViewModel
             }
             if (failures.Count > 0)
             {
-                ShowTransientStatus($"Failed to open {failures.Count} source(s): {string.Join("; ", failures)}");
+                ShowTransientStatus($"Failed to open {failures.Count} item(s): {string.Join("; ", failures)}");
             }
         }
         finally
@@ -247,7 +247,7 @@ public sealed partial class MainViewModel
 
         if (failures.Count > 0)
         {
-            ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+            ShowTransientStatus($"Failed to load {failures.Count} item(s): {string.Join("; ", failures)}");
         }
     }
 
@@ -283,7 +283,7 @@ public sealed partial class MainViewModel
             await ReplaceRowsAsync(null, assetsChanged: true);
             if (failures.Count > 0)
             {
-                ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+                ShowTransientStatus($"Failed to load {failures.Count} item(s): {string.Join("; ", failures)}");
             }
         }
         finally
@@ -346,7 +346,7 @@ public sealed partial class MainViewModel
             await ReplaceRowsAsync(null, assetsChanged: true);
             if (failures.Count > 0)
             {
-                ShowTransientStatus($"Failed to load {failures.Count} profile path(s): {string.Join("; ", failures)}");
+                ShowTransientStatus($"Failed to load {failures.Count} item(s): {string.Join("; ", failures)}");
             }
         }
         catch (Exception ex)

@@ -123,6 +123,7 @@ public static class DiagnosticCodes
     public const string UnknownAttackName = "JE5011";
     public const string AttackMissingBrace = "JE5012";
     public const string AttackMissingNameAndBrace = "JE5013";
+    public const string MemberNotLoaded = "JE5014";
 
     /// <summary>Codes of removed problems. Move a code here when its check goes away, so that
     /// its number is never given to another problem.</summary>
@@ -238,5 +239,6 @@ public static class DiagnosticCodes
         new(UnknownAttackName, "Load error", "A weapon attack name is not one of the known attacks."),
         new(AttackMissingBrace, "Load error", "A weapon attack name is not followed by an opening brace."),
         new(AttackMissingNameAndBrace, "Load error", "A weapon attack keyword is not followed by a name and an opening brace."),
+        new(MemberNotLoaded, "Load error", "A text member was not loaded because it is too large or cannot be read."),
     ];
 }

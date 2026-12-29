@@ -31,6 +31,9 @@ public sealed record AssetTarget(AssetEditorKind Kind, string Reason, GameFile? 
 
         if (!model)
         {
+            if (file is { IsUnavailable: true })
+                return Inspect($"Text was not loaded: {file.UnavailableReason}. The inspector shows the original bytes read-only.");
+
             return file is { IsTextContent: true } && fileHasRow
                 ? new(AssetEditorKind.Text, "Opens in the main window.", file)
                 : Inspect(file is { IsTextContent: true }

@@ -69,9 +69,11 @@
         <Button Grid.Column="6" Content="Close" Click="OnClose" />
       </Grid>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
       <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="64" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Name="CancelWork" Content="Cancel operation" IsVisible="False" Click="OnCancel" />
+      <ProgressBar Grid.Column="1" Width="170" Minimum="0" Maximum="100" Value="{Binding SaveProgressPercent}"
+                   IsVisible="{Binding ShowSaveProgress}" AutomationProperties.Name="Save progress" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Name="CancelWork" Content="Cancel operation" IsVisible="False" Click="OnCancel" />
     </Grid>
   </Grid>
 </Window>

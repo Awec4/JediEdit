@@ -201,16 +201,20 @@ public sealed partial class AssetBrowserDialog : Window
             FileTypeChoices = [FilePickerFileTypes.All]
         });
         if (file?.TryGetLocalPath() is not { } path) return;
-        if (export) await RunAsync("Writing copy…", token => Browser.ExportAsync(path, token));
+        if (export) await RunAsync("Writing copy…", token => Browser.ExportAsync(path, token, CreateProgress()));
         else await ReviewAndSaveAsync(path);
     }
 
     internal async Task ReviewAndSaveAsync(string path)
     {
         var review = new AssetReviewDialog(Browser.Review(path), Browser.Compare);
-        if (await review.ShowDialog<bool>(this)) await RunAsync("Writing copy…", token => Browser.SaveAsync(path, token));
+        if (await review.ShowDialog<bool>(this))
+            await RunAsync("Writing copy…", token => Browser.SaveAsync(path, token, CreateProgress()));
         else Browser.Status = "Nothing was saved. Staged changes are unchanged.";
     }
+
+    private IProgress<JediEdit.Services.ArchiveProgress> CreateProgress() =>
+        new Progress<JediEdit.Services.ArchiveProgress>(p => Browser.ApplySaveProgress(p));
 
     private async void OnExport(object? sender, RoutedEventArgs e) => await SaveAsync(true);
     private async void OnSave(object? sender, RoutedEventArgs e) => await SaveAsync(false);

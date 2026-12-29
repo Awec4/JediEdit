@@ -170,6 +170,8 @@ public sealed partial class MainViewModel
         string? blockPath = null, int blockIndex = -1)
     {
         System.Diagnostics.Debug.Assert(file.DocumentLock.IsHeldByCurrentThread);
+        if (file.IsUnavailable) return null;
+
         var template = _templateService.FindForFile(file.EntryPath);
         if (template == null || profile == null)
         {

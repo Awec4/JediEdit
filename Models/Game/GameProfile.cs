@@ -263,7 +263,14 @@ public sealed class GameProfile
             var template = templates?.FindForFile(file.EntryPath);
             if (file.IsMaterialFile && materialRows)
             {
+                // Includes one ranked whole-file row for an unavailable placeholder.
                 entries.AddRange(Shaders.EntriesFor(file));
+            }
+            // One whole-file row: the placeholder takes part in duplicate resolution
+            // (it can be the winner the game uses) but has no blocks.
+            else if (file.IsUnavailable)
+            {
+                entries.Add(new GameEntry(file));
             }
             else if (template?.IsBlockEntries == true)
             {

@@ -80,6 +80,7 @@ public sealed partial class MainViewModel
             .ThenByDescending(i => i.Row.Entry.ContentKey == anchor.ContentKey).ToList();
 
         string Relationship(EntryRowViewModel row) =>
+            row.Entry.File.IsUnavailable || anchor.File.IsUnavailable ? "Contents not loaded" :
             row.Entry.ContentKey == anchor.ContentKey ? "Identical contents" : "Different contents";
     }
 }

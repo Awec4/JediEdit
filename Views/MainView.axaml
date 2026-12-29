@@ -245,6 +245,11 @@
         <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Text="{Binding SaveProgressText}" IsVisible="{Binding ShowSaveProgress}" VerticalAlignment="Center" />
+          <ProgressBar Width="140" Minimum="0" Maximum="100" Value="{Binding SaveProgressPercent}"
+                       IsVisible="{Binding ShowSaveProgress}" AutomationProperties.Name="Save progress" VerticalAlignment="Center" />
+          <Button Content="Cancel save" Command="{Binding CancelSaveCommand}" IsEnabled="{Binding CanCancelSave}"
+                  IsVisible="{Binding ShowSaveProgress}" AutomationProperties.Name="Cancel save" />
           <Button Content="{Binding DuplicateRowCount, StringFormat='Duplicates: {0}'}"
                   ToolTip.Tip="Show all duplicates across file types" Click="OnShowDuplicates"
                   Cursor="Hand" Padding="6,1" MinHeight="22" IsEnabled="{Binding !IsBusy}" />

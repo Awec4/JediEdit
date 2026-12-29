@@ -257,18 +257,18 @@ Each task links to its origin in the [December audit](../archive/audit-2026-12-2
 [27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
 single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22),
-Chunk B (AUD-16) and Chunk C (AUD-01, AUD-06) are Done (29 December 2026); the rest below is not yet
-implemented.
+Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) are Done
+(29 December 2026); the rest below is not yet implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUD-01 | Done | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
 | AUD-02 | Done | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
-| AUD-03 | Ready | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
+| AUD-03 | Done | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
 | AUD-04 | Ready | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
 | AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
 | AUD-06 | Done | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
-| AUD-07 | Ready | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
+| AUD-07 | Done | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
 | AUD-08 | Ready | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
 | AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
 | AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
@@ -280,7 +280,7 @@ implemented.
 | AUD-16 | Done | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
 | AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
 | AUD-18 | Ready | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
-| AUD-19 | Ready | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
+| AUD-19 | Done | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
 | AUD-20 | Ready | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
 | AUD-21 | Done | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
 | AUD-22 | Done | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
@@ -292,7 +292,8 @@ implemented.
 1. AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22 make templates stricter and more
    informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
    Chunks A and B are Done (29 December 2026).
-2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait.
+2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait. Chunk D
+   (AUD-07, AUD-03, AUD-19) is Done (29 December 2026).
 3. AUD-16 is Done, so AUD-08 and AUD-12 can use its codes. Chunk C (AUD-01, AUD-06) is Done
    (29 December 2026); its batch undo is per-batch snapshots, so AUD-06 did not have to wait
    for the general undo history in AUD-18.
@@ -357,14 +358,22 @@ passes no cancellation token. The [asset save](../../Services/SaveService.Assets
 accepts one. A 392 MB archive took 21.5 s in the audit. Origin:
 [performance](../archive/audit-2026-12-25.md#3-performance).
 
-- [ ] Pass a token and a progress report through `PrepareNewPk3`, `WriteArchive` and the asset
+- [x] Pass a token and a progress report through `PrepareNewPk3`, `WriteArchive` and the asset
   save. Count uncompressed bytes.
-- [ ] Show progress and **Cancel** while saving. Announce the start, the end and a cancel, not
+- [x] Show progress and **Cancel** while saving. Announce the start, the end and a cancel, not
   every step.
-- [ ] After canceling, delete the temporary file. Keep edits, staged changes and an open close
+- [x] After canceling, delete the temporary file. Keep edits, staged changes and an open close
   request as they were.
-- [ ] Do not allow canceling once the finished file is being moved into place.
-- [ ] Test cancel at the start, in a large member and near the end, a retry, and saving on close.
+- [x] Do not allow canceling once the finished file is being moved into place.
+- [x] Test cancel at the start, in a large member and near the end, a retry, and saving on close.
+
+Done on 29 December 2026. `ArchiveProgress` counts uncompressed bytes through
+`PrepareNewPk3`/`WriteArchive`, mixed asset saves and package export; the status bar and
+the Assets dialog show it with a cancel button, announced only at start, end and cancel.
+Cancellation is honored only while writing (including a final check before the temp
+archive is finished); the atomic move into place cannot be canceled. [Pk3SaveProgressTests](../../JediEdit.Tests/Pk3SaveProgressTests.cs)
+covers cancel at the start, in a large member and at the end, retry, asset-save cancel and
+cancel during save-on-close.
 
 Excluded: copying members without compressing them again. .NET has no public API for
 that. PERF-06 covers row refresh.
@@ -438,17 +447,25 @@ Excluded: bulk edits (EDIT-15) and opening nested folders (EDIT-09).
 damaged, and the whole archive is missing. Loose files have no size limit. Origin:
 [parsing](../research/code-and-plans-audit-2026-12-27.md#file-loading-and-parsing).
 
-- [ ] Catch size and read errors per member. Keep the member in the asset list with the reason,
+- [x] Catch size and read errors per member. Keep the member in the asset list with the reason,
   and load the others.
-- [ ] Use the same 16 MiB limit for loose text files. Stop reading text after 512 MiB per
+- [x] Use the same 16 MiB limit for loose text files. Stop reading text after 512 MiB per
   archive and list what was left out.
-- [ ] Show the failures in the load message, in the asset browser and in MCP responses.
-- [ ] When saving, copy an oversized member unchanged. Refuse to save when a member cannot be
+- [x] Show the failures in the load message, in the asset browser and in MCP responses.
+- [x] When saving, copy an oversized member unchanged. Refuse to save when a member cannot be
   copied. Never leave one out.
-- [ ] A skipped member must still win over copies in other archives. Show that its text is not
+- [x] A skipped member must still win over copies in other archives. Show that its text is not
   available instead of showing the next copy as the winner.
-- [ ] Test one oversized member, a damaged one, many small ones over the total, an oversized
+- [x] Test one oversized member, a damaged one, many small ones over the total, an oversized
   loose file, and reload after the file is repaired.
+
+Done on 29 December 2026. Unreadable members become `GameFile` placeholders
+(`UnavailableReason`, diagnostic JE5014) that keep their place in duplicate resolution,
+are never indexed or edited, and surface in the load message, the Assets browser
+(“Not loaded”) and MCP search/preview. Untouched members copy through the checked CRC
+copy, so a damaged member refuses the save while an oversized one copies unchanged.
+[UnreadableMemberTests](../../JediEdit.Tests/UnreadableMemberTests.cs) covers the
+oversized, damaged, over-budget, loose-repair, browser and MCP cases.
 
 Already done: loose files fail one by one, base and mod folders have an order, and
 numbering starts are template data.
@@ -655,14 +672,23 @@ Excluded: undo for staged asset changes.
 
 ### AUD-19 PK3 comparison
 
-- [ ] Choose two archives and list added, removed and changed members by game path. Use size and
+- [x] Choose two archives and list added, removed and changed members by game path. Use size and
   checksum first, and compare the bytes when both match only for text.
-- [ ] Open a changed text file in the existing [comparison](../../Services/FileComparison.cs), read
+- [x] Open a changed text file in the existing [comparison](../../Services/FileComparison.cs), read
   only. Show size and hash for other files.
-- [ ] Show several members at one path in order and mark the one the game uses.
-- [ ] Read in the background with cancel. Do not add either archive to the profile.
-- [ ] Test equal archives, a changed order, a change of case only, duplicates, a damaged member
+- [x] Show several members at one path in order and mark the one the game uses.
+- [x] Read in the background with cancel. Do not add either archive to the profile.
+- [x] Test equal archives, a changed order, a change of case only, duplicates, a damaged member
   and an archive that is replaced while open.
+
+Done on 29 December 2026. [Pk3Comparison](../../Services/Pk3Comparison.cs) groups members
+by normalized game path, compares the winning members by size and CRC first, reads the
+bytes of same-size text members (bounded by the text limit, which also reports damaged
+members), and verifies both archive stamps so a replaced archive is refused. The
+Compare PK3 dialog runs it in the background with cancel and opens changed text in the
+existing read-only comparison. [Pk3ComparisonTests](../../JediEdit.Tests/Pk3ComparisonTests.cs)
+covers equal archives, added/removed/changed, case-only paths, duplicates with changed
+order, a damaged member and replacement while open.
 
 Excluded: merging and detecting renamed files.
 

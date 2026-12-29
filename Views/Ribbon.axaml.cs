@@ -22,6 +22,12 @@ public partial class Ribbon : UserControl
             await AssetBrowserDialog.OpenAsync(vm, owner);
     }
 
+    private async void OnComparePk3s(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && TopLevel.GetTopLevel(this) is Window owner)
+            await Pk3ComparisonDialog.OpenAsync(vm, owner);
+    }
+
     private async void OnCompareChanges(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel { SelectedRow: { } row } vm ||

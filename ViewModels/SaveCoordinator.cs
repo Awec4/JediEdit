@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -19,7 +20,9 @@ internal sealed class SaveCoordinator(
     Func<string, string, bool, Task<string?>> pickSaveTarget,
     Func<GameFile, int> countErrors,
     Func<Func<Task>, bool, Task> runSave,
-    Func<Task> refreshRows)
+    Func<Task> refreshRows,
+    Func<ArchiveSaveSession>? beginArchiveSave = null,
+    Action<ArchiveSaveSession, bool>? endArchiveSave = null)
 {
     private readonly SaveService _saveService = new();
 
@@ -77,7 +80,7 @@ internal sealed class SaveCoordinator(
         }
 
         byte[] bytes = file.ToBytes();
-        return await WriteAsync(target, () => SaveService.WriteBytesAtomically(target, bytes))
+        return await WriteAsync(target, (_, _) => () => SaveService.WriteBytesAtomically(target, bytes))
             ? $"Saved copy: {target}"
             : null;
     }
@@ -90,7 +93,8 @@ internal sealed class SaveCoordinator(
         string? target = await pickSaveTarget("Export PK3", $"{stem}.pk3", true);
         if (target == null) return null;
         if (!target.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)) target += ".pk3";
-        return await WriteAsync(target, () => preview.Save(target)) ? $"Exported new pk3: {target}" : null;
+        return await WriteAsync(target, (token, progress) => () => preview.Save(target, token, progress),
+            archiveSave: true) ? $"Exported new pk3: {target}" : null;
     }
 
     /// <summary>Writes the archive of <paramref name="file"/> with <paramref name="edits"/> applied.
@@ -139,7 +143,9 @@ internal sealed class SaveCoordinator(
             return null;
         }
 
-        return await WriteAsync(target, SaveService.PrepareNewPk3(file.SourcePk3Path!, target, edits, report.Stamp))
+        return await WriteAsync(target,
+            (token, progress) => SaveService.PrepareNewPk3(file.SourcePk3Path!, target, edits, report.Stamp, token, progress),
+            archiveSave: true)
             ? $"Saved new pk3: {target}"
             : null;
     }
@@ -166,32 +172,54 @@ internal sealed class SaveCoordinator(
         }
 
         // This changes the file's baseline, so nothing may edit it until the rows are refreshed.
-        return await WriteAsync(file.LoosePath!, () => _saveService.OverwriteLoose(file, original), refreshRows)
+        return await WriteAsync(file.LoosePath!, (_, _) => () => _saveService.OverwriteLoose(file, original), refreshRows)
             ? $"Overwritten: {file.LoosePath}"
             : null;
     }
 
     /// <summary>Writes in the background and reports a failure. The panes are locked only
-    /// when <paramref name="afterwards"/> has to run: locking them drops the keyboard focus.</summary>
-    private async Task<bool> WriteAsync(string target, Action write, Func<Task>? afterwards = null)
+    /// when <paramref name="afterwards"/> has to run: locking them drops the keyboard focus.
+    /// An archive write (<paramref name="archiveSave"/>) runs in a cancellable session with
+    /// progress; canceling discards the temp archive, keeps every edit and reports through
+    /// <c>endArchiveSave</c> instead of a failure dialog.</summary>
+    private async Task<bool> WriteAsync(string target,
+        Func<CancellationToken, IProgress<ArchiveProgress>?, Action> prepare,
+        Func<Task>? afterwards = null, bool archiveSave = false)
     {
         bool written = false;
-        await runSave(async () =>
+        bool canceled = false;
+        var session = archiveSave ? beginArchiveSave?.Invoke() : null;
+        var token = session?.Token ?? default;
+        try
         {
-            try
+            var write = prepare(token, session);
+            await runSave(async () =>
             {
-                await Task.Run(write);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException
-                                           or UnauthorizedAccessException)
-            {
-                await notify("Save failed", $"Could not save {target}.\n\n{ex.Message}");
-                return;
-            }
+                try
+                {
+                    await Task.Run(write, token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    canceled = true;
+                    return;
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException
+                                               or UnauthorizedAccessException)
+                {
+                    await notify("Save failed", $"Could not save {target}.\n\n{ex.Message}");
+                    return;
+                }
 
-            written = true;
-            if (afterwards != null) await afterwards();
-        }, afterwards != null);
+                written = true;
+                if (afterwards != null) await afterwards();
+            }, afterwards != null);
+        }
+        finally
+        {
+            if (session != null) endArchiveSave?.Invoke(session, canceled);
+        }
+
         return written;
     }
 

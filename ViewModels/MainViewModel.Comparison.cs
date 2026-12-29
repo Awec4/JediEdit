@@ -23,6 +23,8 @@ public sealed partial class MainViewModel
     public async Task ApplyComparisonRevertAsync(FileComparison comparison, string? restoredText = null)
     {
         var file = comparison.Target;
+        if (file is { IsUnavailable: true })
+            throw new InvalidOperationException($"Text was not loaded: {file.UnavailableReason}. Nothing was reverted.");
         if (file == null || _activeProfile?.Files.Contains(file) != true || file.CurrentText != comparison.Current)
             throw new InvalidOperationException("The file has changed. Reopen the comparison before reverting.");
 

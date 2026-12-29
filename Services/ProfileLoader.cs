@@ -33,8 +33,9 @@ internal sealed class ProfileLoader
         {
             try
             {
-                _fileService.LoadPk3(profile, path);
+                var result = _fileService.LoadPk3(profile, path);
                 loadedArchives?.Add(path);
+                failures.AddRange(result.Failures.Select(f => $"{Path.GetFileName(path)}: {f}"));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {

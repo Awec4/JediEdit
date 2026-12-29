@@ -41,6 +41,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
             {
                 x.id, x.item.Member.GamePath, Source = Path.GetFileName(x.item.Member.Source),
                 x.item.Member.Index, x.item.Member.Size, x.item.Winner,
+                x.item.UnavailableReason,
                 TextOffset = x.textOffset
             })
         });
@@ -54,6 +55,8 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
         {
             var item = _catalog.Value.Items.ElementAtOrDefault(id) ?? throw new McpException("Unknown asset ID.");
             item.Member.Stamp.Verify(item.Member.Source);
+            if (item.File is { IsUnavailable: true } unavailable)
+                throw new McpException($"Text not loaded: {unavailable.UnavailableReason}");
             if (item.File is { IsTextContent: true } file)
             {
                 item.VerifyPayload(file.RawBytes);
@@ -224,7 +227,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
             {
                 var catalog = _catalog.Value;
                 if (catalog.Failures.Count > 0)
-                    warnings.Add($"Incomplete dependency check. Failed to load {catalog.Failures.Count} profile source(s). " +
+                    warnings.Add($"Incomplete dependency check. Failed to load {catalog.Failures.Count} profile item(s). " +
                         $"First failure: {catalog.Failures[0]}");
                 // MCP calls may overlap. The profile owns lazily parsed documents.
                 lock (catalog)

@@ -30,6 +30,17 @@ To preview a new package, select a row, press **F6** to reach the toolbar,
 dependency checkbox. **Tab** to the file list and use **Up/Down** to review
 it. Choose **Choose destination…** to continue or **Escape** to cancel.
 
+While a pk3 save runs, the status bar shows the progress and a reachable
+**Cancel save** button (operable by keyboard and pointer; it becomes unavailable
+once the finished file is being moved into place). Cancelling keeps your edits.
+The start, finish and a cancel are announced politely, not every progress step.
+
+**Compare PK3…** is on the toolbar after **Compare changes**. In its dialog,
+**Tab** moves between the two archive fields, **Browse…**, **Compare**,
+**Show unchanged**, the differences list (**Up/Down** to select and read the
+details) and **Open text comparison**. While comparing, **Cancel comparison**
+is available and closing waits for it to finish or be canceled.
+
 For the asset browser, press **F6** to reach the toolbar, **Tab** to
 **Assets…** and press **Enter**. Type to filter. Press **Enter** to apply the filter immediately
 or wait briefly, then **Tab** past

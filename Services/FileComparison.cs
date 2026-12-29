@@ -32,12 +32,13 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     public IReadOnlyList<FieldChange>? Fields { get; private init; }
     internal GameFile? Target { get; private init; }
     public bool CanRevert => Target != null;
+    private bool NotLoaded { get; init; }
     internal FileComparison AsReadOnly() => this with { Target = null };
 
     public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default)
     {
         var template = templates.FindForFile(file.EntryPath);
-        if (template == null || !file.IsTextContent || !KnownFormats.HasForm(file.EntryPath)) return this;
+        if (NotLoaded || template == null || !file.IsTextContent || !KnownFormats.HasForm(file.EntryPath)) return this;
         return this with
         {
             Fields = Original == Current ? [] :
@@ -84,6 +85,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
         token.ThrowIfCancellationRequested();
         var a = left.File;
         var b = right.File;
+        if (a.IsUnavailable || b.IsUnavailable) return CannotCompare(a, b);
         if (a == b && a.IsTextContent && left.ResolveBlock() is { } first && right.ResolveBlock() is { } second)
         {
             string leftText = first.RawText;
@@ -98,6 +100,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     public static FileComparison CompareOriginal(GameFile file, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
+        if (file.IsUnavailable) return CannotCompare(file, file);
         if (!file.IsTextContent) return CompareBytes(file, file.RawBytes, file, file.ComparisonBytes, token);
         var original = file.Encoding.GetString(file.RawBytes, file.BomLength, file.RawBytes.Length - file.BomLength);
         var current = file.CurrentText;
@@ -107,6 +110,16 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
             Target = KnownFormats.AllowsRawEditing(file.EntryPath) &&
                 (file.HasPendingEdits || original != current) ? file : null
         };
+    }
+
+    // A placeholder has no bytes; comparing them would call unknown contents identical or empty.
+    private static FileComparison CannotCompare(GameFile a, GameFile b)
+    {
+        string reason = a.UnavailableReason ?? b.UnavailableReason!;
+        return new(new(Side(a), []), new(Side(b), []), $"Cannot compare · Text not loaded: {reason}", []) { NotLoaded = true };
+
+        static string Side(GameFile file) => file.IsUnavailable
+            ? $"Not loaded · {file.DeclaredSize:N0} bytes" : Metadata(file, file.ComparisonBytes);
     }
 
     private static FileComparison CompareBytes(GameFile a, byte[] leftBytes, GameFile b, byte[] rightBytes,

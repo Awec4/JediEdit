@@ -147,7 +147,8 @@ internal sealed class PackageBundle
         IEnumerable<GameFile> roots, bool includeDependencies, CancellationToken cancellation = default) =>
         new(profile, templates, roots.ToList(), includeDependencies, cancellation);
 
-    internal void Save(string target) => SaveService.SaveNewPackage(target, _payload);
+    internal void Save(string target, CancellationToken token = default, IProgress<ArchiveProgress>? progress = null) =>
+        SaveService.SaveNewPackage(target, _payload, token, progress);
 
     private void Add(string path, byte[] bytes, string source, string? parent)
     {

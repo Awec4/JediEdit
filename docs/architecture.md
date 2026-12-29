@@ -48,9 +48,19 @@ keep edits byte-stable.
   - `ResourceRegeneration` calculates a class's resource regeneration per movement state.
   - `DescriptionGenerator` builds `.mbch` descriptions.
   - `FileService` loads pk3 entries and loose files into a profile. `ProfileLoader` loads
-    many sources at once and collects what failed.
+    many sources at once and collects what failed. A text member that cannot be loaded
+    (16 MiB each, 512 MiB per archive) becomes an unavailable `GameFile` placeholder
+    (JE5014) reported in `Pk3LoadResult.Failures`; it keeps its duplicate place but is
+    never indexed or edited. Its bytes are empty, so check `IsUnavailable` before treating
+    them as contents. Only members that are read count toward the archive limit.
   - `SaveService` writes loose copies/overwrites atomically and builds new pk3s. It throws
-    when an edited file has no entry in the source pk3 or has text its encoding cannot store.
+    when an edited file has no entry in the source pk3 or has text its encoding cannot
+    store. Archive writes accept a token and `ArchiveProgress` (uncompressed bytes), one
+    `ArchiveSaveSession` per write because writes can overlap;
+    untouched members copy through the checked CRC copy (AUD-07), so a damaged member
+    refuses the save while an oversized one copies unchanged.
+  - `Pk3Comparison` compares two archives by game path without a profile: size and CRC
+    first, bytes only for same-size text, stamps verified so a replaced archive is refused.
   - `JsonStore` reads and writes `settings.json` and `profiles.json` atomically, and copies
     an unreadable file to `.bad` before anything replaces it.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover

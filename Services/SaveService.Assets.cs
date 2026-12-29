@@ -57,9 +57,18 @@ public sealed partial class SaveService
         return output.ToArray();
     }
 
-    internal static void ExportOriginal(AssetMember member, string target, CancellationToken token)
+    internal static void ExportOriginal(AssetMember member, string target, CancellationToken token,
+        IProgress<ArchiveProgress>? progress = null)
     {
         RequireNewFile(target);
+        long done = 0;
+        void Report(long delta)
+        {
+            done += delta;
+            progress?.Report(new ArchiveProgress(done, member.Size));
+        }
+
+        progress?.Report(new ArchiveProgress(0, member.Size));
         WriteAtomically(target, false, temp =>
         {
             member.Stamp.Verify(member.Source);
@@ -68,12 +77,12 @@ public sealed partial class SaveService
             {
                 using var archive = ZipFile.OpenRead(member.Source);
                 CheckMember(member, archive);
-                CopyEntry(archive.Entries[index], output, token);
+                CopyEntry(archive.Entries[index], output, token, Report);
             }
             else
             {
                 using var input = File.OpenRead(member.Source);
-                CopyPayload(input, output, member.Size, token);
+                CopyPayload(input, output, member.Size, token, onBytes: Report);
             }
             member.Stamp.Verify(member.Source);
             token.ThrowIfCancellationRequested();
@@ -94,6 +103,12 @@ public sealed partial class SaveService
             source.Archived ? f.SourcePk3Path : f.LoosePath, source.Source)).ToArray();
         foreach (var file in dirty)
         {
+            if (file.IsUnavailable)
+            {
+                throw new InvalidOperationException(
+                    $"{file.EntryPath}: text was not loaded ({file.UnavailableReason}). Nothing was saved.");
+            }
+
             var related = changes.Where(c => c.Member.GamePath.Equals(file.NormalizedPath,
                 StringComparison.OrdinalIgnoreCase)).ToArray();
             if (!source.Archived || related.Any(c => !c.IsNew && (c.Destination == null || c.Payload != null)) ||
@@ -125,7 +140,8 @@ public sealed partial class SaveService
 
     // Capture text edits on the UI thread. Source documents stay dirty after writing a copy.
     internal static Action PrepareAssets(IReadOnlyList<AssetEdit> changes, IEnumerable<GameFile> files,
-        string target, CancellationToken token, TemplateService templates, out List<GameFile> outputs)
+        string target, CancellationToken token, TemplateService templates, out List<GameFile> outputs,
+        IProgress<ArchiveProgress>? progress = null)
     {
         RequireNewFile(target);
         if (changes.Count == 0) throw new InvalidOperationException("Stage a change before saving.");
@@ -147,11 +163,20 @@ public sealed partial class SaveService
         {
             source.Stamp.Verify(source.Source);
             if (source.Archived)
-                WriteMembers(source.Source, temp, changes, text, baselines, token);
+                WriteMembers(source.Source, temp, changes, text, baselines, token, progress);
             else
             {
                 using var output = File.Create(temp);
-                WriteReplacement(first.Payload!, output, token);
+                long total = first.Payload!.Length;
+                long done = 0;
+                void Report(long delta)
+                {
+                    done += delta;
+                    progress?.Report(new ArchiveProgress(done, total));
+                }
+
+                progress?.Report(new ArchiveProgress(0, total));
+                WriteReplacement(first.Payload, output, token, Report);
             }
             source.Stamp.Verify(source.Source);
             token.ThrowIfCancellationRequested();
@@ -165,7 +190,8 @@ public sealed partial class SaveService
     }
 
     private static void WriteMembers(string path, string temp, IReadOnlyList<AssetEdit> changes,
-        Dictionary<string, byte[]> text, IReadOnlyDictionary<string, byte[]> baselines, CancellationToken token)
+        Dictionary<string, byte[]> text, IReadOnlyDictionary<string, byte[]> baselines, CancellationToken token,
+        IProgress<ArchiveProgress>? progress = null)
     {
         using var archive = ZipFile.OpenRead(path);
         var edits = changes.Where(c => !c.IsNew).ToDictionary(c => c.Member.Index!.Value);
@@ -202,6 +228,33 @@ public sealed partial class SaveService
         if (missing.Count != 0)
             throw new InvalidDataException("An edited file is missing from the archive.");
 
+        // Uncompressed total for progress (AUD-03), mirroring WriteEntry's sources.
+        long total = 0;
+        for (int i = 0; i < archive.Entries.Count; i++)
+        {
+            if (outputNames[i] == null) continue;
+            var entry = archive.Entries[i];
+            total += edits.TryGetValue(i, out var edit) && edit.Payload is { } payload ? payload.Length
+                : text.TryGetValue(Normalize(entry.FullName), out var bytes) ? bytes.Length
+                : entry.Length;
+        }
+
+        foreach (var addition in additions)
+        {
+            total += addition.Payload?.Length
+                ?? (addition.Member.Index is int i ? archive.Entries[i].Length : addition.Member.Size);
+        }
+
+        long done = 0;
+        void Report(long delta)
+        {
+            if (progress == null) return;
+            done += delta;
+            progress.Report(new ArchiveProgress(done, total));
+        }
+
+        if (progress != null) progress.Report(new ArchiveProgress(0, total));
+
         using var output = ZipFile.Open(temp, ZipArchiveMode.Create);
         output.Comment = archive.Comment;
         for (int i = 0; i < archive.Entries.Count; i++)
@@ -228,7 +281,7 @@ public sealed partial class SaveService
             }
             using var stream = copy.Open();
             if (payload != null)
-                WriteReplacement(payload, stream, token);
+                WriteReplacement(payload, stream, token, Report);
             else if (entry == null)
                 throw new InvalidDataException($"No input for {name}.");
             else if (text.TryGetValue(Normalize(entry.FullName), out var bytes))
@@ -245,9 +298,10 @@ public sealed partial class SaveService
                 }
 
                 stream.Write(bytes);
+                Report(bytes.Length);
             }
             else
-                CopyEntry(entry, stream, token);
+                CopyEntry(entry, stream, token, Report);
         }
     }
 
@@ -259,37 +313,41 @@ public sealed partial class SaveService
             throw new InvalidDataException("Archive contents changed. Reload the archive.");
     }
 
-    private static void WriteReplacement(AssetReplacement change, Stream output, CancellationToken token)
+    private static void WriteReplacement(AssetReplacement change, Stream output, CancellationToken token,
+        Action<long>? onBytes = null)
     {
         if (change is MemoryReplacement memory)
         {
             token.ThrowIfCancellationRequested();
             output.Write(memory.Bytes);
+            onBytes?.Invoke(memory.Bytes.Length);
             return;
         }
         var file = (FileReplacement)change;
-        if (CopyFile(file.Path, file.Stamp, output, token) != file.Sha256)
+        if (CopyFile(file.Path, file.Stamp, output, token, onBytes) != file.Sha256)
             throw new IOException($"Replacement changed. Select it again: {file.Path}");
     }
 
-    private static string CopyFile(string path, AssetStamp stamp, Stream output, CancellationToken token)
+    private static string CopyFile(string path, AssetStamp stamp, Stream output, CancellationToken token,
+        Action<long>? onBytes = null)
     {
         stamp.Verify(path);
         using var input = File.OpenRead(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        CopyPayload(input, output, stamp.Length, token, hash);
+        CopyPayload(input, output, stamp.Length, token, hash, onBytes: onBytes);
         stamp.Verify(path);
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    private static void CopyEntry(ZipArchiveEntry entry, Stream output, CancellationToken token)
+    private static void CopyEntry(ZipArchiveEntry entry, Stream output, CancellationToken token,
+        Action<long>? onBytes = null)
     {
         using var input = entry.Open();
-        CopyPayload(input, output, entry.Length, token, entry: entry);
+        CopyPayload(input, output, entry.Length, token, entry: entry, onBytes: onBytes);
     }
 
     private static void CopyPayload(Stream input, Stream output, long remaining, CancellationToken token,
-        IncrementalHash? hash = null, ZipArchiveEntry? entry = null)
+        IncrementalHash? hash = null, ZipArchiveEntry? entry = null, Action<long>? onBytes = null)
     {
         Span<byte> buffer = stackalloc byte[16384];
         uint crc = 0;
@@ -301,6 +359,7 @@ public sealed partial class SaveService
             hash?.AppendData(buffer[..count]);
             if (entry != null) crc = PayloadCrc32.Append(crc, buffer[..count]);
             output.Write(buffer[..count]);
+            onBytes?.Invoke(count);
             remaining -= count;
         }
         if (input.ReadByte() != -1) throw new InvalidDataException("Asset exceeds its declared size.");

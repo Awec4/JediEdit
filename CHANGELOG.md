@@ -6,6 +6,14 @@ All notable changes to JediEdit are documented here.
 
 ### Added
 
+- Unreadable text members (over 16 MiB, past 512 MiB of text per archive, or damaged) no longer lose
+  the whole archive: they load as a **Not loaded** placeholder that still wins duplicates, is listed
+  in the load message, Assets browser and MCP responses, and copies unchanged (or refuses the save
+  when damaged) on save.
+- PK3 and asset saves show uncompressed progress with a working **Cancel** until the finished file
+  is moved into place; canceling keeps edits and staged changes.
+- **Compare PK3…** compares two archives by game path (added/removed/changed, duplicates in order
+  with the winner marked) and opens changed text read-only.
 - **Open in editor** in **Assets** shows a member in the form, as raw text or in the 3D preview. Files without
   an editor open in the inspector.
 - Saving from **Assets** now asks for the output file first and then lists each change with its paths, sizes, hash,

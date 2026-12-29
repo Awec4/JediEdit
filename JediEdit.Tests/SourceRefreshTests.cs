@@ -128,7 +128,9 @@ public sealed class SourceRefreshTests : TempFolderTests
         string path = WritePack(("hero.txt", "original"), ("textures/keep.tga", ""));
         var original = Assert.Single(_files.LoadPk3(_profile, path).TextFiles);
         original.MarkEdited();
-        WritePack(("partial.txt", "unwanted"), ("too-big.txt", new string('a', FileService.MaxTextEntryBytes + 1)));
+        // An unreadable member no longer fails the refresh (AUD-07); a file that is
+        // not a zip at all still does, before anything is installed.
+        File.WriteAllText(path, "not a zip archive");
         Assert.Throws<InvalidDataException>(() => _files.LoadPk3(_profile, path));
         Assert.Same(original, Assert.Single(_profile.Files));
         Assert.True(original.HasPendingEdits);

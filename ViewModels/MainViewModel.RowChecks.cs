@@ -64,7 +64,12 @@ public sealed partial class MainViewModel
             var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems,
                 () => profile.Effects(_templateService));
             rows.Add(row);
-            if (template == null) continue;
+            if (template == null)
+            {
+                // A placeholder without a template still shows its load failure (AUD-07).
+                if (entry.File.IsUnavailable) row.ApplyUnavailableIssue();
+                continue;
+            }
 
             if (old != null) row.CopyValues(old, assetsChanged);
             else row.NeedsColumns = row.NeedsChecks = true;

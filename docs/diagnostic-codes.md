@@ -128,3 +128,4 @@ Codes are grouped by kind: JE1xxx syntax, JE2xxx structure, JE3xxx value, JE4xxx
 | JE5011 | A weapon attack name is not one of the known attacks. |
 | JE5012 | A weapon attack name is not followed by an opening brace. |
 | JE5013 | A weapon attack keyword is not followed by a name and an opening brace. |
+| JE5014 | A text member was not loaded because it is too large or cannot be read. |

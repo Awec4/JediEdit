@@ -10,7 +10,8 @@ using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
-public sealed record Pk3LoadResult(IReadOnlyList<GameFile> TextFiles, int TotalEntries);
+public sealed record Pk3LoadResult(IReadOnlyList<GameFile> TextFiles, int TotalEntries,
+    IReadOnlyList<string> Failures);
 
 /// <summary>
 /// Loads text entries and asset names from pk3 archives and loose files into a
@@ -23,15 +24,28 @@ public sealed class FileService
     /// from exhausting memory via an oversized/lying declared length.</summary>
     public const int MaxTextEntryBytes = 16 * 1024 * 1024;
 
+    /// <summary>Upper bound for all text read from one pk3 (AUD-07). Members past it
+    /// stay in the asset list as unavailable placeholders instead of being read.</summary>
+    public const long MaxArchiveTextBytes = 512L * 1024 * 1024;
+
     /// <summary>
     /// Indexes a pk3: every recognized text entry becomes a GameFile (bytes only;
-    /// parsing is lazy), every entry feeds the AssetIndex.
+    /// parsing is lazy), every entry feeds the AssetIndex. A text member that is over
+    /// the size limit, past the archive text budget or damaged becomes an unavailable
+    /// placeholder (see <see cref="GameFile.UnavailableReason"/>) and is reported in
+    /// <see cref="Pk3LoadResult.Failures"/>; the other members still load.
     /// </summary>
-    public Pk3LoadResult LoadPk3(GameProfile profile, string pk3Path)
+    public Pk3LoadResult LoadPk3(GameProfile profile, string pk3Path) =>
+        LoadPk3(profile, pk3Path, MaxTextEntryBytes, MaxArchiveTextBytes);
+
+    internal Pk3LoadResult LoadPk3(GameProfile profile, string pk3Path, int maxEntryBytes, long maxArchiveTextBytes)
     {
         var textFiles = new List<GameFile>();
         var entries = new List<AssetMember>();
+        var failures = new List<string>();
         int files = 0;
+        long textBytesSeen = 0;
+        bool budgetExhausted = false;
 
         pk3Path = Path.GetFullPath(pk3Path);
         var stamp = AssetStamp.Read(pk3Path);
@@ -49,27 +63,130 @@ public sealed class FileService
                 continue;
             }
 
-            byte[] bytes = ReadEntryBytes(entry, MaxTextEntryBytes);
-            var file = new GameFile(bytes, entry.FullName, pk3Path, null, 0) { ArchiveIndex = i, SourceStamp = stamp };
-            if (ShouldSkipUnsupportedDat(file))
+            string? unavailable = null;
+            byte[]? bytes = null;
+            // An oversized member is never read, so it must not use up the archive budget.
+            if (entry.Length > maxEntryBytes)
+            {
+                unavailable = $"exceeds the {maxEntryBytes:N0} byte text limit ({entry.Length:N0} bytes)";
+            }
+            else if (budgetExhausted || textBytesSeen + entry.Length > maxArchiveTextBytes)
+            {
+                budgetExhausted = true;
+                unavailable = $"the archive text budget of {maxArchiveTextBytes:N0} bytes is exhausted";
+            }
+            else
+            {
+                textBytesSeen += entry.Length;
+                try
+                {
+                    bytes = ReadEntryBytes(entry, maxEntryBytes);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException)
+                {
+                    unavailable = $"cannot be read: {ex.Message}";
+                }
+            }
+
+            if (unavailable == null)
+            {
+                var file = new GameFile(bytes!, entry.FullName, pk3Path, null, 0) { ArchiveIndex = i, SourceStamp = stamp };
+                if (ShouldSkipUnsupportedDat(file))
+                {
+                    continue;
+                }
+
+                textFiles.Add(file);
+                continue;
+            }
+
+            // A binary .dat past the limits is not a text entry at all, as when it is
+            // read in full above; leave it to the asset list without a placeholder.
+            if (KnownFormats.IsDatFormat(entry.FullName) && IsBinarySample(() =>
+            {
+                using var stream = entry.Open();
+                return ReadSample(stream);
+            }))
             {
                 continue;
             }
 
-            textFiles.Add(file);
+            textFiles.Add(new GameFile([], entry.FullName, pk3Path, null, 0)
+            {
+                ArchiveIndex = i,
+                SourceStamp = stamp,
+                UnavailableReason = unavailable,
+                DeclaredSize = entry.Length
+            });
+            failures.Add($"{entry.FullName}: {unavailable}");
         }
 
         if (files == 0) entries.Add(AssetMember.ArchiveRoot(pk3Path, stamp));
         profile.InstallArchive(pk3Path, entries, textFiles);
-        return new Pk3LoadResult(textFiles, files);
+        return new Pk3LoadResult(textFiles, files, failures);
+    }
+
+    /// <summary>The diagnostic for a placeholder file: one error, no fix.</summary>
+    internal static DiagnosticIssue UnavailableIssue(GameFile file) => new(
+        DiagnosticSeverity.Error,
+        "(file)",
+        $"Text not loaded: {file.UnavailableReason}",
+        DiagnosticCodes.MemberNotLoaded,
+        null,
+        DiagnosticFixKind.None,
+        BlockKey: null,
+        Key: null,
+        CanonicalValue: null);
+
+    private static byte[] ReadSample(Stream stream)
+    {
+        var sample = new byte[16384];
+        int read = 0;
+        while (read < sample.Length)
+        {
+            int count = stream.Read(sample, read, sample.Length - read);
+            if (count == 0) break;
+            read += count;
+        }
+
+        return sample[..read];
+    }
+
+    /// <summary>True when the first bytes are not text. A sample that cannot be read
+    /// counts as text, so a damaged member still gets its placeholder.</summary>
+    private static bool IsBinarySample(Func<byte[]> readSample)
+    {
+        byte[] sample;
+        try
+        {
+            sample = readSample();
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            return false;
+        }
+
+        var detected = EncodingDetector.Detect(sample);
+        return !EncodingDetector.IsTextContent(detected.Encoding, detected.BomLength, sample);
     }
 
     /// <summary>Loads editable text and records other assets without reading their contents.
     /// With <paramref name="failures"/>, a file that cannot be read is listed there and the
-    /// others still load.</summary>
+    /// others still load. A text file over the same 16 MiB limit as pk3 members becomes an
+    /// unavailable placeholder (and a listed failure) instead of being read.</summary>
     public IReadOnlyList<GameFile> LoadLooseFiles(
         GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null,
-        List<string>? accepted = null)
+        List<string>? accepted = null) =>
+        LoadLooseFilesCore(profile, filePaths, failures, accepted, MaxTextEntryBytes);
+
+    internal IReadOnlyList<GameFile> LoadLooseFiles(
+        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures,
+        List<string>? accepted, int maxTextBytes) =>
+        LoadLooseFilesCore(profile, filePaths, failures, accepted, maxTextBytes);
+
+    private IReadOnlyList<GameFile> LoadLooseFilesCore(
+        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures,
+        List<string>? accepted, int maxTextBytes)
     {
         var loaded = new List<GameFile>();
         var readPaths = new HashSet<string>(ProfileSettings.PathComparer);
@@ -87,39 +204,59 @@ public sealed class FileService
                 continue;
             }
 
-            byte[] bytes;
+            long length;
+            bool oversized;
+            bool binary = false;
+            byte[] bytes = [];
             try
             {
-                bytes = File.ReadAllBytes(path);
+                length = new FileInfo(path).Length;
+                oversized = length > maxTextBytes;
+                if (!oversized)
+                {
+                    bytes = File.ReadAllBytes(path);
+                }
+                else if (KnownFormats.IsDatFormat(path))
+                {
+                    binary = IsBinarySample(() =>
+                    {
+                        using var stream = File.OpenRead(path);
+                        return ReadSample(stream);
+                    });
+                }
             }
-            catch (Exception ex) when (failures != null && ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (failures != null && ex is (IOException or UnauthorizedAccessException))
             {
                 failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
                 continue;
             }
 
+            if (oversized)
+            {
+                // As with a pk3 member, a binary .dat past the limit is not an entry.
+                if (binary)
+                {
+                    profile.RegisterLooseAsset(path);
+                    accepted?.Add(path);
+                    readPaths.Add(path);
+                    continue;
+                }
+
+                string reason = $"exceeds the {maxTextBytes:N0} byte text limit ({length:N0} bytes)";
+                accepted?.Add(path);
+                readPaths.Add(path);
+                loaded.Add(new GameFile([], LooseEntryName(path), null, path, 0)
+                {
+                    UnavailableReason = reason,
+                    DeclaredSize = length
+                });
+                failures?.Add($"{Path.GetFileName(path)}: {reason}");
+                continue;
+            }
+
             accepted?.Add(path);
             readPaths.Add(path);
-            string entryName = Path.GetFileName(path);
-            // Model folders routinely contain separate files named modeldata.cfg.
-            string fullPath = Path.GetFullPath(path).Replace('\\', '/');
-            int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
-            if (models >= 0)
-            {
-                entryName = fullPath[(models + 1)..];
-            }
-            else if (entryName.Equals("modeldata.cfg", StringComparison.OrdinalIgnoreCase))
-            {
-                entryName = fullPath;
-            }
-            // Keep the virtual shader directory so a PK3 can replace the entire loose file.
-            if (Path.GetExtension(entryName).ToLowerInvariant() is ".shader" or ".mtr" &&
-                string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))), "shaders",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                entryName = "shaders/" + entryName;
-            }
-            var file = new GameFile(bytes, entryName, null, path, 0);
+            var file = new GameFile(bytes, LooseEntryName(path), null, path, 0);
             if (ShouldSkipUnsupportedDat(file))
             {
                 profile.RegisterLooseAsset(path);
@@ -133,8 +270,39 @@ public sealed class FileService
         return loaded;
     }
 
+    /// <summary>The game path of a loose file: below <c>models/</c> when there is one,
+    /// the full path for a stray <c>modeldata.cfg</c>, and <c>shaders/</c> for loose
+    /// shader definitions, so a pk3 can replace the whole file.</summary>
+    private static string LooseEntryName(string path)
+    {
+        string entryName = Path.GetFileName(path);
+        string fullPath = Path.GetFullPath(path).Replace('\\', '/');
+        int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
+        if (models >= 0)
+        {
+            entryName = fullPath[(models + 1)..];
+        }
+        else if (entryName.Equals("modeldata.cfg", StringComparison.OrdinalIgnoreCase))
+        {
+            entryName = fullPath;
+        }
+
+        if (Path.GetExtension(entryName).ToLowerInvariant() is ".shader" or ".mtr" &&
+            string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))), "shaders",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            entryName = "shaders/" + entryName;
+        }
+
+        return entryName;
+    }
+
     internal static void IndexTextFile(GameProfile profile, GameFile file)
     {
+        // An unavailable placeholder has no text to index; indexing its file name
+        // would suggest contents the game copy does not show us.
+        if (file.IsUnavailable) return;
+
         switch (file.Extension)
         {
             case ".team":

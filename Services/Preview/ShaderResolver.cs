@@ -82,6 +82,11 @@ public sealed partial class ShaderResolver
 
     internal IEnumerable<GameEntry> EntriesFor(GameFile file) => Current.Rows[file];
 
+    /// <summary>The .mtr file Rend2 reads instead of <paramref name="shader"/>, if its text was
+    /// not loaded and its definitions are therefore unknown.</summary>
+    internal GameFile? UnavailableReplacement(GameFile shader) =>
+        Current.Replacements.GetValueOrDefault(shader) is { IsUnavailable: true } file ? file : null;
+
     private static Dictionary<string, GameEntry> Winners(Index index, GameRenderer target) =>
         target == GameRenderer.Rend2 ? index.Rend2 : index.Winners;
 
@@ -100,7 +105,8 @@ public sealed partial class ShaderResolver
         var replacements = new Dictionary<GameFile, GameFile>();
         foreach (var shader in shaders)
         {
-            if (materials.TryGetValue(MaterialPath(shader), out var material) && material.ComparisonBytes.Length > 0)
+            if (materials.TryGetValue(MaterialPath(shader), out var material) &&
+                (material.IsUnavailable || material.ComparisonBytes.Length > 0))
                 replacements.Add(shader, material);
         }
 

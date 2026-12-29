@@ -33,6 +33,7 @@ public sealed class GameFile
         int addOrder)
     {
         RawBytes = rawBytes;
+        DeclaredSize = rawBytes.Length;
         EntryPath = entryPath;
         SourcePk3Path = sourcePk3Path;
         LoosePath = loosePath;
@@ -56,6 +57,17 @@ public sealed class GameFile
     internal AssetStamp? SourceStamp { get; init; }
     public string? LoosePath { get; }
     public int AddOrder { get; private set; }
+
+    /// <summary>Why this text was not loaded (AUD-07), or null when <see cref="RawBytes"/>
+    /// holds the file. An unavailable file is a placeholder with no bytes: it keeps its
+    /// place in duplicate resolution (the game would use this copy) but is never edited
+    /// or indexed, and saving copies the source member unchanged.</summary>
+    public string? UnavailableReason { get; internal set; }
+    public bool IsUnavailable => UnavailableReason != null;
+
+    /// <summary>Size of the source member or loose file. Equals the loaded length except
+    /// for unavailable placeholders, whose <see cref="RawBytes"/> are empty.</summary>
+    public long DeclaredSize { get; internal set; }
     public Encoding Encoding { get; }
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
@@ -216,6 +228,12 @@ public sealed class GameFile
     /// or the original bytes were not valid in it.</exception>
     public byte[] ToBytes()
     {
+        if (IsUnavailable)
+        {
+            throw new InvalidOperationException(
+                $"Text was not loaded: {UnavailableReason}. Repair or reload the source before saving this file.");
+        }
+
         if (!_editedSinceLoad)
         {
             return (byte[])RawBytes.Clone();

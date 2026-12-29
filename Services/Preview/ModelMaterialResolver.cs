@@ -40,7 +40,9 @@ public static class ModelMaterialResolver
             var diagnostics = material?.Diagnostics.ToList() ?? [];
             if (material != null) diagnostics.Add("No supported stages. Trying the material name as an image.");
             if (entry == null && target == GameRenderer.Rend2 && Find(profile, path, GameRenderer.Classic) is { } omitted)
-                diagnostics.Add($"Rend2 has no definition. A .mtr file replaces {omitted.File.EntryPath} and omits it.");
+                diagnostics.Add(profile.Shaders.UnavailableReplacement(omitted.File) is { } unread
+                    ? $"Rend2 reads {ShaderResolver.Describe(unread)}, but its text was not loaded."
+                    : $"Rend2 has no definition. A .mtr file replaces {omitted.File.EntryPath} and omits it.");
             if (path.Length == 0) diagnostics.Add("No material assigned. Using neutral lighting.");
             var pass = new MaterialPass(1, path.Length == 0 ? "$whiteimage" : path,
                 TextureAddress.Repeat, TextureUsage.SrgbColor) { Rgb = ColourSource.Vertex };

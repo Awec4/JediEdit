@@ -15,6 +15,9 @@ internal sealed class McpCatalog
     {
         internal bool Winner { get; set; }
 
+        /// <summary>Why this text member was not loaded (AUD-07), or null.</summary>
+        internal string? UnavailableReason => File?.UnavailableReason;
+
         internal void VerifyPayload(byte[] bytes)
         {
             if (bytes.Length != Member.Size || Member.Archived && PayloadCrc32.Append(0, bytes) != Member.Crc)

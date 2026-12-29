@@ -149,6 +149,8 @@ internal sealed class OverrideGroup(IEnumerable<GameEntry> entries)
 /// </summary>
 public static class DuplicateResolver
 {
+    private const int UnknownLength = -1;
+
     public static void Resolve(IEnumerable<GameEntry> entries)
     {
         var rows = entries.ToList();
@@ -178,7 +180,8 @@ public static class DuplicateResolver
     {
         var rows = entries.ToLookup(e => e.File);
         var overrides = new HashSet<OverrideGroup>();
-        foreach (var size in rows.GroupBy(group => group.Key.ComparisonBytes.Length))
+        foreach (var size in rows.GroupBy(group =>
+                     group.Key.IsUnavailable ? UnknownLength : group.Key.ComparisonBytes.Length))
         {
             foreach (var group in size)
             {
@@ -194,7 +197,8 @@ public static class DuplicateResolver
                 }
             }
 
-            if (size.Count() < 2) continue;
+            // The contents of files that were not loaded are unknown, so they match nothing.
+            if (size.Key == UnknownLength || size.Count() < 2) continue;
             foreach (var matches in size.GroupBy(group => group.Key, ContentComparer.Instance))
             {
                 int count = matches.Count();
@@ -232,8 +236,11 @@ public static class DuplicateResolver
         var files = group.Select(e => e.File).Distinct().ToList();
         var winner = files.Count > 1 ? Winner(files) : null;
         var matches = winner == null ? null : new OverrideGroup(group);
-        string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription}{DownloadNote(winner)})";
-        string shadowed = winner == null ? string.Empty : $"shadowed by {winner.OriginDescription}";
+        // An unavailable winner still wins (AUD-07): say so instead of letting the
+        // next copy look usable.
+        string unavailable = winner?.UnavailableReason is { } reason ? $" (text not loaded: {reason})" : string.Empty;
+        string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription}{DownloadNote(winner)}{unavailable})";
+        string shadowed = winner == null ? string.Empty : $"shadowed by {winner.OriginDescription}{unavailable}";
         foreach (var entry in group)
         {
             entry.PathGroup = matches;

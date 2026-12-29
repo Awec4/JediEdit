@@ -10,6 +10,10 @@ namespace JediEdit.Services;
 
 public enum OriginalFileState { Unchanged, Changed, Missing, Unreadable }
 
+/// <summary>Uncompressed bytes written so far and in total while saving an archive
+/// (AUD-03). Reports arrive on the writing thread; consumers marshal them.</summary>
+public sealed record ArchiveProgress(long BytesDone, long BytesTotal);
+
 /// <summary>
 /// Save flows (feature 12): loose files save as copies by default (explicit
 /// overwrite requires confirmation upstream); pk3-sourced files are written into
@@ -20,6 +24,7 @@ public sealed partial class SaveService
 {
     public void SaveLooseAsCopy(GameFile file, string targetPath)
     {
+        RefuseUnavailable(file);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
         if (IsOriginalPath(file, targetPath))
         {
@@ -57,8 +62,21 @@ public sealed partial class SaveService
         }
     }
 
+    /// <summary>A placeholder has no loaded text to write (AUD-07); writing its empty
+    /// bytes would silently replace the source, so every save of the file itself is
+    /// refused. Copying the source member through a pk3 save stays possible.</summary>
+    private static void RefuseUnavailable(GameFile file)
+    {
+        if (file.IsUnavailable)
+        {
+            throw new InvalidOperationException(
+                $"Text was not loaded: {file.UnavailableReason}. Nothing was saved; repair or reload the source first.");
+        }
+    }
+
     public void OverwriteLoose(GameFile file)
     {
+        RefuseUnavailable(file);
         if (file.LoosePath == null)
         {
             throw new InvalidOperationException("Only loose files can be overwritten in place.");
@@ -78,6 +96,7 @@ public sealed partial class SaveService
     /// API exists, so another writer in that instant can still win.</summary>
     internal void OverwriteLoose(GameFile file, (OriginalFileState State, byte[]? Bytes) confirmed)
     {
+        RefuseUnavailable(file);
         if (file.LoosePath == null)
         {
             throw new InvalidOperationException("Only loose files can be overwritten in place.");
@@ -152,20 +171,29 @@ public sealed partial class SaveService
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
 
-    internal static void SaveNewPackage(string targetPath, IReadOnlyDictionary<string, byte[]> assets)
+    internal static void SaveNewPackage(string targetPath, IReadOnlyDictionary<string, byte[]> assets,
+        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null)
     {
         RequireNewFile(targetPath);
+        long total = assets.Values.Sum(b => (long)b.Length);
+        long done = 0;
+        progress?.Report(new ArchiveProgress(0, total));
         WriteAtomically(targetPath, false, temp =>
         {
             using var archive = ZipFile.Open(temp, ZipArchiveMode.Create);
             var paths = new ArchivePaths();
             foreach (var (path, bytes) in assets)
             {
+                token.ThrowIfCancellationRequested();
                 string name = ArchivePaths.Destination(path);
                 paths.Register(name);
                 using var entry = archive.CreateEntry(name).Open();
                 entry.Write(bytes);
+                done += bytes.Length;
+                progress?.Report(new ArchiveProgress(done, total));
             }
+
+            token.ThrowIfCancellationRequested();
         });
     }
 
@@ -217,13 +245,15 @@ public sealed partial class SaveService
     /// <paramref name="confirmedStamp"/> is the source as <see cref="CheckSource"/> saw it,
     /// before any dialog; without it the source as it is now is the baseline.</summary>
     internal static Action PrepareNewPk3(string sourcePk3Path, string targetPk3Path,
-        IReadOnlyList<GameFile> editedFiles, AssetStamp? confirmedStamp = null)
+        IReadOnlyList<GameFile> editedFiles, AssetStamp? confirmedStamp = null,
+        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null)
     {
         var edits = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var baselines = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in editedFiles.Where(f => f.SourcePk3Path != null &&
                      ProfileSettings.PathComparer.Equals(f.SourcePk3Path, sourcePk3Path)))
         {
+            RefuseUnavailable(file);
             if (!edits.TryAdd(file.NormalizedPath, file.ToBytes()))
                 throw new InvalidOperationException($"Resolve overlapping text edits in {file.EntryPath} first.");
             baselines[file.NormalizedPath] = file.RawBytes;
@@ -241,7 +271,8 @@ public sealed partial class SaveService
         {
         }
 
-        return () => WriteArchive(sourcePk3Path, targetPk3Path, edits, baselines: baselines, sourceStamp: stamp);
+        return () => WriteArchive(sourcePk3Path, targetPk3Path, edits, baselines: baselines, sourceStamp: stamp,
+            token: token, progress: progress);
     }
 
     internal static void SaveModel(string? source, string target, string entryName, byte[] original, byte[] replacement)
@@ -255,8 +286,10 @@ public sealed partial class SaveService
 
     private static void WriteArchive(string? sourcePk3Path, string targetPk3Path,
         Dictionary<string, byte[]> editedByPath, byte[]? originalModel = null,
-        IReadOnlyDictionary<string, byte[]>? baselines = null, AssetStamp? sourceStamp = null)
+        IReadOnlyDictionary<string, byte[]>? baselines = null, AssetStamp? sourceStamp = null,
+        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null)
     {
+        token.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPk3Path);
         if (File.Exists(targetPk3Path))
         {
@@ -278,6 +311,7 @@ public sealed partial class SaveService
                     var model = editedByPath.Single();
                     using var stream = target.Archive.CreateEntry(model.Key, CompressionLevel.Optimal).Open();
                     stream.Write(model.Value);
+                    progress?.Report(new ArchiveProgress(model.Value.Length, model.Value.Length));
                 }
                 else if (originalModel != null)
                 {
@@ -314,9 +348,33 @@ public sealed partial class SaveService
                     }
                 }
 
+                // Uncompressed total for progress (AUD-03): replacements count at
+                // their new length, everything else at the source length.
+                long total = 0;
+                if (source != null)
+                {
+                    foreach (var entry in source.Entries)
+                    {
+                        total += !entry.FullName.EndsWith('/') &&
+                            editedByPath.TryGetValue(Normalize(entry.FullName), out byte[]? replacementBytes)
+                            ? replacementBytes.Length : entry.Length;
+                    }
+                }
+
+                long done = 0;
+                void Report(long delta)
+                {
+                    if (progress == null) return;
+                    done += delta;
+                    progress.Report(new ArchiveProgress(done, total));
+                }
+
+                if (progress != null) progress.Report(new ArchiveProgress(0, total));
+
                 var missing = source == null ? [] : editedByPath.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var entry in source?.Entries.AsEnumerable() ?? Enumerable.Empty<ZipArchiveEntry>())
                 {
+                    token.ThrowIfCancellationRequested();
                     if (entry.FullName.EndsWith('/'))
                     {
                         // Preserve explicit directory entries (including empty ones),
@@ -330,7 +388,7 @@ public sealed partial class SaveService
                         if (entry.Length > 0)
                         {
                             using var dirOutput = directory.Open();
-                            CopyEntry(entry, dirOutput, CancellationToken.None);
+                            CopyEntry(entry, dirOutput, token, Report);
                         }
 
                         continue;
@@ -350,13 +408,21 @@ public sealed partial class SaveService
 
                         missing.Remove(Normalize(entry.FullName));
                         output.Write(replacement, 0, replacement.Length);
+                        Report(replacement.Length);
                     }
                     else
                     {
-                        using var input = entry.Open();
-                        input.CopyTo(output);
+                        // Checked copy (AUD-07): an oversized member copies unchanged,
+                        // a damaged one refuses the save instead of propagating bytes
+                        // the CRC does not cover. The temp archive is discarded.
+                        CopyEntry(entry, output, token, Report);
                     }
                 }
+
+                // A cancel that landed with the last bytes is still honored here; once
+                // this method returns, WriteAtomically moves the finished file into
+                // place and canceling is no longer possible.
+                token.ThrowIfCancellationRequested();
 
                 if (missing.Count > 0)
                 {

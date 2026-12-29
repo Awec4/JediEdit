@@ -73,7 +73,9 @@ public sealed partial class MainViewModel : ViewModelBase
                 ((title, suggestedName, isPk3) => InteractionHelper.SaveFileAsync(title, suggestedName, isPk3)),
             CountErrors,
             RunSaveAsync,
-            () => ReplaceRowsAsync(_allRows, assetsChanged: false));
+            () => ReplaceRowsAsync(_allRows, assetsChanged: false),
+            BeginArchiveSave,
+            EndArchiveSave);
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
         string? settingsProblem = null;
@@ -107,6 +109,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OpenFilesCommand = ReactiveCommand.CreateFromTask(OpenFilesAsync);
         OpenFolderCommand = ReactiveCommand.CreateFromTask(OpenFolderAsync);
         SaveEntryCommand = ReactiveCommand.CreateFromTask(SaveSelectedAsync);
+        CancelSaveCommand = ReactiveCommand.Create(CancelCurrentSave);
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
         OpenSettingsCommand = ReactiveCommand.CreateFromTask(OpenSettingsAsync);
         ApplyDiagnosticFixCommand = ReactiveCommand.CreateFromTask<DiagnosticIssue>(ApplyDiagnosticFixAsync);
@@ -482,7 +485,9 @@ public sealed partial class MainViewModel : ViewModelBase
         var template = _templateService.FindForFile(row.Entry.File.EntryPath);
         if (template == null)
         {
-            DiagnosticIssues = [];
+            // A placeholder without a template still shows its load failure (AUD-07).
+            DiagnosticIssues = row.Entry.File.IsUnavailable
+                ? [FileService.UnavailableIssue(row.Entry.File)] : [];
             CaptureProfileDiagnosticIssues();
             RebuildDiagnosticRows();
             return;
@@ -639,6 +644,12 @@ public sealed partial class MainViewModel : ViewModelBase
                 return "Select an entry from the list to view and edit it.";
             }
 
+            if (_selectedRow.Entry.File.UnavailableReason is { } unavailable)
+            {
+                return $"Text not loaded: {unavailable}. Repair or reload the source to edit it. " +
+                    "Saving other files from the same archive copies this member unchanged.";
+            }
+
             if (!_selectedRow.Entry.File.IsTextContent)
             {
                 return "This file contains binary data and cannot be displayed as text.";
@@ -693,6 +704,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private static bool IsRawEditableFor(EntryRowViewModel? row)
     {
         return row != null &&
+               !row.Entry.File.IsUnavailable &&
                row.Entry.File.IsTextContent &&
                KnownFormats.AllowsRawEditing(row.Entry.File.EntryPath);
     }
@@ -1011,7 +1023,8 @@ public sealed partial class MainViewModel : ViewModelBase
     /// save writes the whole file.</summary>
     private int CountErrors(GameFile file)
     {
-        if (_templateService.FindForFile(file.EntryPath) is not { } template) return 0;
+        if (_templateService.FindForFile(file.EntryPath) is not { } template)
+            return file.IsUnavailable ? 1 : 0;
         var index = template.IsBlockEntries ? new LoadErrorCheck.BlockIndex(file.Document, template) : null;
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         IEnumerable<EntryRowViewModel> rows = _allRows.Where(r => ReferenceEquals(r.Entry.File, file));
@@ -1038,6 +1051,91 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Completes, without ever failing, once no save is being written.</summary>
     public Task Saving { get; private set; } = Task.CompletedTask;
+
+    // Archive save progress and cancellation (AUD-03). The save coordinator opens one
+    // session per pk3 write. The panes stay usable, so writes can overlap: the status
+    // bar shows the newest one and returns to an earlier one when that ends.
+    private readonly List<ArchiveSaveSession> _archiveSaves = [];
+    private ArchiveSaveSession? CurrentArchiveSave => _archiveSaves.LastOrDefault();
+    private bool _showSaveProgress;
+    private bool _canCancelSave;
+
+    public bool ShowSaveProgress
+    {
+        get => _showSaveProgress;
+        private set => this.RaiseAndSetIfChanged(ref _showSaveProgress, value);
+    }
+
+    public bool CanCancelSave
+    {
+        get => _canCancelSave;
+        private set => this.RaiseAndSetIfChanged(ref _canCancelSave, value);
+    }
+
+    public int SaveProgressPercent => CurrentArchiveSave?.Percent ?? 0;
+
+    public string SaveProgressText => CurrentArchiveSave is { } save
+        ? $"Saving… {save.Percent}% · {FormatBytes(save.Applied?.BytesDone ?? 0)} of {FormatBytes(save.Applied?.BytesTotal ?? 0)}"
+        : string.Empty;
+
+    /// <summary>Cancels the archive write shown in the status bar, if any. Once the finished file
+    /// is being moved into place this does nothing.</summary>
+    public ReactiveCommand<RxVoid, RxVoid> CancelSaveCommand { get; private set; } = null!;
+
+    public void CancelCurrentSave() => CurrentArchiveSave?.Cancel();
+
+    internal ArchiveSaveSession BeginArchiveSave()
+    {
+        var session = new ArchiveSaveSession(ReportSaveProgress);
+        _archiveSaves.Add(session);
+        RefreshSaveProgress();
+        Announce("Saving PK3…");
+        return session;
+    }
+
+    internal void EndArchiveSave(ArchiveSaveSession session, bool canceled)
+    {
+        _archiveSaves.Remove(session);
+        session.Dispose();
+        RefreshSaveProgress();
+        if (canceled)
+        {
+            ShowTransientStatus("Save canceled. Nothing was saved; your edits are still in the editor.");
+        }
+    }
+
+    private void RefreshSaveProgress()
+    {
+        ShowSaveProgress = CurrentArchiveSave != null;
+        CanCancelSave = CurrentArchiveSave is { AllBytesWritten: false };
+        this.RaisePropertyChanged(nameof(SaveProgressPercent));
+        this.RaisePropertyChanged(nameof(SaveProgressText));
+    }
+
+    private void ReportSaveProgress(ArchiveSaveSession session, ArchiveProgress progress)
+    {
+        void Apply()
+        {
+            session.Applied = progress;
+            if (session == CurrentArchiveSave) RefreshSaveProgress();
+            SaveProgressForTests?.Invoke(progress);
+        }
+
+        if (Application.Current != null && !Dispatcher.UIThread.CheckAccess())
+            Dispatcher.UIThread.Post(Apply);
+        else
+            Apply();
+    }
+
+    /// <summary>Test seam: runs on the UI thread for each applied progress report.</summary>
+    internal Action<ArchiveProgress>? SaveProgressForTests;
+
+    private static string FormatBytes(long bytes) => bytes switch
+    {
+        >= 1024 * 1024 => $"{bytes / (1024.0 * 1024):0.#} MB",
+        >= 1024 => $"{bytes / 1024.0:0.#} KB",
+        _ => $"{bytes} B"
+    };
 
     private async Task RunSaveAsync(Func<Task> work, bool lockPanes)
     {

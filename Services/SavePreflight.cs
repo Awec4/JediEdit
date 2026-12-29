@@ -14,12 +14,18 @@ internal static class SavePreflight
     internal static List<string> FindBlockingProblems(IEnumerable<GameFile> files, TemplateService templates)
     {
         var list = files.ToList();
-        return list
+        // A placeholder has no text to write (AUD-07); its one problem replaces the
+        // load errors an empty scan would invent.
+        var unavailable = list.Where(f => f.IsUnavailable)
+            .Select(f => $"{f.FileName} - text not loaded: {f.UnavailableReason} ({DiagnosticCodes.MemberNotLoaded})");
+        var available = list.Where(f => !f.IsUnavailable);
+        return unavailable
+            .Concat(available
             .Select(f => (File: f, Template: templates.FindForFile(f.EntryPath)))
             .Where(f => f.Template != null)
             .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
-                .Select(i => $"{f.File.FileName} - {i.Field} ({i.Code}): {i.Message}"))
-            .Concat(list.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
+                .Select(i => $"{f.File.FileName} - {i.Field} ({i.Code}): {i.Message}")))
+            .Concat(available.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
                 .Where(f => f.Problem != null)
                 .Select(f => $"{f.File.FileName} - {f.Problem}"))
             .ToList();

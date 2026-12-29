@@ -18,7 +18,8 @@ public sealed partial class ShaderResolver
     internal IReadOnlyList<RendererNote> CompareRenderers(GameEntry entry)
     {
         var index = Current;
-        if (entry.IsShadowed) return [];
+        // Without its text there is nothing to compare; the row reports the load failure.
+        if (entry.IsShadowed || entry.File.IsUnavailable) return [];
         return entry.Extension == ".mtr" ? DescribeMaterial(index, entry).ToList()
             : index.Replacements.Count > 0 ? DescribeShader(index, entry).ToList() : [];
     }
@@ -26,6 +27,13 @@ public sealed partial class ShaderResolver
     private static IEnumerable<RendererNote> DescribeShader(Index index, GameEntry entry)
     {
         var replacement = index.Replacements.GetValueOrDefault(entry.File);
+        if (replacement is { IsUnavailable: true })
+        {
+            yield return new(true, DiagnosticCodes.RendererUsesDifferentDefinition, $"Rend2 reads {Describe(replacement)} instead of this file, " +
+                $"but its text was not loaded: {replacement.UnavailableReason}.", index.Rows[replacement][0]);
+            yield break;
+        }
+
         if (entry.BlockPath == null)
         {
             if (replacement != null)

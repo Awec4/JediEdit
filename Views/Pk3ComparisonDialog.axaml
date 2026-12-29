@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.Pk3ComparisonDialog" x:DataType="vm:Pk3ComparisonViewModel"
+        Icon="/Assets/jedi-logo.ico" Title="Compare PK3 archives" WindowStartupLocation="CenterOwner"
+        Width="900" Height="620" MinWidth="700" MinHeight="480">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" RowSpacing="9">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <TextBlock Text="Left archive" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1" Text="{Binding LeftPath, Mode=TwoWay}" AutomationProperties.Name="Left archive" />
+      <Button Grid.Column="2" Content="Browse…" Click="OnBrowseLeft" />
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <TextBlock Text="Right archive" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1" Text="{Binding RightPath, Mode=TwoWay}" AutomationProperties.Name="Right archive" />
+      <Button Grid.Column="2" Content="Browse…" Click="OnBrowseRight" />
+    </Grid>
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8">
+      <Button Name="CompareButton" Content="Compare" Click="OnCompare" />
+      <Button Grid.Column="1" Name="CancelWork" Content="Cancel comparison" IsVisible="False" Click="OnCancel" />
+      <CheckBox Grid.Column="2" Content="Show unchanged" IsChecked="{Binding ShowUnchanged, Mode=TwoWay}" />
+      <TextBlock Grid.Column="3" Text="{Binding Summary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+    </Grid>
+    <ProgressBar Grid.Row="3" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}"
+                 IsVisible="{Binding IsComparing}" AutomationProperties.Name="Comparison progress" />
+    <ListBox Grid.Row="4" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+             AutomationProperties.Name="Archive differences" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:Pk3ComparisonRow">
+          <Grid ColumnDefinitions="3*,110,140" ColumnSpacing="10">
+            <TextBlock Text="{Binding GamePath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GamePath}" />
+            <TextBlock Grid.Column="1" Text="{Binding State}" />
+            <TextBlock Grid.Column="2" Text="{Binding SizeText}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ScrollViewer Grid.Row="5" MaxHeight="120" MinHeight="60">
+      <TextBlock Text="{Binding Selected.Details}" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <Grid Grid.Row="6" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="64" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="Open text comparison" Click="OnOpenText" IsEnabled="{Binding CanOpenSelected}"
+              ToolTip.Tip="Open a changed text member in the comparison view, read only" />
+      <Button Grid.Column="2" Content="Close" Click="OnClose" />
+    </Grid>
+  </Grid>
+</Window>

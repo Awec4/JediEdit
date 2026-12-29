@@ -36,7 +36,7 @@ public class SaveServiceTests : TempFolderTests
             .ToArray();
 
     [Fact]
-    public void LoadPk3_OversizedTextEntry_IsRejected()
+    public void LoadPk3_OversizedTextEntry_LoadsAsUnavailablePlaceholder()
     {
         string path = Path.Combine(_dir, "huge.pk3");
         using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
@@ -54,9 +54,12 @@ public class SaveServiceTests : TempFolderTests
         }
 
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
-        var ex = Assert.Throws<InvalidDataException>(() => new FileService().LoadPk3(profile, path));
-        Assert.Contains("limit", ex.Message);
-        Assert.Empty(profile.Files);
+        var result = new FileService().LoadPk3(profile, path);
+        // AUD-07: the archive still loads; the oversized member is a placeholder.
+        var placeholder = Assert.Single(profile.Files);
+        Assert.True(placeholder.IsUnavailable);
+        Assert.Equal(FileService.MaxTextEntryBytes + 1L, placeholder.DeclaredSize);
+        Assert.Contains("limit", Assert.Single(result.Failures));
     }
 
     [Fact]

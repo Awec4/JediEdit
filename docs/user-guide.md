@@ -245,6 +245,16 @@ Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
 `.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.mtr`, `.dat`,
 `.ent`, `.cfg`, `.txt`.
 
+A text member over 16 MiB, past the 512 MiB of text read from one archive, or damaged
+does not stop the rest of the archive from loading. It appears as a **Not loaded**
+row (diagnostic JE5014) with the reason, keeps winning over copies in other archives
+exactly as the game would use it, and cannot be edited until you repair the source and
+reload. Saving other files still copies it unchanged; a damaged member that cannot be
+copied refuses the save instead. The load message, the Assets browser and MCP search
+all list these failures. Its contents are unknown, so it is never listed as identical to
+another file, and a comparison says that its text is not loaded. An `.mtr` file that is
+not loaded still replaces its `.shader` file in Rend2.
+
 ## Asset browser
 
 Choose **Assets…** on the ribbon. The list includes all files loaded in the
@@ -527,6 +537,15 @@ lines. A minus marks a left-only line, a plus marks a right-only line and
 Differing line endings are marked inline, including a missing final newline.
 For large rewrites, repeated lines may align differently from a minimal diff.
 Binary files show a byte comparison result without a text preview.
+
+**Compare PK3…** on the ribbon compares two archives by game path without adding
+either to the profile. It lists added, removed and changed members (names differing
+only by case group together), shows several members at one path in archive order with
+the one the game uses marked, and reports a member it cannot read instead of stopping.
+Select a changed text member and choose **Open text comparison** to view it in the
+comparison above, read only; other files are shown by size and checksum. The
+comparison runs in the background and can be canceled. If an archive changes afterwards,
+compare again before opening its text.
 
 ### Find what refers to an entry
 
@@ -1134,7 +1153,12 @@ exist (a file with many rows counts once), and **Changed only** filters the grid
 - Saves write atomically (temp file, then move). A dialog explains any save that fails.
 - Copies and new pk3s are written in the background, and the status bar shows **Saving…**.
   You can keep editing: the save contains the files as they were when it started. Closing
-  the window waits for the save to finish.
+  the window waits for the save to finish. While a new pk3 (or an Assets copy) is being
+  written, the status bar shows uncompressed bytes written and a **Cancel save** button;
+  canceling deletes the temporary file, keeps your edits and staged changes, and leaves a
+  close request open. Once the finished file is being moved into place it can no longer be
+  canceled. The Assets window shows the same progress with its **Cancel operation** button.
+  If two new pk3s are written at once, the status bar shows the newer one first.
 
 These problems block saving:
 

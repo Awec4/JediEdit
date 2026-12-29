@@ -26,7 +26,10 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public string Origin => IsNew ? Path.GetFileName(Member.Source) : Member.Origin;
     public string SizeText => IsRoot || Deleted ? "—" : Change?.Payload is { } payload
         ? $"{payload.Length:N0} B" : Member.SizeText;
-    public string State => Change switch
+    /// <summary>Why the profile could not load this text member (AUD-07), if it knows.</summary>
+    public string? LoadError { get; internal set; }
+
+    public string State => Change == null && LoadError != null ? "Not loaded" : Change switch
     {
         null => IsRoot ? "Empty" : Priority,
         { Destination: null } => "Delete",
@@ -57,6 +60,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             _ => " (replacement)"
         };
     public string Details => $"{Member.Source}  ·  {Priority}" +
+        (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
         $"\n{(file is FileReplacement input ? input.Path : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
@@ -306,13 +310,39 @@ public sealed partial class AssetBrowserViewModel(
             $"Opened {items.Count(m => !m.IsDirectory):N0} assets for this session.";
     }
 
+    private readonly Dictionary<string, string> _loadErrorsByLoose = new(ProfileSettings.PathComparer);
+    private readonly Dictionary<(string Source, int Index), string> _loadErrorsByArchive = [];
+    private bool _loadErrorsKnown;
+
+    // The profile's unavailable placeholders (AUD-07), by source. Learned once: the
+    // browser inventory is a snapshot of the profile as loaded.
+    private void LearnLoadErrors()
+    {
+        if (_loadErrorsKnown) return;
+        _loadErrorsKnown = true;
+        if (profile == null) return;
+        foreach (var file in profile.Files.Where(f => f.IsUnavailable))
+        {
+            if (file.SourcePk3Path is { } source && file.ArchiveIndex is int index)
+                _loadErrorsByArchive[(source, index)] = file.UnavailableReason!;
+            else if (file.LoosePath is { } loose)
+                _loadErrorsByLoose[loose] = file.UnavailableReason!;
+        }
+    }
+
     private void Add(IEnumerable<AssetMember> members)
     {
+        LearnLoadErrors();
         foreach (var member in members)
         {
             if (!member.IsDirectory)
             {
-                _all.Add(new AssetRow(member));
+                var row = new AssetRow(member);
+                if (member.Index is int index && _loadErrorsByArchive.TryGetValue((member.Source, index), out var archivedError))
+                    row.LoadError = archivedError;
+                else if (!member.Archived && _loadErrorsByLoose.TryGetValue(member.Source, out var looseError))
+                    row.LoadError = looseError;
+                _all.Add(row);
                 continue;
             }
             if (!_directories.TryGetValue(member.Source, out var paths))
@@ -582,7 +612,26 @@ public sealed partial class AssetBrowserViewModel(
         Status = "All staged changes for this source reverted.";
     }
 
-    public async Task SaveAsync(string target, CancellationToken token)
+    private bool _showSaveProgress;
+    public bool ShowSaveProgress
+    {
+        get => _showSaveProgress;
+        private set => this.RaiseAndSetIfChanged(ref _showSaveProgress, value);
+    }
+
+    private int _saveProgressPercent;
+    public int SaveProgressPercent
+    {
+        get => _saveProgressPercent;
+        private set => this.RaiseAndSetIfChanged(ref _saveProgressPercent, value);
+    }
+
+    internal void ApplySaveProgress(ArchiveProgress progress) =>
+        SaveProgressPercent = progress.BytesTotal > 0
+            ? (int)Math.Min(100, progress.BytesDone * 100 / progress.BytesTotal)
+            : 0;
+
+    public async Task SaveAsync(string target, CancellationToken token, IProgress<ArchiveProgress>? progress = null)
     {
         var rows = ChangesFor(Selected!.Member.Source).ToArray();
         var changes = rows.Select(r => r.Change!).ToArray();
@@ -590,7 +639,8 @@ public sealed partial class AssetBrowserViewModel(
         // does: refuse load-blocking problems outright, confirm ordinary errors. A
         // refusal or a declined confirmation leaves the output unwritten and every
         // staged change and dirty document in place for correction and retry.
-        var write = SaveService.PrepareAssets(changes, profile?.Files ?? [], target, token, _templates, out var included);
+        var write = SaveService.PrepareAssets(changes, profile?.Files ?? [], target, token, _templates,
+            out var included, progress);
         if (countErrors is { } count && confirm is { } ask)
         {
             var errors = included.Select(f => (File: f, Count: count(f))).Where(f => f.Count > 0).ToList();
@@ -603,7 +653,16 @@ public sealed partial class AssetBrowserViewModel(
                     "Save canceled. Nothing was saved; staged changes and text edits are unchanged.");
         }
 
-        await Task.Run(write, token);
+        ShowSaveProgress = progress != null;
+        try
+        {
+            await Task.Run(write, token);
+        }
+        finally
+        {
+            ShowSaveProgress = false;
+        }
+
         ClearChanges(rows);
         Status = $"Saved {target}. Original sources and editor text are unchanged.";
     }
@@ -620,11 +679,20 @@ public sealed partial class AssetBrowserViewModel(
         RefreshInventory();
     }
 
-    public async Task ExportAsync(string target, CancellationToken token)
+    public async Task ExportAsync(string target, CancellationToken token, IProgress<ArchiveProgress>? progress = null)
     {
         if (!CanExport) throw new InvalidOperationException("Select an original member to export.");
         var member = Selected!.Member;
-        await Task.Run(() => SaveService.ExportOriginal(member, target, token), token);
+        ShowSaveProgress = progress != null;
+        try
+        {
+            await Task.Run(() => SaveService.ExportOriginal(member, target, token, progress), token);
+        }
+        finally
+        {
+            ShowSaveProgress = false;
+        }
+
         Status = $"Exported original to {target}";
     }
 }

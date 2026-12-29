@@ -41,6 +41,8 @@ public readonly record struct MaterialPreview(CompiledMaterial Material, Texture
         // Without a replacement both renderers read .shader files, so the selection stands for either.
         if (ownFormat || (rend2 && used?.Extension == ".shader"))
             return Selected(rend2 && ownFormat && used?.ResolveBlock() != block ? "Rend2 does not load this definition." : "");
+        if (rend2 && used == null && profile.Shaders.UnavailableReplacement(file) is { } unread)
+            return Selected($"Rend2 reads {ShaderResolver.Describe(unread)}, but its text was not loaded. Showing the selected one.");
         if (used?.ResolveBlock() is not { } other)
             return Selected($"{(rend2 ? "Rend2 has" : "Classic and Vulkan have")} no definition with this name. Showing the selected one.");
 

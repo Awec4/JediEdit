@@ -35,7 +35,8 @@ public sealed class WeaponItems
             .OrderByDescending(f => f.Extension == ".dat").ThenBy(f => f.FileName, StringComparer.OrdinalIgnoreCase);
         foreach (var file in active)
         {
-            _hasItemData |= file.Extension == ".dat";
+            // A placeholder has no items; treat it like an items.dat that is not loaded.
+            _hasItemData |= file.Extension == ".dat" && !file.IsUnavailable;
             foreach (var block in file.Document.Tokens.OfType<FaBlockToken>())
             {
                 Item? item = null;

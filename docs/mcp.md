@@ -118,7 +118,10 @@ delete the `jediedit` entry from the JSON file.
 
 1. `search_assets` accepts either slash style in virtual paths. Set `contents` to true to also
    search editable text. Use `offset` and `limit` for pages. Check load failures
-   before assuming an asset is absent. Winner refers to the file path, not
+   before assuming an asset is absent: a text member over 16 MiB, past 512 MiB of
+   text per archive, or damaged loads as unavailable, is reported in `Failures` and
+   carries `UnavailableReason` on its match (it can still be the winner), and
+   `preview_asset` refuses it. Winner refers to the file path, not
    individual definitions inside a file. On a priority tie the first member
    wins. Index identifies the exact ZIP entry even when names repeat.
    The first search loads the saved archives and loose files.

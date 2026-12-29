@@ -268,13 +268,27 @@ public sealed class EntryRowViewModel : ViewModelBase
         IssueSortKey = issues.SortKey;
     }
 
+    /// <summary>Shows the one load failure of a placeholder whose format has no template
+    /// to scan (AUD-07): there is nothing else to check, so the row is never pending.</summary>
+    internal void ApplyUnavailableIssue()
+    {
+        ApplyIssues(RowIssues.From([FileService.UnavailableIssue(Entry.File)]));
+        NeedsChecks = false;
+        Revision = Entry.File.Revision;
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
     /// <summary>Recomputes everything from the file's current document. Pass a scan probe
     /// as <paramref name="resolveImage"/> when refreshing many rows.</summary>
     public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null,
         Func<string, AssetSource?>? resolveImage = null)
     {
         var template = templates.FindForFile(Entry.File.EntryPath);
-        if (template == null) return;
+        if (template == null)
+        {
+            if (Entry.File.IsUnavailable) ApplyUnavailableIssue();
+            return;
+        }
         var document = Entry.File.Document;
         Apply(Compute(document, new LoadErrorCheck.BlockIndex(document, template), template, enums, power, resolveImage,
             columns: true, checks: true), Entry.File.Revision);
@@ -288,6 +302,10 @@ public sealed class EntryRowViewModel : ViewModelBase
         EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage, WeaponItems? weaponItems = null,
         EffectDependencies? effects = null, LoadErrorCheck.BlockIndex? index = null)
     {
+        // The placeholder document is empty; scanning it would report the missing
+        // contents as file errors instead of the one load failure (AUD-07).
+        if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
+
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
