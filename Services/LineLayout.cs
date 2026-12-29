@@ -76,7 +76,7 @@ internal static partial class LineLayout
         new(DiagnosticSeverity.Error, $"{scope} / {token.Key}",
             "The value ends at its second quote, so the game ignores the text after it. " +
             "Remove the quotes inside the value.",
-            null, DiagnosticFixKind.None, blockKey, token.Key, null, block, Token: token);
+            DiagnosticCodes.StrayTextAfterQuote, null, DiagnosticFixKind.None, blockKey, token.Key, null, block, Token: token);
 
     /// <summary>Checks which keys share a line, and where the closing brace is.</summary>
     internal static void CheckScope(
@@ -99,7 +99,7 @@ internal static partial class LineLayout
                 Add(DiagnosticSeverity.Error, last.Key,
                     stops ? GluedBraceMessage(last.Key) :
                         $"The game reads the closing brace as part of '{last.Key}', so the block does not end here. " +
-                        "Put the brace on its own line.", [], stops);
+                        "Put the brace on its own line.", [], DiagnosticCodes.GluedClosingBrace, stops);
             }
         }
         else if (loader == Loader.TokenPerLine && block is { IsClosed: true } &&
@@ -107,7 +107,7 @@ internal static partial class LineLayout
         {
             Add(DiagnosticSeverity.Error, before.Key,
                 "The game skips the closing brace because it is on the same line as a value. " +
-                "Put the brace on its own line.", []);
+                "Put the brace on its own line.", [], DiagnosticCodes.ClosingBraceOnValueLine);
         }
 
         if (loader == Loader.Directives)
@@ -145,7 +145,7 @@ internal static partial class LineLayout
         {
             Add(DiagnosticSeverity.Warning, shared[0],
                 $"Several keys share a line. The game reads them, but the form may not show {names} correctly. " +
-                "Put each key on its own line.", shared);
+                "Put each key on its own line.", shared, DiagnosticCodes.SharedLine);
         }
         else
         {
@@ -153,7 +153,7 @@ internal static partial class LineLayout
                 (loader == Loader.TokenPerLine
                     ? "The game skips the rest of a line after '{' and after a value"
                     : "The game reads only the first key on a line") +
-                $", so it ignores {names}. Put each key on its own line.", shared);
+                $", so it ignores {names}. Put each key on its own line.", shared, DiagnosticCodes.SharedLine);
         }
 
         // The paired-value reader uses the first match, so skipping a repeated key loses nothing.
@@ -165,8 +165,8 @@ internal static partial class LineLayout
             }
         }
 
-        void Add(DiagnosticSeverity severity, string key, string message, IReadOnlyCollection<string> keys, bool major = false) =>
-            issues.Add(new DiagnosticIssue(severity, $"{location} / {key}", message, null, DiagnosticFixKind.SplitLines,
+        void Add(DiagnosticSeverity severity, string key, string message, IReadOnlyCollection<string> keys, string code, bool major = false) =>
+            issues.Add(new DiagnosticIssue(severity, $"{location} / {key}", message, code, null, DiagnosticFixKind.SplitLines,
                 blockKey, key, null, block, IsMajor: major, SharedLineKeys: keys));
     }
 
@@ -187,7 +187,7 @@ internal static partial class LineLayout
         {
             Add(DiagnosticSeverity.Warning,
                 $"The comment touches the value. The game reads '{token.Value}', but put a space before '//'.",
-                DiagnosticFixKind.SeparateComment);
+                DiagnosticFixKind.SeparateComment, DiagnosticCodes.CommentTouchesValue);
         }
 
         string value = token.Value;
@@ -200,7 +200,7 @@ internal static partial class LineLayout
                 readable
                     ? $"The comment touches the value. The game reads {value}, but put a space before '//'."
                     : "The game reads '//' as part of this value. Put a space before it to start a comment.",
-                DiagnosticFixKind.SeparateComment);
+                DiagnosticFixKind.SeparateComment, DiagnosticCodes.CommentTouchesValue);
             if (!readable)
             {
                 return null;
@@ -226,11 +226,11 @@ internal static partial class LineLayout
                 ? $"The game reads only '{first}' and ignores the rest of the line. Put '//' before a comment."
                 : $"The game reads only '{first}', because an unquoted value ends at the first space. " +
                   "Put the value in quotes, or remove the spaces.",
-            DiagnosticFixKind.None);
+            DiagnosticFixKind.None, DiagnosticCodes.ValueTruncatedAtSpace);
         return sameMeaning ? first : null;
 
-        void Add(DiagnosticSeverity severity, string message, DiagnosticFixKind fix) =>
-            issues.Add(new DiagnosticIssue(severity, $"{location} / {token.Key}", message, null, fix,
+        void Add(DiagnosticSeverity severity, string message, DiagnosticFixKind fix, string code) =>
+            issues.Add(new DiagnosticIssue(severity, $"{location} / {token.Key}", message, code, null, fix,
                 blockKey, token.Key, null, block, Token: token));
     }
 
@@ -251,7 +251,7 @@ internal static partial class LineLayout
                 issues.Add(new DiagnosticIssue(DiagnosticSeverity.Error, block.Key,
                     $"The game ignores this block because of the comment between '{block.Key}' and '{{'. " +
                     "Move the comment above the name or below the brace.",
-                    null, DiagnosticFixKind.None, block.Key, null, null, block));
+                    DiagnosticCodes.BlockHeaderComment, null, DiagnosticFixKind.None, block.Key, null, null, block));
             }
         }
     }
@@ -259,7 +259,7 @@ internal static partial class LineLayout
     /// <summary>Values that run into the end of the text in a class or siege file, which stops the game:
     /// one without a closing quote, or one that touches its block's closing brace, because the game
     /// copies a block without that brace.</summary>
-    internal static IEnumerable<(string? Block, string Key, string Message)> FindFatalValues(
+    internal static IEnumerable<(string? Block, string Key, string Message, string Code)> FindFatalValues(
         FaDocument document, FormatTemplate template, Func<string, bool> isKey)
     {
         if (LoaderFor(template) != Loader.PairedValue)
@@ -269,19 +269,19 @@ internal static partial class LineLayout
 
         if (Unquoted(document.Tokens) is { } topLevel)
         {
-            yield return (null, topLevel.Key, MissingQuoteMessage(topLevel.Key));
+            yield return (null, topLevel.Key, MissingQuoteMessage(topLevel.Key), DiagnosticCodes.MissingClosingQuote);
         }
 
         foreach (var block in document.Descendants().OfType<FaBlockToken>())
         {
             if (Unquoted(block.Children) is { } open)
             {
-                yield return (block.Key, open.Key, MissingQuoteMessage(open.Key));
+                yield return (block.Key, open.Key, MissingQuoteMessage(open.Key), DiagnosticCodes.MissingClosingQuote);
             }
 
             if (block.IsClosed && TouchesBrace(block.Children) is { } last && isKey(last.Key))
             {
-                yield return (block.Key, last.Key, GluedBraceMessage(last.Key));
+                yield return (block.Key, last.Key, GluedBraceMessage(last.Key), DiagnosticCodes.GluedClosingBrace);
             }
         }
 

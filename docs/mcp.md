@@ -166,7 +166,9 @@ encoding, template values and file diagnostics, including the load checks used
 by save preflight. Export also requires names for entries in named block
 formats and rejects files too deeply nested for the parser to inspect.
 Results include up to 50 distinct messages each in Errors, Warnings and
-Information. Only errors block export.
+Information. Each diagnostic message carries its stable code in parentheses
+after the location, such as `(JE3020)`; see
+[Diagnostic codes](diagnostic-codes.md). Only errors block export.
 
 ## Dependency checks
 

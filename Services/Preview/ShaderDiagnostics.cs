@@ -13,19 +13,19 @@ internal static class ShaderDiagnostics
     {
         if (entry.IsShadowed)
         {
-            yield return Warning(entry.DisplayName, entry.DuplicateSummary, material, null);
+            yield return Warning(entry.DisplayName, entry.DuplicateSummary, DiagnosticCodes.ShadowedDefinition, material, null);
         }
         foreach (var note in entry.RendererNotes)
         {
             yield return new DiagnosticIssue(note.IsWarning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Information,
-                $"{entry.DisplayName} / Rend2", note.Message, null, DiagnosticFixKind.None, material?.Key, null, null,
+                $"{entry.DisplayName} / Rend2", note.Message, note.Code, null, DiagnosticFixKind.None, material?.Key, null, null,
                 material, Related: note.Related);
         }
         if (material == null) yield break;
         foreach (var image in Images(material))
         {
             if (image.Path == null)
-                yield return Warning(image.Location, "Animation has no image frames.", image.Scope, image.Directive.Key);
+                yield return Warning(image.Location, "Animation has no image frames.", DiagnosticCodes.AnimationNoFrames, image.Scope, image.Directive.Key);
             else if (CheckImage(image.Location, image.Scope, image.Directive, image.Path, resolveImage) is { } issue)
                 yield return issue;
         }
@@ -89,10 +89,10 @@ internal static class ShaderDiagnostics
             message = $"Cannot resolve image '{path}': {ex.Message}";
         }
 
-        return Warning(location, message, scope, directive.Key);
+        return Warning(location, message, DiagnosticCodes.MissingImage, scope, directive.Key);
     }
 
-    private static DiagnosticIssue Warning(string location, string message, FaBlockToken? scope, string? key) =>
-        new(DiagnosticSeverity.Warning, key == null ? location : $"{location} / {key}", message,
+    private static DiagnosticIssue Warning(string location, string message, string code, FaBlockToken? scope, string? key) =>
+        new(DiagnosticSeverity.Warning, key == null ? location : $"{location} / {key}", message, code,
             null, DiagnosticFixKind.None, scope?.Key, key, null, scope);
 }

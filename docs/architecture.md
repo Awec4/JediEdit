@@ -216,6 +216,8 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
   `FaDocument.FindEffective` for reads and writes. Each issue carries a fix kind; fixes
   are explicit user actions and go through `FaDocument` so untouched bytes stay
   stable.
+- `MbchValidator.Validate` (the form summary) and `FileDiagnosticsService.Scan` both run `LineLayout`
+  before checking a value, so they report the same code for it.
 - `LineLayout` compares line layout with the loader of each format (`BG_SiegeGetPairedValue`,
   or `COM_ParseExt` with or without `COM_Compress`). A layout the game reads as intended is a
   warning; lost or changed values are errors. The rules match OpenJK and the

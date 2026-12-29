@@ -113,7 +113,7 @@ public class DiagnosticNavigationTests : TempFolderTests
     {
         var (vm, text) = await OpenMbch("\tname\t\t\"navtest\"\r\n");
         var issue = new DiagnosticIssue(DiagnosticSeverity.Warning, "ClassInfo / nosuchkey",
-            "No such key.", null, DiagnosticFixKind.None, "ClassInfo", "nosuchkey", null);
+            "No such key.", DiagnosticCodes.UnknownKey, null, DiagnosticFixKind.None, "ClassInfo", "nosuchkey", null);
 
         Assert.Equal(DiagnosticJumpKind.RawText, vm.NavigateToDiagnostic(issue));
         Assert.Equal(text.IndexOf("ClassInfo", StringComparison.Ordinal), vm.SelectedRawOffset);
@@ -230,7 +230,7 @@ public class DiagnosticNavigationTests : TempFolderTests
     public async Task Navigate_IssueAboutTheWholeFile_DoesNotClaimAPosition()
     {
         var (vm, _) = await OpenFile("nav.mbch", "ClassInfo\n{\n\tname \"x\"\n}\n");
-        var issue = new DiagnosticIssue(DiagnosticSeverity.Error, "(file)", "Too large.", null,
+        var issue = new DiagnosticIssue(DiagnosticSeverity.Error, "(file)", "Too large.", DiagnosticCodes.SizeLimitExceeded, null,
             DiagnosticFixKind.None, null, null, null);
 
         Assert.Equal(DiagnosticJumpKind.RawText, vm.NavigateToDiagnostic(issue));

@@ -10,13 +10,13 @@ Independent tasks can proceed in parallel.
 ## Ready to progress
 
 All 41 tasks whose plan status is Ready are listed here. Each was checked
-against its plan table: 38 have no prerequisite task and EDIT-12, EDIT-13
-and AUD-01 depend only on tasks already marked Done. No task is currently
+against its plan table: 37 have no prerequisite task and EDIT-12, EDIT-13,
+AUD-01 and AUD-12 depend only on tasks already marked Done. No task is currently
 marked In progress. Sequencing notes in the plans still apply: start the
 editor work with EDIT-05 and EDIT-04, and follow the
-[audit suggested order](plans/platform-maintenance.md#suggested-order)
-(AUD-16 before AUD-01, AUD-06 and AUD-08 where possible). Chunk A is Done
-(AUD-23, AUD-02, AUD-10, AUD-21 and AUD-22), so AUD-02 no longer gates TPL-01.
+[audit suggested order](plans/platform-maintenance.md#suggested-order).
+Chunks A and B are Done (AUD-23, AUD-02, AUD-10, AUD-21, AUD-22 and AUD-16), so
+AUD-02 no longer gates TPL-01 and AUD-12 is unblocked.
 
 ### Editor improvements
 
@@ -80,10 +80,10 @@ editor work with EDIT-05 and EDIT-04, and follow the
 | [AUD-08](plans/platform-maintenance.md#aud-08-command-line-checks) | M | Check files and list winners from the command line. |
 | [AUD-09](plans/platform-maintenance.md#aud-09-mcp-references-and-winners) | M | Let MCP clients find references and see why a file wins. |
 | [AUD-11](plans/platform-maintenance.md#aud-11-conflict-search) | M | Find the package behind a conflict by testing subsets. |
+| [AUD-12](plans/platform-maintenance.md#aud-12-issue-example) | S | Turn a diagnostic into a small example without game content. |
 | [AUD-13](plans/platform-maintenance.md#aud-13-pinned-winners) | M | Pin the expected winners of chosen assets and check them again. |
 | [AUD-14](plans/platform-maintenance.md#aud-14-field-notes) | M | Attach local balance notes to fields. |
 | [AUD-15](plans/platform-maintenance.md#aud-15-mcp-edit-preview) | M | Let MCP clients preview field edits. |
-| [AUD-16](plans/platform-maintenance.md#aud-16-diagnostic-codes) | M | Give every diagnostic a stable code. |
 | [AUD-17](plans/platform-maintenance.md#aud-17-save-behavior-table) | S | Add a table of save behavior to the guide. |
 | [AUD-18](plans/platform-maintenance.md#aud-18-undo-and-redo) | M | Undo and redo across form and raw edits. |
 | [AUD-19](plans/platform-maintenance.md#aud-19-pk3-comparison) | M | Compare two PK3 files. |
@@ -91,7 +91,7 @@ editor work with EDIT-05 and EDIT-04, and follow the
 
 #### Platform chunks and waves
 
-The 17 Ready AUD tasks above (22 counting AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22, now Done) are
+The 17 Ready AUD tasks above (23 counting AUD-16, AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22, now Done) are
 formally independent (only AUD-01 requires EDIT-02, already Done), but they
 share hotspot files, so they are grouped into loosely connected chunks. Work
 inside a chunk is sequential where it touches one file; chunks in the same
@@ -100,7 +100,7 @@ wave can proceed in parallel.
 | Chunk | Tasks | Shared surface and internal order |
 | --- | --- | --- |
 | A — Template truth | AUD-10, AUD-21, AUD-22 (AUD-23, AUD-02 Done) | Done 2026-12-29. One owner for `FieldTemplate`, template JSON and fingerprints: AUD-23 named text-only limits with reviewed exceptions, AUD-02 made dynamic fields copy the whole field, AUD-10 turned described limits into warnings (warning bounds, number lists, 63-byte NPC names, blade-colour hues), AUD-21 named the numeric `typeCharge`/`MBSpecialWeapon` values without rewriting unknown numbers, and AUD-22 added template relations shown as connected-field notes with jump-to links. |
-| B — Diagnostic codes | AUD-16 | All `DiagnosticIssue`/`ValidationIssue` construction sites; the compiler-required `Code` freezes the API. Parallel to A except `MbchValidator.cs`, which one owner should take first. |
+| B — Diagnostic codes | AUD-16 | Done 2026-12-29. One catalog (`DiagnosticCodes`, JE1001–JE5013) owns every code in five groups; both issue records require `Code`, so the compiler finds missing ones and the API is frozen. Codes are shown in Diagnostics, the form summary, the save preflight and MCP results, and [the documented list](diagnostic-codes.md) is kept in step by test. |
 | C — Diagnostics UX and batch fixes | AUD-01, AUD-06 | `MainViewModel.Diagnostics.cs` / RowChecks, then `FileDiagnosticsService.Fixes.cs`. AUD-06's batch undo needs Chunk E. |
 | D — Archive load/save/compare | AUD-07, AUD-03, AUD-19 | AUD-07's per-member load failures and skipped-winner semantics freeze before AUD-03 threads progress/cancellation through `WriteArchive`; AUD-19 reuses the reader. |
 | E — Editing integrity | AUD-20, AUD-18 | AUD-20 (random edit tests, test-only) is the safety net; AUD-18 adds per-file undo through the raw-edit path. |
@@ -112,20 +112,19 @@ Waves:
 
 1. **Wave 0 — foundations, merge first:** Chunk A and Chunk B.
 2. **Wave 1 — parallel:** Chunk D, Chunk E, Chunk F, AUD-01, and AUD-04/AUD-14 from Chunk H.
-3. **Wave 2:** AUD-06 (after B and E), AUD-05 (after A), AUD-17 (after D), then Chunk G. AUD-12 becomes Ready when AUD-16 lands.
+3. **Wave 2:** AUD-06 (after B and E), AUD-05 (after A), AUD-17 (after D), then Chunk G. AUD-12 is Ready now that AUD-16 is Done.
 
 Freeze points between chunks: `DiagnosticIssue.Code` (B), the
 copy-the-whole-field dynamic rule (A), the per-member load-failure result (D),
 the undo record/restore API (E), and the single winner-reason function (F,
-shared with ASSET-10). Chunk A is Done (2026-12-29); AUD-05 no longer waits on
-its schema.
+shared with ASSET-10). Chunks A and B are Done (2026-12-29); AUD-05 no longer
+waits on its schema.
 
 ## Not ready yet
 
 ### Blocked
 
 - [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) (weapon damage estimate) waits for FMT-01.
-- [AUD-12](plans/platform-maintenance.md#aud-12-issue-example) (issue example from a diagnostic) waits for AUD-16.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
 - R7 in [renderer compatibility](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred R6 Vulkan prototype.
 

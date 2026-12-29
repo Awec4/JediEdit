@@ -63,7 +63,7 @@ public static class ClassSpecialBindings
 
             yield return new ValidationIssue(granted[attribute.Value],
                 $"{attribute.Value} has no class special binding and cannot be used. " +
-                $"Set special1-4 or meleeSpecial1-4 to {string.Join(" or ", binding.Specials)}.", false);
+                $"Set special1-4 or meleeSpecial1-4 to {string.Join(" or ", binding.Specials)}.", DiagnosticCodes.UnboundClassSpecial, false);
         }
     }
 

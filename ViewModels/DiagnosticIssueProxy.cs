@@ -24,6 +24,8 @@ public sealed class DiagnosticIssueProxy
 
     public string SeverityLabel => Issue.IsMajor ? "MAJOR" : IsError ? "ERROR" : IsWarning ? "warning" : "Information";
 
+    public string Code => Issue.Code;
+
     public string Location => Issue.Location;
 
     /// <summary>Screen-reader name of the location button (EDIT-02). CamelCase

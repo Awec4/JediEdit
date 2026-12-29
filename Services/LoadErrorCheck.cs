@@ -89,9 +89,9 @@ public static class LoadErrorCheck
         }
 
         var known = ScalarNames(template.Fields).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var (block, key, message) in LineLayout.FindFatalValues(document, template,
+        foreach (var (block, key, message, code) in LineLayout.FindFatalValues(document, template,
                      k => known.Contains(k) || MbchValidator.FindField(template, k) != null))
-            Add(issues, block, key, message);
+            Add(issues, block, key, message, code);
 
         var requiredLists = template.Fields
             .Where(f => f.Type == "blockList" && RequiredFields(f.Fields).Any()).ToList();
@@ -118,7 +118,7 @@ public static class LoadErrorCheck
             CheckCustomSkills(header, issues);
 
         foreach (var block in document.Tokens.OfType<FaBlockToken>().Where(b => !b.IsClosed && b.Key.Length > 0))
-            Add(issues, null, block.Key, $"'{block.Key}' has no closing brace.");
+            Add(issues, null, block.Key, $"'{block.Key}' has no closing brace.", DiagnosticCodes.UnclosedBlock);
 
         CheckDanglingKeys(document, template, issues);
         return issues;
@@ -138,7 +138,7 @@ public static class LoadErrorCheck
             if (block.IsClosed || (targetBlock != null && block != targetBlock)) continue;
             string label = index?.Label(block) ?? (block.Key.Length > 0 ? block.Key : $"block {number}");
             yield return new ValidationIssue(label,
-                $"'{label}' has no closing brace, so the rest of the file is read as part of it.", true);
+                $"'{label}' has no closing brace, so the rest of the file is read as part of it.", DiagnosticCodes.UnclosedBlock, true);
         }
     }
 
@@ -162,19 +162,19 @@ public static class LoadErrorCheck
 
     private static bool IsBlank(FaKeyValueToken? token) => string.IsNullOrWhiteSpace(token?.Value);
 
-    private static void Add(List<ValidationIssue> issues, string? block, string key, string problem)
+    private static void Add(List<ValidationIssue> issues, string? block, string key, string problem, string code)
     {
         string location = block == null ? key : $"{block}:{key}";
         if (issues.All(i => !i.Field.Equals(location, StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new ValidationIssue(location, $"{problem} The game would crash or stop with an error, so this file cannot be saved.", true, IsMajor: true));
+            issues.Add(new ValidationIssue(location, $"{problem} The game would crash or stop with an error, so this file cannot be saved.", code, true, IsMajor: true));
     }
 
-    private static void AddBlocking(List<ValidationIssue> issues, string? block, string key, string problem)
+    private static void AddBlocking(List<ValidationIssue> issues, string? block, string key, string problem, string code)
     {
         string location = block == null ? key : $"{block}:{key}";
         string message = $"{problem} This file cannot be saved until it is fixed.";
         if (issues.All(i => !(i.Field.Equals(location, StringComparison.OrdinalIgnoreCase) && i.Message == message)))
-            issues.Add(new ValidationIssue(location, message, true, IsMajor: true));
+            issues.Add(new ValidationIssue(location, message, code, true, IsMajor: true));
     }
 
     /// <summary>Validates per-block rules for block-entry templates: required
@@ -211,7 +211,7 @@ public static class LoadErrorCheck
                     (field.OptionalWhen == null || !ConditionMet(block.Children, field.OptionalWhen));
                 if (required && IsBlank(token))
                 {
-                    AddBlocking(issues, label, field.Field, $"'{field.Field}' is required but is blank or missing.");
+                    AddBlocking(issues, label, field.Field, $"'{field.Field}' is required but is blank or missing.", DiagnosticCodes.RequiredFieldBlankOrMissing);
                 }
             }
         }
@@ -219,7 +219,7 @@ public static class LoadErrorCheck
         foreach (var block in selectedBlocks)
         foreach (var (field, value) in index.Duplicates(block))
             AddBlocking(issues, index.Label(block), field,
-                $"'{field}' value '{value}' is duplicated within this file; names must be unique.");
+                $"'{field}' value '{value}' is duplicated within this file; names must be unique.", DiagnosticCodes.DuplicateUniqueValue);
     }
 
     private static bool ConditionMet(IReadOnlyList<FaToken> scope, FieldVisibilityCondition condition)
@@ -258,7 +258,7 @@ public static class LoadErrorCheck
             if (field.AllowBlank)
                 CheckPresent(scope, field.Field, block, "It can be blank (\"\"), but it must be there.", issues);
             else if (IsBlank(FirstValue(scope, field.Field)))
-                Add(issues, block, field.Field, $"'{field.Field}' is required but is blank or missing.");
+                Add(issues, block, field.Field, $"'{field.Field}' is required but is blank or missing.", DiagnosticCodes.RequiredFieldBlankOrMissing);
         }
     }
 
@@ -269,10 +269,10 @@ public static class LoadErrorCheck
     {
         var token = FirstValue(scope, key);
         if (token == null)
-            Add(issues, block, key, $"The '{key}' line is missing. {help}");
+            Add(issues, block, key, $"The '{key}' line is missing. {help}", DiagnosticCodes.RequiredFieldBlankOrMissing);
         else if (IsBlank(token) && !token.IsValueQuoted)
             AddBlocking(issues, block, key,
-                $"'{key}' has no value, so the game would read the next line instead. Use \"\" to leave it blank.");
+                $"'{key}' has no value, so the game would read the next line instead. Use \"\" to leave it blank.", DiagnosticCodes.BlankValue);
     }
 
     private static void CheckClassSlots(
@@ -284,7 +284,7 @@ public static class LoadErrorCheck
         if (count == 0)
         {
             string first = classes.Fields[0].Field;
-            Add(issues, blockName, first, $"'{first}' is missing, so the team has no classes.");
+            Add(issues, blockName, first, $"'{first}' is missing, so the team has no classes.", DiagnosticCodes.RequiredFieldBlankOrMissing);
         }
 
         var subclasses = template.Fields.FirstOrDefault(f =>
@@ -313,7 +313,7 @@ public static class LoadErrorCheck
 
             count++;
             if (IsBlank(token))
-                Add(issues, block, slot.Field, $"'{slot.Field}' is blank. Enter a class name or remove the slot.");
+                Add(issues, block, slot.Field, $"'{slot.Field}' is blank. Enter a class name or remove the slot.", DiagnosticCodes.BlankClassSlot);
         }
 
         return count;
@@ -359,7 +359,7 @@ public static class LoadErrorCheck
                     Value.Length: 0, IsValueQuoted: false, TrailingComment.Length: 0
                 } last && (known.Contains(last.Key) || MbchValidator.FindField(template, last.Key) != null))
             {
-                Add(issues, block, last.Key, $"'{last.Key}' has no value at the end of its block.");
+                Add(issues, block, last.Key, $"'{last.Key}' has no value at the end of its block.", DiagnosticCodes.DanglingKeyAtBlockEnd);
             }
         }
     }
@@ -375,7 +375,7 @@ public static class LoadErrorCheck
         {
             string label = index.Label(weapon);
             if (!weapon.IsClosed)
-                Add(issues, null, label, $"'{label}' has no closing brace.");
+                Add(issues, null, label, $"'{label}' has no closing brace.", DiagnosticCodes.UnclosedBlock);
 
             foreach (var token in weapon.Children)
             {
@@ -384,18 +384,19 @@ public static class LoadErrorCheck
                 {
                     Add(issues, label, $"{block.Key} {block.HeaderValue}".TrimEnd(), block.HeaderValue.Length == 0
                         ? $"'{block.Key}' has no attack name. Use one of {names}."
-                        : $"'{block.HeaderValue}' is not an attack. Use one of {names}.");
+                        : $"'{block.HeaderValue}' is not an attack. Use one of {names}.",
+                        block.HeaderValue.Length == 0 ? DiagnosticCodes.AttackNameMissing : DiagnosticCodes.UnknownAttackName);
                 }
                 else if (token is FaKeyValueToken { Value.Length: > 0 } pair && TemplateBlocks.IsNamedBlockKey(attacks, pair.Key))
                 {
                     Add(issues, label, $"{pair.Key} {pair.Value}",
-                        $"'{pair.Key} {pair.Value}' must be followed by '{{', with a space or line break before it.");
+                        $"'{pair.Key} {pair.Value}' must be followed by '{{', with a space or line break before it.", DiagnosticCodes.AttackMissingBrace);
                 }
                 else if (token is FaKeyValueToken { Value.Length: 0 } bare && TemplateBlocks.IsNamedBlockKey(attacks, bare.Key) &&
                          !TemplateBlocks.HasNameBelow(weapon.Children, bare, attacks))
                 {
                     Add(issues, label, bare.Key,
-                        $"'{bare.Key}' must be followed by {names} and then '{{', with a space or line break before it.");
+                        $"'{bare.Key}' must be followed by {names} and then '{{', with a space or line break before it.", DiagnosticCodes.AttackMissingNameAndBrace);
                 }
             }
         }
@@ -409,7 +410,7 @@ public static class LoadErrorCheck
                          .Where(kv => kv.Key.Equals("numBlades", StringComparison.OrdinalIgnoreCase) && !IsBlank(kv)))
             {
                 if (ParseLeadingInt(token.Value) is < 1 or > MaxBlades)
-                    Add(issues, saber.Key, token.Key, $"'{token.Key}' must be from 1 to {MaxBlades}.");
+                    Add(issues, saber.Key, token.Key, $"'{token.Key}' must be from 1 to {MaxBlades}.", DiagnosticCodes.BladeCountOutOfRange);
             }
         }
     }

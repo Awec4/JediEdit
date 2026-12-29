@@ -36,7 +36,7 @@ public static partial class FileDiagnosticsService
             {
                 issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{blockLabel} / {name}",
                     $"'{name}' appears {children.Count} times. The game applies them in order, and the form shows only the last. " +
-                    "Merge them in Raw.", null, DiagnosticFixKind.None, blockKey, null, null, targetBlock));
+                    "Merge them in Raw.", DiagnosticCodes.DuplicateBlock, null, DiagnosticFixKind.None, blockKey, null, null, targetBlock));
             }
 
             foreach (var child in children)
@@ -82,7 +82,7 @@ public static partial class FileDiagnosticsService
                 repeatedField?.SpaceSeparated == true
                     ? $"Key '{duplicate.Key}' appears {duplicate.Count()} times. The game combines the flags of all lines, and the form shows only the last. Merge them in Raw."
                     : $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the {(lastWins ? "last" : "first")} occurrence.",
-                null,
+                DiagnosticCodes.DuplicateKey, null,
                 // The fix looks for one spelling.
                 repeatedField?.SpaceSeparated == true || duplicate.Select(k => k.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1
                     ? DiagnosticFixKind.None : DiagnosticFixKind.RemoveDuplicateKey,
@@ -102,7 +102,7 @@ public static partial class FileDiagnosticsService
             {
                 issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {late.Key}",
                     $"'{late.Key}' must be the first key in its block. Move the line up in Raw.",
-                    null, DiagnosticFixKind.None, blockKey, late.Key, null, targetBlock));
+                    DiagnosticCodes.LeadingKeyNotFirst, null, DiagnosticFixKind.None, blockKey, late.Key, null, targetBlock));
             }
         }
 
@@ -121,7 +121,7 @@ public static partial class FileDiagnosticsService
                 {
                     issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
                         $"Put the name on the same line as '{kv.Key}'. The form cannot show it otherwise.",
-                        null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
+                        DiagnosticCodes.NamedBlockNameSeparateLine, null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
                 }
 
                 continue;
@@ -133,7 +133,7 @@ public static partial class FileDiagnosticsService
                 {
                     issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
                         $"Unrecognized directive '{kv.Key}' is preserved. Edit it in Raw.",
-                        null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
+                        DiagnosticCodes.UnknownDirective, null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock));
                     continue;
                 }
                 string? suggestion = FindClosest(kv.Key, knownKeys);
@@ -143,7 +143,7 @@ public static partial class FileDiagnosticsService
                         DiagnosticSeverity.Error,
                         $"{candidateScope} / {kv.Key}",
                         $"Unknown key '{kv.Key}' - did you mean '{suggestion}'?",
-                        suggestion,
+                        DiagnosticCodes.UnknownKey, suggestion,
                         DiagnosticFixKind.RenameKey,
                         BlockKey: blockKey,
                         Key: kv.Key,
@@ -156,7 +156,7 @@ public static partial class FileDiagnosticsService
                         DiagnosticSeverity.Warning,
                         $"{candidateScope} / {kv.Key}",
                         $"Unknown key '{kv.Key}' is not part of the template (the game ignores it).",
-                        null,
+                        DiagnosticCodes.UnknownKey, null,
                         DiagnosticFixKind.RemoveKey,
                         BlockKey: blockKey,
                         Key: kv.Key,
@@ -171,7 +171,7 @@ public static partial class FileDiagnosticsService
             if (!template.IsBlockEntries && kv.Value.Length == 0 && !kv.IsValueQuoted)
             {
                 issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",
-                    BlankMessage(kv.Key), null, DiagnosticFixKind.RemoveKey, blockKey, kv.Key, null, targetBlock,
+                    BlankMessage(kv.Key), DiagnosticCodes.BlankValue, null, DiagnosticFixKind.RemoveKey, blockKey, kv.Key, null, targetBlock,
                     Token: kv));
                 continue;
             }
@@ -210,6 +210,7 @@ public static partial class FileDiagnosticsService
                     valueIssue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
                     $"{candidateScope} / {kv.Key}",
                     valueIssue.Message,
+                    valueIssue.Code,
                     canonical,
                     canonical != null ? DiagnosticFixKind.ApplyCanonicalValue : DiagnosticFixKind.None,
                     BlockKey: blockKey,
@@ -242,8 +243,8 @@ public static partial class FileDiagnosticsService
         Encoding? encoding = null)
     {
         bool root = owner == null;
-        void Add(DiagnosticSeverity severity, string message, string? key = null, string? location = null) =>
-            issues.Add(new DiagnosticIssue(severity, location ?? (key == null ? blockLabel : $"{blockLabel} / {key}"), message, null,
+        void Add(DiagnosticSeverity severity, string message, string code, string? key = null, string? location = null) =>
+            issues.Add(new DiagnosticIssue(severity, location ?? (key == null ? blockLabel : $"{blockLabel} / {key}"), message, code, null,
                 DiagnosticFixKind.None, owner?.Key, key, null, owner));
 
         if (root)
@@ -256,7 +257,7 @@ public static partial class FileDiagnosticsService
             }
 
             if (repeated.MaxBlocks is int max && count > max)
-                Add(DiagnosticSeverity.Warning, $"The game keeps only the first {max} of {count} blocks.");
+                Add(DiagnosticSeverity.Warning, $"The game keeps only the first {max} of {count} blocks.", DiagnosticCodes.TooManyBlocks);
         }
 
         var singles = root ? [] : TemplateBlocks.ChildBlocks(fields).ToList();
@@ -265,7 +266,7 @@ public static partial class FileDiagnosticsService
             var found = scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, single)).ToList();
             if (found.Count > 1)
                 Add(DiagnosticSeverity.Warning, $"'{found[^1].Key}' appears {found.Count} times. The game applies them in order, " +
-                    "and the form shows only the last. Merge them in Raw.", found[^1].Key);
+                    "and the form shows only the last. Merge them in Raw.", DiagnosticCodes.DuplicateBlock, found[^1].Key);
             foreach (var child in found)
                 ScanScope(child.Children, child.Key, $"{blockLabel} / {child.Key}", single.Fields, template, enums, issues, child, encoding: encoding);
         }
@@ -278,17 +279,17 @@ public static partial class FileDiagnosticsService
                     : !singles.Any(s => TemplateBlocks.IsBlockOf(block, s)):
                     // Shipped effects contain blocks that only other loaders read.
                     Add(DiagnosticSeverity.Information,
-                        $"The form does not know the block '{block.Key}'. It is kept. Edit it in Raw.", block.Key);
+                        $"The form does not know the block '{block.Key}'. It is kept. Edit it in Raw.", DiagnosticCodes.UnknownBlock, block.Key);
                     break;
                 case FaListToken list when !fields.Any(f => f.Type == "list" && f.Matches(list.Key)):
-                    Add(DiagnosticSeverity.Warning, $"'{list.Key}' does not take a list.", list.Key);
+                    Add(DiagnosticSeverity.Warning, $"'{list.Key}' does not take a list.", DiagnosticCodes.ListNotExpected, list.Key);
                     break;
                 case FaListToken list when !list.Items.Any():
-                    Add(DiagnosticSeverity.Warning, $"The list '{list.Key}' is empty.", list.Key);
+                    Add(DiagnosticSeverity.Warning, $"The list '{list.Key}' is empty.", DiagnosticCodes.EmptyList, list.Key);
                     break;
                 // The caller of the root scan reports unknown text there.
                 case FaUnknownToken when !root:
-                    Add(DiagnosticSeverity.Error, "The game cannot read this text, for example a list without ']'. Fix it in Raw.");
+                    Add(DiagnosticSeverity.Error, "The game cannot read this text, for example a list without ']'. Fix it in Raw.", DiagnosticCodes.UnknownText);
                     break;
             }
         }

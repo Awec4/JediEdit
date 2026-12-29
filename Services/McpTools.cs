@@ -180,7 +180,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
                     _ => warnings
                 };
                 string suggestion = issue.Suggestion == null ? "" : $" {issue.Suggestion}";
-                messages.Add($"{file.EntryPath} {issue.Location}: {issue.Message}{suggestion}");
+                messages.Add($"{file.EntryPath} {issue.Location} ({issue.Code}): {issue.Message}{suggestion}");
             }
 
             int remaining = FileService.MaxTextEntryBytes;

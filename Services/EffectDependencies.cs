@@ -81,8 +81,8 @@ public sealed class EffectDependencies
         var reported = new HashSet<(string, string)>();
         foreach (var reference in references)
         {
-            void Report(string message) => issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning,
-                $"{reference.Label} / {reference.Key}", message, null, DiagnosticFixKind.None,
+            void Report(string message, string code) => issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning,
+                $"{reference.Label} / {reference.Key}", message, code, null, DiagnosticFixKind.None,
                 reference.Block?.Key, reference.Key, null, reference.Block));
             Follow(reference.Asset, [root], visited, reported, Report);
         }
@@ -91,7 +91,7 @@ public sealed class EffectDependencies
     }
 
     private void Follow(AssetReference asset, List<string> path, HashSet<string> visited,
-        HashSet<(string, string)> reported, Action<string> report)
+        HashSet<(string, string)> reported, Action<string, string> report)
     {
         string name = asset.Name.Trim();
         var key = AssetReferences.KeyOf(asset);
@@ -99,20 +99,20 @@ public sealed class EffectDependencies
         string Chain(string last) => string.Join(" → ", path.Append(last));
         if (asset.Kind != "effect")
         {
-            if (!Exists(asset, key) && (!nested || reported.Add(key))) report(Missing(asset.Kind));
+            if (!Exists(asset, key) && (!nested || reported.Add(key))) report(Missing(asset.Kind), DiagnosticCodes.MissingAsset);
             return;
         }
 
         int start = path.IndexOf(key.Name);
         if (start >= 0)
         {
-            report($"{(start == 0 ? "This" : "A nested")} effect starts itself again and may never end: {Chain(key.Name)}");
+            report($"{(start == 0 ? "This" : "A nested")} effect starts itself again and may never end: {Chain(key.Name)}", DiagnosticCodes.EffectCycle);
             return;
         }
 
         if (References(key.Name) is not { } references)
         {
-            if (!nested || reported.Add(key)) report(Missing("effect"));
+            if (!nested || reported.Add(key)) report(Missing("effect"), DiagnosticCodes.MissingAsset);
             return;
         }
 

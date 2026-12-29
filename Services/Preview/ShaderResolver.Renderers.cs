@@ -9,7 +9,7 @@ using JediEdit.Rendering;
 namespace JediEdit.Services.Preview;
 
 /// <summary>What one renderer does differently with an entry, and the entry it uses or replaces.</summary>
-internal sealed record RendererNote(bool IsWarning, string Message, GameEntry? Related);
+internal sealed record RendererNote(bool IsWarning, string Code, string Message, GameEntry? Related);
 
 public sealed partial class ShaderResolver
 {
@@ -29,7 +29,7 @@ public sealed partial class ShaderResolver
         if (entry.BlockPath == null)
         {
             if (replacement != null)
-                yield return new(false, $"Rend2 reads {Describe(replacement)} instead of this file.", index.Rows[replacement][0]);
+                yield return new(false, DiagnosticCodes.RendererUsesDifferentDefinition, $"Rend2 reads {Describe(replacement)} instead of this file.", index.Rows[replacement][0]);
             yield break;
         }
 
@@ -37,11 +37,11 @@ public sealed partial class ShaderResolver
         if (used != null && IsSame(used, entry)) yield break;
         if (used != null)
         {
-            yield return new(false, $"Rend2 uses the definition in {Describe(used.File)}. {Difference(entry, used)}", used);
+            yield return new(false, DiagnosticCodes.RendererUsesDifferentDefinition, $"Rend2 uses the definition in {Describe(used.File)}. {Difference(entry, used)}", used);
         }
         else if (replacement != null)
         {
-            yield return new(true, $"Rend2 has no definition for this material. {Describe(replacement)} replaces " +
+            yield return new(true, DiagnosticCodes.RendererNoDefinition, $"Rend2 has no definition for this material. {Describe(replacement)} replaces " +
                 "this whole file and omits it.", index.Rows[replacement][0]);
         }
     }
@@ -50,7 +50,7 @@ public sealed partial class ShaderResolver
     {
         if (!index.Shaders.TryGetValue(entry.File.NormalizedPath, out var original))
         {
-            yield return new(true, "Rend2 does not load this file, because it only looks for .mtr files next to a " +
+            yield return new(true, DiagnosticCodes.Rend2IgnoresMtrLocation, "Rend2 does not load this file, because it only looks for .mtr files next to a " +
                 $".shader file. Expected {Path.ChangeExtension(entry.File.EntryPath, ".shader")}.", null);
             yield break;
         }
@@ -58,7 +58,7 @@ public sealed partial class ShaderResolver
         var originalRows = index.Rows[original];
         if (index.Replacements.GetValueOrDefault(original) != entry.File)
         {
-            yield return new(false, $"This file is empty, so Rend2 reads {Describe(original)}.", originalRows[0]);
+            yield return new(false, DiagnosticCodes.RendererUsesDifferentDefinition, $"This file is empty, so Rend2 reads {Describe(original)}.", originalRows[0]);
             yield break;
         }
 
@@ -66,8 +66,8 @@ public sealed partial class ShaderResolver
         {
             var classic = index.Winners.GetValueOrDefault(Normalize(entry.BlockPath));
             yield return classic == null
-                ? new(false, "Only Rend2 defines this material. Classic and Vulkan do not.", null)
-                : new(false, $"Classic and Vulkan use the definition in {Describe(classic.File)}. " +
+                ? new(false, DiagnosticCodes.RendererOnlyDefinition, "Only Rend2 defines this material. Classic and Vulkan do not.", null)
+                : new(false, DiagnosticCodes.RendererUsesDifferentDefinition, $"Classic and Vulkan use the definition in {Describe(classic.File)}. " +
                     Difference(classic, entry), classic);
         }
 
@@ -76,7 +76,7 @@ public sealed partial class ShaderResolver
             .Where(name => !names.Contains(name)).ToList();
         if (omitted.Count > 0)
         {
-            yield return new(false, $"This file replaces all of {Describe(original)} and omits {omitted.Count} " +
+            yield return new(false, DiagnosticCodes.ReplacementOmitsDefinitions, $"This file replaces all of {Describe(original)} and omits {omitted.Count} " +
                 $"material{(omitted.Count == 1 ? "" : "s")}: {string.Join(", ", omitted)}.",
                 originalRows.First(row => row.BlockPath != null && Normalize(row.BlockPath) == omitted[0]));
         }

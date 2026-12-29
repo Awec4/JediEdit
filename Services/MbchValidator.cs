@@ -10,7 +10,7 @@ using JediEdit.Models.Game;
 namespace JediEdit.Services;
 
 /// <summary><c>IsMajor</c> is reserved for problems that crash the game on load.</summary>
-public sealed record ValidationIssue(string Field, string Message, bool IsError, bool IsMajor = false);
+public sealed record ValidationIssue(string Field, string Message, string Code, bool IsError, bool IsMajor = false);
 
 /// <summary>
 /// Field validation for template-driven editing (plan §M2): allowed enum values,
@@ -50,17 +50,9 @@ public static class MbchValidator
 
         if (!template.IsBlockEntries && headerScope != null)
         {
-            foreach (var kv in headerScope.OfType<FaKeyValueToken>())
-            {
-                var field = fields.FirstOrDefault(f => f.Matches(kv.Key))
-                            ?? FindDynamic(template, kv.Key);
-                if (field == null)
-                {
-                    continue;
-                }
-
-                ValidateValue(kv.Key, kv.Value, field, enums, issues, kv.IsValueQuoted, document.Encoding);
-            }
+            ValidateScopeValues(headerScope, template.IsTopLevel ? null : document.FindBlock(template.HeaderBlock!),
+                key => fields.FirstOrDefault(f => f.Matches(key)) ?? FindDynamic(template, key),
+                string.Empty, template, enums, issues, document.Encoding);
         }
 
         if (template.IsBlockEntries)
@@ -81,7 +73,7 @@ public static class MbchValidator
             foreach (var block in document.Tokens.OfType<FaBlockToken>()
                          .Where(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase)))
             {
-                ValidateBlockChildren(block, blockField.Fields, enums, issues, blockName, document.Encoding);
+                ValidateBlockChildren(block, blockField.Fields, enums, issues, blockName, document.Encoding, template);
             }
         }
 
@@ -90,7 +82,7 @@ public static class MbchValidator
         {
             foreach (var block in TemplateBlocks.Find(document, blockList))
             {
-                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName ?? blockList.Field, document.Encoding);
+                ValidateBlockChildren(block, blockList.Fields, enums, issues, blockList.BlockName ?? blockList.Field, document.Encoding, template);
             }
         }
 
@@ -98,12 +90,12 @@ public static class MbchValidator
         {
             foreach (var (block, label) in TemplateBlocks.Repeated(document.Tokens, repeated))
             {
-                ValidateBlockChildren(block, repeated.Fields, enums, issues, label, document.Encoding);
+                ValidateBlockChildren(block, repeated.Fields, enums, issues, label, document.Encoding, template);
                 foreach (var nested in TemplateBlocks.ChildBlocks(repeated.Fields))
                 {
                     foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, nested)))
                     {
-                        ValidateBlockChildren(child, nested.Fields, enums, issues, $"{label}:{child.Key}", document.Encoding);
+                        ValidateBlockChildren(child, nested.Fields, enums, issues, $"{label}:{child.Key}", document.Encoding, template);
                     }
                 }
             }
@@ -154,7 +146,7 @@ public static class MbchValidator
 
         if (template.Extensions.Contains(".efx", StringComparer.OrdinalIgnoreCase) && bytes >= EffectByteLimit)
         {
-            return [new("(file)", $"File is {bytes} bytes. The game does not load effects of {EffectByteLimit} bytes or more.", true)];
+            return [new("(file)", $"File is {bytes} bytes. The game does not load effects of {EffectByteLimit} bytes or more.", DiagnosticCodes.SizeLimitExceeded, true)];
         }
 
         return [];
@@ -163,17 +155,17 @@ public static class MbchValidator
     internal static IEnumerable<ValidationIssue> CheckSclSizes(int bytes)
     {
         if (bytes >= SclCharacterLimit)
-            yield return new("(file)", $"File is {bytes} bytes and must be under the {SclCharacterLimit} byte JA siege class limit.", true);
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {SclCharacterLimit} byte JA siege class limit.", DiagnosticCodes.SizeLimitExceeded, true);
         else if (bytes > SclCharacterLimit - 256)
-            yield return new("(file)", $"File is {bytes}/{SclCharacterLimit} bytes, approaching the JA siege class limit.", false);
+            yield return new("(file)", $"File is {bytes}/{SclCharacterLimit} bytes, approaching the JA siege class limit.", DiagnosticCodes.SizeLimitApproaching, false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckTeamSizes(int bytes)
     {
         if (bytes >= TeamCharacterLimit)
-            yield return new("(file)", $"File is {bytes} bytes and must be under the {TeamCharacterLimit} byte JA siege team limit.", true);
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {TeamCharacterLimit} byte JA siege team limit.", DiagnosticCodes.SizeLimitExceeded, true);
         else if (bytes > TeamCharacterLimit - 256)
-            yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", false);
+            yield return new("(file)", $"File is {bytes}/{TeamCharacterLimit} bytes, approaching the JA siege team limit.", DiagnosticCodes.SizeLimitApproaching, false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckSiegeSizes(int bytes, EnumDataService enums)
@@ -181,17 +173,17 @@ public static class MbchValidator
         int limit = SiegeLimit(enums);
         string game = enums.Game == GameKind.MB2 ? "MB2" : "JA";
         if (bytes >= limit)
-            yield return new("(file)", $"File is {bytes} bytes and must be under the {limit} byte {game} siege map limit.", true);
+            yield return new("(file)", $"File is {bytes} bytes and must be under the {limit} byte {game} siege map limit.", DiagnosticCodes.SizeLimitExceeded, true);
         else if (bytes > limit - 512)
-            yield return new("(file)", $"File is {bytes}/{limit} bytes, approaching the {game} siege map limit.", false);
+            yield return new("(file)", $"File is {bytes}/{limit} bytes, approaching the {game} siege map limit.", DiagnosticCodes.SizeLimitApproaching, false);
     }
 
     internal static IEnumerable<ValidationIssue> CheckSizes(FaDocument document, int bytes)
     {
         if (bytes > MbchCharacterLimit)
-            yield return new("(file)", $"File is {bytes} bytes, over the {MbchCharacterLimit} byte MBCH limit.", true);
+            yield return new("(file)", $"File is {bytes} bytes, over the {MbchCharacterLimit} byte MBCH limit.", DiagnosticCodes.SizeLimitExceeded, true);
         else if (bytes > MbchCharacterLimit - 512)
-            yield return new("(file)", $"File is {bytes}/{MbchCharacterLimit} bytes, approaching the MBCH limit.", false);
+            yield return new("(file)", $"File is {bytes}/{MbchCharacterLimit} bytes, approaching the MBCH limit.", DiagnosticCodes.SizeLimitApproaching, false);
 
         foreach (var block in document.Tokens.OfType<FaBlockToken>())
         {
@@ -203,28 +195,28 @@ public static class MbchValidator
 
             int size = block.Children.Sum(child => document.ByteCount(child.RawText));
             if (size >= limit)
-                yield return new(block.Key, $"{block.Key} contains {size} bytes and must be under {limit} bytes.", true);
+                yield return new(block.Key, $"{block.Key} contains {size} bytes and must be under {limit} bytes.", DiagnosticCodes.SizeLimitExceeded, true);
             else if (size > limit - 256)
-                yield return new(block.Key, $"{block.Key} is approaching its {limit} byte limit.", false);
+                yield return new(block.Key, $"{block.Key} is approaching its {limit} byte limit.", DiagnosticCodes.SizeLimitApproaching, false);
 
             foreach (var field in block.Children.OfType<FaKeyValueToken>())
             {
                 if (document.ByteCount(field.Value) >= 2048)
-                    yield return new(field.Key, $"{block.Key}.{field.Key} must be under 2048 bytes.", true);
+                    yield return new(field.Key, $"{block.Key}.{field.Key} must be under 2048 bytes.", DiagnosticCodes.SizeLimitExceeded, true);
             }
         }
     }
 
     private static void ValidateBlockChildren(
         FaBlockToken block, List<FieldTemplate> blockFields, EnumDataService enums,
-        List<ValidationIssue> issues, string blockName, Encoding encoding, FormatTemplate? template = null)
+        List<ValidationIssue> issues, string blockName, Encoding encoding, FormatTemplate template)
     {
         foreach (var group in blockFields.Where(f => f.Type == "anonymousBlocks"))
         {
             int number = 0;
             foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
             {
-                ValidateBlockChildren(child, group.Fields, enums, issues, $"{blockName}:{group.Field} {++number}", encoding);
+                ValidateBlockChildren(child, group.Fields, enums, issues, $"{blockName}:{group.Field} {++number}", encoding, template);
             }
         }
 
@@ -232,30 +224,69 @@ public static class MbchValidator
         {
             foreach (var child in block.Children.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
             {
-                ValidateBlockChildren(child, named.Fields, enums, issues, $"{blockName}:{child.Key} {named.HeaderValue}", encoding);
+                ValidateBlockChildren(child, named.Fields, enums, issues, $"{blockName}:{child.Key} {named.HeaderValue}", encoding, template);
             }
         }
 
-        foreach (var kv in block.Children.OfType<FaKeyValueToken>())
-        {
-            var field = blockFields.FirstOrDefault(f => f.IsScalar && f.Matches(kv.Key))
-                        ?? (template != null && ReferenceEquals(blockFields, template.Fields)
-                            ? FindDynamic(template, kv.Key)
-                            : null);
-            if (field == null)
-            {
-                continue;
-            }
-
-            ValidateValue($"{blockName}:{kv.Key}", kv.Value, field, enums, issues, kv.IsValueQuoted, encoding);
-        }
+        ValidateScopeValues(block.Children, block,
+            key => blockFields.FirstOrDefault(f => f.IsScalar && f.Matches(key))
+                   ?? (ReferenceEquals(blockFields, template.Fields) ? FindDynamic(template, key) : null),
+            $"{blockName}:", template, enums, issues, encoding);
 
         foreach (var nested in blockFields.Where(f => f.Type == "blockList"))
         {
             foreach (var child in TemplateBlocks.FindInScope(block.Children, nested))
             {
-                ValidateBlockChildren(child, nested.Fields, enums, issues, $"{blockName}:{child.Key}", encoding);
+                ValidateBlockChildren(child, nested.Fields, enums, issues, $"{blockName}:{child.Key}", encoding, template);
             }
+        }
+    }
+
+    /// <summary>Checks the values of one block as the game reads them. Layout problems come from
+    /// <see cref="LineLayout"/>, as in <see cref="FileDiagnosticsService"/>, so that the form and
+    /// Diagnostics report the same problem with the same code.</summary>
+    private static void ValidateScopeValues(
+        List<FaToken> scope, FaBlockToken? block, Func<string, FieldTemplate?> resolve, string prefix,
+        FormatTemplate template, EnumDataService enums, List<ValidationIssue> issues, Encoding encoding)
+    {
+        bool IsKey(string key) => resolve(key) != null;
+        var layout = new List<DiagnosticIssue>();
+        var stray = LineLayout.FindStrayText(scope, template, IsKey);
+        var ignored = stray.Values.SelectMany(t => t).ToHashSet();
+        foreach (var token in stray.Keys.Where(t => !ignored.Contains(t)))
+        {
+            layout.Add(LineLayout.StrayTextIssue(token, prefix, block?.Key, block));
+        }
+
+        LineLayout.CheckScope(scope, prefix, block?.Key, block, template, IsKey, ignored, layout);
+        AddLayoutIssues();
+
+        foreach (var kv in scope.OfType<FaKeyValueToken>().Where(t => !ignored.Contains(t)))
+        {
+            if (resolve(kv.Key) is not { } field)
+            {
+                continue;
+            }
+
+            string? value = LineLayout.CheckValue(
+                kv, field, prefix, block?.Key, block, template, IsKey,
+                text => ValidateValue(kv.Key, text, field, enums, false, encoding) is not { IsError: true }, layout);
+            AddLayoutIssues();
+            // An argument list can contain individually quoted paths, e.g. animMap frames.
+            if (value == null || (field.Type == "directive" && !kv.IsValueQuoted && field.Regex == null))
+            {
+                continue;
+            }
+
+            ValidateValue($"{prefix}{kv.Key}", value, field, enums, issues, kv.IsValueQuoted, encoding);
+        }
+
+        void AddLayoutIssues()
+        {
+            // The load check reports the layouts that stop the game.
+            issues.AddRange(layout.Where(i => !i.IsMajor).Select(i => new ValidationIssue(
+                $"{prefix}{i.Key}", i.Message, i.Code, i.Severity == DiagnosticSeverity.Error)));
+            layout.Clear();
         }
     }
 
@@ -290,6 +321,7 @@ public static class MbchValidator
             return new ValidationIssue(
                 fieldKey,
                 $"Value is {count} {unit}; OpenJK's {max + 1}-byte allocation holds at most {max} {unit} plus a terminator.",
+                DiagnosticCodes.LengthExceeded,
                 true,
                 true);
         }
@@ -299,6 +331,7 @@ public static class MbchValidator
             return new ValidationIssue(
                 fieldKey,
                 $"Value is {count} {unit}; OpenJK warns above {warn} {unit}.",
+                DiagnosticCodes.LengthWarning,
                 false);
         }
 
@@ -317,25 +350,25 @@ public static class MbchValidator
         foreach (string part in parts.Take(size * 2))
         {
             if (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) || !float.IsFinite(number))
-                return new ValidationIssue(fieldKey, $"'{part}' is not a valid finite number.", true);
+                return new ValidationIssue(fieldKey, $"'{part}' is not a valid finite number.", DiagnosticCodes.InvalidNumber, true);
             if (field.Min is { } min && number < min)
-                return new ValidationIssue(fieldKey, $"Value {part} is below minimum {min.ToString(CultureInfo.InvariantCulture)}.", true);
+                return new ValidationIssue(fieldKey, $"Value {part} is below minimum {min.ToString(CultureInfo.InvariantCulture)}.", DiagnosticCodes.RangeBelowMinimum, true);
             if (field.Max is { } max && number > max)
-                return new ValidationIssue(fieldKey, $"Value {part} is above maximum {max.ToString(CultureInfo.InvariantCulture)}.", true);
+                return new ValidationIssue(fieldKey, $"Value {part} is above maximum {max.ToString(CultureInfo.InvariantCulture)}.", DiagnosticCodes.RangeAboveMaximum, true);
         }
 
         if (parts.Length > size * 2)
-            return new ValidationIssue(fieldKey, $"The game reads only the first {size * 2} numbers.", false);
+            return new ValidationIssue(fieldKey, $"The game reads only the first {size * 2} numbers.", DiagnosticCodes.RangeExtraIgnored, false);
         return parts.Length % size == 0
             ? null
-            : new ValidationIssue(fieldKey, $"'{value}' must have {size} or {size * 2} numbers. The game ignores it.", true);
+            : new ValidationIssue(fieldKey, $"'{value}' must have {size} or {size * 2} numbers. The game ignores it.", DiagnosticCodes.RangeCountMismatch, true);
     }
 
     /// <summary>Checks a value against the pattern of its field.</summary>
     internal static ValidationIssue? PatternIssue(string fieldKey, string value, FieldTemplate field) =>
         field.Regex == null || Regex.IsMatch(value.Trim(), $"^(?:{field.Regex})$", RegexOptions.IgnoreCase)
             ? null
-            : new ValidationIssue(fieldKey, $"The game cannot read '{value.Trim()}' here. {field.Description}".TrimEnd(), true);
+            : new ValidationIssue(fieldKey, $"The game cannot read '{value.Trim()}' here. {field.Description}".TrimEnd(), DiagnosticCodes.PatternMismatch, true);
 
     /// <summary>Validates a single value against its template field. Pass the file's
     /// <paramref name="encoding"/> when known so byte-unit length limits count its bytes.</summary>
@@ -368,7 +401,7 @@ public static class MbchValidator
         {
             // An authored unquoted token can keep a stray quote (the game parser
             // treats it as part of the token), while a quoted/new value cannot.
-            issues.Add(new ValidationIssue(fieldKey, "Value cannot contain a double quote (\").", isQuotedValue));
+            issues.Add(new ValidationIssue(fieldKey, "Value cannot contain a double quote (\").", DiagnosticCodes.ValueContainsQuote, isQuotedValue));
             return;
         }
 
@@ -391,7 +424,7 @@ public static class MbchValidator
 
         if (field.WarningPrefix is { } prefix && !trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' should start with '{prefix}'. {field.Description}".TrimEnd(), false));
+            issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' should start with '{prefix}'. {field.Description}".TrimEnd(), DiagnosticCodes.PrefixMismatch, false));
         }
 
         switch (field.Type)
@@ -399,7 +432,7 @@ public static class MbchValidator
             case "int":
                 if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer.", true));
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer.", DiagnosticCodes.InvalidInteger, true));
                     break;
                 }
 
@@ -413,7 +446,7 @@ public static class MbchValidator
                     issues.Add(new ValidationIssue(fieldKey,
                         $"'{trimmed}' has no known name here (known: " +
                         $"{string.Join(", ", named.Values.Select(v => v.Value))}). The game may still accept it.",
-                        false));
+                        DiagnosticCodes.UnknownNamedNumber, false));
                 }
 
                 break;
@@ -421,7 +454,7 @@ public static class MbchValidator
             case "bitmask":
                 if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer bitmask.", true));
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer bitmask.", DiagnosticCodes.InvalidBitmask, true));
                     break;
                 }
 
@@ -433,7 +466,7 @@ public static class MbchValidator
             case "float" when trimmed.EndsWith("f", StringComparison.OrdinalIgnoreCase) &&
                               float.TryParse(trimmed[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out float suffixed) &&
                               float.IsFinite(suffixed):
-                issues.Add(new ValidationIssue(fieldKey, $"The game ignores the 'f' in '{trimmed}'. Remove it.", false));
+                issues.Add(new ValidationIssue(fieldKey, $"The game ignores the 'f' in '{trimmed}'. Remove it.", DiagnosticCodes.FloatSuffixIgnored, false));
                 issues.AddRange(RangeCheck(fieldKey, trimmed[..^1], field));
                 issues.AddRange(WarningRangeCheck(fieldKey, trimmed[..^1], field));
                 if (BladeColorIssue(fieldKey, trimmed, field, suffixed) is { } suffixedBlade)
@@ -447,7 +480,7 @@ public static class MbchValidator
                 if (!float.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) ||
                     float.IsNaN(number) || float.IsInfinity(number))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid finite number.", true));
+                    issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid finite number.", DiagnosticCodes.InvalidNumber, true));
                     break;
                 }
 
@@ -466,7 +499,7 @@ public static class MbchValidator
                 if (components.Length != 3)
                 {
                     issues.Add(new ValidationIssue(fieldKey,
-                        $"'{trimmed}' must be three space-separated numbers (x y z).", true));
+                        $"'{trimmed}' must be three space-separated numbers (x y z).", DiagnosticCodes.VectorCountMismatch, true));
                     break;
                 }
 
@@ -475,7 +508,7 @@ public static class MbchValidator
                     if (field.WholeNumbers && !int.TryParse(components[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{components[i]}' is not a whole number. The game drops everything after the leading digits.", true));
+                            $"'{components[i]}' is not a whole number. The game drops everything after the leading digits.", DiagnosticCodes.InvalidInteger, true));
                         break;
                     }
 
@@ -483,20 +516,20 @@ public static class MbchValidator
                         float.IsNaN(component) || float.IsInfinity(component))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{components[i]}' is not a valid finite number.", true));
+                            $"'{components[i]}' is not a valid finite number.", DiagnosticCodes.InvalidNumber, true));
                         break;
                     }
 
                     if (field.Min.HasValue && component < field.Min.Value)
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"Vector component {i + 1} ({component}) is below minimum {field.Min.Value}.", true));
+                            $"Vector component {i + 1} ({component}) is below minimum {field.Min.Value}.", DiagnosticCodes.RangeBelowMinimum, true));
                     }
 
                     if (field.Max.HasValue && component > field.Max.Value)
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"Vector component {i + 1} ({component}) is above maximum {field.Max.Value}.", true));
+                            $"Vector component {i + 1} ({component}) is above maximum {field.Max.Value}.", DiagnosticCodes.RangeAboveMaximum, true));
                     }
                 }
 
@@ -510,7 +543,7 @@ public static class MbchValidator
             // The game reads the rest of the line as one name.
             case "list" when trimmed.StartsWith('['):
                 issues.Add(new ValidationIssue(fieldKey,
-                    "The game reads this line as one name. Put '[' and ']' on lines of their own.", true));
+                    "The game reads this line as one name. Put '[' and ']' on lines of their own.", DiagnosticCodes.ListBracketOnSameLine, true));
                 break;
 
             // A fixed-count list of numbers in a text field (AUD-10). The game accepts
@@ -529,7 +562,7 @@ public static class MbchValidator
                 {
                     issues.Add(new ValidationIssue(fieldKey, field.RefKind == WeaponNames.RefKind
                         ? $"'{trimmed}' does not work here. Use a Weapon Class such as weapon_blaster."
-                        : $"'{trimmed}' is not a known {field.EnumRef} value.", false));
+                        : $"'{trimmed}' is not a known {field.EnumRef} value.", DiagnosticCodes.UnknownEnumValue, false));
                 }
 
                 break;
@@ -542,12 +575,12 @@ public static class MbchValidator
                     if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{trimmed}' is not a valid {field.EnumRef} index (expected an integer).", true));
+                            $"'{trimmed}' is not a valid {field.EnumRef} index (expected an integer).", DiagnosticCodes.EnumIndexInvalid, true));
                     }
                     else if (data != null && (index < 0 || index >= data.Values.Count))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"Index {index} is outside the {data.Values.Count} values of {field.EnumRef}.", true));
+                            $"Index {index} is outside the {data.Values.Count} values of {field.EnumRef}.", DiagnosticCodes.EnumIndexOutOfRange, true));
                     }
 
                     break;
@@ -557,7 +590,7 @@ public static class MbchValidator
                     data.Values.All(v => !v.Value.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
                     issues.Add(new ValidationIssue(fieldKey,
-                        $"'{trimmed}' is not an allowed {field.EnumRef} value.", true));
+                        $"'{trimmed}' is not an allowed {field.EnumRef} value.", DiagnosticCodes.EnumValueNotAllowed, true));
                 }
 
                 break;
@@ -580,7 +613,7 @@ public static class MbchValidator
                 string[] flags = field.SplitFlags(trimmed);
                 if (field.MaxTokens is int limit && flags.Length > limit)
                 {
-                    issues.Add(new ValidationIssue(fieldKey, $"The game reads only the first {limit} flags of a line.", false));
+                    issues.Add(new ValidationIssue(fieldKey, $"The game reads only the first {limit} flags of a line.", DiagnosticCodes.FlagCountLimit, false));
                 }
 
                 foreach (string token in flags)
@@ -593,7 +626,7 @@ public static class MbchValidator
                     else if (data.Values.All(v => !v.Value.Equals(token, StringComparison.OrdinalIgnoreCase)))
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{token}' is not an allowed {field.EnumRef} value.", true));
+                            $"'{token}' is not an allowed {field.EnumRef} value.", DiagnosticCodes.EnumValueNotAllowed, true));
                     }
                 }
 
@@ -620,7 +653,7 @@ public static class MbchValidator
                         if (!int.TryParse(levelPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
                         {
                             issues.Add(new ValidationIssue(fieldKey,
-                                $"'{id}' level '{levelPart}' is not a valid integer.", true));
+                                $"'{id}' level '{levelPart}' is not a valid integer.", DiagnosticCodes.InvalidInteger, true));
                             continue;
                         }
 
@@ -628,7 +661,7 @@ public static class MbchValidator
                         if (level < minLevel)
                         {
                             issues.Add(new ValidationIssue(fieldKey,
-                                $"'{id}' level {level} must be at least {minLevel}.", true));
+                                $"'{id}' level {level} must be at least {minLevel}.", DiagnosticCodes.LevelBelowMinimum, true));
                             continue;
                         }
 
@@ -638,7 +671,7 @@ public static class MbchValidator
                     if (field.IsStandalone(id))
                     {
                         if (!trimmed.Equals(id, StringComparison.OrdinalIgnoreCase))
-                            issues.Add(new ValidationIssue(fieldKey, $"'{id}' must appear alone without a level.", true));
+                            issues.Add(new ValidationIssue(fieldKey, $"'{id}' must appear alone without a level.", DiagnosticCodes.StandaloneMustAppearAlone, true));
                         continue;
                     }
 
@@ -646,7 +679,7 @@ public static class MbchValidator
                     if (enumValue == null)
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{id}' is not an allowed {field.EnumRef} value.", true));
+                            $"'{id}' is not an allowed {field.EnumRef} value.", DiagnosticCodes.EnumValueNotAllowed, true));
                         continue;
                     }
 
@@ -654,7 +687,7 @@ public static class MbchValidator
                     if (parsedLevel.HasValue && parsedLevel.Value > maxLevel)
                     {
                         issues.Add(new ValidationIssue(fieldKey,
-                            $"'{id}' level {parsedLevel.Value} exceeds maximum {maxLevel}.", true));
+                            $"'{id}' level {parsedLevel.Value} exceeds maximum {maxLevel}.", DiagnosticCodes.LevelExceedsMaximum, true));
                     }
                 }
 
@@ -665,7 +698,7 @@ public static class MbchValidator
                 if (!IsBoolToken(trimmed))
                 {
                     issues.Add(new ValidationIssue(fieldKey,
-                        $"'{trimmed}' is not a valid boolean (0/1).", true));
+                        $"'{trimmed}' is not a valid boolean (0/1).", DiagnosticCodes.InvalidBoolean, true));
                 }
 
                 break;
@@ -673,7 +706,7 @@ public static class MbchValidator
             case "forceInfo":
                 foreach (var forceIssue in ForceInfo.Validate(trimmed))
                 {
-                    issues.Add(new ValidationIssue(fieldKey, forceIssue.Message, forceIssue.IsError));
+                    issues.Add(new ValidationIssue(fieldKey, forceIssue.Message, forceIssue.Code, forceIssue.IsError));
                 }
 
                 break;
@@ -713,12 +746,12 @@ public static class MbchValidator
 
         if (field.Min.HasValue && number < field.Min.Value)
         {
-            yield return new ValidationIssue(fieldKey, $"Value {number} is below minimum {field.Min.Value}.", true);
+            yield return new ValidationIssue(fieldKey, $"Value {number} is below minimum {field.Min.Value}.", DiagnosticCodes.RangeBelowMinimum, true);
         }
 
         if (field.Max.HasValue && number > field.Max.Value)
         {
-            yield return new ValidationIssue(fieldKey, $"Value {number} is above maximum {field.Max.Value}.", true);
+            yield return new ValidationIssue(fieldKey, $"Value {number} is above maximum {field.Max.Value}.", DiagnosticCodes.RangeAboveMaximum, true);
         }
     }
 
@@ -740,13 +773,13 @@ public static class MbchValidator
         if (field.WarningMin is { } lo && number < lo)
         {
             yield return new ValidationIssue(fieldKey,
-                $"Value {number} is below the usual minimum {lo}. The game accepts it.", false);
+                $"Value {number} is below the usual minimum {lo}. The game accepts it.", DiagnosticCodes.WarningRangeBelowMinimum, false);
         }
 
         if (field.WarningMax is { } hi && number > hi)
         {
             yield return new ValidationIssue(fieldKey,
-                $"Value {number} is above the usual maximum {hi}. The game accepts it.", false);
+                $"Value {number} is above the usual maximum {hi}. The game accepts it.", DiagnosticCodes.WarningRangeAboveMaximum, false);
         }
     }
 
@@ -762,7 +795,7 @@ public static class MbchValidator
 
         return new ValidationIssue(fieldKey,
             $"'{value}' has a decimal point, so the game reads it as a hue, and hues run from 0 to 1. " +
-            "A whole number such as 1 or 2 selects a fixed blade color instead.", false);
+            "A whole number such as 1 or 2 selects a fixed blade color instead.", DiagnosticCodes.BladeColorHueOutOfRange, false);
     }
 
     /// <summary>Fixed-count number lists in text fields (AUD-10). A wrong count or a
@@ -783,7 +816,7 @@ public static class MbchValidator
         if (parts.Length != count)
         {
             return new ValidationIssue(fieldKey,
-                $"Expected {count} {shown}-separated numbers, but found {parts.Length}.", false);
+                $"Expected {count} {shown}-separated numbers, but found {parts.Length}.", DiagnosticCodes.NumberListWrongCount, false);
         }
 
         for (int i = 0; i < parts.Length; i++)
@@ -796,20 +829,20 @@ public static class MbchValidator
                     continue;
                 }
 
-                return new ValidationIssue(fieldKey, $"Number {i + 1} is missing.", false);
+                return new ValidationIssue(fieldKey, $"Number {i + 1} is missing.", DiagnosticCodes.NumberListMissingNumber, false);
             }
 
             if (field.WholeNumbers &&
                 !long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
             {
-                return new ValidationIssue(fieldKey, $"'{part}' is not a whole number.", false);
+                return new ValidationIssue(fieldKey, $"'{part}' is not a whole number.", DiagnosticCodes.NumberListInvalidNumber, false);
             }
 
             if (!field.WholeNumbers &&
                 (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) ||
                  !float.IsFinite(number)))
             {
-                return new ValidationIssue(fieldKey, $"'{part}' is not a number.", false);
+                return new ValidationIssue(fieldKey, $"'{part}' is not a number.", DiagnosticCodes.NumberListInvalidNumber, false);
             }
         }
 

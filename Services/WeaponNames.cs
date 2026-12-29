@@ -31,7 +31,7 @@ public static class WeaponNames
 
     /// <summary>A warning for an accepted class without the usual prefix, which is often a typing mistake.</summary>
     internal static ValidationIssue? UnusualClass(string fieldKey, string token) => IsClass(token) ? null
-        : new ValidationIssue(fieldKey, $"'{token}' does not start with 'weapon_'. It only works if a loaded weapon has exactly this Weapon Class.", false);
+        : new ValidationIssue(fieldKey, $"'{token}' does not start with 'weapon_'. It only works if a loaded weapon has exactly this Weapon Class.", DiagnosticCodes.UnusualWeaponClass, false);
 
     /// <summary>The class behind a built-in token, or null for other tokens.</summary>
     internal static string? StockClass(string token) => token.ToUpperInvariant() switch

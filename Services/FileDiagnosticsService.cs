@@ -32,6 +32,7 @@ public sealed record DiagnosticIssue(
     DiagnosticSeverity Severity,
     string Location,
     string Message,
+    string Code,
     string? Suggestion,
     DiagnosticFixKind FixKind,
     string? BlockKey,
@@ -65,6 +66,7 @@ public static partial class FileDiagnosticsService
                 DiagnosticSeverity.Warning,
                 "(file)",
                 "This file is UTF-16, which the game probably cannot read. Convert it to Windows-1252 or UTF-8 in another editor.",
+                DiagnosticCodes.Utf16File,
                 null,
                 DiagnosticFixKind.None,
                 BlockKey: null,
@@ -86,6 +88,7 @@ public static partial class FileDiagnosticsService
                         DiagnosticSeverity.Warning,
                         "(file)",
                         $"Block '{duplicate.Key}' is defined {duplicate.Count()} times - remove duplicates unless intentional.",
+                        DiagnosticCodes.DuplicateBlock,
                         null,
                         DiagnosticFixKind.RemoveDuplicateBlock,
                         BlockKey: null,
@@ -149,6 +152,7 @@ public static partial class FileDiagnosticsService
                     DiagnosticSeverity.Error,
                     listName,
                     $"Block '{duplicate.Key}' is defined {duplicate.Count()} times - the game reads only the first.",
+                    DiagnosticCodes.DuplicateBlock,
                     null,
                     DiagnosticFixKind.RemoveDuplicateBlock,
                     BlockKey: null,
@@ -173,6 +177,7 @@ public static partial class FileDiagnosticsService
                 DiagnosticSeverity.Warning,
                 "(top level)",
                 "Unrecognized text is preserved verbatim and is ignored by the game parser.",
+                DiagnosticCodes.UnknownText,
                 null,
                 DiagnosticFixKind.None,
                 BlockKey: null,
@@ -196,7 +201,7 @@ public static partial class FileDiagnosticsService
 
             issues.Add(new DiagnosticIssue(
                 issue.IsError ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
-                issue.Field, issue.Message, null, DiagnosticFixKind.None, null, null, null, IsMajor: issue.IsMajor));
+                issue.Field, issue.Message, issue.Code, null, DiagnosticFixKind.None, null, null, null, IsMajor: issue.IsMajor));
         }
 
         // The load check already explains some blank keys in more detail.
@@ -230,7 +235,7 @@ public static partial class FileDiagnosticsService
         {
             issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{location} / {duplicate.Key}",
                 $"Key '{duplicate.Key}' appears {duplicate.Count()} times - the game uses the first occurrence.",
-                null, DiagnosticFixKind.RemoveDuplicateKey, null, duplicate.Key, null));
+                DiagnosticCodes.DuplicateKey, null, DiagnosticFixKind.RemoveDuplicateKey, null, duplicate.Key, null));
         }
 
         LineLayout.CheckScope(document.Tokens, location, null, null, template, IsKey, ignored, issues);
@@ -251,7 +256,7 @@ public static partial class FileDiagnosticsService
         {
             issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{scope} / {kv.Key}",
                 "The game treats '//' as a comment even inside quotes, so it cuts the value off there.",
-                null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock, Token: kv));
+                DiagnosticCodes.QuotedCommentCut, null, DiagnosticFixKind.None, blockKey, kv.Key, null, targetBlock, Token: kv));
         }
     }
 
@@ -285,6 +290,6 @@ public static partial class FileDiagnosticsService
             location,
             $"The game counts up from '{prefix}{list.StartIndex}' and stops at the first missing number. " +
             $"'{prefix}{missing}' is missing, so it skips {string.Join(", ", skipped)}.",
-            null, DiagnosticFixKind.None, BlockKey: null, Key: null, CanonicalValue: null));
+            DiagnosticCodes.NumberingGap, null, DiagnosticFixKind.None, BlockKey: null, Key: null, CanonicalValue: null));
     }
 }

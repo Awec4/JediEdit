@@ -18,7 +18,7 @@ internal static class SavePreflight
             .Select(f => (File: f, Template: templates.FindForFile(f.EntryPath)))
             .Where(f => f.Template != null)
             .SelectMany(f => LoadErrorCheck.Find(f.File.Document, f.Template!)
-                .Select(i => $"{f.File.FileName} - {i.Field}: {i.Message}"))
+                .Select(i => $"{f.File.FileName} - {i.Field} ({i.Code}): {i.Message}"))
             .Concat(list.Select(f => (File: f, Problem: f.UnsupportedCharacter()))
                 .Where(f => f.Problem != null)
                 .Select(f => $"{f.File.FileName} - {f.Problem}"))

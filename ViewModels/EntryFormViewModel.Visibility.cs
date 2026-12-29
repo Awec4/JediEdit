@@ -19,7 +19,7 @@ public sealed partial class EntryFormViewModel
             string.Equals(FindFieldValue("type"), "VH_FIGHTER", StringComparison.OrdinalIgnoreCase));
         foreach (var field in Sections.SelectMany(section => section.Fields))
         {
-            field.TagRestriction = tags.Requirement(field.Key, field.Value.Trim());
+            field.TagRestriction = tags.Requirement(field.Key, field.Value.Trim())?.Message;
             field.CanEdit = tags.Requirement(field.Key, "") == null;
             if (field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) || VehicleTags.IsWeaponSlot(field.Key, out _))
             {

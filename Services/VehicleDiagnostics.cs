@@ -49,15 +49,15 @@ public sealed class VehicleDiagnostics(GameProfile profile)
         var model = Value("model");
         bool fighter = Value("type").Equals("VH_FIGHTER", StringComparison.OrdinalIgnoreCase);
         var tags = Resolve(model, fighter);
-        DiagnosticIssue Issue(string key, string message, DiagnosticSeverity severity = DiagnosticSeverity.Warning) =>
-            new(severity, $"{block.Key} / {key}", message, null, DiagnosticFixKind.None, block.Key, key, null, block);
+        DiagnosticIssue Issue(string key, string message, string code, DiagnosticSeverity severity = DiagnosticSeverity.Warning) =>
+            new(severity, $"{block.Key} / {key}", message, code, null, DiagnosticFixKind.None, block.Key, key, null, block);
 
         // Advisory threshold for unusually strong damage response, not an engine limit.
         if (fighter && float.TryParse(Value("mouseYaw"), NumberStyles.Float, CultureInfo.InvariantCulture, out float yaw)
             && float.IsFinite(yaw) && Math.Abs(yaw) >= 0.01f)
             yield return Issue("mouseYaw", $"mouseYaw {Value("mouseYaw")} also scales roll from wing damage. " +
                 "With standard flight controls, this can cause a strong steering pull even after a light hit.",
-                DiagnosticSeverity.Information);
+                DiagnosticCodes.MouseYawAmplifiesDamageRoll, DiagnosticSeverity.Information);
 
         var weapons = new[] { Value("weap1"), Value("weap2") };
         var pilotWeapons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -70,22 +70,22 @@ public sealed class VehicleDiagnostics(GameProfile profile)
             {
                 pilotWeapons.Add(value);
                 if (weapons.Any(w => w.Length > 0) && !weapons.Contains(value, StringComparer.OrdinalIgnoreCase))
-                    yield return Issue(key, $"{value} matches neither weap1 nor weap2. Check the active weapon assignments.");
+                    yield return Issue(key, $"{value} matches neither weap1 nor weap2. Check the active weapon assignments.", DiagnosticCodes.PilotWeaponMismatch);
             }
             else if (key.StartsWith("weap", StringComparison.OrdinalIgnoreCase) && int.TryParse(key.AsSpan(4), out int number))
             {
                 if (number > 2)
-                    yield return Issue(key, $"Only two pilot weapons are supported. {key} is ignored. Turrets have separate slots.");
+                    yield return Issue(key, $"Only two pilot weapons are supported. {key} is ignored. Turrets have separate slots.", DiagnosticCodes.UnsupportedPilotWeaponSlot);
                 else if (number > 0) pilotWeapons.Add(value);
             }
         }
         if (pilotWeapons.Count > 2)
-            yield return Issue("weap1", $"Found {pilotWeapons.Count} pilot weapon names. Only two pilot weapons (weap1 and weap2) can fire. Turrets have separate slots.");
+            yield return Issue("weap1", $"Found {pilotWeapons.Count} pilot weapon names. Only two pilot weapons (weap1 and weap2) can fire. Turrets have separate slots.", DiagnosticCodes.TooManyPilotWeapons);
 
-        if (tags.PoseWarning != null) yield return Issue("model", tags.PoseWarning);
+        if (tags.PoseWarning != null) yield return Issue("model", tags.PoseWarning, DiagnosticCodes.VehiclePoseWarning);
         if (tags.Failure != null)
         {
-            yield return Issue("model", tags.Failure);
+            yield return Issue("model", tags.Failure, DiagnosticCodes.VehicleModelUnavailable);
             yield break;
         }
 
@@ -94,29 +94,29 @@ public sealed class VehicleDiagnostics(GameProfile profile)
         {
             string key = field.Key, value = field.Value.Trim();
             if (value.Length == 0) continue;
-            if (tags.Requirement(key, value) is { } reason)
+            if (tags.Requirement(key, value) is { } requirement)
             {
-                yield return Issue(key, $"{model} — {reason}", DiagnosticSeverity.Error);
+                yield return Issue(key, $"{model} — {requirement.Message}", requirement.Code, DiagnosticSeverity.Error);
                 continue;
             }
             if (!VehicleTags.IsWeaponSlot(key, out int slot)) continue;
             string tag = tags.Muzzle(slot)!;
             if (tags.Direction(tag) is not { } direction)
             {
-                yield return Issue(key, $"{tag} has a degenerate tag triangle. Check the model before firing.");
+                yield return Issue(key, $"{tag} has a degenerate tag triangle. Check the model before firing.", DiagnosticCodes.DegenerateMuzzleTag);
                 continue;
             }
 
             float angle = Angle(direction, -Vector3.UnitY);
             if (angle > 3)
-                yield return Issue(key, $"{tag} points {angle:F1}° off forward in {tags.Pose}. Check intended convergence and animation.");
+                yield return Issue(key, $"{tag} points {angle:F1}° off forward in {tags.Pose}. Check intended convergence and animation.", DiagnosticCodes.MuzzleAngleOffForward);
             foreach (var other in directions)
             {
                 if (!other.Weapon.Equals(value, StringComparison.OrdinalIgnoreCase)) continue;
                 float spread = Angle(direction, other.Direction);
                 if (spread > 1)
                 {
-                    yield return Issue(key, $"{tag} and {other.Tag} for {value} diverge by {spread:F1}° in {tags.Pose}.");
+                    yield return Issue(key, $"{tag} and {other.Tag} for {value} diverge by {spread:F1}° in {tags.Pose}.", DiagnosticCodes.MuzzleDivergence);
                     break;
                 }
             }
@@ -135,7 +135,7 @@ public sealed class VehicleDiagnostics(GameProfile profile)
                 }
                 else if (gap != 0)
                 {
-                    yield return Issue(key, $"Missing {prefix}{gap}. The game stops there and skips {prefix}{i} and later tags.");
+                    yield return Issue(key, $"Missing {prefix}{gap}. The game stops there and skips {prefix}{i} and later tags.", DiagnosticCodes.MissingNumberedTag);
                     break;
                 }
             }
@@ -147,14 +147,14 @@ public sealed class VehicleDiagnostics(GameProfile profile)
             {
                 string expected = $"*{side}_wingdamage";
                 if (tags.Has($"*{side}wingdamage") && !tags.Has(expected))
-                    yield return Issue("model", $"Found *{side}wingdamage. Fighter damage effects look for {expected}. Wing hits can induce roll independently of these effects.");
+                    yield return Issue("model", $"Found *{side}wingdamage. Fighter damage effects look for {expected}. Wing hits can induce roll independently of these effects.", DiagnosticCodes.WingDamageTagName);
             }
             if (tags.WingsOnSameSide)
-                yield return Issue("model", $"Left and right wing hit surfaces lie on the same side of the GLM centerline in {tags.Pose}. Check hit locations. Even light wing damage can induce roll.");
+                yield return Issue("model", $"Left and right wing hit surfaces lie on the same side of the GLM centerline in {tags.Pose}. Check hit locations. Even light wing damage can induce roll.", DiagnosticCodes.WingHitSurfacesSameSide);
             if (!tags.HasHitSurfaces && fields.Any(f => f.Key.StartsWith("health_", StringComparison.OrdinalIgnoreCase)))
-                yield return Issue("model", "No mesh names match fighter hit regions (nose, glass, body, wing or gear prefixes). Direct surface hits cannot use the configured regional health. Collision damage is separate.");
+                yield return Issue("model", "No mesh names match fighter hit regions (nose, glass, body, wing or gear prefixes). Direct surface hits cannot use the configured regional health. Collision damage is separate.", DiagnosticCodes.NoFighterHitSurfaces);
             if (tags.HasWing("l") != tags.HasWing("r"))
-                yield return Issue("model", "Only one side has recognized wing hit surfaces (l_wing1/2, r_wing1/2 or gear). Asymmetric wing damage can induce roll.");
+                yield return Issue("model", "Only one side has recognized wing hit surfaces (l_wing1/2, r_wing1/2 or gear). Asymmetric wing damage can induce roll.", DiagnosticCodes.AsymmetricWingHitSurfaces);
         }
     }
 
@@ -217,7 +217,7 @@ internal sealed class VehicleTags(string? failure = null)
         return key.StartsWith("weapMuzzle", StringComparison.OrdinalIgnoreCase) && int.TryParse(key.AsSpan(10), out slot);
     }
 
-    internal string? Requirement(string key, string value)
+    internal (string Code, string Message)? Requirement(string key, string value)
     {
         if (Failure != null) return null;
         string? required = key.ToLowerInvariant() switch
@@ -230,16 +230,16 @@ internal sealed class VehicleTags(string? failure = null)
             "rwingfx" => "*r_wingdamage",
             _ => null
         };
-        if (required != null) return Has(required) ? null : $"Requires missing model tag {required}.";
+        if (required != null) return Has(required) ? null : (DiagnosticCodes.MissingRequiredTag, $"Requires missing model tag {required}.");
         if (key.Equals("turret1GunnerViewTag", StringComparison.OrdinalIgnoreCase) ||
             key.Equals("turret2GunnerViewTag", StringComparison.OrdinalIgnoreCase))
-            return value.StartsWith('*') && !Has(value) ? $"Missing gunner view tag {value}." : null;
+            return value.StartsWith('*') && !Has(value) ? (DiagnosticCodes.MissingGunnerViewTag, $"Missing gunner view tag {value}.") : null;
         if (!IsWeaponSlot(key, out int slot))
         {
             if (key.ToLowerInvariant() is not ("turret1muzzle1" or "turret1muzzle2" or "turret2muzzle1" or "turret2muzzle2")
                 || !int.TryParse(value, out slot) || slot == 0) return null;
         }
-        if (slot is < 1 or > 12) return "Vehicle muzzle index must be between 1 and 12.";
-        return Muzzle(slot) == null ? $"Requires missing model tag *muzzle{slot} or *flash{slot}." : null;
+        if (slot is < 1 or > 12) return (DiagnosticCodes.MuzzleIndexOutOfRange, "Vehicle muzzle index must be between 1 and 12.");
+        return Muzzle(slot) == null ? (DiagnosticCodes.MissingRequiredTag, $"Requires missing model tag *muzzle{slot} or *flash{slot}.") : null;
     }
 }

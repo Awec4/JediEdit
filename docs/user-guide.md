@@ -1004,8 +1004,9 @@ instead of being parsed into a broken tree.
 
 ### Diagnostics tab
 
-Diagnostics show per-file issues with severity, location, and a fix button when
-available. Activating a location (Enter) jumps to its field in the form, or to
+Diagnostics show per-file issues with severity, a stable code such as `JE3006`,
+location, and a fix button when available. Activating a location (Enter) jumps
+to its field in the form, or to
 the exact line in Raw when the field is hidden; Alt+Left returns to the
 diagnostic. The tab is hidden while the selected file has no issues:
 
@@ -1035,6 +1036,10 @@ diagnostic. The tab is hidden while the selected file has no issues:
 
 Fixes operate on the parsed document and mark the file edited; nothing changes
 until you apply a fix or edit a field.
+
+The code identifies the kind of problem, so the same problem keeps the same code
+in the form, Diagnostics, the save check and MCP results. See
+[Diagnostic codes](diagnostic-codes.md) for the full list.
 
 ## Unsaved changes and saving
 

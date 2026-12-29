@@ -46,6 +46,7 @@
                   <TextBlock Text="{Binding SeverityLabel}" Classes="severityLabel"
                              Classes.errorSeverity="{Binding IsError}"
                              Classes.warningSeverity="{Binding IsWarning}" />
+                  <TextBlock Text="{Binding Code}" Classes="severityLabel" />
                   <Button Classes="locationButton" Content="{Binding Location}"
                           AutomationProperties.Name="{Binding GoToLabel}"
                           ToolTip.Tip="Show this location in the form or raw text (Enter)"

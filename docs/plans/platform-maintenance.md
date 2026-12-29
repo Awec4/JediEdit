@@ -257,7 +257,7 @@ Each task links to its origin in the [December audit](../archive/audit-2026-12-2
 [27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
 single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22)
-is Done (29 December 2026); the rest below is not yet implemented.
+and Chunk B (AUD-16) are Done (29 December 2026); the rest below is not yet implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
@@ -272,11 +272,11 @@ is Done (29 December 2026); the rest below is not yet implemented.
 | AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
 | AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
 | AUD-11 | Ready | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
-| AUD-12 | Blocked | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
+| AUD-12 | Ready | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
 | AUD-13 | Ready | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
 | AUD-14 | Ready | M | — | Attach local balance notes to fields. See [details](#aud-14-field-notes). |
 | AUD-15 | Ready | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
-| AUD-16 | Ready | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
+| AUD-16 | Done | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
 | AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
 | AUD-18 | Ready | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
 | AUD-19 | Ready | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
@@ -290,9 +290,9 @@ is Done (29 December 2026); the rest below is not yet implemented.
 
 1. AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22 make templates stricter and more
    informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
-   Chunk A is Done (29 December 2026); next is Chunk B below.
+   Chunks A and B are Done (29 December 2026).
 2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait.
-3. AUD-16 comes before AUD-01, AUD-06, AUD-08 and AUD-12 where possible. Only AUD-12 needs it.
+3. AUD-16 is Done, so AUD-01, AUD-06, AUD-08 and AUD-12 can use its codes.
 4. AUD-11 and AUD-14 serve rare cases and can wait.
 
 ### AUD-01 Profile-wide problems
@@ -515,7 +515,7 @@ Excluded: moving or renaming installed packages.
 
 ### AUD-12 Issue example
 
-Waits for AUD-16, because comparing messages would break whenever their wording changes.
+Uses the AUD-16 codes, because comparing messages would break whenever their wording changes.
 Origin: [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
 
 - [ ] Start from the block with the issue. Remove keys while the same code is still reported for
@@ -579,12 +579,24 @@ processes, so sending edits to the app is excluded.
 [DiagnosticIssue](../../Services/FileDiagnosticsService.cs) and `ValidationIssue` have no
 identifier. Other tasks and tests would have to compare messages.
 
-- [ ] Add codes such as `JE1003` in one list, grouped by syntax, structure, value, reference and
+Done on 29 December 2026. [DiagnosticCodes](../../Services/DiagnosticCodes.cs) lists 100 codes
+(`JE1001`–`JE5013`) grouped by syntax, structure, value, reference and load error, and both issue
+records require a `Code`, so the compiler finds missing ones. The code is shown in the
+**Diagnostics** pane, the form validation summary and the major-issue tooltip, in the save
+preflight message, and in MCP validation results (in parentheses after the location); messages
+are unchanged. [Diagnostic codes](../diagnostic-codes.md) lists every code with a short
+explanation. [DiagnosticCodeTests](../../JediEdit.Tests/DiagnosticCodeTests.cs) checks
+that the codes are unique and grouped, that every issued number is active or retired, that the constants and the catalog agree,
+that every code is used outside the catalog, that the documented list matches, that a blank
+required `name` gives `JE5004` through the form, the scan, the save check and MCP validation, and
+that the form and the scan give the same codes for line layout problems.
+
+- [x] Add codes such as `JE1003` in one list, grouped by syntax, structure, value, reference and
   load error. Never reuse a removed code.
-- [ ] Require a code when an issue is created, so that the compiler finds missing ones.
-- [ ] Show the code in **Diagnostics** and return it from MCP validation. Keep the messages.
-- [ ] List all codes with a short explanation in the docs. Test that the list and code match.
-- [ ] Test that the form, the scan and the save check give the same code for the same problem.
+- [x] Require a code when an issue is created, so that the compiler finds missing ones.
+- [x] Show the code in **Diagnostics** and return it from MCP validation. Keep the messages.
+- [x] List all codes with a short explanation in the docs. Test that the list and code match.
+- [x] Test that the form, the scan and the save check give the same code for the same problem.
 
 ### AUD-17 Save behavior table
 

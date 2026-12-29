@@ -19,7 +19,7 @@ public sealed record ForceSideDefinition(int Value, string Label);
 public sealed record ForcePowerDefinition(
     string Token, string Label, ForceAlignment Alignment, int[] Costs);
 
-public sealed record ForceInfoIssue(string Message, bool IsError);
+public sealed record ForceInfoIssue(string Message, string Code, bool IsError);
 
 /// <summary>
 /// OpenJK's packed .jkb forceinfo format: "rank-side-" followed by one 0-3
@@ -231,7 +231,7 @@ public static class ForceInfo
     {
         if (!TryParse(text, out var parsed, out string? formatError))
         {
-            return [new ForceInfoIssue(formatError!, IsError: true)];
+            return [new ForceInfoIssue(formatError!, DiagnosticCodes.ForceInfoFormat, IsError: true)];
         }
 
         var issues = new List<ForceInfoIssue>();
@@ -242,7 +242,7 @@ public static class ForceInfo
             string rankLabel = Ranks[parsed.Rank].Label;
             issues.Add(new ForceInfoIssue(
                 $"Powers cost {used} points but rank {parsed.Rank} ({rankLabel}) allows {allowed}; OpenJK trims excess powers when the bot spawns.",
-                IsError: false));
+                DiagnosticCodes.ForceInfoOverBudget, IsError: false));
         }
 
         var mismatched = MismatchedPowers(parsed.Side, parsed.Levels);
@@ -252,7 +252,7 @@ public static class ForceInfo
             string opposite = parsed.Side == LightSide ? "Dark-side" : "Light-side";
             issues.Add(new ForceInfoIssue(
                 $"{sideLabel} bot ignores {opposite} powers: {string.Join(", ", mismatched)}.",
-                IsError: false));
+                DiagnosticCodes.ForceInfoSideMismatch, IsError: false));
         }
 
         return issues;

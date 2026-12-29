@@ -18,7 +18,7 @@ public sealed partial class EntryFormViewModel
             _file.Document, _template, _enums, _file.Document.Serialize(), _targetBlock, index);
         var parts = issues
             .OrderByDescending(i => i.IsMajor).ThenByDescending(i => i.IsError)
-            .Select(i => (i.IsMajor ? "MAJOR " : i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
+            .Select(i => (i.IsMajor ? "MAJOR " : i.IsError ? "ERROR " : "warning ") + i.Field + " (" + i.Code + "): " + i.Message);
         ValidationSummary = string.Join(Environment.NewLine, parts);
         ValidationHasErrors = issues.Any(i => i.IsError);
         this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));

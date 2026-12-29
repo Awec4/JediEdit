@@ -95,7 +95,7 @@ public sealed class WeaponItems
         yield return new DiagnosticIssue(DiagnosticSeverity.Warning, $"{name} / weaponclass",
             $"No loaded .itm file or items.dat has an item for '{name}'. NPCs can still use the weapon, but maps and the give " +
             $"command cannot refer to it by name. Add an item with the Type IT_WEAPON and the Tag {name}.",
-            null, DiagnosticFixKind.None, weapon.Key, "weaponclass", null, weapon);
+            DiagnosticCodes.NoItemForWeapon, null, DiagnosticFixKind.None, weapon.Key, "weaponclass", null, weapon);
     }
 
     /// <summary>Reports a new .itm item without a classname. A built-in item keeps the one it has.</summary>
@@ -107,6 +107,6 @@ public sealed class WeaponItems
             yield break;
         yield return new DiagnosticIssue(DiagnosticSeverity.Error, $"{label} / classname",
             $"The new item '{name}' needs a classname. Without it, maps cannot use this item or any item loaded after it.",
-            null, DiagnosticFixKind.None, item.Key, "classname", null, item);
+            DiagnosticCodes.MissingItemClassname, null, DiagnosticFixKind.None, item.Key, "classname", null, item);
     }
 }

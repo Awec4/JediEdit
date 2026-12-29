@@ -358,7 +358,7 @@ internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajo
             errors > 0 ? $"{errors}!" : issues.Count > 0 ? "!" : string.Empty,
             issues.Count < diagnostics.Count,
             major.Count > 0,
-            string.Join("\n", major.Select(i => $"{i.Location}: {i.Message}")),
+            string.Join("\n", major.Select(i => $"{i.Location} ({i.Code}): {i.Message}")),
             (-(major.Count * 1_000_000_000L + errors * 100_000L + issues.Count - errors))
                 .ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
