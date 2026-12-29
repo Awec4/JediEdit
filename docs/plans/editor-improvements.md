@@ -194,7 +194,7 @@ it takes height from the fields.
   the list without changing any bytes. Check by hand at 840 × 540, at 200% scaling and
   with long labels.
 
-Excluded: searching other files, which [AUD-01](platform-maintenance.md#audit-follow-ups) covers.
+Excluded: searching other files, which has no task yet. [AUD-01](platform-maintenance.md#aud-01-profile-wide-problems) lists problems only.
 
 ## Authoring workflows
 
@@ -328,7 +328,7 @@ for that row and loses the list. Next and previous need a list that survives sel
   announcements and that browsing changes no bytes.
 
 Excluded: jumping to the form field and canceling outdated scans
-([PERF-04](platform-maintenance.md)).
+([PERF-04](platform-maintenance.md#perf-04-searches)).
 
 ### EDIT-16 Similar entries
 

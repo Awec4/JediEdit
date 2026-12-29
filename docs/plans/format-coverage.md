@@ -16,10 +16,100 @@ where a `.wpn` definition takes precedence over `weapons.dat`.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | FMT-01 | Ready | M | — | Display inherited base weapon values. Test a missing base, cycle and explicit override. Browsing must leave omitted values absent. |
-| FMT-02 | Proposed | M | FMT-01 | Estimate power from damage and rate. Verify grid and settings agree for inherited and overridden values. |
-| FMT-03 | Proposed | M | — | Check the SWGL weapons.dat dialect, then cover attackDefinition blocks with named and repeated fixture cases. |
-| HELP-01 | Ready | S | — | Show field tooltips from Templates/definitions/*.md and longer help in an info panel. Test missing help and existing enum glossary behavior. Cross-link entries from the generated field reference in AUD-05. |
-| HELP-02 | Proposed | M | HELP-01 | Add JA and SWGL weapon, holdable, powerup and NPC class descriptions. Verify a lookup in each family. |
+| FMT-02 | Blocked | M | FMT-01 | Estimate damage per second for `.wpn` weapons. The grid and settings agree for inherited and overridden values. See [details](#fmt-02-weapon-damage-estimate). |
+| FMT-03 | Ready | S | — | Edit `attackDefinition` blocks in SWGL `weapons.dat` files through the form. See [details](#fmt-03-attacks-in-weaponsdat). |
+| HELP-01 | Ready | S | — | Show longer field help in an info panel. See [details](#help-01-longer-field-help). |
+| HELP-02 | Ready | M | — | Describe weapons, holdables, powerups and NPC classes for JA and SWGL. See [details](#help-02-value-descriptions). |
+
+Task details were checked against `43c0f14` on 29 December 2026 by reading the
+code. Nothing below has been implemented.
+
+### FMT-02 Weapon damage estimate
+
+Waits for FMT-01, because `damage` and `fireTime` often come from the base weapon and
+a missing or zero value means "inherit". The [estimate code](../../Services/PowerEstimate.cs)
+only knows `.mbch` classes, and the settings preview assumes one too.
+
+- [ ] Add the formula to `PowerEstimate`: damage × 1000 ÷ fire time for the main attack,
+  using the resolved values. Return no result when either is unknown or fire time is 0.
+- [ ] Add a computed grid column to [wpn.json](../../Templates/formats/wpn.json) labeled
+  "Damage/s (est.)". Show "–" without a result.
+- [ ] Make the settings preview choose by format, so a selected weapon shows the same
+  number instead of a class score.
+- [ ] Refresh dependent rows when a base weapon changes.
+- [ ] Test an own value, an inherited one, a zero, a missing base and a cycle. Compare the
+  grid with the settings preview. Browsing changes no bytes.
+
+Excluded: bursts, charging, splash, NPC damage and adjustable weights. The timing of
+`fireOptions` bursts has not been checked in the game.
+
+### FMT-03 Attacks in weapons.dat
+
+The `.wpn` form already covers named, missing and repeated attacks
+([tests](../../JediEdit.Tests/WpnEditorTests.cs)). The same blocks in an SWGL `weapons.dat`
+can only be edited in **Raw**.
+
+The `weapons.dat` in SWGL's `SWGL_Weapons.pk3` was compared with the templates on 29 December
+2026. It has 43 weapons and 11 ammo blocks. 42 weapons use attacks: 42 `main`, 40 `alt`,
+6 `scoped_main` and 4 `scoped_alt`. No attack is repeated and no weapon mixes attacks with flat
+attack keys. The [attack template](../../Templates/blocks/wpn/attack.json) already covers every key
+inside the attacks. Eight weapon keys are missing in `weapons.json` but exist in `wpn.json`.
+
+- [ ] Add the four attack blocks from `wpn.json` to `weapons.json` through
+  `FieldsRef: wpn/attack`, for SWGL only and hidden on ammo blocks.
+- [ ] Add `playerUsable`, `weaponCategory`, `weaponBucket`, `baseweapon`, `scopeType`, `scopeFov`,
+  `readySound` and `weaponmodel2` for SWGL, with the definitions from `wpn.json`.
+- [ ] Accept SWGL weapon blocks that start with `weaponclass` and have no `weapontype`.
+- [ ] Keep the flat keys such as `firetime`. Do not convert between the two styles.
+- [ ] Test all four attacks, a repeated one, the first attack added to a weapon, ammo
+  blocks, and JA and MB2 profiles, which must not offer them. Check byte-exact round trips.
+- [ ] Update the [user guide](../user-guide.md), which sends users to **Raw**.
+
+- [ ] Check by hand with the real file in an SWGL profile: no unknown keys, all 92 attacks in the
+  form, an edit that changes one line, and unchanged bytes after browsing. Keep its contents
+  out of the repository.
+
+The [corpus scans](../testing.md#corpus-scans) can cover this file when `corpus.local.json` names the
+`SWGL` mod folder and `SWGL_Weapons.pk3`.
+
+### HELP-01 Longer field help
+
+Field descriptions already appear as tooltips in the [form](../../Views/EntryFormPane.axaml).
+The missing part is longer help. `Templates/definitions/` does not exist yet, and the
+project file copies only `.json` files from `Templates`.
+
+- [ ] Read optional help from `Templates/definitions/<format>.md`, with one heading per
+  field key. Copy these files to the output and the published app.
+- [ ] Add an info panel for the focused field: label, key, description, limits, default
+  and the long help. Without long help, show the rest.
+- [ ] Open and close it by keyboard. Add the shortcut to [Shortcuts](../../Views/Shortcuts.cs)
+  and [accessibility.md](../accessibility.md), which a test compares.
+- [ ] Write help for a first set: `WeaponInfo` animations, rank values and blade colors.
+- [ ] Test a field with help, one without, a missing file and a heading without a matching
+  field. The glossary button must work as before.
+
+Excluded: editing help in the app and links to the generated reference
+([AUD-05](platform-maintenance.md#aud-05-generated-field-reference)).
+
+### HELP-02 Value descriptions
+
+The [glossary](../../ViewModels/GlossaryViewModel.cs) already shows descriptions, so this
+is data work and does not need HELP-01.
+
+| List | Values without a description |
+| --- | --- |
+| `weapons_openjk` | 49 of 49, 18 of them SWGL only |
+| `weapon_types` | 43 of 43, 14 of them SWGL only |
+| `powerups` | 23 of 23, 7 of them MB2 only |
+| `npc_classes` | 78 of 78, 9 of them MB2 only |
+| `holdables` | 13 of 18 |
+
+- [ ] Describe what each value does, based on OpenJK code. Share text between
+  `weapons_openjk` and `weapon_types` where the token means the same.
+- [ ] Record the source in each file and in the [enum notes](../../Templates/enums/README.md).
+  Leave a value empty when its effect is not confirmed, and list those here.
+- [ ] Update the enum fingerprints after reviewing the difference.
+- [ ] Test one lookup per list and game. Tokens, order and labels must not change.
 
 For each new format cover template selection, validation, grid columns, form sections
 and lossless synthetic round trips. Supplement with corpus checks when available.

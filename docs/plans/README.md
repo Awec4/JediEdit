@@ -13,7 +13,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
-| [Platform and maintenance](platform-maintenance.md) | Verify test discovery through a runner migration and triage [audit proposals](platform-maintenance.md#audit-follow-ups) |
+| [Platform and maintenance](platform-maintenance.md) | Move to xUnit v3 with the same tests, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
 
 ## Working on a task
 

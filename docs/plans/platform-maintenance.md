@@ -9,18 +9,79 @@ Keep the dependency migration separate from optional UI changes.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| PLAT-01 | Proposed | M | — | Compare discovery counts and outcomes before and after migrating the test runner. Verify helper scripts and CI. |
+| PLAT-01 | Ready | M | — | Move to xUnit v3 with the same tests and outcomes. See [details](#plat-01-xunit-v3). |
 | PLAT-02 | Deferred | S | — | Assess DevTools licensing and confirm a release build has no unintended diagnostics dependency. |
 | PLAT-03 | Deferred | M | — | Test themed controls for keyboard focus, contrast and layout across supported scales. |
-| PLAT-04 | Proposed | S | — | Add a link and task checker for these plans: missing dependencies, cycles, repeated IDs and orphan Ready tasks, distinguishing archived evidence from release requirements. Run it on a clean checkout in CI. |
-| PLAT-05 | Proposed | M | — | Separate synthetic, corpus and manual verification in [testing](../testing.md). Document an isolated run for strict corpus exclusion, since the corpus attribute checks availability during discovery and a test filter alone is an incomplete isolation mechanism. Add Linux alongside Windows CI for physical path casing and slash behavior. |
+| PLAT-04 | Ready | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
+| PLAT-05 | Ready | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
 
-- **xUnit v2 → xUnit v3** — check compatibility with the proposed
-  runner 4.x, `Microsoft.NET.Test.Sdk` 18.x, and optionally MTP.
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
   paid `AvaloniaUI.DiagnosticsSupport` package is optional and not currently used.
 - **Theme chrome** — palette-level theming is complete. Per-theme control
   restyling (fonts/borders, art-deco/art-nouveau geometry) remains a stretch item.
+
+### PLAT-01 xUnit v3
+
+On 29 December 2026 the stable versions were xunit.v3 4.0.4, xunit.runner.visualstudio
+4.0.2 and Microsoft.NET.Test.Sdk 18.13.0. Only
+[CorpusFactAttribute](../../JediEdit.Tests/Support/CorpusFactAttribute.cs) uses the v2
+extension interfaces. The headless tests start Avalonia themselves, so no adapter is needed.
+
+- [ ] Record the test count, skips and failures of a full v2 run, with and without game files.
+- [ ] Replace the packages, make the test project an executable and return the
+  `Category=Corpus` trait through the v3 interface.
+- [ ] Keep VSTest, so that `--filter`, `.trx` logs and [test.ps1](../../tools/test.ps1) work as before.
+- [ ] Review new analyzer warnings. Do not silence them for the whole project.
+- [ ] Compare counts and outcomes, run `./tools/check-tools.ps1` and check CI.
+
+Excluded: Microsoft Testing Platform. The helpers read VSTest reports.
+
+### PLAT-04 Plan checker
+
+Write it as an xUnit test, so it runs locally and in CI without another tool.
+
+- [ ] Read the task tables in `docs/plans`. Report repeated IDs, unknown statuses, unknown
+  dependencies and cycles. Expand ranges such as "SAVE-01 to SAVE-05".
+- [ ] Report a Ready task with an unfinished dependency, and a Blocked one without a
+  named dependency or reason.
+- [ ] Check relative links and heading anchors in `docs`. In `docs/archive` and
+  `docs/research`, check only that linked files exist.
+- [ ] Allow references to finished IDs in the archived viewer plan, such as R3 and C1–C3.
+- [ ] Test each report with a small synthetic plan, then the real plans.
+
+Excluded: checking whether a task is really done.
+
+### PLAT-05 Test environments
+
+[CI](../../.github/workflows/ci.yml) runs the full suite on Windows but only
+`SaveIntegrityTests` on Linux. The corpus attribute looks for game files during
+discovery, so a filter does not stop that access.
+
+A clean clone of `43c0f14` ran on Ubuntu 26.04 under WSL 2 on 29 December 2026 with SDK 10.0.405:
+1,819 tests, 1,806 passed, 8 corpus scans skipped and 5 failed. All 5 pass on Windows.
+
+| Failing on Linux | Cause |
+| --- | --- |
+| `DuplicateDetectionTests.SeveralMembersAtOnePath_LastOneWins` with `maps\one.siege` | App bug: `Path` does not split at a backslash on Linux, so [MapLink](../../Models/Game/MapLink.cs) misses the file. `GameFile.FileName` and `ClassIconResolver` have the same pattern. |
+| `SettingsAndThemeTests.ProfileDialog_DefaultsComeFromSettings` | The test uses a `C:\` path. |
+| `SaveSafetyTests.Overwrite_OfALockedFile_WarnsAndThenReportsTheFailure`, `Overwrite_StaysBusyUntilRowsOrFailureAreShown(locked: True)` and `UnreadableStoreThatCannotBeCopied_IsNotOverwritten` | An open file handle does not block replacing or reading the file as it does on Windows. |
+
+- [ ] Add an environment variable that makes `Corpus` report no files without looking for
+  them. Use it for `test.ps1 -Fast` and in CI.
+- [ ] Read file names from archive paths with one helper that accepts both slashes, and use it for
+  every `EntryPath`, including template lookup by file name. Test a class, team, siege file and
+  `weapons.dat` stored with backslashes.
+- [ ] Use a path of the current system in the profile dialog test.
+- [ ] Cause the three save failures in a way that works on both systems, such as a folder without
+  write permission. Skip with a reason only where Linux has no such failure.
+- [ ] Run the whole suite in the Linux job instead of one class.
+- [ ] Describe the WSL run in [testing.md](../testing.md): clone into the Linux file system, because
+  a Windows folder under `/mnt` is not case-sensitive by default and shares `bin` and `obj`.
+- [ ] Sort [testing.md](../testing.md) into synthetic, corpus and manual checks, and
+  describe the isolated run.
+- [ ] Verify that a run with the variable opens nothing in a fake corpus folder.
+
+WSL has no check of the real window or GPU here. The headless UI tests passed.
 
 ## Performance follow-ups
 
@@ -30,36 +91,512 @@ latency. Repeat in Release before setting CI budgets.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| PERF-01 | Proposed | M | — | Reduce per-member allocation in bounded archive reads: pass the validated entry size, read directly into bounded output with an extra-bytes check and pool scratch space for unknown lengths. Compare 5,000 tiny entries and a near-limit entry, retaining cancellation and overflow tests. |
-| PERF-02 | Proposed | M | — | Index serialized block offsets in one pass per revision instead of rebuilding preceding text per lookup. Invalidate after raw edits, inserts, form commits and revert. Require near-linear growth over the sweep and exact selection after a CRLF edit. |
-| PERF-03 | Proposed | S | EDIT-01 | Bound grid measurement: stop measuring a column at the maximum, skip persisted widths and bound the static width cache by font and view. Measure warm and cold rebuilds and inspect retained strings after ten profile switches. |
-| PERF-04 | Proposed | M | — | Coalesce searches: stop allocating a replacement array per asset-filter change and cancel obsolete queued reference searches instead of discarding results afterward, reusing valid per-file scans. Test final selection and p95 input latency on 50,000 synthetic members. |
-| PERF-05 | Proposed | S | — | Profile backward effect scrubbing: coalesce pointer events first, since a reverse seek can replay thousands of steps. Consider bounded checkpoints only if measured frame time still exceeds budget. Compare particles and nested events at fixed seeds against full replay. |
+| PERF-01 | Ready | S | — | Read archive members without a scratch buffer per member. See [details](#perf-01-archive-reads). |
+| PERF-02 | Ready | S | — | Find block positions in one pass per revision. See [details](#perf-02-block-positions). |
+| PERF-03 | Ready | S | EDIT-01 | Measure only the grid text that can change a width. See [details](#perf-03-grid-measurement). |
+| PERF-04 | Ready | M | — | Skip obsolete asset filters and reference searches. See [details](#perf-04-searches). |
+| PERF-05 | Ready | S | — | Measure backward effect scrubbing and fix it only if it is too slow. See [details](#perf-05-backward-scrubbing). |
+| PERF-06 | Ready | M | — | Refresh only the edited block's row. Split from AUD-03. See [details](#perf-06-row-refresh). |
+
+Measure before and after in Release and record the numbers here. Prefer allocation
+counts and call counters in tests, because times vary between machines.
+
+### PERF-01 Archive reads
+
+[ReadBounded](../../Services/FileService.cs) allocates 80 KiB for every member, grows a
+`MemoryStream` and copies the result.
+
+- [ ] For ZIP entries, read straight into an array of the declared length, then try one
+  more byte. Report a length that is too small or too large.
+- [ ] For streams of unknown length, rent the scratch buffer from the shared pool.
+- [ ] Never allocate the declared length before checking it against the limit.
+- [ ] Test 5,000 small members, one at the limit, one byte over, a wrong declared length and
+  cancellation. Allocation must stay close to the size of the contents.
+
+### PERF-02 Block positions
+
+[OffsetOf](../../Models/Fa/FaDocument.cs) rebuilds the text before a block on each call. One
+jump calls it once or a few times, so this matters mostly for
+[EDIT-13](editor-improvements.md#edit-13-reference-occurrences), which needs many positions
+per file. Whichever task comes first adds the shared code.
+
+- [ ] Build a map from token to offset in one pass and keep it until the document changes.
+- [ ] Clear it in every method that changes tokens, and when a raw edit or revert replaces
+  the document. Read it under the document lock.
+- [ ] Compare the map with the current method for every token of the synthetic fixtures.
+- [ ] Test a CRLF file with a BOM, an insert before the target, a form commit, a raw edit and
+  a revert. Allocation for 500, 1,000 and 2,000 blocks must grow about linearly.
+
+### PERF-03 Grid measurement
+
+[EntryGrid](../../Views/EntryGrid.axaml.cs) measures every listed row for each column, also
+when the user has set the width or the maximum is reached. Its static cache never shrinks.
+
+- [ ] Do not measure a column with a saved width.
+- [ ] Stop at the first value that reaches the maximum.
+- [ ] Keep the cache per grid and clear it on a profile switch. Skip measuring text that is
+  certain to exceed the maximum.
+- [ ] Count measured strings in a test: a saved width, a long first value and ten profile
+  switches. Automatic widths must stay the same.
+
+### PERF-04 Searches
+
+[Asset filters](../../ViewModels/AssetBrowserViewModel.cs) rebuild the row array on the UI
+thread for every character. The [reference index](../../Services/ReferenceIndex.cs) finishes
+each queued search although only the last result is shown.
+
+- [ ] Wait briefly after typing before filtering, and run only the last filter. Keep the
+  selected row when it still matches. **Enter** applies the filter at once.
+- [ ] Pass a cancellation token to `FindAsync`. Cancel while waiting and between files.
+- [ ] Keep files that were already scanned when a search is canceled.
+- [ ] Test the final rows and selection after fast typing, a canceled search followed by a new
+  one, and a profile switch. Count scans, so that no unchanged file is read twice.
+- [ ] Measure typing with 50,000 synthetic members. The 95th percentile should stay below 50 ms.
+
+### PERF-05 Backward scrubbing
+
+The slider only sets the [clock](../../Views/PlaybackBar.axaml.cs). The effect
+[seeks](../../Rendering/EffectScene.cs) once per drawn frame, so several pointer events in one
+frame already count as one. A backward seek still replays up to 3,000 steps.
+
+- [ ] Measure one backward seek near the 30-second limit in Release, for many particles,
+  trails and nested effects.
+- [ ] If the 95th percentile is below 16 ms, record the numbers and close the task.
+- [ ] Otherwise save the simulator state every second, with a fixed limit, and restart from
+  the closest one. Clear the states when the effect, seed or ground changes.
+- [ ] Compare every restored state with a full replay at fixed seeds.
+
+### PERF-06 Row refresh
+
+After a commit, [RefreshFileRows](../../ViewModels/MainViewModel.Rows.cs) recalculates every row
+of the file. The December audit measured 189 ms for a shader with 1,200 materials.
+
+- [ ] Measure again first, because the code has changed since. Stop if a commit in
+  1,200 blocks takes less than 30 ms.
+- [ ] Work out the block list, names and unique keys once per commit.
+- [ ] Recalculate the edited block's row, plus rows whose name, uniqueness or duplicate state
+  changed. A raw edit may still refresh the whole file.
+- [ ] Compare every row with a full rebuild after an edit, a rename that creates or removes a
+  duplicate, an added block and a revert.
 
 ## Audit follow-ups
 
-All AUD items are Proposed. Each row links to the original scope and examples.
+Each task links to its origin in the [December audit](../archive/audit-2026-12-25.md) or the
+[27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
+against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
+single results and keep their ID for the first one. Nothing below has been implemented.
 
-The [December audit](../archive/audit-2026-12-25.md) records B1–B23 as fixed
-with qualifications. Its measurements and line numbers describe the audited
-revision. These proposals need a fresh scope check before promotion to Ready.
-AUD-11 to AUD-14 come from the [27 December code and plan review](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans),
-which also refreshes the scope of AUD-02, AUD-03, AUD-05, AUD-07, AUD-08,
-AUD-09 and AUD-10 below.
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| AUD-01 | Ready | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
+| AUD-02 | Ready | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
+| AUD-03 | Ready | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
+| AUD-04 | Ready | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
+| AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
+| AUD-06 | Ready | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
+| AUD-07 | Ready | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
+| AUD-08 | Ready | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
+| AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
+| AUD-10 | Ready | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
+| AUD-11 | Ready | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
+| AUD-12 | Blocked | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
+| AUD-13 | Ready | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
+| AUD-14 | Ready | M | — | Attach local balance notes to fields. See [details](#aud-14-field-notes). |
+| AUD-15 | Ready | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
+| AUD-16 | Ready | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
+| AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
+| AUD-18 | Ready | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
+| AUD-19 | Ready | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
+| AUD-20 | Ready | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
+| AUD-21 | Ready | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
+| AUD-22 | Ready | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
+| AUD-23 | Ready | S | — | Reject unknown template properties and dangling references in tests. Split from AUD-10. See [details](#aud-23-template-checks). |
+| AUD-24 | Blocked | S | — | Confirm MB2 vehicle mode bits and NPC class numbers. Waits for values read from the MB2 .dlls. See [details](#aud-24-unconfirmed-mb2-values). |
 
-| ID | Remaining decision or test | Original detail |
-| --- | --- | --- |
-| AUD-01 | Extend EDIT-02 to profile-wide problems. Check field search, contrast and save labels against current screens. | [UI](../archive/audit-2026-12-25.md#1-ui-design) |
-| AUD-02 | Review remaining coupling after the view model splits, SaveCoordinator and ProfileLoader. Test document edits without UI dependencies. Split by ownership with characterization tests before moving code, starting from the review's [code structure](../research/code-and-plans-audit-2026-12-27.md#code-structure) table: a save-session coordinator in MainViewModel, typed range/vector, flags/levels and repeatable-block editors in EntryFormPane, schema/enum/file-dispatch separation plus one effective-field resolver in TemplateService, cursor and trivia extraction in FaParser, scalar/scope/limits separation in MbchValidator (including SAVE-06 and SAVE-07), and a pure staged change set in AssetBrowserViewModel. | [Structure](../archive/audit-2026-12-25.md#2-code-structure) |
-| AUD-03 | Measure ordinary archive save progress and cancellation separately from [asset operations](../../Services/SaveService.Assets.cs), which accept cancellation. Benchmark row refresh, links and allocations. Workload-specific follow-ups from the later review are PERF-01 to PERF-05 above. | [Performance](../archive/audit-2026-12-25.md#3-performance) |
-| AUD-04 | Reconsider point-buy priority with FMT-04, after the save-integrity priorities in [SAVE-01 to SAVE-08](save-integrity.md#save-validation-and-member-identity). Use the linked trial decision and TPL-01 before larger UI investments. | [Priorities](../archive/audit-2026-12-25.md#4-planned-features) |
-| AUD-05 | Evaluate generated references, shared parser notes and guide navigation. Verify examples against actual templates. Add a save behavior matrix to the [guide](../user-guide.md#unsaved-changes-and-saving) covering loose copy, overwrite, new PK3, mixed assets and model export, including external changes, validation, retained dirty state and source identity; until SAVE-01 is fixed, state the narrower mixed-save protection explicitly. Generate a field reference from composed templates (game, source fragment, aliases, effective occurrence, enum, conditions, units), cross-link it from HELP-01 and fail CI on stale examples or unresolved enum links. | [Documentation](../archive/audit-2026-12-25.md#5-documentation) |
-| AUD-06 | Scope safe batch fixes, cross-editor undo, loose projects, bulk edits and archive comparison. Require previews and round trips. | [Workflows](../archive/audit-2026-12-25.md#6-implemented-features) |
-| AUD-07 | Check grammar metadata, isolated load failures, source tiers and stage insertion. Generate random edit sequences and reparse. From the later review's [loading and parsing](../research/code-and-plans-audit-2026-12-27.md#file-loading-and-parsing) section: align loose and archive read budgets with a defined stop rule that keeps an oversized member browsable and reports why; make partial loading explicit with a labeled read-only partial view, per-member failures, the previous complete profile preserved on failed reload and no repacking from an incomplete inventory; extend losslessness tests from text identity to seeded edit sequences (changed span, token shape on reparse, dirty state); and carry one decoding result (BOM, encoding, lossless status, first invalid offset) across loading, raw editing and the inspector. | [Parsing](../archive/audit-2026-12-25.md#7-file-loading-and-parsing) |
-| AUD-08 | Coordinate a stable API and read-only CLI with [MAP-02](embeemap/02-shared-core.md). Test output against the desktop resolver. Split core extraction from the map session and add the no-Avalonia console smoke test in MAP-02.05. Start from the inspector and reference index: `list_entries`, `describe_field` and `explain_winner` return stable IDs, game, revision, effective and shadowed values and authored/inferred/absent provenance, with pagination. | [Core](../archive/audit-2026-12-25.md#8-core-library-and-cli) |
-| AUD-09 | After AUD-08 assess local read-only tools, schemas and reviewable proposals. Test profile boundaries and response limits. Trace and validate with structured severity, rule ID, file ID, span, revision and incomplete-scan indicators. A `propose_edits` request carries document ID, expected revision, block occurrence, field, old token and proposed value, returns a patch preview with affected references and byte impact, keeps approval in JediEdit, rechecks revisions before applying and rejects stale proposals and ambiguous repeated keys. Default to explicit profile scope, read-only tools and bounded responses; treat game text as data, exclude host paths and binary payloads by default, and keep the standalone editor usable without any AI service. | [MCP](../archive/audit-2026-12-25.md#9-ai-usability-and-mcp) |
-| AUD-10 | Compare outstanding type, relation and validation suggestions to current template data and lint coverage. Test one family at a time. From the later review's [template rules](../research/code-and-plans-audit-2026-12-27.md#templates): connected-field explanations for WeaponInfo custom animation, the vehicle splash pair, saber2 color and rank fallback slots; explicit representations for bounds stated only in descriptions (HandShader 0–255 as advisory bounds, siege rect/mappos as four components, rank lists as three slots, NPC reference 63-character truncation, blade color's fixed-index versus decimal-hue distinction); and enum/flag candidates (WeaponInfo.typeCharge numeric enum, an MB2-specific NPC class table, named vehicle-mode flags, an open MBSpecialWeapon lookup). Suggestions already shipped (isCustomBuild, primFireEnabled, meleeMoves, spawnerNPC/roundNPC metadata) become regression coverage; verify HandShader picker behavior before changing its string type. | [Templates](../archive/audit-2026-12-25.md#10-templates) |
-| AUD-11 | Build a profile conflict bisector: given a known-good profile and a failing override, build temporary subsets of optional packages and classify each preview, preserving dependency groups and load order and leaving installed files untouched. Demonstrate one bad package among eight and a two-package interaction without claiming a single culprit. | [Additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans) |
-| AUD-12 | Build a portable issue fixture from a diagnostic: minimal synthetic example with the relevant keys, quoting, encoding and expected rule ID, previewed with redacted paths and no original assets. Verify the example reproduces the same issue before export. | [Additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans) |
-| AUD-13 | Extend the pinned regression scenes in CAP-04 with a repeatable project check that reruns the scene collection after a package change and highlights changed winners or new fallback rendering. | [Additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans) |
-| AUD-14 | Build a field impact notebook: rationale and before/after observations for a class balance change in a separate local file, keyed by profile, source, entry and field. Show unresolved notes after a rename and verify adding a note changes no game bytes. | [Additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans) |
+### Suggested order
+
+1. AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22 make templates stricter and more
+   informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
+2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait.
+3. AUD-16 comes before AUD-01, AUD-06, AUD-08 and AUD-12 where possible. Only AUD-12 needs it.
+4. AUD-11 and AUD-14 serve rare cases and can wait.
+
+### AUD-01 Profile-wide problems
+
+[RowChecks](../../ViewModels/MainViewModel.RowChecks.cs) already checks every row, but the
+diagnostics list covers the selected file only.
+Origin: [UI](../archive/audit-2026-12-25.md#1-ui-design).
+
+- [ ] Keep the issues found by the background checks instead of only their counts, with a
+  limit on stored issues and a note when it is reached.
+- [ ] Add a scope switch to **Diagnostics**: selected file or whole profile. Filter by
+  severity and text. Group by file.
+- [ ] Reuse the jump and return from EDIT-02. Check the file again before jumping when it
+  changed.
+- [ ] Say while the checks are still running that the list is incomplete.
+- [ ] Test two files with the same key, a filtered-out row, an edit that removes a problem, a
+  profile switch during the checks, and use by keyboard only.
+
+Excluded: field search (EDIT-12), state texts and header contrast (EDIT-04), other
+contrast (PLAT-03) and new names for the save buttons.
+
+### AUD-02 Dynamic field rules
+
+[FindDynamicField](../../Services/TemplateService.cs) copies chosen properties and leaves out
+`Min`, `Max`, `Regex`, lengths and others. The [validator](../../Services/MbchValidator.cs) uses the
+original. No shipped template is known to be affected. Origin:
+[structure](../research/code-and-plans-audit-2026-12-27.md#code-structure).
+
+- [ ] Copy the whole field, then set the key and label. Use this one method in the form,
+  validator, comparison and MCP tools.
+- [ ] Add a test that fails when a new template property is not copied.
+- [ ] Test a synthetic dynamic field with limits, pattern, length and default in the form,
+  scan and save check.
+
+The other splits in the review have no user-visible result, so they are not tasks. Split a
+class when a feature needs it: ASSET-02 separates the asset review, EDIT-04 and EDIT-12
+touch the form controls. `SaveCoordinator` already holds the save prompts.
+
+### AUD-03 PK3 save progress
+
+[WriteArchive](../../Services/SaveService.cs) runs in the background without progress and
+passes no cancellation token. The [asset save](../../Services/SaveService.Assets.cs) already
+accepts one. A 392 MB archive took 21.5 s in the audit. Origin:
+[performance](../archive/audit-2026-12-25.md#3-performance).
+
+- [ ] Pass a token and a progress report through `PrepareNewPk3`, `WriteArchive` and the asset
+  save. Count uncompressed bytes.
+- [ ] Show progress and **Cancel** while saving. Announce the start, the end and a cancel, not
+  every step.
+- [ ] After canceling, delete the temporary file. Keep edits, staged changes and an open close
+  request as they were.
+- [ ] Do not allow canceling once the finished file is being moved into place.
+- [ ] Test cancel at the start, in a large member and near the end, a retry, and saving on close.
+
+Excluded: copying members without compressing them again. .NET has no public API for
+that. PERF-06 covers row refresh.
+
+### AUD-04 Skill table
+
+Decision: a table brings most of the value without the simulation in
+[FMT-04](format-coverage.md#deferred-format-work), which stays Deferred. The price rules exist in
+[PowerEstimate](../../Services/PowerEstimate.cs) and the slot reader in
+[ClassInfoValues](../../Services/ClassInfoValues.cs). Origin:
+[priorities](../archive/audit-2026-12-25.md#4-planned-features).
+
+- [ ] Show the 45 slots with skill, title, cost per rank, total and description. Show empty
+  slots on request.
+- [ ] Edit both ways of writing a slot, one `c_att_N` line or four separate keys, and keep the
+  one in the file. Mark a slot that uses both.
+- [ ] Commit through the existing fields, so that untouched slots keep their bytes.
+- [ ] Show points, highest price and slots used from `ComputeBudget`.
+- [ ] Test both styles, a mixed slot, `-1` and `MB_ATT_INVALID`, a free rank, exclusive groups,
+  a raw edit and use by keyboard.
+
+Excluded: buying skills as a player would, and changing slot order.
+
+### AUD-05 Generated field reference
+
+Origin: [documentation](../archive/audit-2026-12-25.md#5-documentation).
+
+- [ ] Extend the [inspector](../../tools/Inspector/Program.cs) to write one Markdown page per
+  format to `docs/reference/`: key, aliases, type, games, limits, default, enum, conditions,
+  repetition and description.
+- [ ] State per format whether the first or last repeated key counts, and where numbering starts.
+- [ ] Keep the order stable and use one line ending, so that the output is the same on Windows
+  and Linux.
+- [ ] Add a test that compares the pages with fresh output and names the command to update them.
+- [ ] Check enum links and that every template example in the schema README still parses.
+
+Excluded: a separate parser rules page, since these rules are in the generated pages and
+`LineLayout`. Splitting the user guide is also excluded.
+
+### AUD-06 Batch fixes
+
+[ApplyFix](../../Services/FileDiagnosticsService.Fixes.cs) applies one fix to one file. Origin:
+[workflows](../archive/audit-2026-12-25.md#6-implemented-features).
+
+- [ ] Mark fix kinds as safe only when they have one possible result that does not depend on
+  a guess. Leave spelling suggestions and removals of differing values out.
+- [ ] List the safe fixes of the chosen files by file, with old and new text. All can be
+  unticked one by one.
+- [ ] Apply them one at a time and scan again after each, because a fix can change other
+  issues. Skip and report a fix that no longer applies.
+- [ ] Leave the files unsaved and offer to undo the whole batch.
+- [ ] Test two fixes in one block, a file edited while the preview is open, cancel and undo.
+  Text outside the fixes must stay the same.
+
+Excluded: bulk edits (EDIT-15) and opening nested folders (EDIT-09).
+
+### AUD-07 Unreadable members
+
+[LoadPk3](../../Services/FileService.cs) stops at the first text member that is over 16 MiB or
+damaged, and the whole archive is missing. Loose files have no size limit. Origin:
+[parsing](../research/code-and-plans-audit-2026-12-27.md#file-loading-and-parsing).
+
+- [ ] Catch size and read errors per member. Keep the member in the asset list with the reason,
+  and load the others.
+- [ ] Use the same 16 MiB limit for loose text files. Stop reading text after 512 MiB per
+  archive and list what was left out.
+- [ ] Show the failures in the load message, in the asset browser and in MCP responses.
+- [ ] When saving, copy an oversized member unchanged. Refuse to save when a member cannot be
+  copied. Never leave one out.
+- [ ] A skipped member must still win over copies in other archives. Show that its text is not
+  available instead of showing the next copy as the winner.
+- [ ] Test one oversized member, a damaged one, many small ones over the total, an oversized
+  loose file, and reload after the file is repaired.
+
+Already done: loose files fail one by one, base and mod folders have an order, and
+numbering starts are template data.
+
+### AUD-08 Command-line checks
+
+The [MCP host](../../Services/McpHost.cs) shows that the app can run without a window, so this
+does not wait for the core library in [MAP-02](embeemap/02-shared-core.md). That plan keeps the
+library split and its smoke test. Origin: [core](../archive/audit-2026-12-25.md#8-core-library-and-cli).
+
+- [ ] Add `--check <files or folder> --game <id>` for diagnostics and `--list <profile>` for
+  entries with winner and shadowed copies.
+- [ ] Print text by default and versioned JSON with `--json`. Return 0 without errors, 1 with
+  errors and 2 for wrong use or unreadable input.
+- [ ] Use the same checks as the save path. Do not start Avalonia, change settings or write files.
+- [ ] The app is built as a Windows GUI program. Document `dotnet JediEdit.dll`, as for MCP, and
+  verify output and exit code in PowerShell and a Linux shell.
+- [ ] Compare the results with the grid for a synthetic profile with duplicates.
+
+Excluded: commands that write, SARIF and a public API.
+
+### AUD-09 MCP references and winners
+
+The [MCP server](../mcp.md) already searches, previews, describes, validates and saves new
+packages, limited to one profile and with bounded answers. It cannot say what uses an entry
+or why a copy wins. Origin: [MCP](../research/code-and-plans-audit-2026-12-27.md#ai-usability-and-mcp).
+
+- [ ] Add `find_references` for a search result, using the
+  [reference index](../../Services/ReferenceIndex.cs). Return file, field and a page of results.
+- [ ] Say which kinds of files were searched, and when some sources failed to load.
+- [ ] Add the shadowed copies and the reason for the winner to search results. Share the reason
+  with [ASSET-10](asset-authoring.md#asset-10-duplicate-review). Whichever comes first adds it.
+- [ ] Never return host paths. Keep the existing size limits.
+- [ ] Test a class used by two teams, one of them shadowed, no matches, paging and an ID from
+  another session.
+
+### AUD-10 Described limits
+
+Some limits exist only as text. The game accepts other values, so these checks are
+warnings. `Min` and `Max` always give errors. Origin:
+[template rules](../research/code-and-plans-audit-2026-12-27.md#rules-present-in-descriptions).
+
+- [ ] Add `WarningMin` and `WarningMax`. Use 0 to 255 for the six `HandShader` color fields.
+- [ ] Add a number list rule to text fields: count, separator, whole numbers or not, and whether
+  a value may be left out. A wrong count or text gives a warning and is never rewritten.
+- [ ] Use it for siege `rect` and `mappos` (four, spaces), the `rank*` fields (three, commas, may be
+  left out) and the jetpack offsets and angles (three, commas).
+- [ ] Set a warning length of 63 bytes for `spawnerNPC` and `roundNPC`.
+- [ ] For blade colors, explain a whole number and a decimal separately. Warn about a decimal
+  outside 0 to 1. `1` and `1.0` must stay different.
+- [ ] Mention the limits in the help text and in the MCP field description.
+- [ ] Test the edges, −1, missing middle values, extra spaces, wrong text, and two NPC names that
+  are equal in the first 63 bytes. Browsing changes nothing. Update the fingerprints.
+
+Already done: `isCustomBuild`, `primFireEnabled`, `meleeMoves` and the reference data of
+`spawnerNPC` and `roundNPC`. Add regression checks where they are missing. `HandShader`
+stays a string.
+
+### AUD-11 Conflict search
+
+JediEdit cannot run the game, so the user decides whether a subset is good or bad. Origin:
+[additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
+
+- [ ] Let the user mark packages as always loaded, optional, or belonging together.
+- [ ] Suggest subsets with delta debugging and keep the load order. Remember answers, so
+  no subset is asked twice. Offer **Good**, **Bad**, **Cannot tell** and **Back**.
+- [ ] Load each subset as a temporary profile that is never saved, and show the chosen asset in
+  the preview. List the packages for a test in the game.
+- [ ] End with the smallest failing set found. Call it a set, not a culprit, when it has more
+  than one package.
+- [ ] Refuse to start while files have unsaved edits.
+- [ ] Test the search without UI: one bad package among eight, two that fail only together,
+  a group, "Cannot tell" and contradicting answers. No installed file may change.
+
+Excluded: moving or renaming installed packages.
+
+### AUD-12 Issue example
+
+Waits for AUD-16, because comparing messages would break whenever their wording changes.
+Origin: [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
+
+- [ ] Start from the block with the issue. Remove keys while the same code is still reported for
+  the same key. Keep quoting, line endings and encoding.
+- [ ] Replace names, paths and descriptions with neutral ones. Keep the value that causes the
+  issue, and point it out in the preview.
+- [ ] Show the example and its expected code. Export only after scanning it once more.
+- [ ] Offer it only for issues found in one file. Explain why others are not supported.
+- [ ] Test an unknown key, a wrong enum, a missing brace, a length limit in bytes and a missing
+  reference, which must be refused.
+
+### AUD-13 Pinned winners
+
+The first version checks which file wins and which references are missing. It needs no
+renderer, so it does not wait for [CAP-04](renderer-compatibility.md). Origin:
+[additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
+
+- [ ] Let the user pin entries, models, materials and effects. Store game path, winning archive
+  name, content hash and missing references per profile in a local file.
+- [ ] Add **Check pinned assets**. Report a changed winner, changed content, a new missing
+  reference and a removed asset separately.
+- [ ] Accept a new state per asset or for all.
+- [ ] Get missing references from the package planner, so that results match export.
+- [ ] Test a new package that wins, a changed file with the same winner, a removed texture and a
+  renamed profile. Checking marks no file as edited.
+
+Excluded: camera, frame and images, which stay in CAP-04.
+
+### AUD-14 Field notes
+
+Origin: [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
+
+- [ ] Store notes in one JSON file per profile beside the settings, written with the existing
+  [JSON store](../../Services/JsonStore.cs). Never write to game files.
+- [ ] Key a note by game path, entry, block and field. Save the reason, the old and new value
+  and the date.
+- [ ] Add and edit notes from the field menu, and list all notes of the profile.
+- [ ] After a rename, list notes without a target and let the user assign or delete them. Do not
+  guess.
+- [ ] Test a changed value, a renamed entry, two entries with the same name and a damaged notes
+  file. The document text and unsaved state must not change.
+
+### AUD-15 MCP edit preview
+
+`save_pk3` needs complete file texts, so a client has to rewrite a file to change one value.
+This tool returns the edited text and writes nothing. Saving still goes through `save_pk3`,
+where the user approves it in the client. The server and the open app are separate
+processes, so sending edits to the app is excluded.
+
+- [ ] Add `preview_edits` with a result ID, a content hash and a list of block occurrence, field,
+  old value and new value.
+- [ ] Return the content hash from `preview_asset`, and refuse a different one.
+- [ ] Refuse a wrong old value and an unclear repeated key. Apply all edits or none.
+- [ ] Return the changed lines, new issues, removed issues and the full text within the existing
+  size limit.
+- [ ] Test a flag list, a repeated key, a value with a comment, CRLF, and a file that is not
+  UTF-8, which `save_pk3` cannot store and which must be refused.
+
+### AUD-16 Diagnostic codes
+
+[DiagnosticIssue](../../Services/FileDiagnosticsService.cs) and `ValidationIssue` have no
+identifier. Other tasks and tests would have to compare messages.
+
+- [ ] Add codes such as `JE1003` in one list, grouped by syntax, structure, value, reference and
+  load error. Never reuse a removed code.
+- [ ] Require a code when an issue is created, so that the compiler finds missing ones.
+- [ ] Show the code in **Diagnostics** and return it from MCP validation. Keep the messages.
+- [ ] List all codes with a short explanation in the docs. Test that the list and code match.
+- [ ] Test that the form, the scan and the save check give the same code for the same problem.
+
+### AUD-17 Save behavior table
+
+The [guide](../user-guide.md#unsaved-changes-and-saving) describes every save in long lists.
+Origin: [documentation](../research/code-and-plans-audit-2026-12-27.md#documentation).
+
+- [ ] Add a table for saving a loose copy, **Overwrite**, a new PK3, a mixed asset save, a model
+  export and **Export PK3…**.
+- [ ] For each, state what is written, which checks run, what happens when the source changed,
+  and whether edits stay unsaved.
+- [ ] Check each cell against the code or an existing test, and shorten the lists it replaces.
+
+### AUD-18 Undo and redo
+
+Form commits have no undo. The raw editor only has its own while text is being typed.
+
+- [ ] Keep a history per file with the text before and after, the entry and the time. Limit it
+  to 100 steps and 16 MiB per file, and drop the oldest.
+- [ ] Record form commits, raw edits, fixes, added and removed blocks and reverts. Join quick
+  changes to the same field.
+- [ ] Restore through the raw edit path, so that forms, grid and diagnostics are rebuilt.
+  Undoing everything must restore the original bytes and clear the unsaved state.
+- [ ] Use Ctrl+Z and Ctrl+Y. While a text box has focus, its own undo comes first. Show what will
+  be undone.
+- [ ] Clear the history on reload. Keep it after a save copy, which does not change the file.
+- [ ] Test form, raw, form in turn, two files, redo after a new edit, the limits, and a file
+  with a BOM and mixed line endings.
+
+Excluded: undo for staged asset changes.
+
+### AUD-19 PK3 comparison
+
+- [ ] Choose two archives and list added, removed and changed members by game path. Use size and
+  checksum first, and compare the bytes when both match only for text.
+- [ ] Open a changed text file in the existing [comparison](../../Services/FileComparison.cs), read
+  only. Show size and hash for other files.
+- [ ] Show several members at one path in order and mark the one the game uses.
+- [ ] Read in the background with cancel. Do not add either archive to the profile.
+- [ ] Test equal archives, a changed order, a change of case only, duplicates, a damaged member
+  and an archive that is replaced while open.
+
+Excluded: merging and detecting renamed files.
+
+### AUD-20 Random edit tests
+
+A review already found 25,000 random texts unchanged after parsing and writing. Edits have not
+been tested this way. Origin:
+[parsing](../research/code-and-plans-audit-2026-12-27.md#file-loading-and-parsing).
+
+- [ ] Generate valid documents from a fixed seed: nested and one-line blocks, comments, quotes,
+  empty values, missing final newline, mixed line endings and several encodings.
+- [ ] Apply random edits: set, clear, add and remove keys and blocks, add a shader stage, revert.
+- [ ] After each step, parse the text again and compare the values. Everything outside the edited
+  part must be unchanged. After reverting, the bytes must equal the original.
+- [ ] Print the seed and steps of a failure, and keep fixed failures as ordinary tests.
+- [ ] Keep the default run below five seconds and allow a longer one by environment variable.
+
+### AUD-21 Named numeric values
+
+- [ ] Give `typeCharge` the values 0 None, 1 Start and 2 Continue. They come from its current
+  description. Show a missing value as inherited from the base weapon.
+- [ ] Give `MBSpecialWeapon` the known value 1, droideka shield discharge. Keep other numbers
+  allowed without a warning, because the list is not complete.
+- [ ] Unknown `typeCharge` numbers give a warning, not an error, and stay editable.
+- [ ] Test 0, 1, 2, a missing value, 7 and `01`. Browsing changes nothing. Update the fingerprints.
+
+### AUD-22 Connected fields
+
+The form already has a [note](../../ViewModels/Form/Fields/FieldViewModel.cs) below a field. Use it
+for relations that are not errors. Origin:
+[connected fields](../research/code-and-plans-audit-2026-12-27.md#connected-fields).
+
+- [ ] Add relations as template data: a condition, a message and the field to jump to.
+- [ ] `WeaponInfo`: animation fields have no effect while `hasAnimOverrides` is off.
+- [ ] Vehicle weapons: a positive `splashDamage` with an explicit `splashRadius` of 0, or the
+  reverse. A missing value gives no note.
+- [ ] Sabers: `saber2color` without `saber2`.
+- [ ] Rank values: show the value used for each missing rank, and update it when the base value
+  changes.
+- [ ] Test each relation on, off and on again, with a missing and an explicit zero value, and
+  after a raw edit. No value may be written or removed.
+
+### AUD-23 Template checks
+
+Templates already fail on broken fragments and conditions. An unknown JSON property is ignored,
+so a typo such as `Maxx` has no effect.
+
+- [ ] In the tests, load all shipped templates and enums and report unknown properties. Users'
+  own files must not fail because of this.
+- [ ] Report a missing enum, a condition on a field that does not exist for the same game, and a
+  condition that no allowed value can meet.
+- [ ] Report `Min` above `Max`, a default outside the limits and an invalid pattern.
+- [ ] List descriptions with a number range but no limit. Keep reviewed exceptions in a file with
+  a reason, and use the list for AUD-10.
+- [ ] Test each report with a small broken template.
+
+### AUD-24 Unconfirmed MB2 values
+
+These need values from the MB2 .dlls. Do not guess them from similar lists. Until then the fields
+stay plain numbers.
+
+- [ ] `MBFstopaltfiring`, `MBFstopprimaryfiring` and `MBFdisableshields`: the meaning of each
+  vehicle mode bit.
+- [ ] `.npc` `MBClass`: which class each number from 1 to 14 selects. The order of the
+  `.mbch` class list is not proof.
+- [ ] Record the evidence, then use the existing `bitmask` type and a numeric enum. Keep unknown
+  bits and numbers. Test 0, one bit, several bits, an unknown bit and class 0, 1, 14 and 15.

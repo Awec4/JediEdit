@@ -28,9 +28,7 @@
   default, and import/export.
 - Apply saved templates immediately by rebuilding forms and grid columns.
 - Test precedence and malformed overlay fallback. Display validation errors without throwing.
-- Before TPL-01, test a synthetic bounded dynamic field: dynamic field creation
-  copies selected properties while validation returns the prototype, so a future
-  dynamic field with Min, Max or Regex could behave differently in the form and
-  the scan. No current shipped violation was established.
-- Template schema work on connected fields, bounds stated in descriptions and
-  enum/flag candidates is tracked as [AUD-10](platform-maintenance.md#audit-follow-ups).
+- Do [AUD-02](platform-maintenance.md#aud-02-dynamic-field-rules) before TPL-01. Dynamic fields
+  lose `Min`, `Max` and `Regex` in the form but not in the scan, which an overlay could expose.
+- Stricter and better explained bundled templates are tracked as
+  [AUD-10 and AUD-21 to AUD-24](platform-maintenance.md#audit-follow-ups).

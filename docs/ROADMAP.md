@@ -19,7 +19,8 @@ This is a suggested order. Independent tasks can proceed in parallel.
 | [EDIT-05](plans/editor-improvements.md#edit-05-sort-indicator) | Show the sort direction in the column header. |
 | [EDIT-04](plans/editor-improvements.md#edit-04-field-and-file-state) | Show edited, error and unsaved states in words. |
 | [FMT-01](plans/format-coverage.md#weapons-and-help) | Show inherited SWGL weapon values. |
-| [HELP-01](plans/format-coverage.md#weapons-and-help) | Show short and extended field help. |
+| [HELP-01](plans/format-coverage.md#weapons-and-help) | Show longer help for the focused field. |
+| [AUD-02](plans/platform-maintenance.md#aud-02-dynamic-field-rules), [AUD-23](plans/platform-maintenance.md#aud-23-template-checks) and [AUD-10](plans/platform-maintenance.md#aud-10-described-limits) | Make bundled templates stricter: the same rules everywhere, checked definitions and warnings for limits that are only described. |
 | [TPL-01](plans/template-editing.md#overlay-loading-and-editing) | Load user format overrides with safe fallback. |
 | [MENU-01](plans/menu-hud-editor.md#delivery-sequence) | Open standalone game menus losslessly from loose files and archives. |
 
@@ -32,7 +33,7 @@ This is a suggested order. Independent tasks can proceed in parallel.
 - [Asset authoring](plans/asset-authoring.md) opens members in their own editors, reviews mixed saves, stages model edits and links maps to their files.
 - [Menu editing](plans/menu-hud-editor.md#first-deliverable) reaches a movable HUD item before broader dialect support.
 - [Renderer checks](plans/renderer-compatibility.md) compare matched game frames independently of the editor backend.
-- [Platform maintenance](plans/platform-maintenance.md) covers xUnit migration, performance follow-ups and audit proposals.
+- [Platform maintenance](plans/platform-maintenance.md) covers the xUnit migration, performance and [audit follow-ups](plans/platform-maintenance.md#suggested-order) such as undo, batch fixes and PK3 comparison.
 
 ## EmBeeMap integration
 
