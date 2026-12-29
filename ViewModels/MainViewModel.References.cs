@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -21,7 +22,7 @@ public sealed record ReferenceItem(EntryRowViewModel Row, string Fields)
 public sealed partial class MainViewModel
 {
     private readonly ReferenceIndex _references;
-    private int _referenceGeneration;
+    private CancellationTokenSource? _referenceSearch;
 
     public bool ShowReferencesTab => SelectedRow != null &&
         AssetReferences.To(SelectedRow.Entry, _activeProfile?.Kind.TemplateId()).Count > 0;
@@ -58,22 +59,25 @@ public sealed partial class MainViewModel
     private void RefreshReferences()
     {
         this.RaisePropertyChanged(nameof(ShowReferencesTab));
-        int generation = ++_referenceGeneration;
+        _referenceSearch?.Cancel();
         ReferenceItems = [];
         ReferenceSummary = string.Empty;
         if (!ReferencesActive || SelectedRow is not { } selected) return;
         ReferenceSummary = "Searching…";
-        ReferenceSearch = FindReferencesAsync(selected, generation);
+        ReferenceSearch = FindReferencesAsync(selected);
     }
 
-    private async Task FindReferencesAsync(EntryRowViewModel selected, int generation)
+    private async Task FindReferencesAsync(EntryRowViewModel selected)
     {
+        // As with row checks, a superseding request can still be canceling this source.
+        var search = new CancellationTokenSource();
+        _referenceSearch = search;
         try
         {
             string? gameId = _activeProfile?.Kind.TemplateId();
             var found = await _references.FindAsync(
-                _allRows.Select(r => r.Entry.File), AssetReferences.To(selected.Entry, gameId), gameId);
-            if (generation != _referenceGeneration) return;
+                _allRows.Select(r => r.Entry.File), AssetReferences.To(selected.Entry, gameId), gameId, search.Token);
+            if (search.IsCancellationRequested) return;
 
             var byEntry = found.ToLookup(f => (f.File, f.Found.BlockIndex), f => f.Found.Location);
             var items = _allRows.Where(r => r != selected && byEntry.Contains((r.Entry.File, r.Entry.BlockIndex)))
@@ -87,7 +91,11 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            if (generation == _referenceGeneration) ReferenceSummary = $"Search failed: {ex.GetBaseException().Message}";
+            if (!search.IsCancellationRequested) ReferenceSummary = $"Search failed: {ex.GetBaseException().Message}";
+        }
+        finally
+        {
+            if (_referenceSearch == search) _referenceSearch = null;
         }
     }
 

@@ -22,71 +22,63 @@ public sealed partial class FaDocument
     /// <summary>Size on disk of the whole file with this <paramref name="serialized"/> text.</summary>
     internal int FileSize(string serialized) => BomLength + ByteCount(serialized);
 
-    /// <summary>Position in the serialized text of a top-level block's header
-    /// (after its indentation), or -1 when the block is not in this document.</summary>
-    public int OffsetOf(FaBlockToken block)
-    {
-        int offset = 0;
-        foreach (var token in Tokens)
-        {
-            if (ReferenceEquals(token, block)) return offset + block.LeadingWhitespace.Length;
-            offset += token.RawText.Length;
-        }
+    internal System.Threading.Lock DocumentLock { get; set; } = new();
+    private readonly record struct Position(int Offset, int TopLevelOffset);
+    private Dictionary<FaToken, Position>? _offsets;
+    private WeakReference<FaDocument>? _offsetOwner;
 
-        return -1;
+    internal void InvalidateOffsets()
+    {
+        lock (DocumentLock) _offsets = null;
     }
 
-    /// <summary>Position in the serialized text of any token in this document
-    /// (after its indentation), or -1 when the token is not in it. Used to
-    /// place the raw-text caret on one exact occurrence (EDIT-02).</summary>
-    public int OffsetOf(FaToken target)
+    /// <summary>Position of a top-level block header, or -1 for a nested or foreign block.</summary>
+    public int OffsetOf(FaBlockToken block) => FindOffset(block, topLevelOnly: true);
+
+    /// <summary>Character position after indentation, or -1 for a foreign token.</summary>
+    public int OffsetOf(FaToken target) => FindOffset(target, topLevelOnly: false);
+
+    private int FindOffset(FaToken target, bool topLevelOnly)
     {
-        int offset = 0;
-        foreach (var token in Tokens)
+        lock (DocumentLock)
         {
-            int found = OffsetWithin(token, target, offset);
-            if (found >= 0)
+            if (_offsets == null)
             {
-                return found;
+                var offsets = new Dictionary<FaToken, Position>(ReferenceEqualityComparer.Instance);
+                _offsetOwner ??= new(this);
+                IndexTokens(Tokens, offsets, 0, topLevel: true);
+                _offsets = offsets;
             }
-
-            offset += token.RawText.Length;
+            if (!_offsets.TryGetValue(target, out var position)) return -1;
+            return topLevelOnly ? position.TopLevelOffset : position.Offset;
         }
-
-        return -1;
     }
 
-    private static int OffsetWithin(FaToken scope, FaToken target, int scopeStart)
+    private int IndexTokens(List<FaToken> tokens, Dictionary<FaToken, Position> offsets,
+        int position, bool topLevel = false)
     {
-        if (ReferenceEquals(scope, target))
+        foreach (var token in tokens)
         {
-            return scopeStart + LeadingLength(scope);
-        }
-
-        var children = scope switch
-        {
-            FaBlockToken block => block.Children,
-            FaListToken list => list.Children,
-            _ => null
-        };
-        if (children == null)
-        {
-            return -1;
-        }
-
-        int offset = scopeStart + HeaderLength(scope);
-        foreach (var child in children)
-        {
-            int found = OffsetWithin(child, target, offset);
-            if (found >= 0)
+            token.OffsetOwner = _offsetOwner;
+            int start = position + LeadingLength(token);
+            // A shared token can occur inside a block before its first top-level occurrence.
+            if (!offsets.TryAdd(token, new(start, topLevel ? start : -1)) && topLevel &&
+                offsets[token] is { TopLevelOffset: -1 } first)
+                offsets[token] = first with { TopLevelOffset = start };
+            position += HeaderLength(token);
+            if (token is FaBlockToken block)
             {
-                return found;
+                position = IndexTokens(block.Children, offsets, position);
+                if (block.IsClosed)
+                    position += block.CloseLeadingWhitespace.Length + 1 + block.CloseTrailing.Length + block.CloseLineEnding.Length;
             }
-
-            offset += child.RawText.Length;
+            else if (token is FaListToken list)
+            {
+                position = IndexTokens(list.Children, offsets, position);
+                position += list.CloseLeadingWhitespace.Length + 1 + list.CloseTrailing.Length + list.CloseLineEnding.Length;
+            }
         }
-
-        return -1;
+        return position;
     }
 
     private static int LeadingLength(FaToken token) => token switch
@@ -178,6 +170,7 @@ public sealed partial class FaDocument
     /// sibling block (indentation + line endings). Returns the created block.</summary>
     public FaBlockToken AddBlock(string key, FaBlockToken? parent = null)
     {
+        InvalidateOffsets();
         var scope = parent?.Children ?? Tokens;
         var existing = scope.OfType<FaBlockToken>().LastOrDefault(b => b.Key.Length > 0);
 
@@ -202,6 +195,7 @@ public sealed partial class FaDocument
     /// with the layout of the blocks already there.</summary>
     internal void AttachBlock(FaBlockToken block, FaBlockToken parent)
     {
+        InvalidateOffsets();
         var sibling = parent.Children.OfType<FaBlockToken>().LastOrDefault(b => b.Children.Count > 0);
         string eol = FileLineEnding();
         string indent = parent.ChildIndent;
@@ -225,9 +219,10 @@ public sealed partial class FaDocument
     /// <summary>Inserts a token on a line of its own. The text before it may lack a line
     /// break (end of file, inline block), which would merge the two or put the new token
     /// inside a comment.</summary>
-    private static void InsertLine(
+    private void InsertLine(
         List<FaToken> scope, int index, FaToken token, FaBlockToken? owner, string lineEnding)
     {
+        InvalidateOffsets();
         if (index > 0)
         {
             EndLine(scope[index - 1], lineEnding);
@@ -245,6 +240,7 @@ public sealed partial class FaDocument
     /// Other text that shares a line stays where it is.</summary>
     internal void SplitLines(FaBlockToken? block, Func<FaToken, bool> startsLine)
     {
+        InvalidateOffsets();
         var scope = block?.Children ?? Tokens;
         string lineEnding = FileLineEnding();
         string indent = scope.Where((t, i) => i > 0 && scope[i - 1] is not FaKeyValueToken { LineEnding.Length: 0 })
@@ -311,6 +307,7 @@ public sealed partial class FaDocument
 
     public void RemoveBlock(FaBlockToken block, FaBlockToken? parent = null)
     {
+        InvalidateOffsets();
         (parent?.Children ?? Tokens).Remove(block);
     }
 
@@ -320,6 +317,7 @@ public sealed partial class FaDocument
     public FaKeyValueToken AddValue(
         string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null)
     {
+        InvalidateOffsets();
         var tokens = ScopeTokens(blockKey, targetBlock);
         var token = CreateStyledKeyValue(tokens, key, value, quoted, key);
         int lastSameKey = tokens.FindLastIndex(t => t is FaKeyValueToken kv &&
@@ -344,6 +342,7 @@ public sealed partial class FaDocument
     internal static void RemoveLine(List<FaToken> scope, int index)
     {
         var token = (FaKeyValueToken)scope[index];
+        token.InvalidateOffsets();
         if (token.TrailingComment.Length > 0)
         {
             scope[index] = new FaCommentToken
@@ -381,6 +380,7 @@ public sealed partial class FaDocument
     /// level when <paramref name="blockKey"/> is null).</summary>
     public bool RemoveToken(string? blockKey, FaKeyValueToken token, FaBlockToken? targetBlock = null)
     {
+        InvalidateOffsets();
         var tokens = ScopeTokens(blockKey, targetBlock);
         int index = tokens.IndexOf(token);
         if (index < 0)
@@ -409,6 +409,7 @@ public sealed partial class FaDocument
         string? blockKey, string key, string value, bool quoted, FaBlockToken? targetBlock = null,
         bool leading = false, bool lastWins = false)
     {
+        InvalidateOffsets();
         var owner = ScopeOwner(blockKey, targetBlock);
         if (blockKey != null && owner == null)
         {
@@ -491,6 +492,7 @@ public sealed partial class FaDocument
     public int RemoveDuplicateValues(
         string? blockKey, string key, FaBlockToken? targetBlock = null, bool lastWins = false)
     {
+        InvalidateOffsets();
         var scope = ScopeTokens(blockKey, targetBlock);
         var kept = FindEffective(scope, key, lastWins);
         int removed = 0;
@@ -516,6 +518,7 @@ public sealed partial class FaDocument
     /// level when <paramref name="blockKey"/> is null). Returns the removal count.</summary>
     public int RemoveValueAll(string? blockKey, string key, FaBlockToken? targetBlock = null)
     {
+        InvalidateOffsets();
         var scope = ScopeTokens(blockKey, targetBlock);
         int removed = 0;
         for (int i = scope.Count - 1; i >= 0; i--)
@@ -535,6 +538,7 @@ public sealed partial class FaDocument
     /// level when <paramref name="blockKey"/> is null). Returns the rename count.</summary>
     public int RenameKey(string? blockKey, string oldKey, string newKey, FaBlockToken? targetBlock = null)
     {
+        InvalidateOffsets();
         int renamed = 0;
         foreach (var kv in ScopeTokens(blockKey, targetBlock).OfType<FaKeyValueToken>())
         {

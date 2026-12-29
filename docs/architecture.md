@@ -88,6 +88,8 @@ keep edits byte-stable.
    - Await `StopRowChecksAsync` before changing the profile's files or settings.
    - Rebuilds after an edit reuse the rows of unchanged files. Loading more sources
      rechecks shader and vehicle rows, whose issues depend on other files.
+   - Each grid caches text widths until the profile changes. Saved widths bypass
+     measurement and automatic sizing stops at the column maximum.
    - Tests can await `MainViewModel.RowChecks`.
 3. **Select.** Selecting a row loads `GameFile.Document` (parsing on first access),
    fills the raw editor from `CurrentText`, builds the form, and refreshes
@@ -96,6 +98,16 @@ keep edits byte-stable.
    - Form fields compare against their initial value and document value; a commit
      only calls `FaDocument.SetValue` when the field was changed by the user and
      differs ordinally from the stored value.
+   - A block commit shares a block index and duplicate field values across row checks,
+     the diagnostics pane and form validation. Unaffected siblings retain their columns
+     and issues while advancing their revision and modified flag. Pending diagnostics
+     stay in the background. Stage edits update the renderer comparison for the
+     affected material across both files.
+   - `FaDocument.OffsetOf` indexes token positions under the document lock on first use.
+     Indexed tokens share a weak reference to the document. Token value methods and
+     block child operations invalidate positions before collection notifications.
+     Code that writes raw properties or lists directly must invalidate offsets before
+     mutation. Positions count UTF-16 code units after indentation and exclude the BOM.
    - Raw edits replace the `FaDocument` with a newly parsed one.
    - Form commits push the serialized text back to the raw editor; raw edits
      rebuild the form and refresh grid columns.
@@ -122,8 +134,9 @@ tab share it. `MainViewModel.OpenReferenceAsync` looks for an entry first and th
 source, which the view shows in the asset browser.
 
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
-their own copy of each document. Results are kept per file and `Revision`, so later searches
-read only edited files. Fields for other games are skipped as in the form, so changing the
+their own copy of each document. Changing the selection or leaving the tab cancels
+queued searches and stops workers between files. Completed scans survive cancellation.
+Results are kept per file and `Revision`, so later searches read only edited files. Fields for other games are skipped as in the form, so changing the
 profile's game reads all files again. `.efx` effects and `.ent` files are searched for a few
 known keys.
 

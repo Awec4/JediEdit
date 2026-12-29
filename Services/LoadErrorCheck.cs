@@ -20,19 +20,71 @@ public static class LoadErrorCheck
     private const int MaxCustomSkills = 45;
     private const int MaxBlades = 8;
 
+    // Shared by the rows of one document scan. Keep field order for diagnostic messages.
+    internal sealed class BlockIndex
+    {
+        public List<FaBlockToken> Blocks { get; }
+        public int UnknownCount { get; }
+        private readonly Dictionary<FaBlockToken, int> _numbers = new();
+        private readonly Dictionary<FaBlockToken, List<(string Field, string Value)>> _duplicates = new();
+
+        public string Label(FaBlockToken block) => block.Key.Length > 0 ? block.Key :
+            _numbers.TryGetValue(block, out int number) ? $"block {number}" : "block";
+
+        public BlockIndex(FaDocument document, FormatTemplate template)
+        {
+            Blocks = [];
+            foreach (var token in document.Tokens)
+            {
+                if (token is FaUnknownToken) UnknownCount++;
+                if (token is not FaBlockToken block) continue;
+                Blocks.Add(block);
+                _numbers.TryAdd(block, Blocks.Count);
+            }
+            foreach (var field in template.Fields.Where(f => f.IsScalar && f.Unique))
+            {
+                var groups = Blocks.Where(b => field.UniqueIgnoreWhen == null ||
+                        !ConditionMet(b.Children, field.UniqueIgnoreWhen))
+                    .Select(b => (Block: b, Value: LastValue(b.Children, field.Field)?.Value.Trim()))
+                    .Where(item => !string.IsNullOrEmpty(item.Value))
+                    .GroupBy(item => item.Value!, StringComparer.OrdinalIgnoreCase);
+                foreach (var item in groups.Where(g => g.Count() > 1).SelectMany(g => g))
+                {
+                    if (!_duplicates.TryGetValue(item.Block, out var pairs))
+                        _duplicates[item.Block] = pairs = [];
+                    pairs.Add((field.Field, item.Value!));
+                }
+            }
+        }
+
+        public IEnumerable<FaBlockToken> SelectBlocks(FaBlockToken? target)
+        {
+            if (target == null) return Blocks;
+            return _numbers.ContainsKey(target) ? [target] : [];
+        }
+
+        public IReadOnlyList<(string Field, string Value)> Duplicates(FaBlockToken? block) =>
+            block != null && _duplicates.TryGetValue(block, out var pairs) ? pairs : [];
+    }
+
     public static IReadOnlyList<ValidationIssue> Find(
-        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock = null)
+        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock = null) =>
+        Find(document, template, targetBlock, null);
+
+    internal static IReadOnlyList<ValidationIssue> Find(
+        FaDocument document, FormatTemplate template, FaBlockToken? targetBlock, BlockIndex? index)
     {
         var issues = new List<ValidationIssue>();
         if (template.IsBlockEntries)
         {
-            var allBlocks = document.Tokens.OfType<FaBlockToken>().ToList();
+            index ??= new(document, template);
+            var allBlocks = index.Blocks;
             var selectedBlocks = targetBlock != null ? [targetBlock] : allBlocks;
             if (template.Format.Equals("sab", StringComparison.OrdinalIgnoreCase))
                 CheckBladeCounts(selectedBlocks, issues);
             if (template.Format.Equals("wpn", StringComparison.OrdinalIgnoreCase))
-                CheckAttacks(template, allBlocks, selectedBlocks, issues);
-            CheckBlockEntries(template, allBlocks, selectedBlocks, targetBlock, issues, document.Encoding);
+                CheckAttacks(template, index, selectedBlocks, issues);
+            CheckBlockEntries(template, index, selectedBlocks, issues, document.Encoding);
             return issues;
         }
 
@@ -74,12 +126,20 @@ public static class LoadErrorCheck
 
     /// <summary>Blocks that are never closed. <see cref="Find"/> reports them only in formats
     /// where they are known to stop the game; elsewhere they are ordinary errors.</summary>
-    internal static IEnumerable<ValidationIssue> FindUnclosedBlocks(FaDocument document, FaBlockToken? targetBlock = null)
+    internal static IEnumerable<ValidationIssue> FindUnclosedBlocks(
+        FaDocument document, FaBlockToken? targetBlock = null, BlockIndex? index = null)
     {
-        var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
-        return blocks.Where(b => !b.IsClosed && (targetBlock == null || ReferenceEquals(b, targetBlock)))
-            .Select(b => new ValidationIssue(BlockLabel(blocks, b),
-                $"'{BlockLabel(blocks, b)}' has no closing brace, so the rest of the file is read as part of it.", true));
+        if (targetBlock is { IsClosed: true }) yield break;
+        var blocks = index?.SelectBlocks(targetBlock) ?? document.Tokens.OfType<FaBlockToken>();
+        int number = 0;
+        foreach (var block in blocks)
+        {
+            number++;
+            if (block.IsClosed || (targetBlock != null && block != targetBlock)) continue;
+            string label = index?.Label(block) ?? (block.Key.Length > 0 ? block.Key : $"block {number}");
+            yield return new ValidationIssue(label,
+                $"'{label}' has no closing brace, so the rest of the file is read as part of it.", true);
+        }
     }
 
     private static IEnumerable<string> ScalarNames(IEnumerable<FieldTemplate> fields) =>
@@ -121,13 +181,13 @@ public static class LoadErrorCheck
     /// names, unique names within one file, and fixed-allocation string limits.
     /// Type-scoped rules such as RequiredWhen are evaluated per block.</summary>
     private static void CheckBlockEntries(
-        FormatTemplate template, List<FaBlockToken> allBlocks, List<FaBlockToken> selectedBlocks,
-        FaBlockToken? targetBlock, List<ValidationIssue> issues, System.Text.Encoding encoding)
+        FormatTemplate template, BlockIndex index, List<FaBlockToken> selectedBlocks,
+        List<ValidationIssue> issues, System.Text.Encoding encoding)
     {
         var scalarFields = template.Fields.Where(f => f.IsScalar).ToList();
         foreach (var block in selectedBlocks)
         {
-            string label = BlockLabel(allBlocks, block);
+            string label = index.Label(block);
             foreach (var field in scalarFields)
             {
                 var token = LastValue(block.Children, field.Field);
@@ -156,45 +216,10 @@ public static class LoadErrorCheck
             }
         }
 
-        foreach (var field in scalarFields.Where(f => f.Unique))
-        {
-            var values = allBlocks.Where(block =>
-                    field.UniqueIgnoreWhen == null || !ConditionMet(block.Children, field.UniqueIgnoreWhen))
-                .Select(block => (
-                    Block: block,
-                    Index: allBlocks.IndexOf(block),
-                    Value: LastValue(block.Children, field.Field)?.Value.Trim()))
-                .Where(item => !string.IsNullOrWhiteSpace(item.Value))
-                .ToList();
-
-            foreach (var duplicate in values
-                         .GroupBy(item => item.Value!, StringComparer.OrdinalIgnoreCase)
-                         .Where(group => group.Count() > 1))
-            {
-                foreach (var item in duplicate)
-                {
-                    if (targetBlock != null && !ReferenceEquals(item.Block, targetBlock))
-                    {
-                        continue;
-                    }
-
-                    string label = item.Block.Key.Length > 0 ? item.Block.Key : $"block {item.Index + 1}";
-                    AddBlocking(issues, label, field.Field,
-                        $"'{field.Field}' value '{item.Value}' is duplicated within this file; names must be unique.");
-                }
-            }
-        }
-    }
-
-    private static string BlockLabel(List<FaBlockToken> allBlocks, FaBlockToken block)
-    {
-        if (block.Key.Length > 0)
-        {
-            return block.Key;
-        }
-
-        int index = allBlocks.IndexOf(block);
-        return index >= 0 ? $"block {index + 1}" : "block";
+        foreach (var block in selectedBlocks)
+        foreach (var (field, value) in index.Duplicates(block))
+            AddBlocking(issues, index.Label(block), field,
+                $"'{field}' value '{value}' is duplicated within this file; names must be unique.");
     }
 
     private static bool ConditionMet(IReadOnlyList<FaToken> scope, FieldVisibilityCondition condition)
@@ -341,14 +366,14 @@ public static class LoadErrorCheck
 
     /// <summary>The weapon loader raises a fatal error for an attack without a known name or brace,
     /// and never returns when it reaches the end of the file inside a block.</summary>
-    private static void CheckAttacks(FormatTemplate template, List<FaBlockToken> allBlocks,
+    private static void CheckAttacks(FormatTemplate template, BlockIndex index,
         IEnumerable<FaBlockToken> weapons, List<ValidationIssue> issues)
     {
         var attacks = TemplateBlocks.NamedBlocks(template.Fields).ToList();
         string names = string.Join(", ", attacks.Select(a => $"'{a.HeaderValue}'"));
         foreach (var weapon in weapons)
         {
-            string label = BlockLabel(allBlocks, weapon);
+            string label = index.Label(weapon);
             if (!weapon.IsClosed)
                 Add(issues, null, label, $"'{label}' has no closing brace.");
 

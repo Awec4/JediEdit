@@ -301,7 +301,7 @@ public sealed partial class FormClassListViewModel : ViewModelBase
 
         var document = _file.Document;
         var classesBlock = classItem.Block;
-        classesBlock.Children.Remove(classItem.Token);
+        classesBlock.RemoveChild(classItem.Token);
         foreach (var block in document.Tokens.OfType<FaBlockToken>().Where(b =>
                      b.Key.StartsWith(_subclassBlockPrefix, StringComparison.OrdinalIgnoreCase) &&
                      int.TryParse(b.Key[_subclassBlockPrefix.Length..], NumberStyles.None,

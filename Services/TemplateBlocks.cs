@@ -124,6 +124,7 @@ public static partial class TemplateBlocks
         int prefixLength = (list.BlockName ?? list.Field).Length;
         foreach (var (block, number) in numbered.Where(x => x.Number > removed))
         {
+            block.InvalidateOffsets();
             block.Key = block.Key[..prefixLength] + (number!.Value - 1).ToString(CultureInfo.InvariantCulture);
         }
     }

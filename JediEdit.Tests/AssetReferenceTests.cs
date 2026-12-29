@@ -215,4 +215,66 @@ public sealed class AssetReferenceTests : TempFolderTests
             .Where(f => (f.Type.EndsWith("Ref") || f.RefKind is not (null or "file")) && AssetReferences.KindOf(f) == null).Select(f => f.Field);
         Assert.Empty(missing);
     }
+
+    [Fact]
+    public async Task ProfileSwitchRemovesPreviousReferences()
+    {
+        var target = WriteText("hilts.sab", "hilt_a\n{\n name A\n}\n");
+        _vm.Open(target, WriteText("guard.npc", "guard\n{\n saber hilt_a\n}\n"));
+        Assert.Single(await ReferencesToAsync("hilt_a"));
+        _vm.Open(target);
+        Assert.Empty(_vm.ReferenceItems);
+        Assert.Empty(await ReferencesToAsync("hilt_a"));
+    }
+
+    [Fact]
+    public async Task SelectionWithoutReferenceTargetsSkipsTheProfileScan()
+    {
+        var index = new ReferenceIndex(TestApp.Templates());
+        int scans = 0;
+        index.FileScannedForTests = _ => scans++;
+        var source = EffectFixtures.File("test", "Particle;{;shader mark;}");
+        Assert.Empty(await index.FindAsync([source], [], null));
+        Assert.Equal(0, scans);
+    }
+
+    [Fact]
+    public async Task CanceledSearchKeepsCompletedFilesAndReleasesWaitingSearches()
+    {
+        var index = new ReferenceIndex(TestApp.Templates());
+        var files = Enumerable.Range(0, 100).Select(i => EffectFixtures.File($"fx{i}", "Particle;{;shader mark;}")).ToArray();
+        AssetReference[] targets = [new("shader", "mark")];
+        using var cancel = new CancellationTokenSource();
+        using var waiting = new CancellationTokenSource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var scans = new System.Collections.Concurrent.ConcurrentBag<GameFile>();
+        index.FileScannedForTests = file =>
+        {
+            scans.Add(file);
+            started.TrySetResult();
+            cancel.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5));
+        };
+        var first = index.FindAsync(files, targets, null, cancel.Token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        int enumerated = 0;
+        IEnumerable<GameFile> QueuedFiles()
+        {
+            enumerated++;
+            foreach (var file in files) yield return file;
+        }
+        var queued = index.FindAsync(QueuedFiles(), targets, null, waiting.Token);
+        waiting.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queued);
+        cancel.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        Assert.Equal(0, enumerated);
+        Assert.InRange(scans.Count, 1, files.Length - 1);
+        index.FileScannedForTests = scans.Add;
+        Assert.Equal(files.Length, (await index.FindAsync(files, targets, null)).Count);
+        Assert.Equal(files.Length, scans.Count);
+        Assert.Equal(files.Length, scans.Distinct().Count());
+        var other = EffectFixtures.File("fx1", "Particle;{;shader other;}");
+        Assert.Empty(await index.FindAsync([other], targets, null));
+        Assert.Equal(files.Length + 1, scans.Count);
+    }
 }

@@ -325,9 +325,11 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         var search = Find<TextBox>(window, t => t.Name == "Search");
         Assert.True(search.IsFocused);
         search.Text = "FIRST.BIN";
-        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, browser.Rows.Count);
+        Press(window, PhysicalKey.Enter);
         Assert.Equal("first.bin", browser.Selected?.Member.Name);
         search.Text = "";
+        await browser.PendingFilter;
         Dispatcher.UIThread.RunJobs();
         var list = Find<ListBox>(window);
         Find<ListBoxItem>(list, i => i.IsSelected).Focus();

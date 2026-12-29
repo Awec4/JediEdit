@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
@@ -50,7 +49,7 @@ public sealed partial class MainViewModel
         var resolveImage = profile.Textures.CreateScanProbe();
         GameFile? file = null;
         FormatTemplate? template = null;
-        List<FaBlockToken>? blocks = null;
+        LoadErrorCheck.BlockIndex? blocks = null;
         foreach (var entry in profile.BuildEntries(_templateService))
         {
             if (entry.File != file)
@@ -75,7 +74,7 @@ public sealed partial class MainViewModel
             bool columns = row.NeedsColumns && old == null;
             bool checks = row.NeedsChecks && checkNow && old?.NeedsChecks != true;
             if (!columns && !checks) continue;
-            blocks ??= GameEntry.TopLevelBlocks(file.Document);
+            blocks ??= new LoadErrorCheck.BlockIndex(file.Document, template);
             row.Apply(row.Compute(file.Document, blocks, template, enums, power, resolveImage, columns, checks),
                 file.Revision);
         }
@@ -164,7 +163,7 @@ public sealed partial class MainViewModel
                     {
                         var check = batch[i];
                         var document = check.File.ParseCopy(check.EditedText);
-                        var blocks = GameEntry.TopLevelBlocks(document);
+                        var blocks = new LoadErrorCheck.BlockIndex(document, check.Template);
                         var values = new List<(EntryRowViewModel, RowValues)>(check.Rows.Count);
                         foreach (var row in check.Rows)
                         {
@@ -224,12 +223,13 @@ public sealed partial class MainViewModel
         if (matching.SetEquals(Rows)) return false;
 
         bool sorted = IsSorted;
-        RowsReplacing?.Invoke();
-        _sortedRows = null;
-        ReplaceVisibleRows(_allRows.Where(matching.Contains));
-        this.RaisePropertyChanged(nameof(HasVisibleRows));
-        this.RaisePropertyChanged(nameof(EmptyGridMessage));
-        RowsReplaced?.Invoke();
+        WithRowReplacement(() =>
+        {
+            _sortedRows = null;
+            ReplaceVisibleRows(_allRows.Where(matching.Contains));
+            this.RaisePropertyChanged(nameof(HasVisibleRows));
+            this.RaisePropertyChanged(nameof(EmptyGridMessage));
+        });
         return sorted;
     }
 }

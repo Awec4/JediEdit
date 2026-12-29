@@ -197,7 +197,7 @@ public sealed partial class FormClassListViewModel
             return false;
         }
 
-        sourceBlock.Children.Remove(token);
+        sourceBlock.RemoveChild(token);
         CleanupSubclassBlock(document, sourceBlock);
 
         var targetBlock = FindSubclassBlock(document, targetClass.Slot) ??
@@ -231,7 +231,7 @@ public sealed partial class FormClassListViewModel
 
         var document = _file.Document;
         var block = subclass.Block;
-        block.Children.Remove(subclass.Token);
+        block.RemoveChild(subclass.Token);
         CleanupSubclassBlock(document, block);
         subclass.ParentClass.Subclasses.Remove(subclass);
         subclass.ParentClass.NotifySubclassCountChanged();

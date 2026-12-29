@@ -8,11 +8,14 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class EntryFormViewModel
 {
+    // The synchronous change callback refreshes both the grid and the diagnostics pane.
+    internal LoadErrorCheck.BlockIndex? CommitBlocks { get; private set; }
+
     /// <summary>Runs the template validator over the current document.</summary>
-    private void RefreshValidation()
+    private void RefreshValidation(LoadErrorCheck.BlockIndex? index = null)
     {
         var issues = MbchValidator.Validate(
-            _file.Document, _template, _enums, _file.Document.Serialize(), _targetBlock);
+            _file.Document, _template, _enums, _file.Document.Serialize(), _targetBlock, index);
         var parts = issues
             .OrderByDescending(i => i.IsMajor).ThenByDescending(i => i.IsError)
             .Select(i => (i.IsMajor ? "MAJOR " : i.IsError ? "ERROR " : "warning ") + i.Field + ": " + i.Message);
@@ -99,17 +102,27 @@ public sealed partial class EntryFormViewModel
             }
         }
 
+        LoadErrorCheck.BlockIndex? index = null;
         if (changed)
         {
             _file.MarkEdited();
-            _changed();
+            if (_template.IsBlockEntries) index = new(document, _template);
+            CommitBlocks = index;
+            try
+            {
+                _changed();
+            }
+            finally
+            {
+                CommitBlocks = null;
+            }
             RefreshLinksAfterRename();
         }
 
         // The character readout is computed from CurrentText; commit may have
         // changed it without a rebuild.
         this.RaisePropertyChanged(nameof(CharacterCount));
-        RefreshValidation();
+        RefreshValidation(index);
         Error = firstError ?? string.Empty;
     }
 

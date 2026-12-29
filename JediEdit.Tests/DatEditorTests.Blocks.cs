@@ -93,4 +93,72 @@ public partial class DatEditorTests
             Assert.Equal(expected, preview.Path);
         }
     }
+
+    [Fact]
+    public async Task FormCommitLeavesUnrelatedPendingDiagnosticsToTheBackgroundPass()
+    {
+        var (vm, _) = await LoadAsync(WriteFile("items.dat", TwoItems));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.BlockIndex == 0));
+        var sibling = vm.Rows.Single(r => r.Entry.BlockIndex == 1);
+        // Reproduce the interval between publishing columns and the first batch of diagnostics.
+        sibling.NeedsChecks = true;
+        int refreshes = 0;
+        sibling.GridValues.PropertyChanged += (_, _) => refreshes++;
+
+        Field(vm, "count").Value = "23";
+        vm.Form!.Commit();
+
+        Assert.True(sibling.IsModified);
+        Assert.Equal(sibling.Entry.File.Revision, sibling.Revision);
+        Assert.True(sibling.NeedsChecks);
+        Assert.Equal(0, refreshes);
+    }
+
+    [Fact]
+    public async Task IncrementalEditsMatchAllRowsOfFreshRebuild()
+    {
+        var (vm, profile) = await LoadAsync(WriteFile("items.dat", TwoItems));
+        var file = Assert.Single(profile.Files);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.BlockIndex == 0));
+        var other = vm.Rows.Single(r => r.Entry.BlockIndex == 1);
+        int refreshed = 0;
+        other.GridValues.PropertyChanged += (_, _) => refreshed++;
+        var target = other.Entry.ResolveBlock()!;
+        int offset = file.Document.OffsetOf(target);
+
+        void Compare()
+        {
+            var fresh = TestApp.CreateViewModel();
+            fresh.SetActiveProfile(profile);
+            static object[] Snapshot(MainViewModel model) => model.Rows.OrderBy(r => r.Entry.BlockIndex)
+                .Select(r => (object)new { r.DisplayName, r.IsModified, r.DiagnosticsBadge, r.HasMajorIssue,
+                    r.DuplicateDisplay, r.IsShadowed, r.MajorIssueTooltip, r.IssueSortKey,
+                    Values = string.Join("|", model.ActiveGridColumns.Select(c => r.GridValues[c.Field])) }).ToArray();
+            fresh.SelectedFileTypeTab = fresh.FileTypeTabs.Single(t => t.Id == "items.dat");
+            vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == "items.dat");
+            Assert.Equal(Snapshot(fresh), Snapshot(vm));
+        }
+
+        Field(vm, "count").Value = "100";
+        vm.Form!.Commit();
+        Assert.Equal(offset + 2, file.Document.OffsetOf(target));
+        Assert.Equal(0, refreshed);
+        Compare();
+        Field(vm, "classname").Value = "item_medpak";
+        vm.Form!.Commit();
+        Assert.True(other.HasMajorIssue);
+        Assert.Equal(1, refreshed);
+        Compare();
+        Field(vm, "classname").Value = "new_name";
+        vm.Form!.Commit();
+        Assert.False(other.HasMajorIssue);
+        Assert.Equal(2, refreshed);
+        Compare();
+        vm.ApplyEditorText(file.CurrentText + "{\r\n\tclassname\tnew_name\r\n}\r\n");
+        Assert.Equal(3, vm.Rows.Count);
+        Compare();
+        vm.RevertAllUnsavedChanges();
+        Assert.Equal(2, vm.Rows.Count);
+        Compare();
+    }
 }

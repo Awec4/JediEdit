@@ -418,8 +418,11 @@ use the same export path with a single game-relative entry.
 `EffectReader` turns an `.efx` document into an immutable `EffectDefinition`. As in the game,
 later lines win, a value that is not a number changes nothing and only the first 24 primitives
 count. `EffectSimulator` runs it in steps of 10 ms. `Seek` takes the position of a
-`PlaybackClock`. Going forward runs the missing steps, going back replays from the start, so
-the result depends only on the effect, the seed, the ground and the time.
+`PlaybackClock`. Going forward runs the missing steps. The simulator saves the live copies,
+pending queue and counters at seconds 1 through 29. A backward seek restores the last
+checkpoint at or before the target and replays the remaining steps. Before the first
+second it starts from zero. Each simulator owns its checkpoints, so changing the effect,
+seed, repeat mode or ground starts with an empty cache.
 
 - Random values are hashes of the seed, the play, the primitive and the copy. Editing one
   primitive leaves the others alone while the limits are not reached. `EffectParticle.Seed` is for a

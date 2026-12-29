@@ -21,43 +21,66 @@ public sealed class ReferenceIndex(TemplateService templates)
     private readonly SemaphoreSlim _gate = new(1);
     private Dictionary<GameFile, Scanned> _files = new();
     private string? _gameId;
+    internal Action<GameFile>? FileScannedForTests { get; set; }
 
     /// <summary>References in <paramref name="files"/> to any of <paramref name="targets"/>,
     /// in fields that the game reads.</summary>
     public async Task<IReadOnlyList<(GameFile File, FoundReference Found)>> FindAsync(
-        IEnumerable<GameFile> files, IReadOnlyList<AssetReference> targets, string? gameId)
+        IEnumerable<GameFile> files, IReadOnlyList<AssetReference> targets, string? gameId,
+        CancellationToken cancellation = default)
     {
-        var sources = files.Distinct().Select(file => (File: file, Template: templates.FindForFile(file.EntryPath)))
-            .Where(source => IsScannable(source.File, source.Template)).ToList();
-        var keys = targets.Select(AssetReferences.KeyOf).Distinct().ToList();
-        // A second search waits here and then reuses what the first one read.
-        await _gate.WaitAsync();
+        cancellation.ThrowIfCancellationRequested();
+        if (targets.Count == 0) return [];
+
+        // Do not enumerate a profile for a search canceled while waiting.
+        await _gate.WaitAsync(cancellation);
         try
         {
+            var keys = targets.Select(AssetReferences.KeyOf).Distinct().ToList();
+            var sources = new List<GameFile>();
             // Workers parse their own copy, because the user can edit the document meanwhile.
             var known = gameId == _gameId ? _files : new();
             var current = new Dictionary<GameFile, Scanned>();
             var stale = new List<(GameFile File, FormatTemplate? Template, int Revision, string? EditedText)>();
-            foreach (var (file, template) in sources)
+            foreach (var file in files.Distinct())
             {
+                cancellation.ThrowIfCancellationRequested();
+                var template = templates.FindForFile(file.EntryPath);
+                if (!IsScannable(file, template)) continue;
+                sources.Add(file);
                 if (known.TryGetValue(file, out var scanned) && scanned.Revision == file.Revision) current[file] = scanned;
                 else stale.Add((file, template, file.Revision, file.EditedText));
             }
 
-            var results = new Scanned[stale.Count];
-            var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
-            await Task.Run(() => Parallel.For(0, stale.Count, options, i =>
+            var results = new Scanned?[stale.Count];
+            var options = new ParallelOptions
             {
-                var (file, template, revision, text) = stale[i];
-                results[i] = new Scanned(revision, Scan(file.Extension, template, file.ParseCopy(text), gameId)
-                    .ToLookup(found => AssetReferences.KeyOf(found.Reference)));
-            }));
-            for (int i = 0; i < stale.Count; i++) current[stale[i].File] = results[i];
-            _files = current;
-            _gameId = gameId;
+                CancellationToken = cancellation,
+                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2)
+            };
+            try
+            {
+                await Task.Run(() => Parallel.For(0, stale.Count, options, i =>
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    var (file, template, revision, text) = stale[i];
+                    results[i] = new Scanned(revision, Scan(file.Extension, template, file.ParseCopy(text), gameId)
+                        .ToLookup(found => AssetReferences.KeyOf(found.Reference)));
+                    FileScannedForTests?.Invoke(file);
+                }), cancellation);
+            }
+            finally
+            {
+                // Parallel.For has joined all workers, including on cancellation.
+                for (int i = 0; i < stale.Count; i++)
+                    if (results[i] is { } result) current[stale[i].File] = result;
+                _files = current;
+                _gameId = gameId;
+            }
 
-            return sources.SelectMany(source => keys.SelectMany(key => current[source.File].References[key])
-                .Select(found => (source.File, found))).ToList();
+            cancellation.ThrowIfCancellationRequested();
+            return sources.SelectMany(file => keys.SelectMany(key => current[file].References[key])
+                .Select(found => (file, found))).ToList();
         }
         finally
         {

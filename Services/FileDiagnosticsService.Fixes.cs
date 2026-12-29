@@ -77,6 +77,7 @@ public static partial class FileDiagnosticsService
                     return false;
                 }
 
+                document.InvalidateOffsets();
                 int comment = token.Value.IndexOf("//", StringComparison.Ordinal);
                 if (comment > 0)
                 {
@@ -101,6 +102,7 @@ public static partial class FileDiagnosticsService
             return false;
         }
 
+        document.InvalidateOffsets();
         var keys = issue.SharedLineKeys ?? [];
         var scope = block?.Children ?? document.Tokens;
         for (int i = scope.Count - 1; i >= 0; i--)

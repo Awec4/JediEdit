@@ -266,4 +266,18 @@ public sealed class LoadErrorTests : TempFolderTests
         Assert.Equal($"{file.RawBytes.Length}/2048 bytes",
             TestApp.CreateForm(new GameProfile(new ProfileSettings()), file).CharacterCount);
     }
+
+    [Fact]
+    public void UnclosedBlockLabelsKeepAbsolutePositionsWithOrWithoutTheIndex()
+    {
+        var doc = FaParser.Parse("// header\n{\n}\n{\n}\nnamed\n{\n}\n{\n}\n");
+        var blocks = doc.Tokens.OfType<FaBlockToken>().ToList();
+        foreach (var block in blocks.Skip(1)) block.IsClosed = false;
+        var index = new LoadErrorCheck.BlockIndex(doc, Templates.FindForFile("items.dat")!);
+        var all = LoadErrorCheck.FindUnclosedBlocks(doc).ToList();
+        Assert.Equal(["block 2", "named", "block 4"], all.Select(i => i.Field));
+        Assert.Equal(all, LoadErrorCheck.FindUnclosedBlocks(doc, index: index));
+        Assert.Equal(all[^1], Assert.Single(LoadErrorCheck.FindUnclosedBlocks(doc, blocks[^1], index)));
+        Assert.Empty(LoadErrorCheck.FindUnclosedBlocks(doc, new FaBlockToken { IsClosed = false }, index));
+    }
 }

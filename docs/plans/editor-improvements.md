@@ -313,8 +313,8 @@ Excluded: weapons, themes such as sniper or grenades, and presets as inputs.
 joins the labels per entry. Following a result selects its row, which starts a new search
 for that row and loses the list. Next and previous need a list that survives selection.
 
-- [ ] Record the start and length of each match with the scanned revision. Compute token
-  offsets in one pass per file instead of calling `OffsetOf` per match. Return positions
+- [ ] Record the start and length of each match with the scanned revision. Use the cached
+  `OffsetOf` map from [PERF-02](platform-maintenance.md#perf-02-block-positions). Return positions
   from `AssetReferences.Words` for effects and entities.
 - [ ] List the occurrences under each entry, each with its own button.
 - [ ] On a jump, keep the origin entry, the list and the current position. Show

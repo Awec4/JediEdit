@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -239,31 +240,56 @@ public sealed class FileService
 
     internal static byte[] ReadEntryBytes(ZipArchiveEntry entry, int limit, CancellationToken cancellation = default)
     {
+        cancellation.ThrowIfCancellationRequested();
         if (entry.Length > limit)
         {
             throw new InvalidDataException($"Entry '{entry.FullName}' exceeds the {limit} byte limit.");
         }
 
         using var stream = entry.Open();
-        return ReadBounded(stream, entry.FullName, limit, cancellation);
+        int length = (int)entry.Length;
+        var bytes = new byte[length];
+        uint crc = 0;
+        int position = 0;
+        while (position < length)
+        {
+            int read = stream.Read(bytes, position, Math.Min(length - position, 81920));
+            cancellation.ThrowIfCancellationRequested();
+            if (read == 0)
+                throw new InvalidDataException($"Entry '{entry.FullName}' is shorter than its declared {length} bytes.");
+            crc = PayloadCrc32.Append(crc, bytes.AsSpan(position, read));
+            position += read;
+        }
+        int extra = stream.ReadByte();
+        cancellation.ThrowIfCancellationRequested();
+        if (extra != -1)
+            throw new InvalidDataException($"Entry '{entry.FullName}' is longer than its declared {length} bytes.");
+        // ZipArchive can expose EOF at the declared length even if the member continues.
+        if (crc != entry.Crc32)
+            throw new InvalidDataException($"Entry '{entry.FullName}' has an incorrect declared length or checksum.");
+        return bytes;
     }
 
     internal static byte[] ReadBounded(Stream stream, string name, int limit, CancellationToken cancellation = default)
     {
         using var buffer = new MemoryStream();
-        byte[] chunk = new byte[81920];
-        int read;
-        while ((read = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, limit - buffer.Length + 1))) > 0)
+        byte[] chunk = ArrayPool<byte>.Shared.Rent(81920);
+        try
         {
-            cancellation.ThrowIfCancellationRequested();
-            if (buffer.Length + read > limit)
+            while (true)
             {
-                throw new InvalidDataException($"Asset '{name}' exceeds the {limit} byte limit.");
+                cancellation.ThrowIfCancellationRequested();
+                int read = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, limit - buffer.Length + 1));
+                cancellation.ThrowIfCancellationRequested();
+                if (read == 0) return buffer.ToArray();
+                if (buffer.Length + read > limit)
+                    throw new InvalidDataException($"Asset '{name}' exceeds the {limit} byte limit.");
+                buffer.Write(chunk, 0, read);
             }
-
-            buffer.Write(chunk, 0, read);
         }
-
-        return buffer.ToArray();
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(chunk);
+        }
     }
 }

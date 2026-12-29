@@ -181,7 +181,7 @@ public sealed partial class MainViewModel
             template,
             _templateService.Enums,
             profile.Assets,
-            () => OnFormChanged(file),
+            () => OnFormChanged(file, blockIndex),
             links,
             profile,
             OpenFileInFormAsync,
@@ -251,10 +251,11 @@ public sealed partial class MainViewModel
     /// <summary>Raised when navigation should scroll the grid to a row.</summary>
     public event Action<EntryRowViewModel>? ScrollToRowRequested;
 
-    private void OnFormChanged(GameFile file)
+    private void OnFormChanged(GameFile file, int blockIndex)
     {
-        RefreshFileRows(file);
-        RefreshDiagnostics();
+        var index = SelectedRow?.Entry.File == file ? Form?.CommitBlocks : null;
+        RefreshFileRows(file, blockIndex, index);
+        RefreshDiagnostics(index);
 
         // Keep the raw editor in sync: a later Raw->Form tab switch would
         // otherwise apply the stale editor text over these edits.

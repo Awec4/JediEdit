@@ -52,7 +52,10 @@ public static partial class FileDiagnosticsService
 {
     public static IReadOnlyList<DiagnosticIssue> Scan(
         FaDocument document, FormatTemplate template, EnumDataService enums,
-        FaBlockToken? targetBlock = null)
+        FaBlockToken? targetBlock = null) => Scan(document, template, enums, targetBlock, null);
+
+    internal static IReadOnlyList<DiagnosticIssue> Scan(FaDocument document, FormatTemplate template,
+        EnumDataService enums, FaBlockToken? targetBlock, LoadErrorCheck.BlockIndex? index)
     {
         var issues = new List<DiagnosticIssue>();
 
@@ -71,7 +74,8 @@ public static partial class FileDiagnosticsService
 
         if (template.IsBlockEntries)
         {
-            var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
+            index ??= new(document, template);
+            var blocks = index.Blocks;
             if (targetBlock == null)
             {
                 foreach (var duplicate in blocks.Where(b => b.Key.Length > 0)
@@ -90,15 +94,9 @@ public static partial class FileDiagnosticsService
                 }
             }
 
-            for (int i = 0; i < blocks.Count; i++)
+            foreach (var block in index.SelectBlocks(targetBlock))
             {
-                var block = blocks[i];
-                if (targetBlock != null && !ReferenceEquals(block, targetBlock))
-                {
-                    continue;
-                }
-
-                string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
+                string label = index.Label(block);
                 ScanScope(block.Children, block.Key, label, template.Fields, template, enums,
                     issues, block, scopeIsEntryFields: true, encoding: document.Encoding);
                 if (template.Format.Equals("itm", StringComparison.OrdinalIgnoreCase))
@@ -168,7 +166,8 @@ public static partial class FileDiagnosticsService
 
         LineLayout.CheckBlockHeaders(document, template, issues);
 
-        foreach (var unknown in document.Tokens.OfType<FaUnknownToken>())
+        int unknownCount = index?.UnknownCount ?? document.Tokens.OfType<FaUnknownToken>().Count();
+        for (int i = 0; i < unknownCount; i++)
         {
             issues.Add(new DiagnosticIssue(
                 DiagnosticSeverity.Warning,
@@ -185,7 +184,7 @@ public static partial class FileDiagnosticsService
         // block of a large file would make scanning it quadratic.
         string serialized = template.IsBlockEntries ? string.Empty : document.Serialize();
         foreach (var issue in MbchValidator.CheckFileLimits(
-                     template, document, serialized, enums, targetBlock))
+                     template, document, serialized, enums, targetBlock, index))
         {
             // The layout check reports a brace that touches this value, with a fix. The load check
             // has at most one issue per block and key.

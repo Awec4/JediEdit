@@ -427,6 +427,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         var browser = new AssetBrowserViewModel(null);
         await browser.BrowseAsync(Pack("source.pk3", ("original", [1])), true, default);
         browser.Filter = filter;
+        browser.ApplyFilter();
         var row = browser.Selected;
         browser.RenameOrMove("moved");
         Assert.Equal(filter, browser.Filter);
@@ -612,12 +613,14 @@ public sealed class AssetBrowserTests : TempFolderTests
         await browser.LoadAsync(default);
         Assert.Equal(4, browser.Rows.Count);
         browser.Filter = "ALPHA";
+        browser.ApplyFilter();
         Assert.Equal(1, Assert.Single(browser.Rows).Member.Index);
         await browser.ReplaceAsync(WriteText("one", "first"), default);
         string exported = Path.Combine(_dir, "export");
         await browser.ExportAsync(exported, default);
         Assert.Equal(payload, File.ReadAllBytes(exported));
         browser.Filter = "b.odd";
+        browser.ApplyFilter();
         await browser.ReplaceAsync(WriteText("two", "second"), default);
         Assert.Contains("info.txt", browser.Review());
         string target = Path.Combine(_dir, "output.pk3");
@@ -796,6 +799,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         var browser = new AssetBrowserViewModel(_profile);
         await browser.LoadAsync(default);
         browser.Filter = "note";
+        browser.ApplyFilter();
         string input = WriteText("input", "new");
         await browser.ReplaceAsync(input, default);
         string target = Path.Combine(_dir, "out.pk3");
@@ -826,5 +830,45 @@ public sealed class AssetBrowserTests : TempFolderTests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(second, [null])!;
         await browser.LoadAsync(default);
         Assert.Equal(new[] { sound, texture }.Select(Path.GetFullPath), browser.Rows.Select(r => r.Member.Source).Order());
+    }
+
+    [Fact]
+    public async Task FastTypingAppliesOnlyLastFilterAndKeepsMatchingSelection()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("many.pk3", ("a.bin", [1]), ("b.bin", [2]), ("c.dat", [3])), true, default);
+        var selected = browser.Selected = browser.Rows.Single(r => r.GamePath == "b.bin");
+        int changes = 0;
+        browser.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(browser.Rows)) changes++; };
+        foreach (string filter in new[] { "c.dat", ".", ".b", ".bi", ".bin" }) browser.Filter = filter;
+        await browser.PendingFilter;
+        Assert.Equal(1, changes);
+        Assert.Equal(["a.bin", "b.bin"], browser.Rows.Select(r => r.GamePath));
+        Assert.Same(selected, browser.Selected);
+        browser.Filter = "c.dat";
+        browser.ApplyFilter();
+        Assert.Equal("c.dat", Assert.Single(browser.Rows).GamePath);
+        await browser.PendingFilter;
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public async Task DelayedFilterReportsFailureAndAcceptsMoreTyping()
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("filter.pk3", ("a.bin", [1]), ("b.bin", [2])), true, default);
+        static void Fail(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(AssetBrowserViewModel.Rows))
+                throw new InvalidOperationException("Cannot update rows");
+        }
+        browser.PropertyChanged += Fail;
+        browser.Filter = "a.bin";
+        await browser.PendingFilter;
+        Assert.Contains("Cannot update rows", browser.Status);
+        browser.PropertyChanged -= Fail;
+        browser.Filter = "b.bin";
+        await browser.PendingFilter;
+        Assert.Equal("b.bin", Assert.Single(browser.Rows).GamePath);
     }
 }

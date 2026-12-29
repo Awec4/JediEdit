@@ -33,7 +33,7 @@ This is a suggested order. Independent tasks can proceed in parallel.
 - [Asset authoring](plans/asset-authoring.md) opens members in their own editors, reviews mixed saves, stages model edits and links maps to their files.
 - [Menu editing](plans/menu-hud-editor.md#first-deliverable) reaches a movable HUD item before broader dialect support.
 - [Renderer checks](plans/renderer-compatibility.md) compare matched game frames independently of the editor backend.
-- [Platform maintenance](plans/platform-maintenance.md) covers the xUnit migration, performance and [audit follow-ups](plans/platform-maintenance.md#suggested-order) such as undo, batch fixes and PK3 comparison.
+- [Platform maintenance](plans/platform-maintenance.md) covers the xUnit migration, [completed performance work](plans/platform-maintenance.md#performance-follow-ups) and [audit follow-ups](plans/platform-maintenance.md#suggested-order) such as undo, batch fixes and PK3 comparison.
 
 ## EmBeeMap integration
 

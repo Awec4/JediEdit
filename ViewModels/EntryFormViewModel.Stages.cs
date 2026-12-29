@@ -76,7 +76,7 @@ public sealed partial class EntryFormViewModel
             var parts = initial.Split(' ', 2);
             stage.InsertDirective(parts[0], parts.Length > 1 ? parts[1] : "");
         }
-        parent.Children.Add(stage);
+        parent.InsertChild(parent.Children.Count, stage);
         FinishStageEdit(stage);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class EntryFormViewModel
             .Tokens.OfType<FaBlockToken>().Single();
         var children = StageScope!;
         if (ShowPrimitives) _file.Document.InsertBlock(children, children.IndexOf(stage) + 1, copy);
-        else children.Insert(children.IndexOf(stage) + 1, copy);
+        else _targetBlock!.InsertChild(children.IndexOf(stage) + 1, copy);
         FinishStageEdit(copy);
     }
 
@@ -105,7 +105,7 @@ public sealed partial class EntryFormViewModel
         if (SelectedStage is not { } stage || !PrepareStageEdit()) return;
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);
-        StageScope!.Remove(stage);
+        _file.Document.RemoveBlock(stage, ShowPrimitives ? null : _targetBlock);
         FinishStageEdit(stages.ElementAtOrDefault(index + 1) ?? stages.ElementAtOrDefault(index - 1));
     }
 

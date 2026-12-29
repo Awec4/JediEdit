@@ -21,6 +21,13 @@ public sealed partial class AssetBrowserDialog : Window
     public AssetBrowserDialog()
     {
         InitializeComponent();
+        Search.KeyDown += (_, e) =>
+        {
+            if (e.Key != Avalonia.Input.Key.Enter) return;
+            Browser.ApplyFilter();
+            e.Handled = true;
+        };
+        Closed += (_, _) => (DataContext as AssetBrowserViewModel)?.CancelFilter();
         Opened += async (_, _) =>
         {
             await RunAsync("Reading asset inventory…", async token =>

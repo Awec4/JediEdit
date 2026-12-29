@@ -133,6 +133,32 @@ public sealed class EffectSimulator
     /// <summary>Copies of a primitive so far, including sounds and others that do not stay.</summary>
     public long SpawnedBy(int primitive) => _spawned[primitive];
 
+    // Effect, seed, repeat and ground are immutable for this simulator. No seek
+    // can rewind to 30s, so at most 29 completed seconds need a snapshot.
+    private sealed record Checkpoint(EffectParticle[] Live, (Pending Element, (long Due, long Order) Priority)[] Pending,
+        long[] Spawned, long NextPlay, long Plays, long Order, int Decals, long Dropped, long Stopped);
+
+    private readonly Checkpoint?[] _seconds = new Checkpoint[(int)MaxDuration.TotalSeconds];
+
+    private void Restore(int second)
+    {
+        while (second > 0 && _seconds[second] == null) second--;
+        if (_seconds[second] is not { } state)
+        {
+            Restart();
+            return;
+        }
+
+        _time = second * 1000;
+        _live.Clear();
+        _live.AddRange(state.Live);
+        _pending.Clear();
+        _pending.EnqueueRange(state.Pending);
+        state.Spawned.CopyTo(_spawned, 0);
+        (_nextPlay, _plays, _order, _decals, Dropped, Stopped) =
+            (state.NextPlay, state.Plays, state.Order, state.Decals, state.Dropped, state.Stopped);
+    }
+
     public void Restart()
     {
         _live.Clear();
@@ -148,11 +174,14 @@ public sealed class EffectSimulator
     public void Seek(TimeSpan time)
     {
         long target = Math.Clamp(time.Ticks, 0, MaxDuration.Ticks) / (StepMilliseconds * TimeSpan.TicksPerMillisecond) * StepMilliseconds;
-        if (target < _time) Restart();
+        if (target < _time) Restore((int)(target / 1000));
         while (_time < target)
         {
             _time += StepMilliseconds;
             RunStep();
+            if (_time % 1000 == 0 && _time / 1000 < _seconds.Length)
+                _seconds[_time / 1000] ??= new(_live.ToArray(), _pending.UnorderedItems.ToArray(),
+                    (long[])_spawned.Clone(), _nextPlay, _plays, _order, _decals, Dropped, Stopped);
         }
     }
 

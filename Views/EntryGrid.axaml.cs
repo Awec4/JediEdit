@@ -74,6 +74,8 @@ public partial class EntryGrid : UserControl
             _vm.Rows.CollectionChanged -= OnRowsChanged;
         }
 
+        _installingRows = false;
+        _rowsAboveSelection = null;
         _vm = DataContext as MainViewModel;
         if (_vm != null)
         {
@@ -100,10 +102,12 @@ public partial class EntryGrid : UserControl
         EntriesGrid.ScrollIntoView(row, null);
     }
 
-    /// <summary>Keeps the selected row at the same height in the list when a
-    /// rebuild replaces every row object.</summary>
+    private bool _installingRows;
+
+    /// <summary>Keeps the selected row at the same height when a rebuild replaces every row.</summary>
     private void OnRowsReplacing()
     {
+        _installingRows = true;
         _rowsAboveSelection = null;
         if (_vm?.SelectedRow is not { } selected || FirstVisibleRow() is not { } first) return;
         int selectedIndex = _vm.Rows.IndexOf(selected);
@@ -116,6 +120,7 @@ public partial class EntryGrid : UserControl
 
     private void OnRowsReplaced()
     {
+        _installingRows = false;
         if (_rowsAboveSelection is not { } above || _vm?.SelectedRow is not { } selected) return;
         int index = _vm.Rows.IndexOf(selected);
         if (index < 0) return;
@@ -133,9 +138,15 @@ public partial class EntryGrid : UserControl
     {
         if (_vm is not { IsShowingRelated: false } vm || _mainSort is not { } sort) return;
         if (!sortDropped && !(vm.IsSorted && sort.Header == "Issues")) return;
-        OnRowsReplacing();
-        SortBy(sort.Header, sort.Ascending);
-        OnRowsReplaced();
+        try
+        {
+            OnRowsReplacing();
+            SortBy(sort.Header, sort.Ascending);
+        }
+        finally
+        {
+            OnRowsReplaced();
+        }
     }
 
     /// <summary>Runs before the click moves focus out of the raw editor. Applying
@@ -180,9 +191,11 @@ public partial class EntryGrid : UserControl
         // filetype tab changes (both surface through ActiveGridColumns). Row
         // text is not available yet when the view first hooks the view model,
         // so rebuild once rows arrive to size columns from their content.
+        // Tab notifications arrive before Rows has switched profiles.
+        if (_installingRows && e.PropertyName != nameof(MainViewModel.HasVisibleRows)) return;
         if (e.PropertyName == nameof(MainViewModel.ActiveGridColumns) ||
             e.PropertyName == nameof(MainViewModel.ShowTypeColumn) ||
-            (e.PropertyName == nameof(MainViewModel.HasVisibleRows) && _vm?.Rows.Count > 0))
+            (e.PropertyName == nameof(MainViewModel.HasVisibleRows) && (_installingRows || _vm?.Rows.Count > 0)))
         {
             RebuildColumns();
             EntriesGrid.SetCurrentValue(DataGrid.SelectedItemProperty, _vm?.SelectedRow);
@@ -252,6 +265,12 @@ public partial class EntryGrid : UserControl
     private void RebuildColumns()
     {
         FinishColumnDrag();
+        if (_widthProfile != _vm?.GridProfile)
+        {
+            _widthProfile = _vm?.GridProfile;
+            _textWidths.Clear();
+            _measureProbe.Text = null;
+        }
         _columnIds.Clear();
         _widthBucket = _vm?.SelectedFileTypeTab?.Id ?? "all";
         EntriesGrid.Columns.Clear();
@@ -287,30 +306,15 @@ public partial class EntryGrid : UserControl
                 continue;
             }
 
-            double width = Math.Clamp(MeasureTextWidth(header) + 44, 68, 300);
-            if (_vm != null)
-            {
-                foreach (var row in _vm.Rows)
-                {
-                    if (activeType != null && activeType != "all" &&
-                        !string.Equals(row.FileTypeId, activeType, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    width = Math.Max(width, MeasureTextWidth(row.GridValues[column.Field]) + 38);
-                }
-            }
-
-            width = Math.Ceiling(Math.Clamp(width, 68, 300));
-
             string columnId = $"field:{column.Field}";
+            double width = _vm?.GridColumnWidth(_widthBucket, columnId) ??
+                MeasureColumnWidth(header, row => row.GridValues[column.Field], 68, 300, activeType);
             var gridColumn = new DataGridTextColumn
             {
                 Header = header,
                 Binding = new Binding($"GridValues[{column.Field}]")
             };
-            ApplyPixelWidth(gridColumn, _vm?.GridColumnWidth(_widthBucket, columnId) ?? width);
+            ApplyPixelWidth(gridColumn, width);
             _columnIds[gridColumn] = columnId;
             EntriesGrid.Columns.Add(gridColumn);
         }
@@ -333,14 +337,14 @@ public partial class EntryGrid : UserControl
         double min,
         double max)
     {
-        double width = MeasureColumnWidth(header, selector, min, max);
+        double width = _vm?.GridColumnWidth(_widthBucket, columnId) ?? MeasureColumnWidth(header, selector, min, max);
         DataGridColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
             ? new DataGridTemplateColumn { CellStyleClasses = { "duplicates" }, CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
             : new DataGridTextColumn { Binding = new Binding(property) };
         column.Header = header;
         // A template column has no binding to sort by and ignores header clicks without this.
         column.SortMemberPath = property;
-        ApplyPixelWidth(column, _vm?.GridColumnWidth(_widthBucket, columnId) ?? width);
+        ApplyPixelWidth(column, width);
         _columnIds[column] = columnId;
         EntriesGrid.Columns.Add(column);
     }
@@ -443,25 +447,39 @@ public partial class EntryGrid : UserControl
         }
     }
 
-    private static readonly TextBlock MeasureProbe = new() { FontSize = 14 };
-    private static readonly Dictionary<string, double> TextWidthCache = new(StringComparer.Ordinal);
+    private Models.Game.GameProfile? _widthProfile;
+    internal IReadOnlyDictionary<string, double> MeasuredWidths => _textWidths;
+    private readonly TextBlock _measureProbe = new() { FontSize = 14 };
+    private readonly Dictionary<string, double> _textWidths = new(StringComparer.Ordinal);
 
-    private static double MeasureTextWidth(string? text)
+    private double MeasureTextWidth(string? text, double limit)
     {
         if (string.IsNullOrEmpty(text))
         {
             return 0;
         }
 
-        if (TextWidthCache.TryGetValue(text, out double cached))
+        // Count only visible ASCII on one line. Combining marks, whitespace and
+        // line breaks make a length-only shortcut unsafe.
+        if (text.Length >= limit)
+        {
+            int visible = 0;
+            foreach (char c in text)
+            {
+                if (c is < '!' or > '~') break;
+                if (++visible >= limit) return limit;
+            }
+        }
+
+        if (_textWidths.TryGetValue(text, out double cached))
         {
             return cached;
         }
 
-        MeasureProbe.Text = text;
-        MeasureProbe.Measure(Size.Infinity);
-        double width = MeasureProbe.DesiredSize.Width;
-        TextWidthCache[text] = width;
+        _measureProbe.Text = text;
+        _measureProbe.Measure(Size.Infinity);
+        double width = _measureProbe.DesiredSize.Width;
+        _textWidths[text] = width;
         return width;
     }
 
@@ -475,18 +493,21 @@ public partial class EntryGrid : UserControl
         string header,
         Func<EntryRowViewModel, string> selector,
         double min,
-        double max)
+        double max, string? activeType = null)
     {
-        double width = Math.Clamp(MeasureTextWidth(header) + 44, min, max);
+        double width = Math.Clamp(MeasureTextWidth(header, max - 44) + 44, min, max);
         if (_vm != null)
         {
             foreach (var row in _vm.Rows)
             {
-                width = Math.Max(width, Math.Clamp(MeasureTextWidth(selector(row)) + 38, min, max));
+                if (width >= max) break;
+                if (activeType != null && activeType != "all" &&
+                    !string.Equals(row.FileTypeId, activeType, StringComparison.OrdinalIgnoreCase)) continue;
+                width = Math.Max(width, MeasureTextWidth(selector(row), max - 38) + 38);
             }
         }
 
-        return Math.Ceiling(width);
+        return Math.Ceiling(Math.Min(width, max));
     }
 
     private async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)

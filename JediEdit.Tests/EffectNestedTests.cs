@@ -232,4 +232,31 @@ public sealed class EffectNestedTests
         Assert.Equal(copies, At(new(effect, 5, ground: Ground), 900));
         Assert.NotEqual(copies, At(new(effect, 6, ground: Ground), 900));
     }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(42)]
+    public void EverySecondRestoresTheSameStateAsForwardPlayback(int seed)
+    {
+        var effect = Load($"repeatDelay 180;Emitter;{{;life 800 1500;velocity 50 -90 -90 200 90 90;{Falling}bounce 0.6;impactfx a;deathfx a;emitfx a;}}",
+            ("a", "Particle;{;delay 10 200;life 100 300;};Decal;{;shader a;}"));
+        var replay = new EffectSimulator(effect, seed, repeat: true, ground: Ground);
+        var rewind = new EffectSimulator(effect, seed, repeat: true, ground: Ground);
+        rewind.Seek(EffectSimulator.MaxDuration);
+        var times = Enumerable.Range(0, 30).SelectMany(second => new[] { second * 1000, second * 1000 + 70 });
+        var expected = times.Select(time =>
+        {
+            var live = At(replay, time);
+            return (time, live, replay.PendingCount, replay.Dropped, replay.Stopped,
+                counts: effect.AllPrimitives.Select((_, i) => replay.SpawnedBy(i)).ToArray());
+        }).ToArray();
+
+        foreach (var state in expected.Reverse())
+        {
+            Assert.Equal(state.live, At(rewind, state.time));
+            Assert.Equal((state.PendingCount, state.Dropped, state.Stopped),
+                (rewind.PendingCount, rewind.Dropped, rewind.Stopped));
+            Assert.Equal(state.counts, state.counts.Select((_, i) => rewind.SpawnedBy(i)));
+        }
+    }
 }

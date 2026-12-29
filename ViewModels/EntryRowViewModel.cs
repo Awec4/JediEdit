@@ -163,6 +163,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         ApplyIssues(old._issues);
         Revision = old.Revision;
         _checkedShadow = old._checkedShadow;
+        _duplicates = old._duplicates;
         NeedsColumns = old.NeedsColumns;
         NeedsChecks = old.NeedsChecks || Extension switch
         {
@@ -175,20 +176,37 @@ public sealed class EntryRowViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(AccessibleName));
     }
 
+    private IReadOnlyList<(string Field, string Value)> _duplicates = [];
+
+    internal bool TryReuseBlock(LoadErrorCheck.BlockIndex index)
+    {
+        // A pending check will read the new revision on the next background pass.
+        // Do not pull all unchecked siblings onto the UI thread during an edit.
+        if (NeedsColumns || Revision != Entry.File.Revision - 1 || (!NeedsChecks && _checkedShadow != ShadowState) ||
+            !_duplicates.SequenceEqual(index.Duplicates(Entry.ResolveBlock(index.Blocks)))) return false;
+        Revision = Entry.File.Revision;
+        if (IsModified != Entry.File.HasPendingEdits)
+        {
+            IsModified = Entry.File.HasPendingEdits;
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
+        return true;
+    }
+
     /// <summary>Computes the row's values without changing the row, so a worker can call it. A worker
     /// has to pass <paramref name="weaponItems"/> and <paramref name="effects"/>.</summary>
-    internal RowValues Compute(FaDocument document, List<FaBlockToken> blocks, FormatTemplate template,
+    internal RowValues Compute(FaDocument document, LoadErrorCheck.BlockIndex index, FormatTemplate template,
         EnumDataService enums, PowerProfile? power, Func<string, AssetSource?>? resolveImage, bool columns, bool checks,
         WeaponItems? weaponItems = null, EffectDependencies? effects = null)
     {
-        var block = template.IsBlockEntries ? Entry.ResolveBlock(blocks) : null;
+        var block = template.IsBlockEntries ? Entry.ResolveBlock(index.Blocks) : null;
         string? shadow = ShadowState;
         return new RowValues(
             columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
             columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
                 ? GridValueResolver.ResolveEntryName(document, template, block) : null,
-            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems, effects)) : null,
-            shadow);
+            checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems, effects, index)) : null,
+            shadow, index.Duplicates(block));
     }
 
     internal void Apply(RowValues values, int revision)
@@ -206,6 +224,7 @@ public sealed class EntryRowViewModel : ViewModelBase
             NeedsChecks = false;
         }
 
+        _duplicates = values.Duplicates;
         Revision = revision;
         this.RaisePropertyChanged(nameof(AccessibleName));
     }
@@ -229,12 +248,9 @@ public sealed class EntryRowViewModel : ViewModelBase
         PowerEstimate = values.GetValueOrDefault("powerEstimate", string.Empty);
         GridValues.Replace(values);
 
-        if (!string.IsNullOrWhiteSpace(entryName))
-        {
-            _entryName = entryName;
-            _baseDisplayName = entryName;
-            DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
-        }
+        _entryName = entryName;
+        _baseDisplayName = string.IsNullOrWhiteSpace(entryName) ? Entry.DisplayName : entryName;
+        DisplayName = ComposeDisplayName(_baseDisplayName, Entry);
     }
 
     private void ApplyIssues(RowIssues issues)
@@ -255,19 +271,19 @@ public sealed class EntryRowViewModel : ViewModelBase
         var template = templates.FindForFile(Entry.File.EntryPath);
         if (template == null) return;
         var document = Entry.File.Document;
-        Apply(Compute(document, GameEntry.TopLevelBlocks(document), template, enums, power, resolveImage,
+        Apply(Compute(document, new LoadErrorCheck.BlockIndex(document, template), template, enums, power, resolveImage,
             columns: true, checks: true), Entry.File.Revision);
     }
 
     internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
-        FaBlockToken? block, Func<string, AssetSource?>? resolveImage = null) =>
-        ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage);
+        FaBlockToken? block, Func<string, AssetSource?>? resolveImage = null, LoadErrorCheck.BlockIndex? index = null) =>
+        ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage, index: index);
 
     private IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FaDocument document, FormatTemplate template,
         EnumDataService enums, FaBlockToken? block, Func<string, AssetSource?>? resolveImage, WeaponItems? weaponItems = null,
-        EffectDependencies? effects = null)
+        EffectDependencies? effects = null, LoadErrorCheck.BlockIndex? index = null)
     {
-        var issues = FileDiagnosticsService.Scan(document, template, enums, block);
+        var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension == ".wpn" && block != null && (weaponItems ?? _weaponItems?.Invoke(enums)) is { } items)
@@ -324,7 +340,8 @@ public sealed class EntryRowViewModel : ViewModelBase
 
 /// <summary>Computed row values; a null part was not requested.</summary>
 internal sealed record RowValues(
-    IReadOnlyDictionary<string, string>? Columns, string? EntryName, RowIssues? Issues, string? Shadow);
+    IReadOnlyDictionary<string, string>? Columns, string? EntryName, RowIssues? Issues, string? Shadow,
+    IReadOnlyList<(string Field, string Value)> Duplicates);
 
 /// <summary>What the grid shows about a row's diagnostics.</summary>
 internal sealed record RowIssues(string Badge, bool HasInformation, bool HasMajor, string MajorTooltip, string SortKey)

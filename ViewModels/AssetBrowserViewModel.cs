@@ -113,13 +113,55 @@ public sealed class AssetBrowserViewModel(
     public string Filter
     {
         get => _filter;
-        set { this.RaiseAndSetIfChanged(ref _filter, value ?? ""); FilterRows(); }
+        set
+        {
+            value ??= "";
+            if (_filter == value) return;
+            this.RaiseAndSetIfChanged(ref _filter, value);
+            CancelFilter();
+            PendingFilter = DelayFilterAsync();
+        }
+    }
+
+    private CancellationTokenSource? _filterDelay;
+    internal Task PendingFilter { get; private set; } = Task.CompletedTask;
+
+    private async Task DelayFilterAsync()
+    {
+        using var delay = new CancellationTokenSource();
+        _filterDelay = delay;
+        try
+        {
+            await Task.Delay(150, delay.Token);
+        }
+        catch (OperationCanceledException) when (delay.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (_filterDelay != delay) return;
+        _filterDelay = null;
+        try
+        {
+            ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            Status = $"Filter failed: {ex.GetBaseException().Message}";
+        }
+    }
+
+    internal void CancelFilter()
+    {
+        var delay = _filterDelay;
+        _filterDelay = null;
+        delay?.Cancel();
     }
 
     public bool StagedOnly
     {
         get => _stagedOnly;
-        set { this.RaiseAndSetIfChanged(ref _stagedOnly, value); FilterRows(); }
+        set { this.RaiseAndSetIfChanged(ref _stagedOnly, value); ApplyFilter(); }
     }
 
     public AssetRow? Selected
@@ -164,8 +206,9 @@ public sealed class AssetBrowserViewModel(
         row.Member.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
         row.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
-    private void FilterRows()
+    public void ApplyFilter()
     {
+        CancelFilter();
         var selected = Selected;
         Rows = _all.Where(r => (!r.IsRoot || !ChangesFor(r.Member.Source).Any()) &&
             (!StagedOnly || r.Change != null) && MatchesFilter(r)).ToArray();
@@ -299,7 +342,7 @@ public sealed class AssetBrowserViewModel(
             }
             start = end;
         }
-        FilterRows();
+        ApplyFilter();
     }
 
     private static bool SameSource(AssetRow row, string source) =>

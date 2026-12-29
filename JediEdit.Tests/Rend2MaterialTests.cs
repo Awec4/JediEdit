@@ -177,6 +177,25 @@ public sealed class Rend2MaterialTests : TempFolderTests
     }
 
     [Fact]
+    public async Task StageEditOnlyComparesTheEditedMaterialAndItsCounterpart()
+    {
+        var shader = Pack("s", "shaders/test.shader", Original);
+        var material = Pack("m", "shaders/test.mtr", Original);
+        var vm = await Open();
+        await vm.TrySelectRowAsync(Row(vm, material, "gfx/b"));
+        var siblings = vm.Rows.Where(r => r.Entry.BlockPath != "gfx/b")
+            .Select(r => (r.Entry, r.Entry.RendererNotes)).ToList();
+        Assert.All(siblings, pair => Assert.NotEmpty(pair.RendererNotes));
+
+        vm.Form!.Blocks[0].Fields.Single(f => f.Key == "blendFunc").Value = "add";
+        vm.Form.Commit();
+
+        Assert.All(siblings, pair => Assert.Same(pair.RendererNotes, pair.Entry.RendererNotes));
+        foreach (var file in new[] { shader, material })
+            Assert.Contains("stage 1 changed", Assert.Single(await Notes(vm, Row(vm, file, "gfx/b"))).Message);
+    }
+
+    [Fact]
     public async Task CompetingDefinitionsAreRankedAmongTheFilesRend2Reads()
     {
         var first = Pack("a", "shaders/one.shader", "gfx/x { }\n");

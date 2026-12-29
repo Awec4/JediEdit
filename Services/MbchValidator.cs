@@ -32,7 +32,10 @@ public static class MbchValidator
 
     public static IReadOnlyList<ValidationIssue> Validate(
         FaDocument document, FormatTemplate template, EnumDataService enums, string serialized,
-        FaBlockToken? targetBlock = null)
+        FaBlockToken? targetBlock = null) => Validate(document, template, enums, serialized, targetBlock, null);
+
+    internal static IReadOnlyList<ValidationIssue> Validate(FaDocument document, FormatTemplate template,
+        EnumDataService enums, string serialized, FaBlockToken? targetBlock, LoadErrorCheck.BlockIndex? index)
     {
         var issues = new List<ValidationIssue>();
 
@@ -64,16 +67,10 @@ public static class MbchValidator
         {
             // Block-entry templates validate one block per row; callers that
             // scan a whole file get every top-level block checked.
-            var blocks = document.Tokens.OfType<FaBlockToken>().ToList();
-            for (int i = 0; i < blocks.Count; i++)
+            index ??= new(document, template);
+            foreach (var block in index.SelectBlocks(targetBlock))
             {
-                var block = blocks[i];
-                if (targetBlock != null && !ReferenceEquals(block, targetBlock))
-                {
-                    continue;
-                }
-
-                string label = block.Key.Length > 0 ? block.Key : $"block {i + 1}";
+                string label = index.Label(block);
                 ValidateBlockChildren(block, template.Fields, enums, issues, label, document.Encoding, template);
             }
         }
@@ -112,7 +109,7 @@ public static class MbchValidator
             }
         }
 
-        issues.AddRange(CheckFileLimits(template, document, serialized, enums, targetBlock));
+        issues.AddRange(CheckFileLimits(template, document, serialized, enums, targetBlock, index));
 
         return issues.Distinct().ToList();
     }
@@ -122,11 +119,11 @@ public static class MbchValidator
 
     internal static IEnumerable<ValidationIssue> CheckFileLimits(
         FormatTemplate template, FaDocument document, string serialized, EnumDataService enums,
-        FaBlockToken? targetBlock = null)
+        FaBlockToken? targetBlock = null, LoadErrorCheck.BlockIndex? index = null)
     {
-        var loadErrors = LoadErrorCheck.Find(document, template, targetBlock);
+        var loadErrors = LoadErrorCheck.Find(document, template, targetBlock, index);
         return loadErrors
-            .Concat(LoadErrorCheck.FindUnclosedBlocks(document, targetBlock)
+            .Concat(LoadErrorCheck.FindUnclosedBlocks(document, targetBlock, index)
                 .Where(unclosed => loadErrors.All(e => e.Field != unclosed.Field)))
             .Concat(CheckFormatLimits(template, document, serialized, enums));
     }

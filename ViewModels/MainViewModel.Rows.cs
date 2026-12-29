@@ -184,12 +184,24 @@ public sealed partial class MainViewModel
     /// keep its scroll position.</summary>
     public event Action? RowsReplacing;
 
-    /// <summary>Raised once a rebuild has installed its rows and selection.</summary>
+    /// <summary>Ends the replacement scope, including when a rebuild fails.</summary>
     public event Action? RowsReplaced;
 
-    private void InstallRows(List<EntryRowViewModel> rows)
+    private void WithRowReplacement(Action replace)
     {
-        RowsReplacing?.Invoke();
+        try
+        {
+            RowsReplacing?.Invoke();
+            replace();
+        }
+        finally
+        {
+            RowsReplaced?.Invoke();
+        }
+    }
+
+    private void InstallRows(List<EntryRowViewModel> rows) => WithRowReplacement(() =>
+    {
         SelectionPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
         EndRelatedView();
         _allRows = rows;
@@ -206,8 +218,7 @@ public sealed partial class MainViewModel
         Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
         Editor.IsEnabled = IsRawEditableFor(_selectedRow);
         RefreshDiagnostics();
-        RowsReplaced?.Invoke();
-    }
+    });
 
     private IEnumerable<EntryRowViewModel> FilteredRows()
     {
@@ -304,7 +315,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void RefreshFileRows(GameFile file)
+    private void RefreshFileRows(GameFile file, int editedBlock = -1, LoadErrorCheck.BlockIndex? index = null)
     {
         var previous = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
         if (previous == null) return;
@@ -324,9 +335,12 @@ public sealed partial class MainViewModel
                 row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
         }
 
-        if (file.IsMaterialFile && _activeProfile is { } profile) RefreshRendererNotes(profile, file, resolveImage);
+        if (file.IsMaterialFile && _activeProfile is { } profile)
+            RefreshRendererNotes(profile, file, editedBlock, resolveImage);
         if (file.IsMaterialFile || EffectDependencies.IsSource(file)) RefreshDependentEffects(_activeProfile?.LastEffects, resolveImage);
 
+        var template = _templateService.FindForFile(file.EntryPath);
+        if (template != null) index ??= new(file.Document, template);
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false
         // and the status counts disagree with HasUnsavedChanges.
@@ -337,8 +351,21 @@ public sealed partial class MainViewModel
                 !(entry.PathGroup != null && affected.Contains(entry.PathGroup)) &&
                 !(entry.MaterialGroup != null && affected.Contains(entry.MaterialGroup)) &&
                 !(entry.Rend2Group != null && affected.Contains(entry.Rend2Group))) continue;
-            if (ReferenceEquals(row.Entry.File, file))
-                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+            if (entry.File == file && template != null && index != null)
+            {
+                if (editedBlock >= 0 && entry.BlockIndex != editedBlock && row.TryReuseBlock(index))
+                {
+                    // The first edit changes the modified flag on siblings. Only copies
+                    // with duplicate metadata also need their badges and tooltips refreshed.
+                    if (!entry.HasDuplicates && row.DuplicateDisplay.Length == 0)
+                        continue;
+                }
+                else
+                {
+                    row.Apply(row.Compute(file.Document, index, template, ActiveEnums, Power, resolveImage,
+                        columns: true, checks: true), file.Revision);
+                }
+            }
             row.Refresh();
         }
         RefreshDuplicateDetails();
@@ -368,16 +395,23 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The other renderer's definitions of the edited materials compare themselves with this file.</summary>
-    private void RefreshRendererNotes(GameProfile profile, GameFile file, Func<string, AssetSource?>? resolveImage)
+    private void RefreshRendererNotes(GameProfile profile, GameFile file, int editedBlock,
+        Func<string, AssetSource?>? resolveImage)
     {
         var rows = _allRows.Where(r => r.Entry.File.IsMaterialFile).ToList();
         if (!rows.Exists(r => r.Extension == ".mtr")) return;
-        var names = rows.Where(r => r.Entry.File == file && r.Entry.BlockPath != null)
+        // Form edits leave material names and the replacement file's coverage intact.
+        // Only the edited definition and its other-renderer counterpart can differ.
+        bool Edited(GameEntry entry) => entry.File == file && (editedBlock < 0 || entry.BlockIndex == editedBlock);
+        var names = rows.Where(r => Edited(r.Entry) && r.Entry.BlockPath != null)
             .Select(r => ShaderResolver.Normalize(r.Entry.BlockPath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            if (row.Entry.File != file &&
-                (row.Entry.BlockPath == null || !names.Contains(ShaderResolver.Normalize(row.Entry.BlockPath)))) continue;
+            if (row.Entry.File == file)
+            {
+                if (!Edited(row.Entry)) continue;
+            }
+            else if (row.Entry.BlockPath == null || !names.Contains(ShaderResolver.Normalize(row.Entry.BlockPath))) continue;
             string? before = row.ShadowState;
             row.Entry.RendererNotes = profile.Shaders.CompareRenderers(row.Entry);
             // The caller refreshes the rows of the edited file.

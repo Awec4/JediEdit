@@ -31,7 +31,8 @@ dependency checkbox. **Tab** to the file list and use **Up/Down** to review
 it. Choose **Choose destination…** to continue or **Escape** to cancel.
 
 For the asset browser, press **F6** to reach the toolbar, **Tab** to
-**Assets…** and press **Enter**. Type to filter, then **Tab** past
+**Assets…** and press **Enter**. Type to filter. Press **Enter** to apply the filter immediately
+or wait briefly, then **Tab** past
 **Staged only** to the list. Use **Up/Down** to select an asset and **Tab**
 to reach the available archive and file actions. In the destination dialog
 the filename is selected. Type to rename it or select the entire path to

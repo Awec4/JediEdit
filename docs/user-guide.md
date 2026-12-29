@@ -254,6 +254,8 @@ session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
 
 1. Filter by part of the original or staged game path or the source path.
+   Results update when you pause typing or press **Enter**. The selected asset
+   stays selected if it still matches.
    A move or deletion keeps the filter if the row still matches. Check the source and
    archive entry number before editing. Winner and shadowed labels compare
    whole paths among the loaded sources. The entry grid separately resolves

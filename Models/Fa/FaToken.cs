@@ -20,6 +20,15 @@ public abstract class FaToken
 {
     public abstract FaTokenKind Kind { get; }
 
+    // The document shares one weak reference across indexed tokens. Retained diagnostics
+    // can outlive a raw edit without keeping the whole previous document alive.
+    internal WeakReference<FaDocument>? OffsetOwner { get; set; }
+
+    internal void InvalidateOffsets()
+    {
+        if (OffsetOwner != null && OffsetOwner.TryGetTarget(out var owner)) owner.InvalidateOffsets();
+    }
+
     /// <summary>Exact original text of this token. Concatenating every token's
     /// raw text always reproduces the parsed document byte-for-byte.</summary>
     public abstract string RawText { get; }
@@ -62,6 +71,7 @@ public sealed class FaKeyValueToken : FaToken
 
     public void SetValue(string newValue, bool quoted)
     {
+        InvalidateOffsets();
         if (!HasValue)
         {
             KeySeparator = " ";
@@ -104,9 +114,29 @@ public sealed class FaBlockToken : FaToken
 
     public List<FaToken> Children { get; private set; } = new List<FaToken>();
 
+    internal void ReplaceChildren(List<FaToken> tokens)
+    {
+        InvalidateOffsets();
+        Children.Clear();
+        Children.AddRange(tokens);
+    }
+
+    internal void RemoveChild(FaToken token)
+    {
+        InvalidateOffsets();
+        Children.Remove(token);
+    }
+
+    internal void InsertChild(int index, FaToken token)
+    {
+        InvalidateOffsets();
+        Children.Insert(index, token);
+    }
+
     internal FaBlockToken CopyShell()
     {
         var copy = (FaBlockToken)MemberwiseClone();
+        copy.OffsetOwner = null;
         copy.Children = [];
         return copy;
     }
@@ -136,7 +166,7 @@ public sealed class FaBlockToken : FaToken
         // An inline block can end directly after an existing argument.
         if (index > 0 && Children[index - 1] is FaKeyValueToken { LineEnding.Length: 0 })
             token.LeadingWhitespace = PreferredLineEnding + token.LeadingWhitespace;
-        Children.Insert(index, token);
+        InsertChild(index, token);
         return token;
     }
 
@@ -262,6 +292,7 @@ public sealed class FaListItemToken : FaToken
         }
 
         if (value == Value) return;
+        InvalidateOffsets();
         IsQuoted |= !CanBeUnquoted(value);
         Value = value;
     }

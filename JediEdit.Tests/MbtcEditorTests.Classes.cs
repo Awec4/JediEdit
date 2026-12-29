@@ -257,4 +257,28 @@ public partial class MbtcEditorTests
         Assert.Equal([2], classList.Classes.Select(c => c.Slot));
         Assert.Contains("SubclassesForClass2", file.CurrentText);
     }
+
+    [Fact]
+    public void RemovalNotificationsSeeCurrentClassAndSubclassOffsets()
+    {
+        var path = Write("remove.mbtc", "Classes\n{\n class1 a\n class2 b\n}\n" +
+            "SubclassesForClass2\n{\n subclass1 x\n subclass2 y\n}\n");
+        var profile = TestApp.LoadLoose(path);
+        var file = Assert.Single(profile.Files);
+        var list = BuildForm(profile, file).ClassList!;
+        var second = list.Classes[1];
+        var sub = second.Subclasses[1];
+        int before = file.Document.OffsetOf(second.Token);
+        int during = -1;
+        list.Classes.CollectionChanged += (_, _) => during = file.Document.OffsetOf(second.Token);
+        Assert.True(list.RemoveClass(list.Classes[0]));
+        Assert.True(during < before);
+        Assert.Equal(file.Document.OffsetOf(second.Token), during);
+
+        before = file.Document.OffsetOf(sub.Token);
+        second.Subclasses.CollectionChanged += (_, _) => during = file.Document.OffsetOf(sub.Token);
+        Assert.True(list.RemoveSubclass(second.Subclasses[0]));
+        Assert.True(during < before);
+        Assert.Equal(file.Document.OffsetOf(sub.Token), during);
+    }
 }

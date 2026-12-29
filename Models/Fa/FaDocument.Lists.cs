@@ -12,6 +12,7 @@ public sealed partial class FaDocument
     internal FaListItemToken AddListEntry(FaBlockToken block, Func<string, bool> matches, string key, string value,
         Action<FaToken, FaToken>? replaced = null)
     {
+        InvalidateOffsets();
         string eol = FileLineEnding();
         var scope = block.Children;
         int index = scope.FindLastIndex(t => t is FaListToken list && matches(list.Key));
@@ -69,6 +70,7 @@ public sealed partial class FaDocument
     /// comments goes too, because the game would report it as empty.</summary>
     internal void RemoveListEntry(List<FaToken> scope, FaToken token)
     {
+        InvalidateOffsets();
         if (token is FaKeyValueToken)
         {
             RemoveLine(scope, scope.IndexOf(token));
@@ -114,6 +116,7 @@ public sealed partial class FaDocument
     /// <summary>Swaps two blocks. A missing line break at the end of the file must not join them.</summary>
     internal void SwapBlocks(List<FaToken> scope, FaBlockToken first, FaBlockToken second)
     {
+        InvalidateOffsets();
         string eol = FileLineEnding();
         EndLine(first, eol);
         EndLine(second, eol);

@@ -78,98 +78,146 @@ checked on Linux.
 
 ## Performance follow-ups
 
-Measurements in the [code and plan review](../research/code-and-plans-audit-2026-12-27.md#performance)
-are single-process Debug allocations on the calling thread, not end-to-end UI
-latency. Repeat in Release before setting CI budgets.
+The [December review](../research/code-and-plans-audit-2026-12-27.md#performance)
+used Debug builds. The comparisons below use Release on Windows with .NET 10,
+synthetic inputs and the same machine. Timings use 20 samples after a warm-up.
+Allocation counts are for the calling thread and exclude fixture setup.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| PERF-01 | Ready | S | — | Read archive members without a scratch buffer per member. See [details](#perf-01-archive-reads). |
-| PERF-02 | Ready | S | — | Find block positions in one pass per revision. See [details](#perf-02-block-positions). |
-| PERF-03 | Ready | S | EDIT-01 | Measure only the grid text that can change a width. See [details](#perf-03-grid-measurement). |
-| PERF-04 | Ready | M | — | Skip obsolete asset filters and reference searches. See [details](#perf-04-searches). |
-| PERF-05 | Ready | S | — | Measure backward effect scrubbing and fix it only if it is too slow. See [details](#perf-05-backward-scrubbing). |
-| PERF-06 | Ready | M | — | Refresh only the edited block's row. Split from AUD-03. See [details](#perf-06-row-refresh). |
+| PERF-01 | Done | S | — | Read archive members without a scratch buffer per member. See [details](#perf-01-archive-reads). |
+| PERF-02 | Done | S | — | Find block positions in one pass per revision. See [details](#perf-02-block-positions). |
+| PERF-03 | Done | S | EDIT-01 | Measure only the grid text that can change a width. See [details](#perf-03-grid-measurement). |
+| PERF-04 | Done | M | — | Skip obsolete asset filters and reference searches. See [details](#perf-04-searches). |
+| PERF-05 | Done | S | — | Measure backward effect scrubbing and fix it only if it is too slow. See [details](#perf-05-backward-scrubbing). |
+| PERF-06 | Done | M | — | Refresh only the edited block's row. Split from AUD-03. See [details](#perf-06-row-refresh). |
 
-Measure before and after in Release and record the numbers here. Prefer allocation
-counts and call counters in tests, because times vary between machines.
+Regression tests check results, allocations and call counts. Timing numbers describe
+the local run and can vary across machines. The full Release suite passed all 1,860
+tests with none skipped. Headless Avalonia tests exercised profile changes, column
+sizing and Enter in the asset filter. No manual desktop or GPU check was run.
 
 ### PERF-01 Archive reads
 
-[ReadBounded](../../Services/FileService.cs) allocates 80 KiB for every member, grows a
-`MemoryStream` and copies the result.
+[FileService](../../Services/FileService.cs) allocated 421,160,000 bytes before
+and 5,880,000 after for 5,000 stored 1 KiB members (5,120,000 payload bytes).
+[ArchiveReadTests](../../JediEdit.Tests/ArchiveReadTests.cs) also corrupts the
+central directory in both directions for stored and deflated members. ZIP streams
+can stop at an understated length, so the reader also checks the member CRC.
+Cancellation during the final read discards the result, including for pooled reads.
 
-- [ ] For ZIP entries, read straight into an array of the declared length, then try one
+- [x] For ZIP entries, read straight into an array of the declared length, then try one
   more byte. Report a length that is too small or too large.
-- [ ] For streams of unknown length, rent the scratch buffer from the shared pool.
-- [ ] Never allocate the declared length before checking it against the limit.
-- [ ] Test 5,000 small members, one at the limit, one byte over, a wrong declared length and
+- [x] For streams of unknown length, rent the scratch buffer from the shared pool.
+- [x] Never allocate the declared length before checking it against the limit.
+- [x] Test 5,000 small members, one at the limit, one byte over, a wrong declared length and
   cancellation. Allocation must stay close to the size of the contents.
 
 ### PERF-02 Block positions
 
-[OffsetOf](../../Models/Fa/FaDocument.cs) rebuilds the text before a block on each call. One
-jump calls it once or a few times, so this matters mostly for
-[EDIT-13](editor-improvements.md#edit-13-reference-occurrences), which needs many positions
-per file. Whichever task comes first adds the shared code.
+[OffsetOf](../../Models/Fa/FaDocument.cs) now indexes tokens once for all jumps,
+including future [EDIT-13](editor-improvements.md#edit-13-reference-occurrences)
+queries. Looking up every block allocated 49,900,088 → 166,328 bytes for 500 blocks,
+199,800,088 → 343,752 for 1,000 and 799,600,088 → 471,752 for 2,000.
+[TokenOffsetTests](../../JediEdit.Tests/TokenOffsetTests.cs) compares serialized
+prefixes, including nested tokens and an unclosed block. It also checks direct
+pair and list edits, directive insertion, raw block replacement and line removal
+before the file revision changes. Shared tokens retain their first matching position.
+[MbtcEditorTests](../../JediEdit.Tests/MbtcEditorTests.Classes.cs) checks offsets
+during class and subclass removal notifications.
 
-- [ ] Build a map from token to offset in one pass and keep it until the document changes.
-- [ ] Clear it in every method that changes tokens, and when a raw edit or revert replaces
+- [x] Build a map from token to offset in one pass and keep it until the document changes.
+- [x] Clear it in every method that changes tokens, and when a raw edit or revert replaces
   the document. Read it under the document lock.
-- [ ] Compare the map with the current method for every token of the synthetic fixtures.
-- [ ] Test a CRLF file with a BOM, an insert before the target, a form commit, a raw edit and
+- [x] Compare the map with serialized prefixes for every token of the synthetic fixtures.
+- [x] Test a CRLF file with a BOM, an insert before the target, a form commit, a raw edit and
   a revert. Allocation for 500, 1,000 and 2,000 blocks must grow about linearly.
 
 ### PERF-03 Grid measurement
 
-[EntryGrid](../../Views/EntryGrid.axaml.cs) measures every listed row for each column, also
-when the user has set the width or the maximum is reached. Its static cache never shrinks.
+[EntryGrid](../../Views/EntryGrid.axaml.cs) previously measured three distinct
+strings in a cold Model column with two different values. The
+[headless grid test](../../JediEdit.Tests/KeyboardAccessTests.Grid.cs) counts zero
+with a saved width and one (the header) when the first value has 500 wide ASCII
+letters. The automatic width is still 300 px. Switching to a profile with just the
+short value measures two strings. Switching back drops that value from the cache,
+even when both profile instances use the same settings object. The grid test also
+interrupts a rebuild and checks that later tab changes update the columns.
 
-- [ ] Do not measure a column with a saved width.
-- [ ] Stop at the first value that reaches the maximum.
-- [ ] Keep the cache per grid and clear it on a profile switch. Skip measuring text that is
+- [x] Do not measure a column with a saved width.
+- [x] Stop at the first value that reaches the maximum.
+- [x] Keep the cache per grid and clear it on a profile switch. Skip measuring text that is
   certain to exceed the maximum.
-- [ ] Count measured strings in a test: a saved width, a long first value and ten profile
+- [x] Count measured strings in a test: a saved width, a long first value and ten profile
   switches. Automatic widths must stay the same.
 
 ### PERF-04 Searches
 
-[Asset filters](../../ViewModels/AssetBrowserViewModel.cs) rebuild the row array on the UI
-thread for every character. The [reference index](../../Services/ReferenceIndex.cs) finishes
-each queued search although only the last result is shown.
+With 50,000 stored members, p95 time in the [filter setter](../../ViewModels/AssetBrowserViewModel.cs)
+fell from 4.64 ms to 0.004 ms. This measures handling a keystroke. The 150 ms
+pause and the final filter run are separate. [AssetBrowserTests](../../JediEdit.Tests/AssetBrowserTests.cs)
+checks one update for five quick changes. [AssetReferenceTests](../../JediEdit.Tests/AssetReferenceTests.cs)
+checks one scan per file across cancellation and retry for 100 files, cancellation
+while queued, and a profile change. Canceled queued searches never enumerate
+the files. Selections without reference targets skip the scan. Delayed filter errors
+appear in the browser status, and the next filter can still run.
 
-- [ ] Wait briefly after typing before filtering, and run only the last filter. Keep the
+A separate 100-sample Release run measured 0.002 ms at p95 for typing and
+5.28 ms at p95 to apply the final filter to all 50,000 members (111 matches).
+These are view model timings and exclude layout and painting.
+
+- [x] Wait briefly after typing before filtering, and run only the last filter. Keep the
   selected row when it still matches. **Enter** applies the filter at once.
-- [ ] Pass a cancellation token to `FindAsync`. Cancel while waiting and between files.
-- [ ] Keep files that were already scanned when a search is canceled.
-- [ ] Test the final rows and selection after fast typing, a canceled search followed by a new
+- [x] Pass a cancellation token to `FindAsync`. Cancel while waiting and between files.
+- [x] Keep files that were already scanned when a search is canceled.
+- [x] Test the final rows and selection after fast typing, a canceled search followed by a new
   one, and a profile switch. Count scans, so that no unchanged file is read twice.
-- [ ] Measure typing with 50,000 synthetic members. The 95th percentile should stay below 50 ms.
+- [x] Measure typing with 50,000 synthetic members. The 95th percentile should stay below 50 ms.
 
 ### PERF-05 Backward scrubbing
 
-The slider only sets the [clock](../../Views/PlaybackBar.axaml.cs). The effect
-[seeks](../../Rendering/EffectScene.cs) once per drawn frame, so several pointer events in one
-frame already count as one. A backward seek still replays up to 3,000 steps.
+A seek from 30 s to 29.99 s with 1,000 live copies, repeat delay 100 ms and
+seed 42 had p95 times of 69.92 → 10.31 ms for particles, 59.66 → 11.30 ms
+for tails and 62.64 → 10.73 ms for nested effects. Timings include advancing the
+last 10 ms before each rewind. [EffectNestedTests](../../JediEdit.Tests/EffectNestedTests.cs)
+compares all 29 checkpoints and the first second against continuous playback for
+seeds 5 and 42, including delayed starts and ground interactions. Each second is
+checked at the boundary and 70 ms later.
 
-- [ ] Measure one backward seek near the 30-second limit in Release, for many particles,
+One repeat of the short particle benchmark reached 16.28 ms at p95. A longer
+100-sample run measured 10.31 ms for particles, 2.04 ms for tails and 2.05 ms
+for nested effects. These numbers cover simulation only, excluding rendering.
+
+- [x] Measure one backward seek near the 30-second limit in Release, for many particles,
   trails and nested effects.
-- [ ] If the 95th percentile is below 16 ms, record the numbers and close the task.
-- [ ] Otherwise save the simulator state every second, with a fixed limit, and restart from
+- [x] Check the original 95th percentile against the 16 ms threshold. All three exceeded it.
+- [x] Save the simulator state every second, with a fixed limit, and restart from
   the closest one. Clear the states when the effect, seed or ground changes.
-- [ ] Compare every restored state with a full replay at fixed seeds.
+- [x] Compare every restored state with a full replay at fixed seeds.
 
 ### PERF-06 Row refresh
 
-After a commit, [RefreshFileRows](../../ViewModels/MainViewModel.Rows.cs) recalculates every row
-of the file. The December audit measured 189 ms for a shader with 1,200 materials.
+Changing a stage map in the middle of 1,200 one-stage materials took
+84.00 → 4.30 ms at the median and 320.00 → 12.93 ms at p95, including the form
+commit and raw editor update. [DatEditorTests](../../JediEdit.Tests/DatEditorTests.Blocks.cs)
+compares every row with a rebuild and counts refreshes of a sibling, including
+the creation and removal of a duplicate classname. Pending sibling checks stay
+on the background pass.
 
-- [ ] Measure again first, because the code has changed since. Stop if a commit in
+In a 100-sample Release rerun, commits took 5.23 ms at p95 for the original
+fixture and 7.47 ms for a stage edit with 1,200 matching definitions in each
+of a shader and a material file. [Rend2MaterialTests](../../JediEdit.Tests/Rend2MaterialTests.cs)
+verifies that both renderers show the new difference and unrelated definitions
+retain their previous comparison results. [LoadErrorTests](../../JediEdit.Tests/LoadErrorTests.cs)
+checks that indexed and single-pass diagnostics give the same labels for unclosed
+blocks, including the absolute block number when checking one anonymous block.
+
+- [x] Measure again first, because the code has changed since. Stop if a commit in
   1,200 blocks takes less than 30 ms.
-- [ ] Work out the block list, names and unique keys once per commit.
-- [ ] Recalculate the edited block's row, plus rows whose name, uniqueness or duplicate state
+- [x] Work out the block list, names and unique keys once per commit.
+- [x] Recalculate the edited block's row, plus rows whose name, uniqueness or duplicate state
   changed. A raw edit may still refresh the whole file.
-- [ ] Compare every row with a full rebuild after an edit, a rename that creates or removes a
+- [x] Compare every row with a full rebuild after an edit, a rename that creates or removes a
   duplicate, an added block and a revert.
 
 ## Audit follow-ups

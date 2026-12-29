@@ -174,7 +174,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Scans the selected file for problems (unknown/misspelled keys,
     /// duplicates, invalid values). Runs on selection, commit, raw edit, fix,
     /// revert and row rebuilds.</summary>
-    private void RefreshDiagnostics()
+    private void RefreshDiagnostics(LoadErrorCheck.BlockIndex? index = null)
     {
         var row = _selectedRow;
         if (row == null)
@@ -192,9 +192,9 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        var issues = row.ScanDiagnostics(
-            template, ActiveEnums,
-            template.IsBlockEntries ? row.Entry.ResolveBlock() : null);
+        if (template.IsBlockEntries) index ??= new(row.Entry.File.Document, template);
+        var block = index == null ? null : row.Entry.ResolveBlock(index.Blocks);
+        var issues = row.ScanDiagnostics(template, ActiveEnums, block, index: index);
         DiagnosticIssues = issues;
         DiagnosticRows.Clear();
         foreach (var proxy in issues.Select(i => new DiagnosticIssueProxy(i)))
@@ -259,6 +259,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProfileSettings> Profiles { get; } = new();
 
     public ProfileSettings? ActiveProfileSettings => _activeProfile?.Settings;
+    internal GameProfile? GridProfile => _activeProfile;
 
     public ReactiveCommand<RxVoid, RxVoid> NewProfileCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenPk3sCommand { get; }
@@ -688,7 +689,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private int CountErrors(GameFile file)
     {
         if (_templateService.FindForFile(file.EntryPath) is not { } template) return 0;
-        var blocks = GameEntry.TopLevelBlocks(file.Document);
+        var index = template.IsBlockEntries ? new LoadErrorCheck.BlockIndex(file.Document, template) : null;
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         IEnumerable<EntryRowViewModel> rows = _allRows.Where(r => ReferenceEquals(r.Entry.File, file));
         // Renamed and duplicated outputs have no grid rows in the source profile.
@@ -704,7 +705,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // Entries of one file can report the same file-wide issue.
         return rows
             .SelectMany(r => r.ScanDiagnostics(template, ActiveEnums,
-                template.IsBlockEntries ? r.Entry.ResolveBlock(blocks) : null, resolveImage))
+                index != null ? r.Entry.ResolveBlock(index.Blocks) : null, resolveImage, index))
             .Where(i => i.Severity == DiagnosticSeverity.Error)
             .Distinct()
             .Count();

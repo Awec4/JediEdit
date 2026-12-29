@@ -162,9 +162,7 @@ public sealed class FormRawBlockViewModel : ViewModelBase
             text += eol;
         }
 
-        var tokens = FaParser.ParseFragment(text);
-        _block.Children.Clear();
-        _block.Children.AddRange(tokens);
+        _block.ReplaceChildren(FaParser.ParseFragment(text));
         _original = Value;
         return true;
     }

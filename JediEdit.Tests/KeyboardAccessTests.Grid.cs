@@ -215,4 +215,59 @@ public sealed partial class KeyboardAccessTests
         Assert.Equal(order, vm.Rows); // resizing does not sort
         window.Close();
     });
+
+    [Fact]
+    public Task GridMeasuresOnlyUnsavedWidthsUntilSaturatedAndClearsOnProfileChange() => Run(() =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var grid = new Views.EntryGrid { DataContext = vm };
+        string longText = new('W', 500);
+        var first = Write("a.mbch", $"ClassInfo\n{{\n name A\n model {longText}\n}}\n");
+        var last = Write("b.mbch", "ClassInfo\n{\n name B\n model neverMeasured\n}\n");
+        vm.Settings.GridColumnWidths[".mbch"] = new() { ["origin"] = 260, ["field:model"] = 240 };
+        vm.Open(first, last);
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".mbch");
+        int ModelMeasurements() => grid.MeasuredWidths.Keys.Count(t => t == "Model" || t == longText || t == "neverMeasured");
+        Assert.Equal(0, ModelMeasurements());
+        vm.Settings.GridColumnWidths.Clear();
+        var settings = new Models.Game.ProfileSettings();
+        Models.Game.GameProfile Reload(params string[] paths)
+        {
+            var profile = new Models.Game.GameProfile(settings);
+            new Services.FileService().LoadLooseFiles(profile, paths);
+            return profile;
+        }
+        for (int i = 0; i < 10; i++)
+        {
+            vm.SetActiveProfile(Reload(first, last));
+            Assert.Equal(longText, vm.Rows[0].Model);
+            Assert.Contains("Model", grid.MeasuredWidths.Keys);
+            Assert.Equal(1, ModelMeasurements());
+            var entries = grid.FindControl<DataGrid>("EntriesGrid")!;
+            Assert.Equal(300, GridColumnOf(entries, "Model").Width.Value);
+            vm.SetActiveProfile(Reload(last));
+            Assert.Equal(2, ModelMeasurements());
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task FailedRowInstallationDoesNotSuppressLaterColumnChanges() => Run(() =>
+    {
+        var vm = TestApp.CreateViewModel();
+        vm.Open(Write(SampleClasses.DroneFile, SampleClasses.Drone));
+        vm.FilterText = "no matching rows";
+        var grid = new Views.EntryGrid { DataContext = vm };
+        static void Fail() => throw new InvalidOperationException("Interrupted replacement");
+        int completed = 0;
+        vm.RowsReplaced += () => completed++;
+        vm.RowsReplacing += Fail;
+        Assert.Throws<InvalidOperationException>(vm.RebuildRows);
+        vm.RowsReplacing -= Fail;
+        Assert.Equal(1, completed);
+
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".mbch");
+        Assert.Contains("Model", grid.MeasuredWidths.Keys);
+        return Task.CompletedTask;
+    });
 }

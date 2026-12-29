@@ -108,6 +108,7 @@ public sealed class GameFile
         var document = FaParser.Parse(text, anonymousNestedBlocks: IsMaterialFile,
             CommentsEndWords(Extension), ValuesOnNextLine(Extension), namedBlocks: Extension == ".wpn",
             bracketLists: Extension == ".efx");
+        document.DocumentLock = DocumentLock;
         document.Encoding = Encoding;
         document.BomLength = BomLength;
         return document;
@@ -126,6 +127,8 @@ public sealed class GameFile
     public void ReplaceDocument(FaDocument document)
     {
         using var documentLock = DocumentLock.EnterScope();
+        _document?.InvalidateOffsets();
+        document.DocumentLock = DocumentLock;
         _document = document;
         MarkEdited();
         DocumentReplaced?.Invoke();
@@ -142,6 +145,7 @@ public sealed class GameFile
 
     public void MarkEdited()
     {
+        _document?.InvalidateOffsets();
         Revision++;
         _editedSinceLoad = HasPendingEdits = true;
         _editedBytes = null;
@@ -186,6 +190,7 @@ public sealed class GameFile
     public void RevertToOriginal()
     {
         using var documentLock = DocumentLock.EnterScope();
+        _document?.InvalidateOffsets();
         Revision++;
         _document = null;
         _editedSinceLoad = false;
