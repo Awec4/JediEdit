@@ -31,13 +31,22 @@ public sealed class StatusTextTests : TempFolderTests
             transientStatusLifetime: TimeSpan.FromMilliseconds(30));
         vm.Open(WriteDrone());
 
+        // Wait for the change instead of a fixed time: expiry runs on the thread pool, which
+        // the other tests can keep busy for longer than any short delay.
+        bool shown = false;
+        var expired = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(vm.StatusText)) return;
+            string text = vm.StatusText;
+            if (text == "Saved copy: C:\\out\\x.mbch") shown = true;
+            else if (shown) expired.TrySetResult(text);
+        };
+
         vm.ShowTransientStatus("Saved copy: C:\\out\\x.mbch");
-        Assert.Equal("Saved copy: C:\\out\\x.mbch", vm.StatusText);
 
-        await Task.Delay(300, TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain("Saved copy", vm.StatusText);
-        Assert.Contains("Profile:", vm.StatusText);
+        string after = await expired.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        Assert.Contains("Profile:", after);
     }
 
     [Fact]
