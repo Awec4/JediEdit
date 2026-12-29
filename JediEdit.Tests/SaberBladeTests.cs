@@ -21,10 +21,9 @@ public sealed class SaberBladeTests : TempFolderTests
     public void GlmBladesFollowNumberedBoltsAndAnimatedPose(int count)
     {
         var model = GlmReader.Read(Glm("rig", [Mesh("body", default),
-            .. Enumerable.Range(1, count).Select(i => Tag($"*BLADE{i}", Vector3.UnitZ * i, (i - 1) * 180))]));
-        var skeleton = GlaReader.Read(Gla((Turn(0), default), (Turn(90), Vector3.UnitX)));
-        var scene = ModelPreviewScene.Create(model, gla: skeleton,
-            blades: [.. Enumerable.Range(1, count).Select(i => new SaberBlade(10 * i, i, Vector3.UnitX))]);
+            .. Enumerable.Range(1, count).Select(i => Tag($"*BLADE{i}", Vector3.UnitZ * i, (i - 1) * 180))]), TestContext.Current.CancellationToken);
+        var skeleton = GlaReader.Read(Gla((Turn(0), default), (Turn(90), Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var scene = ModelPreviewScene.Create(model, cancellation: TestContext.Current.CancellationToken, gla: skeleton, blades: [.. Enumerable.Range(1, count).Select(i => new SaberBlade(10 * i, i, Vector3.UnitX))]);
         var animation = Assert.IsType<GlmAnimation>(scene.Glm);
         var vertices = scene.Vertices.ToArray();
         var player = new GlmAnimation.Player(animation);
@@ -48,8 +47,8 @@ public sealed class SaberBladeTests : TempFolderTests
     [Fact]
     public void Md3UsesInterpolatedForwardAndSkipsMissingSecondTag()
     {
-        var model = Md3Reader.Read(Md3ReaderTests.Fixture());
-        var scene = ModelPreviewScene.Create(model, blades: [new(20, 1, Vector3.UnitY), new(30, 2, Vector3.One)]);
+        var model = Md3Reader.Read(Md3ReaderTests.Fixture(), TestContext.Current.CancellationToken);
+        var scene = ModelPreviewScene.Create(model, cancellation: TestContext.Current.CancellationToken, blades: [new(20, 1, Vector3.UnitY), new(30, 2, Vector3.One)]);
         Assert.Contains("tag_blade2", scene.Warnings);
         var vertices = scene.Vertices.ToArray();
         scene.Md3!.WriteVertices(new(0, 1, .5f), vertices);

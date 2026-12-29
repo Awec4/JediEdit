@@ -294,8 +294,8 @@ public sealed class Rend2LightingTests : TempFolderTests
         var session = new PreviewSession(PrototypeMesh.Create());
         var backend = new Recorder();
         session.Open(backend);
-        var lit = MaterialCompiler.Prepare(Compile("{ map gfx/a\nrgbGen lightingDiffuse\n}"), _profile.Textures);
-        var plain = MaterialCompiler.Prepare(Compile("{ map gfx/a\n}"), _profile.Textures);
+        var lit = MaterialCompiler.Prepare(Compile("{ map gfx/a\nrgbGen lightingDiffuse\n}"), _profile.Textures, TestContext.Current.CancellationToken);
+        var plain = MaterialCompiler.Prepare(Compile("{ map gfx/a\n}"), _profile.Textures, TestContext.Current.CancellationToken);
         session.SetPreview(plain, PreviewShape.Sphere, false);
         session.Render(100, 100);
         Assert.True(backend.Frame.Tangents.IsEmpty);

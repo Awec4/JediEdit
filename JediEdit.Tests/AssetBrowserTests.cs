@@ -44,20 +44,20 @@ public sealed class AssetBrowserTests : TempFolderTests
         var notes = Assert.Single(new FileService().LoadPk3(_profile, path).TextFiles);
         notes.ReplaceDocument(FaParser.Parse("new"));
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "notes.txt");
         using (var pending = browser.Inspect())
         {
-            pending.Page(0, default);
+            pending.Page(0, TestContext.Current.CancellationToken);
             Assert.False(pending.CanEdit);
         }
         browser.Selected = browser.Rows.Single(r => r.GamePath.EndsWith(".skin"));
         browser.RenameOrMove("models/b.skin");
         using (var asset = browser.Inspect())
         {
-            asset.Page(0, default);
+            asset.Page(0, TestContext.Current.CancellationToken);
             Assert.True(asset.CanEdit);
-            string original = asset.ReadText(default);
+            string original = asset.ReadText(TestContext.Current.CancellationToken);
             Assert.Equal("é\r\nb\nc\r", original);
             Assert.False(asset.StageText(original));
             Assert.True(asset.StageText(original.Replace("b", "ñ")));
@@ -66,11 +66,11 @@ public sealed class AssetBrowserTests : TempFolderTests
         browser.Duplicate("models/c.skin");
         using (var asset = browser.Inspect())
         {
-            asset.Page(0, default);
-            Assert.Equal("é\r\nñ\nc\r", asset.ReadText(default));
+            asset.Page(0, TestContext.Current.CancellationToken);
+            Assert.Equal("é\r\nñ\nc\r", asset.ReadText(TestContext.Current.CancellationToken));
         }
         string target = Path.Combine(_dir, "output.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         using var archive = ZipFile.OpenRead(target);
         byte[] expected = [0xef, 0xbb, 0xbf, .. "é\r\nñ\nc\r"u8];
         Assert.Equal(expected, Read(archive, "models/b.skin"));
@@ -89,18 +89,18 @@ public sealed class AssetBrowserTests : TempFolderTests
         "A~"u8.CopyTo(bytes.AsSpan(bytes.Length - 3));
         string path = Pack("binary.pk3", ("same", [1]), ("same", bytes));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, true, default);
+        await browser.BrowseAsync(path, true, TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.Member.Index == 2);
         using var asset = browser.Inspect();
         Assert.Equal(2, asset.LastPage);
-        Assert.StartsWith("00000000  00", asset.Page(0, default));
+        Assert.StartsWith("00000000  00", asset.Page(0, TestContext.Current.CancellationToken));
         Assert.False(asset.CanEdit);
         Assert.Throws<OperationCanceledException>(() => asset.Page(1, new CancellationToken(true)));
-        string last = asset.Page(2, default);
+        string last = asset.Page(2, TestContext.Current.CancellationToken);
         Assert.StartsWith("00002000  41 7E 00", last);
         Assert.EndsWith("A~.", last);
-        Assert.StartsWith("00001000  2A", asset.Page(1, default));
-        Assert.Throws<ArgumentOutOfRangeException>(() => asset.Page(3, default));
+        Assert.StartsWith("00001000  2A", asset.Page(1, TestContext.Current.CancellationToken));
+        Assert.Throws<ArgumentOutOfRangeException>(() => asset.Page(3, TestContext.Current.CancellationToken));
         Assert.False(browser.HasChanges);
     }
 
@@ -110,17 +110,17 @@ public sealed class AssetBrowserTests : TempFolderTests
         string path = Pack("probe.pk3", ("early", [0]), ("late", [.. Enumerable.Repeat((byte)65, 4096), 0]),
             ("bad", [0xff, 0xfe, 65]), ("other.dat", "text"u8.ToArray()), ("items.dat", "ok"u8.ToArray()));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, true, default);
+        await browser.BrowseAsync(path, true, TestContext.Current.CancellationToken);
         foreach (var row in browser.Rows)
         {
             browser.Selected = row;
             using var asset = browser.Inspect();
-            asset.Page(0, default);
+            asset.Page(0, TestContext.Current.CancellationToken);
             Assert.Equal(row.GamePath is "late" or "bad" or "items.dat", asset.CanEdit);
             if (!asset.CanEdit)
-                Assert.Throws<InvalidOperationException>(() => asset.ReadText(default));
+                Assert.Throws<InvalidOperationException>(() => asset.ReadText(TestContext.Current.CancellationToken));
             else if (row.GamePath != "items.dat")
-                Assert.Throws<InvalidDataException>(() => asset.ReadText(default));
+                Assert.Throws<InvalidDataException>(() => asset.ReadText(TestContext.Current.CancellationToken));
         }
         Assert.False(browser.HasChanges);
     }
@@ -129,23 +129,23 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task InspectAddedFileRetainsUtf8AcrossAsciiOnlyStagedVersion()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("empty.pk3"), true, default);
+        await browser.BrowseAsync(Pack("empty.pk3"), true, TestContext.Current.CancellationToken);
         Assert.False(browser.CanInspect);
-        await browser.AddAsync(WriteText("external", "é"), "scripts/new.script", default);
+        await browser.AddAsync(WriteText("external", "é"), "scripts/new.script", TestContext.Current.CancellationToken);
         using (var first = browser.Inspect())
         {
-            first.Page(0, default);
-            Assert.Equal("é", first.ReadText(default));
+            first.Page(0, TestContext.Current.CancellationToken);
+            Assert.Equal("é", first.ReadText(TestContext.Current.CancellationToken));
             Assert.True(first.StageText("ascii"));
         }
         using (var second = browser.Inspect())
         {
-            second.Page(0, default);
-            Assert.Equal("ascii", second.ReadText(default));
+            second.Page(0, TestContext.Current.CancellationToken);
+            Assert.Equal("ascii", second.ReadText(TestContext.Current.CancellationToken));
             Assert.True(second.StageText("漢"));
         }
         string target = Path.Combine(_dir, "new.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         using var archive = ZipFile.OpenRead(target);
         Assert.Equal("漢"u8.ToArray(), Read(archive, "scripts/new.script"));
     }
@@ -156,12 +156,12 @@ public sealed class AssetBrowserTests : TempFolderTests
         string path = WriteText("source", "original");
         string input = WriteText("input", "replacement");
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, false, default);
-        await browser.ReplaceAsync(input, default);
+        await browser.BrowseAsync(path, false, TestContext.Current.CancellationToken);
+        await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
         using var asset = browser.Inspect();
-        asset.Page(0, default);
+        asset.Page(0, TestContext.Current.CancellationToken);
         File.AppendAllText(path, "changed");
-        Assert.Throws<IOException>(() => asset.Page(0, default));
+        Assert.Throws<IOException>(() => asset.Page(0, TestContext.Current.CancellationToken));
         using var exclusive = File.Open(input, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
     }
 
@@ -171,25 +171,25 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task RepeatedStagingTracksCurrentBytesAndRestoresOpeningChanges(bool priorChanges)
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("edit.pk3", ("file", "source"u8.ToArray())), true, default);
+        await browser.BrowseAsync(Pack("edit.pk3", ("file", "source"u8.ToArray())), true, TestContext.Current.CancellationToken);
         if (priorChanges)
         {
             browser.RenameOrMove("renamed");
-            await browser.ReplaceAsync(WriteText("input", "replacement"), default);
+            await browser.ReplaceAsync(WriteText("input", "replacement"), TestContext.Current.CancellationToken);
         }
         string details = browser.Selected!.Details;
         using var asset = browser.Inspect();
-        asset.Page(0, default);
-        string original = asset.ReadText(default);
+        asset.Page(0, TestContext.Current.CancellationToken);
+        string original = asset.ReadText(TestContext.Current.CancellationToken);
         Assert.True(asset.StageText("X"));
         Assert.Equal("X", asset.OriginalText);
         Assert.False(asset.StageText("X"));
         Assert.Equal(1L, asset.Length);
-        Assert.StartsWith("00000000  58", asset.Page(0, default));
-        Assert.Equal("X", asset.ReadText(default));
+        Assert.StartsWith("00000000  58", asset.Page(0, TestContext.Current.CancellationToken));
+        Assert.Equal("X", asset.ReadText(TestContext.Current.CancellationToken));
         Assert.True(asset.StageText(original));
         Assert.False(asset.StageText(original));
-        Assert.Equal(original, asset.ReadText(default));
+        Assert.Equal(original, asset.ReadText(TestContext.Current.CancellationToken));
         Assert.Equal(priorChanges, browser.HasChanges);
         Assert.Equal(details, browser.Selected!.Details);
     }
@@ -204,16 +204,16 @@ public sealed class AssetBrowserTests : TempFolderTests
             stream.WriteByte(255);
         }
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, false, default);
+        await browser.BrowseAsync(path, false, TestContext.Current.CancellationToken);
         using (var asset = browser.Inspect())
         {
-            asset.Page(0, default);
+            asset.Page(0, TestContext.Current.CancellationToken);
             Assert.False(asset.CanEdit);
-            Assert.StartsWith("01000000  FF", asset.Page(asset.LastPage, default));
+            Assert.StartsWith("01000000  FF", asset.Page(asset.LastPage, TestContext.Current.CancellationToken));
         }
         File.AppendAllText(path, "changed");
         using var stale = browser.Inspect();
-        Assert.Throws<IOException>(() => stale.Page(0, default));
+        Assert.Throws<IOException>(() => stale.Page(0, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -221,16 +221,16 @@ public sealed class AssetBrowserTests : TempFolderTests
     {
         string path = WriteText("readme", "text");
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, false, default);
+        await browser.BrowseAsync(path, false, TestContext.Current.CancellationToken);
         using (var asset = browser.Inspect())
         {
-            asset.Page(0, default);
-            Assert.Equal("text", asset.ReadText(default));
+            asset.Page(0, TestContext.Current.CancellationToken);
+            Assert.Equal("text", asset.ReadText(TestContext.Current.CancellationToken));
             Assert.Throws<System.Text.EncoderFallbackException>(() => asset.StageText("漢"));
             Assert.True(asset.StageText("café"));
         }
         string target = Path.Combine(_dir, "copy");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.Equal(new byte[] { 99, 97, 102, 233 }, File.ReadAllBytes(target));
         Assert.Equal("text", File.ReadAllText(path));
     }
@@ -245,12 +245,12 @@ public sealed class AssetBrowserTests : TempFolderTests
         var text = Assert.Single(new FileService().LoadPk3(_profile, source).TextFiles);
         text.ReplaceDocument(FaParser.Parse("after\r\n"));
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "info.txt");
         browser.RenameOrMove(@"scripts\briefing.txt");
         browser.Duplicate("scripts/copy.txt");
         browser.Selected = browser.Rows.Single(r => r.GamePath == "textures/old");
-        await browser.ReplaceAsync(WriteText("input", "replacement"), default);
+        await browser.ReplaceAsync(WriteText("input", "replacement"), TestContext.Current.CancellationToken);
         browser.RenameOrMove("textures/new");
         browser.Duplicate("textures/duplicate");
         Assert.False(browser.CanExport);
@@ -258,12 +258,12 @@ public sealed class AssetBrowserTests : TempFolderTests
         browser.Delete();
         Assert.False(browser.CanEditPath);
         Assert.True(browser.CanExport);
-        await browser.AddAsync(WriteText("skin", "model,shader"), "models/test.skin", default);
+        await browser.AddAsync(WriteText("skin", "model,shader"), "models/test.skin", TestContext.Current.CancellationToken);
         Assert.Equal("models/test.skin", browser.Selected?.GamePath);
         Assert.Contains("Delete #4 gone", ReviewText(browser));
         Assert.Contains("info.txt → scripts/briefing.txt", ReviewText(browser));
         string output = Path.Combine(_dir, "edited.pk3");
-        await browser.SaveAsync(output, default);
+        await browser.SaveAsync(output, TestContext.Current.CancellationToken);
         Assert.False(browser.HasChanges);
         Assert.Equal(4, browser.Rows.Count);
         Assert.True(text.HasPendingEdits);
@@ -279,7 +279,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.Equal("model,shader"u8.ToArray(), Read(zip, "models/test.skin"));
         Assert.Equal(intact, Read(zip, "keep"));
         var reopened = new AssetBrowserViewModel(null);
-        await reopened.BrowseAsync(output, true, default);
+        await reopened.BrowseAsync(output, true, TestContext.Current.CancellationToken);
         Assert.Equal(6, reopened.Rows.Count);
         Assert.All(reopened.Rows, r => Assert.Equal("Only copy", r.State));
     }
@@ -290,8 +290,8 @@ public sealed class AssetBrowserTests : TempFolderTests
         string first = Pack("a.pk3", ("path", [1]));
         string second = Pack("z.pk3", ("PATH", [2]));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(first, true, default);
-        await browser.BrowseAsync(second, true, default);
+        await browser.BrowseAsync(first, true, TestContext.Current.CancellationToken);
+        await browser.BrowseAsync(second, true, TestContext.Current.CancellationToken);
         Assert.Equal("Winner", browser.Selected?.Priority);
         browser.Delete();
         Assert.Contains(first, ReviewText(browser));
@@ -303,7 +303,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         browser.Selected = browser.Rows.Single(r => r.Member.Source == second && !r.IsNew);
         browser.Delete();
         string output = Path.Combine(_dir, "new.pk3");
-        await browser.SaveAsync(output, default);
+        await browser.SaveAsync(output, TestContext.Current.CancellationToken);
         using var zip = ZipFile.OpenRead(output);
         Assert.Null(zip.GetEntry("PATH"));
         Assert.Equal(new byte[] { 2 }, Read(zip, "copy"));
@@ -313,9 +313,9 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task VacatedNamesCanBeReusedAndWholeSourceRevertHandlesConflicts()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("a.pk3", ("a", [1])), true, default);
+        await browser.BrowseAsync(Pack("a.pk3", ("a", [1])), true, TestContext.Current.CancellationToken);
         browser.Duplicate("extra");
-        await browser.BrowseAsync(Pack("b.pk3", ("b", [2])), true, default);
+        await browser.BrowseAsync(Pack("b.pk3", ("b", [2])), true, TestContext.Current.CancellationToken);
         var original = browser.Selected!;
         browser.RenameOrMove("moved/b");
         browser.Duplicate("B");
@@ -336,7 +336,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task UnsafeOrConflictingNamesFailBeforeStagingAndCaseOnlyRenameWorks()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("a.pk3", ("a", [1]), ("folder/b", [2])), true, default);
+        await browser.BrowseAsync(Pack("a.pk3", ("a", [1]), ("folder/b", [2])), true, TestContext.Current.CancellationToken);
         foreach (string path in new[] { "", "../x", "a//b", "/x", @"C:\x", "con.txt", "x.", "x ",
                      "a/..", @"folder\B", "FOLDER", "folder/b/sub", "sub/aux.cfg", "bad\nname" })
         {
@@ -347,7 +347,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.False(browser.HasChanges);
         browser.RenameOrMove("A");
         string output = Path.Combine(_dir, "renamed.pk3");
-        await browser.SaveAsync(output, default);
+        await browser.SaveAsync(output, TestContext.Current.CancellationToken);
         using var zip = ZipFile.OpenRead(output);
         Assert.Equal(new byte[] { 1 }, Read(zip, "A"));
         Assert.Null(zip.GetEntry("a"));
@@ -358,19 +358,19 @@ public sealed class AssetBrowserTests : TempFolderTests
     {
         string source = Pack("last.pk3", ("last", [1]));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         browser.Delete();
         string empty = Path.Combine(_dir, "empty.pk3");
-        await browser.SaveAsync(empty, default);
+        await browser.SaveAsync(empty, TestContext.Current.CancellationToken);
         var loaded = new FileService().LoadPk3(_profile, empty);
         Assert.Equal(0, loaded.TotalEntries);
         var reopened = new AssetBrowserViewModel(null);
-        await reopened.BrowseAsync(empty, true, default);
+        await reopened.BrowseAsync(empty, true, TestContext.Current.CancellationToken);
         Assert.True(Assert.Single(reopened.Rows).IsRoot);
         using (var zip = ZipFile.Open(empty, ZipArchiveMode.Update)) zip.CreateEntry("added-elsewhere");
         var stale = new AssetBrowserViewModel(_profile);
-        await stale.LoadAsync(default);
-        await Assert.ThrowsAsync<IOException>(() => stale.AddAsync(WriteText("test", "x"), "new", default));
+        await stale.LoadAsync(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<IOException>(() => stale.AddAsync(WriteText("test", "x"), "new", TestContext.Current.CancellationToken));
         Assert.False(stale.HasChanges);
     }
 
@@ -385,18 +385,18 @@ public sealed class AssetBrowserTests : TempFolderTests
         if (useProfile)
         {
             Assert.Equal(1, new FileService().LoadPk3(_profile, source).TotalEntries);
-            await browser.LoadAsync(default);
+            await browser.LoadAsync(TestContext.Current.CancellationToken);
         }
-        else await browser.BrowseAsync(source, true, default);
+        else await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         Assert.Single(browser.Rows);
         Assert.Throws<InvalidDataException>(() => browser.Duplicate("TEXTURES"));
         Assert.Throws<InvalidDataException>(() => browser.RenameOrMove("extra"));
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            browser.AddAsync(WriteText("input", "hello"), "extra/EMPTY", default));
+            browser.AddAsync(WriteText("input", "hello"), "extra/EMPTY", TestContext.Current.CancellationToken));
         Assert.False(browser.HasChanges);
         browser.Duplicate("textures/allowed");
         string output = Path.Combine(_dir, "out.pk3");
-        await browser.SaveAsync(output, default);
+        await browser.SaveAsync(output, TestContext.Current.CancellationToken);
         using var saved = ZipFile.OpenRead(output);
         Assert.NotNull(saved.GetEntry("textures/"));
         Assert.Equal(new byte[] { 1 }, Read(saved, "textures/allowed"));
@@ -406,17 +406,17 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task AddedAndDuplicatedImportsKeepDistinctDescriptionsAndPayloads()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("empty.pk3"), true, default);
-        await browser.AddAsync(WriteText("source", "one"), "new", default);
+        await browser.BrowseAsync(Pack("empty.pk3"), true, TestContext.Current.CancellationToken);
+        await browser.AddAsync(WriteText("source", "one"), "new", TestContext.Current.CancellationToken);
         Assert.Equal("Add new (replacement)", browser.Selected?.Description);
         browser.Duplicate("copy");
         Assert.Equal("Duplicate", browser.Selected?.State);
         Assert.Equal("Duplicate new → copy (replacement)", browser.Selected?.Description);
-        await browser.ReplaceAsync(WriteText("alt", "two"), default);
+        await browser.ReplaceAsync(WriteText("alt", "two"), TestContext.Current.CancellationToken);
         browser.RenameOrMove("moved");
         Assert.Contains("Duplicate (replacement) new → moved", ReviewText(browser));
         string target = Path.Combine(_dir, "output.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         using var zip = ZipFile.OpenRead(target);
         Assert.Equal("one"u8.ToArray(), Read(zip, "new"));
         Assert.Equal("two"u8.ToArray(), Read(zip, "moved"));
@@ -428,7 +428,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task StructuralEditsKeepMatchingOriginalPathAndSourceFilters(string filter)
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("source.pk3", ("original", [1])), true, default);
+        await browser.BrowseAsync(Pack("source.pk3", ("original", [1])), true, TestContext.Current.CancellationToken);
         browser.Filter = filter;
         browser.ApplyFilter();
         var row = browser.Selected;
@@ -447,7 +447,7 @@ public sealed class AssetBrowserTests : TempFolderTests
             ("same", [4]), ("folder", [5]), ("folder/child", [6]));
         byte[] original = File.ReadAllBytes(source);
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         void Select(string name) => browser.Selected = browser.Rows.Single(r => r.Member.Name == name);
         Select("../bad");
         browser.Delete();
@@ -463,11 +463,11 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.Equal("Ambiguous", browser.Selected?.State);
         browser.RenameOrMove("distinct");
         string target = Path.Combine(_dir, "fixed.pk3");
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
         Select("folder");
         browser.Delete();
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.Equal(original, File.ReadAllBytes(source));
         using var saved = ZipFile.OpenRead(target);
         Assert.Null(saved.GetEntry("../bad"));
@@ -486,10 +486,10 @@ public sealed class AssetBrowserTests : TempFolderTests
         var files = new FileService().LoadPk3(_profile, source).TextFiles;
         files[0].ReplaceDocument(FaParser.Parse("edited"));
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.RenameOrMove("unique.txt");
         string target = Path.Combine(_dir, "out.pk3");
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);
     }
@@ -500,23 +500,23 @@ public sealed class AssetBrowserTests : TempFolderTests
         string path = Pack("empty.pk3");
         new FileService().LoadPk3(_profile, path);
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         Assert.True(browser.CanAdd);
         Assert.False(browser.CanExport);
         Assert.False(browser.CanEditPath);
         string input = WriteText("input", "original");
-        await browser.AddAsync(input, "file", default);
+        await browser.AddAsync(input, "file", TestContext.Current.CancellationToken);
         browser.RenameOrMove("ui/test.menu");
         browser.Duplicate("copy");
         browser.Delete();
         File.AppendAllText(input, "changed");
         string output = Path.Combine(_dir, "new.pk3");
-        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(output, default));
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(output, TestContext.Current.CancellationToken));
         Assert.True(browser.HasChanges);
         Assert.False(File.Exists(output));
         browser.StagedOnly = true;
-        await browser.ReplaceAsync(input, default);
-        await browser.SaveAsync(output, default);
+        await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
+        await browser.SaveAsync(output, TestContext.Current.CancellationToken);
         using var zip = ZipFile.OpenRead(output);
         Assert.Equal("originalchanged"u8.ToArray(), Read(zip, "ui/test.menu"));
         Assert.Null(zip.GetEntry("copy"));
@@ -526,14 +526,14 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task LooseFilesAndDirtyTextCannotBeDeleted()
     {
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.BrowseAsync(WriteText("loose", "a"), false, default);
+        await browser.BrowseAsync(WriteText("loose", "a"), false, TestContext.Current.CancellationToken);
         Assert.False(browser.CanEditPath);
         Assert.Throws<InvalidOperationException>(browser.Delete);
         Assert.Throws<InvalidOperationException>(() => browser.Duplicate("other"));
         string path = Pack("dirty.pk3", ("dirty.txt", "old"u8.ToArray()));
         var file = Assert.Single(new FileService().LoadPk3(_profile, path).TextFiles);
         file.ReplaceDocument(FaParser.Parse("edited"));
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.Member.Archived);
         Assert.Throws<InvalidOperationException>(browser.Delete);
         Assert.False(browser.HasChanges);
@@ -550,16 +550,16 @@ public sealed class AssetBrowserTests : TempFolderTests
         var browser = new AssetBrowserViewModel(_profile);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             browser.LoadAsync(new CancellationToken(true)));
-        await Task.WhenAll(browser.LoadAsync(default), browser.LoadAsync(default));
+        await Task.WhenAll(browser.LoadAsync(TestContext.Current.CancellationToken), browser.LoadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(3, browser.Rows.Count);
-        await browser.ReplaceAsync(loose, default);
+        await browser.ReplaceAsync(loose, TestContext.Current.CancellationToken);
         var staged = browser.Selected;
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(3, browser.Rows.Count);
         Assert.Same(staged, browser.Selected);
         Assert.True(browser.CanRevert);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            browser.BrowseAsync(Path.Combine(_dir, ".", "assets.pk3"), true, default));
+            browser.BrowseAsync(Path.Combine(_dir, ".", "assets.pk3"), true, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -569,10 +569,10 @@ public sealed class AssetBrowserTests : TempFolderTests
     {
         string path = archive ? Pack("a.pk3", ("a", [1])) : WriteText("a", "data");
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(WriteText("first", "first"), false, default);
-        await browser.BrowseAsync(Path.Combine(_dir, ".", Path.GetFileName(path)), archive, default);
+        await browser.BrowseAsync(WriteText("first", "first"), false, TestContext.Current.CancellationToken);
+        await browser.BrowseAsync(Path.Combine(_dir, ".", Path.GetFileName(path)), archive, TestContext.Current.CancellationToken);
         Assert.Equal(Path.GetFullPath(path), browser.Selected?.Member.Source);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.BrowseAsync(path, archive, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.BrowseAsync(path, archive, TestContext.Current.CancellationToken));
         Assert.Equal(2, browser.Rows.Count);
     }
 
@@ -581,7 +581,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     {
         var browser = new AssetBrowserViewModel(null);
         Assert.False(browser.CanReplace);
-        await browser.BrowseAsync(WriteText("input", "old"), false, default);
+        await browser.BrowseAsync(WriteText("input", "old"), false, TestContext.Current.CancellationToken);
         Assert.True(browser.CanReplace);
         var changes = new List<bool>();
         var summaries = new List<string>();
@@ -591,10 +591,10 @@ public sealed class AssetBrowserTests : TempFolderTests
             if (args.PropertyName == nameof(browser.Summary)) summaries.Add(browser.Summary);
         };
         string replacement = WriteText("replacement", "new");
-        await browser.ReplaceAsync(replacement, default);
+        await browser.ReplaceAsync(replacement, TestContext.Current.CancellationToken);
         browser.Revert();
-        await browser.ReplaceAsync(replacement, default);
-        await browser.SaveAsync(Path.Combine(_dir, "copy"), default);
+        await browser.ReplaceAsync(replacement, TestContext.Current.CancellationToken);
+        await browser.SaveAsync(Path.Combine(_dir, "copy"), TestContext.Current.CancellationToken);
         Assert.Equal(new[] { true, false, true, false }, changes);
         Assert.Collection(summaries,
             value => Assert.EndsWith("1 staged", value),
@@ -613,21 +613,21 @@ public sealed class AssetBrowserTests : TempFolderTests
         var file = Assert.Single(new FileService().LoadPk3(_profile, source).TextFiles);
         file.ReplaceDocument(FaParser.Parse("new\r\n"));
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(4, browser.Rows.Count);
         browser.Filter = "ALPHA";
         browser.ApplyFilter();
         Assert.Equal(1, Assert.Single(browser.Rows).Member.Index);
-        await browser.ReplaceAsync(WriteText("one", "first"), default);
+        await browser.ReplaceAsync(WriteText("one", "first"), TestContext.Current.CancellationToken);
         string exported = Path.Combine(_dir, "export");
-        await browser.ExportAsync(exported, default);
+        await browser.ExportAsync(exported, TestContext.Current.CancellationToken);
         Assert.Equal(payload, File.ReadAllBytes(exported));
         browser.Filter = "b.odd";
         browser.ApplyFilter();
-        await browser.ReplaceAsync(WriteText("two", "second"), default);
+        await browser.ReplaceAsync(WriteText("two", "second"), TestContext.Current.CancellationToken);
         Assert.Contains("info.txt", ReviewText(browser));
         string target = Path.Combine(_dir, "output.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.False(browser.HasChanges);
         Assert.True(file.HasPendingEdits);
         Assert.Equal(original, File.ReadAllBytes(source));
@@ -650,13 +650,13 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.Equal(new[] { dat, other }, _profile.Settings.LoosePaths);
         Assert.Empty(_profile.Files);
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
-        await browser.ReplaceAsync(other, default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        await browser.ReplaceAsync(other, TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Last();
-        await browser.ReplaceAsync(dat, default);
-        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(other, default));
+        await browser.ReplaceAsync(dat, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(other, TestContext.Current.CancellationToken));
         string target = Path.Combine(_dir, "copy");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.Equal(File.ReadAllBytes(dat), File.ReadAllBytes(target));
         Assert.Equal("raw", File.ReadAllText(other));
         browser.StagedOnly = true;
@@ -685,13 +685,13 @@ public sealed class AssetBrowserTests : TempFolderTests
         string source = Pack("a.pk3", (first, [1]), ("textures/a.jpg", [2]), (last, [3]));
         new FileService().LoadPk3(_profile, source);
 
-        Assert.Equal([3], new AssetResolver(_profile).ReadBytes("textures/a.tga"));
+        Assert.Equal([3], new AssetResolver(_profile).ReadBytes("textures/a.tga", cancellation: TestContext.Current.CancellationToken));
         // The extension lookup keeps its order: another format is not a duplicate.
         Assert.True(_profile.Assets.TryGetImageSource("textures/a", out var image));
         Assert.Equal(last, image.EntryName);
 
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         var rows = browser.Rows.Where(r => r.State == "Ambiguous").ToArray();
         // Pack writes a folder entry first.
         Assert.Equal([3, 1], rows.Select(r => r.Member.Index));
@@ -705,12 +705,12 @@ public sealed class AssetBrowserTests : TempFolderTests
         string b = WriteText("second/textures/A", "b");
         files.LoadLooseFiles(_profile, [a, b]);
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(Path.GetFullPath(b), browser.Rows[0].Member.Source);
         Assert.Equal("Winner", browser.Rows[0].State);
         string z = Pack("z.pk3", ("textures/a", []));
-        await browser.BrowseAsync(z, true, default);
-        await browser.BrowseAsync(Pack("a.pk3", ("Textures/A", [])), true, default);
+        await browser.BrowseAsync(z, true, TestContext.Current.CancellationToken);
+        await browser.BrowseAsync(Pack("a.pk3", ("Textures/A", [])), true, TestContext.Current.CancellationToken);
         Assert.Equal(z, browser.Rows[0].Member.Source);
         Assert.All(browser.Rows.Skip(1), row => Assert.Equal("Shadowed", row.State));
     }
@@ -719,7 +719,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task UnchangedAndRestoredAmbiguousPathsDoNotIntroduceNewConflicts()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("duplicate.pk3", ("dir/A", [1]), ("dir/a", [2])), true, default);
+        await browser.BrowseAsync(Pack("duplicate.pk3", ("dir/A", [1]), ("dir/a", [2])), true, TestContext.Current.CancellationToken);
         var original = browser.Rows.Single(row => row.GamePath == "dir/A");
         browser.Selected = original;
         browser.RenameOrMove(@"dir\A");
@@ -738,16 +738,16 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task AmbiguousNamesAreIndividuallyExportableButNotReplaceable()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("dup.pk3", ("A", [1]), ("a", [2]), ("a", [3])), true, default);
+        await browser.BrowseAsync(Pack("dup.pk3", ("A", [1]), ("a", [2]), ("a", [3])), true, TestContext.Current.CancellationToken);
         foreach (var row in browser.Rows)
         {
             browser.Selected = row;
             Assert.Equal("Ambiguous", row.State);
             Assert.False(browser.CanReplace);
             string target = Path.Combine(_dir, $"out{row.Member.Index}");
-            await browser.ExportAsync(target, default);
+            await browser.ExportAsync(target, TestContext.Current.CancellationToken);
             Assert.Equal(row.Member.Index, (int)File.ReadAllBytes(target)[0]);
-            await Assert.ThrowsAsync<InvalidDataException>(() => browser.ReplaceAsync(target, default));
+            await Assert.ThrowsAsync<InvalidDataException>(() => browser.ReplaceAsync(target, TestContext.Current.CancellationToken));
         }
     }
 
@@ -756,18 +756,18 @@ public sealed class AssetBrowserTests : TempFolderTests
     {
         string source = Pack("source.pk3", ("original", [1]));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         string change = WriteText("replacement", "new");
-        await browser.ReplaceAsync(change, default);
+        await browser.ReplaceAsync(change, TestContext.Current.CancellationToken);
         string target = Path.Combine(_dir, "out.pk3");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => browser.SaveAsync(target, new CancellationToken(true)));
         var modified = File.GetLastWriteTimeUtc(change);
         File.WriteAllText(change, "alt");
         File.SetLastWriteTimeUtc(change, modified);
-        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, default));
-        await browser.ReplaceAsync(change, default);
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
+        await browser.ReplaceAsync(change, TestContext.Current.CancellationToken);
         File.AppendAllText(source, "changed");
-        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
         Assert.True(browser.CanRevert);
@@ -783,12 +783,12 @@ public sealed class AssetBrowserTests : TempFolderTests
         bytes[name - 46 + 16] ^= 1;
         File.WriteAllBytes(path, bytes);
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(path, true, default);
+        await browser.BrowseAsync(path, true, TestContext.Current.CancellationToken);
         string target = Path.Combine(_dir, "out.pk3");
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.ExportAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.ExportAsync(target, TestContext.Current.CancellationToken));
         browser.Selected = browser.Rows.Last();
-        await browser.ReplaceAsync(WriteText("input", "new"), default);
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await browser.ReplaceAsync(WriteText("input", "new"), TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
@@ -800,16 +800,16 @@ public sealed class AssetBrowserTests : TempFolderTests
         string source = Pack("a.pk3", ("note.txt", "old"u8.ToArray()), ("../escape", []));
         var file = Assert.Single(new FileService().LoadPk3(_profile, source).TextFiles);
         var browser = new AssetBrowserViewModel(_profile);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Filter = "note";
         browser.ApplyFilter();
         string input = WriteText("input", "new");
-        await browser.ReplaceAsync(input, default);
+        await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
         string target = Path.Combine(_dir, "out.pk3");
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         file.ReplaceDocument(FaParser.Parse("dirty"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, default));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.ReplaceAsync(input, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.ReplaceAsync(input, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
     }
 
@@ -831,7 +831,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         // The app opens the browser this way, but the member is not public.
         var browser = (AssetBrowserViewModel)typeof(MainViewModel).GetMethod("CreateAssetBrowser",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(second, [null])!;
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(new[] { sound, texture }.Select(Path.GetFullPath), browser.Rows.Select(r => r.Member.Source).Order());
     }
 
@@ -839,7 +839,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task FastTypingAppliesOnlyLastFilterAndKeepsMatchingSelection()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("many.pk3", ("a.bin", [1]), ("b.bin", [2]), ("c.dat", [3])), true, default);
+        await browser.BrowseAsync(Pack("many.pk3", ("a.bin", [1]), ("b.bin", [2]), ("c.dat", [3])), true, TestContext.Current.CancellationToken);
         var selected = browser.Selected = browser.Rows.Single(r => r.GamePath == "b.bin");
         int changes = 0;
         browser.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(browser.Rows)) changes++; };
@@ -859,7 +859,7 @@ public sealed class AssetBrowserTests : TempFolderTests
     public async Task DelayedFilterReportsFailureAndAcceptsMoreTyping()
     {
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(Pack("filter.pk3", ("a.bin", [1]), ("b.bin", [2])), true, default);
+        await browser.BrowseAsync(Pack("filter.pk3", ("a.bin", [1]), ("b.bin", [2])), true, TestContext.Current.CancellationToken);
         static void Fail(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
         {
             if (args.PropertyName == nameof(AssetBrowserViewModel.Rows))

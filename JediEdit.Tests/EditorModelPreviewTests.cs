@@ -99,7 +99,7 @@ public sealed class EditorModelPreviewTests : TempFolderTests
         Assert.Equal(edited, Assert.Single(Open(target).Files).CurrentText);
         Assert.Equal(Character, Assert.Single(Open(source).Files).CurrentText);
         vm.Active = true;
-        await main.ApplyComparisonRevertAsync(main.CompareChanges(file));
+        await main.ApplyComparisonRevertAsync(main.CompareChanges(file, TestContext.Current.CancellationToken));
         Assert.EndsWith("model_red.skin", vm.Skin);
         Assert.False(file.HasPendingEdits);
         vm.Active = false;

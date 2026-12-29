@@ -38,7 +38,7 @@ public sealed class CombinedPreviewTests : TempFolderTests
         vm.Path = path;
         await vm.Loading;
         var model = Assert.IsType<ModelPreviewScene>(vm.Preview);
-        var geometry = ModelPreviewScene.ShaderGeometry(new(profile), path, default);
+        var geometry = ModelPreviewScene.ShaderGeometry(new(profile), path, TestContext.Current.CancellationToken);
         Assert.Single(model.Surfaces);
         Assert.Equal(model.Surfaces.ToArray(), geometry.Surfaces.ToArray());
         Assert.Equal(model.Vertices.ToArray(), geometry.Vertices.ToArray());
@@ -47,7 +47,7 @@ public sealed class CombinedPreviewTests : TempFolderTests
     [Fact]
     public async Task EffectSettingsRefreshAnInjectedModelWithoutACachedMesh()
     {
-        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture("tag_flash")));
+        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture("tag_flash"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         var vm = new ModelPreviewViewModel((_, _, _) => Task.FromResult(scene));
         vm.SetContext(Profile(), null, active: true);
         vm.Path = "weapon.md3";
@@ -169,11 +169,11 @@ public sealed class CombinedPreviewTests : TempFolderTests
             ? Md3ReaderTests.Fixture(flash ? "tag_flash" : "tag_other", markMuzzle: true)
             : Glm("static", barrel, Tag(flash ? "*flash" : "*other", origin, 180)));
         WriteWeapon(true);
-        var model = GlmReader.Read(Glm("rig", Mesh("body", default), Tag("*r_hand", Vector3.UnitX)));
-        var skeleton = GlaReader.Read(Gla((Turn(0), default), (Turn(90), Vector3.UnitX)));
-        var actor = ModelPreviewScene.Create(model, gla: skeleton);
+        var model = GlmReader.Read(Glm("rig", Mesh("body", default), Tag("*r_hand", Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var skeleton = GlaReader.Read(Gla((Turn(0), default), (Turn(90), Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var actor = ModelPreviewScene.Create(model, cancellation: TestContext.Current.CancellationToken, gla: skeleton);
         Assert.Null(actor.EffectPlacement(0, default));
-        var held = actor.Attach(new(Profile()), path, false, default);
+        var held = actor.Attach(new(Profile()), path, false, TestContext.Current.CancellationToken);
         var player = new GlmAnimation.Player(held.Glm!);
         var vertices = held.Vertices.ToArray();
         int first = actor.Vertices.Length;
@@ -189,7 +189,7 @@ public sealed class CombinedPreviewTests : TempFolderTests
         }
         Assert.NotEqual(held.Vertices.Span[first].Position, vertices[first].Position);
         WriteWeapon(false);
-        var missing = actor.Attach(new(Profile()), path, false, default);
+        var missing = actor.Attach(new(Profile()), path, false, TestContext.Current.CancellationToken);
         Assert.Null(missing.EffectPlacement(0, default));
         Assert.Equal(held.Vertices.ToArray(), missing.Vertices.ToArray());
     }

@@ -415,7 +415,7 @@ public sealed class EffectSceneTests
             Tail { }
             Sound { sounds;[;sound/a;];}
             """);
-        var result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic);
+        var result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic, TestContext.Current.CancellationToken);
         Assert.Equal(2, result.Materials.Length);
         Assert.Equal([0, 1], result.ByPrimitive[0].ToArray());
         Assert.Equal([0], result.ByPrimitive[1].ToArray());
@@ -428,7 +428,7 @@ public sealed class EffectSceneTests
         Assert.DoesNotContain(result.Warnings, w => w.Contains("ntity"));
 
         // Rend2 does not light sprites, so they keep their colour.
-        result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Rend2);
+        result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Rend2, TestContext.Current.CancellationToken);
         pass = result.Materials[0].Passes.Span[0].Definition;
         Assert.Equal((ColourSource.Vertex, null), (pass.Rgb, pass.Lighting));
         Assert.DoesNotContain(result.Warnings, w => w.Contains("light"));
@@ -439,7 +439,7 @@ public sealed class EffectSceneTests
     {
         var profile = new GameProfile(new ProfileSettings { Name = "t" });
         var effect = Read(string.Join("\n", Enumerable.Repeat("Particle {;shaders;[;gfx/none;];}", 5)));
-        var result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic);
+        var result = await EffectMaterials.PrepareAsync(effect, profile, GameRenderer.Classic, TestContext.Current.CancellationToken);
         Assert.StartsWith("Particle 1, Particle 2, Particle 3 and 2 more: 'gfx/none'",
             Assert.Single(result.Warnings, w => w.Contains("useAlpha")));
     }

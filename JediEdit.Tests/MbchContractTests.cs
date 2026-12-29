@@ -234,7 +234,7 @@ public sealed class MbchContractTests : TempFolderTests
         vm.ApplyEditorText(raw);
         Assert.Equal("93", vm.Form!.Field("maxhealth").Value);
         Assert.Equal("93", row.MaxHealth);
-        vm.Form.Commit();
+        vm.Form!.Commit();
         Assert.Equal(Bytes(raw), row.Entry.File.ToBytes());
     }
 

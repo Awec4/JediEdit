@@ -46,7 +46,7 @@ public sealed class AssetReviewTests : TempFolderTests
         foreach (var row in browser.Rows.ToArray())
         {
             browser.Selected = row;
-            await browser.ReplaceAsync(input, default);
+            await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
         }
 
         string target = Path.Combine(_dir, "a_edited.pk3");
@@ -69,7 +69,7 @@ public sealed class AssetReviewTests : TempFolderTests
     {
         string source = Pack("MBII/m.pk3", ("a.bin", "1"));
         var browser = await Browse();
-        await browser.ReplaceAsync(WriteText("input", "2"), default);
+        await browser.ReplaceAsync(WriteText("input", "2"), TestContext.Current.CancellationToken);
 
         string Winner(string target) => Assert.Single(browser.Review(Path.Combine(_dir, target)).Rows).Winners;
         Assert.Equal("Projected winner of a.bin: the output", Winner("MBII/m_edited.pk3"));
@@ -99,7 +99,7 @@ public sealed class AssetReviewTests : TempFolderTests
         Assert.Equal(first, other.Location);
         Assert.Equal("a.bin → a2.bin", Assert.Single(other.Rows).Paths);
 
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.True(browser.HasChanges);
         Select(browser, first, "a2.bin");
         Assert.Empty(browser.Review(Path.Combine(_dir, "next.pk3")).StillStaged);
@@ -138,7 +138,7 @@ public sealed class AssetReviewTests : TempFolderTests
         Assert.Same(file, text.Text);
         Assert.Equal("notes.txt → docs/notes.txt", text.Paths);
         Assert.Equal("3 B → 7 B", text.Size);
-        var comparison = browser.Compare(file, default).AsReadOnly();
+        var comparison = browser.Compare(file, TestContext.Current.CancellationToken).AsReadOnly();
         Assert.NotEmpty(comparison.Changes);
         Assert.False(comparison.CanRevert);
     }
@@ -157,7 +157,7 @@ public sealed class AssetReviewTests : TempFolderTests
         var review = browser.Review(target);
         Assert.False(review.CanSave);
         Assert.Contains(review.Problems, p => p.Contains("class.mbch") && p.Contains("ClassInfo:name"));
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.True(browser.HasChanges);
 
         file.ReplaceDocument(FaParser.Parse("ClassInfo\n{\nname Two\n}\n"));
@@ -170,7 +170,7 @@ public sealed class AssetReviewTests : TempFolderTests
         string source = Pack("a.pk3", ("a.bin", "1"));
         string input = WriteText("input", "2");
         var browser = await Browse();
-        await browser.ReplaceAsync(input, default);
+        await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
         Assert.False(browser.Review(source).CanSave);
         Assert.False(browser.Review(Path.Combine(_dir, "a.zip")).CanSave);
 
@@ -179,17 +179,17 @@ public sealed class AssetReviewTests : TempFolderTests
         var review = browser.Review(target);
         Assert.False(review.CanSave);
         Assert.Contains(input, Assert.Single(review.Rows).Conflict);
-        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<IOException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.True(browser.HasChanges);
 
-        await browser.ReplaceAsync(input, default);
+        await browser.ReplaceAsync(input, TestContext.Current.CancellationToken);
         Assert.True(browser.Review(target).CanSave);
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => browser.SaveAsync(target, canceled.Token));
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.False(browser.HasChanges);
         using var zip = ZipFile.OpenRead(target);
         using var reader = new StreamReader(zip.GetEntry("a.bin")!.Open());
@@ -207,12 +207,12 @@ public sealed class AssetReviewTests : TempFolderTests
         var review = browser.Review(target);
         Assert.False(review.CanSave);
         Assert.Contains("Conflicting archive path", Assert.Single(review.Problems));
-        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
 
         browser.Selected = browser.Rows.Single(r => r.Member.Name == "X.bin");
         browser.Delete();
         Assert.True(browser.Review(target).CanSave);
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public sealed class AssetReviewTests : TempFolderTests
         File.WriteAllText(source, "1");
         _profile.RegisterLooseAsset(source);
         var browser = await Browse();
-        await browser.ReplaceAsync(WriteText("input", "2"), default);
+        await browser.ReplaceAsync(WriteText("input", "2"), TestContext.Current.CancellationToken);
         var row = Assert.Single(browser.Review(Path.Combine(_dir, "MBII", "textures", "a_edited.tga")).Rows);
         Assert.Contains("The output is textures/a_edited.tga in the game.", row.Winners);
         Assert.Contains($"Projected winner of textures/a.tga: {source}", row.Winners);

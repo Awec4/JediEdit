@@ -113,7 +113,7 @@ public sealed class StageStateTests
             }
             """);
         var material = MaterialCompiler.Compile(file.Document.FindBlock("gfx/demo")!);
-        var prepared = MaterialCompiler.Prepare(material, new GameProfile(new ProfileSettings()).Textures);
+        var prepared = MaterialCompiler.Prepare(material, new GameProfile(new ProfileSettings()).Textures, TestContext.Current.CancellationToken);
         var stages = prepared.Passes.Span;
         Assert.Equal(2, stages.Length);
         Assert.Equal(1, stages[0].Definition.Stage);

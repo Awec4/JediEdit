@@ -108,7 +108,7 @@ Invoke-Helper {
     $project = Join-Path $probe 'Probe.csproj'
     [xml]$xml = Get-Content -LiteralPath (Join-Path $root 'JediEdit.Tests/JediEdit.Tests.csproj') -Raw
     foreach ($node in $xml.SelectNodes('//ProjectReference|//PackageReference')) {
-        if ($node.Include -notin 'Microsoft.NET.Test.Sdk','xunit','xunit.runner.visualstudio') {
+        if ($node.Include -notin 'Microsoft.NET.Test.Sdk','xunit.v3.mtp-off','xunit.runner.visualstudio') {
             $null = $node.ParentNode.RemoveChild($node)
         }
     }
@@ -128,7 +128,7 @@ public class Probe
     if ($LASTEXITCODE) { throw 'Could not add probe project' }
 
     Test-Probe SkipCase 0 'PASS 1 tests \| 0 failed \| 1 skipped'
-    Test-Probe HostExit 1 '(?s)FAIL Test run.*(abort|crash)'
+    Test-Probe HostExit 1 '(?s)FAIL Test run.*(abort|crash|FATAL ERROR)'
     $failure = '(?s)FAIL 1 tests \| 1 failed.*Probe.FailCase.*intentional failure'
     Test-Probe FailCase 1 $failure
     if ($PSVersionTable.PSEdition -ne 'Desktop' -and (Get-Command powershell.exe -ErrorAction SilentlyContinue)) {

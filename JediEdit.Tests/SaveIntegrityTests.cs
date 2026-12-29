@@ -64,19 +64,19 @@ public sealed class SaveIntegrityTests : TempFolderTests
             issue => issue.Field.Contains("numBlades"));
 
         var browser = new AssetBrowserViewModel(_profile, templates: templates);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "other.bin");
         browser.RenameOrMove("new.bin");
 
         string target = Path.Combine(_dir, "output.pk3");
-        var refused = await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        var refused = await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.Contains("numBlades", refused.Message);
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);
         Assert.True(sab.HasPendingEdits);
 
         sab.ReplaceDocument(sab.ParseText(Saber1.Replace("numBlades 1", "numBlades 2")));
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
 
         Assert.False(browser.HasChanges);
         Assert.True(sab.HasPendingEdits, "writing a copy leaves the editor document dirty");
@@ -97,12 +97,12 @@ public sealed class SaveIntegrityTests : TempFolderTests
         Assert.False(sab.HasPendingEdits);
 
         var browser = new AssetBrowserViewModel(_profile, templates: TestApp.Templates());
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "other.bin");
         browser.RenameOrMove("new.bin");
 
         string target = Path.Combine(_dir, "output.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
 
         using var archive = ZipFile.OpenRead(target);
         Assert.Equal(Saber9u8(), Read(archive, "x.sab"));
@@ -128,18 +128,18 @@ public sealed class SaveIntegrityTests : TempFolderTests
         bool allow = false;
         var browser = new AssetBrowserViewModel(_profile, templates: templates, countErrors: CountErrors,
             confirm: (_, _) => Task.FromResult(allow));
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "other.bin");
         browser.RenameOrMove("new.bin");
 
         string target = Path.Combine(_dir, "output.pk3");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);
         Assert.True(file.HasPendingEdits);
 
         allow = true;
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         using var archive = ZipFile.OpenRead(target);
         Assert.Contains("maxhealth abc", Encoding.UTF8.GetString(Read(archive, "a.mbch")));
         Assert.Equal(new byte[] { 1 }, Read(archive, "new.bin"));
@@ -154,13 +154,13 @@ public sealed class SaveIntegrityTests : TempFolderTests
         var file = Assert.Single(new FileService().LoadPk3(_profile, source).TextFiles);
         file.ReplaceDocument(file.ParseText(Saber9));
         var browser = new AssetBrowserViewModel(_profile, templates: TestApp.Templates());
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "draft.txt");
         if (duplicate) browser.Duplicate("final.sab");
         else browser.RenameOrMove("final.sab");
 
         string target = Path.Combine(_dir, "output.pk3");
-        var error = await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, default));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.Contains("final.sab", error.Message);
         Assert.Contains("numBlades", error.Message);
         Assert.False(File.Exists(target));
@@ -168,7 +168,7 @@ public sealed class SaveIntegrityTests : TempFolderTests
         Assert.True(file.HasPendingEdits);
 
         file.ReplaceDocument(file.ParseText(Saber1));
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         using var archive = ZipFile.OpenRead(target);
         Assert.Equal(Saber1u8(), Read(archive, "final.sab"));
         Assert.Equal(duplicate, archive.GetEntry("draft.txt") != null);
@@ -190,7 +190,7 @@ public sealed class SaveIntegrityTests : TempFolderTests
         foreach (var file in _profile.Files)
             file.ReplaceDocument(file.ParseText("ClassInfo\n{\n\tname a\n\tmaxhealth abc\n}\n"));
         var browser = vm.CreateAssetBrowser();
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         for (int i = 0; i < 10; i++)
         {
             browser.Selected = browser.Rows.Single(r => r.GamePath == $"draft{i}.txt");
@@ -198,7 +198,7 @@ public sealed class SaveIntegrityTests : TempFolderTests
         }
 
         string target = Path.Combine(_dir, "output.pk3");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.NotNull(message);
         Assert.Equal(8, message.Split('\n').Count(line => line.Contains(".mbch:")));
         Assert.Contains("...and 2 more.", message);
@@ -525,12 +525,12 @@ public sealed class SaveIntegrityTests : TempFolderTests
             ("dir/", []), ("dir/b.bin", [7]));
         new FileService().LoadPk3(_profile, source);
         var browser = new AssetBrowserViewModel(_profile, templates: TestApp.Templates());
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "a.txt");
         browser.RenameOrMove("c.txt");
 
         string target = Path.Combine(_dir, "out.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
 
         using var archive = ZipFile.OpenRead(target);
         Assert.Contains(archive.Entries, e => e.FullName == "empty/");
@@ -884,7 +884,7 @@ public sealed class SaveIntegrityTests : TempFolderTests
         sab.ReplaceDocument(sab.ParseText(Saber1.Replace("numBlades 1", "numBlades 2")));
 
         var browser = new AssetBrowserViewModel(_profile, templates: TestApp.Templates());
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         browser.Selected = browser.Rows.Single(r => r.GamePath == "other.bin");
         browser.RenameOrMove("new.bin");
 
@@ -893,7 +893,7 @@ public sealed class SaveIntegrityTests : TempFolderTests
         BumpMtime(source);
 
         string target = Path.Combine(_dir, "output.pk3");
-        var refused = await Assert.ThrowsAnyAsync<IOException>(() => browser.SaveAsync(target, default));
+        var refused = await Assert.ThrowsAnyAsync<IOException>(() => browser.SaveAsync(target, TestContext.Current.CancellationToken));
         Assert.Contains("changed", refused.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(File.Exists(target));
         Assert.True(browser.HasChanges);

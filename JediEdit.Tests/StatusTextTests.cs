@@ -34,7 +34,7 @@ public sealed class StatusTextTests : TempFolderTests
         vm.ShowTransientStatus("Saved copy: C:\\out\\x.mbch");
         Assert.Equal("Saved copy: C:\\out\\x.mbch", vm.StatusText);
 
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("Saved copy", vm.StatusText);
         Assert.Contains("Profile:", vm.StatusText);

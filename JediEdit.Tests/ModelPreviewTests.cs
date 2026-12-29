@@ -44,8 +44,8 @@ public sealed class ModelPreviewTests
     [Fact]
     public void PreviewFitsIndexedFirstPoseAndKeepsUvs()
     {
-        var model = Md3Reader.Read(Md3ReaderTests.Fixture());
-        var scene = ModelPreviewScene.Create(model);
+        var model = Md3Reader.Read(Md3ReaderTests.Fixture(), TestContext.Current.CancellationToken);
+        var scene = ModelPreviewScene.Create(model, TestContext.Current.CancellationToken);
         Assert.Equal(6, scene.Vertices.Length);
         Assert.Equal(2, scene.FrameCount);
         Assert.All(scene.Vertices.ToArray(), vertex => Assert.InRange(vertex.Position.Length(), 0, 1.501f));
@@ -54,7 +54,7 @@ public sealed class ModelPreviewTests
         Assert.True(vertices[1].Position.Y > vertices[0].Position.Y);
         Assert.Equal(vertices[1], vertices[4]);
         Assert.Empty(scene.Warnings);
-        var empty = ModelPreviewScene.Create(model with { Surfaces = [] });
+        var empty = ModelPreviewScene.Create(model with { Surfaces = [] }, TestContext.Current.CancellationToken);
         Assert.True(empty.Vertices.IsEmpty);
         Assert.Contains("No drawable triangles", empty.Summary);
     }

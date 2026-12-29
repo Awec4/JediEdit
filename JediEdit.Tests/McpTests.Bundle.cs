@@ -117,9 +117,9 @@ public sealed partial class McpTests
         var vm = TestApp.CreateViewModel(pickSaveTarget: (_, _, _) => Task.FromResult<string?>(output));
         var profile = vm.Open(source, nested, image);
         var file = profile.Files.First(f => f.FileName == "root.efx");
-        var plain = await vm.PreviewPackageAsync(file, PackageBundle.GamePath(file), false);
+        var plain = await vm.PreviewPackageAsync(file, PackageBundle.GamePath(file), false, TestContext.Current.CancellationToken);
         Assert.Single(plain.Members);
-        var plan = await vm.PreviewPackageAsync(file, root.Path, true);
+        var plan = await vm.PreviewPackageAsync(file, root.Path, true, TestContext.Current.CancellationToken);
         Assert.Equal(3, plan.Members.Count);
         Assert.False(File.Exists(output));
         File.WriteAllText(image, "different");

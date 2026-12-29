@@ -65,7 +65,7 @@ public sealed class GlmReaderTests
     {
         var data = Fixture();
         var original = data.ToArray();
-        var model = GlmReader.Read(data);
+        var model = GlmReader.Read(data, TestContext.Current.CancellationToken);
         Assert.Equal(original, data);
         Assert.Empty(model.Warnings);
         Assert.Equal("models/test/rig.gla", model.GlaPath);
@@ -83,11 +83,11 @@ public sealed class GlmReaderTests
         Assert.Equal(2 * Vector3.UnitX, body.Vertices[1].Position);
         Assert.Equal(new[] { 7, 0, 3, 6 }, body.Weights[0].Select(w => w.BoneIndex));
         Assert.Equal(new[] { 513, 258, 3, 249 }, body.Weights[0].Select(w => (int)MathF.Round(w.Weight * 1023)));
-        var scene = ModelPreviewScene.Create(model);
+        var scene = ModelPreviewScene.Create(model, TestContext.Current.CancellationToken);
         Assert.Equal(3, scene.Vertices.Length);
         Assert.True(scene.Vertices.Span[2].Position.Z < scene.Vertices.Span[0].Position.Z);
         Set(data, Root + 64, 0x102);
-        Assert.True(ModelPreviewScene.Create(GlmReader.Read(data)).Vertices.IsEmpty);
+        Assert.True(ModelPreviewScene.Create(GlmReader.Read(data, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken).Vertices.IsEmpty);
     }
 
     [Fact]
@@ -97,13 +97,13 @@ public sealed class GlmReaderTests
         Set(data, Lod, End - Lod - 12);
         Set(data, Packed, unchecked((int)0x80d00020));
         Set(data, Packed + 4, 0);
-        var model = GlmReader.Read(data);
+        var model = GlmReader.Read(data, TestContext.Current.CancellationToken);
         Assert.Equal(2, model.Warnings.Length);
         Assert.Equal(new[] { 0.25f, 0.75f, 0f }, model.Surfaces[0].Weights[0].Select(w => w.Weight));
         data[Packed + 6] = 1;
-        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data));
+        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data, TestContext.Current.CancellationToken));
         data[Packed + 4] = 2;
-        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data));
+        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public sealed class GlmReaderTests
     {
         var data = Fixture();
         Set(data, offset, value);
-        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data));
+        Assert.Throws<InvalidDataException>(() => GlmReader.Read(data, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class GlmReaderTests
     {
         var data = Fixture();
         for (int i = 0; i < data.Length; i++)
-            Assert.Throws<InvalidDataException>(() => GlmReader.Read(data.AsSpan(0, i)));
+            Assert.Throws<InvalidDataException>(() => GlmReader.Read(data.AsSpan(0, i), TestContext.Current.CancellationToken));
         Assert.Throws<OperationCanceledException>(() => GlmReader.Read(data, new CancellationToken(true)));
     }
 
@@ -175,22 +175,22 @@ public sealed class GlmReaderTests
     [Fact]
     public void Md3AndGlmPreviewsShareScaleAndOrientation()
     {
-        var md3 = Md3Reader.Read(Md3ReaderTests.Fixture());
+        var md3 = Md3Reader.Read(Md3ReaderTests.Fixture(), TestContext.Current.CancellationToken);
         // Compare identical static bounds. An animated MD3 fits all poses together.
         md3 = md3 with
         {
             Frames = [md3.Frames[0]],
             Surfaces = [.. md3.Surfaces.Select(s => s with { Frames = [s.Frames[0]] })]
         };
-        Assert.False(ModelPreviewScene.Create(md3).CanPlay);
+        Assert.False(ModelPreviewScene.Create(md3, TestContext.Current.CancellationToken).CanPlay);
         var parts = md3.Surfaces.Select(s => s.Frames[0].Select(v => new Vector3(v.Position.Y, -v.Position.X, v.Position.Z)).ToArray())
             .Select((v, i) => new ModelFixtures.Part($"part{i}", v[0], v[1], v[2])).ToArray();
-        var glm = GlmReader.Read(ModelFixtures.Glm("models/test/rig", parts));
+        var glm = GlmReader.Read(ModelFixtures.Glm("models/test/rig", parts), TestContext.Current.CancellationToken);
 
         // Both are triangle lists, but the MD3 fixture winds its triangles differently.
         static IEnumerable<string> Corners(ModelPreviewScene scene) => scene.Vertices.ToArray()
             .Select(v => $"{v.Position.X:F2} {v.Position.Y:F2} {v.Position.Z:F2}").Order();
         Assert.Equal(6, glm.Surfaces.Sum(s => s.Indices.Length));
-        Assert.Equal(Corners(ModelPreviewScene.Create(md3)), Corners(ModelPreviewScene.Create(glm)));
+        Assert.Equal(Corners(ModelPreviewScene.Create(md3, TestContext.Current.CancellationToken)), Corners(ModelPreviewScene.Create(glm, TestContext.Current.CancellationToken)));
     }
 }

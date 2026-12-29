@@ -48,7 +48,7 @@ public sealed partial class KeyboardAccessTests
         var tabs = Find<TabControl>(window, t => t.Name == "EditorTabs");
         Assert.Same(Find<TabItem>(window, t => t.Name == "FormTab"), tabs.SelectedItem);
         var field = vm.Form!.Field("maxhealth");
-        Assert.Same(vm.Form.Sections.Single(s => s.Fields.Contains(field)), vm.Form.SelectedTab);
+        Assert.Same(vm.Form!.Sections.Single(s => s.Fields.Contains(field)), vm.Form.SelectedTab);
         var focused = window.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.IsFocused);
         Assert.NotNull(focused);
         Assert.True(FocusBelongsTo(focused!, field), $"Focus is on {focused!.GetType().Name}, not the maxhealth editor");

@@ -67,7 +67,7 @@ public sealed class GlaReaderTests : TempFolderTests
         data[Frames + 6] = 0;
         data[Frames + 9] = 1;
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(Pool + 14 + 8), 32768 + 4 * 64);
-        var pose = new SkeletalPose(GlaReader.Read(data));
+        var pose = new SkeletalPose(GlaReader.Read(data, TestContext.Current.CancellationToken));
         var bones = new Matrix4x4[2];
         pose.Evaluate(default, bones);
         Assert.All(bones, matrix => Assert.Equal(Matrix4x4.Identity, matrix));
@@ -83,10 +83,10 @@ public sealed class GlaReaderTests : TempFolderTests
     public void PlayerUsesFixedFitAndPreservesSurfaceOrderAcrossFrames()
     {
         var mesh = GlmReader.Read(ModelFixtures.Glm("rig", ModelFixtures.Mesh("body", Vector3.Zero),
-            ModelFixtures.Tag("*hand", Vector3.Zero), ModelFixtures.Mesh("head", Vector3.UnitZ)));
+            ModelFixtures.Tag("*hand", Vector3.Zero), ModelFixtures.Mesh("head", Vector3.UnitZ)), TestContext.Current.CancellationToken);
         var gla = GlaReader.Read(ModelFixtures.Gla((Quaternion.Identity, Vector3.UnitX),
-            (Quaternion.Identity, 3 * Vector3.UnitX)));
-        var scene = ModelPreviewScene.Create(mesh, gla: gla);
+            (Quaternion.Identity, 3 * Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var scene = ModelPreviewScene.Create(mesh, cancellation: TestContext.Current.CancellationToken, gla: gla);
         Assert.True(scene.CanPlay);
         Assert.Equal(6, scene.Vertices.Length);
         var player = new GlmAnimation.Player(scene.Glm!);
@@ -111,7 +111,7 @@ public sealed class GlaReaderTests : TempFolderTests
         var child = GlaReader.ReadFrame(data, 2, 1)[1];
         Assert.Equal(new Vector3(-3, 0, 0), Vector3.Transform(Vector3.UnitX, child));
         var matrices = new Matrix4x4[2];
-        new SkeletalPose(GlaReader.Read(data)).Evaluate(new(0, 1, .5f), matrices);
+        new SkeletalPose(GlaReader.Read(data, TestContext.Current.CancellationToken)).Evaluate(new(0, 1, .5f), matrices);
         Assert.True(Vector3.Distance(new(0, 2, 0), Vector3.Transform(Vector3.UnitX, matrices[1])) < 1e-5f);
     }
 
@@ -132,7 +132,7 @@ public sealed class GlaReaderTests : TempFolderTests
     public void LocalSamplesAndBindMatricesPreserveBoneIndices()
     {
         var data = Fixture();
-        var animation = GlaReader.Read(data);
+        var animation = GlaReader.Read(data, TestContext.Current.CancellationToken);
         Assert.Equal(2, animation.FrameCount);
         var hand = animation.Bones[1];
         Assert.Equal("hand", hand.Name);
@@ -173,7 +173,7 @@ public sealed class GlaReaderTests : TempFolderTests
         Int(data, joint + 172, 1);
         data[frames + 3] = 2;
         data[frames + 6] = 1;
-        Assert.Equal(new[] { 0, 2, 1 }, GlaReader.Read(data).ParentFirst);
+        Assert.Equal(new[] { 0, 2, 1 }, GlaReader.Read(data, TestContext.Current.CancellationToken).ParentFirst);
         Assert.Equal(-2 * Vector3.UnitX, GlaReader.ReadFrame(data, 3, 0)[1].Translation);
     }
 
@@ -193,7 +193,7 @@ public sealed class GlaReaderTests : TempFolderTests
     {
         var data = Fixture();
         Int(data, offset, value);
-        Assert.Throws<InvalidDataException>(() => GlaReader.Read(data));
+        Assert.Throws<InvalidDataException>(() => GlaReader.Read(data, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -206,7 +206,7 @@ public sealed class GlaReaderTests : TempFolderTests
         var data = Fixture();
         data[offset] = 255;
         if (offset >= Pool) Array.Clear(data, offset, 8);
-        var animation = GlaReader.Read(data);
+        var animation = GlaReader.Read(data, TestContext.Current.CancellationToken);
         Assert.Equal(Vector3.Zero, animation.Sample(0)[1].Translation);
         Assert.Throws<InvalidDataException>(() => animation.Sample(1));
     }
@@ -216,22 +216,22 @@ public sealed class GlaReaderTests : TempFolderTests
     {
         var profile = new GameProfile(new ProfileSettings());
         var resolver = new AssetResolver(profile);
-        Assert.Throws<FileNotFoundException>(() => resolver.ResolveGla(Hero));
+        Assert.Throws<FileNotFoundException>(() => resolver.ResolveGla(Hero, TestContext.Current.CancellationToken));
         string path = Path.Combine(_dir, "test.pk3");
         using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
         using (var stream = archive.CreateEntry(Hero.GlaPath).Open())
             stream.Write(Fixture());
         profile.Assets.AddFromArchiveEntry(Hero.GlaPath, path);
-        var first = resolver.ResolveGla(Hero);
-        var second = new AssetResolver(profile).ResolveGla(Hero with { Name = "other", AnimationName = Hero.GlaPath });
+        var first = resolver.ResolveGla(Hero, TestContext.Current.CancellationToken);
+        var second = new AssetResolver(profile).ResolveGla(Hero with { Name = "other", AnimationName = Hero.GlaPath }, TestContext.Current.CancellationToken);
         Assert.Same(first, second);
         var idle = first.Sample(0);
         Assert.Equal(2 * Vector3.UnitX, second.Sample(1)[1].Translation);
         Assert.Equal(Vector3.Zero, idle[0].Translation);
-        Assert.Throws<InvalidDataException>(() => resolver.ResolveGla(Hero with { BoneCount = 1 }));
+        Assert.Throws<InvalidDataException>(() => resolver.ResolveGla(Hero with { BoneCount = 1 }, TestContext.Current.CancellationToken));
         Assert.Throws<OperationCanceledException>(() => resolver.ResolveGla(Hero, new CancellationToken(true)));
         profile.UpdateSettings(new ProfileSettings());
-        Assert.NotSame(first, resolver.ResolveGla(Hero));
+        Assert.NotSame(first, resolver.ResolveGla(Hero, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -241,11 +241,11 @@ public sealed class GlaReaderTests : TempFolderTests
         var resolver = new AssetResolver(profile);
         string path = WriteText(Hero.GlaPath, "");
         File.WriteAllBytes(path, Fixture());
-        var first = resolver.ResolveGla(Hero);
+        var first = resolver.ResolveGla(Hero, TestContext.Current.CancellationToken);
         File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
-        Assert.NotSame(first, resolver.ResolveGla(Hero));
-        var updated = resolver.ResolveGla(Hero);
+        Assert.NotSame(first, resolver.ResolveGla(Hero, TestContext.Current.CancellationToken));
+        var updated = resolver.ResolveGla(Hero, TestContext.Current.CancellationToken);
         new Services.FileService().LoadLooseFiles(profile, [path]);
-        Assert.NotSame(updated, resolver.ResolveGla(Hero));
+        Assert.NotSame(updated, resolver.ResolveGla(Hero, TestContext.Current.CancellationToken));
     }
 }

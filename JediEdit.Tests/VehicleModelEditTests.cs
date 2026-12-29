@@ -59,7 +59,7 @@ public sealed class VehicleModelEditTests : TempFolderTests
         edit.Save(target);
         using var zip = ZipFile.OpenRead(target);
         Assert.Single(zip.Entries);
-        Assert.Equal("r_wing1_Body", GlmReader.Read(Read(zip, ModelPath)).Surfaces[1].Name);
+        Assert.Equal("r_wing1_Body", GlmReader.Read(Read(zip, ModelPath), TestContext.Current.CancellationToken).Surfaces[1].Name);
         Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(_root.FullName, ModelPath)));
         for (int i = 0; i < 3; i++) edit.Undo();
         Assert.False(edit.Modified);

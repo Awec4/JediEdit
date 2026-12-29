@@ -37,7 +37,7 @@ public sealed class MaterialAnimationTests
             string path = Path.Combine(dir.FullName, "blue frame.png");
             File.WriteAllBytes(path, GameImageDecoder.EncodePng(1, 1, [0, 0, 255, 255]));
             var material = Compile("AnImMaP  2 $whiteimage \"blue frame.png\" missing // original");
-            var surface = MaterialCompiler.Prepare(material, _profile.Textures);
+            var surface = MaterialCompiler.Prepare(material, _profile.Textures, TestContext.Current.CancellationToken);
             var pass = surface.Passes.Span[0];
             File.Delete(path);
             Assert.Contains("Frame 3", pass.Diagnostic);

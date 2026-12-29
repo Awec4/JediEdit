@@ -80,7 +80,7 @@ public sealed class PreviewSessionTests
     [Fact]
     public void ShaderOnModelUsesMeshWindingAndKeepsTheMaterialClock()
     {
-        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture()));
+        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         var session = new PreviewSession(PrototypeMesh.Create());
         var backend = new RecordingBackend();
         var surface = new PreparedMaterial(VisibleFaces.Front, default);

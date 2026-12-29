@@ -75,7 +75,7 @@ public sealed class AssetTargetTests : TempFolderTests
         vm.SetActiveProfile(_profile);
         vm.RebuildRows();
         var browser = vm.CreateAssetBrowser();
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
 
         var target = await Choose(browser, r => r.GamePath == "notes.txt" && r.Member.Source == first);
         AssetTarget? shown = null;
@@ -122,7 +122,7 @@ public sealed class AssetTargetTests : TempFolderTests
         string session = Path.Combine(_dir, "session.pk3");
         using (var zip = ZipFile.Open(session, ZipArchiveMode.Create)) zip.CreateEntry("session.txt");
         var browser = await Browse();
-        await browser.BrowseAsync(session, true, default);
+        await browser.BrowseAsync(session, true, TestContext.Current.CancellationToken);
         var target = await Choose(browser, r => r.GamePath == "session.txt");
         Assert.Equal(AssetEditorKind.Blocked, target.Kind);
         Assert.Contains("profile first", target.Reason);
@@ -141,7 +141,7 @@ public sealed class AssetTargetTests : TempFolderTests
     {
         Pack("a.pk3", ("notes.txt", "one"u8.ToArray()));
         var browser = new AssetBrowserViewModel(_profile, hasEntry: _ => false);
-        await browser.LoadAsync(default);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
         var target = await Choose(browser, r => r.GamePath == "notes.txt");
         Assert.Equal(AssetEditorKind.Inspector, target.Kind);
         Assert.Contains("no row", target.Reason);

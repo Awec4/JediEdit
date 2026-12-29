@@ -23,6 +23,8 @@ Invoke-Helper {
     $env:JEDIEDIT_SHOT_ROW = $Row
     $env:JEDIEDIT_SHOT_SECTION = $Section
     try {
+        # Windows PowerShell turns native stderr into error records, which Stop would make terminating.
+        if ($PSVersionTable.PSVersion.Major -eq 5) { $ErrorActionPreference = 'Continue' }
         dotnet (Join-Path $PSScriptRoot 'Screenshots/bin/Debug/net10.0/Screenshots.dll') $root (Join-Path $logs 'screenshots') `
             $Theme $Width $Height ($View -join ',') @files
         exit $LASTEXITCODE

@@ -49,11 +49,11 @@ public sealed class FileComparisonTests
         var left = FileOf("flags wp_one | wp_two\r\n");
         var right = FileOf("// edited");
         var before = left.RawBytes.ToArray();
-        Assert.NotEmpty(FileComparison.Create(new(left), new(right)).Changes);
+        Assert.NotEmpty(FileComparison.Create(new(left), new(right), TestContext.Current.CancellationToken).Changes);
         Assert.False(left.HasPendingEdits);
         Assert.Equal(before, left.RawBytes);
         left.ReplaceDocument(left.ParseText("// edited"));
-        Assert.Empty(FileComparison.Create(new(left), new(right)).Changes);
+        Assert.Empty(FileComparison.Create(new(left), new(right), TestContext.Current.CancellationToken).Changes);
         Assert.True(left.HasPendingEdits);
         Assert.Equal(before, left.RawBytes);
     }
@@ -71,7 +71,7 @@ public sealed class FileComparisonTests
         Assert.False(vm.ShowDuplicatesTab);
         vm.Editor.Text = "// new\r\n// keep\r\n";
         vm.CommitPendingEditorEdits();
-        var result = FileComparison.CompareOriginal(file);
+        var result = FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken);
         Assert.Equal("// old", result.Left.Lines[0].Text);
         Assert.Equal("// new", result.Right.Lines[0].Text);
         Assert.Contains("· BOM ·", result.Left.Metadata);
@@ -79,7 +79,7 @@ public sealed class FileComparisonTests
         Assert.True(file.HasPendingEdits);
         Assert.Equal(loaded, file.RawBytes);
         vm.RevertAllUnsavedChanges();
-        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
+        Assert.Empty(FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken).Changes);
         Assert.False(file.HasPendingEdits);
     }
 
@@ -87,14 +87,14 @@ public sealed class FileComparisonTests
     public void CompareOriginal_UsesWholeFileAndStartsFromTheLastOverwrite()
     {
         var file = FileOf("one { }\ntwo { }\n", "a.shader");
-        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
+        Assert.Empty(FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken).Changes);
         Assert.False(file.HasPendingEdits);
         file.ReplaceDocument(file.ParseText("one { }\nsecond { }\n"));
-        Assert.Equal("second { }", FileComparison.CompareOriginal(file).Right.Lines[1].Text);
+        Assert.Equal("second { }", FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken).Right.Lines[1].Text);
         file.MarkSaved(file.ToBytes());
-        Assert.Empty(FileComparison.CompareOriginal(file).Changes);
+        Assert.Empty(FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken).Changes);
         file.ReplaceDocument(file.ParseText("first { }\nsecond { }\n"));
-        var diff = FileComparison.CompareOriginal(file);
+        var diff = FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken);
         Assert.Equal(new[] { "one { }", "second { }" }, diff.Left.Lines.Select(l => l.Text));
         Assert.Equal(new[] { "first { }", "second { }" }, diff.Right.Lines.Select(l => l.Text));
         Assert.True(file.HasPendingEdits);
@@ -151,7 +151,7 @@ public sealed class FileComparisonTests
         await vm.TrySelectRowAsync(vm.Rows.First());
         vm.DuplicatesActive = true;
         var item = Assert.Single(vm.DuplicateItems);
-        var comparison = FileComparison.Create(vm.SelectedRow!.Entry, item.Row.Entry);
+        var comparison = FileComparison.Create(vm.SelectedRow!.Entry, item.Row.Entry, TestContext.Current.CancellationToken);
         Assert.NotEmpty(comparison.Changes);
         Assert.Contains(comparison.Left.Lines, l => l.Text.Contains("sky"));
         Assert.Contains(comparison.Right.Lines, l => l.Text.Contains("fog"));

@@ -110,7 +110,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         Assert.Contains(line, message);
         Assert.Contains(code, message);
         // Comparing runs on every edit, so it must still work.
-        Assert.NotEmpty(FileComparison.CompareOriginal(file).Changes);
+        Assert.NotEmpty(FileComparison.CompareOriginal(file, TestContext.Current.CancellationToken).Changes);
     }
 
     [Fact]
@@ -479,7 +479,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         files[0].ReplaceDocument(files[0].ParseText(first));
         files[1].ReplaceDocument(files[1].ParseText(second));
         var entries = files.Select(f => new GameEntry(f)).ToList();
-        Assert.NotEmpty(FileComparison.Create(entries[0], entries[1]).Changes);
+        Assert.NotEmpty(FileComparison.Create(entries[0], entries[1], TestContext.Current.CancellationToken).Changes);
     }
 
     [Fact]

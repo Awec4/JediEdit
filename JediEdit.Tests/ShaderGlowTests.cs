@@ -37,7 +37,7 @@ public sealed class ShaderGlowTests
         Assert.True(pass.Glow);
         Assert.Equal(AlphaTest.AtLeast128, pass.AlphaTest);
         Assert.Equal(BlendMode.Add, pass.Blend);
-        var surface = MaterialCompiler.Prepare(material, _profile.Textures);
+        var surface = MaterialCompiler.Prepare(material, _profile.Textures, TestContext.Current.CancellationToken);
         Assert.True(surface.HasGlow);
         Assert.False(surface.Solo(0).HasGlow);
         Assert.True(surface.Solo(1).HasGlow);
@@ -52,7 +52,7 @@ public sealed class ShaderGlowTests
     public void FallbackFramesNeverEmitPlaceholderColours()
     {
         var material = Compile("{\nanimMap 1 $whiteimage missing $lightmap\n glow\n}");
-        var surface = MaterialCompiler.Prepare(material, _profile.Textures);
+        var surface = MaterialCompiler.Prepare(material, _profile.Textures, TestContext.Current.CancellationToken);
         var pass = surface.Passes.Span[0];
         Assert.True(pass.EmitsGlow(pass.Sample(TimeSpan.Zero).Image));
         Assert.False(pass.EmitsGlow(pass.Sample(TimeSpan.FromSeconds(1)).Image));
@@ -87,7 +87,7 @@ public sealed class ShaderGlowTests
         Assert.Contains(material.Diagnostics, s => s.Contains("Stage 2") && s.Contains("ssWind 3"));
         Assert.Contains(material.Diagnostics, s => s.Contains("Stage 3") && s.Contains("$LIGHTMAP"));
         Assert.Contains(material.Diagnostics, s => s.Contains("Stage 3") && s.Contains("tcGen lightmap"));
-        var surface = MaterialCompiler.Prepare(material, _profile.Textures);
+        var surface = MaterialCompiler.Prepare(material, _profile.Textures, TestContext.Current.CancellationToken);
         Assert.False(surface.HasGlow);
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, surface.Passes.Span[1].Image.Rgba.ToArray());
     }

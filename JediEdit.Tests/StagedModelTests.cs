@@ -95,7 +95,7 @@ public sealed class StagedModelTests : TempFolderTests
         }
         Assert.False(File.Exists(target));
         Assert.Equal(3, browser.Review(target).Rows.Count);
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.Equal(archive, File.ReadAllBytes(source));
         Assert.True(notes.HasPendingEdits);
 
@@ -120,12 +120,12 @@ public sealed class StagedModelTests : TempFolderTests
     {
         string source = Pack("a.pk3", ("models/ship.glm", GlmReaderTests.Fixture(third: Exhaust)));
         var browser = new AssetBrowserViewModel(null, templates: TestApp.Templates());
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         string original = browser.Selected!.SizeText;
         await Assign(browser, "Body", DamageRegion.Left);
         browser.RenameOrMove("models/moved.glm");
         Assert.Contains("(model edit)", browser.Selected!.Description);
-        var editor = await browser.EditModelAsync(default);
+        var editor = await browser.EditModelAsync(TestContext.Current.CancellationToken);
         Assert.Contains("l_wing1_Body", editor.Surfaces);
         Assert.Contains("bind pose", editor.Location);
         Assert.False(editor.IsLoose);
@@ -134,17 +134,17 @@ public sealed class StagedModelTests : TempFolderTests
         editor.Stage();
 
         string target = Path.Combine(_dir, "out.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         byte[] saved = Assert.Single(ReadAll(target), e => e.Key == "models/moved.glm").Value;
         Assert.Contains("l_wing1_Body", Names(saved));
-        Assert.NotEqual(GlmReader.Read(GlmReaderTests.Fixture(third: Exhaust)).Surfaces[2].Vertices[2].Position,
-            GlmReader.Read(saved).Surfaces[2].Vertices[2].Position);
+        Assert.NotEqual(GlmReader.Read(GlmReaderTests.Fixture(third: Exhaust), TestContext.Current.CancellationToken).Surfaces[2].Vertices[2].Position,
+            GlmReader.Read(saved, TestContext.Current.CancellationToken).Surfaces[2].Vertices[2].Position);
 
         await Assign(browser, "Body", DamageRegion.Right);
         browser.Revert();
         Assert.False(browser.HasChanges);
         Assert.Equal(original, browser.Selected!.SizeText);
-        Assert.Contains("Body", (await browser.EditModelAsync(default)).Surfaces);
+        Assert.Contains("Body", (await browser.EditModelAsync(TestContext.Current.CancellationToken)).Surfaces);
     }
 
     [Fact]
@@ -154,10 +154,10 @@ public sealed class StagedModelTests : TempFolderTests
         byte[] original = GlmReaderTests.Fixture(third: Exhaust);
         File.WriteAllBytes(path, original);
         var browser = new AssetBrowserViewModel(null, templates: TestApp.Templates());
-        await browser.BrowseAsync(path, false, default);
+        await browser.BrowseAsync(path, false, TestContext.Current.CancellationToken);
         await Assign(browser, "Body", DamageRegion.Front);
         string target = Path.Combine(_dir, "ship_edited.glm");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         Assert.Contains("nose_Body", Names(File.ReadAllBytes(target)));
         Assert.Equal(original, File.ReadAllBytes(path));
     }
@@ -167,19 +167,19 @@ public sealed class StagedModelTests : TempFolderTests
     {
         string source = Pack("a.pk3", ("models/ship.glm", GlmReaderTests.Fixture(third: Exhaust)));
         var browser = new AssetBrowserViewModel(null);
-        await browser.BrowseAsync(source, true, default);
-        var editor = await browser.EditModelAsync(default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
+        var editor = await browser.EditModelAsync(TestContext.Current.CancellationToken);
         editor.Adjust(System.Numerics.Vector3.UnitX, default);
         browser.RenameOrMove("models/other.glm");
         Assert.Throws<InvalidOperationException>(editor.Stage);
         browser.Revert();
 
-        editor = await browser.EditModelAsync(default);
+        editor = await browser.EditModelAsync(TestContext.Current.CancellationToken);
         editor.Adjust(System.Numerics.Vector3.UnitX, default);
         using (var zip = ZipFile.Open(source, ZipArchiveMode.Update)) Add(zip, "more", [1]);
         Assert.Throws<IOException>(editor.Stage);
         Assert.False(browser.HasChanges);
-        await Assert.ThrowsAsync<IOException>(() => browser.EditModelAsync(default));
+        await Assert.ThrowsAsync<IOException>(() => browser.EditModelAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -194,11 +194,11 @@ public sealed class StagedModelTests : TempFolderTests
         Select(browser, "models/a.md3");
         Assert.False(browser.CanEditModel);
         Select(browser, "models/players/man/model.glm");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.EditModelAsync(default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.EditModelAsync(TestContext.Current.CancellationToken));
         Select(browser, ship);
         browser.RenameOrMove("models/players/renamed/model.glm");
         // The .veh file still names the original path.
-        Assert.NotNull(await browser.EditModelAsync(default));
+        Assert.NotNull(await browser.EditModelAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -208,8 +208,8 @@ public sealed class StagedModelTests : TempFolderTests
         string input = Path.Combine(_dir, "added.glm");
         File.WriteAllBytes(input, GlmReaderTests.Fixture(third: Exhaust));
         var browser = new AssetBrowserViewModel(null, templates: TestApp.Templates());
-        await browser.BrowseAsync(source, true, default);
-        await browser.AddAsync(input, "models/added.glm", default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
+        await browser.AddAsync(input, "models/added.glm", TestContext.Current.CancellationToken);
         Assert.Equal("models/added.glm", browser.Selected?.GamePath);
         Assert.True(browser.CanEditModel);
 
@@ -217,7 +217,7 @@ public sealed class StagedModelTests : TempFolderTests
         Assert.Equal("Add", browser.Selected!.State);
 
         string target = Path.Combine(_dir, "out.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         var after = ReadAll(target);
         Assert.Contains("nose_Body", Names(after["models/added.glm"]));
         Assert.Equal(new byte[] { 1 }, after["keep.bin"]);
@@ -228,7 +228,7 @@ public sealed class StagedModelTests : TempFolderTests
     {
         string source = Pack("a.pk3", ("models/ship.glm", GlmReaderTests.Fixture(third: Exhaust)));
         var browser = new AssetBrowserViewModel(null, templates: TestApp.Templates());
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         browser.Duplicate("models/copy.glm");
         Assert.Equal("models/copy.glm", browser.Selected?.GamePath);
         Assert.True(browser.CanEditModel);
@@ -237,7 +237,7 @@ public sealed class StagedModelTests : TempFolderTests
         Assert.Contains("(model edit)", browser.Selected!.Description);
 
         string target = Path.Combine(_dir, "out.pk3");
-        await browser.SaveAsync(target, default);
+        await browser.SaveAsync(target, TestContext.Current.CancellationToken);
         var after = ReadAll(target);
         Assert.Contains("l_wing1_Body", Names(after["models/copy.glm"]));
         Assert.Contains("Body", Names(after["models/ship.glm"]));
@@ -250,12 +250,12 @@ public sealed class StagedModelTests : TempFolderTests
         byte[] glm = GlmReaderTests.Fixture(third: Exhaust);
         string source = Pack("a.pk3", ("models/ship.glm", glm));
         var browser = new AssetBrowserViewModel(null, templates: TestApp.Templates());
-        await browser.BrowseAsync(source, true, default);
+        await browser.BrowseAsync(source, true, TestContext.Current.CancellationToken);
         await Assign(browser, "Body", DamageRegion.Left);
 
         using var inspector = browser.Inspect();
         Assert.Equal(glm.Length, inspector.Length);
         // The renamed surface straddles a hex-dump row, so only its first fragment is contiguous.
-        Assert.Contains("l_wing1_", inspector.Page(0, default));
+        Assert.Contains("l_wing1_", inspector.Page(0, TestContext.Current.CancellationToken));
     }
 }

@@ -77,11 +77,11 @@ public sealed class Md3ReaderTests
     public void OnePoseLeavesOutTheOthersButStillChecksThem()
     {
         var bytes = Fixture();
-        var (all, one) = (Md3Reader.Read(bytes), Md3Reader.Read(bytes, maxPoses: 1));
+        var (all, one) = (Md3Reader.Read(bytes, TestContext.Current.CancellationToken), Md3Reader.Read(bytes, cancellation: TestContext.Current.CancellationToken, maxPoses: 1));
         Assert.Equal((1, 1), (one.Frames.Length, one.Surfaces[0].Frames.Length));
         Assert.Equal(all.Surfaces[1].Frames[0].AsEnumerable(), one.Surfaces[1].Frames[0]);
         BitConverter.TryWriteBytes(bytes.AsSpan(Frames + 56), float.NaN);
-        Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes, maxPoses: 1));
+        Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes, cancellation: TestContext.Current.CancellationToken, maxPoses: 1));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class Md3ReaderTests
     {
         var bytes = Fixture();
         var original = bytes.ToArray();
-        var model = Md3Reader.Read(bytes);
+        var model = Md3Reader.Read(bytes, TestContext.Current.CancellationToken);
         Assert.Equal(original, bytes);
         Array.Clear(bytes);
         Assert.Equal("Models/Test.MD3", model.Name);
@@ -135,7 +135,7 @@ public sealed class Md3ReaderTests
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(104), bytes.Length);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(Frames), 99999);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(Frames + 12), -99999);
-        var model = Md3Reader.Read(bytes);
+        var model = Md3Reader.Read(bytes, TestContext.Current.CancellationToken);
         Assert.Empty(model.Surfaces);
         Assert.Equal(99999, model.Frames[0].BoundsMin.X);
         Assert.Equal(-99999, model.Frames[0].BoundsMax.X);
@@ -167,9 +167,9 @@ public sealed class Md3ReaderTests
         Set(Surfaces + 100, xyz);
         Set(Surfaces + 104, size);
         Set(Surfaces + Triangles, vertices - 1);
-        var model = Md3Reader.Read(bytes);
+        var model = Md3Reader.Read(bytes, TestContext.Current.CancellationToken);
         Assert.Equal(vertices, Assert.Single(model.Surfaces).Frames[0].Length);
-        var preview = Rendering.ModelPreviewScene.Create(model);
+        var preview = Rendering.ModelPreviewScene.Create(model, TestContext.Current.CancellationToken);
         Assert.Equal(triangles * 3, preview.Vertices.Length);
         Assert.Equal(runtime, preview.Warnings.Contains("Game maximum"));
         Assert.Equal(format, preview.Warnings.Contains("MD3 format"));
@@ -182,7 +182,7 @@ public sealed class Md3ReaderTests
     {
         var bytes = Fixture();
         for (int length = 0; length < bytes.Length; length++)
-            Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes.AsSpan(0, length)));
+            Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes.AsSpan(0, length), TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -224,7 +224,7 @@ public sealed class Md3ReaderTests
     {
         var bytes = Fixture();
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
-        Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes));
+        Assert.Throws<InvalidDataException>(() => Md3Reader.Read(bytes, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class Md3ReaderTests
         var data = Fixture()[..Surfaces];
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(84), 0);
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(104), Surfaces);
-        var model = Md3Reader.Read(data);
+        var model = Md3Reader.Read(data, TestContext.Current.CancellationToken);
         Assert.Empty(model.Surfaces);
         Assert.Equal(2, model.Frames.Length);
         Assert.All(model.Frames, f => Assert.Equal("tag_blade", Assert.Single(f.Tags).Name));

@@ -2,17 +2,17 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-The [test project](../../JediEdit.Tests/JediEdit.Tests.csproj) targets .NET 10 and uses xUnit 2.9.3.
+The [test project](../../JediEdit.Tests/JediEdit.Tests.csproj) targets .NET 10, is an executable and uses xUnit v3.
 Keep the dependency migration separate from optional UI changes.
 
 ## Platform decisions
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| PLAT-01 | Ready | M | — | Move to xUnit v3 with the same tests and outcomes. See [details](#plat-01-xunit-v3). |
+| PLAT-01 | Done | M | — | Move to xUnit v3 with the same tests and outcomes. See [details](#plat-01-xunit-v3). |
 | PLAT-02 | Deferred | S | — | Assess DevTools licensing and confirm a release build has no unintended diagnostics dependency. |
 | PLAT-03 | Deferred | M | — | Test themed controls for keyboard focus, contrast and layout across supported scales. |
-| PLAT-04 | Ready | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
+| PLAT-04 | Done | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
 | PLAT-05 | Done | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
 
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
@@ -22,32 +22,63 @@ Keep the dependency migration separate from optional UI changes.
 
 ### PLAT-01 xUnit v3
 
-On 29 December 2026 the stable versions were xunit.v3 4.0.4, xunit.runner.visualstudio
-4.0.2 and Microsoft.NET.Test.Sdk 18.13.0. Only
-[CorpusFactAttribute](../../JediEdit.Tests/Support/CorpusFactAttribute.cs) uses the v2
-extension interfaces. The headless tests start Avalonia themselves, so no adapter is needed.
+Done on 29 December 2026. The packages are `xunit.v3.mtp-off` 4.0.4,
+`xunit.runner.visualstudio` 4.0.2 and `Microsoft.NET.Test.Sdk` 18.13.0, and the test
+project is an executable. The plain `xunit.v3` 4.0.4 package pulls in Microsoft Testing
+Platform v2 targets that reject the VSTest target on the .NET 10 SDK, so the `mtp-off`
+variant of the same version is used and VSTest stays the `dotnet test` path. Only
+[CorpusFactAttribute](../../JediEdit.Tests/Support/CorpusFactAttribute.cs) used the v2
+extension interfaces; it now returns the `Category=Corpus` trait through
+`Xunit.v3.ITraitAttribute.GetTraits()`, with no discoverer class. The headless tests start
+Avalonia themselves, so no adapter is needed.
 
-- [ ] Record the test count, skips and failures of a full v2 run, with and without game files.
-- [ ] Replace the packages, make the test project an executable and return the
+- [x] Record the test count, skips and failures of a full v2 run, with and without game files:
+  1,889 passed with game files; 1,881 passed and 8 skipped without.
+- [x] Replace the packages, make the test project an executable and return the
   `Category=Corpus` trait through the v3 interface.
-- [ ] Keep VSTest, so that `--filter`, `.trx` logs and [test.ps1](../../tools/test.ps1) work as before.
-- [ ] Review new analyzer warnings. Do not silence them for the whole project.
-- [ ] Compare counts and outcomes, run `./tools/check-tools.ps1` and check CI.
+- [x] Keep VSTest, so that `--filter`, `.trx` logs and [test.ps1](../../tools/test.ps1) work as before.
+- [x] Review new analyzer warnings. Do not silence them for the whole project. The 317 new
+  xUnit1051 call sites now pass `TestContext.Current.CancellationToken` (analyzer code-fix,
+  plus manual fixes where it has none); xUnit3003 on `CorpusFactAttribute` is fixed with the
+  source-information constructor, and two CS8602 dereferences gained `!`. The test and
+  solution builds report 0 warnings.
+- [x] Compare counts and outcomes, run `./tools/check-tools.ps1` and check CI. The v3 runs
+  match the v2 baseline exactly (1,889 passed with game files; 1,881 passed and 8 skipped
+  without), and the method-and-outcome sets are identical; only theory display-name
+  truncation differs. `Category=Corpus` still selects the 8 corpus tests, the executable
+  runs through its native runner, and a Release build and test run pass locally.
+  `check-tools.ps1` passes in Windows PowerShell 5.1 and PowerShell 7; reaching that took
+  three helper updates: the probe allowlist in `check-regressions.ps1` now keeps
+  `xunit.v3.mtp-off`, its host-exit case accepts the v3 adapter's `FATAL ERROR` text, and
+  `screenshot.ps1` no longer lets native stderr terminate it under 5.1.
 
 Excluded: Microsoft Testing Platform. The helpers read VSTest reports.
 
+Remaining gap: the changed CI job has not run on GitHub yet.
+
 ### PLAT-04 Plan checker
 
-Write it as an xUnit test, so it runs locally and in CI without another tool.
+Done on 29 December 2026. [PlanChecker](../../JediEdit.Tests/Support/PlanChecker.cs) runs as
+[PlanCheckerTests](../../JediEdit.Tests/PlanCheckerTests.cs) in the normal suite, locally and
+in CI, without another tool. Synthetic tests cover each report, and one test runs the
+checker over the real `docs` and requires no problems. Blocked tasks without a dependency
+need a reason in their Requires or deliverable text (a "wait", "because" or "pending" marker,
+as in AUD-24). Rows that cannot be read are reported. A Ready phase cannot depend on an
+unticked sub-step, and anchors into Markdown files outside `docs` are checked too.
 
-- [ ] Read the task tables in `docs/plans`. Report repeated IDs, unknown statuses, unknown
+- [x] Read the task tables in `docs/plans`. Report repeated IDs, unknown statuses, unknown
   dependencies and cycles. Expand ranges such as "SAVE-01 to SAVE-05".
-- [ ] Report a Ready task with an unfinished dependency, and a Blocked one without a
+- [x] Report a Ready task with an unfinished dependency, and a Blocked one without a
   named dependency or reason.
-- [ ] Check relative links and heading anchors in `docs`. In `docs/archive` and
+- [x] Check relative links and heading anchors in `docs`. In `docs/archive` and
   `docs/research`, check only that linked files exist.
-- [ ] Allow references to finished IDs in the archived viewer plan, such as R3 and C1–C3.
-- [ ] Test each report with a small synthetic plan, then the real plans.
+- [x] Allow references to finished IDs in the archived viewer plan, such as R3 and C1–C3.
+  The same allowance covers its numbered steps, such as `10–13` in CAP-02, and EmBeeMap
+  sub-steps such as MAP-01.01.
+- [x] Test each report with a small synthetic plan, then the real plans. The real plans
+  passed unchanged: 112 tasks, no repeated IDs, unknown statuses or dependencies, cycles,
+  Ready tasks with unfinished dependencies, Blocked tasks without a reason, or broken
+  links or anchors.
 
 Excluded: checking whether a task is really done.
 

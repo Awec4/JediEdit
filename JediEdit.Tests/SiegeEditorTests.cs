@@ -424,7 +424,7 @@ public class SiegeEditorTests : TempFolderTests
         vm.SetActiveProfile(profile);
         await vm.TrySelectRowAsync(vm.Rows.Single());
 
-        var diff = vm.CompareChanges(file);
+        var diff = vm.CompareChanges(file, TestContext.Current.CancellationToken);
 
         Assert.Contains(diff.Fields!, f => f.Before == "Test Siege" && f.After == "Renamed Siege");
         Assert.Contains(diff.Fields!, f =>

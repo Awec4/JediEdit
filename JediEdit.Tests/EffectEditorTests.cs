@@ -338,11 +338,11 @@ public sealed class EffectEditorTests : TempFolderTests
         file.ReplaceDocument(file.ParseText(edited));
         _profile.AddFile(file);
         _vm.SetActiveProfile(_profile);
-        var diff = _vm.CompareChanges(file);
+        var diff = _vm.CompareChanges(file, TestContext.Current.CancellationToken);
         Assert.Equal(["Particle", "Particle / size"], diff.Fields!.Select(f => f.Scope).Order());
         await _vm.ApplyComparisonRevertAsync(diff, diff.RevertField(diff.Fields!.Single(f => f.Scope == "Particle")));
         Assert.Equal(Text.Replace("start\t\t4", "start\t\t8"), file.CurrentText);
-        diff = _vm.CompareChanges(file);
+        diff = _vm.CompareChanges(file, TestContext.Current.CancellationToken);
         await _vm.ApplyComparisonRevertAsync(diff, diff.RevertField(diff.Fields!.Single()));
         Assert.Equal(Text, file.CurrentText);
     }

@@ -270,7 +270,7 @@ public sealed class WpnEditorTests : TempFolderTests
         var vm = TestApp.CreateViewModel();
         vm.SetActiveProfile(profile);
 
-        var diff = vm.CompareChanges(file);
+        var diff = vm.CompareChanges(file, TestContext.Current.CancellationToken);
         var change = Assert.Single(diff.Fields!);
         Assert.Equal(("15", "20"), (change.Before, change.After));
         Assert.Equal("Block [1] / attackDefinition scoped_main", change.Scope);
@@ -281,8 +281,7 @@ public sealed class WpnEditorTests : TempFolderTests
     [Fact]
     public async Task References_IncludeEffectsOfAttacks()
     {
-        var found = await new ReferenceIndex(TestApp.Templates()).FindAsync(
-            [Load(Attack("muzzleEffect test/flash"))], [new AssetReference("effect", "test/flash")], "swgl");
+        var found = await new ReferenceIndex(TestApp.Templates()).FindAsync([Load(Attack("muzzleEffect test/flash"))], [new AssetReference("effect", "test/flash")], "swgl", TestContext.Current.CancellationToken);
         Assert.Equal("Main Attack / Muzzle Effect", Assert.Single(found).Found.Location);
     }
 

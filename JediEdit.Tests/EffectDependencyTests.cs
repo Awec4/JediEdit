@@ -126,7 +126,7 @@ public sealed class EffectDependencyTests : TempFolderTests
         _vm.ApplyEditorText("gfx/two\n{\n}\n");
         Assert.Equal("!", Row("a.efx").DiagnosticsBadge);
         if (all) _vm.RevertAllUnsavedChanges();
-        else await _vm.ApplyComparisonRevertAsync(_vm.CompareChanges(row.Entry.File));
+        else await _vm.ApplyComparisonRevertAsync(_vm.CompareChanges(row.Entry.File, TestContext.Current.CancellationToken));
         await _vm.RowChecks;
         Assert.Equal("", Row("a.efx").DiagnosticsBadge);
         Assert.Equal("", Row("b.efx").DiagnosticsBadge);

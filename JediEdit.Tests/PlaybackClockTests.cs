@@ -69,7 +69,7 @@ public sealed class PlaybackClockTests
     [Fact]
     public void Md3MidpointAndLoopSeamMoveVerticesAndRotateTagsOnTheSameClock()
     {
-        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture()));
+        var scene = ModelPreviewScene.Create(Md3Reader.Read(Md3ReaderTests.Fixture(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         var animation = scene.Md3!;
         var timeline = new Md3Timeline(_time);
         timeline.Reset(scene.FrameCount);

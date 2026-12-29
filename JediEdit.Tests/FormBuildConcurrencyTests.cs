@@ -22,7 +22,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
         var pause = new PausedBuild(vm);
 
         var first = vm.TrySelectRowAsync(row);
-        await pause.Entered.WaitAsync(Timeout);
+        await pause.Entered.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         var queued = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<bool>? middle = null;
         Task last;
@@ -36,7 +36,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
             vm.FormBuildWaitForTests = wait => queued.TrySetResult(wait);
             last = rebuildRows ? vm.RebuildRowsAsync() : vm.TrySelectRowAsync(row);
             // Observe the actual semaphore wait, even when row creation is asynchronous.
-            var wait = await queued.Task.WaitAsync(Timeout);
+            var wait = await queued.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
             Assert.False(wait.IsCompleted);
             file.ReplaceDocument(file.ParseText("guard\r\n{\r\n\thealth\t120\r\n}\r\n"));
             file.RevertToOriginal();
@@ -46,9 +46,9 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
             pause.Release();
         }
 
-        Assert.False(await first.WaitAsync(Timeout));
-        if (middle != null) Assert.False(await middle.WaitAsync(Timeout));
-        await last.WaitAsync(Timeout);
+        Assert.False(await first.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        if (middle != null) Assert.False(await middle.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        await last.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         if (last is Task<bool> selection) Assert.True(await selection);
         Assert.Equal(2, pause.Builds);
         var form = Assert.IsType<EntryFormViewModel>(vm.Form);
@@ -69,7 +69,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
         var pause = new PausedBuild(vm);
 
         var rebuild = vm.RebuildRowsAsync();
-        await pause.Entered.WaitAsync(Timeout);
+        await pause.Entered.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         try
         {
             previous.Field("health").Value = "125";
@@ -80,7 +80,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
             pause.Release();
         }
 
-        await rebuild.WaitAsync(Timeout);
+        await rebuild.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         Assert.Equal(2, pause.Builds);
         Assert.Equal("125", vm.Form!.Field("health").Value);
         Assert.Contains("health\t125", file.CurrentText);
@@ -104,7 +104,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
 
         Task first = rebuildRows ? vm.RebuildRowsAsync() :
             vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".siege"));
-        await pause.Entered.WaitAsync(Timeout);
+        await pause.Entered.WaitAsync(Timeout, TestContext.Current.CancellationToken);
         Task last;
         try
         {
@@ -116,7 +116,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
             pause.Release();
         }
 
-        await Task.WhenAll(first, last).WaitAsync(Timeout);
+        await Task.WhenAll(first, last).WaitAsync(Timeout, TestContext.Current.CancellationToken);
         Assert.Equal("linked_map", vm.Form!.UsedByMaps);
         Assert.Equal(2, pause.Builds);
     }
@@ -134,7 +134,7 @@ public sealed class FormBuildConcurrencyTests : TempFolderTests
             constructions++;
         };
 
-        Assert.True(await vm.TrySelectRowAsync(vm.Rows.Single()).WaitAsync(Timeout));
+        Assert.True(await vm.TrySelectRowAsync(vm.Rows.Single()).WaitAsync(Timeout, TestContext.Current.CancellationToken));
         Assert.NotNull(vm.BuildForm(file));
         Assert.Equal(2, constructions);
 

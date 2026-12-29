@@ -25,11 +25,11 @@ public sealed class ArchiveReadTests
         var entries = archive.Entries;
         long start = GC.GetAllocatedBytesForCurrentThread();
         int total = 0;
-        foreach (var entry in entries) total += FileService.ReadEntryBytes(entry, data.Length)[^1];
+        foreach (var entry in entries) total += FileService.ReadEntryBytes(entry, data.Length, TestContext.Current.CancellationToken)[^1];
         long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
         Assert.Equal(42 * entries.Count, total);
         Assert.True(allocated < entries.Count * 1500L, $"{allocated} bytes");
-        Assert.Throws<InvalidDataException>(() => FileService.ReadEntryBytes(entries[0], data.Length - 1));
+        Assert.Throws<InvalidDataException>(() => FileService.ReadEntryBytes(entries[0], data.Length - 1, TestContext.Current.CancellationToken));
         Assert.Throws<OperationCanceledException>(() => FileService.ReadEntryBytes(entries[0], data.Length, new(true)));
     }
 
@@ -51,15 +51,15 @@ public sealed class ArchiveReadTests
         Assert.True(directory > 0);
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(directory + 24), declared);
         using var archive = new ZipArchive(new MemoryStream(data));
-        Assert.Throws<InvalidDataException>(() => FileService.ReadEntryBytes(archive.Entries[0], 4));
+        Assert.Throws<InvalidDataException>(() => FileService.ReadEntryBytes(archive.Entries[0], 4, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public void BoundsUnknownStreams()
     {
         static Stream Open() => new MemoryStream([1, 2, 3]);
-        Assert.Equal(new byte[] { 1, 2, 3 }, FileService.ReadBounded(Open(), "ok", 3));
-        Assert.Throws<InvalidDataException>(() => FileService.ReadBounded(Open(), "bad", 2));
+        Assert.Equal(new byte[] { 1, 2, 3 }, FileService.ReadBounded(Open(), "ok", 3, TestContext.Current.CancellationToken));
+        Assert.Throws<InvalidDataException>(() => FileService.ReadBounded(Open(), "bad", 2, TestContext.Current.CancellationToken));
         Assert.Throws<OperationCanceledException>(() => FileService.ReadBounded(Open(), "bad", 2, new(true)));
     }
 

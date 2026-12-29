@@ -82,7 +82,7 @@ public sealed class AssetResolverTests : TempFolderTests
         _profile.AddFile(new GameFile("ClassInfo\n{\nuishader \"gfx/hero\"\n}\n"u8.ToArray(),
             "ext_data/mb2/character/hero.mbch", "a.pk3", null, 0));
 
-        Assert.Equal(looseWins ? 1 : 2, new AssetResolver(_profile).ReadBytes(image)[0]);
+        Assert.Equal(looseWins ? 1 : 2, new AssetResolver(_profile).ReadBytes(image, cancellation: TestContext.Current.CancellationToken)[0]);
         var icon = new ClassIconResolver(_profile).Resolve("hero");
         Assert.Equal(looseWins ? loose : image, icon.ResolvedPath);
     }
@@ -169,7 +169,7 @@ public sealed class AssetResolverTests : TempFolderTests
         string second = Loose("second", 2);
         _files.LoadLooseFiles(_profile, [Path.Combine(first, "Hero.GLM"),
             Path.Combine(second, "Hero.GLM"), Path.Combine(first, "hero.txt")]);
-        Assert.Equal(new byte[] { 2 }, new AssetResolver(_profile).ReadBytes("hero.glm"));
+        Assert.Equal(new byte[] { 2 }, new AssetResolver(_profile).ReadBytes("hero.glm", cancellation: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -180,14 +180,14 @@ public sealed class AssetResolverTests : TempFolderTests
         var resolver = new AssetResolver(_profile);
         const string key = "models/players/hero/model.glm";
         Assert.Equal(name, resolver.Resolve(key)?.EntryName);
-        Assert.Throws<InvalidDataException>(() => resolver.ReadBytes(key, 2));
-        Assert.Equal(new byte[] { 17, 0, 255 }, resolver.ReadBytes(key, 3));
+        Assert.Throws<InvalidDataException>(() => resolver.ReadBytes(key, 2, TestContext.Current.CancellationToken));
+        Assert.Equal(new byte[] { 17, 0, 255 }, resolver.ReadBytes(key, 3, TestContext.Current.CancellationToken));
         using (var stream = File.Open(file, FileMode.Create, FileAccess.Write, FileShare.None))
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
         {
             archive.CreateEntry("different.glm");
         }
-        Assert.Throws<FileNotFoundException>(() => resolver.ReadBytes(key));
+        Assert.Throws<FileNotFoundException>(() => resolver.ReadBytes(key, cancellation: TestContext.Current.CancellationToken));
         using var exclusive = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None);
     }
 
@@ -202,12 +202,12 @@ public sealed class AssetResolverTests : TempFolderTests
         Assert.Equal(path, resolver.Resolve(@"models\hero.gla")?.LoosePath);
         Assert.Empty(_files.LoadLooseFiles(_profile, [path]));
         File.WriteAllBytes(path, [0, 255]);
-        Assert.Throws<InvalidDataException>(() => resolver.ReadBytes("hero.gla", 1));
-        Assert.Equal(new byte[] { 0, 255 }, resolver.ReadBytes("Models/Hero.gla", 2));
+        Assert.Throws<InvalidDataException>(() => resolver.ReadBytes("hero.gla", 1, TestContext.Current.CancellationToken));
+        Assert.Equal(new byte[] { 0, 255 }, resolver.ReadBytes("Models/Hero.gla", 2, TestContext.Current.CancellationToken));
         Assert.Empty(_profile.Files);
         File.Delete(path);
         Assert.Null(resolver.Resolve("hero.gla"));
-        Assert.Throws<FileNotFoundException>(() => resolver.ReadBytes("hero.gla"));
+        Assert.Throws<FileNotFoundException>(() => resolver.ReadBytes("hero.gla", cancellation: TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -222,6 +222,6 @@ public sealed class AssetResolverTests : TempFolderTests
     [InlineData("file:stream")]
     public void RejectsUnsafePaths(string path)
     {
-        Assert.Throws<ArgumentException>(() => new AssetResolver(_profile).ReadBytes(path));
+        Assert.Throws<ArgumentException>(() => new AssetResolver(_profile).ReadBytes(path, cancellation: TestContext.Current.CancellationToken));
     }
 }
