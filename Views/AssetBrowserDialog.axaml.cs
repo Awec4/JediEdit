@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using JediEdit.Models.Game;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -54,6 +55,13 @@ public sealed partial class AssetBrowserDialog : Window
             _confirming = false;
             if (_discard) Close();
         };
+    }
+
+    /// <summary>Shows the browser, then opens in the main window what the user chose there.</summary>
+    internal static async Task OpenAsync(MainViewModel vm, Window owner, AssetSource? source = null)
+    {
+        var dialog = new AssetBrowserDialog { DataContext = vm.CreateAssetBrowser(source) };
+        if (await dialog.ShowDialog<AssetTarget?>(owner) is { } target) await vm.OpenAssetAsync(target);
     }
 
     private Task<bool> ConfirmAsync(string message) =>
@@ -145,7 +153,28 @@ public sealed partial class AssetBrowserDialog : Window
             TryEdit(Browser.Delete);
     }
 
-    private async void OnInspect(object? sender, RoutedEventArgs e)
+    private async void OnOpen(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanInspect) return;
+        AssetTarget? target = null;
+        await RunAsync("Checking asset…", async token => target = await Browser.ChooseTargetAsync(token));
+        if (target == null) return;
+        Browser.Status = target.Reason;
+        if (target.Kind is AssetEditorKind.Text or AssetEditorKind.Model) Close(target);
+        else if (target.Kind == AssetEditorKind.Inspector) await InspectAsync();
+    }
+
+    private async void OnEditModel(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanEditModel) return;
+        VehicleEditorViewModel? editor = null;
+        await RunAsync("Reading model…", async token => editor = await Browser.EditModelAsync(token));
+        if (editor != null) await new VehicleEditorWindow { DataContext = editor }.ShowDialog(this);
+    }
+
+    private async void OnInspect(object? sender, RoutedEventArgs e) => await InspectAsync();
+
+    private async Task InspectAsync()
     {
         if (!Browser.CanInspect) return;
         using var asset = Browser.Inspect();
@@ -162,8 +191,6 @@ public sealed partial class AssetBrowserDialog : Window
     private async Task SaveAsync(bool export)
     {
         if (Browser.Selected?.Member is not { } member) return;
-        if (!export && await new AssetActionDialog("Save as…", Browser.Review()).ShowDialog<string?>(this) == null)
-            return;
         string name = Path.GetFileName(member.GamePath);
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "" or "." or "..") name = "asset.bin";
         string suggested = export ? name : AssetBrowserViewModel.SuggestSaveName(member.Archived ? member.Source : name);
@@ -173,8 +200,16 @@ public sealed partial class AssetBrowserDialog : Window
             SuggestedFileName = suggested,
             FileTypeChoices = [FilePickerFileTypes.All]
         });
-        if (file?.TryGetLocalPath() is { } path)
-            await RunAsync("Writing copy…", token => export ? Browser.ExportAsync(path, token) : Browser.SaveAsync(path, token));
+        if (file?.TryGetLocalPath() is not { } path) return;
+        if (export) await RunAsync("Writing copy…", token => Browser.ExportAsync(path, token));
+        else await ReviewAndSaveAsync(path);
+    }
+
+    internal async Task ReviewAndSaveAsync(string path)
+    {
+        var review = new AssetReviewDialog(Browser.Review(path), Browser.Compare);
+        if (await review.ShowDialog<bool>(this)) await RunAsync("Writing copy…", token => Browser.SaveAsync(path, token));
+        else Browser.Status = "Nothing was saved. Staged changes are unchanged.";
     }
 
     private async void OnExport(object? sender, RoutedEventArgs e) => await SaveAsync(true);

@@ -49,13 +49,17 @@
           <TextBlock Text="{Binding Selected.Details}" TextWrapping="Wrap" />
         </StackPanel>
       </ScrollViewer>
-      <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8">
+      <WrapPanel Grid.Row="5" ItemSpacing="8" LineSpacing="8">
         <Button Content="Add file…" Click="OnAdd" IsEnabled="{Binding CanAdd}" />
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Delete…" Click="OnDelete" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Inspect…" Click="OnInspect" IsEnabled="{Binding CanInspect}" />
-      </StackPanel>
+        <Button Content="Open in editor" Click="OnOpen" IsEnabled="{Binding CanInspect}"
+                ToolTip.Tip="Text opens in the form or as raw text and models in the 3D preview. Everything else opens in the inspector." />
+        <Button Content="Edit model…" Click="OnEditModel" IsEnabled="{Binding CanEditModel}"
+                ToolTip.Tip="Edit the tags and damage regions of a vehicle GLM and stage the result" />
+      </WrapPanel>
       <Grid Grid.Row="6" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
         <Button Content="Export original…" Click="OnExport" IsEnabled="{Binding CanExport}" />
         <Button Grid.Column="1" Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />

@@ -270,11 +270,9 @@ also work with archives containing text above the editor's size limit.
    Check its path, size and SHA-256. Keep that file available and unchanged.
    No conversion is performed. Use **Staged only** to review changes.
 4. For a loose file choose **Save copy…**. For a PK3 select any member of
-   that archive and choose **Save new PK3…**. Review all staged changes
-   and pending text edits for that source, including filtered-out members.
-   Choose a new filename. The suggested `source_edited.pk3` wins over the source if you keep
-   both in one folder. Repeat for other sources. GLM edits in the model
-   editor still use their separate export.
+   that archive and choose **Save new PK3…**. Choose a new filename first. The suggested
+   `source_edited.pk3` wins over the source if you keep both in one folder.
+   Then [review the changes](#reviewing-a-save) and choose **Save**. Repeat for other sources.
 
 Saving never overwrites existing files. It clears the saved asset changes
 and leaves the original profile and pending text edits in place. Open the
@@ -284,6 +282,40 @@ present in the output block repacking. Canceling a write or encountering an erro
 changes available. If you try to close the browser during an operation,
 the status message prompts you to wait or choose **Cancel operation**.
 Close again when it finishes. The browser asks before discarding staged changes.
+
+### Reviewing a save
+
+The review lists every staged change and unsaved text edit of the source, including members that the
+filter hides. Each line shows the operation, the old and new path, the sizes and the SHA-256 of new content.
+Changes staged for other sources follow under **Still staged, not saved now**.
+
+- **Projected winner** names the copy that would win if you opened the output beside the loaded sources. It
+  uses the output's real name and folder. If the source itself wins, the line also says what wins without it.
+  Two PK3s with the same name in different folders are shown as undecided. The game can load files that are
+  not open here.
+- A **conflict**, such as two members at one path or a replacement file that changed on disk, blocks **Save**
+  until you resolve it.
+- Select an unsaved text edit and choose **Compare text…** to see it beside the original.
+
+After saving, the staged changes of this source are cleared and text edits stay unsaved in the editor.
+**Cancel** writes nothing and keeps everything staged.
+
+### Opening an asset in its editor
+
+**Open in editor** closes the browser and shows the selected asset in the main window. Text opens in the
+form, or in **Raw** if it has none. This is exactly the selected copy, even if it is shadowed. GLM and MD3
+models open in the 3D preview, which always shows the winning copy.
+
+The inspector opens instead for other file types, ambiguous paths, shadowed or unreadable models and text the
+editor did not load. The status line gives the reason. While changes are staged the browser stays open, so save or
+revert them first. Open a source in the profile before editing it if you only browsed it for this session.
+
+### Editing a vehicle model in place
+
+**Edit model…** opens the selected GLM in the [vehicle model editor](#3d-preview). It works for models with an
+`*exhaust1` tag and models named by a loaded `.veh` file. **Stage model** returns the result to the row, where it is
+saved together with your other changes. Editing the row again continues from the staged model.
+Without a profile, the model is shown in its bind pose.
 
 ### Inspecting and editing an asset
 

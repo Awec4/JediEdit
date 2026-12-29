@@ -215,7 +215,20 @@ public partial class MainView : UserControl
     private async void OnAssetRequested(AssetSource source)
     {
         if (_vm != null && TopLevel.GetTopLevel(this) is Window owner)
-            await new AssetBrowserDialog { DataContext = _vm.CreateAssetBrowser(source) }.ShowDialog(owner);
+            await AssetBrowserDialog.OpenAsync(_vm, owner, source);
+    }
+
+    private void OnAssetOpened(AssetTarget target)
+    {
+        if (_vm is not { } vm) return;
+        var tab = target.File == null ? PreviewTab : vm.Form != null ? FormTab : RawTab;
+        EditorTabs.SelectedItem = tab;
+        // The closed dialog first gives focus back to where it was opened from.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (tab == RawTab && vm.IsRawEditable) RawEditor.FocusText();
+            else tab.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.Background);
     }
 
     private void HookViewModel()
@@ -224,6 +237,7 @@ public partial class MainView : UserControl
         {
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _vm.AssetRequested -= OnAssetRequested;
+            _vm.AssetOpened -= OnAssetOpened;
             _vm.DiagnosticNavigationRequested -= OnDiagnosticNavigationRequested;
         }
 
@@ -232,6 +246,7 @@ public partial class MainView : UserControl
         {
             _vm.PropertyChanged += OnViewModelPropertyChanged;
             _vm.AssetRequested += OnAssetRequested;
+            _vm.AssetOpened += OnAssetOpened;
             _vm.DiagnosticNavigationRequested += OnDiagnosticNavigationRequested;
             _vm.ModelPreview.Target = ModelViewport.Target;
         }

@@ -132,6 +132,8 @@ materials, model readers, rendering, and the Preview tab.
 `RefKind`, or the field type when it has none. The form's **Go to** buttons and the References
 tab share it. `MainViewModel.OpenReferenceAsync` looks for an entry first and then for an asset
 source, which the view shows in the asset browser.
+`AssetTarget.Choose` decides which editor an asset opens in. `AssetBrowserViewModel.Review` describes a save as
+data, including the projected winners, while `SaveService.PrepareAssets` still validates and writes it.
 
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
 their own copy of each document. Changing the selection or leaving the tab cancels

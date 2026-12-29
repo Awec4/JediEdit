@@ -42,6 +42,10 @@ internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? War
         }
     }
 
+    /// <summary>The tag that marks a model as a vehicle when no .veh file names it.</summary>
+    public static bool HasExhaust(GlmModel model) =>
+        model.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase));
+
     // G_ShipSurfaceForSurfName uses case-sensitive prefixes, independently of FX bolts.
     public static DamageRegion Region(string name)
     {

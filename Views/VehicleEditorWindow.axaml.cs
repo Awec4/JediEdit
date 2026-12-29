@@ -45,6 +45,16 @@ public partial class VehicleEditorWindow : Window
     private async void Export(object? sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        if (Editor.Staging)
+        {
+            Run(() =>
+            {
+                Editor.Stage();
+                _closing = true;
+                Close();
+            });
+            return;
+        }
         _busy = true;
         Workspace.IsEnabled = false;
         try

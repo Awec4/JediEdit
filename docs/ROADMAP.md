@@ -30,7 +30,7 @@ This is a suggested order. Independent tasks can proceed in parallel.
 - [Editor workflows](plans/editor-improvements.md#authoring-workflows) include presets, new classes, nested folders, filters, similar entries, reference navigation and a randomizer.
 - [Format coverage](plans/format-coverage.md) includes weapon power, attack definitions and glossary content.
 - [Template editing](plans/template-editing.md) builds on file-based overrides with validation, reload and a visual editor.
-- [Asset authoring](plans/asset-authoring.md) opens members in their own editors, reviews mixed saves, stages model edits and links maps to their files.
+- [Asset authoring](plans/asset-authoring.md) suggests assets from the game folder, checks images and sounds and links maps to their files.
 - [Menu editing](plans/menu-hud-editor.md#first-deliverable) reaches a movable HUD item before broader dialect support.
 - [Renderer checks](plans/renderer-compatibility.md) compare matched game frames independently of the editor backend.
 - [Platform maintenance](plans/platform-maintenance.md) covers the xUnit migration, [completed performance work](plans/platform-maintenance.md#performance-follow-ups) and [audit follow-ups](plans/platform-maintenance.md#suggested-order) such as undo, batch fixes and PK3 comparison.

@@ -89,7 +89,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         if (!path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
             return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin, blades);
         var mesh = GlmReader.Read(bytes, token);
-        if (!vehicle && !mesh.Surfaces.Any(s => s.IsBolt && s.Name.Equals("*exhaust1", StringComparison.OrdinalIgnoreCase)))
+        if (!vehicle && !VehiclePose.HasExhaust(mesh))
         {
             GlaAnimation gla;
             try

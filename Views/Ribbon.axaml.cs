@@ -19,7 +19,7 @@ public partial class Ribbon : UserControl
     private async void OnBrowseAssets(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm && TopLevel.GetTopLevel(this) is Window owner)
-            await new AssetBrowserDialog { DataContext = vm.CreateAssetBrowser() }.ShowDialog(owner);
+            await AssetBrowserDialog.OpenAsync(vm, owner);
     }
 
     private async void OnCompareChanges(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

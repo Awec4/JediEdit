@@ -9,7 +9,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Editor improvements](editor-improvements.md) | Show sort direction and field state, then add column layouts, a section finder and authoring workflows |
 | [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
 | [Template editing](template-editing.md) | Override a bundled format safely |
-| [Asset authoring](asset-authoring.md) | Open a supported package member in its native editor |
+| [Asset authoring](asset-authoring.md) | Suggest assets from the game folder and check images and sounds |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |

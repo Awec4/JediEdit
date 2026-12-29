@@ -49,7 +49,7 @@ public sealed class AssetInspector : IDisposable
 
     private Stream Open()
     {
-        if (_asset.Payload is TextReplacement text) return new MemoryStream(text.Bytes, false);
+        if (_asset.Payload is MemoryReplacement memory) return new MemoryStream(memory.Bytes, false);
         if (_asset.Payload is FileReplacement file) return File.OpenRead(file.Path);
         if (_member.Index is not int index) return File.OpenRead(_member.Source);
         _archive ??= ZipFile.OpenRead(_member.Source);

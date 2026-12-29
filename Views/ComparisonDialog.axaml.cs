@@ -62,6 +62,20 @@ public partial class ComparisonDialog : Window
         Opened += async (_, _) => await CompareAsync(token => editor.CompareChanges(file, token));
     }
 
+    /// <summary>Shows a file's unsaved edits without offering to revert them.</summary>
+    public ComparisonDialog(GameFile file, Func<GameFile, CancellationToken, FileComparison> compare) : this()
+    {
+        Title = "Unsaved text";
+        BeforeHeading.Text = "Original";
+        AfterHeading.Text = "Unsaved text";
+        Note.Text = "To revert edits, close Assets and use Compare changes.";
+        LeftLocation.Text = $"Original (as loaded)\n{file.SourceLocation}";
+        RightLocation.Text = $"Unsaved text\n{file.SourceLocation}";
+        AutomationProperties.SetName(LeftLines, "Original as loaded");
+        AutomationProperties.SetName(RightLines, "Unsaved text");
+        Opened += async (_, _) => await CompareAsync(token => compare(file, token).AsReadOnly());
+    }
+
     private async Task CompareAsync(Func<CancellationToken, FileComparison> compare)
     {
         var token = _closing.Token;

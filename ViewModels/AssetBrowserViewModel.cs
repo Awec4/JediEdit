@@ -5,8 +5,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
+using JediEdit.Services.Preview;
 using ReactiveUI;
 
 namespace JediEdit.ViewModels;
@@ -32,6 +34,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         { IsNew: true } => "Add",
         _ when GamePath != Member.GamePath => "Move/rename",
         { Payload: TextReplacement } => "Edit text",
+        { Payload: ModelReplacement } => "Edit model",
         _ => "Replace"
     };
     public string Description
@@ -41,14 +44,21 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             string? from = Change?.DuplicatedFrom ??
                 (!Member.IsArchiveRoot && GamePath != Member.GamePath ? Member.GamePath : null);
             string path = from == null ? GamePath : $"{from} → {GamePath}";
-            string suffix = Change?.Payload != null && (IsNew || from != null)
-                ? Change.Payload is TextReplacement ? " (text edit)" : " (replacement)" : "";
-            return $"{State} {path}{suffix}";
+            return $"{State} {path}{PayloadSuffix}";
         }
     }
+
+    /// <summary>Names new content when <see cref="State"/> tells only where the asset comes from or goes to.</summary>
+    internal string PayloadSuffix =>
+        Change?.Payload == null || !(IsNew || GamePath != Member.GamePath) ? "" : Change.Payload switch
+        {
+            TextReplacement => " (text edit)",
+            ModelReplacement => " (model edit)",
+            _ => " (replacement)"
+        };
     public string Details => $"{Member.Source}  ·  {Priority}" +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
-        $"\n{(file is FileReplacement input ? input.Path : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
+        $"\n{(file is FileReplacement input ? input.Path : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
     internal void SetChange(AssetEdit? change)
     {
@@ -80,11 +90,15 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
 /// before writing files with errors, as ordinary Save does. Without it (or without
 /// <paramref name="confirm"/>) only the blocking load check runs.</param>
 /// <param name="confirm">Asks whether to save despite ordinary validation errors.</param>
-public sealed class AssetBrowserViewModel(
+/// <param name="compare">Compares unsaved text with its original, by form fields where possible.</param>
+/// <param name="hasEntry">Whether the main window has a row for a file, so that it can open it.</param>
+public sealed partial class AssetBrowserViewModel(
     GameProfile? profile, AssetSource? initial = null,
     TemplateService? templates = null,
     Func<GameFile, int>? countErrors = null,
-    Func<string, string, Task<bool>>? confirm = null) : ViewModelBase
+    Func<string, string, Task<bool>>? confirm = null,
+    Func<GameFile, CancellationToken, FileComparison>? compare = null,
+    Func<GameFile, bool>? hasEntry = null) : ViewModelBase
 {
     private readonly TemplateService _templates = templates ?? DefaultTemplates();
 
@@ -174,6 +188,7 @@ public sealed class AssetBrowserViewModel(
     public bool CanInspect => Selected is { Deleted: false, IsRoot: false };
     public bool CanAdd => Selected?.Member.Archived == true;
     public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
+    public bool CanEditModel => CanReplace && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
     public bool CanDuplicate => CanEditPath && CanReplace;
     public bool CanRevert => Selected?.Change != null;
@@ -196,6 +211,7 @@ public sealed class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanEditPath));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
+        this.RaisePropertyChanged(nameof(CanEditModel));
         this.RaisePropertyChanged(nameof(CanRevert));
         this.RaisePropertyChanged(nameof(CanSave));
         this.RaisePropertyChanged(nameof(SaveLabel));
@@ -457,6 +473,56 @@ public sealed class AssetBrowserViewModel(
             throw new InvalidOperationException("Resolve unsaved text edits to this member first.");
     }
 
+    internal Func<GameFile, CancellationToken, FileComparison> Compare { get; } =
+        compare ?? FileComparison.CompareOriginal;
+
+    /// <summary>Decides where <b>Open in editor</b> leads for the selected row.</summary>
+    public Task<AssetTarget> ChooseTargetAsync(CancellationToken token)
+    {
+        if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
+        var row = Selected!;
+        bool changes = HasChanges;
+        var file = profile?.Files.FirstOrDefault(f => f.ArchiveIndex == row.Member.Index &&
+            ProfileSettings.PathComparer.Equals(f.SourcePk3Path ?? f.LoosePath, row.Member.Source));
+        bool fileHasRow = file == null || hasEntry?.Invoke(file) != false;
+        return Task.Run(() => AssetTarget.Choose(row, file, profile, changes, fileHasRow, token), token);
+    }
+
+    /// <summary>Opens the selected vehicle model, with its staged bytes if there are any. The editor
+    /// stages its result on the same row.</summary>
+    public async Task<VehicleEditorViewModel> EditModelAsync(CancellationToken token)
+    {
+        if (!CanEditModel) throw new InvalidOperationException("Select a GLM model that can be replaced.");
+        var row = Selected!;
+        var expected = row.Change;
+        string path = row.GamePath;
+        var (bytes, model) = await Task.Run(() =>
+        {
+            byte[] member = SaveService.ReadMember(row.Member, expected?.Payload, AssetResolver.MaxAssetBytes, token);
+            return (member, GlmReader.Read(member, token));
+        }, token);
+        if (!VehiclePose.HasExhaust(model) && !IsVehicleModel(path) && !IsVehicleModel(row.Member.GamePath))
+            throw new InvalidOperationException(
+                "Only vehicle models can be edited: the model needs an *exhaust1 tag or a loaded .veh file that names it.");
+        var edit = await Task.Run(() => new VehicleModelEdit(profile, bytes, model, path, token), token);
+        return new(edit, bytes =>
+        {
+            if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
+                throw new InvalidOperationException("Asset changed. Reopen the model editor.");
+            row.Member.Stamp.Verify(row.Member.Source);
+            var payload = new ModelReplacement(bytes);
+            Stage(row, expected is { } change ? change with { Payload = payload }
+                : new AssetEdit(row.Member, row.GamePath, payload));
+        });
+    }
+
+    private bool IsVehicleModel(string path) => (profile?.Files ?? [])
+        .Where(f => f.Extension == ".veh" && f.IsTextContent)
+        .SelectMany(f => f.Document.Tokens.OfType<FaBlockToken>())
+        .SelectMany(block => block.Children.OfType<FaKeyValueToken>())
+        .Any(field => field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) &&
+            path.Equals($"models/players/{field.Value}/model.glm", StringComparison.OrdinalIgnoreCase));
+
     public AssetInspector Inspect()
     {
         if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
@@ -485,28 +551,6 @@ public sealed class AssetBrowserViewModel(
 
     private IEnumerable<GameFile> Dirty(AssetMember member) => (profile?.Files ?? []).Where(f =>
         f.HasPendingEdits && ProfileSettings.PathComparer.Equals(f.SourcePk3Path ?? f.LoosePath, member.Source));
-
-    public string Review()
-    {
-        var member = Selected!.Member;
-        var rows = ChangesFor(member.Source).ToArray();
-        var names = rows.Select(r => !r.IsNew && r.Member.Index is int index ? $"#{index + 1} {r.Description}" : r.Description)
-            .Concat(Dirty(member).Select(f => f.EntryPath + " (text edit)")).ToArray();
-        string review = $"Save {names.Length} changes from {member.Source} to a new file?\n\n" +
-            string.Join("\n", names);
-        var removed = rows.Where(r => !r.IsNew && (r.Deleted ||
-            !r.GamePath.Equals(r.Member.GamePath, StringComparison.OrdinalIgnoreCase))).ToArray();
-        if (removed.Length == 0) return review;
-        review += "\n\nReferences are not rewritten. Omitting an asset does not remove it from other archives.";
-        foreach (var row in removed)
-        {
-            var next = _all.FirstOrDefault(r => !r.Deleted && !r.IsRoot &&
-                r.GamePath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase));
-            if (next != null)
-                review += $"\n{row.Member.GamePath} → {next.Member.Source} (projected winner)";
-        }
-        return review;
-    }
 
     public void Revert()
     {

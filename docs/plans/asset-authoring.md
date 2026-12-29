@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-Start with ASSET-01, which opens a package member in its own editor. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
+ASSET-01 to ASSET-03 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
 
 Task details were checked on 28 December 2026 by reading the code at `fee6d51` and
 OpenJK's public multiplayer source. Loader rules are OpenJK's. MBII and SWGL may differ and
@@ -12,9 +12,9 @@ were not checked. Only the steps marked done have been implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-01 | Ready | M | — | Open a member from the asset browser in the form, the 3D preview or the inspector. Unsupported, corrupt and ambiguous members still reach the inspector. See [details](#asset-01-open-in-the-right-editor). |
-| ASSET-02 | Ready | M | SAVE-01 to SAVE-05 | Review staged operations and unsaved text by source, with output path, conflicts and projected winners. Test 100 changes with identical basenames. See [details](#asset-02-change-review). |
-| ASSET-03 | Ready | M | SAVE-01 to SAVE-05 | Stage model edits in the asset browser. A staged rename, a model edit and unsaved text can be reviewed, canceled, retried and reopened without touching another member. See [details](#asset-03-staged-model-edits). |
+| ASSET-01 | Done | M | — | Open a member from the asset browser in the form, the 3D preview or the inspector. Unsupported, corrupt and ambiguous members still reach the inspector. See [details](#asset-01-open-in-the-right-editor). |
+| ASSET-02 | Done | M | SAVE-01 to SAVE-05 | Review staged operations and unsaved text by source, with output path, conflicts and projected winners. Test 100 changes with identical basenames. See [details](#asset-02-change-review). |
+| ASSET-03 | Done | M | SAVE-01 to SAVE-05 | Stage model edits in the asset browser. A staged rename, a model edit and unsaved text can be reviewed, canceled, retried and reopened without touching another member. See [details](#asset-03-staged-model-edits). |
 | ASSET-12 | Proposed | M | ASSET-02, EDIT-13 | Update references to a renamed asset, confirming each one. Split from ASSET-02. See [open questions](#split-off-asset-work). |
 
 The goal is to find and replace any loose or PK3 member, then offer native
@@ -26,77 +26,93 @@ supports export, replacement, adding, renaming, deleting and saving to a new PK3
 pending text edits. The [inspector](../user-guide.md#inspecting-and-editing-an-asset) offers
 hex pages and text editing for any plausible text. The
 [text allowlist](../../Models/Game/KnownFormats.cs) admits 19 extensions. Other members have
-no document, and [model edits](../user-guide.md#3d-preview) are saved by a separate export.
+no document. Vehicle [model edits](../user-guide.md#editing-a-vehicle-model-in-place) can be staged with them.
 
 ### ASSET-01 Open in the right editor
 
 The [browser](../../Views/AssetBrowserDialog.axaml.cs) is a modal window that loses its
 staged changes when closed. Opening a member in the main window therefore has to close it.
 
-- [ ] Add **Open in editor** beside **Inspect…**. Choose the target in one testable method that
+- [x] Add **Open in editor** beside **Inspect…**. Choose the target in one testable method that
   returns it with a reason, from the row, its loaded `GameFile` and the profile.
-- [ ] Text: find the `GameFile` by source and `ArchiveIndex`, close the browser and select
+- [x] Text: find the `GameFile` by source and `ArchiveIndex`, close the browser and select
   exactly that file through `OpenEntryAsync`. `OpenFileInFormAsync` can fall back to
   another file with the same path, so do not use it here. A file without a form opens in **Raw**.
-- [ ] GLM and MD3: open the 3D preview through `SelectionPreview.OpenModel`. It takes a path and
+- [x] GLM and MD3: open the 3D preview through `SelectionPreview.OpenModel`. It takes a path and
   shows the winning copy, so offer it only for the winner or the only copy.
-- [ ] Everything else opens the inspector. This includes shadowed models, ambiguous names, text
+- [x] Everything else opens the inspector. This includes shadowed models, ambiguous names, text
   that was not loaded and models whose header does not match the extension.
-- [ ] While any change is staged, do not close the browser. Say "Save or revert staged changes first."
+- [x] While any change is staged, do not close the browser. Say "Save or revert staged changes first."
   For a source opened only for this session, say that it must be opened in the profile first.
-- [ ] Test each target, a shadowed text copy, two members with one name, a truncated GLM, a
+- [x] Test each target, a shadowed text copy, two members with one name, a truncated GLM, a
   staged row, keyboard use and focus after closing. Browsing must not change any bytes.
 
 Excluded: keeping the browser open beside the editor, and adding a session source to the profile.
 
+**Evidence.** `AssetTarget.Choose` with `AssetTargetTests` for each target, shadowed text and models, ambiguous names,
+a truncated GLM, a wrong extension, staged rows and session sources. A copy in the game folder that is not listed can also win,
+so the target is checked against `AssetResolver`. `KeyboardAccessTests.Assets_*` covers keyboard use, the shown tab and focus.
+
 ### ASSET-02 Change review
 
-`AssetBrowserViewModel.Review()` returns one text block for the selected source, shown before
-the output file is chosen. It cannot say whether the output will win. The suggested
-`name_edited.pk3` sorts after its source and wins, but any other name may not.
+Before this task, `AssetBrowserViewModel.Review()` returned one text block for the selected
+source, shown before the output file was chosen, and could not say whether the output would
+win. It now returns data, after the output file is chosen, and projects the winner for that
+name and folder. The suggested `name_edited.pk3` sorts after its source and wins, but any
+other name may not.
 
 - [x] Suggest `_edited`, as the other save paths do. Verified in
   `AssetBrowserTests.SuggestedPk3NameWinsOverItsSource`.
-- [ ] Build the review as data, separate from the dialog: source, output, and one row per change
+- [x] Build the review as data, separate from the dialog: source, output, and one row per change
   with operation, old and new path, sizes, replacement SHA-256 and conflicts. Include unsaved
   text of the same source.
-- [ ] Choose the output file first, then review and confirm. Project winners with the output's real
+- [x] Choose the output file first, then review and confirm. Project winners with the output's real
   name and folder among the loaded sources. Label the result as a projection.
-- [ ] Group by source. Only the chosen source is saved. List the others as still staged.
-- [ ] For unsaved text, open the existing [comparison](../../Services/FileComparison.cs) with the
+- [x] Group by source. Only the chosen source is saved. List the others as still staged.
+- [x] For unsaved text, open the existing [comparison](../../Services/FileComparison.cs) with the
   original. For binary data, show size and hash only.
-- [ ] State what happens after saving: staged changes are cleared and text edits stay unsaved
+- [x] State what happens after saving: staged changes are cleared and text edits stay unsaved
   in the editor.
-- [ ] Use a virtualized list. Full paths must be readable by keyboard and screen reader, not
+- [x] Use a virtualized list. Full paths must be readable by keyboard and screen reader, not
   only in a tooltip.
-- [ ] Test 100 changes with the same basename in different folders, two sources with the same
+- [x] Test 100 changes with the same basename in different folders, two sources with the same
   file name, a removed winner, an output that loses, cancellation and retry.
 
 Excluded: rewriting references (ASSET-12). The review keeps the notice that references are not changed.
 
+**Evidence.** `AssetBrowserViewModel.Review`, `AssetReviewDialog` and `AssetReviewTests`. The source counts as
+loaded in the projection. When it wins, the row also names the winner without it. Archive-path, disk-change,
+encoding and load-blocking preflight conflicts block **Save**; the writer still revalidates at write time.
+`KeyboardAccessTests.AssetReview_*` covers the virtualized list, full paths, comparison, cancel and retry.
+
 ### ASSET-03 Staged model edits
 
-[VehicleModelEdit](../../Services/Preview/VehicleModelEdit.cs) finds its model by path and writes
-its own PK3 through `SaveService.SaveModel`. The mixed save knows file and text replacements
-only. This task does not need ASSET-02, because the current review already lists staged rows.
+[VehicleModelEdit](../../Services/Preview/VehicleModelEdit.cs) originally found its model by path and wrote
+its own PK3 through `SaveService.SaveModel`; the mixed save then knew file and text replacements only.
+It now also knows `ModelReplacement`, so staged model edits save together with other changes. The
+separate export from the 3D preview is unchanged.
 
-- [ ] Add a replacement type for bytes in memory. Handle it in `WriteReplacement`, the
+- [x] Add a replacement type for bytes in memory. Handle it in `WriteReplacement`, the
   inspector and the row's state text, shown as "Edit model".
-- [ ] Let `VehicleModelEdit` start from given bytes and a game path. Read the member by index with
+- [x] Let `VehicleModelEdit` start from given bytes and a game path. Read the member by index with
   `SaveService.CheckMember`, or take the staged replacement when there is one.
-- [ ] Add **Edit model…** for GLM rows that can be replaced. Use the preview's vehicle rule: a
+- [x] Add **Edit model…** for GLM rows that can be replaced. Use the preview's vehicle rule: a
   `*exhaust1` tag, or a model that a loaded `.veh` names. Without a profile the editor uses the bind pose.
-- [ ] In this mode the editor's button reads **Stage model** and returns the bytes to the row. Refuse
+- [x] In this mode the editor's button reads **Stage model** and returns the bytes to the row. Refuse
   if the row changed meanwhile, as the inspector does. The separate export stays available
   from the 3D preview.
-- [ ] Extend the [mixed archive tests](../../JediEdit.Tests/AssetBrowserTests.cs): stage a rename, a
+- [x] Extend the [mixed archive tests](../../JediEdit.Tests/AssetBrowserTests.cs): stage a rename, a
   model edit and unsaved text, cancel, retry and save. Reopen the output beside the source.
   Check the winner, the edited model and every untouched member byte for byte.
-- [ ] Also test editing a model twice, reverting it, a renamed model, a loose GLM and a source
+- [x] Also test editing a model twice, reverting it, a renamed model, a loose GLM and a source
   that changed on disk.
 
 Excluded: MD3 and character models. Reuse this path for
 [external editors and builds](embeemap/README.md) later.
+
+**Evidence.** `ModelReplacement`, `AssetBrowserViewModel.EditModelAsync` and `StagedModelTests`, which compare every
+untouched member byte for byte and reopen the output beside the source. The staged editor starts in the flight pose
+when a skeleton is available (the bind pose otherwise) and has no pose choice.
 
 ## Discovery and map links
 

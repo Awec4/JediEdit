@@ -24,6 +24,9 @@ public sealed class AssetBrowserTests : TempFolderTests
         return path;
     }
 
+    private string ReviewText(AssetBrowserViewModel browser) =>
+        string.Join("\n", browser.Review(Path.Combine(_dir, "reviewed.pk3")).Items.Select(i => i.Description));
+
     private static byte[] Read(ZipArchive archive, string name)
     {
         using var bytes = new MemoryStream();
@@ -59,7 +62,7 @@ public sealed class AssetBrowserTests : TempFolderTests
             Assert.False(asset.StageText(original));
             Assert.True(asset.StageText(original.Replace("b", "ñ")));
         }
-        Assert.Contains("text edit", browser.Review());
+        Assert.Contains("text edit", ReviewText(browser));
         browser.Duplicate("models/c.skin");
         using (var asset = browser.Inspect())
         {
@@ -257,8 +260,8 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.True(browser.CanExport);
         await browser.AddAsync(WriteText("skin", "model,shader"), "models/test.skin", default);
         Assert.Equal("models/test.skin", browser.Selected?.GamePath);
-        Assert.Contains("Delete gone", browser.Review());
-        Assert.Contains("info.txt → scripts/briefing.txt", browser.Review());
+        Assert.Contains("Delete #4 gone", ReviewText(browser));
+        Assert.Contains("info.txt → scripts/briefing.txt", ReviewText(browser));
         string output = Path.Combine(_dir, "edited.pk3");
         await browser.SaveAsync(output, default);
         Assert.False(browser.HasChanges);
@@ -291,7 +294,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         await browser.BrowseAsync(second, true, default);
         Assert.Equal("Winner", browser.Selected?.Priority);
         browser.Delete();
-        Assert.Contains(first, browser.Review());
+        Assert.Contains(first, ReviewText(browser));
         Assert.Equal("Only copy", browser.Rows.Single(r => r.Member.Source == first).Priority);
         browser.Revert();
         Assert.Equal("Winner", browser.Selected?.Priority);
@@ -411,7 +414,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.Equal("Duplicate new → copy (replacement)", browser.Selected?.Description);
         await browser.ReplaceAsync(WriteText("alt", "two"), default);
         browser.RenameOrMove("moved");
-        Assert.Contains("Duplicate new → moved (replacement)", browser.Review());
+        Assert.Contains("Duplicate (replacement) new → moved", ReviewText(browser));
         string target = Path.Combine(_dir, "output.pk3");
         await browser.SaveAsync(target, default);
         using var zip = ZipFile.OpenRead(target);
@@ -622,7 +625,7 @@ public sealed class AssetBrowserTests : TempFolderTests
         browser.Filter = "b.odd";
         browser.ApplyFilter();
         await browser.ReplaceAsync(WriteText("two", "second"), default);
-        Assert.Contains("info.txt", browser.Review());
+        Assert.Contains("info.txt", ReviewText(browser));
         string target = Path.Combine(_dir, "output.pk3");
         await browser.SaveAsync(target, default);
         Assert.False(browser.HasChanges);

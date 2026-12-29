@@ -45,6 +45,10 @@ name, token, topic and explanation. **Tab** moves on to the explanation as text 
 line. **Esc** closes the glossary and returns to the field. The **Menu** key on a dropdown or
 checkbox in the form also offers **Show in glossary**.
 
+**Open in editor** moves focus to the tab that shows the asset. When you save, the review starts in the
+list of changes. Use **Up/Down** to read each change with its full paths. **Tab** reaches
+**Compare text…** for an unsaved text edit, then **Save** and **Cancel**. **Esc** cancels.
+
 In **Inspect…**, use **Tab** to reach **Previous**, **Next** or the page
 number field. Press **Enter** in that field to jump to a page. When
 **Edit as text…** opens, focus moves to the text. **Tab** to **Stage text**

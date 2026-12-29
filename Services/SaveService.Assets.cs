@@ -13,8 +13,10 @@ namespace JediEdit.Services;
 internal abstract record AssetReplacement(long Length, string Sha256);
 internal sealed record FileReplacement(string Path, AssetStamp Stamp, string Sha256)
     : AssetReplacement(Stamp.Length, Sha256);
-internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding)
+internal abstract record MemoryReplacement(byte[] Bytes)
     : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
+internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) : MemoryReplacement(Bytes);
+internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
 // A new row reads either a staged file or an existing member by index. A null destination
 // omits an original member. No operation changes the identity used to read source bytes.
@@ -30,6 +32,29 @@ public sealed partial class SaveService
         var stamp = AssetStamp.Read(path);
         string hash = CopyFile(path, stamp, Stream.Null, token);
         return new FileReplacement(path, stamp, hash);
+    }
+
+    /// <summary>Reads exactly this member by its index, or the replacement staged for it.</summary>
+    internal static byte[] ReadMember(AssetMember member, AssetReplacement? payload, int limit, CancellationToken token)
+    {
+        member.Stamp.Verify(member.Source);
+        if ((payload?.Length ?? member.Size) > limit)
+            throw new InvalidDataException($"Asset '{member.GamePath}' exceeds the {limit} byte limit.");
+        using var output = new MemoryStream();
+        if (payload != null) WriteReplacement(payload, output, token);
+        else if (member.Index is int index)
+        {
+            using var archive = ZipFile.OpenRead(member.Source);
+            CheckMember(member, archive);
+            CopyEntry(archive.Entries[index], output, token);
+        }
+        else
+        {
+            using var input = File.OpenRead(member.Source);
+            CopyPayload(input, output, member.Size, token);
+        }
+        member.Stamp.Verify(member.Source);
+        return output.ToArray();
     }
 
     internal static void ExportOriginal(AssetMember member, string target, CancellationToken token)
@@ -236,10 +261,10 @@ public sealed partial class SaveService
 
     private static void WriteReplacement(AssetReplacement change, Stream output, CancellationToken token)
     {
-        if (change is TextReplacement text)
+        if (change is MemoryReplacement memory)
         {
             token.ThrowIfCancellationRequested();
-            output.Write(text.Bytes);
+            output.Write(memory.Bytes);
             return;
         }
         var file = (FileReplacement)change;

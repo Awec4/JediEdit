@@ -390,6 +390,9 @@ model with its original bytes. It streams the archive into a temporary file
 with the replacement model, then moves it without overwriting. Loose models
 use the same export path with a single game-relative entry.
 
+The asset browser hands `VehicleModelEdit` the bytes of one member, read by its index, or the bytes already staged
+for it. The result returns as a `ModelReplacement` on the same row and is written by the mixed asset save.
+
 ## Preview data flow
 
 1. **Resolve.** AssetIndex tracks loose and PK3 sources. ShaderResolver indexes

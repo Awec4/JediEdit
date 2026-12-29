@@ -64,7 +64,26 @@ public sealed partial class MainViewModel
     internal AssetBrowserViewModel CreateAssetBrowser(AssetSource? initial = null)
     {
         CommitPendingEditorEdits();
-        return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm);
+        return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm,
+            CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)));
+    }
+
+    /// <summary>Raised after <see cref="OpenAssetAsync"/> so that the view shows the right tab.</summary>
+    public event Action<AssetTarget>? AssetOpened;
+
+    /// <summary>Shows what the asset browser was asked to open. It selects exactly that file, even a shadowed copy.</summary>
+    public async Task OpenAssetAsync(AssetTarget target)
+    {
+        if (target.File is { } file)
+        {
+            // A file with several definitions keeps the one already selected.
+            var row = SelectedRow?.Entry.File == file ? SelectedRow
+                : _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
+            if (row == null || !await OpenEntryAsync(row)) return;
+        }
+        else if (target.ModelPath is { } path) SelectionPreview.OpenModel(path);
+        else return;
+        AssetOpened?.Invoke(target);
     }
 
     internal GlossaryViewModel CreateGlossary(GlossaryTarget? target = null) => new(_templateService, ActiveEnums, target);

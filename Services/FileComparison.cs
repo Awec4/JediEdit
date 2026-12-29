@@ -32,6 +32,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     public IReadOnlyList<FieldChange>? Fields { get; private init; }
     internal GameFile? Target { get; private init; }
     public bool CanRevert => Target != null;
+    internal FileComparison AsReadOnly() => this with { Target = null };
 
     public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default)
     {

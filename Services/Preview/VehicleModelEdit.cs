@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Models.Preview;
@@ -14,7 +15,8 @@ namespace JediEdit.Services.Preview;
 /// <summary>Private GLM working copy. Each undo record stores only touched binary fields.</summary>
 public sealed class VehicleModelEdit
 {
-    private readonly AssetSource _source;
+    // Null when the bytes were handed in: such an edit is staged, not exported.
+    private readonly AssetSource? _source;
     private readonly byte[] _original;
     private readonly byte[] _data;
     private readonly VehiclePose _pose;
@@ -24,30 +26,60 @@ public sealed class VehicleModelEdit
 
     public GlmModel Model { get; private set; }
     public string EntryPath { get; }
-    public string? Archive => _source.ArchivePath;
+    public string? Archive => _source?.ArchivePath;
     public int Changes => _undo.Count;
     public bool Modified => !_data.AsSpan().SequenceEqual(_original);
     public string Pose => _pose.Label;
 
-    public VehicleModelEdit(GameProfile profile, string path, int selection = 0)
+    /// <summary>Edits the given bytes, for a caller that stages the result. Without a profile there is no
+    /// skeleton to load, so the model keeps its bind pose.</summary>
+    internal VehicleModelEdit(GameProfile? profile, byte[] bytes, string gamePath, CancellationToken token = default)
+        : this(profile == null ? null : new AssetResolver(profile), null, bytes, gamePath, 0, token) { }
+
+    /// <summary>Starts from an already-parsed model, so the caller can check vehicle eligibility
+    /// before the pose (and its skeleton) is loaded.</summary>
+    internal VehicleModelEdit(GameProfile? profile, byte[] bytes, GlmModel model, string gamePath,
+        CancellationToken token = default)
+        : this(profile == null ? null : new AssetResolver(profile), null, bytes, gamePath, 0, token, model) { }
+
+    private VehicleModelEdit(AssetResolver? resolver, AssetSource? source, byte[] bytes, string gamePath,
+        int selection, CancellationToken token, GlmModel? parsed = null)
     {
-        var resolver = new AssetResolver(profile);
-        _source = resolver.Resolve(path) ?? throw new FileNotFoundException("Vehicle model not found.", path);
-        _original = AssetResolver.ReadSource(_source, AssetResolver.MaxAssetBytes, default);
-        _data = (byte[])_original.Clone();
-        Model = GlmReader.Read(_data);
+        _source = source;
+        _original = (byte[])bytes.Clone();
+        _data = (byte[])bytes.Clone();
+        Model = parsed ?? GlmReader.Read(_data, token);
         _names = Model.Surfaces.Select(s => s.Name).ToArray();
-        _pose = VehiclePose.Load(resolver, Model, selection);
-        string gamePath = _source.EntryName.Replace('\\', '/');
-        if (_source.LoosePath != null)
+        _pose = resolver == null ? new(null, "GLM bind pose") : VehiclePose.Load(resolver, Model, selection, token);
+        EntryPath = gamePath;
+    }
+
+    public VehicleModelEdit(GameProfile profile, string path, int selection = 0)
+        : this(new AssetResolver(profile), path, selection) { }
+
+    private VehicleModelEdit(AssetResolver resolver, string path, int selection)
+        : this(resolver, resolver.Resolve(path) ?? throw new FileNotFoundException("Vehicle model not found.", path),
+            path, selection) { }
+
+    private VehicleModelEdit(AssetResolver resolver, AssetSource source, string path, int selection)
+        : this(resolver, source, AssetResolver.ReadSource(source, AssetResolver.MaxAssetBytes), ModelEntry(source, path),
+            selection, default) { }
+
+    private static string ModelEntry(AssetSource source, string path)
+    {
+        string gamePath = source.EntryName.Replace('\\', '/');
+        if (source.LoosePath != null)
         {
-            string full = _source.LoosePath.Replace('\\', '/');
+            string full = source.LoosePath.Replace('\\', '/');
             int start = full.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
             if (start >= 0) gamePath = full[(start + 1)..];
             else if (path.Contains('/')) gamePath = path;
         }
-        EntryPath = gamePath;
+        return gamePath;
     }
+
+    /// <summary>A copy of the edited model.</summary>
+    internal byte[] ToBytes() => (byte[])_data.Clone();
 
     public ModelPreviewScene Preview(int highlight = -1) =>
         ModelPreviewScene.CreateVehicle(Model, _pose, default, highlight);
@@ -198,6 +230,7 @@ public sealed class VehicleModelEdit
 
     public void Save(string target, string? looseEntry = null)
     {
+        if (_source == null) throw new InvalidOperationException("Stage this model in Assets instead.");
         if (!Modified) throw new InvalidOperationException("Apply a change before saving.");
         string entry = Archive == null ? (looseEntry ?? EntryPath).Replace('\\', '/') : EntryPath;
         if (Archive == null && !entry.StartsWith("models/", StringComparison.OrdinalIgnoreCase))

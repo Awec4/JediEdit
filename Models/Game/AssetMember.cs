@@ -42,10 +42,12 @@ public sealed record AssetMember(string Source, AssetStamp Stamp, string Name, l
     internal static AssetMember Loose(string path, int order)
     {
         var stamp = AssetStamp.Read(path);
-        string name = Pk3Ordering.GameFolders(path).FirstOrDefault() is string root
-            ? path[(root.Length + 1)..] : Path.GetFileName(path);
-        return new(path, stamp, name, stamp.Length, null, 0, order);
+        return new(path, stamp, LooseGamePath(path), stamp.Length, null, 0, order);
     }
+
+    /// <summary>The path below the game folder, or the file name if no such folder is recognized.</summary>
+    internal static string LooseGamePath(string path) => (Pk3Ordering.GameFolders(path).FirstOrDefault() is string root
+        ? path[(root.Length + 1)..] : Path.GetFileName(path)).Replace('\\', '/');
 
     internal int PriorityAgainst(AssetMember other)
     {

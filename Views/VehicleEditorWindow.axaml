@@ -97,7 +97,7 @@
       <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo"/>
       <TextBlock Grid.Column="1" Text="{Binding ChangeCount}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
       <Button Grid.Column="2" Content="Close" Click="Dismiss"/>
-      <Button Grid.Column="3" Content="Save new PK3..." Classes="accent" IsEnabled="{Binding Modified}" Click="Export"/>
+      <Button Grid.Column="3" Name="SaveModel" Content="{Binding SaveLabel}" Classes="accent" IsEnabled="{Binding Modified}" Click="Export"/>
     </Grid>
   </Grid>
 </Window>

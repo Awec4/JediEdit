@@ -4,6 +4,14 @@ All notable changes to JediEdit are documented here.
 
 ## Unreleased
 
+### Added
+
+- **Open in editor** in **Assets** shows a member in the form, as raw text or in the 3D preview. Files without
+  an editor open in the inspector.
+- Saving from **Assets** now asks for the output file first and then lists each change with its paths, sizes, hash,
+  conflicts and projected winner. Unsaved text can be compared with the original from there.
+- **Edit model…** in **Assets** stages vehicle model edits, so they can be saved together with other changes.
+
 ### Fixed
 
 - **Assets** now suggests `name_edited.pk3` for a new PK3. The earlier `name-edited.pk3` sorted before
