@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using JediEdit.Models.Fa;
@@ -45,7 +44,7 @@ public static class KnownFormats
 
     public static bool IsTextFormat(string entryName)
     {
-        return TextExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+        return TextExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Extensions that never expose a structured form in the editor.</summary>
@@ -61,26 +60,26 @@ public static class KnownFormats
     public static bool HasStructuredDatForm(string entryName)
     {
         return IsDatFormat(entryName) &&
-               StructuredDatFiles.Contains(Path.GetFileName(entryName), StringComparer.OrdinalIgnoreCase);
+               StructuredDatFiles.Contains(EntryPaths.FileName(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool HasForm(string entryName)
     {
         return HasStructuredDatForm(entryName) ||
-               !FormlessExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+               !FormlessExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool AllowsRawEditing(string entryName)
     {
         return HasStructuredDatForm(entryName) ||
-               !ReadOnlyRawExtensions.Contains(Path.GetExtension(entryName), StringComparer.OrdinalIgnoreCase);
+               !ReadOnlyRawExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     internal static bool IsWeaponData(string entryName) =>
-        Path.GetFileName(entryName).Equals("weapons.dat", StringComparison.OrdinalIgnoreCase);
+        EntryPaths.FileName(entryName).Equals("weapons.dat", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsDatFormat(string entryName)
     {
-        return Path.GetExtension(entryName).Equals(".dat", StringComparison.OrdinalIgnoreCase);
+        return EntryPaths.Extension(entryName).Equals(".dat", StringComparison.OrdinalIgnoreCase);
     }
 }

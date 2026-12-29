@@ -154,7 +154,7 @@ public sealed class MapLink
         var wanted = new HashSet<string>(mapNames, StringComparer.OrdinalIgnoreCase);
         lock (_gate)
         {
-            return OnePerPath(_siegeFiles.Where(f => wanted.Contains(Path.GetFileNameWithoutExtension(f.EntryPath))));
+            return OnePerPath(_siegeFiles.Where(f => wanted.Contains(EntryPaths.Stem(f.EntryPath))));
         }
     }
 
@@ -179,7 +179,7 @@ public sealed class MapLink
     public void AddFromSiegeDocument(GameFile file, FaDocument document)
     {
         lock (_gate) _siegeFiles.Add(file);
-        string mapName = Path.GetFileNameWithoutExtension(file.EntryPath);
+        string mapName = EntryPaths.Stem(file.EntryPath);
 
         foreach (var kv in document.Tokens.OfType<FaKeyValueToken>())
         {

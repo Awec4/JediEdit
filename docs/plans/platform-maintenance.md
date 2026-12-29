@@ -13,7 +13,7 @@ Keep the dependency migration separate from optional UI changes.
 | PLAT-02 | Deferred | S | — | Assess DevTools licensing and confirm a release build has no unintended diagnostics dependency. |
 | PLAT-03 | Deferred | M | — | Test themed controls for keyboard focus, contrast and layout across supported scales. |
 | PLAT-04 | Ready | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
-| PLAT-05 | Ready | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
+| PLAT-05 | Done | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
 
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
   paid `AvaloniaUI.DiagnosticsSupport` package is optional and not currently used.
@@ -53,35 +53,28 @@ Excluded: checking whether a task is really done.
 
 ### PLAT-05 Test environments
 
-[CI](../../.github/workflows/ci.yml) runs the full suite on Windows but only
-`SaveIntegrityTests` on Linux. The corpus attribute looks for game files during
-discovery, so a filter does not stop that access.
+Done on 29 December 2026. The first Linux run of `43c0f14` had 5 failures. One was an app bug: .NET
+splits paths at a backslash only on Windows, so archive members stored that way lost their file name.
+The others assumed a `C:\` path or that an open handle stops a file from being replaced.
 
-A clean clone of `43c0f14` ran on Ubuntu 26.04 under WSL 2 on 29 December 2026 with SDK 10.0.405:
-1,819 tests, 1,806 passed, 8 corpus scans skipped and 5 failed. All 5 pass on Windows.
+- [x] `JEDIEDIT_NO_CORPUS=1` stops the search for game files. `test.ps1 -Fast` and CI set it.
+  Verified in `CorpusTests.Disabled_LooksForNothing`.
+- [x] [EntryPaths](../../Models/Game/EntryPaths.cs) reads names from archive paths with either slash, for
+  file names, formats, templates and map links. Verified in `EntryPathTests` and
+  `DuplicateDetectionTests.SeveralMembersAtOnePath_LastOneWins`.
+- [x] The profile dialog test and the three save failure tests work on both systems. None is skipped.
+- [x] CI runs the whole solution on Linux instead of one class.
+- [x] [testing.md](../testing.md) separates synthetic, corpus and manual checks and describes the runs
+  without game files and in WSL.
 
-| Failing on Linux | Cause |
-| --- | --- |
-| `DuplicateDetectionTests.SeveralMembersAtOnePath_LastOneWins` with `maps\one.siege` | App bug: `Path` does not split at a backslash on Linux, so [MapLink](../../Models/Game/MapLink.cs) misses the file. `GameFile.FileName` and `ClassIconResolver` have the same pattern. |
-| `SettingsAndThemeTests.ProfileDialog_DefaultsComeFromSettings` | The test uses a `C:\` path. |
-| `SaveSafetyTests.Overwrite_OfALockedFile_WarnsAndThenReportsTheFailure`, `Overwrite_StaysBusyUntilRowsOrFailureAreShown(locked: True)` and `UnreadableStoreThatCannotBeCopied_IsNotOverwritten` | An open file handle does not block replacing or reading the file as it does on Windows. |
+| Run | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Windows 10, synthetic | 1,823 | 0 | 0 |
+| Windows 10, corpus | 8 | 0 | 0 |
+| Ubuntu 26.04 in WSL 2, without game files | 1,823 | 0 | 8 |
 
-- [ ] Add an environment variable that makes `Corpus` report no files without looking for
-  them. Use it for `test.ps1 -Fast` and in CI.
-- [ ] Read file names from archive paths with one helper that accepts both slashes, and use it for
-  every `EntryPath`, including template lookup by file name. Test a class, team, siege file and
-  `weapons.dat` stored with backslashes.
-- [ ] Use a path of the current system in the profile dialog test.
-- [ ] Cause the three save failures in a way that works on both systems, such as a folder without
-  write permission. Skip with a reason only where Linux has no such failure.
-- [ ] Run the whole suite in the Linux job instead of one class.
-- [ ] Describe the WSL run in [testing.md](../testing.md): clone into the Linux file system, because
-  a Windows folder under `/mnt` is not case-sensitive by default and shares `bin` and `obj`.
-- [ ] Sort [testing.md](../testing.md) into synthetic, corpus and manual checks, and
-  describe the isolated run.
-- [ ] Verify that a run with the variable opens nothing in a fake corpus folder.
-
-WSL has no check of the real window or GPU here. The headless UI tests passed.
+Remaining gaps: the changed CI job has not run on GitHub yet, and the real window and GPU were not
+checked on Linux.
 
 ## Performance follow-ups
 

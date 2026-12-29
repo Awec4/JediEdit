@@ -10,8 +10,15 @@ public static class Corpus
 {
     public const string SettingsFileName = "corpus.local.json";
 
-    private static readonly Lazy<Lookup> Current = new(() => Load(
-        Path.Combine(TestPaths.RepoRoot, SettingsFileName), Path.Combine(TestPaths.RepoRoot, "ExampleFiles")));
+    /// <summary>Set to 1 to run as if there were no game files. A test filter is not enough for that,
+    /// because the files are already looked up while the tests are discovered.</summary>
+    public const string DisableVariable = "JEDIEDIT_NO_CORPUS";
+
+    private static readonly Lazy<Lookup> Current = new(() => Find(
+        Environment.GetEnvironmentVariable(DisableVariable), () => Load(
+            Path.Combine(TestPaths.RepoRoot, SettingsFileName), Path.Combine(TestPaths.RepoRoot, "ExampleFiles"))));
+
+    internal static Lookup Find(string? disabled, Func<Lookup> load) => disabled == "1" ? new Lookup([], []) : load();
 
     public static bool Available => Current.Value.Files.Count + Current.Value.Archives.Count > 0;
 

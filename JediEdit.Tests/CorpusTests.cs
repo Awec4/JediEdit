@@ -5,6 +5,24 @@ namespace JediEdit.Tests;
 public sealed class CorpusTests : TempFolderTests
 {
     [Fact]
+    public void Disabled_LooksForNothing()
+    {
+        var lookup = Corpus.Find("1", () => throw new InvalidOperationException("Looked for game files."));
+        Assert.Empty(lookup.Files);
+        Assert.Empty(lookup.Archives);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("0")]
+    public void NotDisabled_UsesTheFilesFound(string? value)
+    {
+        var found = new Corpus.Lookup(["a.mbch"], []);
+        Assert.Same(found, Corpus.Find(value, () => found));
+    }
+
+    [Fact]
     public void NothingConfigured_IsEmpty()
     {
         var lookup = Corpus.Load(Path.Combine(_dir, "absent.json"), Path.Combine(_dir, "absent"));

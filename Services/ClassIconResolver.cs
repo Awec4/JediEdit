@@ -112,7 +112,7 @@ public sealed class ClassIconResolver
                             continue;
                         }
 
-                        string stem = Path.GetFileNameWithoutExtension(file.EntryPath);
+                        string stem = EntryPaths.Stem(file.EntryPath);
                         if (!string.IsNullOrWhiteSpace(className))
                         {
                             _classToShader[className.Trim()] = shader.Trim();
@@ -193,7 +193,7 @@ public sealed class ClassIconResolver
 
         if (pk3 != null && TryReadArchiveEntry(pk3, source.EntryName, out raw))
         {
-            extension = Path.GetExtension(source.EntryName);
+            extension = EntryPaths.Extension(source.EntryName);
             resolvedPath = source.EntryName;
             return true;
         }

@@ -10,6 +10,7 @@ All notable changes to JediEdit are documented here.
   `name.pk3`, so the game kept using the original when both were installed.
 - When one pk3 contains several entries at the same path, the last one is now marked as the winner and used
   in previews, as in OpenJK. JediEdit used the first.
+- On Linux and macOS, files stored with backslashes in a pk3 now get the right name, form and map links.
 
 ## source-2026-12-27
 

@@ -76,12 +76,12 @@ public sealed class GameFile
 
     public string NormalizedPath => EntryPath.ToLowerInvariant().Replace('\\', '/');
 
-    public string Extension => System.IO.Path.GetExtension(EntryPath).ToLowerInvariant();
+    public string Extension => EntryPaths.Extension(EntryPath).ToLowerInvariant();
 
     /// <summary>True for files of named materials: .shader and its Rend2 replacement .mtr.</summary>
     public bool IsMaterialFile => Extension is ".shader" or ".mtr";
 
-    public string FileName => System.IO.Path.GetFileName(EntryPath);
+    public string FileName => EntryPaths.FileName(EntryPath);
 
     public string SourceLocation => SourcePk3Path != null
         ? $"{SourcePk3Path} → {EntryPath}"
@@ -89,7 +89,7 @@ public sealed class GameFile
 
     public string OriginDescription => SourcePk3Path != null
         ? $"pk3: {System.IO.Path.GetFileName(SourcePk3Path)}"
-        : $"loose: {System.IO.Path.GetFileName(LoosePath ?? EntryPath)}";
+        : $"loose: {EntryPaths.FileName(LoosePath ?? EntryPath)}";
 
     /// <summary>Parsed on first use. Workers can ask for it at the same time as the UI thread, and all
     /// of them must get the same instance, or edits would go to a document that is never saved.</summary>

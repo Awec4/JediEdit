@@ -18,7 +18,11 @@ Invoke-Helper {
     # The previous run can have a future timestamp after a clock change.
     if (Test-Path -LiteralPath $trx -PathType Leaf) { Remove-Item -LiteralPath $trx }
     $start = [DateTime]::UtcNow
-    $code = Invoke-LoggedDotnet $log $arguments
+    # Filtered-out corpus tests still look for game files during discovery.
+    $noCorpus = $env:JEDIEDIT_NO_CORPUS
+    if ($mode -eq 'fast') { $env:JEDIEDIT_NO_CORPUS = '1' }
+    try { $code = Invoke-LoggedDotnet $log $arguments }
+    finally { $env:JEDIEDIT_NO_CORPUS = $noCorpus }
     if (!(Test-Path -LiteralPath $trx -PathType Leaf)) {
         'FAIL No test report was produced'
         Show-BuildDiagnostics $log

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
@@ -21,9 +22,6 @@ public static class Pk3Ordering
         "strings", "textures", "ui", "video"
     ];
 
-    // Path.GetFileName ignores '\\' outside Windows, but PathCmp and profiles accept both.
-    private static readonly char[] Separators = ['/', '\\'];
-
     /// <summary>Compares two pk3 paths: positive when the game prefers a over b.</summary>
     public static int Compare(string a, string b)
     {
@@ -40,7 +38,7 @@ public static class Pk3Ordering
     /// from anywhere else counts as part of the mod folder.</summary>
     public static int FolderTier(string pk3Path)
     {
-        int end = pk3Path.LastIndexOfAny(Separators);
+        int end = pk3Path.LastIndexOfAny(EntryPaths.Separators);
         return end >= 0 && IsBase(pk3Path[..end]) ? 1 : 2;
     }
 
@@ -66,10 +64,10 @@ public static class Pk3Ordering
     /// C:/MBII for C:/MBII/gfx/x.tga. More than one if asset folder names repeat in the path.</summary>
     internal static IEnumerable<string> GameFolders(string loosePath)
     {
-        int end = loosePath.IndexOfAny(Separators);
+        int end = loosePath.IndexOfAny(EntryPaths.Separators);
         while (end >= 0)
         {
-            int next = loosePath.IndexOfAny(Separators, end + 1);
+            int next = loosePath.IndexOfAny(EntryPaths.Separators, end + 1);
             if (next >= 0 && VirtualRoots.Contains(loosePath[(end + 1)..next], StringComparer.OrdinalIgnoreCase))
             {
                 yield return loosePath[..end];
@@ -100,7 +98,7 @@ public static class Pk3Ordering
 
     private static bool IsBase(string folder) => FileName(folder).Equals("base", StringComparison.OrdinalIgnoreCase);
 
-    private static string FileName(string path) => path[(path.LastIndexOfAny(Separators) + 1)..];
+    private static string FileName(string path) => EntryPaths.FileName(path);
 
     /// <summary>FS_PathCmp equivalent.</summary>
     public static int PathCmp(string? a, string? b)

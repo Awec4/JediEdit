@@ -1,5 +1,44 @@
 # Testing
 
+| Kind | What it needs | How to run it |
+| --- | --- | --- |
+| Synthetic | Nothing but the checkout. Covers nearly all tests, including the headless UI. | `./tools/test.ps1 -Fast` |
+| Corpus | Real game files. Skipped without them. See [Corpus scans](#corpus-scans). | `./tools/test.ps1 -Full` runs both kinds |
+| Manual | A window, a GPU or a game. The checks are described with the tests below. | By hand, recorded in the owning plan |
+
+CI runs the synthetic tests on Windows and Linux.
+
+## Running without game files
+
+Set `JEDIEDIT_NO_CORPUS` to `1` to run as if there were no game files. A filter alone is not enough,
+because the corpus attribute looks for files while the tests are discovered. `-Fast` and CI set it.
+
+```powershell
+$env:JEDIEDIT_NO_CORPUS = '1'
+dotnet test JediEdit.sln
+```
+
+## Running on Linux with WSL
+
+Use a copy in the Linux file system. A Windows folder under `/mnt` is not case-sensitive by default,
+and both systems would share `bin` and `obj`. With the .NET 10 SDK installed in WSL, run this there.
+A clone contains only committed changes.
+
+```bash
+git clone /mnt/c/path/to/JediEdit ~/jediedit-test
+cd ~/jediedit-test
+JEDIEDIT_NO_CORPUS=1 dotnet test JediEdit.sln
+```
+
+Do not run the tests as root. Root ignores the read-only folder that some save tests use.
+
+- Archive paths can contain backslashes, which `System.IO.Path` only splits on Windows. Use
+  `EntryPaths` for them.
+- An open file handle does not stop a file from being replaced on Linux. See `FileLock` in
+  `SaveSafetyTests`.
+
+## Tests by area
+
 PowerShell users can run `./tools/test.ps1 VehEditorTests` for a class,
 `./tools/test.ps1 -Fast` to exclude corpus scans and `./tools/test.ps1 -Full`
 for the complete suite. See [Compact project commands](../tools/README.md)
@@ -31,12 +70,14 @@ application project directly.
 dotnet test JediEdit.sln
 ```
 
-Tests marked `[CorpusFact]` have the trait `Category=Corpus`. For a
-quicker run that leaves them out, use:
+Tests marked `[CorpusFact]` have the trait `Category=Corpus`. To leave
+them out of the results, use:
 
 ```powershell
 dotnet test JediEdit.sln --filter "Category!=Corpus"
 ```
+
+The filter alone still looks for game files. See [Running without game files](#running-without-game-files).
 
 Run the full suite before finishing a change, because only the corpus scans check real game
 files. Debug builds copy native graphics libraries for the current platform only, and no build

@@ -701,8 +701,8 @@ public sealed class TemplateService
     /// extension alone, preserving behavior for existing formats.</summary>
     public FormatTemplate? FindForFile(string entryPath)
     {
-        string ext = Path.GetExtension(entryPath);
-        string fileName = Path.GetFileName(entryPath);
+        string ext = EntryPaths.Extension(entryPath);
+        string fileName = EntryPaths.FileName(entryPath);
         return _templates.FirstOrDefault(t =>
             t.Extensions.Any(e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase)) &&
             (t.FileNames is not { Count: > 0 } ||

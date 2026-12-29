@@ -10,6 +10,30 @@ namespace JediEdit.Tests;
 /// <summary>Edits must reach the disk completely, or the user must be told why not.</summary>
 public sealed class SaveSafetyTests : TempFolderTests
 {
+    /// <summary>Makes a file neither readable nor replaceable until disposed. An open handle does both
+    /// on Windows. Elsewhere replacing a file only needs its folder, so that becomes read-only too.</summary>
+    private sealed class FileLock : IDisposable
+    {
+        private readonly FileStream _handle;
+        private readonly string _folder;
+        private readonly UnixFileMode _mode;
+
+        public FileLock(string path)
+        {
+            _handle = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            _folder = Path.GetDirectoryName(path)!;
+            if (OperatingSystem.IsWindows()) return;
+            _mode = File.GetUnixFileMode(_folder);
+            File.SetUnixFileMode(_folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        public void Dispose()
+        {
+            _handle.Dispose();
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(_folder, _mode);
+        }
+    }
+
     private string Write(string name, string text, Encoding? encoding = null)
     {
         string path = Path.Combine(_dir, name);
@@ -171,7 +195,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         string path = Write("a.mbch", text);
         var session = await Open(path);
         session.Vm.ApplyEditorText(text.Replace("\"a\"", "\"b\""));
-        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        using (new FileLock(path))
         {
             await Overwrite(session.Vm);
         }
@@ -333,7 +357,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         var session = await Open(path);
         session.Vm.ApplyEditorText(ClassText("b"));
         session.Vm.RowsReplaced += () => session.Events.Add("rows");
-        using (var hold = locked ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None) : null)
+        using (var hold = locked ? new FileLock(path) : null)
         {
             await Overwrite(session.Vm);
         }
@@ -547,7 +571,10 @@ public sealed class SaveSafetyTests : TempFolderTests
     public void UnreadableStoreThatCannotBeCopied_IsNotOverwritten()
     {
         string path = Write("settings.json", "{}");
-        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Delete))
+        // The file must stay replaceable, so that only the store itself protects it. Windows needs
+        // FileShare.Delete for that. Elsewhere an exclusive handle blocks reading but not replacing.
+        using (new FileStream(path, FileMode.Open, FileAccess.Read,
+                   OperatingSystem.IsWindows() ? FileShare.Delete : FileShare.None))
         {
             Assert.Null(JsonStore.Load<AppSettings>(path, out string? problem));
             Assert.NotNull(problem);

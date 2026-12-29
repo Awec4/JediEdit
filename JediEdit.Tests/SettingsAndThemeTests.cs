@@ -155,8 +155,9 @@ public class SettingsAndThemeTests : TempFolderTests
     [Fact]
     public void ProfileDialog_DefaultsComeFromSettings()
     {
-        var vm = new ProfileDialogViewModel(null, defaultRootFolder: @"C:\games\jka", defaultKind: GameKind.SWGL);
-        Assert.Equal(@"C:\games\jka", vm.GameDirectory);
+        string root = Path.Combine(Path.GetTempPath(), "games", "jka");
+        var vm = new ProfileDialogViewModel(null, defaultRootFolder: root, defaultKind: GameKind.SWGL);
+        Assert.Equal(root, vm.GameDirectory);
         Assert.Equal(GameKind.SWGL, vm.Kind);
         Assert.Equal("jka", vm.Name); // name prefilled from the folder
     }

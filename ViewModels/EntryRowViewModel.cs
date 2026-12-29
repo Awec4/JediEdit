@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
@@ -44,7 +43,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     /// <summary>Tab id: the extension, or the file name for structured .dat
     /// files, whose templates and columns differ per file.</summary>
     public string FileTypeId => KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
-        ? Path.GetFileName(Entry.File.EntryPath).ToLowerInvariant()
+        ? Entry.File.FileName.ToLowerInvariant()
         : Extension;
 
     private string _baseDisplayName;

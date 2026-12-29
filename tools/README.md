@@ -17,8 +17,10 @@ Each script resolves paths relative to itself. The normal dotnet commands still 
 
 ## Builds and tests
 
-The default test run and `-Fast` exclude Category=Corpus. A positional name filters
-by fully qualified name substring across the suite. Use `-Full` for the entire suite.
+The default test run and `-Fast` exclude Category=Corpus and set `JEDIEDIT_NO_CORPUS`,
+so they never look for game files. A positional name filters
+by fully qualified name substring across the suite, including the corpus scans, so it
+leaves the variable alone. Use `-Full` for the entire suite.
 A missing corpus causes the optional scans to skip.
 
 Build summaries show up to five distinct errors, or five distinct warnings when
