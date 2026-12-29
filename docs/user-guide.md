@@ -590,6 +590,15 @@ Hover over an attribute name to see its game token, description and documented
 level effects. For class-specific ranks, the help names the field that supplies
 the values.
 
+Some fields show a note when a related field makes them ineffective or supplies
+a fallback value — for example weapon animation fields while **Custom
+Animations** is off, a second blade color with no second saber, or the missing
+slots of a per-rank list (the note names the base field's current value). The
+note never changes a value; when it names another field, its **Go to** link
+selects that field. A few numeric fields offer named numbers in a dropdown
+(such as the WeaponInfo charge animation type); numbers without a known name
+stay as written.
+
 The **Saber** tab has one perk list per saber style, such as **Fast Style Perks**
 (`SS_FastPerks`). These fields require MB2 R22.7 or later.
 

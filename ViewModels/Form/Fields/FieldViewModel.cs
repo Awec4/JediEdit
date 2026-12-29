@@ -171,6 +171,28 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>Tooltip for <see cref="Note"/>.</summary>
     public string? NoteHelp { get; set; }
 
+    public bool HasRelationJump => _relationTarget != null;
+
+    /// <summary>Button text for the relation jump, naming the target field.</summary>
+    public string RelationJumpText => _relationTarget == null
+        ? string.Empty
+        : $"Go to {_relationTarget.Label}";
+
+    private FieldViewModel? _relationTarget;
+
+    /// <summary>The editor instance a relation note jumps to, resolved in the field's
+    /// own scope first (AUD-22). Null when no relation matches or the target is not shown.</summary>
+    internal FieldViewModel? RelationTarget
+    {
+        get => _relationTarget;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _relationTarget, value);
+            this.RaisePropertyChanged(nameof(HasRelationJump));
+            this.RaisePropertyChanged(nameof(RelationJumpText));
+        }
+    }
+
     private bool _isVisible = true;
 
     /// <summary>Conditional visibility (M10): fields with a visibleWhen rule or a

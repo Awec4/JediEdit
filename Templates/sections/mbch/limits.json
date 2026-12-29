@@ -28,17 +28,21 @@
       "Field": "spawnerNPC",
       "Label": "Spawner Item NPC",
       "Type": "fileRef",
+      "WarningLength": 63,
+      "LengthUnit": "bytes",
       "RefKind": "npc",
       "Quoted": true,
-      "Description": "NPC created by the spawner item. The game keeps the first 63 characters."
+      "Description": "NPC created by the spawner item. The game keeps the first 63 bytes."
     },
     {
       "Field": "roundNPC",
       "Label": "Summon and Round NPC",
       "Type": "fileRef",
+      "WarningLength": 63,
+      "LengthUnit": "bytes",
       "RefKind": "npc",
       "Quoted": true,
-      "Description": "NPC created by Summon and at the round spawner. The game keeps the first 63 characters."
+      "Description": "NPC created by Summon and at the round spawner. The game keeps the first 63 bytes."
     },
     {
       "Field": "customveh",

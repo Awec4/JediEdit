@@ -35,18 +35,24 @@
       "Field": "HandShaderRed",
       "Label": "First Glow Red",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Red part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShaderGreen",
       "Label": "First Glow Green",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Green part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShaderBlue",
       "Label": "First Glow Blue",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Blue part of the glow, from 0 to 255. The default is 255."
     },
     {
@@ -59,18 +65,24 @@
       "Field": "HandShader2Red",
       "Label": "Second Glow Red",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Red part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShader2Green",
       "Label": "Second Glow Green",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Green part of the glow, from 0 to 255. The default is 255."
     },
     {
       "Field": "HandShader2Blue",
       "Label": "Second Glow Blue",
       "Type": "float",
+      "WarningMin": 0,
+      "WarningMax": 255,
       "Description": "Blue part of the glow, from 0 to 255. The default is 255."
     },
     {

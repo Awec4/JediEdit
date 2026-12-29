@@ -47,6 +47,8 @@
       "Field": "jetpackJetOffset",
       "Label": "First Jet Offset",
       "Type": "string",
+      "NumberListCount": 3,
+      "NumberListSeparator": ",",
       "Quoted": true,
       "Description": "Position relative to the tag. Write three numbers with commas, such as 0, 0, 21."
     },
@@ -54,6 +56,8 @@
       "Field": "jetpackJetAngles",
       "Label": "First Jet Angles",
       "Type": "string",
+      "NumberListCount": 3,
+      "NumberListSeparator": ",",
       "Quoted": true,
       "Description": "Direction of the flame. Write three angles with commas."
     },
@@ -68,6 +72,8 @@
       "Field": "jetpackJet2Offset",
       "Label": "Second Jet Offset",
       "Type": "string",
+      "NumberListCount": 3,
+      "NumberListSeparator": ",",
       "Quoted": true,
       "Description": "Position relative to the tag. Write three numbers with commas."
     },
@@ -75,6 +81,8 @@
       "Field": "jetpackJet2Angles",
       "Label": "Second Jet Angles",
       "Type": "string",
+      "NumberListCount": 3,
+      "NumberListSeparator": ",",
       "Quoted": true,
       "Description": "Direction of the flame. Write three angles with commas."
     }

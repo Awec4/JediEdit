@@ -225,6 +225,8 @@ public class TemplateChecksTests : TempFolderTests
         var template = TemplateWith(
             new FieldTemplate { Field = "colour", Description = "Each channel is 0 to 255." },
             new FieldTemplate { Field = "bounded", Description = "Range 0 to 255.", Max = 255 },
+            new FieldTemplate { Field = "warnBounded", Description = "Range 0 to 255.", WarningMax = 255 },
+            new FieldTemplate { Field = "blade", Description = "Hue from 0 to 1.", BladeColor = true },
             new FieldTemplate { Field = "plain", Description = "No range here." });
         template.DynamicFields.Add(new DynamicFieldTemplate
         {

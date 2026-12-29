@@ -1,0 +1,9 @@
+{
+  "Id": "weapon_charge_types",
+  "Source": "WeaponInfo typeCharge values from the MB2 .dlls charge-animation handling: 0 plays no charge animation, 1 starts it and 2 keeps it running without a restart. A missing value inherits the base weapon's setting.",
+  "Values": [
+    { "Value": "0", "Label": "None (0)", "Description": "The charge animation does not play." },
+    { "Value": "1", "Label": "Start (1)", "Description": "Starts the charge animation." },
+    { "Value": "2", "Label": "Continue (2)", "Description": "Keeps the charge animation running without a restart." }
+  ]
+}

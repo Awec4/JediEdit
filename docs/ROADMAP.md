@@ -9,14 +9,14 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 44 tasks whose plan status is Ready are listed here. Each was checked
-against its plan table: 41 have no prerequisite task and EDIT-12, EDIT-13
+All 41 tasks whose plan status is Ready are listed here. Each was checked
+against its plan table: 38 have no prerequisite task and EDIT-12, EDIT-13
 and AUD-01 depend only on tasks already marked Done. No task is currently
 marked In progress. Sequencing notes in the plans still apply: start the
 editor work with EDIT-05 and EDIT-04, and follow the
 [audit suggested order](plans/platform-maintenance.md#suggested-order)
-(AUD-16 before AUD-01, AUD-06 and AUD-08 where possible). Chunk A foundations
-AUD-23 and AUD-02 are Done, so AUD-02 no longer gates TPL-01.
+(AUD-16 before AUD-01, AUD-06 and AUD-08 where possible). Chunk A is Done
+(AUD-23, AUD-02, AUD-10, AUD-21 and AUD-22), so AUD-02 no longer gates TPL-01.
 
 ### Editor improvements
 
@@ -79,7 +79,6 @@ AUD-23 and AUD-02 are Done, so AUD-02 no longer gates TPL-01.
 | [AUD-07](plans/platform-maintenance.md#aud-07-unreadable-members) | M | Keep loading a PK3 when one member cannot be read. |
 | [AUD-08](plans/platform-maintenance.md#aud-08-command-line-checks) | M | Check files and list winners from the command line. |
 | [AUD-09](plans/platform-maintenance.md#aud-09-mcp-references-and-winners) | M | Let MCP clients find references and see why a file wins. |
-| [AUD-10](plans/platform-maintenance.md#aud-10-described-limits) | M | Check limits that are only described in text. |
 | [AUD-11](plans/platform-maintenance.md#aud-11-conflict-search) | M | Find the package behind a conflict by testing subsets. |
 | [AUD-13](plans/platform-maintenance.md#aud-13-pinned-winners) | M | Pin the expected winners of chosen assets and check them again. |
 | [AUD-14](plans/platform-maintenance.md#aud-14-field-notes) | M | Attach local balance notes to fields. |
@@ -89,12 +88,10 @@ AUD-23 and AUD-02 are Done, so AUD-02 no longer gates TPL-01.
 | [AUD-18](plans/platform-maintenance.md#aud-18-undo-and-redo) | M | Undo and redo across form and raw edits. |
 | [AUD-19](plans/platform-maintenance.md#aud-19-pk3-comparison) | M | Compare two PK3 files. |
 | [AUD-20](plans/platform-maintenance.md#aud-20-random-edit-tests) | M | Test random edit sequences for lost or changed bytes. |
-| [AUD-21](plans/platform-maintenance.md#aud-21-named-numeric-values) | S | Offer named values for two numeric fields. |
-| [AUD-22](plans/platform-maintenance.md#aud-22-connected-fields) | M | Explain fields that other fields switch off or replace. |
 
 #### Platform chunks and waves
 
-The 20 Ready AUD tasks above (22 counting AUD-02 and AUD-23, now Done) are
+The 17 Ready AUD tasks above (22 counting AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22, now Done) are
 formally independent (only AUD-01 requires EDIT-02, already Done), but they
 share hotspot files, so they are grouped into loosely connected chunks. Work
 inside a chunk is sequential where it touches one file; chunks in the same
@@ -102,7 +99,7 @@ wave can proceed in parallel.
 
 | Chunk | Tasks | Shared surface and internal order |
 | --- | --- | --- |
-| A — Template truth | AUD-10, AUD-21, AUD-22 (AUD-23, AUD-02 Done) | One owner for `FieldTemplate`, template JSON and fingerprints. AUD-23 → AUD-02 → AUD-10/21/22: AUD-23's range-without-limit list feeds AUD-10, and AUD-02's copy-the-whole-field test must land before AUD-10 adds new properties. |
+| A — Template truth | AUD-10, AUD-21, AUD-22 (AUD-23, AUD-02 Done) | Done 2026-12-29. One owner for `FieldTemplate`, template JSON and fingerprints: AUD-23 named text-only limits with reviewed exceptions, AUD-02 made dynamic fields copy the whole field, AUD-10 turned described limits into warnings (warning bounds, number lists, 63-byte NPC names, blade-colour hues), AUD-21 named the numeric `typeCharge`/`MBSpecialWeapon` values without rewriting unknown numbers, and AUD-22 added template relations shown as connected-field notes with jump-to links. |
 | B — Diagnostic codes | AUD-16 | All `DiagnosticIssue`/`ValidationIssue` construction sites; the compiler-required `Code` freezes the API. Parallel to A except `MbchValidator.cs`, which one owner should take first. |
 | C — Diagnostics UX and batch fixes | AUD-01, AUD-06 | `MainViewModel.Diagnostics.cs` / RowChecks, then `FileDiagnosticsService.Fixes.cs`. AUD-06's batch undo needs Chunk E. |
 | D — Archive load/save/compare | AUD-07, AUD-03, AUD-19 | AUD-07's per-member load failures and skipped-winner semantics freeze before AUD-03 threads progress/cancellation through `WriteArchive`; AUD-19 reuses the reader. |
@@ -120,8 +117,8 @@ Waves:
 Freeze points between chunks: `DiagnosticIssue.Code` (B), the
 copy-the-whole-field dynamic rule (A), the per-member load-failure result (D),
 the undo record/restore API (E), and the single winner-reason function (F,
-shared with ASSET-10). Chunk A started: AUD-23 and AUD-02 are Done; AUD-10,
-AUD-21 and AUD-22 remain.
+shared with ASSET-10). Chunk A is Done (2026-12-29); AUD-05 no longer waits on
+its schema.
 
 ## Not ready yet
 

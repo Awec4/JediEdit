@@ -20,12 +20,22 @@
       "Field": "sabercolor",
       "Label": "First Blade Color",
       "Type": "float",
+      "BladeColor": true,
       "Description": "A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1."
     },
     {
       "Field": "saber2color",
       "Label": "Second Blade Color",
       "Type": "float",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "saber2", "Empty": true },
+          "Message": "No second saber, so this color is not used.",
+          "JumpTo": "saber2"
+        }
+      ],
+      "BladeColor": true,
       "Description": "A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1."
     },
     {
@@ -153,16 +163,26 @@
       "Field": "sabercolor_{i}",
       "Label": "First Blade Color {i}",
       "Type": "float",
+      "BladeColor": true,
       "VariantGroup": "sabercolor",
-      "Description": "First blade color of appearance {i}. Uses the same values as First Blade Color.",
+      "Description": "First blade color of appearance {i}. A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1.",
       "Repeat": { "From": 1, "To": 20 }
     },
     {
       "Field": "saber2color_{i}",
       "Label": "Second Blade Color {i}",
       "Type": "float",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "saber2_{i}", "Empty": true },
+          "Message": "No second saber, so this color is not used.",
+          "JumpTo": "saber2_{i}"
+        }
+      ],
+      "BladeColor": true,
       "VariantGroup": "saber2color",
-      "Description": "Second blade color of appearance {i}. Uses the same values as First Blade Color.",
+      "Description": "Second blade color of appearance {i}. A whole number selects one of the fixed blade colors. A value with a decimal point, such as 0.6, sets the hue from 0 to 1.",
       "Repeat": { "From": 1, "To": 20 }
     },
     {

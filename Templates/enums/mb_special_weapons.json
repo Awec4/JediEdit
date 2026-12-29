@@ -1,0 +1,7 @@
+{
+  "Id": "mb_special_weapons",
+  "Source": "MB2 .dlls vehicle weapon handling: code 1 is the droideka shield discharge. Only this code is confirmed, so other numbers stay allowed without a warning.",
+  "Values": [
+    { "Value": "1", "Label": "Droideka shield discharge (1)", "Description": "Code-defined behavior for the droideka shield discharge." }
+  ]
+}

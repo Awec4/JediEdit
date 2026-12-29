@@ -140,7 +140,10 @@ public class ResourceRegenerationTests
         Assert.NotEqual(before, resource.Note);
         Field("isCustomBuild").Value = "1";
         Assert.Contains("Custom build", resource.Note);
-        Assert.All(form.Sections.SelectMany(s => s.Fields).Where(f => f != resource), f => Assert.False(f.HasNote));
+        // Rank fields carry their own fallback notes (AUD-22); no other field is noted.
+        Assert.All(form.Sections.SelectMany(s => s.Fields)
+            .Where(f => f != resource && f.FieldTemplate.Relations?.Any(r => r.FallsBackTo != null) != true),
+            f => Assert.False(f.HasNote));
     }
 
     [Fact]

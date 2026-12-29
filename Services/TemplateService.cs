@@ -281,6 +281,54 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? LengthUnit { get; set; }
 
+    /// <summary>Advisory lower bound (AUD-10): unlike <see cref="Min"/>, values below it are
+    /// warnings, because the game accepts them. The description states the usual range.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? WarningMin { get; set; }
+
+    /// <summary>Advisory upper bound (AUD-10); see <see cref="WarningMin"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? WarningMax { get; set; }
+
+    /// <summary>Dual-mode blade colour (AUD-10): a whole-number token selects a fixed blade
+    /// colour, while a token with a decimal point sets a hue that should stay within 0 to 1.
+    /// Only the decimal form warns outside that range, and `1` stays different from `1.0`.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BladeColor { get; set; }
+
+    /// <summary>For text fields holding a fixed-count number list (AUD-10), such as siege
+    /// `rect` or the per-rank values: how many numbers the game reads.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? NumberListCount { get; set; }
+
+    /// <summary>Separator of a <see cref="NumberListCount"/> list: a single space or a comma.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? NumberListSeparator { get; set; }
+
+    /// <summary>True when a number-list component may be left out (an empty slot between
+    /// commas), with the game falling back to the field's base value for that slot.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NumberListAllowOmitted { get; set; }
+
+    /// <summary>For <c>int</c> fields whose <see cref="EnumRef"/> values are decimal numbers
+    /// stored as the token itself (AUD-21): the form offers the named numbers, and unknown
+    /// numbers stay editable instead of becoming an error.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NumericEnum { get; set; }
+
+    /// <summary>With <see cref="NumericEnum"/>: a number with no named value warns. Without
+    /// it, other numbers pass silently because the known list is incomplete.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WarnUnknownNumericValue { get; set; }
+
     /// <summary>For <c>enum</c> fields: the document stores the selected value's
     /// zero-based index in the profile-filtered enum list instead of its token
     /// (for example weapons.dat ammotype 2 writes the index of AMMO_BLASTER).</summary>
@@ -313,7 +361,8 @@ public sealed class FieldTemplate
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? ComponentLabels { get; set; }
 
-    /// <summary>For <c>vector3</c> fields: the game reads the components as integers.</summary>
+    /// <summary>For <c>vector3</c> fields and <see cref="NumberListCount"/> lists: the game
+    /// reads the components as integers.</summary>
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool WholeNumbers { get; set; }
@@ -374,6 +423,13 @@ public sealed class FieldTemplate
     /// N-1 (same field family, e.g. model_2 after model_1) is populated.</summary>
     public string? VariantGroup { get; set; }
 
+    /// <summary>Advisory relations to other fields (AUD-22): while a relation's condition
+    /// holds, the form shows its message as a note below this field. Relations never
+    /// change or remove a value, and missing values count as empty.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<FieldRelationTemplate>? Relations { get; set; }
+
     public List<FieldTemplate> Fields { get; set; } = new();
 }
 
@@ -394,6 +450,54 @@ public sealed class FieldVisibilityCondition
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Empty { get; set; }
+}
+
+/// <summary>One clause of a <see cref="FieldRelationTemplate"/> (AUD-22). Every clause that
+/// is set must hold, as in <see cref="FieldVisibilityCondition"/>, plus numeric clauses for
+/// pairs such as an explicit splash radius of 0. An empty <see cref="Field"/> tests the
+/// field that carries the relation.</summary>
+public sealed class FieldRelationCondition
+{
+    public string Field { get; set; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("Equals")]
+    public string? Equal { get; set; }
+
+    public List<string>? OneOf { get; set; }
+
+    /// <summary>True when the tested field is absent or blank.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Empty { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotEmpty { get; set; }
+
+    /// <summary>The tested token parses as a number greater than this.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? GreaterThan { get; set; }
+
+    /// <summary>The tested token parses as a number equal to this. Absent or non-numeric
+    /// tokens do not match, so only an explicit value counts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? EqualsNumber { get; set; }
+}
+
+/// <summary>Advisory relation between fields (AUD-22): while <see cref="When"/> and
+/// <see cref="AndWhen"/> both hold, the form shows <see cref="Message"/> below the field.
+/// <see cref="JumpTo"/> names the field the note jumps to. With <see cref="FallsBackTo"/>
+/// set, the relation instead reports the number-list slots of this field that are missing
+/// and fall back to that base field's current value.</summary>
+public sealed class FieldRelationTemplate
+{
+    public FieldRelationCondition When { get; set; } = new();
+    public FieldRelationCondition? AndWhen { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public string? JumpTo { get; set; }
+    public string? FallsBackTo { get; set; }
 }
 
 /// <summary>
@@ -764,6 +868,14 @@ public sealed class TemplateService
                     WarningPrefix = prototype.WarningPrefix,
                     MaxLength = prototype.MaxLength,
                     LengthUnit = prototype.LengthUnit,
+                    WarningMin = prototype.WarningMin,
+                    WarningMax = prototype.WarningMax,
+                    BladeColor = prototype.BladeColor,
+                    NumberListCount = prototype.NumberListCount,
+                    NumberListSeparator = prototype.NumberListSeparator,
+                    NumberListAllowOmitted = prototype.NumberListAllowOmitted,
+                    NumericEnum = prototype.NumericEnum,
+                    WarnUnknownNumericValue = prototype.WarnUnknownNumericValue,
                     StoreEnumIndex = prototype.StoreEnumIndex,
                     Default = prototype.Default,
                     Min = prototype.Min,
@@ -785,6 +897,7 @@ public sealed class TemplateService
                     RefGames = prototype.RefGames,
                     VisibleWhen = prototype.VisibleWhen,
                     VariantGroup = prototype.VariantGroup,
+                    Relations = prototype.Relations,
                     Fields = prototype.Fields
                 };
             }

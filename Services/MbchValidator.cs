@@ -397,13 +397,25 @@ public static class MbchValidator
         switch (field.Type)
         {
             case "int":
-                if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                if (!long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer))
                 {
                     issues.Add(new ValidationIssue(fieldKey, $"'{trimmed}' is not a valid integer.", true));
                     break;
                 }
 
                 issues.AddRange(RangeCheck(fieldKey, trimmed, field));
+                issues.AddRange(WarningRangeCheck(fieldKey, trimmed, field));
+                if (field.NumericEnum && field.WarnUnknownNumericValue &&
+                    enums.GetEnum(field.EnumRef) is { } named &&
+                    !named.Values.Any(v => long.TryParse(v.Value, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out long known) && known == integer))
+                {
+                    issues.Add(new ValidationIssue(fieldKey,
+                        $"'{trimmed}' has no known name here (known: " +
+                        $"{string.Join(", ", named.Values.Select(v => v.Value))}). The game may still accept it.",
+                        false));
+                }
+
                 break;
 
             case "bitmask":
@@ -414,6 +426,7 @@ public static class MbchValidator
                 }
 
                 issues.AddRange(RangeCheck(fieldKey, trimmed, field));
+                issues.AddRange(WarningRangeCheck(fieldKey, trimmed, field));
                 break;
 
             // The game stops at the suffix of a C number, so it reads the value as intended.
@@ -422,6 +435,12 @@ public static class MbchValidator
                               float.IsFinite(suffixed):
                 issues.Add(new ValidationIssue(fieldKey, $"The game ignores the 'f' in '{trimmed}'. Remove it.", false));
                 issues.AddRange(RangeCheck(fieldKey, trimmed[..^1], field));
+                issues.AddRange(WarningRangeCheck(fieldKey, trimmed[..^1], field));
+                if (BladeColorIssue(fieldKey, trimmed, field, suffixed) is { } suffixedBlade)
+                {
+                    issues.Add(suffixedBlade);
+                }
+
                 break;
 
             case "float":
@@ -433,6 +452,12 @@ public static class MbchValidator
                 }
 
                 issues.AddRange(RangeCheck(fieldKey, trimmed, field));
+                issues.AddRange(WarningRangeCheck(fieldKey, trimmed, field));
+                if (BladeColorIssue(fieldKey, trimmed, field, number) is { } blade)
+                {
+                    issues.Add(blade);
+                }
+
                 break;
 
             case "vector3":
@@ -486,6 +511,12 @@ public static class MbchValidator
             case "list" when trimmed.StartsWith('['):
                 issues.Add(new ValidationIssue(fieldKey,
                     "The game reads this line as one name. Put '[' and ']' on lines of their own.", true));
+                break;
+
+            // A fixed-count list of numbers in a text field (AUD-10). The game accepts
+            // other shapes, so every problem here is a warning and nothing is rewritten.
+            case "string" when field.NumberListCount != null:
+                if (NumberListIssue(fieldKey, trimmed, field) is { } listIssue) issues.Add(listIssue);
                 break;
 
             // Free text with a list of known names. The list may be incomplete, so only warn.
@@ -689,6 +720,100 @@ public static class MbchValidator
         {
             yield return new ValidationIssue(fieldKey, $"Value {number} is above maximum {field.Max.Value}.", true);
         }
+    }
+
+    /// <summary>Advisory bounds described in text but not enforced by the game (AUD-10):
+    /// outside <see cref="FieldTemplate.WarningMin"/>/<see cref="FieldTemplate.WarningMax"/>
+    /// is a warning, never an error, and the value is kept as written.</summary>
+    private static IEnumerable<ValidationIssue> WarningRangeCheck(string fieldKey, string value, FieldTemplate field)
+    {
+        if (field.WarningMin == null && field.WarningMax == null)
+        {
+            yield break;
+        }
+
+        if (!double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+        {
+            yield break;
+        }
+
+        if (field.WarningMin is { } lo && number < lo)
+        {
+            yield return new ValidationIssue(fieldKey,
+                $"Value {number} is below the usual minimum {lo}. The game accepts it.", false);
+        }
+
+        if (field.WarningMax is { } hi && number > hi)
+        {
+            yield return new ValidationIssue(fieldKey,
+                $"Value {number} is above the usual maximum {hi}. The game accepts it.", false);
+        }
+    }
+
+    /// <summary>Blade colours (AUD-10): a token with a decimal point is a hue, which the
+    /// game keeps from 0 to 1. Whole numbers name fixed colours and never warn here, so
+    /// `1` and `1.0` stay different values.</summary>
+    internal static ValidationIssue? BladeColorIssue(string fieldKey, string value, FieldTemplate field, double number)
+    {
+        if (!field.BladeColor || !value.Contains('.') || (number >= 0 && number <= 1))
+        {
+            return null;
+        }
+
+        return new ValidationIssue(fieldKey,
+            $"'{value}' has a decimal point, so the game reads it as a hue, and hues run from 0 to 1. " +
+            "A whole number such as 1 or 2 selects a fixed blade color instead.", false);
+    }
+
+    /// <summary>Fixed-count number lists in text fields (AUD-10). A wrong count or a
+    /// non-number component warns; omitted components warn only when the template does
+    /// not allow them. Extra spaces around the separator are fine.</summary>
+    internal static ValidationIssue? NumberListIssue(string fieldKey, string value, FieldTemplate field)
+    {
+        if (field.NumberListCount is not { } count)
+        {
+            return null;
+        }
+
+        string separator = field.NumberListSeparator ?? ",";
+        string[] parts = separator == " "
+            ? value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            : value.Split(separator);
+        string shown = separator == " " ? "space" : $"'{separator}'";
+        if (parts.Length != count)
+        {
+            return new ValidationIssue(fieldKey,
+                $"Expected {count} {shown}-separated numbers, but found {parts.Length}.", false);
+        }
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string part = parts[i].Trim();
+            if (part.Length == 0)
+            {
+                if (field.NumberListAllowOmitted)
+                {
+                    continue;
+                }
+
+                return new ValidationIssue(fieldKey, $"Number {i + 1} is missing.", false);
+            }
+
+            if (field.WholeNumbers &&
+                !long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+            {
+                return new ValidationIssue(fieldKey, $"'{part}' is not a whole number.", false);
+            }
+
+            if (!field.WholeNumbers &&
+                (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) ||
+                 !float.IsFinite(number)))
+            {
+                return new ValidationIssue(fieldKey, $"'{part}' is not a number.", false);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Finds the template field for a document key (named fields first,

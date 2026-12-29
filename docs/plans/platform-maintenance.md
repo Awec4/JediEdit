@@ -256,8 +256,8 @@ blocks, including the absolute block number when checking one anonymous block.
 Each task links to its origin in the [December audit](../archive/audit-2026-12-25.md) or the
 [27 December review](../research/code-and-plans-audit-2026-12-27.md). Every item was checked
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
-single results and keep their ID for the first one. Chunk A foundations AUD-02 and AUD-23
-are Done (29 December 2026); the rest below is not yet implemented.
+single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22)
+is Done (29 December 2026); the rest below is not yet implemented.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
@@ -270,7 +270,7 @@ are Done (29 December 2026); the rest below is not yet implemented.
 | AUD-07 | Ready | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
 | AUD-08 | Ready | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
 | AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
-| AUD-10 | Ready | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
+| AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
 | AUD-11 | Ready | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
 | AUD-12 | Blocked | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
 | AUD-13 | Ready | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
@@ -281,8 +281,8 @@ are Done (29 December 2026); the rest below is not yet implemented.
 | AUD-18 | Ready | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
 | AUD-19 | Ready | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
 | AUD-20 | Ready | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
-| AUD-21 | Ready | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
-| AUD-22 | Ready | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
+| AUD-21 | Done | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
+| AUD-22 | Done | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
 | AUD-23 | Done | S | — | Reject unknown template properties and dangling references in tests. Split from AUD-10. See [details](#aud-23-template-checks). |
 | AUD-24 | Blocked | S | — | Confirm MB2 vehicle mode bits and NPC class numbers. Waits for values read from the MB2 .dlls. See [details](#aud-24-unconfirmed-mb2-values). |
 
@@ -290,6 +290,7 @@ are Done (29 December 2026); the rest below is not yet implemented.
 
 1. AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22 make templates stricter and more
    informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
+   Chunk A is Done (29 December 2026); next is Chunk B below.
 2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait.
 3. AUD-16 comes before AUD-01, AUD-06, AUD-08 and AUD-12 where possible. Only AUD-12 needs it.
 4. AUD-11 and AUD-14 serve rare cases and can wait.
@@ -465,16 +466,29 @@ Some limits exist only as text. The game accepts other values, so these checks a
 warnings. `Min` and `Max` always give errors. Origin:
 [template rules](../research/code-and-plans-audit-2026-12-27.md#rules-present-in-descriptions).
 
-- [ ] Add `WarningMin` and `WarningMax`. Use 0 to 255 for the six `HandShader` color fields.
-- [ ] Add a number list rule to text fields: count, separator, whole numbers or not, and whether
+Done on 29 December 2026. `WarningMin`/`WarningMax` warn outside the described range
+(HandShader colours 0–255; custom tints deliberately keep none because shipped files author
+values above 1); the number-list rule (count, separator,
+`WholeNumbers`, omitted slots allowed) covers siege `rect`/`mappos`, the `rank*` fields and
+the jetpack lists; `spawnerNPC`/`roundNPC` warn above 63 bytes; blade colours warn only for
+decimal hues outside 0–1 and keep `1` distinct from `1.0`. Limits appear in the help text
+and the MCP field details. [DescribedLimitsTests](../../JediEdit.Tests/DescribedLimitsTests.cs)
+(26 cases) covers edges, −1, missing middle slots, extra spaces, wrong text and two names
+equal in the first 63 bytes, and browsing leaves the document byte-identical.
+`TemplateRangeExceptions.txt` now lists the remaining deliberately unlimited fields
+(custom tints included). The `.mbch` and `.vwp` fingerprints were updated for the reviewed
+template changes.
+
+- [x] Add `WarningMin` and `WarningMax`. Use 0 to 255 for the six `HandShader` color fields.
+- [x] Add a number list rule to text fields: count, separator, whole numbers or not, and whether
   a value may be left out. A wrong count or text gives a warning and is never rewritten.
-- [ ] Use it for siege `rect` and `mappos` (four, spaces), the `rank*` fields (three, commas, may be
+- [x] Use it for siege `rect` and `mappos` (four, spaces), the `rank*` fields (three, commas, may be
   left out) and the jetpack offsets and angles (three, commas).
-- [ ] Set a warning length of 63 bytes for `spawnerNPC` and `roundNPC`.
-- [ ] For blade colors, explain a whole number and a decimal separately. Warn about a decimal
+- [x] Set a warning length of 63 bytes for `spawnerNPC` and `roundNPC`.
+- [x] For blade colors, explain a whole number and a decimal separately. Warn about a decimal
   outside 0 to 1. `1` and `1.0` must stay different.
-- [ ] Mention the limits in the help text and in the MCP field description.
-- [ ] Test the edges, −1, missing middle values, extra spaces, wrong text, and two NPC names that
+- [x] Mention the limits in the help text and in the MCP field description.
+- [x] Test the edges, −1, missing middle values, extra spaces, wrong text, and two NPC names that
   are equal in the first 63 bytes. Browsing changes nothing. Update the fingerprints.
 
 Already done: `isCustomBuild`, `primFireEnabled`, `meleeMoves` and the reference data of
@@ -630,12 +644,21 @@ been tested this way. Origin:
 
 ### AUD-21 Named numeric values
 
-- [ ] Give `typeCharge` the values 0 None, 1 Start and 2 Continue. They come from its current
+Done on 29 December 2026. `typeCharge` (0 None, 1 Start, 2 Continue) and `MBSpecialWeapon`
+(1 droideka shield discharge) are `int` fields with `NumericEnum` and the new
+`weapon_charge_types` / `mb_special_weapons` enums. The form offers the named numbers;
+unknown numbers (7) and `01` keep their authored token, `typeCharge` warns on unknown
+numbers while `MBSpecialWeapon` stays silent, and no canonical fix is offered. A missing
+`typeCharge` shows the inherited-from-base note (AUD-22).
+[NumericEnumTests](../../JediEdit.Tests/NumericEnumTests.cs) (12 cases) plus the two new
+enum fingerprints cover this.
+
+- [x] Give `typeCharge` the values 0 None, 1 Start and 2 Continue. They come from its current
   description. Show a missing value as inherited from the base weapon.
-- [ ] Give `MBSpecialWeapon` the known value 1, droideka shield discharge. Keep other numbers
+- [x] Give `MBSpecialWeapon` the known value 1, droideka shield discharge. Keep other numbers
   allowed without a warning, because the list is not complete.
-- [ ] Unknown `typeCharge` numbers give a warning, not an error, and stay editable.
-- [ ] Test 0, 1, 2, a missing value, 7 and `01`. Browsing changes nothing. Update the fingerprints.
+- [x] Unknown `typeCharge` numbers give a warning, not an error, and stay editable.
+- [x] Test 0, 1, 2, a missing value, 7 and `01`. Browsing changes nothing. Update the fingerprints.
 
 ### AUD-22 Connected fields
 
@@ -643,14 +666,24 @@ The form already has a [note](../../ViewModels/Form/Fields/FieldViewModel.cs) be
 for relations that are not errors. Origin:
 [connected fields](../research/code-and-plans-audit-2026-12-27.md#connected-fields).
 
-- [ ] Add relations as template data: a condition, a message and the field to jump to.
-- [ ] `WeaponInfo`: animation fields have no effect while `hasAnimOverrides` is off.
-- [ ] Vehicle weapons: a positive `splashDamage` with an explicit `splashRadius` of 0, or the
+Done on 29 December 2026. Relations are template data (`Relations`: condition, message,
+jump target, optional `FallsBackTo`) shown as field notes scoped to the field's own
+section, block or block-list instance, with a **Go to** link that switches tab and focuses
+the target. Covered: WeaponInfo animation fields while `hasAnimOverrides` is off (per
+instance), the `.vwp` splash pair (explicit zero only), `saber2color`/`saber2color_{i}`
+without their saber, and `rank*` fallbacks naming the missing slots and the base field's
+live value. Notes now render in block and block-list rows too.
+[ConnectedFieldTests](../../JediEdit.Tests/ConnectedFieldTests.cs) (18 cases) toggles each
+relation on, off and on again and after a raw edit; relations write no values.
+
+- [x] Add relations as template data: a condition, a message and the field to jump to.
+- [x] `WeaponInfo`: animation fields have no effect while `hasAnimOverrides` is off.
+- [x] Vehicle weapons: a positive `splashDamage` with an explicit `splashRadius` of 0, or the
   reverse. A missing value gives no note.
-- [ ] Sabers: `saber2color` without `saber2`.
-- [ ] Rank values: show the value used for each missing rank, and update it when the base value
+- [x] Sabers: `saber2color` without `saber2`.
+- [x] Rank values: show the value used for each missing rank, and update it when the base value
   changes.
-- [ ] Test each relation on, off and on again, with a missing and an explicit zero value, and
+- [x] Test each relation on, off and on again, with a missing and an explicit zero value, and
   after a raw edit. No value may be written or removed.
 
 ### AUD-23 Template checks

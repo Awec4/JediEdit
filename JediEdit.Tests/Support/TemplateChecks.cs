@@ -35,6 +35,8 @@ internal static class TemplateChecks
     private static readonly HashSet<string> HeaderNames = AllowedNames(typeof(TemplateHeaderRef));
     private static readonly HashSet<string> FieldNames = AllowedNames(typeof(FieldTemplate), "SectionPart", "FieldsRef", "Repeat");
     private static readonly HashSet<string> ConditionNames = AllowedNames(typeof(FieldVisibilityCondition), "OneOfRange");
+    private static readonly HashSet<string> RelationNames = AllowedNames(typeof(FieldRelationTemplate));
+    private static readonly HashSet<string> RelationConditionNames = AllowedNames(typeof(FieldRelationCondition));
     private static readonly HashSet<string> RangeNames = new(StringComparer.OrdinalIgnoreCase) { "From", "To" };
     private static readonly HashSet<string> GridNames = AllowedNames(typeof(TemplateGrid));
     private static readonly HashSet<string> GridColumnNames = AllowedNames(typeof(GridColumnTemplate));
@@ -208,6 +210,22 @@ internal static class TemplateChecks
                 CheckCondition(condition, $"{where}:{key}", problems);
         }
 
+        if (obj["Relations"] is JsonArray relations)
+        {
+            for (int i = 0; i < relations.Count; i++)
+            {
+                if (relations[i] is not JsonObject relation)
+                    continue;
+                string at = $"{where}:Relations[{i}]";
+                CheckObject(relation, at, RelationNames, problems);
+                foreach (string key in new[] { "When", "AndWhen" })
+                {
+                    if (ChildObject(relation, key) is { } condition)
+                        CheckObject(condition, $"{at}:{key}", RelationConditionNames, problems);
+                }
+            }
+        }
+
         CheckFieldArray(obj["Fields"], $"{where}:Fields", problems);
         if (obj["StandaloneValues"] is JsonArray standalone)
         {
@@ -355,6 +373,19 @@ internal static class TemplateChecks
                     problems.Add($"{label}: missing enum '{field.EnumRef}'");
                 if (field.Min is { } min && field.Max is { } max && min > max)
                     problems.Add($"{label}: Min {min} is above Max {max}");
+                if (field.WarningMin is { } warningMin && field.WarningMax is { } warningMax && warningMin > warningMax)
+                    problems.Add($"{label}: WarningMin {warningMin} is above WarningMax {warningMax}");
+                if (field.NumberListCount is <= 0)
+                    problems.Add($"{label}: NumberListCount must be positive");
+                if (field.NumberListSeparator is { } separator && separator.Length != 1)
+                    problems.Add($"{label}: NumberListSeparator must be one character");
+                if (field.NumericEnum && enums.GetEnum(field.EnumRef) is { } numericValues &&
+                    numericValues.Values.Any(v => !long.TryParse(v.Value,
+                        System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture, out _)))
+                {
+                    problems.Add($"{label}: NumericEnum values must be whole numbers");
+                }
                 if (field.Default != null
                     && double.TryParse(field.Default, System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out double fallback)
@@ -394,6 +425,51 @@ internal static class TemplateChecks
                         }
                     }
                 }
+
+                if (field.Relations is { } relations)
+                {
+                    foreach (var relation in relations)
+                    {
+                        if (string.IsNullOrWhiteSpace(relation.Message) && relation.FallsBackTo == null)
+                        {
+                            problems.Add($"{label}: relation without a message or FallsBackTo");
+                        }
+
+                        foreach (var (part, condition) in RelationConditionsOf(relation))
+                        {
+                            if (string.IsNullOrWhiteSpace(condition.Field))
+                            {
+                                continue;
+                            }
+
+                            foreach (string game in games.Where(field.IsForGame))
+                            {
+                                if (!universeByGame[game].Contains(condition.Field))
+                                {
+                                    problems.Add($"{label}: relation {part} references field '{condition.Field}' " +
+                                                 $"which does not exist for game '{game}'");
+                                }
+                            }
+                        }
+
+                        foreach (string? named in new[] { relation.JumpTo, relation.FallsBackTo })
+                        {
+                            if (named == null)
+                            {
+                                continue;
+                            }
+
+                            foreach (string game in games.Where(field.IsForGame))
+                            {
+                                if (!universeByGame[game].Contains(named))
+                                {
+                                    problems.Add($"{label}: relation references field '{named}' " +
+                                                 $"which does not exist for game '{game}'");
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -416,6 +492,16 @@ internal static class TemplateChecks
         }
 
         return index;
+    }
+
+    private static IEnumerable<(string Name, FieldRelationCondition Condition)> RelationConditionsOf(
+        FieldRelationTemplate relation)
+    {
+        yield return ("When", relation.When);
+        if (relation.AndWhen is { } andWhen)
+        {
+            yield return ("AndWhen", andWhen);
+        }
     }
 
     private static IEnumerable<(string Name, FieldVisibilityCondition Condition)> ConditionsOf(FieldTemplate field)
@@ -521,13 +607,15 @@ internal static class TemplateChecks
         RegexOptions.IgnoreCase);
 
     /// <summary>Fields whose description states a number range but which carry no
-    /// Min/Max — the AUD-10 candidate list. Ids are `format/field`.</summary>
+    /// Min/Max — the AUD-10 candidate list. Ids are `format/field`. Warning bounds and
+    /// the blade-colour decimal rule count as limits, since both check the range.</summary>
     public static IReadOnlyList<string> RangeWithoutLimit(FormatTemplate template)
     {
         var ids = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var field in AllFields(template))
         {
-            if (field.Min == null && field.Max == null && field.Description is { } description
+            if (field.Min == null && field.Max == null && field.WarningMin == null && field.WarningMax == null &&
+                !field.BladeColor && field.Description is { } description
                 && RangeInDescription.IsMatch(description))
             {
                 ids.Add($"{template.Format}/{field.Field}");

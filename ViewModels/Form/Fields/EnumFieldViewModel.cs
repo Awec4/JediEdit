@@ -34,6 +34,16 @@ public sealed class EnumFieldViewModel : FieldViewModel
         }
 
         _selected = Options.FirstOrDefault(o => o.Value.Equals(Value.Trim(), StringComparison.OrdinalIgnoreCase));
+        // A known number written with leading zeros ("01") shows its named option while
+        // the authored token stays untouched until the user picks something else.
+        if (_selected == null && template.NumericEnum &&
+            long.TryParse(Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long number))
+        {
+            _selected = Options.FirstOrDefault(o =>
+                long.TryParse(o.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long known) &&
+                known == number);
+        }
+
         if (_selected == null && !string.IsNullOrWhiteSpace(Value))
         {
             _selected = new EnumOptionViewModel(Value, Value + " (unlisted)", null);

@@ -431,108 +431,259 @@
       "Field": "animStand",
       "Label": "Stand",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReady",
       "Label": "Hold",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReadyWalk",
       "Label": "Hold While Walking",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReadyRun",
       "Label": "Hold While Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReadyNoAmmo",
       "Label": "Hold Without Ammo",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReadyZoom",
       "Label": "Hold While Zoomed",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animReadyZoomRun",
       "Label": "Hold While Zoomed and Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animAttack",
       "Label": "Fire",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animAttackWalk",
       "Label": "Fire While Walking",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animAttackRun",
       "Label": "Fire While Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animAttackZoom",
       "Label": "Fire While Zoomed",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animAttackZoomRun",
       "Label": "Fire While Zoomed and Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animWalkAttackR",
       "Label": "Right Hand Fire While Walking",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animWalkAttackL",
       "Label": "Left Hand Fire While Walking",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animRunAttackR",
       "Label": "Right Hand Fire While Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animRunAttackL",
       "Label": "Left Hand Fire While Running",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "animCharge",
       "Label": "Charge",
       "Type": "string",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        }
+      ],
       "EnumRef": "animations"
     },
     {
       "Field": "typeCharge",
       "Label": "Charge Animation Type",
       "Type": "int",
+      "Relations": [
+        {
+          "When": { "NotEmpty": true },
+          "AndWhen": { "Field": "hasAnimOverrides", "OneOf": ["", "0", "false"] },
+          "Message": "Ignored while Custom Animations is off.",
+          "JumpTo": "hasAnimOverrides"
+        },
+        {
+          "When": { "Empty": true },
+          "Message": "Inherited from the base weapon."
+        }
+      ],
+      "EnumRef": "weapon_charge_types",
+      "NumericEnum": true,
+      "WarnUnknownNumericValue": true,
       "Description": "How the charge animation plays. 0 plays none, 1 starts it and 2 keeps it running without a restart. Without a value, the base weapon decides. Needs Custom Animations."
     },
     {

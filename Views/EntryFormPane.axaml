@@ -9,6 +9,31 @@
              x:DataType="vm:EntryFormViewModel">
   <UserControl.Resources>
     <views:BytesToBitmapConverter x:Key="BytesToBitmapConverter" />
+    <!-- Shared field row for section, block, group and block-list fields. -->
+    <DataTemplate x:Key="FieldRowTemplate" x:DataType="vm:FieldViewModel">
+      <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
+            Classes.dirty="{Binding IsDirty}"
+            Classes.error="{Binding HasError}"
+            IsVisible="{Binding IsVisible}">
+        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
+                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+        <StackPanel Grid.Column="1" Spacing="4">
+          <ContentControl Content="{Binding}" IsEnabled="{Binding CanEdit}" />
+          <TextBlock Text="{Binding TagRestriction}" IsVisible="{Binding TagRestriction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                     ToolTip.Tip="{Binding NoteHelp}"
+                     Foreground="{DynamicResource FgSecondary}" FontSize="12"
+                     TextWrapping="Wrap" />
+          <Button Content="{Binding RelationJumpText}" IsVisible="{Binding HasRelationJump}"
+                  Click="OnRelationJump" Classes="linkButton"
+                  AutomationProperties.Name="{Binding RelationJumpText}" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
+        <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
+      </Grid>
+    </DataTemplate>
+
   </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:TextFieldViewModel}">
@@ -274,30 +299,7 @@
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
           <StackPanel Spacing="8">
-            <ItemsControl ItemsSource="{Binding Fields}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:FieldViewModel">
-                  <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
-                        Classes.dirty="{Binding IsDirty}"
-                        Classes.error="{Binding HasError}"
-                        IsVisible="{Binding IsVisible}">
-                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                    <StackPanel Grid.Column="1" Spacing="4">
-                      <ContentControl Content="{Binding}" IsEnabled="{Binding CanEdit}" />
-                      <TextBlock Text="{Binding TagRestriction}" IsVisible="{Binding TagRestriction, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                 Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" />
-                      <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
-                                 ToolTip.Tip="{Binding NoteHelp}"
-                                 Foreground="{DynamicResource FgSecondary}" FontSize="12"
-                                 TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
-                    <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
             <StackPanel Spacing="4" IsVisible="{Binding HasRelatedFiles}">
               <TextBlock Text="Referenced in .mbtc files" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding RelatedFiles}">
@@ -333,22 +335,7 @@
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
           <StackPanel>
-            <ItemsControl ItemsSource="{Binding Fields}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
-                        Classes.dirty="{Binding IsDirty}"
-                        Classes.error="{Binding HasError}"
-                        IsVisible="{Binding IsVisible}">
-                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                    <ContentControl Grid.Column="1" Content="{Binding}" />
-                    <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
-                    <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
             <ItemsControl ItemsSource="{Binding Groups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:FormBlockViewModel">
@@ -356,22 +343,7 @@
                               AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
                               AutomationProperties.Name="{Binding Title}">
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,2" />
-                    <ItemsControl ItemsSource="{Binding Fields}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                        <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
-                              Classes.dirty="{Binding IsDirty}"
-                              Classes.error="{Binding HasError}"
-                              IsVisible="{Binding IsVisible}">
-                          <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                          <ContentControl Grid.Column="1" Content="{Binding}" />
-                          <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
-                          <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
-                        </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -413,22 +385,8 @@
                                 CommandParameter="{Binding}"
                                 IsVisible="{Binding $parent[ItemsControl].DataContext.CanModify}" />
                       </Grid>
-                      <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
-                                  Classes.dirty="{Binding IsDirty}"
-                                  Classes.error="{Binding HasError}"
-                                  IsVisible="{Binding IsVisible}">
-                              <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
-                                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                              <ContentControl Grid.Column="1" Content="{Binding}" />
-                              <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
-                              <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
+                      <ItemsControl ItemsSource="{Binding Fields}" Margin="0,4,0,0"
+                                    ItemTemplate="{StaticResource FieldRowTemplate}" />
                       <ItemsControl ItemsSource="{Binding BlockLists}" Margin="0,6,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>

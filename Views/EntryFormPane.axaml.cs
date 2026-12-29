@@ -174,6 +174,21 @@ public partial class EntryFormPane : UserControl
     private async void OnShowGlossary(object? sender, RoutedEventArgs e) =>
         await GlossaryDialog.OpenAsync(this, GlossaryDialog.TargetOf(sender));
 
+    /// <summary>Connected-field relation jump (AUD-22): switch to the target field's
+    /// tab, then move focus to its editor once the tab is attached.</summary>
+    private void OnRelationJump(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EntryFormViewModel vm ||
+            sender is not Button { DataContext: FieldViewModel field } ||
+            field.RelationTarget is not { } target ||
+            !vm.JumpToRelation(field))
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() => FocusField(target), DispatcherPriority.Background);
+    }
+
     /// <summary>Moves keyboard focus to a field's editor after a diagnostic
     /// jump (EDIT-02), preferring its text/combo editor over the auxiliary
     /// buttons beside it. Returns false when the field has no visible

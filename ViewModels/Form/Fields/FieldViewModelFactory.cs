@@ -24,6 +24,7 @@ public static class FieldViewModelFactory
             "vector3" => new Vector3FieldViewModel(template, value, isTopLevel, changed),
             "range" or "vectorRange" or "colorRange" => new RangeFieldViewModel(template, value, isTopLevel, changed),
             "forceInfo" => new ForceInfoFieldViewModel(template, value, isTopLevel, changed),
+            "int" when template.NumericEnum => new EnumFieldViewModel(template, value, enums, isTopLevel, changed, assets),
             "int" or "float" => new NumberFieldViewModel(template, value, isTopLevel, changed),
             _ => new TextFieldViewModel(template, value, isTopLevel, changed)
         };

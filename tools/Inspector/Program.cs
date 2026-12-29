@@ -79,6 +79,10 @@ static string Describe(string path, FieldTemplate field)
     if (field.Required) parts.Add("required");
     if (field.Min != null) parts.Add($"min={field.Min}");
     if (field.Max != null) parts.Add($"max={field.Max}");
+    if (field.WarningMin != null) parts.Add($"warningMin={field.WarningMin}");
+    if (field.WarningMax != null) parts.Add($"warningMax={field.WarningMax}");
+    if (field.NumberListCount != null) parts.Add($"numbers={field.NumberListCount} sep={field.NumberListSeparator}");
+    if (field.NumericEnum) parts.Add("numericEnum");
     if (field.Default != null) parts.Add($"default={field.Default}");
     if (field.Description != null) parts.Add(field.Description);
     return string.Join(" | ", parts);

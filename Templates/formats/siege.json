@@ -350,8 +350,10 @@
               "Field": "rect",
               "Label": "Rect",
               "Type": "string",
+              "NumberListCount": 4,
+              "NumberListSeparator": " ",
               "Quoted": true,
-              "Description": "Text rectangle in screen coordinates (x y width height)."
+              "Description": "Text rectangle in screen coordinates: four space-separated numbers (x y width height)."
             },
             {
               "Field": "scale",
@@ -570,8 +572,10 @@
               "Field": "mappos",
               "Label": "Map Position",
               "Type": "string",
+              "NumberListCount": 4,
+              "NumberListSeparator": " ",
               "Quoted": true,
-              "Description": "Objective icon position and size on the map (x y width height)."
+              "Description": "Objective icon position and size on the map: four space-separated numbers (x y width height)."
             }
           ]
         }

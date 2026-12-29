@@ -116,7 +116,9 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
             .Skip(offset).Take(101).ToArray();
         return new
         {
-            f.Label, f.Description, f.Aliases, f.Default, f.Regex, f.Min, f.Max, f.WholeNumbers,
+            f.Label, f.Description, f.Aliases, f.Default, f.Regex, f.Min, f.Max, f.WarningMin, f.WarningMax,
+            f.BladeColor, f.NumberListCount, f.NumberListSeparator, f.NumberListAllowOmitted,
+            f.NumericEnum, f.WarnUnknownNumericValue, f.Relations, f.WholeNumbers,
             f.Quoted, f.Unquoted, f.AllowBlank, f.MaxLength, f.WarningLength, f.LengthUnit, f.WarningPrefix,
             f.SpaceSeparated, f.MaxTokens, f.Multi, f.AllowOtherValues, f.StoreEnumIndex,
             f.MinLevel, f.MaxLevel, f.OmittedLevel, f.RequiredWhen, f.OptionalWhen,

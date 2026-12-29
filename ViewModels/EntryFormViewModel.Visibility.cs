@@ -64,6 +64,9 @@ public sealed partial class EntryFormViewModel
     /// their pending edits and their document values; nothing is committed.</summary>
     private void EvaluateVisibility()
     {
+        // Per-pass field cache: rebuilt lazily on first cross-scope lookup, so the
+        // dozens of relation/condition lookups in one pass walk the form once.
+        _fieldsByKey = null;
         foreach (var tab in AllTabs)
         {
             switch (tab)
@@ -161,11 +164,243 @@ public sealed partial class EntryFormViewModel
 
     private void EvaluateFields(IEnumerable<FieldViewModel> fields)
     {
-        foreach (var field in fields)
+        var list = fields.ToList();
+        foreach (var field in list)
         {
-            field.IsVisible = IsFieldVisible(field);
+            field.IsVisible = IsFieldVisible(field, list);
+            RefreshFieldRelations(field, list);
         }
     }
+
+    // ---- Connected-field relations (AUD-22) ------------------------------------
+
+    /// <summary>Recomputes the notes of one field from its template relations. The
+    /// sibling list is the field's own scope (section, block or block-list instance),
+    /// so a relation never reads another instance's switch. Fields without relations
+    /// keep whatever note their own editor set.</summary>
+    private void RefreshFieldRelations(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings)
+    {
+        if (field.FieldTemplate.Relations is not { Count: > 0 } relations)
+        {
+            return;
+        }
+
+        var notes = new List<string>();
+        string? jumpTo = null;
+        foreach (var relation in relations)
+        {
+            if (relation.FallsBackTo != null)
+            {
+                if (RankFallbackNote(field, siblings, relation.FallsBackTo) is { } fallback)
+                {
+                    notes.Add(fallback);
+                    jumpTo ??= relation.JumpTo ?? relation.FallsBackTo;
+                }
+
+                continue;
+            }
+
+            if (RelationMatches(field, siblings, relation))
+            {
+                notes.Add(relation.Message);
+                jumpTo ??= relation.JumpTo;
+            }
+        }
+
+        field.Note = string.Join(" ", notes);
+        field.RelationTarget = jumpTo == null ? null : ResolveRelationTarget(field, siblings, jumpTo);
+    }
+
+    private bool RelationMatches(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings,
+        FieldRelationTemplate relation) =>
+        RelationConditionMatches(field, siblings, relation.When) &&
+        (relation.AndWhen == null || RelationConditionMatches(field, siblings, relation.AndWhen));
+
+    private bool RelationConditionMatches(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings,
+        FieldRelationCondition condition) =>
+        EvaluateCondition(field, siblings, condition.Field, condition.Equal, condition.OneOf,
+            condition.Empty, condition.NotEmpty, condition.GreaterThan, condition.EqualsNumber);
+
+    /// <summary>The one condition evaluator shared by VisibleWhen rules and AUD-22
+    /// relations: the field's own scope first (so a block-list instance reads its own
+    /// fields), then the memoized form-wide lookup, then the document. Every clause
+    /// that is set must hold, comparing trimmed tokens.</summary>
+    private bool EvaluateCondition(FieldViewModel? self, IReadOnlyList<FieldViewModel>? siblings,
+        string? fieldName, string? equal, IReadOnlyList<string>? oneOf, bool empty, bool notEmpty,
+        double? greaterThan = null, double? equalsNumber = null)
+    {
+        string current = string.IsNullOrWhiteSpace(fieldName)
+            ? self?.Value ?? string.Empty
+            : siblings != null
+                ? SiblingValue(siblings, fieldName) ?? string.Empty
+                : FindFormField(fieldName)?.Value ?? FindFieldValue(fieldName) ?? string.Empty;
+        string trimmed = current.Trim();
+        if (empty && trimmed.Length > 0)
+        {
+            return false;
+        }
+
+        if (notEmpty && trimmed.Length == 0)
+        {
+            return false;
+        }
+
+        if (equal != null && !trimmed.Equals(equal.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (oneOf is { Count: > 0 } &&
+            oneOf.All(v => !v.Trim().Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        if (greaterThan is { } greater &&
+            !(TryRelationNumber(trimmed, out double above) && above > greater))
+        {
+            return false;
+        }
+
+        if (equalsNumber is { } equals &&
+            !(TryRelationNumber(trimmed, out double number) && number == equals))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryRelationNumber(string text, out double number) =>
+        double.TryParse(text, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out number) && double.IsFinite(number);
+
+    private static FieldViewModel? FindSibling(IReadOnlyList<FieldViewModel> siblings, string key) =>
+        siblings.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase) ||
+                                     f.FieldTemplate.Matches(key));
+
+    private string? SiblingValue(IReadOnlyList<FieldViewModel> siblings, string key) =>
+        FindSibling(siblings, key)?.Value ?? FindFormField(key)?.Value ?? FindFieldValue(key);
+
+    private Dictionary<string, FieldViewModel>? _fieldsByKey;
+
+    /// <summary>First form field for a template field name or authored key, resolved
+    /// once per visibility pass (see <see cref="EvaluateVisibility"/>). First in tab
+    /// order wins, matching <see cref="FindFieldValue"/>.</summary>
+    private FieldViewModel? FindFormField(string key)
+    {
+        _fieldsByKey ??= BuildFieldsByKey();
+        return _fieldsByKey.TryGetValue(key, out var field) ? field : null;
+    }
+
+    private Dictionary<string, FieldViewModel> BuildFieldsByKey()
+    {
+        var byKey = new Dictionary<string, FieldViewModel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (_, field) in AllFormFields())
+        {
+            byKey.TryAdd(field.FieldTemplate.Field, field);
+            byKey.TryAdd(field.Key, field);
+        }
+
+        return byKey;
+    }
+
+    /// <summary>For a per-rank list (AUD-22): names the slots left empty and the base
+    /// field value the game uses for them, read live so a base edit updates the note.
+    /// Slots beyond the authored list count as missing too.</summary>
+    private string? RankFallbackNote(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings, string baseKey)
+    {
+        int count = field.FieldTemplate.NumberListCount ?? 3;
+        string separator = field.FieldTemplate.NumberListSeparator ?? ",";
+        string[] parts = separator == " "
+            ? field.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            : field.Value.Split(separator);
+        var missing = Enumerable.Range(1, count)
+            .Where(slot => slot > parts.Length || parts[slot - 1].Trim().Length == 0)
+            .ToList();
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        string baseLabel = FindSibling(siblings, baseKey)?.Label
+            ?? FindFormField(baseKey)?.Label
+            ?? baseKey;
+        string? baseValue = SiblingValue(siblings, baseKey)?.Trim();
+        string slots = missing.Count == 1
+            ? $"Rank {missing[0]}"
+            : $"Ranks {string.Join(", ", missing.Take(missing.Count - 1))} and {missing[^1]}";
+        string verb = missing.Count == 1 ? "is" : "are";
+        string pronoun = missing.Count == 1 ? "it uses" : "they use";
+        return string.IsNullOrEmpty(baseValue)
+            ? $"{slots} {verb} missing: {pronoun} {baseLabel}."
+            : $"{slots} {verb} missing: {pronoun} {baseLabel} ({baseValue}).";
+    }
+
+    private FieldViewModel? ResolveRelationTarget(FieldViewModel field,
+        IReadOnlyList<FieldViewModel> siblings, string key) =>
+        FindSibling(siblings, key) ?? FindFormField(key);
+
+    /// <summary>Switches to the tab holding a relation note's target field. The pane
+    /// then moves focus to that editor, like a diagnostic jump (EDIT-02).</summary>
+    internal bool JumpToRelation(FieldViewModel source)
+    {
+        if (source.RelationTarget is not { } target)
+        {
+            return false;
+        }
+
+        foreach (var (tab, field) in AllFormFields())
+        {
+            if (ReferenceEquals(field, target))
+            {
+                SelectedTab = tab;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private IEnumerable<(object Tab, FieldViewModel Field)> AllFormFields()
+    {
+        foreach (var tab in AllTabs)
+        {
+            switch (tab)
+            {
+                case FormSectionViewModel section:
+                    foreach (var field in section.Fields)
+                    {
+                        yield return (tab, field);
+                    }
+
+                    break;
+                case FormBlockViewModel block:
+                    foreach (var field in BlockFieldsRecursive(block))
+                    {
+                        yield return (tab, field);
+                    }
+
+                    break;
+                case FormBlockListViewModel list:
+                    foreach (var field in BlockListFieldsRecursive(list))
+                    {
+                        yield return (tab, field);
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private static IEnumerable<FieldViewModel> BlockFieldsRecursive(FormBlockViewModel block) =>
+        block.Fields
+            .Concat(block.Groups.SelectMany(BlockFieldsRecursive))
+            .Concat(block.BlockLists.SelectMany(BlockListFieldsRecursive));
+
+    private static IEnumerable<FieldViewModel> BlockListFieldsRecursive(FormBlockListViewModel list) =>
+        list.Instances.SelectMany(instance => instance.Fields
+            .Concat(instance.BlockLists.SelectMany(BlockListFieldsRecursive)));
 
     private void EvaluateBlockListVisibility(FormBlockListViewModel blockList)
     {
@@ -205,47 +440,21 @@ public sealed partial class EntryFormViewModel
     private bool IsForActiveGame(FieldTemplate template) =>
         template.IsForGame(_profile?.Kind.TemplateId());
 
-    private bool IsFieldVisible(FieldViewModel field)
+    private bool IsFieldVisible(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings)
     {
         if (!IsForActiveGame(field.FieldTemplate))
         {
             return false;
         }
 
-        if (field.FieldTemplate.VisibleWhen != null && !IsConditionMet(field.FieldTemplate.VisibleWhen))
+        if (field.FieldTemplate.VisibleWhen is { } visible &&
+            !EvaluateCondition(field, siblings, visible.Field, visible.Equal, visible.OneOf,
+                visible.Empty, visible.NotEmpty))
         {
             return false;
         }
 
-        if (field.FieldTemplate.VariantGroup != null && !IsVariantSlotVisible(field))
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool IsConditionMet(FieldVisibilityCondition condition)
-    {
-        string current = FindFieldValue(condition.Field) ?? string.Empty;
-        if (condition.NotEmpty && current.Trim().Length == 0)
-        {
-            return false;
-        }
-
-        if (condition.Empty && current.Trim().Length > 0)
-        {
-            return false;
-        }
-
-        if (condition.Equal != null &&
-            !current.Equals(condition.Equal, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (condition.OneOf is { Count: > 0 } &&
-            condition.OneOf.All(v => !v.Equals(current, StringComparison.OrdinalIgnoreCase)))
+        if (field.FieldTemplate.VariantGroup != null && !IsVariantSlotVisible(field, siblings))
         {
             return false;
         }
@@ -256,7 +465,7 @@ public sealed partial class EntryFormViewModel
     /// <summary>Variant chain rule (M10): slot N of a variant family (model_2 in
     /// group "model") shows only when slot N-1 of the same family is populated;
     /// slot 1 is always visible.</summary>
-    private bool IsVariantSlotVisible(FieldViewModel field)
+    private bool IsVariantSlotVisible(FieldViewModel field, IReadOnlyList<FieldViewModel> siblings)
     {
         string group = field.FieldTemplate.VariantGroup!;
         var match = System.Text.RegularExpressions.Regex.Match(
@@ -278,7 +487,7 @@ public sealed partial class EntryFormViewModel
         }
 
         string previousKey = $"{match.Groups["family"].Value}_{slot - 1}";
-        return (FindFieldValue(previousKey) ?? string.Empty).Trim().Length > 0;
+        return (SiblingValue(siblings, previousKey) ?? string.Empty).Trim().Length > 0;
     }
 
     private List<FaToken>? HeaderScope(FaDocument document)

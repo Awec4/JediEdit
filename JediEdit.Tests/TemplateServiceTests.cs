@@ -370,6 +370,7 @@ public class TemplateServiceTests : TempFolderTests
             Type t when t == typeof(List<string>) => new List<string> { "a" },
             Type t when t == typeof(List<EnumValue>) => new List<EnumValue> { new("v", "V") },
             Type t when t == typeof(List<FieldTemplate>) => new List<FieldTemplate> { new() { Field = "child" } },
+            Type t when t == typeof(List<FieldRelationTemplate>) => new List<FieldRelationTemplate> { new() { Message = "note" } },
             Type t when t == typeof(FieldVisibilityCondition) => new FieldVisibilityCondition { Field = "other" },
             _ => Fail(property)
         };

@@ -8,7 +8,8 @@ Current enum ids: `animations`, `attributes`, `classes`, `classes_allowed`, `cla
 `npc_saber_colors`, `npc_saber_styles`, `npc_sexes`, `npc_teams`, `powerups`, `resources`,
 `sab_saber_colors`, `sab_saber_styles`, `sab_saber_types`, `saber_styles`,
 `saber_style_perks`, `siege_help_icons`, `special_hud`, `swgl_attributes`, `swgl_lightning_colors`,
-`time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`,
+`time_periods`, `veh_rider_anims`, `veh_types`, `weapon_flags`, `weapons`, `weapon_charge_types`,
+`mb_special_weapons`,
 `item_names`, `item_tags`, `item_types`, `ammo_types`, `weapon_types`,
 `weapon_missile_funcs`, `effect_flags`, `effect_spawn_flags`, `effect_transition_flags`, and for `.wpn` files `swgl_attack_types`, `swgl_means_of_death`,
 `swgl_scope_types`, `swgl_weapon_buckets`, `swgl_weapon_categories`, `swgl_weapon_classes`.

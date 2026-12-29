@@ -50,7 +50,9 @@
       "Field": "MBSpecialWeapon",
       "Label": "MB Special Weapon",
       "Type": "int",
-      "Description": "Movie Battles II special code-defined weapon behavior (1 = droideka shield discharge).",
+      "EnumRef": "mb_special_weapons",
+      "NumericEnum": true,
+      "Description": "MB2 special code-defined weapon behavior. Known code: 1 is the droideka shield discharge. Other numbers are kept without a warning because the list is not complete.",
       "Min": 0,
       "Games": [
         "mb2"
@@ -162,6 +164,14 @@
       "Field": "splashDamage",
       "Label": "Splash Damage",
       "Type": "int",
+      "Relations": [
+        {
+          "When": { "EqualsNumber": 0 },
+          "AndWhen": { "Field": "splashRadius", "GreaterThan": 0 },
+          "Message": "Splash radius has no damage, so nothing explodes there.",
+          "JumpTo": "splashRadius"
+        }
+      ],
       "Min": 0,
       "Description": "Damage dealt to entities within splashRadius (linear fall-off)."
     },
@@ -169,6 +179,14 @@
       "Field": "splashRadius",
       "Label": "Splash Radius",
       "Type": "float",
+      "Relations": [
+        {
+          "When": { "EqualsNumber": 0 },
+          "AndWhen": { "Field": "splashDamage", "GreaterThan": 0 },
+          "Message": "Splash damage has no radius to explode in.",
+          "JumpTo": "splashDamage"
+        }
+      ],
       "Min": 0,
       "Description": "Radius within which splashDamage applies (linear fall-off)."
     },

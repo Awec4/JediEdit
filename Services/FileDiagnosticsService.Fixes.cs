@@ -154,6 +154,13 @@ public static partial class FileDiagnosticsService
     /// safe fix, so ApplyCanonicalValue never mangles multi-token lists.</summary>
     private static string? BuildCanonicalFullValue(string value, FieldTemplate field, EnumDataService enums)
     {
+        // Numeric-enum numbers are stored as written (AUD-21): an unknown number is a
+        // warning to keep, never a guess at the nearest known number.
+        if (field.NumericEnum)
+        {
+            return null;
+        }
+
         if (string.IsNullOrWhiteSpace(field.EnumRef))
         {
             return null;

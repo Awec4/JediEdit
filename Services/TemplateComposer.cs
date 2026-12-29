@@ -239,6 +239,11 @@ internal sealed class TemplateComposer(string root)
                 if (copy[key] is JsonNode text)
                     copy[key] = ReadString(text).Replace("{i}", index);
             }
+
+            // Relation conditions and jump targets name sibling slots (saber2_{i}), so
+            // they take the same index substitution as the field name.
+            if (copy["Relations"] is JsonArray relations)
+                SubstituteIndex(relations, index);
             if (visibilityEnd is int last)
             {
                 var choices = new JsonArray();
@@ -247,6 +252,43 @@ internal sealed class TemplateComposer(string root)
                 copy["VisibleWhen"]!["OneOf"] = choices;
             }
             yield return copy;
+        }
+    }
+
+    private static void SubstituteIndex(JsonNode? node, string index)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (string key in obj.Select(p => p.Key).ToList())
+                {
+                    if (obj[key] is JsonValue value && value.TryGetValue<string>(out string? text) &&
+                        text.Contains("{i}", StringComparison.Ordinal))
+                    {
+                        obj[key] = text.Replace("{i}", index);
+                    }
+                    else
+                    {
+                        SubstituteIndex(obj[key], index);
+                    }
+                }
+
+                break;
+            case JsonArray array:
+                for (int i = 0; i < array.Count; i++)
+                {
+                    if (array[i] is JsonValue value && value.TryGetValue<string>(out string? text) &&
+                        text.Contains("{i}", StringComparison.Ordinal))
+                    {
+                        array[i] = text.Replace("{i}", index);
+                    }
+                    else
+                    {
+                        SubstituteIndex(array[i], index);
+                    }
+                }
+
+                break;
         }
     }
 }
