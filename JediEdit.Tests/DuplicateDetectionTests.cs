@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -48,6 +49,79 @@ public class DuplicateDetectionTests
         Assert.DoesNotContain("characters/kyle.mbch", row.DuplicateTooltip);
         Assert.Contains("loose/renamed.mbch", row.DuplicateTooltip);
         Assert.Empty(winner.LocationSummary);
+    }
+
+    [Theory]
+    [InlineData("maps/one.siege")]
+    [InlineData("Maps/ONE.siege")]
+    [InlineData("maps\\one.siege")]
+    public void SeveralMembersAtOnePath_LastOneWins(string lastPath)
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string pk3 = WriteArchive(root, ("maps/one.siege", "// first\n"), ("maps/two.siege", "// other\n"), (lastPath, "// last\n"));
+            var profile = new GameProfile(new ProfileSettings());
+            new FileService().LoadPk3(profile, pk3);
+
+            var entries = profile.BuildEntries().ToList();
+            Assert.Equal(2, entries.Single(e => e.IsDuplicateWinner).File.ArchiveIndex);
+            Assert.Equal(0, entries.Single(e => e.IsShadowed).File.ArchiveIndex);
+            Assert.Equal(1, entries.Single(e => e.DuplicateCount == 1).File.ArchiveIndex);
+            Assert.Equal(2, Assert.Single(profile.MapLinks.SiegeFilesFor(["one"])).ArchiveIndex);
+
+            // Editing even the winning copy stays refused: one text edit cannot be
+            // assigned to several members at one path (SAVE-02).
+            byte[] original = File.ReadAllBytes(pk3);
+            var winner = profile.Files.Single(f => f.ArchiveIndex == 2);
+            winner.ReplaceDocument(winner.ParseText("// edited\n"));
+            string target = Path.Combine(root, "edited.pk3");
+            var refused = Assert.Throws<InvalidDataException>(
+                () => new SaveService().SaveToNewPk3(pk3, target, [winner]));
+            Assert.Contains("duplicate", refused.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(target));
+            Assert.Equal(original, File.ReadAllBytes(pk3));
+            Assert.True(winner.HasPendingEdits);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ShaderFilesInOneArchive_KeepTheirOrderWhenOneIsRepeated()
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            static string Material(string name, string map) => $"{name}\n{{\n{{\nmap {map}\n}}\n}}\n";
+            string pk3 = WriteArchive(root,
+                ("shaders/a.shader", Material("m", "a")), ("shaders/b.shader", Material("m", "b")),
+                ("shaders/c.shader", Material("n", "first")), ("shaders/c.shader", Material("n", "last")));
+            var profile = new GameProfile(new ProfileSettings());
+            new FileService().LoadPk3(profile, pk3);
+
+            Assert.Equal("shaders/a.shader", profile.Shaders.Resolve("m")!.File.EntryPath);
+            Assert.Equal(3, profile.Shaders.Resolve("n")!.File.ArchiveIndex);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static string WriteArchive(string folder, params (string Path, string Text)[] members)
+    {
+        string path = Path.Combine(folder, "a.pk3");
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (var member in members)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry(member.Path).Open());
+            writer.Write(member.Text);
+        }
+
+        return path;
     }
 
     [Fact]

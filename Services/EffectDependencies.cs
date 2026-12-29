@@ -54,7 +54,7 @@ public sealed class EffectDependencies
         }
         _files = sources.ToDictionary(f => f, f => (f.Revision, f.EditedText));
         _winners = _files.Keys.GroupBy(f => Key(AssetReferences.EffectName(f)), StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => DuplicateResolver.ByPriority(g).First(), StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => DuplicateResolver.Winner(g)!, StringComparer.Ordinal);
         _resolver = AssetResolver.ForScan(profile);
         _images = profile.Textures.CreateScanProbe();
         _shaderNames = shaderNames ?? profile.Shaders.Names;

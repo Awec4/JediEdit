@@ -16,6 +16,8 @@ This is a suggested order. Independent tasks can proceed in parallel.
 
 | Task | Outcome |
 | --- | --- |
+| [EDIT-05](plans/editor-improvements.md#edit-05-sort-indicator) | Show the sort direction in the column header. |
+| [EDIT-04](plans/editor-improvements.md#edit-04-field-and-file-state) | Show edited, error and unsaved states in words. |
 | [FMT-01](plans/format-coverage.md#weapons-and-help) | Show inherited SWGL weapon values. |
 | [HELP-01](plans/format-coverage.md#weapons-and-help) | Show short and extended field help. |
 | [TPL-01](plans/template-editing.md#overlay-loading-and-editing) | Load user format overrides with safe fallback. |
@@ -23,10 +25,11 @@ This is a suggested order. Independent tasks can proceed in parallel.
 
 ## Later
 
-- [Editor workflows](plans/editor-improvements.md#authoring-workflows) include presets, entry generation, folders, filters and a randomizer.
+- [Grid and form](plans/editor-improvements.md#grid-and-form-polish) work continues with column layouts and a section finder.
+- [Editor workflows](plans/editor-improvements.md#authoring-workflows) include presets, new classes, nested folders, filters, similar entries, reference navigation and a randomizer.
 - [Format coverage](plans/format-coverage.md) includes weapon power, attack definitions and glossary content.
 - [Template editing](plans/template-editing.md) builds on file-based overrides with validation, reload and a visual editor.
-- [Asset authoring](plans/asset-authoring.md) connects native editors, mixed saves and map links.
+- [Asset authoring](plans/asset-authoring.md) opens members in their own editors, reviews mixed saves, stages model edits and links maps to their files.
 - [Menu editing](plans/menu-hud-editor.md#first-deliverable) reaches a movable HUD item before broader dialect support.
 - [Renderer checks](plans/renderer-compatibility.md) compare matched game frames independently of the editor backend.
 - [Platform maintenance](plans/platform-maintenance.md) covers xUnit migration, performance follow-ups and audit proposals.

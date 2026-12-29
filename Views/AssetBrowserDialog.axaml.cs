@@ -159,9 +159,7 @@ public sealed partial class AssetBrowserDialog : Window
             return;
         string name = Path.GetFileName(member.GamePath);
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "" or "." or "..") name = "asset.bin";
-        string suggested = export ? name : member.Archived
-            ? Path.GetFileNameWithoutExtension(member.Source) + "-edited.pk3"
-            : Path.GetFileNameWithoutExtension(name) + "-edited" + Path.GetExtension(name);
+        string suggested = export ? name : AssetBrowserViewModel.SuggestSaveName(member.Archived ? member.Source : name);
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = export ? "Export original to a new file" : "Save to a new file",

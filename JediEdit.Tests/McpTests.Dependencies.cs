@@ -60,6 +60,18 @@ public sealed partial class McpTests
     }
 
     [Fact]
+    public void EffectDependencyScanUsesLastDuplicateEffectInOneArchive()
+    {
+        var shadowed = Effect("child", "sound sound/shadowed.wav");
+        var winner = Effect("child", "sound sound/winner.wav");
+        LoadArchive((shadowed.Path, Encoding.UTF8.GetBytes(shadowed.Text)),
+            (winner.Path, Encoding.UTF8.GetBytes(winner.Text)));
+        var warnings = Messages(Tools().Validate([Effect("root", "playfx child")]));
+        Assert.Contains(warnings, w => w.Contains("root → child → sound/winner.wav"));
+        Assert.DoesNotContain(warnings, w => w.Contains("shadowed.wav"));
+    }
+
+    [Fact]
     public void CyclesAndMissingDependenciesRemainWarningsDuringExport()
     {
         var tools = Tools();

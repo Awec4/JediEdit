@@ -245,9 +245,7 @@ public sealed class ClassIconResolver
         try
         {
             using var archive = ZipFile.OpenRead(archivePath);
-            var entry = archive.GetEntry(entryName)
-                        ?? archive.Entries.FirstOrDefault(e =>
-                            e.FullName.Equals(entryName, StringComparison.OrdinalIgnoreCase));
+            var entry = AssetIndex.FindMember(archive, entryName);
             if (entry == null || entry.Length > MaxImageBytes)
             {
                 return false;

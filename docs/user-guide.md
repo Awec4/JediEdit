@@ -270,7 +270,8 @@ also work with archives containing text above the editor's size limit.
 4. For a loose file choose **Save copy…**. For a PK3 select any member of
    that archive and choose **Save new PK3…**. Review all staged changes
    and pending text edits for that source, including filtered-out members.
-   Choose a new filename. Repeat for other sources. GLM edits in the model
+   Choose a new filename. The suggested `source_edited.pk3` wins over the source if you keep
+   both in one folder. Repeat for other sources. GLM edits in the model
    editor still use their separate export.
 
 Saving never overwrites existing files. It clears the saved asset changes
@@ -420,6 +421,8 @@ and the others are shadowed:
 2. In the same folder, pk3s win over loose files.
 3. Among pk3s, the name that sorts last (case-insensitive, OpenJK `FS_PathCmp`
    order) wins. Among loose files, the one loaded later wins.
+4. If one pk3 has several entries at the same path, ignoring case and slash direction, the
+   last entry wins.
 
 JediEdit recognizes the folder of a loose file by the game layout, for example
 `MBII/shaders/x.shader`. Loose files opened from anywhere else come after all pk3s.
@@ -635,8 +638,8 @@ Unsupported modifiers such as `entityTranslate` produce a warning.
 JediEdit looks up materials by the names inside loaded shader files. A
 higher-priority file at the same path replaces the entire lower-priority file,
 even if it omits some materials. When different files define the same name,
-the [duplicate priority rules](#duplicates) apply again. For ties within one
-archive or file, JediEdit uses the first definition encountered. Shader reference
+the [duplicate priority rules](#duplicates) apply again. For ties between
+different files in one archive, or within one file, JediEdit uses the first definition encountered. Shader reference
 fields suggest winning material names and direct image paths.
 
 Select a **shadowed** row and open **Diagnostics** to see which source won.

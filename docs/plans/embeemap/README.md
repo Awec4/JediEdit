@@ -85,7 +85,7 @@ when representable. Never feed a reduced snapshot back over authored text.
 
 These are separate from the first playable milestone. Reuse [format support](../format-coverage.md) and [preview infrastructure](../../preview-architecture.md)
 for shaders, effects, models, animation and saber blades. Coordinate audio
-playback with [ASSET-08](../asset-authoring.md#discovery-and-map-links).
+playback with [ASSET-11](../asset-authoring.md#discovery-and-map-links).
 
 - Add texture conversion, editable skin mappings and vehicle configuration
   with a synchronized 3D preview.

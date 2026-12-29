@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using JediEdit.Services;
 using JediEdit.Services.Preview;
@@ -227,13 +228,24 @@ public sealed class AssetIndex
     {
         lock (_gate)
         {
+            // Members arrive in archive order, and the game finds the last one at a path.
             if (!index.TryGetValue(key, out var current) ||
+                (ProfileSettings.PathComparer.Equals(source.ArchivePath, current.ArchivePath) &&
+                 SamePath(source.EntryName, current.EntryName)) ||
                 Pk3Ordering.Compare(source.ArchivePath!, current.ArchivePath!) > 0)
             {
                 index[key] = source;
             }
         }
     }
+
+    private static bool SamePath(string a, string b) =>
+        a.Replace('\\', '/').Equals(b.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The member the game reads for this path, unlike <see cref="ZipArchive.GetEntry"/>,
+    /// which returns the first of several with one name.</summary>
+    internal static ZipArchiveEntry? FindMember(ZipArchive archive, string entryName) =>
+        archive.Entries.LastOrDefault(entry => SamePath(entry.FullName, entryName));
 
     public void AddFromArchiveEntry(string entryName, string? sourcePk3Path = null)
     {

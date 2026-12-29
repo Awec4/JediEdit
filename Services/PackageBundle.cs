@@ -125,10 +125,10 @@ internal sealed class PackageBundle
         _items = new(() => new WeaponItems(_active.Values.Where(WeaponItems.IsSource), templates.Enums.ForGame(profile.Kind)));
         cancellation.ThrowIfCancellationRequested();
         if (!includeDependencies) return;
-        foreach (var file in DuplicateResolver.ByPriority(profile.Files))
-            _active.TryAdd(GamePath(file, profile.Settings), file);
+        foreach (var copies in profile.Files.GroupBy(f => GamePath(f, profile.Settings), StringComparer.OrdinalIgnoreCase))
+            _active.TryAdd(copies.Key, DuplicateResolver.Winner(copies)!);
         foreach (var member in profile.ArchiveMembers)
-            if (!member.IsDirectory && !member.IsArchiveRoot) _members.TryAdd((member.Source, member.Name), member);
+            if (!member.IsDirectory && !member.IsArchiveRoot) _members[(member.Source, member.Name)] = member;
 
         // Reserve all explicit paths first. Visiting each destination once terminates cycles.
         try

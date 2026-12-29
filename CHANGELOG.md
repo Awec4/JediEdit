@@ -2,6 +2,15 @@
 
 All notable changes to JediEdit are documented here.
 
+## Unreleased
+
+### Fixed
+
+- **Assets** now suggests `name_edited.pk3` for a new PK3. The earlier `name-edited.pk3` sorted before
+  `name.pk3`, so the game kept using the original when both were installed.
+- When one pk3 contains several entries at the same path, the last one is now marked as the winner and used
+  in previews, as in OpenJK. JediEdit used the first.
+
 ## source-2026-12-27
 
 First independent source snapshot. The earlier import entries below document

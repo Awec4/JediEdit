@@ -35,8 +35,8 @@ public sealed partial class McpTests : TempFolderTests
             JsonDocument.Parse(tools.Search(query, contents: true)).RootElement.GetProperty("Matches");
         var copies = Matches("info.txt");
         Assert.Equal(2, copies.GetArrayLength());
-        Assert.True(copies[0].GetProperty("Winner").GetBoolean());
-        Assert.False(copies[1].GetProperty("Winner").GetBoolean());
+        Assert.False(copies[0].GetProperty("Winner").GetBoolean());
+        Assert.True(copies[1].GetProperty("Winner").GetBoolean());
         Assert.Equal(1, Matches("LOCAL").GetArrayLength());
         int id = Matches("TWO")[0].GetProperty("id").GetInt32();
         var page = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(id).Content));

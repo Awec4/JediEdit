@@ -122,8 +122,8 @@ public sealed partial class ModelPreviewViewModel
         {
             if (!Complete(path)) return null;
             string key = EffectLoader.Key(path);
-            var file = DuplicateResolver.ByPriority(profile.Files.Where(f => EffectDependencies.IsSource(f) &&
-                EffectLoader.Key(AssetReferences.EffectName(f)) == key)).FirstOrDefault();
+            var file = DuplicateResolver.Winner(profile.Files.Where(f => EffectDependencies.IsSource(f) &&
+                EffectLoader.Key(AssetReferences.EffectName(f)) == key));
             if (file == null)
             {
                 notes.Add($"Missing effect: {path}");

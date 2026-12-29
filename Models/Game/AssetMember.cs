@@ -49,7 +49,13 @@ public sealed record AssetMember(string Source, AssetStamp Stamp, string Name, l
 
     internal int PriorityAgainst(AssetMember other)
     {
-        if (Archived && other.Archived) return Pk3Ordering.Compare(Source, other.Source);
+        if (Archived && other.Archived)
+        {
+            int order = Pk3Ordering.Compare(Source, other.Source);
+            // The game finds the last of several members at one path.
+            return order != 0 || !ProfileSettings.PathComparer.Equals(Source, other.Source)
+                ? order : Nullable.Compare(Index, other.Index);
+        }
         if (Archived) return -other.PriorityAgainst(this);
         int tier = Pk3Ordering.LooseFolderTier(Source);
         if (other.Archived) return tier >= Pk3Ordering.MinLooseTier(other.Source) ? 1 : -1;

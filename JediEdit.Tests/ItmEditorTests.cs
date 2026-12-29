@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -112,6 +113,30 @@ public sealed class ItmEditorTests : TempFolderTests
         Assert.Single(profile.WeaponItems(enums)!.Scan(blaster, enums));
         profile.Files.Single(f => f.Extension == ".itm").ReplaceDocument(FaParser.Parse(""));
         Assert.Empty(profile.WeaponItems(enums)!.Scan(blaster, enums));
+    }
+
+    [Fact]
+    public void WeaponItemsUseLastDuplicateItemFileInOneArchive()
+    {
+        string path = Path.Combine(_dir, "dup.pk3");
+        using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            foreach (string tag in new[] { "weapon_x", "weapon_y" })
+            {
+                using var writer = new StreamWriter(archive.CreateEntry("ext_data/a.itm").Open());
+                writer.Write("{\n\titemname ITM_NEW\n\tclassname x\n\ttype IT_WEAPON\n\ttag " + tag + "\n}\n");
+            }
+        }
+
+        var profile = new GameProfile(new ProfileSettings { Name = "t", Kind = GameKind.SWGL });
+        new FileService().LoadPk3(profile, path);
+        var enums = TestApp.Enums().ForGame(GameKind.SWGL);
+        var items = profile.WeaponItems(enums)!;
+        static FaBlockToken Weapon(string name) =>
+            FaParser.Parse("{\n\tweaponclass " + name + "\n}\n").Tokens.OfType<FaBlockToken>().Single();
+        // The last copy gives weapon_y, so only weapon_x is missing an item.
+        Assert.Single(items.Scan(Weapon("weapon_x"), enums));
+        Assert.Empty(items.Scan(Weapon("weapon_y"), enums));
     }
 
     [Theory]

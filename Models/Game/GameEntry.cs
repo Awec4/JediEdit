@@ -145,7 +145,7 @@ internal sealed class OverrideGroup(IEnumerable<GameEntry> entries)
 /// Resolves duplicates (feature 7): entries group by normalized path (lowercase,
 /// '/'); the winner follows the game's search path (see <see cref="Pk3Ordering"/>):
 /// mod folder over base, then pk3s over loose files, then the last-sorted pk3 or the
-/// later-loaded loose file. dl_ pk3s rank last.
+/// later-loaded loose file, then the last member within one pk3. dl_ pk3s rank last.
 /// </summary>
 public static class DuplicateResolver
 {
@@ -230,7 +230,7 @@ public static class DuplicateResolver
     private static void ResolvePath(IEnumerable<GameEntry> group)
     {
         var files = group.Select(e => e.File).Distinct().ToList();
-        var winner = files.Count > 1 ? ByPriority(files).First() : null;
+        var winner = files.Count > 1 ? Winner(files) : null;
         var matches = winner == null ? null : new OverrideGroup(group);
         string summary = winner == null ? string.Empty : $"{files.Count} copies (winner: {winner.OriginDescription}{DownloadNote(winner)})";
         string shadowed = winner == null ? string.Empty : $"shadowed by {winner.OriginDescription}";
@@ -242,6 +242,17 @@ public static class DuplicateResolver
             entry.IsShadowed = winner != null && entry.File != winner;
             entry.DuplicateSummary = entry.IsShadowed ? shadowed + DownloadNote(entry.File) : summary;
         }
+    }
+
+    /// <summary>The copy the game uses, or null without files. If its pk3 has several members at that
+    /// path, OpenJK finds the last one (FS_LoadZipFile). <see cref="ByPriority"/> leaves them in load
+    /// order, because files at different paths in one pk3 do not compete.</summary>
+    internal static GameFile? Winner(IEnumerable<GameFile> files)
+    {
+        var ranked = ByPriority(files).ToList();
+        if (ranked.FirstOrDefault() is not { SourcePk3Path: { } archive } first) return ranked.FirstOrDefault();
+        return ranked.Where(f => ProfileSettings.PathComparer.Equals(f.SourcePk3Path, archive) &&
+            f.NormalizedPath == first.NormalizedPath).MaxBy(f => f.ArchiveIndex ?? -1);
     }
 
     internal static IOrderedEnumerable<GameFile> ByPriority(IEnumerable<GameFile> files) =>

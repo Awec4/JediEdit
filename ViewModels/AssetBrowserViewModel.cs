@@ -138,6 +138,11 @@ public sealed class AssetBrowserViewModel(
     public bool CanSave => Selected != null && ChangesFor(Selected.Member.Source).Any();
     public string SaveLabel => Selected?.Member.Archived == true ? "Save new PK3…" : "Save copy…";
 
+    /// <summary>An underscore sorts after the dot of the original's extension and a hyphen before it,
+    /// so only the underscore lets a new pk3 win over its source in the same folder.</summary>
+    internal static string SuggestSaveName(string path) =>
+        Path.GetFileNameWithoutExtension(path) + "_edited" + Path.GetExtension(path);
+
     private IEnumerable<AssetRow> ChangesFor(string path) =>
         _staged.Where(r => ProfileSettings.PathComparer.Equals(r.Member.Source, path));
 

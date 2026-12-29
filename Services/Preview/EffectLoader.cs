@@ -67,7 +67,7 @@ public static class EffectLoader
         EffectDefinition? Read(string key)
         {
             if (winners.TryGetValue(key, out var files))
-                return EffectReader.Read(DuplicateResolver.ByPriority(files).First().Document);
+                return EffectReader.Read(DuplicateResolver.Winner(files)!.Document);
             // A loose file in the game folder that is not part of the profile's file list.
             string path = $"effects/{key}.efx";
             try

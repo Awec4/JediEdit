@@ -42,6 +42,31 @@ public sealed partial class McpTests
         Assert.Throws<ModelContextProtocol.McpException>(() => tools.Save(name, [root], true));
     }
 
+    [Fact]
+    public void BundleUsesLastDuplicateTextAndBinaryMembersInOneArchive()
+    {
+        var root = Effect("root", "playfx child");
+        var first = Effect("child", "sound sound/old.wav");
+        var last = Effect("child", "sound sound/new.wav");
+        LoadArchive((root.Path, Encoding.UTF8.GetBytes(root.Text)),
+            (first.Path, Encoding.UTF8.GetBytes(first.Text)), ("sound/new.wav", [3]),
+            (last.Path, Encoding.UTF8.GetBytes(last.Text)), ("sound/old.wav", [1]), ("sound/new.wav", [2]));
+        var tools = Tools();
+        using var preview = JsonDocument.Parse(tools.Validate([root], "dup.pk3", includeDependencies: true));
+        Assert.Empty(Messages(preview.RootElement.ToString(), "Errors"));
+        var paths = preview.RootElement.GetProperty("Paths").EnumerateArray().Select(p => p.GetString()).ToArray();
+        Assert.Contains("sound/new.wav", paths);
+        Assert.DoesNotContain("sound/old.wav", paths);
+        using var saved = JsonDocument.Parse(tools.Save("dup.pk3", [root], includeDependencies: true,
+            expectedBundleId: preview.RootElement.GetProperty("BundleId").GetString()));
+        Assert.Empty(Messages(saved.RootElement.ToString(), "Errors"));
+        using var archive = ZipFile.OpenRead(Path.Combine(_dir, "dup.pk3"));
+        Assert.Equal(3, archive.Entries.Count);
+        Assert.Equal(Encoding.UTF8.GetBytes(last.Text), Bytes(archive, last.Path));
+        Assert.Equal(new byte[] { 2 }, Bytes(archive, "sound/new.wav"));
+        Assert.Null(archive.GetEntry("sound/old.wav"));
+    }
+
     private static byte[] Bytes(ZipArchive archive, string path)
     {
         using var stream = archive.GetEntry(path)!.Open();

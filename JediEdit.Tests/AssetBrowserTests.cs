@@ -2,6 +2,7 @@ using System.IO.Compression;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
+using JediEdit.Services.Preview;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Tests;
@@ -657,6 +658,37 @@ public sealed class AssetBrowserTests : TempFolderTests
         browser.Revert();
         Assert.Empty(browser.Rows);
         Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
+    public void SuggestedPk3NameWinsOverItsSource()
+    {
+        string source = Path.Combine(_dir, "MBII", "name.pk3");
+        string suggested = AssetBrowserViewModel.SuggestSaveName(source);
+        Assert.Equal("name_edited.pk3", suggested);
+        Assert.True(Pk3Ordering.Compare(Path.Combine(_dir, "MBII", suggested), source) > 0);
+        Assert.Equal("model_edited.glm", AssetBrowserViewModel.SuggestSaveName("model.glm"));
+    }
+
+    [Theory]
+    [InlineData("textures/a.tga", "textures/a.tga")]
+    [InlineData("textures/a.tga", "Textures/A.tga")]
+    [InlineData("textures/a.tga", "textures\\a.tga")]
+    public async Task LastMemberAtOnePathIsReadAndListedFirst(string first, string last)
+    {
+        string source = Pack("a.pk3", (first, [1]), ("textures/a.jpg", [2]), (last, [3]));
+        new FileService().LoadPk3(_profile, source);
+
+        Assert.Equal([3], new AssetResolver(_profile).ReadBytes("textures/a.tga"));
+        // The extension lookup keeps its order: another format is not a duplicate.
+        Assert.True(_profile.Assets.TryGetImageSource("textures/a", out var image));
+        Assert.Equal(last, image.EntryName);
+
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(default);
+        var rows = browser.Rows.Where(r => r.State == "Ambiguous").ToArray();
+        // Pack writes a folder entry first.
+        Assert.Equal([3, 1], rows.Select(r => r.Member.Index));
     }
 
     [Fact]

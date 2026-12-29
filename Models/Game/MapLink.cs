@@ -172,7 +172,7 @@ public sealed class MapLink
 
     private static List<GameFile> OnePerPath(IEnumerable<GameFile> files) => files
         .GroupBy(f => f.NormalizedPath)
-        .Select(copies => DuplicateResolver.ByPriority(copies).First())
+        .Select(copies => DuplicateResolver.Winner(copies)!)
         .OrderBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
         .ToList();
 

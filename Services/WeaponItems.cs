@@ -31,7 +31,7 @@ public sealed class WeaponItems
         var builtIn = new Dictionary<string, Item>(StringComparer.OrdinalIgnoreCase);
         var added = new List<Item>();
         var active = files.GroupBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
-            .Select(copies => DuplicateResolver.ByPriority(copies).First())
+            .Select(copies => DuplicateResolver.Winner(copies)!)
             .OrderByDescending(f => f.Extension == ".dat").ThenBy(f => f.FileName, StringComparer.OrdinalIgnoreCase);
         foreach (var file in active)
         {

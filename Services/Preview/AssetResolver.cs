@@ -144,7 +144,7 @@ public sealed class AssetResolver(GameProfile profile)
         if (source.ArchivePath != null)
         {
             using var archive = ZipFile.OpenRead(source.ArchivePath);
-            var entry = archive.GetEntry(source.EntryName)
+            var entry = AssetIndex.FindMember(archive, source.EntryName)
                 ?? throw new FileNotFoundException("Archive entry no longer exists.", source.EntryName);
             return FileService.ReadEntryBytes(entry, limit, cancellation);
         }

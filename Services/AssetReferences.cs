@@ -225,7 +225,7 @@ public static class AssetReferences
         // The game reads .wpn files after weapons.dat, so they have the final say.
         if (reference.Kind == WeaponNames.RefKind && matches.Any(e => e.Extension == ".wpn"))
             matches = matches.Where(e => e.Extension == ".wpn").ToList();
-        var file = DuplicateResolver.ByPriority(matches.Select(e => e.File).Distinct()).First();
+        var file = DuplicateResolver.Winner(matches.Select(e => e.File).Distinct())!;
         return matches.First(e => e.File == file);
     }
 
