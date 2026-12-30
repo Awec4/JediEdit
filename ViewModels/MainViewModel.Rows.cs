@@ -126,6 +126,7 @@ public sealed partial class MainViewModel
 
     private void RebuildRows(IReadOnlyList<EntryRowViewModel>? previous)
     {
+        this.RaisePropertyChanged(nameof(ActiveProfileSettings));
         _rowGeneration++;
         _formGeneration++;
         CancelRowChecks();

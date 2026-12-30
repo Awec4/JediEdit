@@ -824,7 +824,6 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_templateService.FindForFile(file.EntryPath) is not { } template)
             return file.IsUnavailable ? 1 : 0;
-        var index = template.IsBlockEntries ? new LoadErrorCheck.BlockIndex(file.Document, template) : null;
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         IEnumerable<EntryRowViewModel> rows = _allRows.Where(r => ReferenceEquals(r.Entry.File, file));
         // Renamed and duplicated outputs have no grid rows in the source profile.
@@ -837,13 +836,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 profile.WeaponItems, () => profile.Effects(_templateService)));
         }
 
-        // Entries of one file can report the same file-wide issue.
-        return rows
-            .SelectMany(r => r.ScanDiagnostics(template, ActiveEnums,
-                index != null ? r.Entry.ResolveBlock(index.Blocks) : null, resolveImage, index))
-            .Where(i => i.Severity == DiagnosticSeverity.Error)
-            .Distinct()
-            .Count();
+        return EntryRowViewModel.ScanFileRows(file, template, ActiveEnums, rows, resolveImage)
+            .Count(i => i.Severity == DiagnosticSeverity.Error);
     }
 
     private int _runningSaves;

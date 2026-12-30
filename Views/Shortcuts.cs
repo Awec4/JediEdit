@@ -11,7 +11,7 @@ public enum ShortcutAction
 {
     None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
     FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics,
-    Undo, Redo
+    Undo, Redo, FieldNotes
 }
 
 /// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
@@ -58,6 +58,7 @@ public static class Shortcuts
     [
         new(General, "F1", "Show this list", ShortcutAction.ShowShortcuts, Key.F1),
         new(General, "Shift+F1", "Open the glossary, at the focused form value if there is one", ShortcutAction.ShowGlossary, Key.F1, KeyModifiers.Shift),
+        new(General, "Ctrl+Shift+N", "Open profile notes for the focused field", ShortcutAction.FieldNotes, Key.N, KeyModifiers.Control | KeyModifiers.Shift),
         new(General, "Ctrl+O", "Open files", ShortcutAction.OpenFiles, Key.O, KeyModifiers.Control),
         new(General, "Ctrl+Shift+O", "Open a folder", ShortcutAction.OpenFolder, Key.O, KeyModifiers.Control | KeyModifiers.Shift),
         new(General, "Ctrl+S", "Save the selected file as a copy or new pk3", ShortcutAction.Save, Key.S, KeyModifiers.Control),

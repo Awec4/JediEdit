@@ -14,6 +14,8 @@ class Program
     {
         if (args is ["--mcp", ..])
             return Services.McpHost.Run(args).GetAwaiter().GetResult();
+        if (args is ["--check" or "--list" or "--json" or "--game", ..])
+            return Services.CommandLine.Run(args, Console.Out);
 
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

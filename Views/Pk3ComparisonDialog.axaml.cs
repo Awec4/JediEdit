@@ -11,7 +11,7 @@ namespace JediEdit.Views;
 
 public partial class Pk3ComparisonDialog : Window
 {
-    private readonly MainViewModel _editor;
+    private readonly MainViewModel? _editor;
     private CancellationTokenSource? _operation;
 
     public Pk3ComparisonDialog()
@@ -87,7 +87,7 @@ public partial class Pk3ComparisonDialog : Window
 
     private async void OnOpenText(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (ViewModel.Selected is not { } row) return;
+        if (_editor == null || ViewModel.Selected is not { } row) return;
         try
         {
             var entries = await Task.Run(() => ViewModel.CreateTextEntries(row, CancellationToken.None));

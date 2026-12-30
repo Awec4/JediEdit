@@ -61,6 +61,8 @@ internal static class McpHost
         ToolCollection = new()
         {
             McpServerTool.Create(tools.Search),
+            McpServerTool.Create(tools.FindReferences),
+            McpServerTool.Create(tools.PreviewEdits),
             McpServerTool.Create(tools.Preview),
             McpServerTool.Create(tools.Describe),
             McpServerTool.Create(tools.Validate),

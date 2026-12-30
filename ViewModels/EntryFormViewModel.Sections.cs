@@ -39,6 +39,8 @@ public sealed partial class EntryFormViewModel
                 }
             }
 
+            if (_file.Extension == ".mbch" && section.Fields.Any(f => f.Key == "c_att_0"))
+                section.Skills = SkillTableViewModel.Create(section, document, _power);
             PopulateRelatedFiles(section);
 
             if (section.Fields.Count > 0 ||

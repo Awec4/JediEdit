@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.FieldNotesDialog" x:DataType="vm:FieldNotesViewModel"
+        Icon="/Assets/jedi-logo.ico" Title="Profile field notes"
+        Width="820" Height="540" MinWidth="620" MinHeight="410" WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+    <StackPanel Spacing="4">
+      <TextBlock Text="Local notes for this profile" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" />
+    </StackPanel>
+    <Grid Grid.Row="1" ColumnDefinitions="2*,3*" ColumnSpacing="14">
+      <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding !HasChanges}"
+               AutomationProperties.Name="Saved notes" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:FieldNoteRow">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="6" IsEnabled="{Binding CanSave}">
+        <TextBlock Text="{Binding Details}" MaxHeight="66" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding Details}" />
+        <TextBlock Grid.Row="1" Text="Reason" />
+        <TextBox Grid.Row="2" Name="ReasonBox" Text="{Binding Reason, Mode=TwoWay}" AcceptsReturn="True"
+                 TextWrapping="Wrap" AutomationProperties.Name="Reason" />
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
+          <TextBlock Text="Old value" />
+          <TextBlock Grid.Column="1" Text="New value" />
+        </Grid>
+        <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="8">
+          <TextBox Text="{Binding OldValue, Mode=TwoWay}" AutomationProperties.Name="Old value" />
+          <TextBox Grid.Column="1" Text="{Binding NewValue, Mode=TwoWay}" AutomationProperties.Name="New value" />
+        </Grid>
+      </Grid>
+    </Grid>
+    <StackPanel Grid.Row="2">
+      <TextBlock IsVisible="{Binding HasChanges}" Text="Save or discard your changes before selecting another note."
+                 TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource Warning}"
+                 AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right">
+      <Button Content="Delete…" Click="OnDelete" Margin="4" IsVisible="{Binding !HasChanges}"
+              IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Button Content="Discard changes" Click="OnDiscard" Margin="4" IsVisible="{Binding HasChanges}" />
+      <Button Content="Assign to current field" Click="OnAssign" Margin="4" IsVisible="{Binding CanAssign}" />
+      <Button Content="Save note" Click="OnSave" Margin="4" IsEnabled="{Binding CanSave}" />
+      <Button Content="Cancel" Click="OnCancel" Margin="4" IsCancel="True" />
+    </WrapPanel>
+  </Grid>
+</Window>

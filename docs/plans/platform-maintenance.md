@@ -258,25 +258,46 @@ Each task links to its origin in the [December audit](../archive/audit-2026-12-2
 against `43c0f14` on 29 December 2026 by reading the code. The wide items were split into
 single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD-10, AUD-21 and AUD-22),
 Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) are Done
-(29 December 2026); the rest below is not yet implemented.
+(29 December 2026). Chunks E and F plus AUD-04 and AUD-14 are Done (30 December 2026).
+
+Wave 0 verification on 30 December 2026 at `a51805c` covered all five chunks.
+The baseline full suite passed 2,216 tests, including 191 cases across template
+checks, dynamic fields, described limits, numeric enums, connected fields,
+diagnostic codes, profile diagnostics, batch fixes, unreadable members, PK3
+progress and comparison, random edits and undo/redo. The comparison dialog now
+guards the editor reference in its parameterless constructor path. This check
+used automated UI coverage and did not repeat manual desktop checks.
+
+Wave 1 verification on 30 December 2026 passed all 2,236 tests with no skips.
+The 111 headless keyboard tests include skill cell navigation and saving a local
+note. A 1280 × 800 headless render of Custom Build showed a combined slot, a
+separate slot, the mixed-slot warning and the exclusive-group price of 8 for
+rows costing 5 and 8. MCP coverage used synthetic profiles and server tool
+registration. No external MCP client or live game was required.
+
+Wave 1 review on 30 December 2026 added regression checks for packed skill
+separators, preserving incomplete edits when switching notes, and initial
+keyboard focus in the field menu. MCP tests check every result in a three-copy
+group, including each losing copy's count. A damaged member reports a checksum
+failure while an unknown I/O error keeps its host path private.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUD-01 | Done | M | EDIT-02 | List problems of the whole profile and jump to each. See [details](#aud-01-profile-wide-problems). |
 | AUD-02 | Done | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
 | AUD-03 | Done | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
-| AUD-04 | Ready | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
+| AUD-04 | Done | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
 | AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
 | AUD-06 | Done | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
 | AUD-07 | Done | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
-| AUD-08 | Ready | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
-| AUD-09 | Ready | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
+| AUD-08 | Done | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
+| AUD-09 | Done | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
 | AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
 | AUD-11 | Ready | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
 | AUD-12 | Ready | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
 | AUD-13 | Ready | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
-| AUD-14 | Ready | M | — | Attach local balance notes to fields. See [details](#aud-14-field-notes). |
-| AUD-15 | Ready | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
+| AUD-14 | Done | M | — | Attach local balance notes to fields. See [details](#aud-14-field-notes). |
+| AUD-15 | Done | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
 | AUD-16 | Done | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
 | AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
 | AUD-18 | Done | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
@@ -298,7 +319,7 @@ Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) 
 3. AUD-16 is Done, so AUD-08 and AUD-12 can use its codes. Chunk C (AUD-01, AUD-06) is Done
    (29 December 2026); its batch undo is per-batch snapshots, so AUD-06 did not have to wait
    for the general undo history in AUD-18.
-4. AUD-11 and AUD-14 serve rare cases and can wait.
+4. Wave 1 is Done. Continue with AUD-05 and AUD-17, then AUD-11 and AUD-13. AUD-12 is also Ready.
 
 ### AUD-01 Profile-wide problems
 
@@ -396,13 +417,19 @@ Decision: a table brings most of the value without the simulation in
 [ClassInfoValues](../../Services/ClassInfoValues.cs). Origin:
 [priorities](../archive/audit-2026-12-25.md#4-planned-features).
 
-- [ ] Show the 45 slots with skill, title, cost per rank, total and description. Show empty
+Done on 30 December 2026. The [skill table](../user-guide.md#point-buy-skills)
+adapts existing form fields and uses the configured power profile.
+[SkillTableTests](../../JediEdit.Tests/SkillTableTests.cs) verify both representations,
+mixed and empty slots, owned and free ranks, exclusive prices, raw refresh and
+keyboard movement with a committed edit.
+
+- [x] Show the 45 slots with skill, title, cost per rank, total and description. Show empty
   slots on request.
-- [ ] Edit both ways of writing a slot, one `c_att_N` line or four separate keys, and keep the
+- [x] Edit both ways of writing a slot, one `c_att_N` line or four separate keys, and keep the
   one in the file. Mark a slot that uses both.
-- [ ] Commit through the existing fields, so that untouched slots keep their bytes.
-- [ ] Show points, highest price and slots used from `ComputeBudget`.
-- [ ] Test both styles, a mixed slot, `-1` and `MB_ATT_INVALID`, a free rank, exclusive groups,
+- [x] Commit through the existing fields, so that untouched slots keep their bytes.
+- [x] Show points, highest price and slots used from `ComputeBudget`.
+- [x] Test both styles, a mixed slot, `-1` and `MB_ATT_INVALID`, a free rank, exclusive groups,
   a raw edit and use by keyboard.
 
 Excluded: buying skills as a player would, and changing slot order.
@@ -486,30 +513,44 @@ The [MCP host](../../Services/McpHost.cs) shows that the app can run without a w
 does not wait for the core library in [MAP-02](embeemap/02-shared-core.md). That plan keeps the
 library split and its smoke test. Origin: [core](../archive/audit-2026-12-25.md#8-core-library-and-cli).
 
-- [ ] Add `--check <files or folder> --game <id>` for diagnostics and `--list <profile>` for
+- [x] Add `--check <files or folder> --game <id>` for diagnostics and `--list <profile>` for
   entries with winner and shadowed copies.
-- [ ] Print text by default and versioned JSON with `--json`. Return 0 without errors, 1 with
+- [x] Print text by default and versioned JSON with `--json`. Return 0 without errors, 1 with
   errors and 2 for wrong use or unreadable input.
-- [ ] Use the same checks as the save path. Do not start Avalonia, change settings or write files.
-- [ ] The app is built as a Windows GUI program. Document `dotnet JediEdit.dll`, as for MCP, and
+- [x] Use the same checks as the save path. Do not start Avalonia, change settings or write files.
+- [x] The app is built as a Windows GUI program. Document `dotnet JediEdit.dll`, as for MCP, and
   verify output and exit code in PowerShell and a Linux shell.
-- [ ] Compare the results with the grid for a synthetic profile with duplicates.
+- [x] Compare the results with the grid for a synthetic profile with duplicates.
+
+Done on 30 December 2026. [CommandLine](../../Services/CommandLine.cs) uses
+the grid entry builder, the save diagnostic scan and the blocking preflight.
+[CommandLineTests](../../JediEdit.Tests/CommandLineTests.cs) compare the winner
+and shadowed loose copies with the grid, check mixed readable and missing inputs,
+and verify that a broken store produces no recovery files. PowerShell and Ubuntu
+under WSL both returned JSON version 1 and exit codes 0 for a clean text file,
+1 for a blank class name (JE5004), and 2 for a missing file. See the
+[command guide](../user-guide.md#command-line-checks).
 
 Excluded: commands that write, SARIF and a public API.
 
 ### AUD-09 MCP references and winners
 
-The [MCP server](../mcp.md) already searches, previews, describes, validates and saves new
-packages, limited to one profile and with bounded answers. It cannot say what uses an entry
-or why a copy wins. Origin: [MCP](../research/code-and-plans-audit-2026-12-27.md#ai-usability-and-mcp).
+The [MCP server](../mcp.md) searches one profile and returns bounded answers.
+This task added reference lookup and explanations of path winners.
+Origin: [MCP](../research/code-and-plans-audit-2026-12-27.md#ai-usability-and-mcp).
 
-- [ ] Add `find_references` for a search result, using the
+Done on 30 December 2026. Search and reference pages use session IDs and
+source names. The path priority comparison exposes its reason for ASSET-10.
+[MCP tests](../../JediEdit.Tests/McpTests.Read.cs) cover two team copies, a
+missing source, paging, empty results and an ID from another session.
+
+- [x] Add `find_references` for a search result, using the
   [reference index](../../Services/ReferenceIndex.cs). Return file, field and a page of results.
-- [ ] Say which kinds of files were searched, and when some sources failed to load.
-- [ ] Add the shadowed copies and the reason for the winner to search results. Share the reason
+- [x] Say which kinds of files were searched, and when some sources failed to load.
+- [x] Add the shadowed copies and the reason for the winner to search results. Share the reason
   with [ASSET-10](asset-authoring.md#asset-10-duplicate-review). Whichever comes first adds it.
-- [ ] Never return host paths. Keep the existing size limits.
-- [ ] Test a class used by two teams, one of them shadowed, no matches, paging and an ID from
+- [x] Never return host paths. Keep the existing size limits.
+- [x] Test a class used by two teams, one of them shadowed, no matches, paging and an ID from
   another session.
 
 ### AUD-10 Described limits
@@ -600,30 +641,42 @@ Excluded: camera, frame and images, which stay in CAP-04.
 
 Origin: [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
 
-- [ ] Store notes in one JSON file per profile beside the settings, written with the existing
+Done on 30 December 2026. [Profile field notes](../user-guide.md#profile-field-notes)
+open from the field menu, the keyboard and Help. [FieldNotesTests](../../JediEdit.Tests/FieldNotesTests.cs)
+verify changed values, duplicate entry names, a rename, manual assignment,
+deletion, profile isolation, damaged data and unchanged game-file state.
+The headless dialog test saves by keyboard.
+
+- [x] Store notes in one JSON file per profile beside the settings, written with the existing
   [JSON store](../../Services/JsonStore.cs). Never write to game files.
-- [ ] Key a note by game path, entry, block and field. Save the reason, the old and new value
+- [x] Key a note by game path, entry, block and field. Save the reason, the old and new value
   and the date.
-- [ ] Add and edit notes from the field menu, and list all notes of the profile.
-- [ ] After a rename, list notes without a target and let the user assign or delete them. Do not
+- [x] Add and edit notes from the field menu, and list all notes of the profile.
+- [x] After a rename, list notes without a target and let the user assign or delete them. Do not
   guess.
-- [ ] Test a changed value, a renamed entry, two entries with the same name and a damaged notes
+- [x] Test a changed value, a renamed entry, two entries with the same name and a damaged notes
   file. The document text and unsaved state must not change.
 
 ### AUD-15 MCP edit preview
 
-`save_pk3` needs complete file texts, so a client has to rewrite a file to change one value.
-This tool returns the edited text and writes nothing. Saving still goes through `save_pk3`,
+`save_pk3` needs complete file texts. The preview tool returns the edited
+text and writes nothing. Saving still goes through `save_pk3`,
 where the user approves it in the client. The server and the open app are separate
 processes, so sending edits to the app is excluded.
 
-- [ ] Add `preview_edits` with a result ID, a content hash and a list of block occurrence, field,
+Done on 30 December 2026. [MCP edit previews](../mcp.md#try-it) edit an isolated
+parse and return the complete text, changed lines and diagnostic differences.
+[MCP tests](../../JediEdit.Tests/McpTests.Read.cs) verify flags, comments, CRLF,
+hash and old-value mismatches, repeated fields and blocks, non-UTF-8 input
+and unchanged source bytes.
+
+- [x] Add `preview_edits` with a result ID, a content hash and a list of block occurrence, field,
   old value and new value.
-- [ ] Return the content hash from `preview_asset`, and refuse a different one.
-- [ ] Refuse a wrong old value and an unclear repeated key. Apply all edits or none.
-- [ ] Return the changed lines, new issues, removed issues and the full text within the existing
+- [x] Return the content hash from `preview_asset`, and refuse a different one.
+- [x] Refuse a wrong old value and an unclear repeated key. Apply all edits or none.
+- [x] Return the changed lines, new issues, removed issues and the full text within the existing
   size limit.
-- [ ] Test a flag list, a repeated key, a value with a comment, CRLF, and a file that is not
+- [x] Test a flag list, a repeated key, a value with a comment, CRLF, and a file that is not
   UTF-8, which `save_pk3` cannot store and which must be refused.
 
 ### AUD-16 Diagnostic codes
@@ -631,8 +684,8 @@ processes, so sending edits to the app is excluded.
 [DiagnosticIssue](../../Services/FileDiagnosticsService.cs) and `ValidationIssue` have no
 identifier. Other tasks and tests would have to compare messages.
 
-Done on 29 December 2026. [DiagnosticCodes](../../Services/DiagnosticCodes.cs) lists 100 codes
-(`JE1001`–`JE5013`) grouped by syntax, structure, value, reference and load error, and both issue
+Done on 29 December 2026. [DiagnosticCodes](../../Services/DiagnosticCodes.cs) lists 101 codes
+(`JE1001`–`JE5014`) grouped by syntax, structure, value, reference and load error, and both issue
 records require a `Code`, so the compiler finds missing ones. The code is shown in the
 **Diagnostics** pane, the form validation summary and the major-issue tooltip, in the save
 preflight message, and in MCP validation results (in parentheses after the location); messages

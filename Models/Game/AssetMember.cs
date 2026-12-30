@@ -49,19 +49,37 @@ public sealed record AssetMember(string Source, AssetStamp Stamp, string Name, l
     internal static string LooseGamePath(string path) => (Pk3Ordering.GameFolders(path).FirstOrDefault() is string root
         ? path[(root.Length + 1)..] : Path.GetFileName(path)).Replace('\\', '/');
 
-    internal int PriorityAgainst(AssetMember other)
+    internal int PriorityAgainst(AssetMember other) => PriorityAgainst(other, out _);
+
+    internal int PriorityAgainst(AssetMember other, out string reason)
     {
         if (Archived && other.Archived)
         {
             int order = Pk3Ordering.Compare(Source, other.Source);
             // The game finds the last of several members at one path.
-            return order != 0 || !ProfileSettings.PathComparer.Equals(Source, other.Source)
-                ? order : Nullable.Compare(Index, other.Index);
+            if (ProfileSettings.PathComparer.Equals(Source, other.Source))
+            {
+                reason = "Last member in the same archive";
+                return Nullable.Compare(Index, other.Index);
+            }
+            reason = order == 0 ? "First loaded at equal priority"
+                : Pk3Ordering.IsDownloadPak(Source) != Pk3Ordering.IsDownloadPak(other.Source)
+                    ? "Download packages rank last"
+                : Pk3Ordering.FolderTier(Source) != Pk3Ordering.FolderTier(other.Source)
+                    ? "Higher game folder priority" : "Later archive name in game sort order";
+            return order;
         }
-        if (Archived) return -other.PriorityAgainst(this);
+        if (Archived) return -other.PriorityAgainst(this, out reason);
         int tier = Pk3Ordering.LooseFolderTier(Source);
-        if (other.Archived) return tier >= Pk3Ordering.MinLooseTier(other.Source) ? 1 : -1;
+        if (other.Archived)
+        {
+            reason = Pk3Ordering.IsDownloadPak(other.Source) ? "Download packages rank last"
+                : tier == Pk3Ordering.FolderTier(other.Source) ? "Archive before loose file in the same tier"
+                : "Higher game folder priority";
+            return tier >= Pk3Ordering.MinLooseTier(other.Source) ? 1 : -1;
+        }
         int result = tier.CompareTo(Pk3Ordering.LooseFolderTier(other.Source));
+        reason = result != 0 ? "Higher game folder priority" : "Later loose file in load order";
         return result != 0 ? result : AddOrder.CompareTo(other.AddOrder);
     }
 }

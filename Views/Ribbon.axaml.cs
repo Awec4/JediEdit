@@ -60,6 +60,9 @@ public partial class Ribbon : UserControl
 
     public void FocusFirst() => FirstButton.Focus(Avalonia.Input.NavigationMethod.Tab);
 
+    private async void OnShowFieldNotes(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        await FieldNotesDialog.OpenAsync(this);
+
     private async void OnShowGlossary(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
         await GlossaryDialog.OpenAsync(this);
 

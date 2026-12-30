@@ -265,6 +265,35 @@ all list these failures. Its contents are unknown, so it is never listed as iden
 another file, and a comparison says that its text is not loaded. An `.mtr` file that is
 not loaded still replaces its `.shader` file in Rend2.
 
+## Command-line checks
+
+Run the DLL from the build or installation directory. On Windows, launching the GUI
+executable directly can hide the output. These commands open no window and write no files.
+
+```sh
+dotnet JediEdit.dll --check a.mbch b.mbtc --game mb2
+dotnet JediEdit.dll --check ./fixtures --game ja --json
+dotnet JediEdit.dll --list "My profile" --json
+```
+
+`--check` accepts loose text files, PK3s and folders. A folder contributes supported
+files in its top level, in filename order. Supply related files together so reference
+checks can see them. Choose `ja`, `mb2` or `swgl`. The report includes diagnostics and
+save blockers. A single issue can appear in both groups.
+
+`--list` accepts a saved profile name or ID. Each row shows the source and its
+`unique`, `winner` or `shadowed` status. The archive index distinguishes repeated
+members. Use `dotnet JediEdit.dll --mcp --list-profiles` to look up IDs.
+
+Both commands print text by default. With `--json`, standard output is one object
+with `version` (1), `exitCode`, `checkedFiles`, `issues`, `blockers`, `entries` and
+`failures`. Issues include the [diagnostic code](diagnostic-codes.md), severity,
+source, location and message. Reports can contain local paths.
+
+Exit code 0 means success, including warnings alone. Code 1 means errors or save
+blockers. Code 2 means invalid arguments, unreadable input or no text to check.
+If a source fails to load, results from readable sources may still be present.
+
 ## Asset browser
 
 Choose **Assets…** on the ribbon. The list includes all files loaded in the
@@ -573,6 +602,44 @@ Selecting a row opens its tabs on the right. **Raw** and **Preview** are always 
 and `weapons.dat` have structured forms. **Diagnostics** appears when the
 selected file or the profile has issues and **Duplicates** appears for flagged entries. **References**
 appears for types that other files can refer to.
+
+### Point-buy skills
+
+For an MB2 class, turn on **Point Buy** in **Custom Build**. The table shows
+the skill, title, costs by rank, total and description for each occupied slot.
+Use **Show empty slots** to see all 45 slots, including `-1` and `MB_ATT_INVALID`.
+Tab commits a cell and moves to the next one. Enter costs separated by commas.
+A zero is a free rank and −1 marks a rank the class already owns.
+
+The summary uses the [power estimate](#power-estimate), including exclusive groups
+and archetype settings. The highest price can be lower than the sum of the rows.
+Each row edits the existing combined line or separate keys. A mixed row uses
+the nonempty combined line. New slots use separate keys. The individual fields
+remain available below the table.
+
+On a combined line, `|` separates the four cells. A pipe in the skill, title
+or rank costs shows an inline error. Correct it to apply the row. Descriptions
+can contain pipes.
+
+### Profile field notes
+
+Right-click a field label and choose **Field note…**, or press **Ctrl+Shift+N**
+(**Cmd+Shift+N** on macOS) in a field. Enter the reason for a change, review
+the old and new values and choose **Save note**. The values start with the
+field's values when the form opened and when you opened the note. You can
+edit both. Saving a note records the date and leaves game files unchanged.
+
+**Help → Profile field notes…** lists saved notes, with missing targets first.
+While editing, choose **Save note** to save and close, or **Discard changes**
+to restore the original values and select another note.
+A rename, move or change of entry position can leave a note without a target.
+Open the intended field's note menu, select the missing note and choose
+**Assign to current field**. An existing note on that field prevents reassignment.
+Use **Delete…** to remove a note after confirmation.
+
+Notes stay in `field-notes-<profile ID>.json` beside the settings. They include
+local source paths to distinguish copies. If the file is damaged, JediEdit
+reports the problem and keeps the original file. Restore it before saving notes.
 
 ### Review your changes
 
@@ -1364,8 +1431,7 @@ Balance**.
   not shown in the form.
 - Asset autocomplete is limited to names discovered from opened pk3 archives
   (plus saber names); it is not a full model/skin/shader picker with previews.
-- The point-buy custom skill slots are edited through raw `c_att_*` form fields;
-  there is no dedicated slot editor or in-editor simulator.
+- The [skill table](#point-buy-skills) estimates costs without simulating purchases.
 - `WP_*Flags` / `AB_*Flags` keys bind through dynamic fields; full block-list
   binding for `WP_*Flags` blocks is not implemented.
 - Grid filtering covers extension, name substring, unsaved edits and duplicate

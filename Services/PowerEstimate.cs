@@ -54,7 +54,7 @@ public static class PowerEstimate
 
     /// <summary>Price of all ranks. -1 marks a rank the class already owns. The game stops at a
     /// value that is not a number, while this estimate still counts the ones after it.</summary>
-    private static int TotalCost(string costs) => costs.Split(',').Take(MaxRanks)
+    internal static int TotalCost(string costs) => costs.Split(',').Take(MaxRanks)
         .Select(cost => int.TryParse(cost, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0)
         .Where(cost => cost is > 0 and <= MaxCost)
         .Sum();

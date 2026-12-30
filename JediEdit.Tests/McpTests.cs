@@ -37,6 +37,11 @@ public sealed partial class McpTests : TempFolderTests
         Assert.Equal(2, copies.GetArrayLength());
         Assert.False(copies[0].GetProperty("Winner").GetBoolean());
         Assert.True(copies[1].GetProperty("Winner").GetBoolean());
+        Assert.Equal(copies[1].GetProperty("id").GetInt32(), copies[0].GetProperty("WinnerId").GetInt32());
+        Assert.Equal(copies[0].GetProperty("id").GetInt32(), copies[1].GetProperty("Shadowed")[0].GetProperty("id").GetInt32());
+        Assert.Contains("Last member", copies[1].GetProperty("WinnerReason").GetString());
+        Assert.Empty(copies[0].GetProperty("Shadowed").EnumerateArray());
+        Assert.Equal(0, copies[0].GetProperty("ShadowedCount").GetInt32());
         Assert.Equal(1, Matches("LOCAL").GetArrayLength());
         int id = Matches("TWO")[0].GetProperty("id").GetInt32();
         var page = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(id).Content));
@@ -113,15 +118,15 @@ public sealed partial class McpTests : TempFolderTests
         var tools = Tools();
         JsonElement Page(int offset)
         {
-            var block = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(0, offset).Content));
+            var block = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(ResultId(tools), offset).Content));
             using var page = JsonDocument.Parse(block.Text);
             return page.RootElement.Clone();
         }
         Assert.Equal(16383, Page(0).GetProperty("End").GetInt32());
         Assert.Equal("\U0001F680end", Page(16383).GetProperty("Text").GetString());
-        Assert.Throws<McpException>(() => tools.Preview(0, 16384));
+        Assert.Throws<McpException>(() => tools.Preview(ResultId(tools), 16384));
         File.WriteAllText(path, "changed");
-        Assert.Throws<McpException>(() => tools.Preview(0));
+        Assert.Throws<McpException>(() => tools.Preview(ResultId(tools)));
     }
 
     [Fact]
@@ -137,8 +142,8 @@ public sealed partial class McpTests : TempFolderTests
         var tools = Tools();
         using var result = JsonDocument.Parse(tools.Search(@"gfx\icon"));
         Assert.Single(result.RootElement.GetProperty("Matches").EnumerateArray());
-        Assert.Throws<McpException>(() => tools.Preview(0, 1));
-        Assert.IsType<ImageContentBlock>(Assert.Single(tools.Preview(0).Content));
+        Assert.Throws<McpException>(() => tools.Preview(ResultId(tools), 1));
+        Assert.IsType<ImageContentBlock>(Assert.Single(tools.Preview(ResultId(tools)).Content));
         Assert.False(GameImageDecoder.DecodeTexture(bmp, ".bmp", out _, out _, out _));
     }
 
@@ -159,8 +164,8 @@ public sealed partial class McpTests : TempFolderTests
         using var hits = JsonDocument.Parse(tools.Search("second member", contents: true));
         var match = Assert.Single(hits.RootElement.GetProperty("Matches").EnumerateArray());
         Assert.Equal(2, match.GetProperty("Index").GetInt32());
-        Assert.Throws<McpException>(() => tools.Preview(0));
-        var page = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(1).Content));
+        Assert.Throws<McpException>(() => tools.Preview(ResultId(tools)));
+        var page = Assert.IsType<TextContentBlock>(Assert.Single(tools.Preview(match.GetProperty("id").GetInt32()).Content));
         Assert.Contains("second member", page.Text);
     }
 

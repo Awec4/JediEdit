@@ -97,7 +97,7 @@ same command and arguments. Do not commit a project file with your own paths.
 
 ### After connecting
 
-Restart the client or start a new session. It should list five JediEdit tools,
+Restart the client or start a new session. It should list seven JediEdit tools,
 from `search_assets` to `save_pk3`. If it does not:
 
 - Run the command with its arguments in a terminal. It prints the reason if it
@@ -121,20 +121,43 @@ delete the `jediedit` entry from the JSON file.
    before assuming an asset is absent: a text member over 16 MiB, past 512 MiB of
    text per archive, or damaged loads as unavailable, is reported in `Failures` and
    carries `UnavailableReason` on its match (it can still be the winner), and
-   `preview_asset` refuses it. Winner refers to the file path, not
+   `preview_asset` refuses it. Known length and checksum failures include
+   a short explanation. Other read failures omit system exception details.
+   Winner refers to the file path, not
    individual definitions inside a file. On a priority tie the first member
    wins. Index identifies the exact ZIP entry even when names repeat.
+   `WinnerId` identifies the winning copy. `WinnerReason` explains the
+   priority decision. `Shadowed` lists up to ten other losing copies with their
+   IDs, source names, indexes and reasons. Both this list and `ShadowedCount`
+   exclude the result itself. The count includes copies beyond the ten shown.
+   Treat the numeric IDs as opaque and search again after restarting.
    The first search loads the saved archives and loose files.
    Restart to pick up disk or profile changes.
    Unsaved editor changes are excluded.
-2. `preview_asset` takes a session-local result ID. Text pages contain up to
+2. `find_references` takes a result `id` and searches for references to
+   entries in that file. Use `offset` and `limit` (1–100, default 30).
+   Each match gives the source ID, game path, file name, winner status,
+   block index and field location. Check `Searched` for the extensions
+   scanned, `FailureCount` for incomplete loads and `More` for another page.
+   An empty `Searched` can mean the file has no supported reference targets.
+3. `preview_asset` takes a session-local result ID. Text pages contain up to
    16,384 UTF-16 units. Use End as the next offset or start at a nonnegative
    TextOffset from search. Offsets must fall on a character boundary.
    If the source size or modification time changes, restart before previewing.
    TGA, PNG, JPEG and BMP return thumbnails. GLM and MD3
    return untextured geometry in bind pose or frame zero. Use the desktop
    preview for animations, effects and materials.
-3. `describe_asset` lists formats. Supply a path for fields and a field name
+4. `preview_edits` takes that `id`, the text preview's `ContentHash` as
+   `contentHash` and an array of 1–128 `edits`. For example, one edit is
+   `{"block":"ClassInfo","occurrence":0,"field":"maxhealth","oldValue":"100","newValue":"120"}`.
+   Count matching block names from zero in document order. Use an empty
+   block name and zero for file-level keys. Supply exact values without quotes.
+   A changed hash, mismatched value, repeated key or repeated edit rejects the
+   request. Both input and output must fit 16,384 UTF-16 units and use UTF-8
+   without a BOM. The result includes `Text`, one-based `ChangedLines` and
+   up to 100 distinct `NewIssues` and `RemovedIssues` each. Nothing is saved.
+   Review the full text, then pass it through validation before export.
+5. `describe_asset` lists formats. Supply a path for fields and a field name
    for constraints, including patterns, defaults, conditional requirements,
    repetition and block limits. Parent identifies the containing block.
    DynamicPatterns lists key patterns that accept concrete names.
@@ -142,7 +165,7 @@ delete the `jediedit` entry from the JSON file.
    required. Options pairs each stored value with its token, label and rank
    information. Filter with `valueSearch`. When MoreValues is true, increase
    `valueOffset` by 100 to read the next page.
-4. `validate_assets` checks complete new text files together. Include the
+6. `validate_assets` checks complete new text files together. Include the
    planned `filename` to use the same shader ranking as export. It defaults
    to `package.pk3`. Validation writes nothing. In this example the effect
    references a shader defined later in the request.
@@ -157,7 +180,7 @@ delete the `jediedit` entry from the JSON file.
 }
 ```
 
-5. `save_pk3` requires a plain `filename` and the complete `assets` array.
+7. `save_pk3` requires a plain `filename` and the complete `assets` array.
    It rechecks all files, creates the export directory if
    needed and writes the package using an atomic move. Check
    Saved for the filename. Any error blocks the package. Warnings are advisory.

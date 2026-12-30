@@ -14,9 +14,33 @@ internal sealed class McpCatalog
     internal sealed record Item(AssetMember Member, GameFile? File)
     {
         internal bool Winner { get; set; }
+        internal int Id { get; set; }
+        internal List<Item>? Copies { get; set; }
 
         /// <summary>Why this text member was not loaded (AUD-07), or null.</summary>
-        internal string? UnavailableReason => File?.UnavailableReason;
+        internal string? UnavailableReason
+        {
+            get
+            {
+                string? reason = File?.UnavailableReason;
+                if (reason == null) return null;
+                // Size limits are generated locally. Never forward arbitrary I/O exception text.
+                if (reason.StartsWith("exceeds the ", StringComparison.Ordinal) ||
+                    reason.StartsWith("the archive text budget ", StringComparison.Ordinal)) return reason;
+                string prefix = $"cannot be read: Entry '{Member.Name}' ";
+                if (reason.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    string detail = reason[prefix.Length..];
+                    if (detail == "has an incorrect declared length or checksum.")
+                        return "cannot be read: incorrect declared length or checksum";
+                    if (detail.StartsWith("is shorter than its declared ", StringComparison.Ordinal))
+                        return $"cannot be read: shorter than the declared {Member.Size} bytes";
+                    if (detail.StartsWith("is longer than its declared ", StringComparison.Ordinal))
+                        return $"cannot be read: longer than the declared {Member.Size} bytes";
+                }
+                return "cannot be read";
+            }
+        }
 
         internal void VerifyPayload(byte[] bytes)
         {
@@ -64,6 +88,9 @@ internal sealed class McpCatalog
     }
 
     internal List<Item> Items { get; } = [];
+    private readonly Dictionary<int, Item> _ids = [];
+    internal Item Resolve(int id) => _ids.GetValueOrDefault(id)
+        ?? throw new ModelContextProtocol.McpException("Unknown asset ID. Search again in this session.");
     internal List<string> Failures { get; }
     internal GameProfile Profile { get; }
 
@@ -88,9 +115,21 @@ internal sealed class McpCatalog
             if (member.IsArchiveRoot || member.IsDirectory) continue;
             files.TryGetValue((member.Source, member.Index), out var file);
             var item = new Item(member, file);
+            do item.Id = Random.Shared.Next(1, int.MaxValue);
+            while (!_ids.TryAdd(item.Id, item));
             Items.Add(item);
-            if (!winners.TryGetValue(member.GamePath, out var previous) || member.PriorityAgainst(previous.Member) > 0)
+            if (!winners.TryGetValue(member.GamePath, out var previous))
                 winners[member.GamePath] = item;
+            else
+            {
+                item.Copies = previous.Copies ??= [previous];
+                if (member.PriorityAgainst(previous.Member) > 0)
+                {
+                    winners[member.GamePath] = item;
+                    item.Copies.Insert(0, item);
+                }
+                else item.Copies.Add(item);
+            }
         }
         foreach (var item in winners.Values) item.Winner = true;
     }

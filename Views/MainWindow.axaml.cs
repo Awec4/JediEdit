@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         switch (shortcut.Action)
         {
             case ShortcutAction.ShowGlossary: await GlossaryDialog.OpenAsync(this, GlossaryDialog.TargetOf(e.Source)); break;
+            case ShortcutAction.FieldNotes: await FieldNotesDialog.OpenAsync(this, EntryFormPane.FieldOf(e.Source)); break;
             case ShortcutAction.OpenFiles: Execute(vm.OpenFilesCommand); break;
             case ShortcutAction.OpenFolder: Execute(vm.OpenFolderCommand); break;
             case ShortcutAction.Save: Execute(vm.SaveEntryCommand); break;

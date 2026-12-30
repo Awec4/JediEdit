@@ -295,6 +295,51 @@
       </StackPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:SkillTableViewModel}" x:DataType="vm:SkillTableViewModel">
+      <StackPanel Spacing="5" IsVisible="{Binding IsVisible}">
+        <TextBlock Text="Point-buy skills" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+        <CheckBox Content="Show empty slots" IsChecked="{Binding ShowEmpty, Mode=TwoWay}" />
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel MinWidth="420">
+            <Grid ColumnDefinitions="38,3*,2*,90,42" ColumnSpacing="4">
+              <TextBlock Text="Slot" />
+              <TextBlock Grid.Column="1" Text="Skill" />
+              <TextBlock Grid.Column="2" Text="Title" />
+              <TextBlock Grid.Column="3" Text="Rank costs" />
+              <TextBlock Grid.Column="4" Text="Total" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SkillRowViewModel">
+                  <Grid ColumnDefinitions="38,3*,2*,90,42" RowDefinitions="Auto,Auto,Auto,Auto"
+                        RowSpacing="3" ColumnSpacing="4" Margin="0,4" IsVisible="{Binding Visible}">
+                    <TextBlock Text="{Binding Slot}" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Tag="Skill" Text="{Binding Skill, Mode=TwoWay}"
+                             AutomationProperties.Name="{Binding Slot, StringFormat='Skill {0} attribute'}" />
+                    <TextBox Grid.Column="2" Tag="Title" Text="{Binding Title, Mode=TwoWay}"
+                             AutomationProperties.Name="{Binding Slot, StringFormat='Skill {0} title'}" />
+                    <TextBox Grid.Column="3" Tag="Costs" Text="{Binding Costs, Mode=TwoWay}"
+                             AutomationProperties.Name="{Binding Slot, StringFormat='Skill {0} rank costs'}" />
+                    <TextBlock Grid.Column="4" Text="{Binding Total}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" PlaceholderText="Description"
+                             Tag="Description" Text="{Binding Description, Mode=TwoWay}"
+                             AutomationProperties.Name="{Binding Slot, StringFormat='Skill {0} description'}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" IsVisible="{Binding Mixed}"
+                               Text="Mixed slot. A nonempty combined line overrides separate keys."
+                               Foreground="{DynamicResource Warning}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="4" IsVisible="{Binding CombinedField.HasError}"
+                               Text="{Binding CombinedField.Error}" Foreground="{DynamicResource Danger}"
+                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:FormSectionViewModel}" x:DataType="vm:FormSectionViewModel">
       <ScrollViewer>
         <Border Background="{DynamicResource BgSurface}"
@@ -302,6 +347,7 @@
                 BorderThickness="1" CornerRadius="6"
                 Margin="8,8,10,8" Padding="12,8">
           <StackPanel Spacing="8">
+            <ContentControl Content="{Binding Skills}" IsVisible="{Binding Skills, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
             <StackPanel Spacing="4" IsVisible="{Binding HasRelatedFiles}">
               <TextBlock Text="Referenced in .mbtc files" FontWeight="SemiBold" />

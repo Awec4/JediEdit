@@ -20,6 +20,7 @@ namespace JediEdit.ViewModels;
 public sealed partial class EntryFormViewModel : ViewModelBase
 {
     private readonly GameFile _file;
+    private readonly PowerProfile? _power;
     private readonly FormatTemplate _template;
     private readonly EnumDataService _enums;
     private readonly AssetIndex _assets;
@@ -41,10 +42,12 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         FaBlockToken? targetBlock = null,
         string? blockPath = null,
         int blockIndex = -1,
-        Func<AssetReference, Task>? openReference = null)
+        Func<AssetReference, Task>? openReference = null,
+        PowerProfile? power = null)
     {
         _openReference = openReference;
         _file = file;
+        _power = power;
         _template = template;
         _enums = profile == null ? enums : enums.ForGame(profile.Kind);
         _assets = assets;

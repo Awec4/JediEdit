@@ -330,6 +330,15 @@ public sealed class EntryRowViewModel : ViewModelBase
             columns: true, checks: true), Entry.File.Revision);
     }
 
+    internal static IEnumerable<DiagnosticIssue> ScanFileRows(GameFile file, FormatTemplate template,
+        EnumDataService enums, IEnumerable<EntryRowViewModel> rows, Func<string, AssetSource?>? resolveImage)
+    {
+        var index = template.IsBlockEntries ? new LoadErrorCheck.BlockIndex(file.Document, template) : null;
+        // Entries of one file can report the same file-wide issue.
+        return rows.SelectMany(r => r.ScanDiagnostics(template, enums,
+            index != null ? r.Entry.ResolveBlock(index.Blocks) : null, resolveImage, index)).Distinct();
+    }
+
     internal IReadOnlyList<DiagnosticIssue> ScanDiagnostics(FormatTemplate template, EnumDataService enums,
         FaBlockToken? block, Func<string, AssetSource?>? resolveImage = null, LoadErrorCheck.BlockIndex? index = null) =>
         ScanDiagnostics(Entry.File.Document, template, enums, block, resolveImage, index: index);

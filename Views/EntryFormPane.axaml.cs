@@ -241,14 +241,32 @@ public partial class EntryFormPane : UserControl
         ReferenceEquals(control.DataContext, field) ||
         control.GetVisualAncestors().Any(a => ReferenceEquals(a.DataContext, field));
 
+    internal static FieldViewModel? FieldOf(object? source)
+    {
+        for (var current = source as StyledElement; current != null; current = current.Parent)
+        {
+            if (current.DataContext is FieldViewModel field) return field;
+            if (current is TextBox { DataContext: SkillRowViewModel row, Tag: string part })
+                return row.Editor(part);
+        }
+        return null;
+    }
+
     private void OnFormContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        if (e.Source is not Control control || GlossaryDialog.TargetOf(control) is not { } target) return;
+        if (e.Source is not Control control || FieldOf(control) is not { } field) return;
         e.Handled = true;
-        var item = new MenuItem { Header = "Show in glossary" };
-        item.Click += async (_, _) => await GlossaryDialog.OpenAsync(this, target);
         var menu = new MenuFlyout();
-        menu.Items.Add(item);
+        if (GlossaryDialog.TargetOf(control) is { } target)
+        {
+            var item = new MenuItem { Header = "Show in glossary" };
+            item.Click += async (_, _) => await GlossaryDialog.OpenAsync(this, target);
+            menu.Items.Add(item);
+        }
+        var note = new MenuItem { Header = "Field note…" };
+        Shortcuts.Describe(note, ShortcutAction.FieldNotes, tooltip: false);
+        note.Click += async (_, _) => await FieldNotesDialog.OpenAsync(this, field);
+        menu.Items.Add(note);
         menu.ShowAt(control, showAtPointer: e.TryGetPosition(control, out _));
     }
 

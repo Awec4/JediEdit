@@ -155,7 +155,10 @@ public sealed partial class KeyboardAccessTests
 
         // The menu key offers the same without changing the value.
         Press(window, PhysicalKey.ContextMenu);
+        Assert.Equal("Show in glossary", Assert.IsType<MenuItem>(Focused(window)).Header);
         Press(window, PhysicalKey.ArrowDown);
+        Assert.Equal("Field note…", Assert.IsType<MenuItem>(Focused(window)).Header);
+        Press(window, PhysicalKey.ArrowUp);
         Press(window, PhysicalKey.Enter);
         dialog = Dialog();
         Assert.Contains("SS_STAFF", AccessibleName(Assert.IsType<ListBoxItem>(Focused(dialog))));
@@ -199,7 +202,7 @@ public sealed partial class KeyboardAccessTests
         help.Focus();
         Press(window, PhysicalKey.Enter);
         var items = Assert.IsType<MenuFlyout>(help.Flyout).Items.OfType<MenuItem>().ToList();
-        Assert.Equal(["Glossary…", "Keyboard shortcuts"], items.Select(i => i.Header));
+        Assert.Equal(["Glossary…", "Keyboard shortcuts", "Profile field notes…"], items.Select(i => i.Header));
         Assert.True(items[0].IsEffectivelyVisible);
         var menu = Assert.IsAssignableFrom<TopLevel>(TopLevel.GetTopLevel(items[0]));
         if (!items[0].IsFocused) menu.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);

@@ -40,6 +40,15 @@ public static class ProfileStore
 
     private static string StorePath => Path.Combine(StoreDirectory, "profiles.json");
 
+    // Headless checks must never trigger JsonStore's recovery backup.
+    internal static List<ProfileSettings> ReadOnlyProfiles(string? path = null)
+    {
+        var profiles = System.Text.Json.JsonSerializer.Deserialize<List<ProfileSettings>>(
+            File.ReadAllText(path ?? StorePath)) ?? throw new InvalidDataException("Empty profile store.");
+        foreach (var profile in profiles) profile.NormalizePaths();
+        return profiles;
+    }
+
     /// <summary>Loads the profile list. <paramref name="problem"/> is set when the store
     /// exists but could not be read.</summary>
     public static List<ProfileSettings> Load(out string? problem) =>

@@ -53,6 +53,7 @@ public sealed class FormSectionViewModel : ViewModelBase
     }
 
     public string Title { get; }
+    public SkillTableViewModel? Skills { get; internal set; }
 
     public ObservableCollection<FieldViewModel> Fields { get; }
 

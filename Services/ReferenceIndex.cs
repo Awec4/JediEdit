@@ -89,7 +89,7 @@ public sealed class ReferenceIndex(TemplateService templates)
     }
 
     // Materials refer to images only, and there can be thousands of them.
-    private static bool IsScannable(GameFile file, FormatTemplate? template) =>
+    internal static bool IsScannable(GameFile file, FormatTemplate? template) =>
         file.Extension is ".efx" or ".ent" || (template != null && !file.IsMaterialFile);
 
     /// <summary>All references to entries in one document.</summary>

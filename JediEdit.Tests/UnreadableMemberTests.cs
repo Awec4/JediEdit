@@ -267,6 +267,17 @@ public sealed class UnreadableMemberTests : TempFolderTests
     }
 
     [Fact]
+    public void McpReadFailures_DoNotExposeExceptionPaths()
+    {
+        var file = new GameFile([], "a.mbch", null, "a.mbch", 0)
+        {
+            UnavailableReason = $"cannot be read: access denied to {Path.Combine(_dir, "private.pk3")}"
+        };
+        var member = new AssetMember("source.pk3", default, "a.mbch", 10, 0, 0, 0);
+        Assert.Equal("cannot be read", new McpCatalog.Item(member, file).UnavailableReason);
+    }
+
+    [Fact]
     public void McpSearchAndPreview_SurfaceTheUnavailableMember()
     {
         string pk3 = Pack("a.pk3", ("big.mbch", "name big\n"));
@@ -279,10 +290,13 @@ public sealed class UnreadableMemberTests : TempFolderTests
         var root = result.RootElement;
         Assert.Contains(root.GetProperty("Failures").EnumerateArray(), f => f.GetString()!.Contains("big.mbch"));
         var match = Assert.Single(root.GetProperty("Matches").EnumerateArray());
-        Assert.Contains("cannot be read", match.GetProperty("UnavailableReason").GetString());
+        Assert.Contains("checksum", match.GetProperty("UnavailableReason").GetString());
         int id = match.GetProperty("id").GetInt32();
         var error = Assert.Throws<McpException>(() => tools.Preview(id));
         Assert.Contains("not loaded", error.Message);
+        Assert.Contains("big.mbch", error.Message);
+        Assert.Contains("checksum", error.Message);
+        Assert.DoesNotContain(_dir, error.Message);
     }
 
     [Fact]

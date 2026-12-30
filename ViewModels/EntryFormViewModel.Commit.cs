@@ -160,6 +160,7 @@ public sealed partial class EntryFormViewModel
                     : $"Edit form in {entryLabel}",
                 changedLabels.Count == 1 ? changedKey : null);
             _file.MarkEdited();
+            foreach (var section in Sections) section.Skills?.Refresh(document, _power);
             if (_template.IsBlockEntries) index = new(document, _template);
             CommitBlocks = index;
             try

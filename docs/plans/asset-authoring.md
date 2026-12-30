@@ -253,6 +253,11 @@ Excluded: caching files without compression, which can already seek.
 
 ### ASSET-10 Duplicate review
 
+[AUD-09](platform-maintenance.md#aud-09-mcp-references-and-winners) added
+`AssetMember.PriorityAgainst(other, out reason)` for path comparisons.
+Reuse that decision for the asset browser and duplicate review. The grid
+integration and material-specific explanations below remain open.
+
 The [Duplicates tab](../../Views/DuplicatesPane.axaml) lists related entries with full paths, but it names
 the winner by file name only, so two archives with the same name look alike. It gives no reason.
 

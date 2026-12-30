@@ -17,6 +17,7 @@ Returning to a diagnostic is **Cmd+[** there, because Option+Left moves the care
 |---|---|
 | F1 | Show this list |
 | Shift+F1 | Open the glossary, at the focused form value if there is one |
+| Ctrl+Shift+N | Open profile notes for the focused field |
 | Ctrl+O | Open files |
 | Ctrl+Shift+O | Open a folder |
 | Ctrl+S | Save the selected file as a copy or new pk3 |

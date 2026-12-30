@@ -185,6 +185,17 @@ materials, model readers, rendering, and the Preview tab.
 
 ## References
 
+MCP assigns opaque numeric IDs when building the session's `McpCatalog`. The
+catalog ranks path copies with `AssetMember.PriorityAgainst`, which also supplies
+the explanation. `find_references` expands the chosen file into entry targets and
+queries a session-local `ReferenceIndex`. The source ID distinguishes copies
+without disclosing local directories.
+
+`preview_edits` checks the source stamp, payload and SHA-256 hash and edits a
+private parse. It resolves each named block occurrence and field, verifies the
+old value, then reparses the serialized result before reporting a diagnostic
+diff. The catalog stays unchanged. See [MCP tools](mcp.md#try-it).
+
 `AssetReferences` turns a field value into `AssetReference` records using the template's
 `RefKind`, or the field type when it has none. The form's **Go to** buttons and the References
 tab share it. `MainViewModel.OpenReferenceAsync` looks for an entry first and then for an asset
@@ -263,6 +274,12 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
 
 ## Diagnostics and validation
 
+`Program.Main` dispatches `--check` and `--list` to `CommandLine` before Avalonia
+startup. Both use `ProfileLoader` and `GameProfile.BuildEntries` for grid parity.
+Checks share `EntryRowViewModel.ScanFileRows` with save error counting and
+`SavePreflight.FindBlockingProblems` with the save gate. Listing reads profiles
+without the recovery writes of `JsonStore.Load`. See [command-line checks](user-guide.md#command-line-checks).
+
 - `MbchValidator.ValidateValue` checks quotes, numeric parse/range, enum tokens,
   `StoreEnumIndex` numeric indexes, flag tokens, level bounds, `bool`/numeric qboolean
   values, `vector3` components, `WarningLength` / `MaxLength` string limits (in the
@@ -332,6 +349,17 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
 - The JSON files under `Templates/` are maintained directly and checked against game code.
 
 ## UI patterns and pitfalls
+
+The point-buy table adapts the custom-build section's existing field editors.
+Packed rows change a single pipe-separated component. Separate rows bind to
+the matching field. The normal form commit refreshes the budget using the
+active power settings and records the edit in file history.
+
+Field notes are local metadata. `MainViewModel.CreateFieldNotes` checks the
+unfiltered rows for saved targets and builds only the relevant forms. Keys
+include the source, archive member, entry name and position, block scope and
+field occurrence. `FieldNoteStore` uses `JsonStore` and disables writes on a
+damaged load. Saving or assigning a note never invokes the game-file edit path.
 
 - Modal dialogs during window close: cancel the close event first, await the
   dialog, then re-close with a force flag (`Views/MainWindow.axaml.cs`).

@@ -16,7 +16,7 @@ namespace JediEdit.Services;
 
 internal sealed record McpAsset(string Path, string Text);
 
-internal sealed class McpTools(ProfileSettings settings, TemplateService templates, string output)
+internal sealed partial class McpTools(ProfileSettings settings, TemplateService templates, string output)
 {
     private readonly Lazy<McpCatalog> _catalog = new(() => new McpCatalog(settings));
     private readonly EnumDataService _enums = templates.Enums.ForGame(settings.Kind);
@@ -28,19 +28,24 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
         if (offset < 0 || limit is < 1 or > 100) throw new McpException("Use offset >= 0 and limit 1-100.");
         var catalog = _catalog.Value;
         string pathQuery = query.Replace('\\', '/');
-        var hits = catalog.Items.Select((item, id) => (item, id,
+        var hits = catalog.Items.Select(item => (item, id: item.Id,
                 textOffset: contents ? item.File?.RawDisplayText.IndexOf(query, StringComparison.OrdinalIgnoreCase) : null))
             .Where(x => x.item.Member.GamePath.Contains(pathQuery, StringComparison.OrdinalIgnoreCase)
                 || x.textOffset >= 0)
             .Skip(offset).Take(limit + 1).ToList();
         return JsonSerializer.Serialize(new
         {
-            settings.Name, Game = settings.Kind.ToString(), Failures = catalog.Failures.Take(10),
+            settings.Name, Game = settings.Kind.ToString(), Failures = Failures(catalog),
             FailureCount = catalog.Failures.Count, More = hits.Count > limit,
             Matches = hits.Take(limit).Select(x => new
             {
                 x.id, x.item.Member.GamePath, Source = Path.GetFileName(x.item.Member.Source),
                 x.item.Member.Index, x.item.Member.Size, x.item.Winner,
+                WinnerId = x.item.Copies?[0].Id ?? x.id,
+                WinnerReason = Reason(x.item),
+                Shadowed = x.item.Copies?.Where(c => !c.Winner && c.Id != x.id).Take(10).Select(c => new
+                    { id = c.Id, Source = Path.GetFileName(c.Member.Source), c.Member.Index, Reason = Reason(c) }),
+                ShadowedCount = (x.item.Copies?.Count ?? 1) - (x.item.Winner ? 1 : 2),
                 x.item.UnavailableReason,
                 TextOffset = x.textOffset
             })
@@ -53,10 +58,10 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
     {
         try
         {
-            var item = _catalog.Value.Items.ElementAtOrDefault(id) ?? throw new McpException("Unknown asset ID.");
+            var item = _catalog.Value.Resolve(id);
             item.Member.Stamp.Verify(item.Member.Source);
-            if (item.File is { IsUnavailable: true } unavailable)
-                throw new McpException($"Text not loaded: {unavailable.UnavailableReason}");
+            if (item.File is { IsUnavailable: true })
+                throw new McpException($"Text not loaded: {item.Member.GamePath} {item.UnavailableReason}");
             if (item.File is { IsTextContent: true } file)
             {
                 item.VerifyPayload(file.RawBytes);
@@ -68,7 +73,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
                 if (end < text.Length && char.IsHighSurrogate(text[end - 1])) end--;
                 return new() { Content = [new TextContentBlock
                 {
-                    Text = JsonSerializer.Serialize(new { text.Length, Offset = offset, End = end, Text = text[offset..end] })
+                    Text = JsonSerializer.Serialize(new { text.Length, Offset = offset, End = end, Text = text[offset..end], ContentHash = Hash(file) })
                 }] };
             }
             if (offset != 0) throw new McpException("Only text previews support an offset.");
@@ -76,7 +81,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            throw new McpException(ex.Message);
+            throw new McpException("Cannot preview this asset. Check the source and search again.");
         }
     }
 
@@ -228,7 +233,7 @@ internal sealed class McpTools(ProfileSettings settings, TemplateService templat
                 var catalog = _catalog.Value;
                 if (catalog.Failures.Count > 0)
                     warnings.Add($"Incomplete dependency check. Failed to load {catalog.Failures.Count} profile item(s). " +
-                        $"First failure: {catalog.Failures[0]}");
+                        $"First failure: {Failures(catalog).First()}");
                 // MCP calls may overlap. The profile owns lazily parsed documents.
                 lock (catalog)
                 {

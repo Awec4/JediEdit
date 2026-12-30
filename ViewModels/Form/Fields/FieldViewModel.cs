@@ -13,6 +13,7 @@ public abstract class FieldViewModel : ViewModelBase
 {
     private bool _initialized;
     private string _initialValue = string.Empty;
+    internal string InitialValue => _initialValue;
 
     protected FieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
     {
@@ -166,6 +167,16 @@ public abstract class FieldViewModel : ViewModelBase
     /// document. Other errors describe values that were written.</summary>
     internal bool IsRejected { get; private set; }
 
+    // A composite editor can have input that cannot yet be encoded in Value.
+    private string? _inputError;
+    internal void SetInputError(string? message)
+    {
+        if (_inputError == message) return;
+        _inputError = message;
+        if (message == null) Error = string.Empty;
+        else Reject(message);
+    }
+
     /// <summary>Reports why a commit refuses the value. Returns false, as the commit does.</summary>
     protected bool Reject(string error)
     {
@@ -246,6 +257,7 @@ public abstract class FieldViewModel : ViewModelBase
     public virtual bool Commit(
         FaDocument document, string? blockKey, EnumDataService enums, FaBlockToken? targetBlock = null)
     {
+        if (_inputError != null) return Reject(_inputError);
         if (!IsDirty)
         {
             Error = string.Empty;

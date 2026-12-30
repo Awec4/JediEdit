@@ -53,6 +53,35 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task FieldNotes_KeyboardSavesOnlyTheLocalNote() => Run(async () =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var file = vm.Open(Write("notes.mbch", "ClassInfo\n{\nname test\nmaxhealth 100\n}\n")).Files.Single();
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var editor = vm.CreateFieldNotes(vm.Form!.Field("maxhealth"), _dir)!;
+        var dialog = new FieldNotesDialog { DataContext = editor };
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+        var reason = Find<TextBox>(dialog, b => b.Name == "ReasonBox");
+        Assert.True(reason.IsFocused);
+        var list = Find<ListBox>(dialog);
+        reason.Text = "Temporary";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(list.IsEnabled);
+        Find<Button>(dialog, b => Equals(b.Content, "Discard changes")).Focus();
+        Press(dialog, PhysicalKey.Enter);
+        Assert.True(list.IsEnabled);
+        Assert.Equal("", reason.Text);
+        reason.Text = "Balance check";
+        Find<Button>(dialog, b => Equals(b.Content, "Save note")).Focus();
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.IsVisible);
+        Assert.Equal("Balance check", vm.CreateFieldNotes(directory: _dir)!.Reason);
+        Assert.False(file.HasPendingEdits);
+    });
+
+    [Fact]
     public Task Pk3Comparison_EscapeClosesAndFieldsAlign() => Run(() =>
     {
         var window = new Pk3ComparisonDialog(TestApp.CreateViewModel());

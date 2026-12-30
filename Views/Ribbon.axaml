@@ -68,11 +68,14 @@
       </WrapPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,2,0,2" VerticalAlignment="Center">
         <Button Name="HelpButton" Content="Help" MinHeight="30"
-                ToolTip.Tip="Glossary and keyboard shortcuts">
+                ToolTip.Tip="Glossary, keyboard shortcuts and profile field notes">
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
               <MenuItem Name="GlossaryItem" Header="Glossary…" InputGesture="Shift+F1" Click="OnShowGlossary" />
               <MenuItem Name="ShortcutsItem" Header="Keyboard shortcuts" InputGesture="F1" Click="OnShowShortcuts" />
+              <MenuItem Header="Profile field notes…" Click="OnShowFieldNotes"
+                        AutomationProperties.HelpText="Review saved field notes and missing targets in this profile"
+                        IsEnabled="{Binding ActiveProfileSettings, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </MenuFlyout>
           </Button.Flyout>
         </Button>
