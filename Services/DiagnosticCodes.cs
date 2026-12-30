@@ -200,7 +200,7 @@ public static class DiagnosticCodes
         new(UnsupportedPilotWeaponSlot, "Value", "Only two pilot weapons are supported, so this slot is ignored."),
         new(TooManyPilotWeapons, "Value", "More than two pilot weapon names are present, but only two can fire."),
 
-        new(MissingAsset, "Reference", "A referenced shader, model, sound, effect or image is not in the profile."),
+        new(MissingAsset, "Reference", "A referenced team, class, shader, model, sound, effect or image is not in the profile."),
         new(EffectCycle, "Reference", "An effect starts itself again and may never end."),
         new(MissingImage, "Reference", "A shader image is missing or cannot be resolved."),
         new(AnimationNoFrames, "Reference", "An animation directive has no image frames."),

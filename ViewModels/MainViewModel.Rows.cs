@@ -384,6 +384,7 @@ public sealed partial class MainViewModel
     private void RefreshFileRows(GameFile file, int editedBlock = -1, LoadErrorCheck.BlockIndex? index = null)
     {
         RefreshFileRowValues(file, editedBlock, index);
+        LinkedFileDiagnostics.RefreshAfterEdit(_allRows, file);
         // Edited and dependent rows carry fresh stored issues now (AUD-01).
         RefreshProfileDiagnosticIssues();
     }

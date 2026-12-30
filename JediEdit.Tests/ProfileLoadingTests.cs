@@ -45,9 +45,10 @@ public sealed class ProfileLoadingTests : TempFolderTests
     private static void AssertMatchesDirectCheck(MainViewModel vm, GameProfile profile)
     {
         var templates = TestApp.Templates();
-        var expected = profile.BuildEntries(templates).Select(e => Describe(EntryRowViewModel.Create(
-            e, templates, templates.Enums.ForGame(profile.Kind), vm.Power, profile.Textures, profile.Vehicles)));
-        Assert.Equal(expected, vm.Rows.Select(Describe));
+        var expected = profile.BuildEntries(templates).Select(e => EntryRowViewModel.Create(
+            e, templates, templates.Enums.ForGame(profile.Kind), vm.Power, profile.Textures, profile.Vehicles)).ToList();
+        LinkedFileDiagnostics.Rebuild(expected);
+        Assert.Equal(expected.Select(Describe), vm.Rows.Select(Describe));
     }
 
     private static GameProfile ActiveProfile(MainViewModel vm) => (GameProfile)typeof(MainViewModel)
@@ -214,6 +215,7 @@ public sealed class ProfileLoadingTests : TempFolderTests
         Assert.Contains("broken.pk3", vm.StatusText);
         Assert.Equal(["gfx/added", "gfx/new", "gfx/new2"], profile.Shaders.Names.Order());
         Assert.Equal("New", Assert.Single(profile.MapLinks.Links).TeamName);
+        Assert.Equal("!", vm.Rows.Single(r => r.Extension == ".siege").DiagnosticsBadge);
         Assert.True(profile.Assets.TryGetImageSource("gfx/new", out _));
         Assert.False(profile.Assets.TryGetImageSource("gfx/old", out _));
         Assert.Equal(4, vm.Rows.Count);

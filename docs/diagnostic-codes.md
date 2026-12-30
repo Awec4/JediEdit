@@ -85,7 +85,7 @@ Codes are grouped by kind: JE1xxx syntax, JE2xxx structure, JE3xxx value, JE4xxx
 
 | Code | Problem |
 | --- | --- |
-| JE4001 | A referenced shader, model, sound, effect or image is not in the profile. |
+| JE4001 | A referenced team, class, shader, model, sound, effect or image is not in the profile. |
 | JE4002 | An effect starts itself again and may never end. |
 | JE4003 | A shader image is missing or cannot be resolved. |
 | JE4004 | An animation directive has no image frames. |

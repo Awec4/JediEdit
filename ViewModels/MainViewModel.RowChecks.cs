@@ -109,6 +109,7 @@ public sealed partial class MainViewModel
             }
         }
 
+        LinkedFileDiagnostics.Rebuild(rows);
         return rows;
     }
 
@@ -226,6 +227,9 @@ public sealed partial class MainViewModel
                             row.Apply(values, batch[i].Revision);
                         }
                     }
+
+                    if (batch.Exists(c => LinkedFileDiagnostics.IsSource(c.File)))
+                        foreach (var row in rows) row.RefreshLinkedIssues();
 
                     // Keep the whole-profile diagnostics in step with this batch (AUD-01).
                     RefreshProfileDiagnosticIssues();

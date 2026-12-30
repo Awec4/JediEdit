@@ -97,7 +97,7 @@ public sealed partial class KeyboardAccessTests
         var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
         var announcer = Find<TextBlock>(window, t => t.Name == "RowAnnouncer");
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(announcer));
-        Assert.Equal("a, .mbtc", AccessibleName(announcer));
+        Assert.Equal("a, .mbtc, warnings", AccessibleName(announcer));
 
         grid.Focus();
         Press(window, PhysicalKey.ArrowDown);
@@ -107,8 +107,8 @@ public sealed partial class KeyboardAccessTests
         Press(window, PhysicalKey.ArrowUp);
         vm.ApplyEditorText(vm.Editor.Text!.Replace("\"x\"", "\"y\""));
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("a, .mbtc, edited", AccessibleName(announcer));
-        Assert.Contains("a, .mbtc, edited", window.GetVisualDescendants().OfType<DataGridRow>().Select(AccessibleName));
+        Assert.Equal("a, .mbtc, edited, warnings", AccessibleName(announcer));
+        Assert.Contains("a, .mbtc, edited, warnings", window.GetVisualDescendants().OfType<DataGridRow>().Select(AccessibleName));
         window.Hide();
     });
 

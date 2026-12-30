@@ -273,6 +273,8 @@ public sealed class EntryRowViewModel : ViewModelBase
     /// scan a parsed copy, so their tokens are not usable in the live document;
     /// jumping or fixing re-scans the file first.</summary>
     internal IReadOnlyList<DiagnosticIssue> StoredIssues => _issues.Issues;
+    internal LinkedFileDiagnostics? LinkedFiles { get; set; }
+    internal IReadOnlyList<string>? ClassAliases { get; set; }
 
     private void ApplyColumns(IReadOnlyDictionary<string, string> values, string? entryName)
     {
@@ -297,6 +299,26 @@ public sealed class EntryRowViewModel : ViewModelBase
     private void ApplyIssues(RowIssues issues)
     {
         _issues = issues;
+        ShowIssues(issues);
+    }
+
+    // Profile diagnostics and batch fixes must only see the file's own stored issues.
+    internal void RefreshLinkedIssues()
+    {
+        if (LinkedFiles is not { } links) return;
+        var combined = StoredIssues.Concat(links.Missing).Concat(links.Sources.SelectMany(row =>
+            row.StoredIssues.Select(issue => issue.IsMajor
+                ? issue with { Location = $"{MainViewModel.DiagnosticFileLabel(row.Entry.File)} → {issue.Location}" }
+                : issue))).ToList();
+        var previous = DiagnosticsBadge;
+        bool major = HasMajorIssue;
+        ShowIssues(RowIssues.From(combined));
+        if (previous != DiagnosticsBadge || major != HasMajorIssue)
+            this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    private void ShowIssues(RowIssues issues)
+    {
         HasInformation = issues.HasInformation;
         DiagnosticsBadge = issues.Badge;
         HasMajorIssue = issues.HasMajor;

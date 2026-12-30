@@ -426,6 +426,8 @@ public sealed partial class MainViewModel
             {
                 RefreshFileRowValues(file);
             }
+            if (changedFiles.Any(LinkedFileDiagnostics.IsSource))
+                LinkedFileDiagnostics.Rebuild(_allRows);
 
             if (SelectedRow is { } row && changedFiles.Contains(row.Entry.File))
             {

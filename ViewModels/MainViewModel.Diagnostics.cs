@@ -29,6 +29,39 @@ public enum DiagnosticJumpKind
 /// field when one is visible, otherwise to the exact occurrence in raw text.</summary>
 public sealed partial class MainViewModel
 {
+    // Keep the original occurrence for navigation without exposing another
+    // document's tokens or fixes to the parent.
+    private readonly Dictionary<DiagnosticIssue, ProfileDiagnosticIssue> _linkedDiagnostics =
+        new(ReferenceEqualityComparer.Instance);
+
+    private IEnumerable<DiagnosticIssue> LinkedFileIssues(LinkedFileDiagnostics links)
+    {
+        foreach (var missing in links.Missing) yield return missing;
+        foreach (var row in links.Sources)
+        {
+            var file = row.Entry.File;
+            var issues = row.StoredIssues;
+            if (row.NeedsChecks || row.Revision != file.Revision)
+            {
+                if (_templateService.FindForFile(file.EntryPath) is not { } template) continue;
+                issues = row.ScanDiagnostics(template, ActiveEnums, null);
+            }
+
+            var equal = new Dictionary<(string, string, string, string?), int>();
+            foreach (var issue in issues)
+            {
+                var key = (issue.Code, issue.Location, issue.Message, issue.Key);
+                int occurrence = equal.GetValueOrDefault(key);
+                equal[key] = occurrence + 1;
+                var linked = new DiagnosticIssue(issue.Severity, $"{DiagnosticFileLabel(file)} → {issue.Location}",
+                    issue.Message, issue.Code, issue.Suggestion, DiagnosticFixKind.None, null, null, null,
+                    IsMajor: issue.IsMajor, Related: row.Entry);
+                _linkedDiagnostics.Add(linked, new(file, row, issue, file.Revision, occurrence));
+                yield return linked;
+            }
+        }
+    }
+
     /// <summary>Jumps to the place a clicked diagnostic location refers to.</summary>
     public ReactiveCommand<DiagnosticIssue, RxVoid> JumpToDiagnosticCommand { get; }
 
@@ -90,6 +123,9 @@ public sealed partial class MainViewModel
     /// whole-profile issue opens its entry first (AUD-01).</summary>
     internal async Task<DiagnosticJumpKind> NavigateToDiagnosticAsync(DiagnosticIssue issue)
     {
+        if (_linkedDiagnostics.TryGetValue(issue, out var linked))
+            return await NavigateToProfileDiagnosticAsync(linked, returnToProfile: false);
+
         var profile = FindProfileIssue(issue);
         if (profile != null && !ReferenceEquals(profile.Row, _selectedRow))
         {
@@ -107,7 +143,8 @@ public sealed partial class MainViewModel
     /// issues come from a worker's parsed copy (or predate an edit), so they
     /// are never followed directly; when no fresh issue matches any more,
     /// nothing is jumped to.</summary>
-    internal async Task<DiagnosticJumpKind> NavigateToProfileDiagnosticAsync(ProfileDiagnosticIssue profile)
+    internal async Task<DiagnosticJumpKind> NavigateToProfileDiagnosticAsync(ProfileDiagnosticIssue profile,
+        bool returnToProfile = true)
     {
         var row = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, profile.File) &&
                         r.Entry.BlockIndex == profile.Row.Entry.BlockIndex &&
@@ -130,7 +167,7 @@ public sealed partial class MainViewModel
         var kind = NavigateToDiagnostic(fresh);
         if (kind != DiagnosticJumpKind.None)
         {
-            _diagnosticReturnProfileIssue = profile;
+            _diagnosticReturnProfileIssue = returnToProfile ? profile : null;
         }
 
         return kind;

@@ -265,6 +265,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// revert, row rebuilds and when the Diagnostics tab is shown.</summary>
     private void RefreshDiagnostics(LoadErrorCheck.BlockIndex? index = null)
     {
+        _linkedDiagnostics.Clear();
         var row = _selectedRow;
         if (row == null)
         {
@@ -288,7 +289,9 @@ public sealed partial class MainViewModel : ViewModelBase
         if (template.IsBlockEntries) index ??= new(row.Entry.File.Document, template);
         var block = index == null ? null : row.Entry.ResolveBlock(index.Blocks);
         var issues = row.ScanDiagnostics(template, ActiveEnums, block, index: index);
-        DiagnosticIssues = issues;
+        DiagnosticIssues = row.LinkedFiles is { } links
+            ? issues.Concat(LinkedFileIssues(links)).ToList()
+            : issues;
         FileDiagnostics.Rebuild();
         RefreshProfileDiagnosticIssues();
     }

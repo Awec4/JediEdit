@@ -174,6 +174,7 @@ public sealed partial class MainViewModel
         }
 
         // The game may have changed, and with it the issues of both diagnostics lists.
+        foreach (var row in _allRows) row.RefreshLinkedIssues();
         RefreshDiagnostics();
         UpdateStatus();
     }

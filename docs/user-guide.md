@@ -509,6 +509,9 @@ The grid on the left lists every loaded entry.
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`
   for warnings only. Click the **Issues** header to list the worst files first.
+  For `.mbtc`, `.team` and `.siege` rows, the badge and **MAJOR** filter include
+  referenced classes and subclasses. Maps also include each team's own issues.
+  Each file counts once per row. Hover over **MAJOR** to see the affected filename.
 - A field can have several issues. The form shows an error first when a value
   also has a warning. The file diagnostics list both.
 - After a profile loads, you can work while JediEdit checks the files for issues. The
@@ -1250,9 +1253,20 @@ Diagnostics show issues with severity, a stable code such as `JE3006`,
 location, and a fix button when available. Activating a location (Enter) jumps
 to its field in the form, or to
 the exact line in Raw when the field is hidden; Alt+Left returns to the
-diagnostic. A severity choice and a text filter narrow the list. The tab covers
-only the selected file and is hidden while that file has no issues. For the
-other files, see [Profile diagnostics](#profile-diagnostics). It reports:
+diagnostic. A severity choice and a text filter narrow the list. The tab is
+hidden when there are no issues to show.
+
+For a `.siege` map, Diagnostics follows each `UseTeam` and shows issues in
+the team file itself and in its classes.
+You can also check a team directly. A `.mbtc` includes its `.mbch` classes and
+subclasses, and a `.team` includes its `.scl` classes. Each class appears once
+even if several slots refer to it. Filter by filename or select an issue's
+location to open the team or class and fix it there. A missing team or class warning
+means the reference could not be resolved in the loaded profile. Check that
+all relevant files are loaded before changing the reference.
+
+[Profile diagnostics](#profile-diagnostics) lists issues under their original
+files. Checks include:
 
 - duplicate keys inside a block or duplicate block instances; the fix keeps the one the
   game uses,
