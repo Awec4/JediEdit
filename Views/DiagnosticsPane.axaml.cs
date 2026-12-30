@@ -14,6 +14,25 @@ public partial class DiagnosticsPane : UserControl
     {
         InitializeComponent();
         VirtualTabOrder.Follow(IssueList);
+        // Keep Tab moving between locations even when each row can offer an example.
+        IssueList.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.Shift ||
+                e.Source is not Button { DataContext: DiagnosticIssueProxy row } button ||
+                !button.Classes.Contains("locationButton")) return;
+            e.Handled = true;
+            if (row.CanExample) OnExample(button, e);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private async void OnExample(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DiagnosticIssueProxy row } ||
+            DataContext is not DiagnosticListViewModel list || TopLevel.GetTopLevel(this) is not Window owner) return;
+        var main = list.Main;
+        var file = row.ProfileIssue?.File ?? main.SelectedRow?.Entry.File;
+        if (file == null || main.GridProfile == null) return;
+        await new ExampleDialog(file, row.Issue, main.Templates, main.GridProfile.Kind).ShowDialog(owner);
     }
 
     public void FocusFilter() => FilterBox.Focus();

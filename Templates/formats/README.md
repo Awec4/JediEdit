@@ -368,7 +368,7 @@ copies its actual contents.
 ### Conditional visibility
 
 ```json
-"VisibleWhen": { "Field": "MBClass", "OneOf": ["MB_CLASS_JEDI", "MB_CLASS_SITH"] }
+{ "VisibleWhen": { "Field": "MBClass", "OneOf": ["MB_CLASS_JEDI", "MB_CLASS_SITH"] } }
 ```
 
 `VisibleWhen` clauses all must hold when present:

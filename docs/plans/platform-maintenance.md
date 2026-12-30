@@ -260,6 +260,11 @@ single results and keep their ID for the first one. Chunk A (AUD-02, AUD-23, AUD
 Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) are Done
 (29 December 2026). Chunks E and F plus AUD-04 and AUD-14 are Done (30 December 2026).
 
+Wave 2 verification on 30 December 2026 passed all 2,256 tests with no skips.
+A second Inspector run reproduced all 16 pages byte for byte. Headless checks
+covered trial previews, local pins, Shift+Enter, Escape and long-list Tab order.
+No manual game or GPU comparison was performed.
+
 Wave 0 verification on 30 December 2026 at `a51805c` covered all five chunks.
 The baseline full suite passed 2,216 tests, including 191 cases across template
 checks, dynamic fields, described limits, numeric enums, connected fields,
@@ -287,19 +292,19 @@ failure while an unknown I/O error keeps its host path private.
 | AUD-02 | Done | S | — | Use the same rules for dynamic fields in the form and in validation. See [details](#aud-02-dynamic-field-rules). |
 | AUD-03 | Done | M | — | Show progress and allow canceling when saving a PK3. See [details](#aud-03-pk3-save-progress). |
 | AUD-04 | Done | M | — | Edit point-buy skills in a table. See [details](#aud-04-skill-table). |
-| AUD-05 | Ready | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
+| AUD-05 | Done | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
 | AUD-06 | Done | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
 | AUD-07 | Done | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
 | AUD-08 | Done | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
 | AUD-09 | Done | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
 | AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
-| AUD-11 | Ready | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
-| AUD-12 | Ready | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
-| AUD-13 | Ready | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
+| AUD-11 | Done | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |
+| AUD-12 | Done | S | AUD-16 | Turn a diagnostic into a small example without game content. See [details](#aud-12-issue-example). |
+| AUD-13 | Done | M | — | Pin the expected winners of chosen assets and check them again. See [details](#aud-13-pinned-winners). |
 | AUD-14 | Done | M | — | Attach local balance notes to fields. See [details](#aud-14-field-notes). |
 | AUD-15 | Done | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
 | AUD-16 | Done | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
-| AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
+| AUD-17 | Done | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
 | AUD-18 | Done | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
 | AUD-19 | Done | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
 | AUD-20 | Done | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
@@ -319,7 +324,8 @@ failure while an unknown I/O error keeps its host path private.
 3. AUD-16 is Done, so AUD-08 and AUD-12 can use its codes. Chunk C (AUD-01, AUD-06) is Done
    (29 December 2026); its batch undo is per-batch snapshots, so AUD-06 did not have to wait
    for the general undo history in AUD-18.
-4. Wave 1 is Done. Continue with AUD-05 and AUD-17, then AUD-11 and AUD-13. AUD-12 is also Ready.
+4. Waves 1 and 2 are Done. AUD-05 and AUD-17 completed Chunk H. AUD-11 and AUD-13
+   completed Chunk G. AUD-12 uses the AUD-16 diagnostic codes.
 
 ### AUD-01 Profile-wide problems
 
@@ -438,17 +444,22 @@ Excluded: buying skills as a player would, and changing slot order.
 
 Origin: [documentation](../archive/audit-2026-12-25.md#5-documentation).
 
-- [ ] Extend the [inspector](../../tools/Inspector/Program.cs) to write one Markdown page per
+- [x] Extend the [inspector](../../tools/Inspector/Program.cs) to write one Markdown page per
   format to `docs/reference/`: key, aliases, type, games, limits, default, enum, conditions,
   repetition and description.
-- [ ] State per format whether the first or last repeated key counts, and where numbering starts.
-- [ ] Keep the order stable and use one line ending, so that the output is the same on Windows
+- [x] State per format whether the first or last repeated key counts, and where numbering starts.
+- [x] Keep the order stable and use one line ending, so that the output is the same on Windows
   and Linux.
-- [ ] Add a test that compares the pages with fresh output and names the command to update them.
-- [ ] Check enum links and that every template example in the schema README still parses.
+- [x] Add a test that compares the pages with fresh output and names the command to update them.
+- [x] Check enum links and that every template example in the schema README still parses.
 
 Excluded: a separate parser rules page, since these rules are in the generated pages and
 `LineLayout`. Splitting the user guide is also excluded.
+
+Verified 30 December 2026. The Inspector generated [16 format pages](../user-guide.md#form-tab) from composed templates.
+[FieldReferenceTests](../../JediEdit.Tests/FieldReferenceTests.cs) compare LF output and
+check enum links and the JSON examples. They also verify flag separators, standalone
+values, enum storage, field relations and cleanup of obsolete generated pages.
 
 ### AUD-06 Batch fixes
 
@@ -593,32 +604,46 @@ stays a string.
 JediEdit cannot run the game, so the user decides whether a subset is good or bad. Origin:
 [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
 
-- [ ] Let the user mark packages as always loaded, optional, or belonging together.
-- [ ] Suggest subsets with delta debugging and keep the load order. Remember answers, so
+- [x] Let the user mark packages as always loaded, optional, or belonging together.
+- [x] Suggest subsets with delta debugging and keep the load order. Remember answers, so
   no subset is asked twice. Offer **Good**, **Bad**, **Cannot tell** and **Back**.
-- [ ] Load each subset as a temporary profile that is never saved, and show the chosen asset in
+- [x] Load each subset as a temporary profile that is never saved, and show the chosen asset in
   the preview. List the packages for a test in the game.
-- [ ] End with the smallest failing set found. Call it a set, not a culprit, when it has more
+- [x] End with the smallest failing set found. Call it a set, not a culprit, when it has more
   than one package.
-- [ ] Refuse to start while files have unsaved edits.
-- [ ] Test the search without UI: one bad package among eight, two that fail only together,
+- [x] Refuse to start while files have unsaved edits.
+- [x] Test the search without UI: one bad package among eight, two that fail only together,
   a group, "Cannot tell" and contradicting answers. No installed file may change.
 
 Excluded: moving or renaming installed packages.
+
+Verified 30 December 2026. [Conflict search](../user-guide.md#conflict-search) uses isolated profiles and cached subset
+answers. [Search tests](../../JediEdit.Tests/WaveTwoTests.cs) cover one package, a pair,
+case-insensitive grouping, corrections, unknown answers, unchanged archive bytes and dirty refusal.
+[Keyboard checks](../../JediEdit.Tests/KeyboardAccessTests.AssetChecks.cs) exercise effect
+and model previews, ratings, Back and refusal before committing pending form or raw
+edits. In-game ratings remain a user decision.
 
 ### AUD-12 Issue example
 
 Uses the AUD-16 codes, because comparing messages would break whenever their wording changes.
 Origin: [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
 
-- [ ] Start from the block with the issue. Remove keys while the same code is still reported for
+- [x] Start from the block with the issue. Remove keys while the same code is still reported for
   the same key. Keep quoting, line endings and encoding.
-- [ ] Replace names, paths and descriptions with neutral ones. Keep the value that causes the
+- [x] Replace names, paths and descriptions with neutral ones. Keep the value that causes the
   issue, and point it out in the preview.
-- [ ] Show the example and its expected code. Export only after scanning it once more.
-- [ ] Offer it only for issues found in one file. Explain why others are not supported.
-- [ ] Test an unknown key, a wrong enum, a missing brace, a length limit in bytes and a missing
+- [x] Show the example and its expected code. Export only after scanning it once more.
+- [x] Offer it only for issues found in one file. Explain why others are not supported.
+- [x] Test an unknown key, a wrong enum, a missing brace, a length limit in bytes and a missing
   reference, which must be refused.
+
+Verified 30 December 2026. [Examples](../user-guide.md#export-a-diagnostic-example) reduce a private parse and
+verify exported bytes. [Tests](../../JediEdit.Tests/WaveTwoTests.cs) cover unknown keys,
+invalid enum values, missing braces, multibyte limits, BOM, CRLF, existing destinations
+and refusal of reference, vehicle, unknown text, list and whole-file size checks.
+Reduction preserves required conditions and diagnostic block names while testing
+comment removal separately. The headless dialog test checks the preview before export.
 
 ### AUD-13 Pinned winners
 
@@ -626,16 +651,22 @@ The first version checks which file wins and which references are missing. It ne
 renderer, so it does not wait for [CAP-04](renderer-compatibility.md). Origin:
 [additional features](../research/code-and-plans-audit-2026-12-27.md#additional-features-outside-the-active-plans).
 
-- [ ] Let the user pin entries, models, materials and effects. Store game path, winning archive
+- [x] Let the user pin entries, models, materials and effects. Store game path, winning archive
   name, content hash and missing references per profile in a local file.
-- [ ] Add **Check pinned assets**. Report a changed winner, changed content, a new missing
+- [x] Add **Check pinned assets**. Report a changed winner, changed content, a new missing
   reference and a removed asset separately.
-- [ ] Accept a new state per asset or for all.
-- [ ] Get missing references from the package planner, so that results match export.
-- [ ] Test a new package that wins, a changed file with the same winner, a removed texture and a
+- [x] Accept a new state per asset or for all.
+- [x] Get missing references from the package planner, so that results match export.
+- [x] Test a new package that wins, a changed file with the same winner, a removed texture and a
   renamed profile. Checking marks no file as edited.
 
 Excluded: camera, frame and images, which stay in CAP-04.
+
+Verified 30 December 2026. [Pinned winners](../user-guide.md#pinned-winners) use profile IDs and package planning.
+[Tests](../../JediEdit.Tests/WaveTwoTests.cs) cover profile rename, archive precedence,
+changed root bytes, unchanged pins after texture-only replacements, lost textures,
+skeleton dependencies and removal. A headless dialog test
+pins a loose entry in a temporary store without changing edit flags.
 
 ### AUD-14 Field notes
 
@@ -708,11 +739,17 @@ that the form and the scan give the same codes for line layout problems.
 The [guide](../user-guide.md#unsaved-changes-and-saving) describes every save in long lists.
 Origin: [documentation](../research/code-and-plans-audit-2026-12-27.md#documentation).
 
-- [ ] Add a table for saving a loose copy, **Overwrite**, a new PK3, a mixed asset save, a model
+- [x] Add a table for saving a loose copy, **Overwrite**, a new PK3, a mixed asset save, a model
   export and **Export PK3…**.
-- [ ] For each, state what is written, which checks run, what happens when the source changed,
+- [x] For each, state what is written, which checks run, what happens when the source changed,
   and whether edits stay unsaved.
-- [ ] Check each cell against the code or an existing test, and shorten the lists it replaces.
+- [x] Check each cell against the code or an existing test, and shorten the lists it replaces.
+
+Verified 30 December 2026. Checked the [save table](../user-guide.md#unsaved-changes-and-saving) against
+`SaveCoordinator`, `SaveService`, `VehicleModelEdit`, `VehicleEditorWindow`, `PackageBundle`, the Assets review
+and [SaveIntegrityTests](../../JediEdit.Tests/SaveIntegrityTests.cs). Direct Overwrite
+has its own confirmation and is the only action here that clears text edits.
+Checked that `SaveModel` writes a new single-member PK3 for a loose GLM.
 
 ### AUD-18 Undo and redo
 

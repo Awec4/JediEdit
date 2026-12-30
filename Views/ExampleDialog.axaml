@@ -1,0 +1,14 @@
+<Window Icon="/Assets/jedi-logo.ico" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.ExampleDialog" Title="Diagnostic example" Width="680" Height="440"
+        MinWidth="420" MinHeight="300" WindowStartupLocation="CenterOwner">
+  <Grid Margin="18" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+    <TextBlock Name="Expected" TextWrapping="Wrap" MaxHeight="84" />
+    <TextBox Grid.Row="1" Name="Sample" AutomationProperties.Name="Example text" IsReadOnly="True"
+             AcceptsReturn="True" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="2" Name="Notice" TextWrapping="Wrap" Text="Review retained names, values and comments before sharing." />
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Name="Export" Content="Export example…" Click="OnExport" IsEnabled="False" />
+      <Button Content="Close" IsCancel="True" Click="OnClose" />
+    </StackPanel>
+  </Grid>
+</Window>

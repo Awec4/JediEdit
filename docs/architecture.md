@@ -178,6 +178,22 @@ keep edits byte-stable.
    files, or rebuilds a new pk3 with all edited files from the source archive,
    refusing edits whose normalized member name is ambiguous.
 
+### Profile checks and diagnostic examples
+
+`ConflictSearch` partitions optional packages by group and replays delta
+debugging from cached verdicts. Filtering the original path sequence preserves
+order even for nonadjacent group members. `ProfileLoader` builds temporary
+profiles without activating them. Their previews own separate model state.
+
+`WinnerPins` stores snapshots in `winners-{profileId}.json` through `JsonStore`.
+`WinnerTarget` uses the path, shader or model resolver as appropriate.
+`PackageBundle` supplies the root bytes and missing references for text and
+model roots. A failed check cannot silently accept a removal.
+
+`IssueExample` reduces a private parse, checking each candidate with
+`FileDiagnosticsService`. It retains the file encoding and BOM, then scans
+the bytes in a fresh file before publishing with overwrite disabled.
+
 ## Preview architecture
 
 See [planned preview architecture](preview-architecture.md) for asset resolution,

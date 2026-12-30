@@ -98,7 +98,8 @@ Ctrl+F returns from the related files view first, because the filter is hidden t
 Focus lands on the tab itself. Press **Tab** to enter its contents. The numbers
 stay the same when a tab is hidden, and the status bar says if one is unavailable.
 
-In **Diagnostics**, each location is a button. Press **Enter** on it to jump to
+In **Diagnostics**, each location is a button. **Shift+Enter** opens an example
+for a single-file diagnostic. Press **Escape** to close it. Press **Enter** on a location to jump to
 that field in the form, or to the exact line in **Raw** when the field is
 hidden or has no form editor. **Alt+Left** returns to the diagnostic, or to the
 editor tab when the issue is fixed. The jump is announced in the status bar.

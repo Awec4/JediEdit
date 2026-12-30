@@ -519,6 +519,46 @@ The grid on the left lists every loaded entry.
   to show only these files. A file you fix stays listed until the list is refreshed,
   so you can still save it.
 
+### Conflict search
+
+Select an entry in the grid or choose a model in Preview. Open **Profile tools →
+Conflict search…** and choose which one to follow. Save or revert pending edits
+first. If edits are pending, the command leaves them in place and shows a reminder.
+
+Mark packages that must stay loaded **Always**. Give optional packages the same
+group name to keep them together. Names ignore case and surrounding spaces.
+Blank groups are independent. Loose files stay
+loaded throughout. **Start search** loads the full profile in a separate preview.
+Use the list to test the same files in the game. JediEdit neither launches the
+game nor changes your installation.
+
+Choose **Bad** if the problem occurs, **Good** if it does not, or **Cannot tell**
+if the test is inconclusive. **Back** lets you correct the last response. After a
+bad full run, the search checks the always-loaded files alone, then tries subsets
+and their complements. The result is the smallest failing set found. Packages
+may interact, and an inconclusive answer can leave a larger set. Close the
+window to discard the trials and answers.
+
+### Pinned winners
+
+From **Profile tools → Check pinned assets…**, choose the selected grid entry
+(including materials and effects) or the current Preview model. **Pin selected asset**
+records the winning game path, archive filename or loose status, root file hash
+and missing references locally. The list follows the profile when you rename it.
+
+Only the selected asset’s file is hashed. Replacing a dependency such as a texture
+or skeleton at the same path can leave the pin **Unchanged**. Two archives with
+the same filename count as the same source, as do loose copies at the same game path.
+
+Reload changed packages in the profile, then choose **Check pinned assets**.
+Winner changes, content changes, missing or resolved references and removed
+assets appear separately. Text checks cover the entire winning file, including
+other entries and current edits, as in Export PK3. Material names follow Classic
+for shader files and Rend2 for MTR files. **Accept selected** or **Accept all**
+updates the saved expectations. Accepting a removal unpins that asset. Failed
+checks keep their previous state. **Unpin selected** forgets one expectation.
+These actions leave game files and edit flags alone.
+
 ### Duplicates
 
 The **Duplicates** column flags exact copies and game overrides. **2 identical**
@@ -749,6 +789,16 @@ SWGL values those of single player, apart from the two team powers. Check **With
 The glossary never changes your files.
 
 ### Form tab
+
+The field reference lists keys, defaults, limits and enum values by format.
+
+- Classes and teams — [mbch](reference/mbch.md), [mbtc](reference/mbtc.md),
+  [scl](reference/scl.md), [team](reference/team.md), [siege](reference/siege.md)
+- Characters and vehicles — [npc](reference/npc.md), [jkb](reference/jkb.md),
+  [veh](reference/veh.md), [vwp](reference/vwp.md)
+- Equipment — [sab](reference/sab.md), [itm](reference/itm.md), [wpn](reference/wpn.md),
+  [items.dat](reference/items.md), [weapons.dat](reference/weapons.md)
+- Visuals — [efx](reference/efx.md), [shader and mtr](reference/shader.md)
 
 For formats with a template, the form is split into section tabs plus instance
 lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
@@ -1231,6 +1281,17 @@ other files, see [Profile diagnostics](#profile-diagnostics). It reports:
 Fixes operate on the parsed document and mark the file edited; nothing changes
 until you apply a fix or edit a field.
 
+### Export a diagnostic example
+
+Choose **Example…** or press **Shift+Enter** on a diagnostic location to preview
+a smaller file that produces the same code for the same key. The preview
+identifies the retained value or block structure. Review the full text before
+sharing. Names, values and comments can remain if the check needs them.
+**Export example…** scans the encoded bytes again and writes only to a new file.
+The original stays unchanged. Examples are unavailable for reference checks,
+unreadable members, vehicle checks JE3034–JE3037, unrecognized text, unexpected
+or empty lists and whole-file size limits. Hover over a disabled button for the reason.
+
 ### Profile diagnostics
 
 **Diagnostics…** on the ribbon opens a window with the problems of every file in
@@ -1265,70 +1326,35 @@ in the form, Diagnostics, the save check and MCP results. See
 
 Edited files are tracked in memory. The status bar shows how many unsaved files
 exist (a file with many rows counts once), and **Changed only** filters the grid to them.
+Copies and exports leave the original edited.
 
-- **Export PK3…** creates a new package starting with the entire selected
-  file, including current edits. Check the path inside the archive. For a
-  loose file you can change its game folder and keep its filename. Choose
-  **Update preview** after editing the path.
-  - **Include referenced dependencies from this profile** is off by default.
-    Select it to follow recognized links recursively, including effects,
-    shaders, images, sounds, models and related definitions. The preview lists
-    the source, size and referring path. Shared files are included whole,
-    including their other entries and current edits. A cycle adds each file once.
-  - Review warnings for unresolved dependencies. They remain external. Check
-    that you intend to include every file before sharing the package.
-    The preview supports 512 MiB total and 64 MiB per binary asset.
-  - If another program changed a text dependency after JediEdit loaded it, the
-    preview asks you to reload it. Your own unsaved edits are exported as they are.
-    Loose images, sounds and models are read from disk for each preview.
-  - **Choose destination…** saves the reviewed bytes to a new PK3 after
-    the usual save checks. Export never replaces an existing file or clears edits.
-- **Save** (**Ctrl+S**) saves the selected entry, including the field you are typing in:
-  - **Loose file** — saves a copy by default, suggesting `name_edited.ext`. You
-    can choose any target path. Choosing the original file works like **Overwrite**.
-  - **pk3-sourced file** — builds a new pk3 from the source archive with every
-    edited file from that archive replaced, suggesting `source_edited.pk3`. The
-    target must not already exist; saves never write into an existing pk3.
-  - If the file still has diagnostics errors, in any of its entries, a confirmation warns
-    you before saving. For a pk3 it covers every file being written and lists each one
-    with errors.
-  - A file that would crash the game cannot be saved or overwritten. JediEdit lists
-    what to fix instead. For a pk3 this covers every edited file going into it.
-  - A file with a character its encoding cannot store cannot be saved either. JediEdit
-    names the character and its line. Files with only plain ASCII text are saved as
-    Windows-1252, which is what the game displays.
-  - A file whose original bytes are not valid text in its own encoding (for example a
-    bad byte after a BOM) is copied byte for byte while you have not edited it, but
-    edits to it cannot be saved, because re-saving would change untouched bytes too.
-    Export the original file instead.
-  - If two members of one pk3 share a name that differs only by case (or by slash),
-    editing one of them cannot be saved into a new pk3: JediEdit refuses to guess
-    which member the edit belongs to. Members you have not edited are always copied
-    unchanged.
-  - If the source pk3 changed and no longer contains a file you edited, nothing is saved.
-  - If another program changed a file you edited inside the source pk3 after JediEdit
-    loaded it, the save is refused and names the changed files; reload the archive and
-    reapply your edits. If only other contents changed, a confirmation offers a choice:
-    the new pk3 would include the current on-disk contents. A change made while the save
-    dialogs are open refuses the save; try again to check the new contents. Explicit empty
-    directory entries in the source pk3 are kept in the new pk3.
-- **Mixed asset saves** (the Assets window) check the text edits going into the new
-  file the same way: a problem that would crash the game refuses the save before
-  anything is written. Renamed or duplicated text edits are checked using each
-  destination's file format. For ordinary errors, the confirmation lists up to
-  eight files and reports how many more have errors. Refusing
-  or canceling keeps your staged renames and unsaved text edits in place. Members you
-  have not edited — including ones that were already broken on disk — are copied
-  byte for byte. If the source archive or a text member changed on disk since it was
-  loaded, the save is refused; reload it and try again.
-- **Overwrite** writes a loose file back over its original path after explicit
-  confirmation, and warns if another program changed or deleted it after JediEdit loaded
-  it, or if it cannot be read to check. The exact bytes shown in that confirmation are
-  checked again when the file is written, so a change made while the dialog was up
-  refuses the overwrite instead of being discarded; try again to overwrite the new
-  contents. (A change in the instant between that check and the atomic replace itself
-  cannot be ruled out on any filesystem.) It is
-  unavailable for pk3-sourced files.
+**Save** (Ctrl+S) includes the field you are typing in. A text check blocks game
+load errors and unencodable edits, and asks before continuing with other errors.
+Direct **Overwrite** uses only the blocking checks and its overwrite prompt.
+The checks cover every entry in each affected file.
+
+| Action | What gets written | Checks | If the source changed | What stays unsaved |
+| --- | --- | --- | --- | --- |
+| Save a loose copy | Current file, suggested as `name_edited.ext` | Text check | Uses the editor snapshot. Choosing the original path switches to Overwrite. | Original stays edited |
+| **Overwrite** | Original loose file | Blocking text checks and explicit overwrite confirmation | Warns about changed, missing or unreadable originals. A further change before writing blocks the save. | Clears edits to this file |
+| Save a new PK3 | Entire source archive with all its edited files replaced | Text checks on the selected file and edits, unambiguous edited paths and checksums | Missing or changed edited members block saving. Confirm other changes to include them. Further changes during confirmation block saving. | All original edits |
+| Assets mixed save | Loose copy or new archive with staged changes and text edits | Review conflicts, replacement sources and text in its destination format | Reload changed sources before retrying | Text edits remain. Successful saves clear that source’s staging. |
+| Model editor **Save new PK3** | A new PK3 containing the source archive with the GLM replaced or, for a loose model, only the GLM under `models/` | Applied change, valid path and unique archived model | Changed or missing archived GLM blocks export. Other members come from disk. Loose models use the editor snapshot. | The model editor closes after export. Text edits stay unsaved. |
+| **Export PK3…** | Reviewed snapshot of the selected file and optional dependencies | Text checks, paths, size limits and dependency warnings | Uses current editor text for the root. Preview verifies archived dependencies, checks unedited loose text and reads loose binaries afresh. | All edits |
+
+New archives require an unused filename. Unedited members copy unchanged.
+Plain ASCII uses Windows-1252. Invalid original bytes can be copied intact,
+but editing such a file can block saving. Overwrite checks the confirmed bytes
+again just before replacing the file. A concurrent write in that final instant
+can still be lost.
+
+For **Export PK3…**, check the path inside the archive and choose **Update preview**
+after changing it. **Include referenced dependencies from this profile** is off by
+default. It follows recognized links recursively and adds each whole file once,
+including other entries and their edits. Review sources, sizes and referring paths
+before sharing. Unresolved references stay external. The preview allows 512 MiB
+total and 64 MiB per binary asset. **Choose destination…** writes the reviewed bytes.
+
 - Saves write atomically (temp file, then move). A dialog explains any save that fails.
 - Copies and new pk3s are written in the background, and the status bar shows **Saving…**.
   You can keep editing: the save contains the files as they were when it started. Closing

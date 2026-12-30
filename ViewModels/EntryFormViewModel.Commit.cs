@@ -26,6 +26,13 @@ public sealed partial class EntryFormViewModel
         this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));
     }
 
+    internal bool HasPendingEdits =>
+        FieldScopes().Any(scope => scope.Any(f => f.IsEdited)) ||
+        RawBlockLists.Any(list => list.Blocks.Any(block => block.IsEdited)) ||
+        AllTabs.OfType<FormClassListViewModel>().Any(list => list.Classes.Any(item =>
+            (item.IsDirty && item.Value != item.Token.Value) ||
+            item.Subclasses.Any(sub => sub.IsDirty && sub.Value != sub.Token.Value)));
+
     /// <summary>Applies every field editor's content into the document.</summary>
     public void Commit()
     {

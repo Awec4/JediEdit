@@ -10,10 +10,14 @@ Each script resolves paths relative to itself. The normal dotnet commands still 
 ./tools/test.ps1 -Fast
 ./tools/test.ps1 -Full
 ./tools/inspect-template.ps1 mbch -Field health
+dotnet run --project tools/Inspector -- Templates reference docs/reference
 ./tools/inspect-enum.ps1 animations -Search BOTH_RUN -Limit 3
 ./tools/screenshot.ps1 -Row sample.efx -View form,preview
 ./tools/check-tools.ps1
 ```
+
+The Inspector reference command also removes obsolete Markdown pages that
+match the generated title and introductory text. Use a dedicated output folder.
 
 ## Asset category benchmark
 

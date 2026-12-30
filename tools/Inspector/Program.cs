@@ -1,9 +1,15 @@
 using JediEdit.Services;
 
+if (args is [var root, "reference", var output])
+{
+    FieldReference.WritePages(root, output);
+    return 0;
+}
+
 if (args.Length is not (4 or 5) || args[1] is not ("enum" or "template") ||
     !int.TryParse(args[3], out int limit) || limit is < 1 or > 100)
 {
-    Console.Error.WriteLine("Expected Templates directory, enum|template, name, limit (1-100), optional search.");
+    Console.Error.WriteLine("Expected Templates directory, enum|template, name, limit (1-100), optional search. Or Templates reference output-directory.");
     return 2;
 }
 

@@ -205,7 +205,7 @@ public sealed partial class SaveService
         });
     }
 
-    private static void WriteAtomically(string targetPath, bool overwrite, Action<string> write)
+    internal static void WriteAtomically(string targetPath, bool overwrite, Action<string> write)
     {
         string fullTarget = Path.GetFullPath(targetPath);
         string directory = Path.GetDirectoryName(fullTarget) ?? ".";

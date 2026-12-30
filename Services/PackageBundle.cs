@@ -39,6 +39,14 @@ internal sealed class PackageBundle
     private readonly Dictionary<(string Archive, string Name), AssetMember> _members = new();
     private readonly Dictionary<string, ZipArchive> _archives = new(ProfileSettings.PathComparer);
     internal List<BundleMember> Members { get; } = [];
+    internal string RootHash => Convert.ToHexString(SHA256.HashData(_payload[Members[0].Path]));
+    internal List<string> Missing { get; } = [];
+    private void MissingReference(string message)
+    {
+        Missing.Add(message);
+        Warnings.Add(message);
+    }
+
     internal List<string> Warnings { get; } = [];
     internal List<GameFile> TextFiles { get; } = [];
     internal long TotalBytes { get; private set; }
@@ -104,7 +112,7 @@ internal sealed class PackageBundle
     };
 
     private PackageBundle(GameProfile profile, TemplateService templates, List<GameFile> roots, bool includeDependencies,
-        CancellationToken cancellation)
+        CancellationToken cancellation, AssetSource? model = null)
     {
         cancellation.ThrowIfCancellationRequested();
         _cancellation = cancellation;
@@ -133,6 +141,7 @@ internal sealed class PackageBundle
         // Reserve all explicit paths first. Visiting each destination once terminates cycles.
         try
         {
+            if (model != null) IncludeSource("Selected model", model);
             while (_queue.TryDequeue(out var next)) Follow(next.Path, next.File);
             cancellation.ThrowIfCancellationRequested();
         }
@@ -142,6 +151,9 @@ internal sealed class PackageBundle
             _archives.Clear();
         }
     }
+
+    internal static PackageBundle PlanModel(GameProfile profile, TemplateService templates, AssetSource model) =>
+        new(profile, templates, [], true, default, model);
 
     internal static PackageBundle Plan(GameProfile profile, TemplateService templates,
         IEnumerable<GameFile> roots, bool includeDependencies, CancellationToken cancellation = default) =>
@@ -274,7 +286,7 @@ internal sealed class PackageBundle
             : AssetReferences.FindSource(_profile, reference, _resolver, _images);
         if (source == null)
         {
-            Warnings.Add($"{parent}: unresolved {reference.Kind} '{reference.Name}'.");
+            MissingReference($"{parent}: unresolved {reference.Kind} '{reference.Name}'.");
             return;
         }
         IncludeSource(parent, source);
@@ -371,7 +383,7 @@ internal sealed class PackageBundle
                 else if (ResolvePath(clips) is { } unloaded)
                     IncludeSource(skeleton, unloaded, clips: true);
             }
-            else Warnings.Add($"{path}: missing skeleton '{skeleton}'.");
+            else MissingReference($"{path}: missing skeleton '{skeleton}'.");
         }
         foreach (string shader in shaders.Distinct()) Resolve(path, new("shader", shader));
     }

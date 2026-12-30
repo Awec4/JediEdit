@@ -8,6 +8,21 @@ namespace JediEdit.Views;
 
 public partial class Ribbon : UserControl
 {
+    private void OnConflict(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenChecks(true);
+    private void OnPins(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenChecks(false);
+
+    private async void OpenChecks(bool search)
+    {
+        if (DataContext is not MainViewModel { GridProfile: not null } main || TopLevel.GetTopLevel(this) is not Window owner) return;
+        if (search && (main.HasUnsavedChanges || main.HasPendingEditorEdits))
+        {
+            main.ShowTransientStatus("Save or revert unsaved edits before starting a conflict search.");
+            return;
+        }
+        if (!search) main.CommitPendingEditorEdits();
+        await new AssetChecksDialog(main, search).ShowDialog(owner);
+    }
+
     private async void OnExportPackage(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm || TopLevel.GetTopLevel(this) is not Window owner) return;

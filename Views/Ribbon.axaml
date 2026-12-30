@@ -67,6 +67,14 @@
                 MinHeight="30" Margin="0,2,6,2" />
       </WrapPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,2,0,2" VerticalAlignment="Center">
+        <Button Content="Profile tools" MinHeight="30" IsEnabled="{Binding ActiveProfileSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Button.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Conflict search…" Click="OnConflict" />
+              <MenuItem Header="Check pinned assets…" Click="OnPins" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
         <Button Name="HelpButton" Content="Help" MinHeight="30"
                 ToolTip.Tip="Glossary, keyboard shortcuts and profile field notes">
           <Button.Flyout>

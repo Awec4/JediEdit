@@ -79,10 +79,13 @@
                     <TextBlock Text="{Binding Code}" Classes="severityLabel" />
                     <Button Classes="locationButton" Content="{Binding Location}"
                             AutomationProperties.Name="{Binding GoToLabel}"
-                            ToolTip.Tip="Show this location in the form or raw text (Enter)"
+                            ToolTip.Tip="Enter to jump to this location. Shift+Enter for a diagnostic example."
+                            AutomationProperties.HelpText="{Binding ExampleHint}"
                             Command="{Binding $parent[ItemsControl].DataContext.Main.JumpToDiagnosticCommand}"
                             CommandParameter="{Binding Issue}" />
                   </StackPanel>
+                  <Button Content="Example…" KeyboardNavigation.IsTabStop="False" Click="OnExample" IsEnabled="{Binding CanExample}"
+                          ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding ExampleHint}" />
                   <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                   <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanFix}">
                     <Button Content="{Binding FixLabel}"

@@ -1,0 +1,45 @@
+<Window Icon="/Assets/jedi-logo.ico" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:JediEdit.Views" xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.AssetChecksDialog" Width="940" Height="650" MinWidth="680" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <Grid Name="Body" Margin="18" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+    <ComboBox Name="Target" HorizontalAlignment="Stretch" AutomationProperties.Name="Asset to check" />
+    <TextBlock Grid.Row="1" Name="Status" TextWrapping="Wrap" MaxHeight="86" />
+    <Grid Name="Setup" Grid.Row="2" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+      <TextBlock Text="Loose files stay loaded. Select Always or enter the same group name for packages to test together. Leave other groups blank." TextWrapping="Wrap" />
+      <ScrollViewer Grid.Row="1"><StackPanel Name="Packages" Spacing="5" /></ScrollViewer>
+      <Button Grid.Row="2" Content="Start search" Click="OnStart" />
+    </Grid>
+    <Grid Name="Trial" Grid.Row="2" RowDefinitions="*,Auto" ColumnDefinitions="2*,3*" ColumnSpacing="12" RowSpacing="10" IsVisible="False">
+      <TextBox Name="Paths" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Test files in load order" />
+      <Panel Grid.Column="1">
+        <views:PreviewPane Name="Player" Compact="True" IsVisible="False" />
+        <Grid Name="ModelArea" RowDefinitions="*,Auto" x:DataType="vm:ModelPreviewViewModel">
+          <views:PreviewViewport Model="{Binding Preview}" AutomationProperties.Name="Trial model" Focusable="True" />
+          <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" />
+        </Grid>
+      </Panel>
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+        <Button Name="Back" Content="Back" Click="OnBack" />
+        <StackPanel Name="Answers" Orientation="Horizontal" Spacing="8">
+          <Button Content="Good" Click="OnGood" />
+          <Button Content="Bad" Click="OnBad" />
+          <Button Content="Cannot tell" Click="OnUnknown" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    <Grid Name="Pins" Grid.Row="2" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Name="PinButton" Content="Pin selected asset" Click="OnPin" />
+        <Button Content="Check pinned assets" Click="OnCheck" />
+      </StackPanel>
+      <ListBox Grid.Row="1" Name="Results" AutomationProperties.Name="Pinned asset changes" ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+        <Button Content="Accept selected" Click="OnAccept" />
+        <Button Content="Accept all" Click="OnAcceptAll" />
+        <Button Content="Unpin selected" Click="OnRemove" />
+      </StackPanel>
+    </Grid>
+    <Button Grid.Row="3" HorizontalAlignment="Right" Content="Close" IsCancel="True" Click="OnClose" />
+  </Grid>
+</Window>

@@ -84,6 +84,9 @@ public sealed class DiagnosticIssueProxy
 
     public string Message => Issue.Message;
 
+    public bool CanExample => IssueExample.Local(Issue);
+    public string ExampleHint => IssueExample.UnsupportedReason(Issue) ??
+        "Shift+Enter on the location opens a single-file example";
     public bool CanFix => !IsGroupHeader && Issue.FixKind != DiagnosticFixKind.None;
 
     public bool HasRelated => Issue.Related != null;

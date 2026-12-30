@@ -379,6 +379,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProfileSettings> Profiles { get; } = new();
 
     public ProfileSettings? ActiveProfileSettings => _activeProfile?.Settings;
+    internal TemplateService Templates => _templateService;
     internal GameProfile? GridProfile => _activeProfile;
 
     public ReactiveCommand<RxVoid, RxVoid> NewProfileCommand { get; }
@@ -950,6 +951,9 @@ public sealed partial class MainViewModel : ViewModelBase
             done.SetResult();
         }
     }
+
+    internal bool HasPendingEditorEdits => Form?.HasPendingEdits == true ||
+        (SelectedRow is { } row && IsRawEditableFor(row) && Editor.Text is { } text && text != row.Entry.File.CurrentText);
 
     /// <summary>Commits both pending form field edits and pending raw-editor
     /// text. Called before close checks and profile switches, since normal
