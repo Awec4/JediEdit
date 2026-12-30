@@ -23,7 +23,7 @@
     <DataTemplate x:Key="DuplicateBadge" x:DataType="vm:EntryRowViewModel">
       <Button Classes="duplicate" Classes.winner="{Binding IsWinner}"
               Classes.shadowed="{Binding IsShadowed}" Classes.conflict="{Binding HasConflict}"
-              IsVisible="{Binding HasDuplicates}" Content="{Binding DuplicateDisplay}"
+              IsVisible="{Binding ShowBadge}" Content="{Binding DuplicateDisplay}"
               ToolTip.Tip="{Binding DuplicateTooltip}" Click="OnDuplicateClick"
               Cursor="Hand" Padding="7,1" Margin="4,2" MinHeight="22" CornerRadius="6"
               FontSize="12" VerticalAlignment="Center" />
@@ -107,15 +107,22 @@
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
       <TextBox Grid.Column="0" Name="FilterBox" AutomationProperties.Name="Filter by name"
                PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
-      <ComboBox Grid.Column="1" ItemsSource="{Binding RowFilters}"
-                SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
-                AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:RowFilter">
-            <TextBlock Text="{Binding Label}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <ComboBox ItemsSource="{Binding RowFilters}"
+                  SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
+                  AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RowFilter">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <NumericUpDown IsVisible="{Binding ShowSimilarityThreshold}" Minimum="70" Maximum="99"
+                       FormatString="0'%'" Increment="1" Width="84" Margin="4,0,0,0"
+                       AutomationProperties.Name="Minimum similarity percent"
+                       ToolTip.Tip="Minimum similarity for near duplicates across the profile"
+                       Value="{Binding SimilarityThreshold, Mode=TwoWay}" />
+      </StackPanel>
       <Button Grid.Column="2" Name="SortButton" Content="Sort" Click="OnSortMenu"
               AutomationProperties.Name="Sort by, not sorted" ToolTip.Tip="Not sorted"
               VerticalAlignment="Stretch" Margin="6,0,0,0" />

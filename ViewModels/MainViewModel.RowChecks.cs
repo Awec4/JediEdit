@@ -45,6 +45,7 @@ public sealed partial class MainViewModel
         var known = new Dictionary<(GameFile, int), EntryRowViewModel>();
         foreach (var row in previous ?? []) known.TryAdd((row.Entry.File, row.Entry.BlockIndex), row);
 
+        var copied = new List<(EntryRowViewModel Row, EntryRowViewModel Old)>();
         var enums = _templateService.Enums.ForGame(profile.Kind);
         var resolveImage = profile.Textures.CreateScanProbe();
         GameFile? file = null;
@@ -64,6 +65,7 @@ public sealed partial class MainViewModel
             var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems,
                 () => profile.Effects(_templateService));
             rows.Add(row);
+            if (old != null) copied.Add((row, old));
             if (template == null)
             {
                 // A placeholder without a template still shows its load failure (AUD-07).
@@ -84,6 +86,29 @@ public sealed partial class MainViewModel
                 file.Revision);
         }
 
+        // Rebuilding creates fresh GameEntry instances, so carried-over similarity
+        // matches must be repointed at the new entries or they would reference rows
+        // that no longer exist. Matches into replaced files drop out here; the
+        // debounced scan that follows every rebuild recomputes them. Search matches
+        // are not carried: InstallRows ends any similar-entries view.
+        if (copied.Count > 0)
+        {
+            var byBlock = new Dictionary<(GameFile, int), GameEntry>();
+            foreach (var newRow in rows) byBlock.TryAdd((newRow.Entry.File, newRow.Entry.BlockIndex), newRow.Entry);
+            foreach (var (row, old) in copied)
+            {
+                if (old.Similarities.Count == 0) continue;
+                var remapped = new List<SimilarityMatch>();
+                foreach (var match in old.Similarities)
+                {
+                    if (byBlock.TryGetValue((match.Entry.File, match.Entry.BlockIndex), out var target) &&
+                        string.Equals(target.BlockPath, match.Entry.BlockPath, StringComparison.OrdinalIgnoreCase))
+                        remapped.Add(match with { Entry = target });
+                }
+                row.SetSimilarities(remapped);
+            }
+        }
+
         return rows;
     }
 
@@ -91,6 +116,7 @@ public sealed partial class MainViewModel
     private void StartRowChecks()
     {
         CancelRowChecks();
+        ScheduleSimilarityScan();
         if (_activeProfile is not { } profile || !_allRows.Any(r => r.IsPending)) return;
         _rowChecksCts = new CancellationTokenSource();
         SetCheckedPercent(0);
@@ -100,6 +126,8 @@ public sealed partial class MainViewModel
 
     private void CancelRowChecks()
     {
+        _scanCancellation?.Cancel();
+        _searchCancellation?.Cancel();
         // Not disposed: a superseded pass may still be reading its token.
         _rowChecksCts?.Cancel();
         _rowChecksCts = null;

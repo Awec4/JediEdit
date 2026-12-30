@@ -47,15 +47,25 @@ public static class KnownFormats
         return TextExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Binary extensions listed as read-only rows so maps can be browsed
+    /// among the loaded files. Their bytes are never loaded as text; the row only
+    /// carries the path, source and declared size (see GameFile.IsUnloadedBinary).</summary>
+    public static readonly string[] BrowsableBinaryExtensions = [".bsp"];
+
+    public static bool IsBrowsableBinaryFormat(string entryName)
+    {
+        return BrowsableBinaryExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>Extensions that never expose a structured form in the editor.</summary>
-    public static readonly string[] FormlessExtensions = [".txt", ".dat"];
+    public static readonly string[] FormlessExtensions = [".txt", ".dat", ".bsp"];
 
     /// <summary>Structured file names that opt back into forms and raw editing
     /// even though their extension is formless/read-only by default.</summary>
     public static readonly string[] StructuredDatFiles = ["items.dat", "weapons.dat"];
 
     /// <summary>Extensions whose raw text is intentionally read-only.</summary>
-    public static readonly string[] ReadOnlyRawExtensions = [".dat"];
+    public static readonly string[] ReadOnlyRawExtensions = [".dat", ".bsp"];
 
     public static bool HasStructuredDatForm(string entryName)
     {

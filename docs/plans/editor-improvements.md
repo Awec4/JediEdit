@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01 and EDIT-01 to EDIT-03 are done. The remaining tasks can ship independently unless a prerequisite is listed. Start with EDIT-05 and EDIT-04, which are small and visible. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-03 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Start with EDIT-05 and EDIT-04, which are small and visible. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -208,7 +208,9 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | EDIT-13 | Ready | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
 | EDIT-14 | Proposed | S | EDIT-07 | Import and export `.mbwo` weapon overrides. Split from EDIT-07. See [open questions](#split-off-work). |
 | EDIT-15 | Proposed | M | EDIT-07 | Apply a preset to several entries at once. Split from EDIT-07. See [open questions](#split-off-work). |
-| EDIT-16 | Ready | S | — | List entries similar to the selected one, best match first. Split from EDIT-10. See [details](#edit-16-similar-entries). |
+| EDIT-17 | Done | M | — | [Index structured content](#edit-17-structural-similarity). |
+| EDIT-16 | Done | M | EDIT-17 | [Rank similar entries](#edit-16-similar-entries). |
+| EDIT-18 | Done | M | EDIT-17 | [Review near duplicates](#edit-18-near-duplicate-review). |
 
 ### EDIT-07 Form presets
 
@@ -330,20 +332,41 @@ for that row and loses the list. Next and previous need a list that survives sel
 Excluded: jumping to the form field and canceling outdated scans
 ([PERF-04](platform-maintenance.md#perf-04-searches)).
 
+### EDIT-17 Structural similarity
+
+- [x] Cache parsed snapshots of edited files and definitions, index shared fields by format.
+- [x] Ignore filenames and formatting. Preserve unknown fields, repeated values and ordered stages.
+- [x] Test equivalence, changed and missing fields, weak evidence and cache invalidation.
+
+[EntrySimilarityTests](../../JediEdit.Tests/EntrySimilarityTests.cs) verifies revision changes,
+ordered shader stages, repeated unknown keys, differently named NPC definitions and
+the automatic evidence threshold on synthetic files.
+
 ### EDIT-16 Similar entries
 
-Reuse the temporary list behind **Show related files**, which already returns to the
-previous filters and selection with **Esc**.
-
-- [ ] Add **Show similar entries** to the row menu for `.mbch`. Also open the menu for
-  unchanged rows without duplicates, which have none today.
-- [ ] Score the same class, the same model, shared weapons and similar names. Read
-  weapons from parsed copies in the background. Show the reasons, for example "same
-  model, 3 shared weapons", and keep the weights in one place.
-- [ ] Show at most 20 entries, best first with a stable order for ties. List shadowed
+- [x] Add **Show similar entries** to the row menu across text formats, including unchanged rows.
+- [x] Rank by structural similarity in the background and explain matches with field counts.
+- [x] Show at most 20 matches, best first with a stable order for ties. List shadowed
   copies of one entry once, through the winner.
-- [ ] Test entries with the same name but different content, identical copies, no match,
+- [x] Test entries with the same name but different content, identical copies, no match,
   a changed selection during the search, and return to the previous list.
+
+EntrySimilarityTests covers ranking, the 20-result limit and restoration of filters.
+The headless [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.cs)
+exercise selection cancellation and Esc in the temporary grid.
+
+### EDIT-18 Near duplicate review
+
+- [x] Flag high-confidence matches across a profile at an adjustable 95% default.
+- [x] Filter equivalent and near matches, explain scores and reuse Compare.
+- [x] Verify edits, exact copies, winners and shadowed entries remain independent of similarity.
+
+EntrySimilarityTests checks an inclusive 95% boundary, mixed exact and equivalent groups,
+read-only comparison, override priority and removal after an unsaved edit. The headless
+grid test changes the threshold from 95% to 80% and verifies the resulting rows.
+The cutoff lasts for the session. Verification for EDIT-17, EDIT-16 and EDIT-18
+with `./tools/test.ps1 -Full` passed all 2,146 tests with no skips. UI checks
+ran in Avalonia headless mode. No manual desktop check was performed.
 
 ### Split-off work
 

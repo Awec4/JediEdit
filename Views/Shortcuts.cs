@@ -79,7 +79,7 @@ public static class Shortcuts
             Mac = ("Cmd+[", Key.OemOpenBrackets, KeyModifiers.Meta)
         },
         new(Focused, "Up / Down", "File list: select another file"),
-        new(Focused, "Menu key / Shift+F10", "File list: open the menu for a changed or duplicated file"),
+        new(Focused, "Menu key / Shift+F10", "Open the file menu, including Show similar entries. Esc restores the previous list."),
         new(Focused, "Enter", "Sort button: choose a column and direction"),
         new(Focused, "Alt+Down / F4", "Dropdown: show every option"),
         new(Focused, "Left / Right", "Pane divider: resize the panes"),

@@ -65,6 +65,14 @@ public sealed partial class GameFile
     public string? UnavailableReason { get; internal set; }
     public bool IsUnavailable => UnavailableReason != null;
 
+    /// <summary>True for a browsable binary entry (.bsp) whose bytes were deliberately
+    /// not loaded: it appears in the file list so compiled maps can be browsed among
+    /// the loaded files, but it is never parsed, indexed as text, or edited, and it is
+    /// not an error (unlike <see cref="IsUnavailable"/>). <see cref="RawBytes"/> is empty;
+    /// <see cref="DeclaredSize"/> holds the source size, and saving copies the source
+    /// member or loose file unchanged.</summary>
+    public bool IsUnloadedBinary { get; internal set; }
+
     /// <summary>Size of the source member or loose file. Equals the loaded length except
     /// for unavailable placeholders, whose <see cref="RawBytes"/> are empty.</summary>
     public long DeclaredSize { get; internal set; }
@@ -80,7 +88,7 @@ public sealed partial class GameFile
 
     /// <summary>Lazy text sanity check; false for binary/non-text payloads.</summary>
     public bool IsTextContent =>
-        _isTextContent ??= EncodingDetector.IsTextContent(Encoding, BomLength, RawBytes);
+        _isTextContent ??= !IsUnloadedBinary && EncodingDetector.IsTextContent(Encoding, BomLength, RawBytes);
 
     /// <summary>Load sequence within the profile, assigned by GameProfile.AddFile.
     /// Breaks duplicate ties within a rank (loose files: later-loaded wins).</summary>
@@ -237,6 +245,13 @@ public sealed partial class GameFile
         {
             throw new InvalidOperationException(
                 $"Text was not loaded: {UnavailableReason}. Repair or reload the source before saving this file.");
+        }
+
+        if (IsUnloadedBinary)
+        {
+            throw new InvalidOperationException(
+                "Compiled map bytes are not loaded, so this file cannot be written from the editor. " +
+                "Export the original from Assets, or save the source archive, which copies it unchanged.");
         }
 
         if (!_editedSinceLoad)

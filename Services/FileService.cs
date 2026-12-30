@@ -58,6 +58,20 @@ public sealed class FileService
             if (member.IsDirectory) continue;
             files++;
 
+            // Browsable binary (.bsp): list the map without reading its bytes, so it
+            // neither uses the text budget nor becomes a not-loaded error.
+            if (KnownFormats.IsBrowsableBinaryFormat(entry.FullName))
+            {
+                textFiles.Add(new GameFile([], entry.FullName, pk3Path, null, 0)
+                {
+                    ArchiveIndex = i,
+                    SourceStamp = stamp,
+                    DeclaredSize = entry.Length,
+                    IsUnloadedBinary = true
+                });
+                continue;
+            }
+
             if (!KnownFormats.IsTextFormat(entry.FullName))
             {
                 continue;
@@ -197,6 +211,30 @@ public sealed class FileService
                 continue;
             }
 
+            // Browsable binary (.bsp): list the map without reading its bytes.
+            if (KnownFormats.IsBrowsableBinaryFormat(path))
+            {
+                long binaryLength;
+                try
+                {
+                    binaryLength = new FileInfo(path).Length;
+                }
+                catch (Exception ex) when (failures != null && ex is (IOException or UnauthorizedAccessException))
+                {
+                    failures.Add($"{Path.GetFileName(path)}: {ex.Message}");
+                    continue;
+                }
+
+                accepted?.Add(path);
+                readPaths.Add(path);
+                loaded.Add(new GameFile([], LooseEntryName(path), null, path, 0)
+                {
+                    DeclaredSize = binaryLength,
+                    IsUnloadedBinary = true
+                });
+                continue;
+            }
+
             if (!KnownFormats.IsTextFormat(path))
             {
                 profile.RegisterLooseAsset(path);
@@ -300,8 +338,9 @@ public sealed class FileService
     internal static void IndexTextFile(GameProfile profile, GameFile file)
     {
         // An unavailable placeholder has no text to index; indexing its file name
-        // would suggest contents the game copy does not show us.
-        if (file.IsUnavailable) return;
+        // would suggest contents the game copy does not show us. A browsable binary
+        // entry (.bsp) likewise has no loaded text to index.
+        if (file.IsUnavailable || file.IsUnloadedBinary) return;
 
         switch (file.Extension)
         {
@@ -390,13 +429,14 @@ public sealed class FileService
         }
     }
 
-    /// <summary>Lists loose text files in a folder (non-recursive), for folder loading.</summary>
+    /// <summary>Lists loose text files and browsable binary files (.bsp) in a folder
+    /// (non-recursive), for folder loading.</summary>
     public static IReadOnlyList<string> EnumerateLooseTextFiles(string folder)
     {
         try
         {
             return Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
-                .Where(KnownFormats.IsTextFormat)
+                .Where(p => KnownFormats.IsTextFormat(p) || KnownFormats.IsBrowsableBinaryFormat(p))
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }

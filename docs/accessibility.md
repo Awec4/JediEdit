@@ -113,7 +113,7 @@ fixes are applied, **Cancel** stops after the current one.
 | Keys | Action |
 |---|---|
 | Up / Down | File list: select another file |
-| Menu key / Shift+F10 | File list: open the menu for a changed or duplicated file |
+| Menu key / Shift+F10 | Open the file menu, including Show similar entries. Esc restores the previous list. |
 | Enter | Sort button: choose a column and direction |
 | Alt+Down / F4 | Dropdown: show every option |
 | Left / Right | Pane divider: resize the panes |

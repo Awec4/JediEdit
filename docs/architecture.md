@@ -33,8 +33,10 @@ keep edits byte-stable.
   - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, team,
     and other asset names from archives and loaded files for autocomplete.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
-  - `KnownFormats` lists editable text extensions, the structured `.dat` file names
-    that opt into forms/raw editing (`items.dat`, `weapons.dat`), and `GameKind`.
+  - `KnownFormats` lists editable text extensions, browsable binary extensions
+    (`.bsp`, listed as read-only rows without loading their bytes), the structured
+    `.dat` file names that opt into forms/raw editing (`items.dat`, `weapons.dat`),
+    and `GameKind`.
 - **`Services/` — stateless or file-backed logic.**
   - `TemplateService` loads `Templates/formats/*.json` and resolves fields, enums,
     and dynamic-field patterns.
@@ -55,7 +57,9 @@ keep edits byte-stable.
     (16 MiB each, 512 MiB per archive) becomes an unavailable `GameFile` placeholder
     (JE5014) reported in `Pk3LoadResult.Failures`; it keeps its duplicate place but is
     never indexed or edited. Its bytes are empty, so check `IsUnavailable` before treating
-    them as contents. Only members that are read count toward the archive limit.
+    them as contents. Only members that are read count toward the archive limit. A `.bsp`
+    member instead becomes a browsable binary placeholder (`IsUnloadedBinary`): listed for
+    browsing with its declared size, never read, parsed or edited, and not an error.
   - `SaveService` writes loose copies/overwrites atomically and builds new pk3s. It throws
     when an edited file has no entry in the source pk3 or has text its encoding cannot
     store. Archive writes accept a token and `ArchiveProgress` (uncompressed bytes), one
@@ -203,6 +207,16 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
    their path and material override groups. Filters use these references
    without rereading files. An edit updates the old and new byte-length
    groups and any overrides affected by those changes.
+   `EntrySimilarity` separately caches fingerprints by file and revision.
+   The UI captures edited text before a worker parses private copies. The
+   worker indexes fields by format, scope and occurrence, starting with the
+   rarest shared fields until the unmatched remainder cannot reach the cutoff.
+   The score divides matching weight by combined distinct field-path weight.
+   Ordinary fields weigh four, names, descriptions and block/list headers one.
+   Order must also agree for equivalence. File and definition comparisons use
+   separate indexes. A debounced profile scan updates row badges and filters,
+   while a selected-row search uses a 70% cutoff and shows up to 20 results.
+   Neither pass mutates documents or override groups.
    The Duplicates tab builds details only while selected. The comparison
    dialog runs `FileComparison` on demand on a worker thread. It trims matching
    prefixes and suffixes, uses longest common subsequences for small spans,

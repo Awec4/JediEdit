@@ -25,6 +25,9 @@ public sealed partial class MainViewModel
         var file = comparison.Target;
         if (file is { IsUnavailable: true })
             throw new InvalidOperationException($"Text was not loaded: {file.UnavailableReason}. Nothing was reverted.");
+        if (file is { IsUnloadedBinary: true })
+            throw new InvalidOperationException(
+                "Compiled map (.bsp) bytes are not loaded. Nothing was reverted; export the original from Assets instead.");
         if (file == null || _activeProfile?.Files.Contains(file) != true || file.CurrentText != comparison.Current)
             throw new InvalidOperationException("The file has changed. Reopen the comparison before reverting.");
 

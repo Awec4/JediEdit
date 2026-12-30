@@ -224,12 +224,13 @@ active. Additional files can be added at any time.
 Use the ribbon buttons:
 
 - **Open pk3(s)** — add one or more `.pk3` archives. Every recognized text entry
-  becomes an editable row; all archive entries also feed the asset index for
+  becomes an editable row, and every compiled map (`.bsp`) becomes a read-only
+  row for browsing; all archive entries also feed the asset index for
   autocomplete.
 - **Open File(s)…** — add loose files. Choose the all-files filter for other
-  formats. Files without text rows are available under **Assets…**.
-- **Open Folder…** — add the recognized text files in the chosen folder
-  (top level only, not recursive).
+  formats. Files without rows are available under **Assets…**.
+- **Open Folder…** — add the recognized text files and compiled maps (`.bsp`) in
+  the chosen folder (top level only, not recursive).
 
 Opening the same path again refreshes it from disk. For a pk3, this includes
 new, changed, and removed entries. If any files being refreshed have unsaved
@@ -244,6 +245,12 @@ Selecting another row never prompts and never discards pending edits.
 Recognized text extensions: `.mbch`, `.mbtc`, `.npc`, `.veh`, `.sab`, `.jkb`,
 `.scl`, `.team`, `.siege`, `.wpn`, `.itm`, `.vwp`, `.efx`, `.shader`, `.mtr`, `.dat`,
 `.ent`, `.cfg`, `.txt`.
+
+Compiled maps are listed too: every `.bsp` in a loaded pk3 or opened loose file
+appears as a read-only `.bsp` row, labeled winner or shadowed like any other
+file. Its bytes are not loaded or edited, and it is not reported as an error;
+saving copies it unchanged. Use **Assets…** to export, replace or inspect the
+original bytes, or choose **Open in editor** there to select its row.
 
 A text member over 16 MiB, past the 512 MiB of text read from one archive, or damaged
 does not stop the rest of the archive from loading. It appears as a **Not loaded**
@@ -435,9 +442,30 @@ Hover to see matching locations. The comparison includes edits, whitespace,
 line endings and any byte-order mark. Different files named `modeldata.cfg`
 in separate model folders stay unmarked.
 
+JediEdit also checks for **near duplicates** in the background after loading
+or editing files. Choose **Near duplicates** in the filter dropdown to set
+the minimum similarity for this session (70–99%, initially 95%). **Equivalent**
+means the parsed fields match in order despite differences such as comments,
+indentation or line endings. Byte-identical files keep their exact-copy label.
+These suggestions never change which file wins or what gets saved.
+
+Right-click a text row and choose **Show similar entries** to see up to 20
+matches scoring at least 70%, strongest first. This search includes small
+entries and exact copies and skips shadowed candidates. Hover over a score
+for matching, changed and unpaired field counts. Click the score to compare
+against the starting row. **Esc** returns to your list.
+
+Scores compare fields in the same format, including nested blocks, repeated
+keys and unknown properties. Filenames carry no weight. Names and descriptions
+carry less weight than ordinary fields. Automatic checks require four matching
+fields including two ordinary values beyond empty, 0 or 1. Files containing
+multiple definitions are checked both as a whole (shown on the first row)
+and by definition. Review the differences before deciding whether two entries
+are interchangeable.
+
 Click a badge or right-click a flagged row and choose **Show related files**.
 The grid temporarily ignores the file type, search and dropdown filters. It
-shows the selected entry, identical copies and direct overrides, including
+shows the selected entry, similar entries, identical copies and direct overrides, including
 competing shader definitions. Select any row to inspect it. Use **Clear** or
 press **Esc** to return to your previous list and selection. If a dropdown or menu
 is open, **Esc** closes that first.
@@ -448,10 +476,12 @@ Use the dropdown next to the search box to narrow the current list.
 | --- | --- |
 | All duplicates | Every row with a duplicate badge |
 | Identical contents | Files with at least one byte-identical copy |
+| Equivalent contents | Entries with a parsed match outside their exact-copy group |
+| Near duplicates | Entries with a non-equivalent match at or above the current threshold |
 | Overrides | Winners and shadowed entries, including identical copies |
 | Conflicting overrides | All competing entries in a group whose files differ |
 | Winners only / Shadowed only | The selected side of an override |
-| Unique files | Entries with neither exact copies nor overrides |
+| Unique files | Entries without a duplicate badge at the current threshold |
 
 Click the **Duplicates** count in the status bar to clear the other filters
 and show all flagged rows in the profile. The count covers grid rows, so a
@@ -1279,6 +1309,7 @@ Balance**.
   binding for `WP_*Flags` blocks is not implemented.
 - Grid filtering covers extension, name substring, unsaved edits and duplicate
   status. Advanced filter queries are unavailable.
-- Map linkage is shown as **Used by maps** in the form; there is no map browser
-  or "show only classes used on this map" filter yet.
+- Map linkage is shown as **Used by maps** in the form, and compiled maps
+  (`.bsp`) can be browsed as read-only rows, but there is no
+  "show only classes used on this map" filter yet.
 

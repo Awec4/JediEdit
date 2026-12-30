@@ -64,13 +64,21 @@ public sealed partial class SaveService
 
     /// <summary>A placeholder has no loaded text to write (AUD-07); writing its empty
     /// bytes would silently replace the source, so every save of the file itself is
-    /// refused. Copying the source member through a pk3 save stays possible.</summary>
+    /// refused. Copying the source member through a pk3 save stays possible. The same
+    /// applies to a browsable binary (.bsp), whose bytes are deliberately not loaded.</summary>
     private static void RefuseUnavailable(GameFile file)
     {
         if (file.IsUnavailable)
         {
             throw new InvalidOperationException(
                 $"Text was not loaded: {file.UnavailableReason}. Nothing was saved; repair or reload the source first.");
+        }
+
+        if (file.IsUnloadedBinary)
+        {
+            throw new InvalidOperationException(
+                "Compiled map bytes are not loaded. Nothing was saved; export the original from Assets, " +
+                "or save the source archive, which copies it unchanged.");
         }
     }
 

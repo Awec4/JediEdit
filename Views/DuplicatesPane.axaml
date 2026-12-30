@@ -28,7 +28,7 @@
           <DataTemplate x:DataType="vm:DuplicateItem">
             <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="8,10">
               <StackPanel Spacing="5">
-                <TextBlock Text="{Binding Relationship}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Relationship}" TextWrapping="Wrap" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                 <SelectableTextBlock Text="{Binding Location}" TextWrapping="Wrap" FontSize="12"
                                      Foreground="{DynamicResource FgSecondary}" />

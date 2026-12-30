@@ -85,7 +85,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
         token.ThrowIfCancellationRequested();
         var a = left.File;
         var b = right.File;
-        if (a.IsUnavailable || b.IsUnavailable) return CannotCompare(a, b);
+        if (a.IsUnavailable || b.IsUnavailable || a.IsUnloadedBinary || b.IsUnloadedBinary) return CannotCompare(a, b);
         if (a == b && a.IsTextContent && left.ResolveBlock() is { } first && right.ResolveBlock() is { } second)
         {
             string leftText = first.RawText;
@@ -100,7 +100,7 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     public static FileComparison CompareOriginal(GameFile file, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        if (file.IsUnavailable) return CannotCompare(file, file);
+        if (file.IsUnavailable || file.IsUnloadedBinary) return CannotCompare(file, file);
         if (!file.IsTextContent) return CompareBytes(file, file.RawBytes, file, file.ComparisonBytes, token);
         var original = file.Encoding.GetString(file.RawBytes, file.BomLength, file.RawBytes.Length - file.BomLength);
         var current = file.CurrentText;
@@ -115,11 +115,17 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     // A placeholder has no bytes; comparing them would call unknown contents identical or empty.
     private static FileComparison CannotCompare(GameFile a, GameFile b)
     {
-        string reason = a.UnavailableReason ?? b.UnavailableReason!;
-        return new(new(Side(a), []), new(Side(b), []), $"Cannot compare · Text not loaded: {reason}", []) { NotLoaded = true };
+        string reason = a.UnavailableReason ?? b.UnavailableReason ?? "binary (.bsp) contents are not loaded";
+        string status = a.IsUnavailable || b.IsUnavailable
+            ? $"Cannot compare · Text not loaded: {reason}"
+            : $"Cannot compare · {reason}";
+        return new(new(Side(a), []), new(Side(b), []), status, []) { NotLoaded = true };
 
         static string Side(GameFile file) => file.IsUnavailable
-            ? $"Not loaded · {file.DeclaredSize:N0} bytes" : Metadata(file, file.ComparisonBytes);
+            ? $"Not loaded · {file.DeclaredSize:N0} bytes"
+            : file.IsUnloadedBinary
+                ? $"Binary, not loaded · {file.DeclaredSize:N0} bytes"
+                : Metadata(file, file.ComparisonBytes);
     }
 
     private static FileComparison CompareBytes(GameFile a, byte[] leftBytes, GameFile b, byte[] rightBytes,

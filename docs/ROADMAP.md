@@ -9,8 +9,8 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 37 tasks whose plan status is Ready are listed here. Each was checked
-against its plan table: 34 have no prerequisite task and EDIT-12, EDIT-13
+All 33 tasks whose plan status is Ready are listed here. Of these, 30
+have no prerequisite task and EDIT-12, EDIT-13
 and AUD-12 depend only on tasks already marked Done. No task is currently
 marked In progress. Sequencing notes in the plans still apply: start the
 editor work with EDIT-05 and EDIT-04, and follow the
@@ -33,7 +33,11 @@ AUD-12 is unblocked.
 | [EDIT-10](plans/editor-improvements.md#edit-10-combined-filters) | M | Combine filters for class, model, origin and map. |
 | [EDIT-11](plans/editor-improvements.md#edit-11-randomizer) | M | Preview random class values under a power cap; cancel without changes. |
 | [EDIT-13](plans/editor-improvements.md#edit-13-reference-occurrences) | M | Step through every occurrence of a reference, including two in one block. |
-| [EDIT-16](plans/editor-improvements.md#edit-16-similar-entries) | S | List entries similar to the selected one, best match first. |
+
+Completed duplicate review work is recorded in the editor plan under
+[EDIT-17](plans/editor-improvements.md#edit-17-structural-similarity),
+[EDIT-16](plans/editor-improvements.md#edit-16-similar-entries) and
+[EDIT-18](plans/editor-improvements.md#edit-18-near-duplicate-review).
 
 ### Format coverage
 

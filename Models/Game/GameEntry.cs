@@ -181,7 +181,7 @@ public static class DuplicateResolver
         var rows = entries.ToLookup(e => e.File);
         var overrides = new HashSet<OverrideGroup>();
         foreach (var size in rows.GroupBy(group =>
-                     group.Key.IsUnavailable ? UnknownLength : group.Key.ComparisonBytes.Length))
+                     group.Key.IsUnavailable || group.Key.IsUnloadedBinary ? UnknownLength : group.Key.ComparisonBytes.Length))
         {
             foreach (var group in size)
             {
@@ -197,7 +197,8 @@ public static class DuplicateResolver
                 }
             }
 
-            // The contents of files that were not loaded are unknown, so they match nothing.
+            // The contents of files that were not loaded (unavailable placeholders and
+            // browsable binary entries) are unknown, so they match nothing.
             if (size.Key == UnknownLength || size.Count() < 2) continue;
             foreach (var matches in size.GroupBy(group => group.Key, ContentComparer.Instance))
             {

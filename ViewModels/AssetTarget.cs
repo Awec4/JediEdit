@@ -23,7 +23,8 @@ public sealed record AssetTarget(AssetEditorKind Kind, string Reason, GameFile? 
     {
         string path = row.GamePath;
         bool model = AssetIndex.IsPreviewModel(path);
-        if (!model && !KnownFormats.IsTextFormat(path)) return Inspect("There is no other editor for this file type.");
+        if (!model && !KnownFormats.IsTextFormat(path) && file is not { IsUnloadedBinary: true })
+            return Inspect("There is no other editor for this file type.");
         if (row.Ambiguous) return Inspect("Several members of this PK3 share the path.");
         if (hasChanges) return new(AssetEditorKind.Blocked, "Save or revert staged changes first.");
         if (profile == null || !IsLoaded(row.Member, profile))
@@ -33,6 +34,12 @@ public sealed record AssetTarget(AssetEditorKind Kind, string Reason, GameFile? 
         {
             if (file is { IsUnavailable: true })
                 return Inspect($"Text was not loaded: {file.UnavailableReason}. The inspector shows the original bytes read-only.");
+
+            // A browsable binary (.bsp) has a read-only row in the main window.
+            if (file is { IsUnloadedBinary: true })
+                return fileHasRow
+                    ? new(AssetEditorKind.Text, "Opens in the main window.", file)
+                    : Inspect("The main window has no row for this file.");
 
             return file is { IsTextContent: true } && fileHasRow
                 ? new(AssetEditorKind.Text, "Opens in the main window.", file)

@@ -57,10 +57,46 @@ public sealed class EntryRowViewModel : ViewModelBase
     public string Origin { get => _origin; private set => this.RaiseAndSetIfChanged(ref _origin, value); }
 
     private string _duplicateDisplay;
-    public string DuplicateDisplay { get => _duplicateDisplay; private set => this.RaiseAndSetIfChanged(ref _duplicateDisplay, value); }
+    public string DuplicateDisplay
+    {
+        get => SearchMatch?.Label ?? (_duplicateDisplay, Similarities.Count) switch
+        {
+            (_, 0) => _duplicateDisplay,
+            ("", _) => $"{Similarities[0].Label} · {Similarities.Count}",
+            _ => $"{_duplicateDisplay} · {Similarities[0].Label}"
+        };
+        private set => this.RaiseAndSetIfChanged(ref _duplicateDisplay, value);
+    }
 
-    public string DuplicateTooltip => DuplicateDetails(Entry);
-    public bool HasDuplicates => Entry.HasDuplicates;
+    internal SimilarityMatch? SearchMatch { get; private set; }
+    internal IReadOnlyList<SimilarityMatch> Similarities { get; private set; } = [];
+
+    internal void SetSimilarities(IReadOnlyList<SimilarityMatch> matches)
+    {
+        if (Similarities.SequenceEqual(matches)) return;
+        Similarities = matches;
+        this.RaisePropertyChanged(nameof(HasDuplicates));
+        NotifyBadge();
+    }
+
+    internal void SetSearchMatch(SimilarityMatch? match)
+    {
+        SearchMatch = match;
+        NotifyBadge();
+    }
+
+    private void NotifyBadge()
+    {
+        this.RaisePropertyChanged(nameof(DuplicateDisplay));
+        this.RaisePropertyChanged(nameof(DuplicateTooltip));
+        this.RaisePropertyChanged(nameof(ShowBadge));
+        this.RaisePropertyChanged(nameof(AccessibleName));
+    }
+
+    public string DuplicateTooltip => SearchMatch?.Reason ?? string.Join("\n", Similarities.Take(5)
+        .Select(m => $"{m.Entry.DisplayName} · {m.Reason}").Prepend(DuplicateDetails(Entry)).Where(s => s.Length > 0));
+    public bool ShowBadge => HasDuplicates || SearchMatch != null;
+    public bool HasDuplicates => Entry.HasDuplicates || Similarities.Count > 0;
     public bool HasConflict => Entry.HasConflict;
     public bool IsWinner => Entry.IsDuplicateWinner;
 
@@ -336,6 +372,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         DuplicateDisplay = DuplicateLabel(Entry);
         this.RaisePropertyChanged(nameof(DuplicateTooltip));
         this.RaisePropertyChanged(nameof(HasDuplicates));
+        this.RaisePropertyChanged(nameof(ShowBadge));
         this.RaisePropertyChanged(nameof(HasConflict));
         this.RaisePropertyChanged(nameof(IsWinner));
         IsShadowed = Entry.IsShadowed;

@@ -6,6 +6,15 @@ All notable changes to JediEdit are documented here.
 
 ### Added
 
+- Compiled maps (`.bsp`) from loaded pk3s and loose files appear as read-only rows under a
+  `.bsp` tab, labeled winner or shadowed, so maps can be browsed in the file list. Their
+  bytes are not loaded or edited; saving copies them unchanged, and **Assets…** still
+  exports, replaces and inspects the originals.
+- **Near duplicates** are flagged in the background across the profile (95% minimum by default,
+  adjustable in the filter dropdown), with an **Equivalent contents** filter, match reasons showing
+  matching/changed/added fields, and **Show similar entries** in the row menu (best matches first,
+  at least 70%, up to 20; Esc returns to the previous list). These suggestions never change which
+  file wins or what gets saved.
 - Unreadable text members (over 16 MiB, past 512 MiB of text per archive, or damaged) no longer lose
   the whole archive: they load as a **Not loaded** placeholder that still wins duplicates, is listed
   in the load message, Assets browser and MCP responses, and copies unchanged (or refuses the save

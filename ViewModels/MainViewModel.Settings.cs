@@ -164,6 +164,7 @@ public sealed partial class MainViewModel
     {
         CancelRowChecks();
         UpdateProfileSettings(activeProfile);
+        ScheduleSimilarityScan();
         // M11: the power profile may have changed without a profile switch;
         // recompute the grid's Power column for every row (visible or not).
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();

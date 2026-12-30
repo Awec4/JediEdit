@@ -245,10 +245,12 @@ public sealed partial class MainViewModel
 
     private IEnumerable<EntryRowViewModel> FilteredRows()
     {
+        if (_similarRows != null) return _similarRows;
         if (_relatedAnchor != null)
         {
             var anchor = _relatedAnchor;
-            return _allRows.Where(r => r == anchor || anchor.Entry.IsRelatedTo(r.Entry));
+            var similar = anchor.Similarities.Select(m => m.Entry).ToHashSet();
+            return _allRows.Where(r => r == anchor || anchor.Entry.IsRelatedTo(r.Entry) || similar.Contains(r.Entry));
         }
 
         IEnumerable<EntryRowViewModel> rows = _allRows;
@@ -349,6 +351,7 @@ public sealed partial class MainViewModel
     /// caller that refreshes several files.</summary>
     private void RefreshFileRowValues(GameFile file, int editedBlock = -1, LoadErrorCheck.BlockIndex? index = null)
     {
+        _searchCancellation?.Cancel();
         var previous = _allRows.FirstOrDefault(r => ReferenceEquals(r.Entry.File, file));
         if (previous == null) return;
         int oldLength = previous.Entry.ComparedLength;
@@ -401,6 +404,7 @@ public sealed partial class MainViewModel
             row.Refresh();
         }
         RefreshDuplicateDetails();
+        ScheduleSimilarityScan();
         RefreshReferences();
     }
 

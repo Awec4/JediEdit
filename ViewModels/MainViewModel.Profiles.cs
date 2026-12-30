@@ -91,7 +91,7 @@ public sealed partial class MainViewModel
     private async Task OpenFolderAsync()
     {
         if (IsBusy || !await EnsureProfileAsync()) return;
-        string? folder = await InteractionHelper.PickFolderAsync("Open folder of text files");
+        string? folder = await InteractionHelper.PickFolderAsync("Open folder of text files and maps");
         if (folder == null) return;
 
         var profile = _activeProfile;
@@ -109,7 +109,7 @@ public sealed partial class MainViewModel
         if (!ReferenceEquals(profile, _activeProfile)) return;
         if (paths.Count == 0)
         {
-            StatusText = $"No text files found in {folder}";
+            StatusText = $"No text or map files found in {folder}";
             Announce(StatusText);
             return;
         }

@@ -76,11 +76,24 @@ public sealed partial class MainViewModel
                 ?? file.First();
             items.Add(new DuplicateItem(row, Relationship(row)));
         }
-        DuplicateItems = items.OrderByDescending(i => i.Row.IsWinner)
+        var ordered = items.OrderByDescending(i => i.Row.IsWinner)
             .ThenByDescending(i => i.Row.Entry.ContentKey == anchor.ContentKey).ToList();
+        if (selected.Similarities.Count > 0)
+        {
+            var rows = _allRows.ToDictionary(r => r.Entry);
+            foreach (var match in selected.Similarities)
+            {
+                var row = rows[match.Entry];
+                int existing = ordered.FindIndex(i => i.Row == row);
+                if (existing < 0) ordered.Add(new(row, match.Reason));
+                else ordered[existing] = new(row, $"{ordered[existing].Relationship} · {match.Reason}");
+            }
+        }
+        DuplicateItems = ordered;
 
         string Relationship(EntryRowViewModel row) =>
-            row.Entry.File.IsUnavailable || anchor.File.IsUnavailable ? "Contents not loaded" :
+            row.Entry.File.IsUnavailable || anchor.File.IsUnavailable ||
+            row.Entry.File.IsUnloadedBinary || anchor.File.IsUnloadedBinary ? "Contents not loaded" :
             row.Entry.ContentKey == anchor.ContentKey ? "Identical contents" : "Different contents";
     }
 }

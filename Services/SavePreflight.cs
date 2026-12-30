@@ -16,9 +16,11 @@ internal static class SavePreflight
         var list = files.ToList();
         // A placeholder has no text to write (AUD-07); its one problem replaces the
         // load errors an empty scan would invent.
-        var unavailable = list.Where(f => f.IsUnavailable)
-            .Select(f => $"{f.FileName} - text not loaded: {f.UnavailableReason} ({DiagnosticCodes.MemberNotLoaded})");
-        var available = list.Where(f => !f.IsUnavailable);
+        var unavailable = list.Where(f => f.IsUnavailable || f.IsUnloadedBinary)
+            .Select(f => f.IsUnavailable
+                ? $"{f.FileName} - text not loaded: {f.UnavailableReason} ({DiagnosticCodes.MemberNotLoaded})"
+                : $"{f.FileName} - compiled map (.bsp) bytes are not loaded; export the original from Assets instead ({DiagnosticCodes.MemberNotLoaded})");
+        var available = list.Where(f => !f.IsUnavailable && !f.IsUnloadedBinary);
         return unavailable
             .Concat(available
             .Select(f => (File: f, Template: templates.FindForFile(f.EntryPath)))

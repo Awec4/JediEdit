@@ -518,6 +518,37 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task SimilarEntries_ThresholdAndEscapeRestoreTheGrid() => Run(async () =>
+    {
+        const string body = "model storm\nhealth 100\narmor 50\nunknown a\nunknown b\n";
+        var (vm, window) = Open(Write("one.mbtc", body), Write("two.mbtc", body.Replace("100", "80")));
+        vm.SelectedRowFilter = RowFilter.Near;
+        Dispatcher.UIThread.RunJobs();
+        var input = Find<NumericUpDown>(Find<EntryGrid>(window));
+        Assert.True(input.IsVisible);
+        Assert.Equal(95m, input.Value);
+        input.SetCurrentValue(NumericUpDown.ValueProperty, (decimal?)80m);
+        await vm.SimilarityScan;
+        Assert.Equal(2, vm.Rows.Count);
+        var anchor = vm.Rows[0];
+        await vm.TrySelectRowAsync(anchor);
+        var pending = vm.ShowSimilarAsync(anchor);
+        await vm.TrySelectRowAsync(vm.Rows[1]);
+        await pending;
+        Assert.False(vm.IsShowingRelated);
+        await vm.TrySelectRowAsync(anchor);
+        await vm.ShowSimilarAsync(anchor);
+        Assert.True(vm.IsShowingRelated);
+        Find<DataGrid>(window, g => g.Name == "EntriesGrid").Focus();
+        Press(window, PhysicalKey.Escape);
+        Assert.False(vm.IsShowingRelated);
+        Assert.Same(anchor, vm.SelectedRow);
+        Assert.Same(RowFilter.Near, vm.SelectedRowFilter);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+    });
+
+    [Fact]
     public Task PaneTabAndFilterShortcuts_MoveFocus() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\n"), Write("b.mbtc", "name \"x\"\r\n"));

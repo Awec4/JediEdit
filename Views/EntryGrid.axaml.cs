@@ -204,7 +204,11 @@ public partial class EntryGrid : UserControl
 
     private async void OnDuplicateClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: EntryRowViewModel row }) await ShowRelatedAsync(row);
+        if (sender is not Button { DataContext: EntryRowViewModel row }) return;
+        if (row.SearchMatch != null && _vm is { SimilarAnchor: { } anchor } vm &&
+            TopLevel.GetTopLevel(this) is Window owner)
+            await new ComparisonDialog(vm, anchor.Entry, row.Entry).ShowDialog(owner);
+        else await ShowRelatedAsync(row);
     }
 
     private void OnGridContextRequested(object? sender, ContextRequestedEventArgs e)
@@ -219,7 +223,7 @@ public partial class EntryGrid : UserControl
             gridRow = EntriesGrid.GetVisualDescendants().OfType<DataGridRow>()
                 .FirstOrDefault(r => r.IsVisible && r.DataContext == row);
         }
-        if (row == null || (!row.HasDuplicates && !row.IsModified)) return;
+        if (row == null) return;
         var menu = new ContextMenu();
         if (fromKeyboard) menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
         if (row.HasDuplicates)
@@ -227,6 +231,16 @@ public partial class EntryGrid : UserControl
             var related = new MenuItem { Header = "Show related files" };
             related.Click += async (_, _) => await ShowRelatedAsync(row);
             menu.Items.Add(related);
+        }
+        if (!row.Entry.File.IsUnavailable && row.Entry.File.IsTextContent && _vm is { } model)
+        {
+            var similar = new MenuItem { Header = "Show similar entries" };
+            similar.Click += async (_, _) =>
+            {
+                if (!model.IsShowingRelated) _firstVisible = FirstVisibleRow();
+                await model.ShowSimilarAsync(row);
+            };
+            menu.Items.Add(similar);
         }
         if (row.IsModified && _vm is { } vm && TopLevel.GetTopLevel(this) is Window owner)
         {
@@ -238,6 +252,7 @@ public partial class EntryGrid : UserControl
             };
             menu.Items.Add(compare);
         }
+        if (menu.Items.Count == 0) return;
         menu.Open(gridRow ?? (Control)EntriesGrid);
         e.Handled = true;
     }
@@ -325,7 +340,7 @@ public partial class EntryGrid : UserControl
         }
 
         AddMeasuredColumn("origin", "Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
-        AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 84, 260);
+        AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 140, 260);
         AddMeasuredColumn("issues", "Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
     }
 

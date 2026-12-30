@@ -13,6 +13,8 @@ public sealed record RowFilter(string Label, Func<EntryRowViewModel, bool> Match
     public static readonly RowFilter Information = new("Information", r => r.HasInformation);
     public static readonly RowFilter MajorIssues = new("Major issues", r => r.HasMajorIssue);
     public static readonly RowFilter Duplicates = new("All duplicates", r => r.HasDuplicates);
+    public static readonly RowFilter Equivalent = new("Equivalent contents", r => r.Similarities.Any(m => m.Equivalent));
+    public static readonly RowFilter Near = new("Near duplicates", r => r.Similarities.Any(m => !m.Equivalent));
     public static readonly RowFilter Identical = new("Identical contents", r => r.Entry.IdenticalFileCount > 1);
     public static readonly RowFilter Overrides = new("Overrides", r => r.Entry.DuplicateCount > 1);
     public static readonly RowFilter Conflicts = new("Conflicting overrides", r => r.HasConflict);
@@ -28,7 +30,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<RowFilter> RowFilters { get; } =
     [
         RowFilter.All, RowFilter.Changed, RowFilter.MajorIssues, RowFilter.Information, RowFilter.Duplicates, RowFilter.Identical,
-        RowFilter.Overrides, RowFilter.Conflicts, RowFilter.Winners, RowFilter.Shadowed, RowFilter.Unique
+        RowFilter.Equivalent, RowFilter.Near, RowFilter.Overrides, RowFilter.Conflicts, RowFilter.Winners, RowFilter.Shadowed, RowFilter.Unique
     ];
 
     private RowFilter _rowFilter = RowFilter.All;
@@ -40,6 +42,7 @@ public sealed partial class MainViewModel
             if (value == null || value == _rowFilter) return;
             EndRelatedView();
             this.RaiseAndSetIfChanged(ref _rowFilter, value);
+            this.RaisePropertyChanged(nameof(ShowSimilarityThreshold));
             this.RaisePropertyChanged(nameof(ChangedOnlyFilter));
             ApplyFilter();
         }
@@ -65,6 +68,7 @@ public sealed partial class MainViewModel
         _extensionFilter = "All";
         _selectedFileTypeTab = FileTypeTabs.FirstOrDefault();
         _rowFilter = RowFilter.Duplicates;
+        this.RaisePropertyChanged(nameof(ShowSimilarityThreshold));
         this.RaisePropertyChanged(nameof(FilterText));
         this.RaisePropertyChanged(nameof(ExtensionFilter));
         this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
@@ -78,11 +82,13 @@ public sealed partial class MainViewModel
     private List<EntryRowViewModel>? _sortedRows;
     public bool IsShowingRelated => _relatedAnchor != null;
     public string RelatedTitle => _relatedAnchor == null ? string.Empty :
+        _similarRows != null ? $"Similar to {_relatedAnchor.Entry.DisplayName}  ·  {Rows.Count - 1} matches" :
         $"Related to {_relatedAnchor.Entry.DisplayName}  ·  {Rows.Count} entries";
 
     public async Task ShowRelatedAsync(EntryRowViewModel row)
     {
         if (!row.HasDuplicates || !Rows.Contains(row)) return;
+        ClearSearchMatches();
         if (!IsShowingRelated) _returnSelection = SelectedRow ?? row;
         _relatedAnchor = row;
         this.RaisePropertyChanged(nameof(IsShowingRelated));
@@ -107,6 +113,7 @@ public sealed partial class MainViewModel
 
     private void EndRelatedView()
     {
+        ClearSearchMatches();
         if (!IsShowingRelated) return;
         _relatedAnchor = null;
         _returnSelection = null;

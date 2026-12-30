@@ -137,6 +137,24 @@ public sealed class AssetTargetTests : TempFolderTests
     }
 
     [Fact]
+    public async Task BrowsableMapOpensItsMainWindowRow()
+    {
+        Pack("a.pk3", ("maps/a.bsp", [.."RBSP"u8, 0, 1]));
+        var vm = TestApp.CreateViewModel();
+        vm.SetActiveProfile(_profile);
+        vm.RebuildRows();
+        var browser = vm.CreateAssetBrowser();
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+
+        var target = await Choose(browser, r => r.GamePath == "maps/a.bsp");
+        Assert.Equal(AssetEditorKind.Text, target.Kind);
+        Assert.Same(_profile.Files.Single(f => f.EntryPath == "maps/a.bsp"), target.File);
+
+        await vm.OpenAssetAsync(target);
+        Assert.Equal(".bsp", vm.SelectedRow?.Extension);
+    }
+
+    [Fact]
     public async Task TextWithoutAMainWindowRowGoesToTheInspector()
     {
         Pack("a.pk3", ("notes.txt", "one"u8.ToArray()));
