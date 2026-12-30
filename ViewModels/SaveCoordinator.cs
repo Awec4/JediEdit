@@ -130,8 +130,8 @@ internal sealed class SaveCoordinator(
 
         if (report.ChangedSinceLoad &&
             !await confirm(
-                "Source archive changed",
-                $"{Path.GetFileName(file.SourcePk3Path!)} changed on disk since JediEdit loaded it. The files you edited are unchanged there, but other contents differ. The new pk3 will include the current on-disk contents.\n\n{file.SourcePk3Path}\n\nSave anyway?"))
+                "Save anyway",
+                $"{Path.GetFileName(file.SourcePk3Path!)} changed on disk since JediEdit loaded it. The files you edited are unchanged there, but other contents differ. The new pk3 will include the current on-disk contents.\n\n{file.SourcePk3Path}"))
         {
             return null;
         }
@@ -235,15 +235,15 @@ internal sealed class SaveCoordinator(
         if (files.Count == 1)
         {
             return await confirm(
-                "File has errors",
-                $"The file has {errors[0].Count} validation error(s) (see the Diagnostics tab). Save anyway?");
+                "Save anyway",
+                $"The file has {errors[0].Count} validation error(s) (see the Diagnostics tab).");
         }
 
         return await confirm(
-            "Files have errors",
+            "Save anyway",
             "Validation errors in the files going into the pk3:\n\n" +
             SavePreflight.FormatErrorCounts(errors) +
-            "\n\nSelect a file to see them in the Diagnostics tab. Save anyway?");
+            "\n\nSelect a file to see them in the Diagnostics tab.");
     }
 
     /// <summary>Refuses a save when any file it writes would crash the game or lose characters.</summary>

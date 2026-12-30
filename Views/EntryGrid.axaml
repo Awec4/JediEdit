@@ -17,7 +17,11 @@
                 ToolTip.Tip="{Binding MajorIssueTooltip}">
           <TextBlock Text="MAJOR" FontSize="11" FontWeight="Bold" Foreground="White" />
         </Border>
-        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="●" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"
+                   Classes="modified" IsVisible="{Binding IsModified}"
+                   ToolTip.Tip="Unsaved changes" />
+        <TextBlock Text="{Binding DisplayName}" ToolTip.Tip="{Binding DisplayName}"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
       </DockPanel>
     </DataTemplate>
     <DataTemplate x:Key="DuplicateBadge" x:DataType="vm:EntryRowViewModel">
@@ -36,6 +40,12 @@
     <Style Selector="DataGridCell" x:CompileBindings="False">
       <Setter Property="AutomationProperties.Name" Value="{Binding $self.Content.Text, Converter={x:Static views:EntryGrid.CellName}}" />
     </Style>
+    <Style Selector="DataGridCell">
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="DataGridCell TextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
     <Style Selector="DataGridCell.name" x:DataType="vm:EntryRowViewModel">
       <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
     </Style>
@@ -49,10 +59,20 @@
       <Setter Property="Margin" Value="0,0,6,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Warning is faint on the accent-tinted selection fill, so the dot turns primary there. -->
+    <Style Selector="TextBlock.modified">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+    </Style>
+    <Style Selector="DataGridRow:selected TextBlock.modified">
+      <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+    </Style>
     <Style Selector="Button.duplicate">
       <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.duplicate /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="Button.duplicate.winner">
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -153,12 +173,16 @@
                 ColumnHeaderHeight="32"
                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
-      <TextBlock Text="{Binding EmptyGridMessage}"
-                 IsVisible="{Binding !HasVisibleRows}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                 TextAlignment="Center" TextWrapping="Wrap" MaxWidth="280"
-                 Margin="16,24,16,16"
-                 Foreground="{DynamicResource FgSecondary}" />
+      <StackPanel IsVisible="{Binding !HasVisibleRows}" Spacing="12" Margin="16,24,16,16"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Text="{Binding EmptyGridMessage}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="280"
+                   Foreground="{DynamicResource FgSecondary}" />
+        <StackPanel Name="StartActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"
+                    IsVisible="{Binding HasNoProfile}">
+          <Button Content="New Profile…" Command="{Binding NewProfileCommand}" Classes="accent" />
+          <Button Content="Open pk3(s)…" Command="{Binding OpenPk3sCommand}" />
+        </StackPanel>
+      </StackPanel>
     </Panel>
   </Grid>
 </UserControl>

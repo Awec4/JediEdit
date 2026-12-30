@@ -63,6 +63,7 @@ public static class ThemeManager
         var palette = LoadPalette(theme.Id);
         if (palette != null)
         {
+            ThemeControlColors.AddTo(palette);
             dictionaries.Add(palette);
         }
     }

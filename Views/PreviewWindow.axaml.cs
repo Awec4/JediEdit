@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -16,6 +17,13 @@ public partial class PreviewWindow : Window
         InitializeComponent();
         Opened += (_, _) => Pane.FocusView();
         Closed += (_, _) => Pane.CancelLoading();
+        KeyDown += (_, e) =>
+        {
+            // An open dropdown consumes Escape first.
+            if (e.Handled || e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
+            e.Handled = true;
+            Close();
+        };
     }
 
     public PreviewWindow(SelectionPreviewViewModel selection) : this()

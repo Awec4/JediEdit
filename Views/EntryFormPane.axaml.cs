@@ -16,7 +16,12 @@ namespace JediEdit.Views;
 /// </summary>
 public partial class EntryFormPane : UserControl
 {
+    /// <summary>Below this height a long section strip takes the space of several fields.</summary>
+    private const double CompactHeight = 440;
+    private const int MinimumPickerSections = 9;
+
     private FormSubclassItemViewModel? _draggedSubclass;
+
     public EntryFormPane()
     {
         InitializeComponent();
@@ -27,6 +32,20 @@ public partial class EntryFormPane : UserControl
         // Bubbling lets text boxes show their own menu.
         AddHandler(ContextRequestedEvent, OnFormContextRequested, RoutingStrategies.Bubble);
         RegenerateButton.Click += OnRegenerateDescription;
+        SizeChanged += (_, _) => UpdateSectionPicker();
+        SectionTabs.Items.CollectionChanged += (_, _) => UpdateSectionPicker();
+    }
+
+    private void UpdateSectionPicker()
+    {
+        bool compact = Bounds.Height is > 0 and < CompactHeight && SectionTabs.ItemCount >= MinimumPickerSections;
+        if (compact == SectionPicker.IsVisible) return;
+        bool focused = SectionTabs.IsKeyboardFocusWithin || SectionPicker.IsKeyboardFocusWithin;
+        SectionPicker.IsVisible = compact;
+        SectionTabs.IsVisible = !compact;
+        if (!focused) return;
+        if (compact) SectionList.Focus();
+        else (SectionTabs.ContainerFromIndex(SectionTabs.SelectedIndex) ?? SectionTabs).Focus();
     }
 
     private void OnFormLostFocus(object? sender, RoutedEventArgs e)

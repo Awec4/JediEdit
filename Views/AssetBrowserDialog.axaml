@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        xmlns:views="clr-namespace:JediEdit.Views" xmlns:vm="clr-namespace:JediEdit.ViewModels"
         x:Class="JediEdit.Views.AssetBrowserDialog" x:DataType="vm:AssetBrowserViewModel"
         Icon="/Assets/jedi-logo.ico" Title="Assets" WindowStartupLocation="CenterOwner"
         Width="970" Height="710" MinWidth="760" MinHeight="550">
@@ -17,7 +17,7 @@
         <CheckBox Grid.Column="1" Content="Staged only" IsChecked="{Binding StagedOnly, Mode=TwoWay}" />
         <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" />
       </Grid>
-      <Grid Grid.Row="2" ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10" Margin="10,0,24,0">
+      <Grid Grid.Row="2" ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10" Margin="9,0">
         <TextBlock Text="Game path" FontWeight="SemiBold" />
         <TextBlock Grid.Column="1" Text="Source" FontWeight="SemiBold" />
         <TextBlock Grid.Column="2" Text="Size" HorizontalAlignment="Right" FontWeight="SemiBold" />
@@ -36,7 +36,7 @@
           <DataTemplate x:DataType="vm:AssetRow">
             <Grid ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10">
               <TextBlock Text="{Binding GamePath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GamePath}" />
-              <TextBlock Grid.Column="1" Text="{Binding Origin}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Member.Source}" />
+              <TextBlock Grid.Column="1" Text="{Binding Origin}" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding Member.Source}" />
               <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" />
               <TextBlock Grid.Column="3" Text="{Binding State}" />
             </Grid>
@@ -46,27 +46,29 @@
       <ScrollViewer Grid.Row="4" MaxHeight="105" MinHeight="50">
         <StackPanel>
           <TextBlock Text="{Binding Selected.GamePath}" TextWrapping="Wrap" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding Selected.Details}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Selected.Details, Converter={x:Static views:PathText.Wrapping}}" TextWrapping="Wrap" />
         </StackPanel>
       </ScrollViewer>
+      <!-- Changes to stage, then what to do with the selected file and the result. -->
       <WrapPanel Grid.Row="5" ItemSpacing="8" LineSpacing="8">
         <Button Content="Add file…" Click="OnAdd" IsEnabled="{Binding CanAdd}" />
+        <Button Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Delete…" Click="OnDelete" IsEnabled="{Binding CanEditPath}" />
-        <Button Content="Inspect…" Click="OnInspect" IsEnabled="{Binding CanInspect}" />
-        <Button Content="Open in editor" Click="OnOpen" IsEnabled="{Binding CanInspect}"
-                ToolTip.Tip="Text opens in the form or as raw text and models in the 3D preview. Everything else opens in the inspector." />
-        <Button Content="Edit model…" Click="OnEditModel" IsEnabled="{Binding CanEditModel}"
-                ToolTip.Tip="Edit the tags and damage regions of a vehicle GLM and stage the result" />
+        <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource BorderSubtle}" />
+        <Button Content="Revert" Click="OnRevert" IsEnabled="{Binding CanRevert}" />
+        <Button Content="Revert source…" Click="OnRevertSource" IsEnabled="{Binding CanSave}" />
       </WrapPanel>
       <Grid Grid.Row="6" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
-        <Button Content="Export original…" Click="OnExport" IsEnabled="{Binding CanExport}" />
-        <Button Grid.Column="1" Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
-        <Button Grid.Column="2" Content="Revert" Click="OnRevert" IsEnabled="{Binding CanRevert}" />
-        <Button Grid.Column="3" Content="Revert source…" Click="OnRevertSource" IsEnabled="{Binding CanSave}" />
-        <Button Grid.Column="5" Content="{Binding SaveLabel}" Click="OnSave" IsEnabled="{Binding CanSave}" />
-        <Button Grid.Column="6" Content="Close" Click="OnClose" />
+        <Button Content="Inspect…" Click="OnInspect" IsEnabled="{Binding CanInspect}" />
+        <Button Grid.Column="1" Content="Open in editor" Click="OnOpen" IsEnabled="{Binding CanInspect}"
+                ToolTip.Tip="Text opens in the form or as raw text and models in the 3D preview. Everything else opens in the inspector." />
+        <Button Grid.Column="2" Content="Edit model…" Click="OnEditModel" IsEnabled="{Binding CanEditModel}"
+                ToolTip.Tip="Edit the tags and damage regions of a vehicle GLM and stage the result" />
+        <Button Grid.Column="3" Content="Export original…" Click="OnExport" IsEnabled="{Binding CanExport}" />
+        <Button Grid.Column="5" Content="{Binding SaveLabel}" Classes="accent" Click="OnSave" IsEnabled="{Binding CanSave}" />
+        <Button Grid.Column="6" Content="Close" MinWidth="88" IsCancel="True" Click="OnClose" />
       </Grid>
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">

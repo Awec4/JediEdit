@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        xmlns:views="clr-namespace:JediEdit.Views" xmlns:vm="clr-namespace:JediEdit.ViewModels"
         x:Class="JediEdit.Views.AssetReviewDialog" x:DataType="vm:AssetReview"
         Icon="/Assets/jedi-logo.ico" Title="Review changes" WindowStartupLocation="CenterOwner"
         Width="860" Height="620" MinWidth="520" MinHeight="380">
@@ -17,7 +17,7 @@
         <DataTemplate DataType="vm:AssetReviewGroup">
           <StackPanel>
             <TextBlock Text="{Binding Heading}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Location}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Location, Converter={x:Static views:PathText.Wrapping}}" TextWrapping="Wrap" />
           </StackPanel>
         </DataTemplate>
         <DataTemplate DataType="vm:AssetReviewRow">
@@ -25,9 +25,9 @@
             <TextBlock Text="{Binding Operation}" TextWrapping="Wrap" />
             <StackPanel Grid.Column="1">
               <TextBlock Text="{Binding Paths}" FontWeight="SemiBold" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding ConflictText}" TextWrapping="Wrap" Foreground="{DynamicResource Danger}"
+              <TextBlock Text="{Binding ConflictText}" TextWrapping="Wrap" Classes="danger"
                          IsVisible="{Binding Conflict, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
+              <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Classes="secondary" />
             </StackPanel>
           </Grid>
         </DataTemplate>
@@ -35,12 +35,12 @@
     </ListBox>
     <TextBlock Grid.Row="1" Name="Problems" Text="{Binding ProblemText}" IsVisible="{Binding !CanSave}"
                TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
-    <TextBlock Grid.Row="2" Text="{Binding Notes}" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="2" Text="{Binding Notes}" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
     <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
       <Button Name="CompareText" Content="Compare text…" IsEnabled="False" Click="OnCompare"
               ToolTip.Tip="Compare the selected unsaved text with its original" />
-      <Button Grid.Column="2" Name="SaveButton" Content="Save" Classes="accent" IsEnabled="{Binding CanSave}" Click="OnSave" />
-      <Button Grid.Column="3" Content="Cancel" IsCancel="True" Click="OnCancel" />
+      <Button Grid.Column="2" Name="SaveButton" Content="Save" MinWidth="88" Classes="accent" IsEnabled="{Binding CanSave}" Click="OnSave" />
+      <Button Grid.Column="3" Content="Cancel" MinWidth="88" IsCancel="True" Click="OnCancel" />
     </Grid>
   </Grid>
 </Window>

@@ -311,6 +311,7 @@ public sealed partial class MainViewModel
         }
 
         this.RaisePropertyChanged(nameof(HasVisibleRows));
+        this.RaisePropertyChanged(nameof(HasNoProfile));
         this.RaisePropertyChanged(nameof(EmptyGridMessage));
         UpdateStatus();
     }

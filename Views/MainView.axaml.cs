@@ -24,8 +24,13 @@ public partial class MainView : UserControl
         {
             double height = e.NewSize.Height;
             ModelControls.MaxHeight = System.Math.Clamp(height - 300, height * .34, height * .5);
-            ModelWarnings.MaxHeight = System.Math.Min(108, height * .1);
             CameraHint.IsVisible = height >= 500;
+            UpdateModelOptions();
+        };
+        ModelOptions.IsCheckedChanged += (_, _) => UpdateModelOptions();
+        ModelViewport.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == PreviewViewport.ModelProperty) UpdateModelOptions();
         };
         ModelViewport.StatusChanged += status => ModelBackend.Text = status;
         ModelRenderer.ItemsSource = System.Enum.GetValues<GameRenderer>();
@@ -51,6 +56,19 @@ public partial class MainView : UserControl
         };
         DataContextChanged += (_, _) => HookViewModel();
         HookViewModel();
+    }
+
+    /// <summary>In a short pane the controls would leave the model a narrow strip, so they
+    /// wait behind Options. Without a model they stay, because they hold the loading and error text.</summary>
+    private void UpdateModelOptions()
+    {
+        const double roomForControls = 560;
+        bool focused = ModelControls.IsKeyboardFocusWithin;
+        ModelOptions.IsVisible = ModelViewport.Model != null && ModelArea.Bounds.Height < roomForControls;
+        ModelControls.IsVisible = !ModelOptions.IsVisible || ModelOptions.IsChecked == true;
+        // Hiding the focused control would drop keyboard focus altogether.
+        if (focused && !ModelControls.IsVisible) ModelOptions.Focus();
+        ModelWarnings.MaxHeight = System.Math.Min(108, ModelArea.Bounds.Height * (ModelControls.IsVisible ? .1 : .2));
     }
 
     private void ReplayModelEffects(object? sender, RoutedEventArgs e) => ModelViewport.ReplayEffects();

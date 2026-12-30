@@ -145,8 +145,8 @@ public sealed class BatchFixDialogViewModel : ViewModelBase
     }
 
     public string SummaryText => FixCount == 1
-        ? "1 safe fix. Unticking fixes leaves them for the single-fix button."
-        : $"{FixCount} safe fixes. Unticking fixes leaves them for the single-fix button.";
+        ? "1 safe fix. Clear its check box to skip it."
+        : $"{FixCount} safe fixes. Clear a check box to skip that fix.";
 
     private bool _hasApplied;
     public bool HasApplied

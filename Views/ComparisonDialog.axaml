@@ -51,7 +51,7 @@
       <TabItem Name="FieldsTab" Header="Summary" IsVisible="False">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
           <TextBlock Name="FieldHint" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" />
-          <Grid Grid.Row="1" ColumnDefinitions="3*,4*,4*,86" ColumnSpacing="12" Margin="10,0,24,0">
+          <Grid Grid.Row="1" ColumnDefinitions="3*,4*,4*,86" ColumnSpacing="12" Margin="10,0">
             <TextBlock Text="Field" FontWeight="SemiBold" />
             <TextBlock Grid.Column="1" Name="BeforeHeading" Text="Left" FontWeight="SemiBold" />
             <TextBlock Grid.Column="2" Name="AfterHeading" Text="Right" FontWeight="SemiBold" />
@@ -114,10 +114,10 @@
     </TabControl>
     <Grid Grid.Row="4" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
       <Button Name="RevertAll" Content="Revert all" IsVisible="{Binding CanRevert, FallbackValue=False}"
-              Foreground="{DynamicResource Danger}" Click="OnRevertAll" />
+              Classes="destructive" Click="OnRevertAll" />
       <TextBlock Grid.Column="1" Name="Note" Foreground="{DynamicResource FgSecondary}"
                  VerticalAlignment="Center" TextWrapping="Wrap" />
-      <Button Grid.Column="2" Content="Close" IsCancel="True" Click="OnClose" />
+      <Button Grid.Column="2" Content="Close" MinWidth="88" IsCancel="True" Click="OnClose" />
     </Grid>
   </Grid>
 </Window>

@@ -92,10 +92,11 @@ public static class Shortcuts
     ]);
 
     /// <summary>Shows a button's shortcut in its tooltip and to assistive technology.</summary>
-    public static void Describe(Control control, ShortcutAction action)
+    public static void Describe(Control control, ShortcutAction action, bool tooltip = true)
     {
         var shortcut = All.Single(s => s.Action == action);
-        ToolTip.SetTip(control, $"{shortcut.Description} ({shortcut.DisplayKeys})");
+        if (tooltip) ToolTip.SetTip(control, $"{shortcut.Description} ({shortcut.DisplayKeys})");
+        else AutomationProperties.SetHelpText(control, shortcut.Description);
         AutomationProperties.SetAcceleratorKey(control, shortcut.DisplayKeys);
     }
 

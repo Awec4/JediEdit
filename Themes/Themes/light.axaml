@@ -12,7 +12,7 @@
   <SolidColorBrush x:Key="Accent" Color="#2564B2" />
   <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Danger" Color="#C42B1C" />
-  <SolidColorBrush x:Key="Warning" Color="#B87503" />
+  <SolidColorBrush x:Key="Warning" Color="#9C6303" />
   <SolidColorBrush x:Key="EditedTint" Color="#FCEFC0" />
   <SolidColorBrush x:Key="BorderSubtle" Color="#D0D0D0" />
 </ResourceDictionary>

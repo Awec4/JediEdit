@@ -135,8 +135,8 @@ public sealed partial class MainViewModel
             {
                 string names = string.Join("\n", dirty.Take(5).Select(file => file.SourceLocation));
                 if (dirty.Count > 5) names += $"\n... and {dirty.Count - 5} more";
-                if (!await _confirm("Unsaved changes",
-                    $"Reloading will discard unsaved changes in {dirty.Count} file{(dirty.Count == 1 ? "" : "s")}:\n{names}\n\nDiscard changes and reload?") ||
+                if (!await _confirm("Discard and reload",
+                    $"Reloading will discard unsaved changes in {dirty.Count} file{(dirty.Count == 1 ? "" : "s")}:\n{names}") ||
                     !ReferenceEquals(profile, _activeProfile))
                 {
                     return;

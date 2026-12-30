@@ -38,7 +38,7 @@ public sealed partial class AssetInspectorDialog : Window
             e.Cancel = true;
             if (_confirming) return;
             _confirming = true;
-            _closing = await new ConfirmDialog { Title = "Asset text", Message = "Discard unstaged text edits?" }
+            _closing = await new ConfirmDialog { Title = "Asset text", Message = "Discard unstaged text edits?", Action = "Discard", IsDestructive = true }
                 .ShowDialog<bool>(this);
             _confirming = false;
             if (_closing) Close();

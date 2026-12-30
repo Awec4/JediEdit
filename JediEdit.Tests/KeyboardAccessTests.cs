@@ -372,6 +372,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         await vm.OpenPathsAsync([], [path]);
         await vm.ModelPreview.Loading;
         Dispatcher.UIThread.RunJobs();
+        ShowModelOptions(window);
         var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
         var slider = Find<Slider>(window, c => c.Name == "Md3Slider");
         Assert.Equal(!corrupt, slider.IsEffectivelyVisible);
@@ -405,6 +406,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         await vm.OpenPathsAsync([], [path]);
         await vm.ModelPreview.Loading;
         Dispatcher.UIThread.RunJobs();
+        ShowModelOptions(window);
         var picker = Find<FilterableDropdown>(window, c => c.Name == "EquipmentPath");
         Assert.True(picker.IsEffectivelyVisible);
         Find<Slider>(window, c => c.Name == "Md3Slider").Value = .5;
@@ -442,6 +444,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         await vm.OpenPathsAsync([], [path]);
         await vm.ModelPreview.Loading;
         Dispatcher.UIThread.RunJobs();
+        ShowModelOptions(window);
         var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
         var picker = Find<FilterableDropdown>(window, c => c.Name == "ClipPicker");
         Assert.True(picker.IsEffectivelyVisible);
@@ -467,6 +470,7 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         await vm.OpenPathsAsync([], [path]);
         await vm.ModelPreview.Loading;
         Dispatcher.UIThread.RunJobs();
+        ShowModelOptions(window);
         var viewport = Find<PreviewViewport>(window, c => c.Name == "ModelViewport");
         var slider = Find<Slider>(window, c => c.Name == "Md3Slider");
         var play = Find<Button>(window, c => c.Name == "Md3Play");

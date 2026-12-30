@@ -3,9 +3,21 @@
         xmlns:vm="clr-namespace:JediEdit.ViewModels"
         xmlns:views="clr-namespace:JediEdit.Views"
         x:Class="JediEdit.Views.VehicleEditorWindow" x:DataType="vm:VehicleEditorViewModel"
-        Title="Edit vehicle model" Width="1100" Height="690" MinWidth="850" MinHeight="550"
+        Icon="/Assets/jedi-logo.ico" Title="Edit vehicle model" Width="1100" Height="690" MinWidth="850" MinHeight="550"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
+    <Style Selector="Border.swatch">
+      <Setter Property="Width" Value="12"/>
+      <Setter Property="Height" Value="12"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FgSecondary}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.legend">
+      <Setter Property="Margin" Value="0,0,14,0"/>
+    </Style>
     <Style Selector="NumericUpDown">
       <Setter Property="Minimum" Value="-100000"/>
       <Setter Property="Maximum" Value="100000"/>
@@ -27,13 +39,19 @@
           <CheckBox x:Name="Rays" Content="Muzzle rays" IsChecked="True" Margin="0,0,14,0"/>
           <Button Content="Reset camera" Click="ResetCamera"/>
         </WrapPanel>
-        <StackPanel Grid.Row="2">
+        <StackPanel Grid.Row="2" Spacing="4">
           <WrapPanel>
-            <TextBlock Text="Unmapped" Foreground="#8C9CB0" Margin="0,0,14,0"/>
-            <TextBlock Text="Front" Foreground="#FFB838" Margin="0,0,14,0"/>
-            <TextBlock Text="Back" Foreground="#BA85FF" Margin="0,0,14,0"/>
-            <TextBlock Text="Left" Foreground="#3DDEBF" Margin="0,0,14,0"/>
-            <TextBlock Text="Right" Foreground="#FF6673"/>
+            <!-- The model's own colors, so they stay the same in every theme. -->
+            <Border Classes="swatch" Background="#8C9CB0"/>
+            <TextBlock Classes="legend" Text="Unmapped"/>
+            <Border Classes="swatch" Background="#FFB838"/>
+            <TextBlock Classes="legend" Text="Front"/>
+            <Border Classes="swatch" Background="#BA85FF"/>
+            <TextBlock Classes="legend" Text="Back"/>
+            <Border Classes="swatch" Background="#3DDEBF"/>
+            <TextBlock Classes="legend" Text="Left"/>
+            <Border Classes="swatch" Background="#FF6673"/>
+            <TextBlock Classes="legend" Text="Right"/>
           </WrapPanel>
           <TextBlock Text="{Binding Preview.Warnings}" Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
         </StackPanel>
@@ -47,17 +65,17 @@
               <TextBlock Text="{Binding TagDetails}" TextWrapping="Wrap"/>
               <TextBlock Text="Move by (model units)" FontWeight="SemiBold"/>
               <Grid ColumnDefinitions="*,*,*" ColumnSpacing="5">
-                <StackPanel><TextBlock Text="X forward"/><NumericUpDown x:Name="XOffset" AutomationProperties.Name="Move X forward"/></StackPanel>
-                <StackPanel Grid.Column="1"><TextBlock Text="Y left"/><NumericUpDown x:Name="YOffset" AutomationProperties.Name="Move Y left"/></StackPanel>
-                <StackPanel Grid.Column="2"><TextBlock Text="Z up"/><NumericUpDown x:Name="ZOffset" AutomationProperties.Name="Move Z up"/></StackPanel>
+                <StackPanel Spacing="3"><TextBlock Text="X forward"/><NumericUpDown x:Name="XOffset" AutomationProperties.Name="Move X forward"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="Y left"/><NumericUpDown x:Name="YOffset" AutomationProperties.Name="Move Y left"/></StackPanel>
+                <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="Z up"/><NumericUpDown x:Name="ZOffset" AutomationProperties.Name="Move Z up"/></StackPanel>
               </Grid>
               <TextBlock Text="Rotate by (degrees)" FontWeight="SemiBold"/>
               <Grid ColumnDefinitions="*,*,*" ColumnSpacing="5">
-                <StackPanel><TextBlock Text="Yaw left"/><NumericUpDown x:Name="Yaw" AutomationProperties.Name="Rotate yaw left"/></StackPanel>
-                <StackPanel Grid.Column="1"><TextBlock Text="Pitch up"/><NumericUpDown x:Name="Pitch" AutomationProperties.Name="Rotate pitch up"/></StackPanel>
-                <StackPanel Grid.Column="2"><TextBlock Text="Roll"/><NumericUpDown x:Name="Roll" AutomationProperties.Name="Rotate roll"/></StackPanel>
+                <StackPanel Spacing="3"><TextBlock Text="Yaw left"/><NumericUpDown x:Name="Yaw" AutomationProperties.Name="Rotate yaw left"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="Pitch up"/><NumericUpDown x:Name="Pitch" AutomationProperties.Name="Rotate pitch up"/></StackPanel>
+                <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="Roll"/><NumericUpDown x:Name="Roll" AutomationProperties.Name="Rotate roll"/></StackPanel>
               </Grid>
-              <Button Content="Apply transform" Click="ApplyTransform" HorizontalAlignment="Stretch" Classes="accent"/>
+              <Button Content="Apply transform" Click="ApplyTransform" HorizontalAlignment="Stretch"/>
               <Button Content="Point straight forward" Click="Align" HorizontalAlignment="Stretch"/>
               <TextBlock Text="Forward alignment rotates the tag in this pose about its origin. It ignores the offsets above. Edits affect every animation using this model."
                          TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}"/>
@@ -79,13 +97,13 @@
               <TextBlock Text="{Binding Rename}" TextWrapping="Wrap"/>
               <TextBlock Text="The game uses name prefixes for direct hits. Renaming may break skins, scripts or surface destruction that use the original name. Check those references separately."
                          Foreground="{DynamicResource Warning}" TextWrapping="Wrap"/>
-              <Button Content="Apply region" Click="ApplyRegion" HorizontalAlignment="Stretch" Classes="accent"/>
+              <Button Content="Apply region" Click="ApplyRegion" HorizontalAlignment="Stretch"/>
             </StackPanel>
           </ScrollViewer>
         </TabItem>
       </TabControl>
     </Grid>
-    <StackPanel Grid.Row="2">
+    <StackPanel Grid.Row="2" Spacing="4">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsLoose}">
         <TextBlock Text="Model path in PK3" VerticalAlignment="Center"/>
         <TextBox Grid.Column="1" AutomationProperties.Name="Model path in PK3" Text="{Binding LooseEntry, Mode=TwoWay}" PlaceholderText="models/players/ship/model.glm"/>
@@ -93,11 +111,11 @@
       <TextBlock Text="{Binding SaveDescription}" TextWrapping="Wrap"/>
       <TextBlock Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Warning}"/>
     </StackPanel>
-    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
       <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo"/>
       <TextBlock Grid.Column="1" Text="{Binding ChangeCount}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
-      <Button Grid.Column="2" Content="Close" Click="Dismiss"/>
-      <Button Grid.Column="3" Name="SaveModel" Content="{Binding SaveLabel}" Classes="accent" IsEnabled="{Binding Modified}" Click="Export"/>
+      <Button Grid.Column="3" Content="Close" MinWidth="88" IsCancel="True" Click="Dismiss"/>
+      <Button Grid.Column="2" Name="SaveModel" Content="{Binding SaveLabel}" Classes="accent" IsEnabled="{Binding Modified}" Click="Export"/>
     </Grid>
   </Grid>
 </Window>

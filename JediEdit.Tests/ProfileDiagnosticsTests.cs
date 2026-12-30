@@ -43,7 +43,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
         var issues = vm.ProfileDiagnostics.Rows.Where(r => !r.IsGroupHeader).ToList();
         Assert.Equal(2, issues.Count);
         Assert.All(issues, r => Assert.Equal("maxhealth", r.Issue.Key));
-        Assert.Contains("2 issue(s) in whole profile", vm.ProfileDiagnostics.Count);
+        Assert.Contains("2 issues in whole profile", vm.ProfileDiagnostics.Count);
         int headerTwo = vm.ProfileDiagnostics.Rows.IndexOf(headers[1]);
         Assert.Same(issues[1], vm.ProfileDiagnostics.Rows[headerTwo + 1]);
     }

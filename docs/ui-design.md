@@ -33,7 +33,10 @@ project.
 - Window text defaults to `13` px; `TabItem` headers are compact (`13` px,
   `MinHeight` `30`, `Padding` `10,5`) so a single tab strip does not consume the
   content area.
-- Ribbon commands sit on one wrapping row with `Settings…` pinned right; the
+- Ribbon commands sit on one wrapping row in three groups (open, edit and save,
+  tools) with the `Help` menu and `Settings…` pinned right. They fit two rows at
+  the minimum width. Commands that need a file are disabled without a selection.
+  `Save` takes the `accent` class while the selected file has unsaved edits. The
   ribbon disables while `IsBusy`.
 - Compiled bindings are on; every view declares `x:DataType`.
 - Native OS file pickers and save dialogs stay native; do not design custom file
@@ -59,6 +62,13 @@ hex values in views. Each palette defines the same twelve tokens:
 | `EditedTint` | Background of modified fields |
 | `BorderSubtle` | Dividers, list separators, subtle borders |
 
+`Services/ThemeControlColors.cs` derives the Fluent control colors (fields,
+buttons, tabs, selection, grid headers) from these tokens, so a palette file only
+defines the tokens. Text tokens need a contrast of 4.5:1 on `BgWindow`, `BgPanel`
+and `BgSurface`, and `AccentForeground` needs it on `Accent`. Selected rows and
+chips keep `FgPrimary` text on `SelectionFill`, the accent mixed in as far as that
+text stays readable. `KeyboardAccessTests` checks every theme.
+
 Built-in themes: Light, Dark (default), Star Wars, Datapad, Dwarf, Elf, Wizard,
 Jedi, Sith (`Services/ThemeManager.cs`). Every theme is a palette swap plus a
 Light/Dark variant; per-theme control geometry is not part of the current design
@@ -75,6 +85,9 @@ system.
 - Section and file-type tab strips use compact 12 px `ListBoxItem` chips
   (`Padding` `4,3`–`6,3`, `CornerRadius` `4`, selected `Accent`). They wrap rather
   than hiding tabs off-screen.
+- In a form pane under 440 px high, nine or more sections are picked from a
+  **Section** dropdown instead of the strip, which would take the space of
+  several fields.
 - Section headings use `FontSize` `15`/`16` and `FontWeight="SemiBold"`; emphasis
   uses `FontWeight` rather than color alone.
 
@@ -88,15 +101,23 @@ system.
   opacity like Fluent button hover, resize cursor; keyboard focus fills it with
   `Accent` and arrow keys move it), editor `6*`.
 - Form layout: fixed label column `180`, value column `*`; field row margin `0,2`;
-  enum dropdown min width `260`; flags/levels lists scroll at max height `260`.
+  enum dropdowns fill the value column up to `560`; flags/levels lists scroll at max height `260`.
 - Form content sits in a `BgSurface` card (`Margin` `8,8,10,8`, `Padding` `12,8`).
   The header wraps file name and validation badges so they never collide with
   `Regenerate description` at narrow widths.
 - Dialog sizes: Settings `560 × 560`; Game profile `460` wide with
-  `SizeToContent="Height"`; Confirm `400` wide with `SizeToContent="Height"`.
-- Dialog buttons: `84`–`88` px wide, `8` px spacing, right-aligned; OK/Yes is
-  `IsDefault` with the Fluent `accent` class, Cancel/No is `IsCancel`; errors show
-  inline above the buttons. All custom dialogs use `/Assets/jedi-logo.ico`.
+  `SizeToContent="Height"`; Confirm `440` wide with `SizeToContent="Height"`.
+- Dialog buttons: at least `84`–`88` px wide, `8` px spacing, right-aligned, with the
+  accented main action first and Close or Cancel last. Every dialog has one `IsCancel`
+  button so Escape closes it. Errors show inline above the buttons in `Danger`.
+- Questions name the action on the button (`Overwrite original`, `Discard`), not Yes and No.
+  An action that loses work uses the `destructive` class (`Danger` outline) and Enter cancels.
+  `Danger` text is too faint on a button's own fill, so do not set it there directly.
+- In lists, use the `secondary` and `danger` text classes. A local `Foreground` stays faint
+  on the selected row.
+- Display long paths through `PathText.Wrap` or trim them at the start, so the file name stays
+  visible. If wrapped text can be copied, pass the copy through `PathText.Unwrap`.
+- All custom dialogs use `/Assets/jedi-logo.ico`.
 
 ## Screen inventory
 
@@ -104,8 +125,8 @@ system.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ Ribbon: New Profile | Open pk3(s) | Open File(s)… | …       │
-│         Save | Overwrite                         Settings…  │
+│ Ribbon: New Profile… | Open pk3(s)… | … │ Save | Overwrite  │
+│         Undo | Redo | … │ Export PK3… | …  Help  Settings…  │
 ├──────────────────────────┬──────────────────────────────────┤
 │ File-type tabs w/ counts │ Form | Raw | Diagnostics         │
 │ Filter by name… ☐ Modified│ form header / badges             │
@@ -119,7 +140,8 @@ system.
 Required states:
 
 - **No profile / no files** — grid and editor show centered guidance
-  (`EmptyGridMessage`, `EditorEmptyHint`); ribbon remains the entry point.
+  (`EmptyGridMessage`, `EditorEmptyHint`). Without a profile the grid also offers
+  `New Profile…` and `Open pk3(s)…`.
 - **Busy** — ribbon and main split disabled via `IsBusy`; status bar shows
   `Working…`; the form pane keeps the previous form until the next one is ready, and
   shows `Loading file data…` only when that takes longer than 250 ms.
@@ -127,7 +149,8 @@ Required states:
   `Select an entry from the list to view and edit it.`
 - **Selected entry** — form sections or raw/diagnostics content for that row;
   formats without a template show a hint to use the Raw tab.
-- **Unsaved changes** — bold `Danger` unsaved-files indicator in the status bar;
+- **Unsaved changes** — bold `Danger` unsaved-files indicator in the status bar,
+  a `Warning` dot before the name of each edited row and an accented `Save`;
   `Changed only` in the filter dropdown shows edited rows.
 - **Duplicate** — winner labeled `(winner)`, shadow copies `(shadowed)` with an
   explanatory tooltip; selecting a shadowed copy adds a status-bar warning.
@@ -185,10 +208,10 @@ Required states:
   Add/Edit/Make active/Remove buttons, active-profile footer).
 - **Game profile** — heading + description, Name, Game folder + Browse…, Kind
   dropdown, inline validation error with `Danger` border on the Name field,
-  footer hint, OK/Cancel. Validation is hidden until the user edits the name or
+  hint below Kind, OK/Cancel. Validation is hidden until the user edits the name or
   attempts to submit.
-- **Confirm** — app icon, single wrapped message, accent Yes and normal No
-  (used for destructive or save-overwrite confirmations).
+- **Confirm** — app icon, single wrapped message, a button that names the action and
+  Cancel (used for destructive or save-overwrite confirmations).
 - **Save / Open pickers and close-with-unsaved flow** — native dialogs plus the
   Confirm dialog. The close prompt must cancel the close, await the dialog, then
   close with a force flag (`Views/MainWindow.axaml.cs`).
@@ -196,7 +219,8 @@ Required states:
 ## Planned preview workspace
 
 Step 04 adds **Model** beside **Raw** in the existing editor tabs. A searchable
-MD3 or GLM path and **Reset camera** sit above the viewport. The **Skin**
+MD3 or GLM path sits above the viewport and **Reset camera** below it. In a short
+pane the other controls wait behind **Options**. The **Skin**
 dropdown offers automatic, embedded and loaded overrides. **Animate materials**
 appears for animated stages. The model summary shows the resolved skin path.
 Compatibility warnings, missing images and backend details
@@ -405,7 +429,7 @@ Avalonia shell. Opening a loose file keeps the current grid and editor layout.
   (flags/levels, optional level box), multiline monospace box, autocomplete box
   for asset refs.
 - **Validation messaging**: inline footer panel at the bottom of the form, plus a
-  header flag (`Warnings` in `Warning`, `Validation errors` in `Danger`). Do not
+  outlined header flag (`Warnings` in `Warning`, `Validation errors` in `Danger`). Do not
   rely on color alone — keep the text.
 - **Block lists**: `BgSurface` cards with a bordered inner instance card, a bold
   title, Remove button, and nested field rows using the same 180-px label grid.

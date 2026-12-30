@@ -47,8 +47,9 @@ public partial class Ribbon : UserControl
         Shortcuts.Describe(OpenFilesButton, ShortcutAction.OpenFiles);
         Shortcuts.Describe(OpenFolderButton, ShortcutAction.OpenFolder);
         Shortcuts.Describe(SaveButton, ShortcutAction.Save);
-        Shortcuts.Describe(GlossaryButton, ShortcutAction.ShowGlossary);
-        Shortcuts.Describe(ShortcutsButton, ShortcutAction.ShowShortcuts);
+        // The menu shows the keys itself, and a tooltip would cover the next item.
+        Shortcuts.Describe(GlossaryItem, ShortcutAction.ShowGlossary, tooltip: false);
+        Shortcuts.Describe(ShortcutsItem, ShortcutAction.ShowShortcuts, tooltip: false);
         // Undo and Redo keep their dynamic tooltips (what will be undone);
         // only the accelerator keys come from the shortcut list.
         AutomationProperties.SetAcceleratorKey(UndoButton,

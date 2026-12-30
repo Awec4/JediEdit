@@ -51,7 +51,7 @@ public sealed partial class AssetBrowserDialog : Window
             e.Cancel = true;
             if (_confirming) return;
             _confirming = true;
-            _discard = await ConfirmAsync("Discard all staged asset changes?");
+            _discard = await ConfirmAsync("Discard", "Discard all staged asset changes?");
             _confirming = false;
             if (_discard) Close();
         };
@@ -64,8 +64,8 @@ public sealed partial class AssetBrowserDialog : Window
         if (await dialog.ShowDialog<AssetTarget?>(owner) is { } target) await vm.OpenAssetAsync(target);
     }
 
-    private Task<bool> ConfirmAsync(string message) =>
-        new ConfirmDialog { Title = "Assets", Message = message }.ShowDialog<bool>(this);
+    private Task<bool> ConfirmAsync(string action, string message) =>
+        new ConfirmDialog { Title = "Assets", Message = message, Action = action, IsDestructive = true }.ShowDialog<bool>(this);
 
     private async Task RunAsync(string description, Func<CancellationToken, Task> work)
     {
@@ -149,7 +149,7 @@ public sealed partial class AssetBrowserDialog : Window
         var row = Browser.Selected!;
         string message = $"Remove {row.GamePath} ({row.Origin}) from the new PK3?\n\n{row.Member.Source}\n\n" +
             "This discards any staged changes to that member. Other archives and references stay unchanged.";
-        if (await new AssetActionDialog("Delete", message).ShowDialog<string?>(this) != null)
+        if (await new AssetActionDialog("Delete", message) { IsDestructive = true }.ShowDialog<string?>(this) != null)
             TryEdit(Browser.Delete);
     }
 
@@ -230,7 +230,7 @@ public sealed partial class AssetBrowserDialog : Window
     private void OnRevert(object? sender, RoutedEventArgs e) => TryEdit(Browser.Revert);
     private async void OnRevertSource(object? sender, RoutedEventArgs e)
     {
-        if (Browser.CanSave && await ConfirmAsync($"Revert all staged asset changes for {Browser.Selected!.Member.Source}?"))
+        if (Browser.CanSave && await ConfirmAsync("Revert", $"Revert all staged asset changes for {Browser.Selected!.Member.Source}?"))
             Browser.RevertSource();
     }
     private void OnCancel(object? sender, RoutedEventArgs e) => _operation?.Cancel();

@@ -63,7 +63,7 @@ public sealed partial class PackageDialog : Window
             Members.ItemsSource = _preview.Members;
             Warnings.Text = string.Join(Environment.NewLine, _preview.Warnings);
             Warnings.IsVisible = _preview.Warnings.Count != 0;
-            Summary.Text = $"{_preview.Members.Count:N0} files  ·  {_preview.TotalBytes:N0} bytes before compression  ·  {_preview.Warnings.Count:N0} warnings";
+            Summary.Text = $"{Count(_preview.Members.Count, "file")}  ·  {_preview.TotalBytes:N0} bytes before compression  ·  {Count(_preview.Warnings.Count, "warning")}";
             Export.IsEnabled = true;
         }
         catch (OperationCanceledException)
@@ -75,6 +75,8 @@ public sealed partial class PackageDialog : Window
             if (run == _running) Summary.Text = ex.Message;
         }
     }
+
+    private static string Count(int number, string noun) => $"{number:N0} {noun}{(number == 1 ? "" : "s")}";
 
     private void Accept(object? sender, RoutedEventArgs e)
     {

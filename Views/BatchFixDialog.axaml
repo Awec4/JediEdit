@@ -18,7 +18,7 @@
       <Setter Property="Margin" Value="0,10,0,4" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="TextBlock.fixText">
+    <Style Selector="SelectableTextBlock.fixText">
       <Setter Property="FontFamily" Value="{DynamicResource EditorFontFamily}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -38,16 +38,16 @@
               <TextBlock Classes="fileGroup" Text="{Binding FileLabel}" IsVisible="{Binding IsGroupHeader}"
                          AutomationProperties.Name="{Binding AutomationName}" />
               <CheckBox IsVisible="{Binding !IsGroupHeader}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                        AutomationProperties.Name="{Binding AutomationName}" Margin="0,2">
+                        AutomationProperties.Name="{Binding AutomationName}" Margin="0,4">
                 <StackPanel Spacing="2">
                   <TextBlock Text="{Binding Location}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
                              Foreground="{DynamicResource FgSecondary}" />
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Grid ColumnDefinitions="42,*" ColumnSpacing="8">
                     <TextBlock Text="Now:" Foreground="{DynamicResource FgSecondary}" />
                     <SelectableTextBlock Grid.Column="1" Classes="fixText" Text="{Binding OldText}" />
                   </Grid>
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Grid ColumnDefinitions="42,*" ColumnSpacing="8">
                     <TextBlock Text="After:" Foreground="{DynamicResource FgSecondary}" />
                     <SelectableTextBlock Grid.Column="1" Classes="fixText" Text="{Binding NewText}" />
                   </Grid>
@@ -73,7 +73,7 @@
               HorizontalAlignment="Right" AutomationProperties.Name="Stop applying fixes" />
       <Button Grid.Column="2" Content="Apply fixes" Classes="accent" IsDefault="True" IsEnabled="{Binding CanApply}"
               Command="{Binding ApplyFixesCommand}" AutomationProperties.Name="Apply the ticked safe fixes" />
-      <Button Grid.Column="3" Content="Close" IsCancel="True" Click="OnClose"
+      <Button Grid.Column="3" Content="Close" MinWidth="88" IsCancel="True" Click="OnClose"
               AutomationProperties.Name="Close without applying more fixes" />
     </Grid>
   </Grid>

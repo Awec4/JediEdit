@@ -10,7 +10,7 @@
   <SolidColorBrush x:Key="FgSecondary" Color="#9A958B" />
   <SolidColorBrush x:Key="Accent" Color="#C9A227" />
   <SolidColorBrush x:Key="AccentForeground" Color="#1A1A1C" />
-  <SolidColorBrush x:Key="Danger" Color="#B0453A" />
+  <SolidColorBrush x:Key="Danger" Color="#CF766D" />
   <SolidColorBrush x:Key="Warning" Color="#C98F2E" />
   <SolidColorBrush x:Key="EditedTint" Color="#3B3418" />
   <SolidColorBrush x:Key="BorderSubtle" Color="#3A3A40" />

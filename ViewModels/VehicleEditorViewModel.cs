@@ -49,7 +49,7 @@ public sealed class VehicleEditorViewModel : ViewModelBase
     public bool IsLoose => !Staging && _edit.Archive == null;
     public string LooseEntry { get; set; }
     public string Location => $"{_edit.EntryPath}   /   {_edit.Pose}";
-    public string SaveDescription => Staging ? "Staged in Assets. Save there to write a new file." :
+    public string SaveDescription => Staging ? "Stage model keeps the changes in Assets. Save there to write a new file." :
         _edit.Archive == null ? "New PK3 with this model" :
         $"New copy of {System.IO.Path.GetFileName(_edit.Archive)} with this model replaced";
     public string SuggestedName => _edit.Archive == null ? "vehicle-edit.pk3" :

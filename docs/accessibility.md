@@ -3,8 +3,8 @@
 How to use JediEdit without a mouse, make it easier to read, and what does not
 work well yet.
 
-**Press F1 in the main window for the shortcut list**, or choose **Shortcuts**
-at the right of the toolbar. Toolbar tooltips also show their shortcuts.
+**Press F1 in the main window for the shortcut list**, or choose **Help → Keyboard
+shortcuts** at the right of the toolbar. Toolbar tooltips also show their shortcuts.
 
 ## Keyboard shortcuts
 
@@ -37,7 +37,7 @@ While a pk3 save runs, the status bar shows the progress and a reachable
 once the finished file is being moved into place). Cancelling keeps your edits.
 The start, finish and a cancel are announced politely, not every progress step.
 
-**Compare PK3…** is on the toolbar after **Compare changes**. In its dialog,
+**Compare PK3…** is on the toolbar after **Export PK3…**. In its dialog,
 **Tab** moves between the two archive fields, **Browse…**, **Compare**,
 **Show unchanged**, the differences list (**Up/Down** to select and read the
 details) and **Open text comparison**. While comparing, **Cancel comparison**
@@ -168,5 +168,5 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 - For sighted keyboard users, some explanations, such as notes about a field, appear only
   in mouse tooltips. Press **Shift+F1** to read about a field's values in the glossary.
 - Edited fields are marked on screen by color and bold labels only.
-- Several themes fall below 4.5:1 contrast for some text, and there is no
+- Text reaches 4.5:1 contrast on its usual backgrounds in every theme, but there is no
   dedicated high-contrast theme.

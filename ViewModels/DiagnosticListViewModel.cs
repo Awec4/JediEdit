@@ -86,7 +86,7 @@ public sealed class DiagnosticListViewModel : ViewModelBase
 
     public string Count => string.Join(" / ", new[]
     {
-        _shownIssues > 0 ? $"{_shownIssues} issue(s){(IsProfile ? " in whole profile" : null)}" : null,
+        _shownIssues > 0 ? $"{_shownIssues} {(_shownIssues == 1 ? "issue" : "issues")}{(IsProfile ? " in whole profile" : null)}" : null,
         _shownInfo > 0 ? $"{_shownInfo} informational" : null
     }.Where(s => s != null));
 
