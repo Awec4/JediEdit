@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -7,6 +8,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using JediEdit.Services;
 
 namespace JediEdit.Views;
 
@@ -20,6 +23,78 @@ public sealed class FilterableDropdown : AutoCompleteBox
     private readonly Button _arrowButton;
     private TextBox? _textBox;
     private bool _showAll;
+    private Func<string, bool>? _categoryFilter;
+    private readonly StackPanel _buttons;
+    private Button? _categoryButton;
+    private AssetCategory _category = AssetCategory.Any;
+    private string? _categoryType;
+
+    public static readonly StyledProperty<AssetCategorySource?> CategorySourceProperty =
+        AvaloniaProperty.Register<FilterableDropdown, AssetCategorySource?>(nameof(CategorySource));
+
+    public AssetCategorySource? CategorySource
+    {
+        get => GetValue(CategorySourceProperty);
+        set => SetValue(CategorySourceProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != CategorySourceProperty) return;
+        if (CategorySource != null && _categoryButton == null)
+        {
+            _categoryButton = new Button
+            {
+                Focusable = false, IsTabStop = false,
+                Padding = new Thickness(5, 0), MinHeight = 0, MaxWidth = 112,
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0)
+            };
+            _categoryButton.Click += (_, _) => ShowCategories();
+            _buttons.Children.Insert(0, _categoryButton);
+        }
+        if (_categoryButton != null)
+        {
+            _categoryButton.IsVisible = CategorySource != null;
+            if (CategorySource is not { } source)
+            {
+                _categoryFilter = null;
+                return;
+            }
+            var selected = _categoryType == source.TypeId
+                ? source.Options.FirstOrDefault(option => option.Id == _category.Id) : null;
+            _categoryType = source.TypeId;
+            SelectCategory(selected ?? AssetCategory.Any);
+        }
+    }
+
+    private void ShowCategories()
+    {
+        if (CategorySource == null || _categoryButton == null) return;
+        IsDropDownOpen = false;
+        var menu = new MenuFlyout();
+        foreach (var option in CategorySource.Options)
+        {
+            var item = new MenuItem { Header = option.Label, ToggleType = MenuItemToggleType.Radio,
+                GroupName = "Category", IsChecked = option == _category };
+            // The popup installs its own initial focus when it opens.
+            if (option == _category)
+                menu.Opened += (_, _) => Dispatcher.UIThread.Post(() => item.Focus(), DispatcherPriority.Input);
+            item.Click += (_, _) => SelectCategory(option);
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(_categoryButton);
+    }
+
+    private void SelectCategory(AssetCategory category)
+    {
+        _category = category;
+        _categoryFilter = CategorySource?.Filter(category);
+        if (_categoryButton == null) return;
+        _categoryButton.Content = category == AssetCategory.Any ? "Category" : category.Label;
+        AutomationProperties.SetName(_categoryButton, $"Filter suggestions by category, {category.Label}");
+        ToolTip.SetTip(_categoryButton, $"Filter suggestions by category ({category.Label}, Alt+C)");
+    }
 
     protected override Type StyleKeyOverride => typeof(AutoCompleteBox);
 
@@ -43,7 +118,8 @@ public sealed class FilterableDropdown : AutoCompleteBox
         ToolTip.SetTip(_arrowButton, "Show options (Alt+Down)");
         _arrowButton.Click += (_, _) => ToggleAllOptions();
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
-        InnerRightContent = _arrowButton;
+        _buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _arrowButton } };
+        InnerRightContent = _buttons;
         DropDownClosed += (_, _) => _showAll = false;
         FilterMode = AutoCompleteFilterMode.Custom;
         ItemFilter = FilterItem;
@@ -51,6 +127,7 @@ public sealed class FilterableDropdown : AutoCompleteBox
 
     private bool FilterItem(string? search, object? item)
     {
+        if (_categoryFilter != null && (item is not string name || !_categoryFilter(name))) return false;
         if (_showAll || string.IsNullOrEmpty(search))
         {
             return true;
@@ -62,6 +139,12 @@ public sealed class FilterableDropdown : AutoCompleteBox
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Alt && CategorySource != null)
+        {
+            ShowCategories();
+            e.Handled = true;
+            return;
+        }
         if ((e.Key == Key.F4 && e.KeyModifiers == KeyModifiers.None) ||
             (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.Alt))
         {

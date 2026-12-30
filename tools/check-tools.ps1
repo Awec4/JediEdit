@@ -9,6 +9,8 @@ function Test-HelperOutput([string]$script, [hashtable]$arguments, [int]$expecte
 }
 
 Test-HelperOutput build.ps1 @{} 0 'Build succeeded'
+dotnet build (Join-Path $PSScriptRoot 'AssetCategoryBench/AssetCategoryBench.csproj') --nologo --verbosity quiet
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Test-HelperOutput inspect-template.ps1 @{Name='mbch'; Field='maxhealth'} 0 '(?s)maxhealth \| int .*1 of 1 matches'
 Test-HelperOutput inspect-enum.ps1 @{Name='animations'; Search='BOTH_RUN'; Limit=1} 0 '(?s)^BOTH_RUN[^\r\n]*\r?\n1 of \d+ matches'
 Test-HelperOutput inspect-enum.ps1 @{Name='animations'; Search='__missing_token__'} 1 '0 of 0 matches'

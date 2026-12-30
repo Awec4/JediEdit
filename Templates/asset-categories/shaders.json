@@ -1,0 +1,49 @@
+{
+  "Version": 1,
+  "Id": "shader",
+  "Label": "Shaders",
+  "Order": 3,
+  "RefKinds": ["shader"],
+  "PathExtensions": [".jpg", ".jpeg", ".png", ".tga", ".pcx", ".bmp"],
+  "EntryExtensions": [".shader", ".mtr"],
+  "MatchMode": "First",
+  "Fallback": "misc",
+  "Categories": [
+    {"Id": "textures", "Label": "Map textures"},
+    {"Id": "player", "Label": "Player skins"},
+    {"Id": "weapon", "Label": "Weapon skins"},
+    {"Id": "vehicle", "Label": "Vehicle skins"},
+    {"Id": "props", "Label": "Map props"},
+    {"Id": "items", "Label": "Items & ammo"},
+    {"Id": "graphics", "Label": "Graphics"},
+    {"Id": "ui", "Label": "UI"},
+    {"Id": "level", "Label": "Level previews"},
+    {"Id": "effects", "Label": "Effects"},
+    {"Id": "powerups", "Label": "Powerups"},
+    {"Id": "misc", "Label": "Misc"}
+  ],
+  "TerrainShader": "textures/{name}/terrain_0",
+  "StageDefaults": {"$whiteimage": "graphics", "$lightmap": null},
+  "Rules": [
+    {"Category": "ui", "When": {"PathPrefix": ["models/fa_icons/", "maps/compass_mask", "maps/automap_mask"]}},
+    {"Category": "textures", "When": {"PathPrefix": "models/textures/"}},
+    {"Category": "textures", "When": {"PathPrefix": ["textures/", "env/", "system/", "rmg_sky_", "rmg_fog_"]}},
+    {"Include": "shared/model-folders"},
+    {"Category": "misc", "When": {"PathPrefix": "models/"}},
+    {"Category": "textures", "When": {"PathPrefix": "maps/"}},
+    {"Category": "textures", "When": {"Fact": "lightmap"}},
+    {"Category": "level", "When": {"PathPrefix": ["levelshots/", "levelshots_sav/"]}},
+    {"Category": "ui", "When": {"GraphicsPrefix": ["menu/", "ui/", "gfx/menus/", "gfx/hud/", "icons/", "fonts/", "video/class"]}},
+    {"Category": "ui", "When": {"PathEquals": ["cursor", "console", "warning"]}},
+    {"Category": "ui", "When": {"PathRegex": "^force(?:circle|star)[0-9]+$"}},
+    {"Category": "effects", "When": {"GraphicsPrefix": ["effects/", "sprites/", "gfx/effects/", "sfx_sabers/", "footstep_", "halfshield"]}},
+    {"Category": "effects", "When": {"PathRegex": "^[^/]*explosion[^/]*$"}},
+    {"Category": "powerups", "When": {"PathPrefix": "powerups/"}},
+    {"Category": "graphics", "When": {"PathEquals": ["markshadow", "projectionshadow", "debugportals", "debugsurfaces"]}},
+    {"Category": "graphics", "When": {"GraphicsPrefix": "gfx/"}}
+  ],
+  "FallbackRules": [
+    {"Category": "props", "When": {"Fact": "mapProp"}},
+    {"Category": "textures", "When": {"PathSuffix": ".pcx", "Fact": "terrainMask"}}
+  ]
+}

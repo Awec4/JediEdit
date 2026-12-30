@@ -45,13 +45,17 @@ is available and closing waits for it to finish or be canceled.
 
 For the asset browser, press **F6** to reach the toolbar, **Tab** to
 **Assets…** and press **Enter**. Type to filter. Press **Enter** to apply the filter immediately
-or wait briefly, then **Tab** past
-**Staged only** to the list. Use **Up/Down** to select an asset and **Tab**
+or wait briefly. **Tab** to **Asset type** and choose **Models**, **Effects** or
+**Shaders** to reveal **Asset category**. Continue past **Staged only** to the list. Use **Up/Down** to select an asset and **Tab**
 to reach the available archive and file actions. In the destination dialog
 the filename is selected. Type to rename it or select the entire path to
 change folders. **Enter** applies the path and **Esc** cancels. An invalid
 path keeps focus in the field for correction. The error is a polite live
 region and is also available as the destination field's help text.
+
+In a model, effect or shader picker, press **Alt+C** to open the category menu.
+Use **Up/Down** and **Enter** to choose a category, then **F4** or **Alt+Down**
+to browse its suggestions. Choose **All categories** to clear the filter.
 
 In the glossary, type to search and press **Down** to move to the results. Each result reads its
 name, token, topic and explanation. **Tab** moves on to the explanation as text you can read line by

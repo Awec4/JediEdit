@@ -140,6 +140,7 @@ public partial class MaterialPlayer : UserControl
         {
             _geometryRequest?.Cancel();
             _geometry = default;
+            GeometryPath.CategorySource = Services.AssetCategorySource.For(preview.Profile?.Assets, "modelPath");
             GeometryPath.Text = "";
             GeometryPath.ItemsSource = ModelPanel.IsVisible ? preview.Profile?.Assets.GetModelPaths() : null;
             UpdateShape();

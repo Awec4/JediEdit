@@ -270,6 +270,59 @@ Use **Browse PK3…** or **Browse loose file…** to open a file just for this
 session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
 
+Choose **Models**, **Effects** or **Shaders** in **All assets** to show a category
+filter. **Shaders** includes images and material files. A loaded shader file
+appears in every category represented by its declarations. Session-only sources
+use paths until a text replacement supplies a definition. Staging text for the winning effect
+updates its categories and direct links in the browser. Staged shader text uses
+its edited declarations and stages. Reverting restores the original results.
+Choose **All categories** to see every asset of that type, or **All assets** to
+include other file types.
+
+The **.efx**, **.shader** and **.mtr** tabs also offer category filters. These
+apply to individual entries. An edit can move a row out of the selected category.
+Choose **All categories** to see it again. In form and preview pickers, use **Category** beside
+the arrow to narrow suggestions without changing the field. You can still type
+a custom value. Each picker has its own filter. Preview pickers keep the selected
+category across row changes when the same asset type and category are available.
+
+Categories are estimates. Vehicle definitions distinguish vehicles from players
+in `models/players/`. Weapon references can identify models outside weapon folders.
+Effects can appear in multiple categories based on their names and usage. For
+example, an explosion used as a projectile impact appears under both **Explosion**
+and **Weapon impact**. The browser treats `rings` and `line_cap` as weapon shots
+when the same folder contains a muzzle flash. **Jetpack** and **Beams & glows**
+group effects by appearance or use.
+
+For loaded effects the browser also examines the winning definition. **Electricity**
+includes electrical arcs, **Shockwaves** includes expanding shockwave rings, and
+**Camera & screen** finds standalone flashes and camera shakes, including those
+with sound. **Weapon charge** uses weapon references and charge effects with a
+muzzle glow. A Force ability’s `ConeEffect` identifies **Force** effects.
+
+For ambiguous names, the browser checks referenced sounds, models, materials
+and direct calls from other effects. A weapon shot can identify a nested projectile
+or an impact. A smoke texture in an already recognized weapon shot does not by
+itself add the shot to **Smoke & fire**.
+
+Look under **Items & ammo** for pickups and their materials. **Effects & debris**
+contains models such as fragments and explosion meshes. **Map props** includes
+object folders and custom model folders named after a loaded map. For ambiguous
+MD3s, the browser also checks for map names, numbered model variants with a
+shared skin, and matching part images in the same PK3. These checks use the
+archive index without loading map or mesh data.
+
+In the shader picker, map lighting images and root PCX files with matching
+terrain shaders appear under **Map textures**. Fonts and class icons appear
+under **UI**. When a shader name gives no clue, the browser checks the image
+paths in its stages. A shader using only `$whiteimage` appears under **Graphics**.
+Conflicting stage categories and other unrecognized assets stay in **Misc**.
+
+To customize labels, order or matching rules, see the
+[asset category definitions](../Templates/asset-categories/README.md).
+Restart JediEdit after changing these files. A startup warning identifies
+invalid definitions. You can still browse assets without a category filter.
+
 1. Filter by part of the original or staged game path or the source path.
    Results update when you pause typing or press **Enter**. The selected asset
    stays selected if it still matches.

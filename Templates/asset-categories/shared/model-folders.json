@@ -1,0 +1,13 @@
+{
+  "Rules": [
+    {"Category": "vehicle", "When": {"Fact": "vehicleFolder"}},
+    {"Category": "player", "When": {"PathPrefix": "models/players/"}},
+    {"Category": "weapon", "When": {"PathPrefix": ["models/weapons2/", "models/weapons/"]}},
+    {"Category": "props", "When": {"PathPrefix": "maps/models/"}},
+    {"Category": "items", "When": {"ModelFolder": ["items", "ammo"]}},
+    {"Category": "effects", "When": {"ModelFolder": ["chunks", "effects", "weaphits"]}},
+    {"Category": "props", "When": {"ModelFolder": ["mapobjects", "map_objects", "objects", "flags", "symbols"]}},
+    {"Category": "props", "When": {"ModelFolderSuffix": ["_props", "_flags"]}},
+    {"Category": "props", "When": {"Fact": "mapFolder"}}
+  ]
+}

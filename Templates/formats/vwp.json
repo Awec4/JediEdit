@@ -60,6 +60,7 @@
     },
     {
       "Field": "model",
+      "AssetRoles": ["weapon"],
       "Label": "Model",
       "Type": "modelRef",
       "RefKind": "modelPath",
@@ -68,6 +69,8 @@
     },
     {
       "Field": "muzzleFX",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Muzzle Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -76,6 +79,8 @@
     },
     {
       "Field": "shotFX",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Shot Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -84,6 +89,7 @@
     },
     {
       "Field": "impactFX",
+      "AssetRoles": ["impact"],
       "Label": "Impact Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -92,6 +98,7 @@
     },
     {
       "Field": "impactFXEnhanced",
+      "AssetRoles": ["impact"],
       "Label": "Enhanced Impact Effect",
       "Type": "effectRef",
       "RefKind": "effect",

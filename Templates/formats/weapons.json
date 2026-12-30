@@ -98,6 +98,8 @@
     },
     {
       "Field": "weaponmodel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Weapon Model",
       "Type": "modelRef",
       "RefKind": "modelPath",
@@ -294,6 +296,8 @@
     },
     {
       "Field": "missilemodel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Missile Model",
       "Type": "modelRef",
       "RefKind": "modelPath",
@@ -305,6 +309,8 @@
     },
     {
       "Field": "altmissilemodel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Alt Missile Model",
       "Type": "modelRef",
       "RefKind": "modelPath",
@@ -432,6 +438,8 @@
     },
     {
       "Field": "muzzleeffect",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Muzzle Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -443,6 +451,8 @@
     },
     {
       "Field": "altmuzzleeffect",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Alt Muzzle Effect",
       "Type": "effectRef",
       "RefKind": "effect",

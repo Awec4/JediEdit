@@ -150,6 +150,60 @@ two archives have the same name, the first one found is used, starting with `Exa
 
 ## Template and enum tests
 
+Run `./tools/test.ps1 AssetCategory` to check the shipped classifications, browser
+and grid filters, and temporary category definitions. The tests cover shared rules,
+invalid input, multi-role matches beyond 64 categories, reference scopes, duplicate
+winners, named evidence, staged links and cache refresh after edits and reverts.
+They also exercise concurrent reads during loading, effect cache reuse, inferred
+reference kinds and picker filters across context changes.
+A synthetic 1,000-declaration shader checks allocations after the first lookup to
+catch repeated block list construction. A browser test switches categories over
+2,000 images, checks allocations, and verifies declaration edits and reverts.
+No game files are required. For real profiles, use the optional
+[Release benchmark](../tools/README.md#asset-category-benchmark).
+
+The browser cache comparison used five fresh Release processes per version,
+259 archives, 36,134 grid entries and 121,242 browser rows. Both versions
+returned the same ordered rows for every category. The table gives median
+milliseconds per operation before and after caching. The first type selected
+(Models) pays for grouping the inventory. These figures describe one local
+profile and are unsuitable as timing assertions.
+
+| Type | Select type | First category | Repeated switch |
+| --- | ---: | ---: | ---: |
+| Models | 45.08 → 32.72 | 153.41 → 55.72 | 28.33 → 0.19 |
+| Effects | 19.80 → 0.16 | 254.96 → 198.46 | 13.83 → 0.05 |
+| Shaders | 15.43 → 4.36 | 110.39 → 118.90 | 27.35 → 1.33 |
+
+Cold shader filtering remained variable and its median rose by 8.51 ms.
+Allocations for that pass fell from 31.5 to 15.1 MiB. Repeated switches
+allocated at most 41 KiB on average per type, down from 10–12 MiB.
+
+A follow-up benchmark on the same inventory compared the cached browser above,
+the concurrency and picker fixes with effect warm-up, and the final shader and
+mask changes. Each column gives the median in milliseconds for five fresh
+Release processes. The runs alternated version order. All 15 runs loaded
+without errors and returned the same digest of ordered matches.
+
+| Operation | Cached browser | With warm-up | Final |
+| --- | ---: | ---: | ---: |
+| Load profile through entry construction | 3024.83 | 3059.94 | 2671.57 |
+| Effect preparation within profile load | 0.00 | 293.94 | 251.84 |
+| Load profile and browser | 3360.33 | 3407.47 | 3101.99 |
+| Models, first category | 71.60 | 40.37 | 37.88 |
+| Models, repeated switch | 0.26 | 0.27 | 0.20 |
+| Effects, first category | 211.71 | 1.41 | 1.33 |
+| Effects, repeated switch | 0.05 | 0.08 | 0.03 |
+| Shaders, first category | 123.80 | 142.60 | 64.55 |
+| Shaders, repeated switch | 2.03 | 1.76 | 1.40 |
+
+Profile times varied widely (2.08–3.95 seconds for the final version alone).
+The load medians do not establish a startup speedup. Effect work moved into
+loading, with first selection taking 0.91–11.22 ms afterward. Reusing directory
+matches for eligible shader rules reduced first-selection allocations from
+15.2 to 3.9 MiB and kept repeated allocations at about 40 KiB per switch.
+The benchmark excludes UI rendering and diagnostics.
+
 `MbchTemplateTests` checks the committed MBCH fields, types, sections, and
 grid columns.
 `MbchTemplateTests.ResolvedTemplate_MatchesReviewedFingerprint` fingerprints the

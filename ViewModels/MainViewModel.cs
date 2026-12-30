@@ -101,6 +101,7 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 Settings.LastProfileId = last.Id;
                 _activeProfile = new GameProfile(last);
+                _activeProfile.Assets.Catalog = _templateService.Categories;
                 SelectedRow = null;
                 RebuildRows();
             }

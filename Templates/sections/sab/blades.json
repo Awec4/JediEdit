@@ -165,6 +165,8 @@
       },
       {
         "Field": "bladeEffect",
+        "AssetRoles": ["saber"],
+        "SharedAssetRoles": true,
         "Label": "Blade Effect",
         "Type": "effectRef",
         "RefKind": "effect",

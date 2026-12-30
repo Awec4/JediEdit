@@ -406,6 +406,12 @@ public sealed class FieldTemplate
     /// <summary>What a field points at (model/skin/shader/sound/effect/file/saber/npc/veh/vwp/weapon/mbch).</summary>
     public string? RefKind { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? AssetRoles { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SharedAssetRoles { get; set; }
+
     /// <summary>Optional game ids in which <see cref="RefKind"/> applies. Elsewhere the field
     /// works as if it had none.</summary>
     [System.Text.Json.Serialization.JsonIgnore(
@@ -756,16 +762,17 @@ public sealed class TemplateService
 
     public EnumDataService Enums => _enums;
 
+    internal static readonly Lazy<TemplateService> Default = new(() => new(
+        Path.Combine(AppContext.BaseDirectory, "Templates", "formats"),
+        new EnumDataService(Path.Combine(AppContext.BaseDirectory, "Templates", "enums"))));
+
+    internal AssetCategoryCatalog Categories { get; }
+
     public TemplateService(string formatsDirectory, EnumDataService enums)
     {
         _enums = enums;
         _loadProblems = [.. enums.LoadProblems];
-        if (!Directory.Exists(formatsDirectory))
-        {
-            return;
-        }
-
-        foreach (string path in Directory.EnumerateFiles(formatsDirectory, "*.json"))
+        foreach (string path in Directory.Exists(formatsDirectory) ? Directory.EnumerateFiles(formatsDirectory, "*.json") : [])
         {
             try
             {
@@ -778,11 +785,13 @@ public sealed class TemplateService
                 _loadProblems.Add($"formats/{Path.GetFileName(path)}: {ex.Message}");
             }
         }
+        Categories = new(Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(formatsDirectory)) ?? "",
+            "asset-categories"), _templates, _loadProblems);
     }
 
     private readonly List<string> _loadProblems;
 
-    /// <summary>Template and enum files that were skipped, each with the reason.</summary>
+    /// <summary>Template, category and enum files that were skipped, each with the reason.</summary>
     public IReadOnlyList<string> LoadProblems => _loadProblems;
 
     /// <summary>JsonNode throws ArgumentException for duplicate property names and
@@ -894,6 +903,8 @@ public sealed class TemplateService
                     SubclassesField = prototype.SubclassesField,
                     HideInForm = prototype.HideInForm,
                     RefKind = prototype.RefKind,
+                    AssetRoles = prototype.AssetRoles,
+                    SharedAssetRoles = prototype.SharedAssetRoles,
                     RefGames = prototype.RefGames,
                     VisibleWhen = prototype.VisibleWhen,
                     VariantGroup = prototype.VariantGroup,

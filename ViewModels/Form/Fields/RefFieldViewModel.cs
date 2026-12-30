@@ -12,7 +12,9 @@ public sealed class RefFieldViewModel : FieldViewModel
         EnumDataService? enums = null)
         : base(template, value, isTopLevel, changed)
     {
-        Suggestions = BuildSuggestions(template.RefKind, assets);
+        var kind = template.RefKind ?? AssetReferences.KindOf(template);
+        CategorySource = AssetCategorySource.For(assets, kind);
+        Suggestions = BuildSuggestions(kind, assets);
         if (enums?.GetEnum(template.EnumRef) is { } known)
         {
             Suggestions = Suggestions.Union(known.Values.Select(v => v.Value), StringComparer.OrdinalIgnoreCase)
@@ -58,6 +60,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             _ => []
         };
 
+    public AssetCategorySource? CategorySource { get; }
     public IReadOnlyList<string> Suggestions { get; }
 
     public override string EditorKind => "ref";

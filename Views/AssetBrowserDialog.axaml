@@ -11,11 +11,15 @@
         <Button Grid.Column="1" Content="Browse PK3…" Click="OnArchive" />
         <Button Grid.Column="2" Content="Browse loose file…" Click="OnLoose" />
       </Grid>
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
         <TextBox Name="Search" PlaceholderText="Filter by game path or source" AutomationProperties.Name="Filter assets"
                  Text="{Binding Filter, Mode=TwoWay}" />
-        <CheckBox Grid.Column="1" Content="Staged only" IsChecked="{Binding StagedOnly, Mode=TwoWay}" />
-        <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding AssetTypes}" SelectedItem="{Binding AssetType, Mode=TwoWay}"
+                  AutomationProperties.Name="Asset type" />
+        <ComboBox Grid.Column="2" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
+                  IsVisible="{Binding HasCategories}" AutomationProperties.Name="Asset category" />
+        <CheckBox Grid.Column="3" Content="Staged only" IsChecked="{Binding StagedOnly, Mode=TwoWay}" />
+        <TextBlock Grid.Column="4" Text="{Binding Summary}" VerticalAlignment="Center" />
       </Grid>
       <Grid Grid.Row="2" ColumnDefinitions="3*,2*,110,105" ColumnSpacing="10" Margin="10,0,24,0">
         <TextBlock Text="Game path" FontWeight="SemiBold" />

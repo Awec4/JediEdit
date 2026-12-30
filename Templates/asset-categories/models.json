@@ -1,0 +1,28 @@
+{
+  "Version": 1,
+  "Id": "model",
+  "Label": "Models",
+  "Order": 1,
+  "RefKinds": ["model", "modelPath"],
+  "PathExtensions": [".md3", ".glm"],
+  "EntryExtensions": [],
+  "MatchMode": "First",
+  "Fallback": "misc",
+  "Categories": [
+    {"Id": "player", "Label": "Player"},
+    {"Id": "weapon", "Label": "Weapon"},
+    {"Id": "vehicle", "Label": "Vehicle"},
+    {"Id": "props", "Label": "Map props"},
+    {"Id": "items", "Label": "Items & ammo"},
+    {"Id": "effects", "Label": "Effects & debris"},
+    {"Id": "misc", "Label": "Misc"}
+  ],
+  "Maps": {"FolderMinimum": 5, "ArchiveMinimum": 3, "LightmapMarker": "/lm_"},
+  "Rules": [
+    {"Category": "effects", "When": {"PathPrefix": "gfx/"}},
+    {"Include": "shared/model-folders"}
+  ],
+  "FallbackRules": [
+    {"Category": "props", "When": {"PathSuffix": ".md3", "Fact": "mapProp"}}
+  ]
+}

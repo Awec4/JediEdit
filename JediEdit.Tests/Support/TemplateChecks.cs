@@ -72,6 +72,10 @@ internal static class TemplateChecks
             string[] parts = relative.Split('/');
             switch (parts[0])
             {
+                case "asset-categories":
+                    // The category loader also rejects unknown properties in nested rules.
+                    CheckObject(root, relative, AllowedNames(parts.Length == 2 ? typeof(CategoryFile) : typeof(SharedRules)), problems);
+                    break;
                 case "formats":
                     CheckFormat(root, relative, problems);
                     break;

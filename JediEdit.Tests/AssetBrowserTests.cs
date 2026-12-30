@@ -24,6 +24,215 @@ public sealed class AssetBrowserTests : TempFolderTests
         return path;
     }
 
+    [Fact]
+    public async Task AssetCategorySwitchesReuseMatchesAndRefreshChangedDeclarations()
+    {
+        var entries = Enumerable.Range(0, 2000)
+            .Select(i => ($"textures/test/image{i}.PNG", new byte[] { 1 }))
+            .Append(("scripts/mixed.shader", "textures/test/wall\n{\n}\ngfx/test\n{\n}\n"u8.ToArray())).ToArray();
+        new FileService().LoadPk3(_profile, Pack("many.pk3", entries));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        browser.AssetType = "Shaders";
+        var textures = browser.Categories.Single(c => c.Id == "textures");
+        var graphics = browser.Categories.Single(c => c.Id == "graphics");
+        browser.Category = textures;
+        Assert.Equal(entries.Length, browser.Rows.Count);
+        browser.Category = graphics;
+        Assert.Equal("scripts/mixed.shader", Assert.Single(browser.Rows).GamePath);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 5; i++)
+        {
+            browser.Category = textures;
+            browser.Category = graphics;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        // Allow result arrays and notifications, but not a filename per row per switch.
+        Assert.True(allocated < 500_000, $"Allocated {allocated:N0} bytes");
+
+        var file = _profile.Files.Single(f => f.IsMaterialFile);
+        file.ReplaceDocument(file.ParseText("textures/test/new\n{\n}\n"));
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(browser.Rows);
+        file.RevertToOriginal();
+        browser.ApplyFilter();
+        Assert.Single(browser.Rows);
+    }
+
+    [Fact]
+    public async Task AssetCategoryShadowedTextDoesNotOverrideWinningEffect()
+    {
+        var service = new FileService();
+        foreach (string name in new[] { "a.pk3", "z.pk3" })
+            service.LoadPk3(_profile, Pack(name, ("effects/custom.efx", "Flash\n{\n}\n"u8.ToArray())));
+        var browser = new AssetBrowserViewModel(_profile);
+        var token = TestContext.Current.CancellationToken;
+        await browser.LoadAsync(token);
+        browser.AssetType = "Effects";
+        browser.Category = browser.Categories.Single(c => c.Id == "screen");
+        browser.Selected = browser.Rows.Single(r => r.Priority == "Shadowed");
+        using var inspector = browser.Inspect();
+        inspector.Page(0, token);
+        inspector.ReadText(token);
+        Assert.True(inspector.StageText("Electricity\n{\n}\n"));
+        Assert.Equal("screen", browser.Category.Id);
+        Assert.Equal(2, browser.Rows.Count);
+        browser.Category = browser.Categories.Single(c => c.Id == "electric");
+        Assert.Empty(browser.Rows);
+    }
+
+    [Fact]
+    public async Task AssetCategoryFollowsStagedLinksWithoutChangingProfile()
+    {
+        string path = Pack("links.pk3", ("effects/shot.efx", "FXRunner\n{\n playFX a\n}\n"u8.ToArray()),
+            ("effects/a.efx", "size 1"u8.ToArray()), ("effects/b.efx", "size 2"u8.ToArray()));
+        new FileService().LoadPk3(_profile, path);
+        var browser = new AssetBrowserViewModel(_profile);
+        var token = TestContext.Current.CancellationToken;
+        await browser.LoadAsync(token);
+        browser.AssetType = "Effects";
+        browser.Category = browser.Categories.Single(c => c.Id == "shot");
+        Assert.Equal(["effects/a.efx", "effects/shot.efx"], browser.Rows.Select(r => r.GamePath));
+        browser.Selected = browser.Rows.Last();
+        using var inspector = browser.Inspect();
+        inspector.Page(0, token);
+        inspector.ReadText(token);
+        Assert.True(inspector.StageText("FXRunner\n{\n playFX b\n}\n"));
+        Assert.Equal(["effects/b.efx", "effects/shot.efx"], browser.Rows.Select(r => r.GamePath));
+        Assert.True(browser.Category.Matches(_profile.Assets.Categories.Effect("a")));
+        Assert.False(browser.Category.Matches(_profile.Assets.Categories.Effect("b")));
+    }
+
+    [Fact]
+    public async Task AssetCategoryReplacesOldLinksWhenAnEditedWinnerMoves()
+    {
+        new FileService().LoadPk3(_profile, Pack("links.pk3",
+            ("effects/shot.efx", "FXRunner\n{\n playFX a\n}\n"u8.ToArray()),
+            ("effects/a.efx", "size 1"u8.ToArray()), ("effects/b.efx", "size 2"u8.ToArray())));
+        var browser = new AssetBrowserViewModel(_profile);
+        var token = TestContext.Current.CancellationToken;
+        await browser.LoadAsync(token);
+        browser.AssetType = "Effects";
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "effects/shot.efx");
+        using var inspector = browser.Inspect();
+        inspector.Page(0, token);
+        inspector.ReadText(token);
+        Assert.True(inspector.StageText("FXRunner\n{\n playFX b\n}\n"));
+        browser.RenameOrMove("effects/new/shot.efx");
+        browser.Category = browser.Categories.Single(c => c.Id == "shot");
+        Assert.Equal(["effects/b.efx", "effects/new/shot.efx"], browser.Rows.Select(r => r.GamePath));
+        Assert.True(browser.Category.Matches(_profile.Assets.Categories.Effect("a")));
+    }
+
+    [Fact]
+    public async Task AssetCategoryDeletionPromotesShadowedLinksAndRemovesLastSource()
+    {
+        var service = new FileService();
+        service.LoadPk3(_profile, Pack("a.pk3",
+            ("effects/shot.efx", "Particle\n{\n impactFX b\n}\n"u8.ToArray()),
+            ("effects/a.efx", "size 1"u8.ToArray()), ("effects/b.efx", "size 2"u8.ToArray())));
+        service.LoadPk3(_profile, Pack("z.pk3", ("effects/shot.efx", "Particle\n{\n impactFX a\n}\n"u8.ToArray())));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        browser.AssetType = "Effects";
+        var impact = browser.Categories.Single(c => c.Id == "impact");
+        browser.Selected = browser.Rows.Single(r => r.Priority == "Winner");
+        browser.Delete();
+        browser.Category = impact;
+        Assert.Equal("effects/b.efx", Assert.Single(browser.Rows).GamePath);
+        browser.Category = AssetCategory.Any;
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "effects/shot.efx" && !r.Deleted);
+        browser.Delete();
+        browser.Category = impact;
+        Assert.Empty(browser.Rows);
+        Assert.True(impact.Matches(_profile.Assets.Categories.Effect("a")));
+    }
+
+    [Fact]
+    public async Task AssetCategoryMoveUsesOriginalContentWithDestinationName()
+    {
+        new FileService().LoadPk3(_profile, Pack("move.pk3",
+            ("effects/custom.efx", "Electricity\n{\n}\nParticle\n{\n shader gfx/effects/gcircle\n}\n"u8.ToArray())));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        browser.AssetType = "Effects";
+        browser.RenameOrMove("effects/sonic.efx");
+        foreach (string id in new[] { "electric", "shockwave" })
+        {
+            browser.Category = browser.Categories.Single(c => c.Id == id);
+            Assert.Equal("effects/sonic.efx", Assert.Single(browser.Rows).GamePath);
+        }
+        Assert.False(browser.Category.Matches(_profile.Assets.Categories.Effect("custom")));
+    }
+
+    [Fact]
+    public async Task AssetCategoryUsesStagedEffectContentAndRestoresOriginalOnRevert()
+    {
+        string path = Pack("effects.pk3", ("effects/custom.efx", "Flash\n{\n}\n"u8.ToArray()));
+        new FileService().LoadPk3(_profile, path);
+        var browser = new AssetBrowserViewModel(_profile);
+        var token = TestContext.Current.CancellationToken;
+        await browser.LoadAsync(token);
+        browser.AssetType = "Effects";
+        browser.Category = browser.Categories.Single(c => c.Id == "screen");
+        Assert.Single(browser.Rows);
+        using (var inspector = browser.Inspect())
+        {
+            inspector.Page(0, token);
+            inspector.ReadText(token);
+            Assert.True(inspector.StageText("Electricity\n{\n}\n"));
+        }
+        Assert.Equal(AssetCategory.Any, browser.Category);
+        browser.Category = browser.Categories.Single(c => c.Id == "electric");
+        Assert.Single(browser.Rows);
+        browser.Revert();
+        Assert.Empty(browser.Rows);
+        browser.Category = browser.Categories.Single(c => c.Id == "screen");
+        Assert.Single(browser.Rows);
+    }
+
+    [Fact]
+    public async Task AssetCategoryFiltersCombineWithSearchAndTrackStagedPaths()
+    {
+        string path = Pack("assets.pk3", ("models/players/scout/model.glm", [1]), ("models/weapons2/test.md3", [2]),
+            ("effects/bolt/explosion.efx", "size 1"u8.ToArray()), ("ext_data/vehicles/test.veh", "test\n{\n model scout\n}"u8.ToArray()),
+            ("scripts/mixed.shader", "textures/test/wall\n{\n}\nmodels/players/scout/body\n{\n}\n"u8.ToArray()),
+            ("textures/test/image.png", [3]));
+        new FileService().LoadPk3(_profile, path);
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(TestContext.Current.CancellationToken);
+        browser.AssetType = "Models";
+        browser.Category = browser.Categories.Single(c => c.Label == "Vehicle");
+        Assert.Equal("models/players/scout/model.glm", Assert.Single(browser.Rows).GamePath);
+        browser.AssetType = "Shaders";
+        Assert.Equal(2, browser.Rows.Count);
+        browser.Category = browser.Categories.Single(c => c.Label == "Vehicle skins");
+        Assert.Equal("scripts/mixed.shader", Assert.Single(browser.Rows).GamePath);
+        using (var inspector = browser.Inspect())
+        {
+            inspector.Page(0, TestContext.Current.CancellationToken);
+            string text = inspector.ReadText(TestContext.Current.CancellationToken);
+            Assert.True(inspector.StageText(text.Replace("models/players/scout", "textures/metal")));
+        }
+        Assert.Equal(AssetCategory.Any, browser.Category);
+        Assert.Equal("scripts/mixed.shader", browser.Selected?.GamePath);
+        browser.Revert();
+        browser.Category = browser.Categories.Single(c => c.Label == "Map textures");
+        Assert.Equal(2, browser.Rows.Count);
+        browser.Filter = "image";
+        browser.ApplyFilter();
+        Assert.Equal("textures/test/image.png", Assert.Single(browser.Rows).GamePath);
+        browser.Filter = "";
+        browser.AssetType = "Effects";
+        browser.Category = browser.Categories.Single(c => c.Label == "Explosion");
+        Assert.Equal("effects/bolt/explosion.efx", Assert.Single(browser.Rows).GamePath);
+        browser.RenameOrMove("effects/bolt/shot.efx");
+        Assert.Equal("Effects", browser.AssetType);
+        browser.StagedOnly = true;
+        Assert.Equal("effects/bolt/shot.efx", Assert.Single(browser.Rows).GamePath);
+    }
+
     private string ReviewText(AssetBrowserViewModel browser) =>
         string.Join("\n", browser.Review(Path.Combine(_dir, "reviewed.pk3")).Items.Select(i => i.Description));
 

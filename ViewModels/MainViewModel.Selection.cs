@@ -225,6 +225,7 @@ public sealed partial class MainViewModel
             }
 
             SelectedRowFilter = RowFilter.All;
+            SelectedCategory = AssetCategory.Any;
 
             if (_selectedFileTypeTab is { Id: not "all" })
             {

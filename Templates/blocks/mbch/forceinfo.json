@@ -87,6 +87,7 @@
     },
     {
       "Field": "ConeEffect",
+      "AssetRoles": ["force"],
       "Label": "Cone Effect",
       "Type": "effectRef",
       "Quoted": true

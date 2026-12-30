@@ -79,7 +79,7 @@
               <Grid Name="ModelArea" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8"
                     IsVisible="{Binding SelectionPreview.ShowModels}">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                  <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" ItemsSource="{Binding ModelPreview.Paths}"
+                  <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" CategorySource="{Binding ModelPreview.ModelCategories}" ItemsSource="{Binding ModelPreview.Paths}"
                                             Text="{Binding ModelPreview.Path, Mode=TwoWay}"
                                             PlaceholderText="Search models or enter an MD3 or GLM path" />
                   <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
@@ -108,7 +108,7 @@
                         IsVisible="{Binding !ModelPreview.Preview.IsVehicle, FallbackValue=False}">
                     <TextBlock Text="Equipment" VerticalAlignment="Center" />
                     <views:FilterableDropdown Grid.Column="1" Name="EquipmentPath" AutomationProperties.Name="Weapon or hilt"
-                                              ItemsSource="{Binding ModelPreview.Paths}"
+                                              CategorySource="{Binding ModelPreview.ModelCategories}" ItemsSource="{Binding ModelPreview.Paths}"
                                               Text="{Binding ModelPreview.EquipmentPath, Mode=TwoWay}"
                                               PlaceholderText="Search weapons or hilts (MD3 or GLM)" />
                     <CheckBox Grid.Column="2" Name="LeftHand" Content="Left hand" IsChecked="{Binding ModelPreview.LeftHand}" />
@@ -129,11 +129,11 @@
                                 IsVisible="{Binding ModelPreview.TestEffects}" SelectedIndex="{Binding ModelPreview.EffectMode, Mode=TwoWay}" />
                     </WrapPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding ModelPreview.TestEffects}">
-                      <views:FilterableDropdown ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
+                      <views:FilterableDropdown CategorySource="{Binding ModelPreview.EffectCategories}" ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
                           Text="{Binding ModelPreview.FlashPath, Mode=TwoWay}" PlaceholderText="Muzzle flash (.efx)" AutomationProperties.Name="Muzzle flash" />
-                      <views:FilterableDropdown Grid.Column="1" ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
+                      <views:FilterableDropdown Grid.Column="1" CategorySource="{Binding ModelPreview.EffectCategories}" ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding !ModelPreview.IsClash}"
                           Text="{Binding ModelPreview.TrailPath, Mode=TwoWay}" PlaceholderText="Projectile trail (.efx)" AutomationProperties.Name="Projectile trail" />
-                      <views:FilterableDropdown ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding ModelPreview.IsClash}"
+                      <views:FilterableDropdown CategorySource="{Binding ModelPreview.EffectCategories}" ItemsSource="{Binding ModelPreview.EffectPaths}" IsVisible="{Binding ModelPreview.IsClash}"
                           Text="{Binding ModelPreview.ClashPath, Mode=TwoWay}" PlaceholderText="Clash effect (.efx)" AutomationProperties.Name="Clash effect" />
                       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ModelPreview.IsClash}">
                         <TextBlock VerticalAlignment="Center" Text="Blade" />

@@ -64,6 +64,8 @@
     },
     {
       "Field": "weaponmodel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Weapon Model",
       "Type": "modelRef",
       "RefKind": "modelPath",

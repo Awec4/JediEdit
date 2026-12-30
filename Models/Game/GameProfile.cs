@@ -12,12 +12,14 @@ namespace JediEdit.Models.Game;
 /// </summary>
 public sealed class GameProfile
 {
+    private readonly System.Threading.Lock _fileGate = new();
     private int _addOrderCounter;
 
     public GameProfile(ProfileSettings settings)
     {
         settings.NormalizePaths();
         Settings = settings;
+        Assets = new(Files, _fileGate);
         Textures = new TextureLoader(this);
         Vehicles = new VehicleDiagnostics(this);
     }
@@ -38,7 +40,7 @@ public sealed class GameProfile
 
     public List<GameFile> Files { get; } = new();
 
-    public AssetIndex Assets { get; private set; } = new();
+    public AssetIndex Assets { get; private set; }
     internal GlaCache Animations { get; } = new();
     public VehicleDiagnostics Vehicles { get; }
     public TextureLoader Textures { get; }
@@ -126,7 +128,8 @@ public sealed class GameProfile
         ClearModelCaches();
         if (_looseSources.TryAdd(path, _addOrderCounter))
         {
-            Assets.RegisterLooseFile(path, _addOrderCounter++);
+            if (!_indexesOutdated) Assets.RegisterLooseFile(path, _addOrderCounter);
+            _addOrderCounter++;
         }
         else
         {
@@ -136,31 +139,35 @@ public sealed class GameProfile
 
     public void AddFile(GameFile file)
     {
+        using var scope = _fileGate.EnterScope();
         file.SetAddOrder(_addOrderCounter++);
         if (file.LoosePath != null)
         {
             ClearModelCaches();
             _looseSources[file.LoosePath] = file.AddOrder;
-            Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
+            if (!_indexesOutdated) Assets.RegisterLooseFile(file.LoosePath, file.AddOrder);
         }
         Files.Add(file);
         if (IsLinkSource(file)) _mapLinks = null;
         if (Services.WeaponItems.IsSource(file)) _weaponItems = null;
         if (EffectDependencies.IsSource(file)) _effectCache = new();
-        if (file.IsMaterialFile) Shaders.Register(file);
+        if (!_indexesOutdated && file.IsMaterialFile) Shaders.Register(file);
     }
 
     internal void InstallArchive(string path, List<AssetMember> entries, List<GameFile> files)
     {
+        using var scope = _fileGate.EnterScope();
         ClearModelCaches();
         if (_archives.TryAdd(path, entries))
         {
-            foreach (var entry in entries)
-                if (!entry.IsArchiveRoot && !entry.IsDirectory) Assets.AddFromArchiveEntry(entry.Name, path);
+            if (!_indexesOutdated)
+                foreach (var entry in entries)
+                    if (!entry.IsArchiveRoot && !entry.IsDirectory) Assets.AddFromArchiveEntry(entry.Name, path);
             foreach (var file in files) AddIndexedFile(file);
             return;
         }
 
+        BeginReplacement();
         _archives[path] = entries;
         bool Matches(GameFile file) => ProfileSettings.PathComparer.Equals(file.SourcePk3Path, path);
         int index = Files.FindIndex(Matches);
@@ -172,6 +179,7 @@ public sealed class GameProfile
 
     internal void InstallLooseFiles(List<GameFile> files, HashSet<string> readPaths)
     {
+        using var scope = _fileGate.EnterScope();
         if (!readPaths.Any(_looseSources.ContainsKey))
         {
             foreach (var file in files) AddIndexedFile(file);
@@ -179,6 +187,7 @@ public sealed class GameProfile
         }
 
         var replacements = files.ToDictionary(f => f.LoosePath!, ProfileSettings.PathComparer);
+        BeginReplacement();
         for (int i = Files.Count - 1; i >= 0; i--)
         {
             if (Files[i].LoosePath is not string path || !readPaths.Contains(path)) continue;
@@ -201,7 +210,7 @@ public sealed class GameProfile
     private void AddIndexedFile(GameFile file)
     {
         AddFile(file);
-        FileService.IndexTextFile(this, file);
+        if (!_indexesOutdated) FileService.IndexTextFile(this, file);
     }
 
     private bool _deferIndexes;
@@ -227,16 +236,25 @@ public sealed class GameProfile
         _ = MapLinks;
     }
 
+    private void BeginReplacement()
+    {
+        if (_indexesOutdated) return;
+        // Freeze the old inventory even if more sources arrive before the batch ends.
+        Assets.DetachFiles();
+        Shaders.Detach();
+        _indexesOutdated = true;
+    }
+
     private void RebuildIndexes()
     {
+        using var scope = _fileGate.EnterScope();
         _mapLinks = null;
         _weaponItems = null;
         _indexesOutdated = _deferIndexes;
         if (_deferIndexes) return;
 
-        Shaders.Clear();
         ClearModelCaches();
-        Assets = new();
+        Assets = new(Files, _fileGate) { Catalog = Assets.Catalog };
         foreach (var (path, entries) in _archives)
         {
             foreach (var entry in entries)

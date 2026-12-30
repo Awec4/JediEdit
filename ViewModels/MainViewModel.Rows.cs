@@ -33,6 +33,7 @@ public sealed partial class MainViewModel
             }
 
             _selectedFileTypeTab = value;
+            UpdateCategories();
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(ActiveGridColumns));
             this.RaisePropertyChanged(nameof(ShowTypeColumn));
@@ -79,6 +80,7 @@ public sealed partial class MainViewModel
 
         string selectedId = _selectedFileTypeTab?.Id ?? "all";
         _selectedFileTypeTab = FileTypeTabs.FirstOrDefault(t => t.Id == selectedId) ?? FileTypeTabs[0];
+        UpdateCategories();
         this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
         this.RaisePropertyChanged(nameof(ActiveGridColumns));
         this.RaisePropertyChanged(nameof(ShowTypeColumn));
@@ -153,7 +155,11 @@ public sealed partial class MainViewModel
         var profile = _activeProfile;
         var power = Power;
         var effects = profile?.LastEffects;
-        var rows = await Task.Run(() => CreateRowViewModels(profile, power, previous, assetsChanged, checkNow: false));
+        var rows = await Task.Run(() =>
+        {
+            if (assetsChanged) profile?.Assets.Categories.WarmEffects();
+            return CreateRowViewModels(profile, power, previous, assetsChanged, checkNow: false);
+        });
         if (rowGeneration != _rowGeneration || !ReferenceEquals(profile, _activeProfile))
         {
             return;
@@ -243,6 +249,31 @@ public sealed partial class MainViewModel
         RefreshDiagnostics();
     });
 
+    private AssetCategory _selectedCategory = AssetCategory.Any;
+    public IReadOnlyList<AssetCategory>? RowCategories { get; private set; }
+    public bool HasRowCategories => RowCategories != null;
+    public AssetCategory SelectedCategory
+    {
+        get => _selectedCategory;
+        set
+        {
+            if (value == null || value == _selectedCategory) return;
+            this.RaiseAndSetIfChanged(ref _selectedCategory, value);
+            ApplyFilter();
+        }
+    }
+
+    private void UpdateCategories()
+    {
+        var options = _templateService.Categories.ForExtension(_selectedFileTypeTab?.Id)?.Options;
+        if (RowCategories == options) return;
+        RowCategories = options;
+        _selectedCategory = AssetCategory.Any;
+        this.RaisePropertyChanged(nameof(RowCategories));
+        this.RaisePropertyChanged(nameof(HasRowCategories));
+        this.RaisePropertyChanged(nameof(SelectedCategory));
+    }
+
     private IEnumerable<EntryRowViewModel> FilteredRows()
     {
         if (_similarRows != null) return _similarRows;
@@ -267,6 +298,14 @@ public sealed partial class MainViewModel
         if (_filterText.Length > 0)
         {
             rows = rows.Where(r => r.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (HasRowCategories && SelectedCategory != AssetCategory.Any && _activeProfile != null)
+        {
+            var categories = _activeProfile.Assets.Categories;
+            rows = rows.Where(r => SelectedCategory.Matches(r.Entry.File.IsMaterialFile
+                ? categories.Shader(r.Entry.BlockPath ?? "")
+                : categories.Effect(AssetReferences.EffectName(r.Entry.File))));
         }
 
         return _rowFilter == RowFilter.All ? rows : rows.Where(_rowFilter.Matches);

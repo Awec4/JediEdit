@@ -35,6 +35,62 @@ public sealed record AssetSource(string EntryName, string? ArchivePath, string? 
 /// </summary>
 public sealed class AssetIndex
 {
+    private List<GameFile> _files;
+    private readonly System.Threading.Lock _fileGate;
+    private AssetCategories? _categories;
+    private int _fileCount;
+    private int _assetCount;
+    private AssetCategoryCatalog? _catalog;
+
+    internal AssetCategoryCatalog Catalog
+    {
+        get => _catalog ?? TemplateService.Default.Value.Categories;
+        set
+        {
+            lock (_fileGate)
+            {
+                if (ReferenceEquals(_catalog, value)) return;
+                _catalog = value;
+                _categories = null;
+            }
+        }
+    }
+
+    // Called under the profile lock before the first replacement in a batch.
+    internal void DetachFiles() => _files = [.. _files];
+
+    public AssetIndex() : this([]) { }
+    internal AssetIndex(List<GameFile> files, System.Threading.Lock? fileGate = null) =>
+        (_files, _fileGate) = (files, fileGate ?? new());
+
+    internal GameFile[] FileSnapshot()
+    {
+        lock (_fileGate) return _files.ToArray();
+    }
+
+    // GameProfile holds the same lock while installing files. Release it before
+    // checking edits so a reader never waits for effect analysis under this lock.
+    internal AssetCategories Categories
+    {
+        get
+        {
+            AssetCategories snapshot;
+            lock (_fileGate)
+            {
+                int count = Count;
+                if (_categories == null || _fileCount != _files.Count || _assetCount != count)
+                {
+                    _categories = new(_files, this);
+                    _fileCount = _files.Count;
+                    _assetCount = count;
+                }
+                snapshot = _categories;
+            }
+            snapshot.RefreshEdits();
+            return snapshot;
+        }
+    }
+
     public ShaderResolver Shaders { get; } = new();
 
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
@@ -235,6 +291,8 @@ public sealed class AssetIndex
                 Pk3Ordering.Compare(source.ArchivePath!, current.ArchivePath!) > 0)
             {
                 index[key] = source;
+                // A new winning source or a sibling skin can change map prop evidence without adding a name.
+                _categories = null;
             }
         }
     }

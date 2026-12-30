@@ -15,6 +15,30 @@ Each script resolves paths relative to itself. The normal dotnet commands still 
 ./tools/check-tools.ps1
 ```
 
+## Asset category benchmark
+
+Run `dotnet run -c Release --project tools/AssetCategoryBench` to list saved
+profiles. Append `-- 0` to benchmark the first profile or substitute its listed
+number. The tool loads saved paths and builds the grid and asset browser in
+memory. It leaves the profile and its files unchanged. Empty inventories and
+load failures produce a nonzero exit code.
+
+The load breakdown reports saved path loading, template setup, effect warm-up,
+entry construction and browser setup. Profile time includes all phases through
+entry construction. Total time also includes browser setup. The benchmark mirrors
+the profile loader's effect preparation before building entries. It omits UI
+rendering, row view models and background diagnostics.
+
+Type selection includes finding candidate rows. Cold measures the first
+non-default category of each type in catalog order. The first cycle visits the
+remaining categories and returns to the first. Repeat averages three more
+cycles, with a different selection on each switch. Times include view-model
+notifications and result arrays. They exclude profile loading and UI rendering.
+Allocations cover the filtering thread. Compare several fresh processes using
+the same profile and category order. After timing, the tool hashes each
+category's ordered paths, sources and archive indices. Compare the digest as
+well as the match counts to detect changes in membership or ordering.
+
 ## Builds and tests
 
 The default test run and `-Fast` exclude Category=Corpus and set `JEDIEDIT_NO_CORPUS`,
@@ -40,8 +64,9 @@ different filters. The lock covers the build and use of its outputs. The OS rele
 it on process exit. Leave the lock file in place. Direct dotnet and IDE builds do
 not use this lock, so run them separately.
 
-Run `./tools/check-tools.ps1` to check the build, composed data, output
-limits, empty searches, targeted tests and an unmatched filter. It also runs
+Run `./tools/check-tools.ps1` to build the solution and AssetCategoryBench. It checks
+composed data, output limits, empty searches, targeted tests and an unmatched
+filter. It also runs
 `check-regressions.ps1` for diagnostic prioritization, concurrent helpers, paths
 containing brackets, stale and incomplete reports, inconsistent exit codes,
 skipped tests, an assertion failure and an early host exit. Intentional failures run in a separate

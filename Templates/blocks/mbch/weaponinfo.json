@@ -25,6 +25,8 @@
     },
     {
       "Field": "NewWorldModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "World Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -34,6 +36,8 @@
     },
     {
       "Field": "NewViewModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "First-Person Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -52,6 +56,8 @@
     },
     {
       "Field": "NewHandsModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "First-Person Hands Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -59,6 +65,8 @@
     },
     {
       "Field": "NewHandModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "First-Person Hand Model",
       "Type": "modelRef",
       "Quoted": true,
@@ -66,6 +74,8 @@
     },
     {
       "Field": "NewBarrelModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "First-Person Barrel Model",
       "Type": "modelRef",
       "Quoted": true
@@ -219,42 +229,56 @@
     },
     {
       "Field": "missileModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Primary Projectile Model",
       "Type": "modelRef",
       "Quoted": true
     },
     {
       "Field": "altMissileModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Projectile Model",
       "Type": "modelRef",
       "Quoted": true
     },
     {
       "Field": "MuzzleEffect",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Primary Muzzle Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "AltMuzzleEffect",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Muzzle Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "missileEffect",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Primary Projectile Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "AltmissileEffect",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Projectile Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "missile3Effect",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Third Projectile Effect",
       "Type": "effectRef",
       "Quoted": true,
@@ -262,6 +286,8 @@
     },
     {
       "Field": "PowerupShotEffect",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Powered-Up Shot Effect",
       "Type": "effectRef",
       "Quoted": true,
@@ -269,18 +295,23 @@
     },
     {
       "Field": "ChargeEffect",
+      "AssetRoles": ["charge"],
       "Label": "Charge Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "missileMissEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Primary Wall Hit Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "missileMissEffectEnhanced",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Enhanced Primary Wall Hit Effect",
       "Type": "string",
       "RefKind": "effect",
@@ -288,12 +319,16 @@
     },
     {
       "Field": "altMissileMissEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Wall Hit Effect",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "altMissileMissEffectEnhanced",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Enhanced Secondary Wall Hit Effect",
       "Type": "string",
       "RefKind": "effect",
@@ -301,24 +336,32 @@
     },
     {
       "Field": "missileHitHumanEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Primary Hit Effect on Humans",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "missileHitDroidEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Primary Hit Effect on Droids",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "altMissileHitHumanEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Hit Effect on Humans",
       "Type": "effectRef",
       "Quoted": true
     },
     {
       "Field": "altMissileHitDroidEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Secondary Hit Effect on Droids",
       "Type": "effectRef",
       "Quoted": true

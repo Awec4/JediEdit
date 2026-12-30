@@ -189,6 +189,7 @@ public sealed partial class MainViewModel
 
     public void SetActiveProfile(GameProfile profile)
     {
+        profile.Assets.Catalog = _templateService.Categories;
         _activeProfile = profile;
         UnhookUndoHistory();
         ClearBatchUndo();
@@ -263,6 +264,7 @@ public sealed partial class MainViewModel
         }
 
         var profile = new GameProfile(settings);
+        profile.Assets.Catalog = _templateService.Categories;
         _activeProfile = profile;
         UnhookUndoHistory();
         ClearBatchUndo();
@@ -318,8 +320,8 @@ public sealed partial class MainViewModel
             string more = problems.Count > shown ? $"\n\n...and {problems.Count - shown} more." : string.Empty;
             await _notify(
                 "Templates could not be loaded",
-                "These files in the Templates folder were skipped. Forms, suggestions or checks that need them " +
-                "are missing. Correct the files or reinstall JediEdit, then restart.\n\n" +
+                "Some template data was skipped. Forms, suggestions, categories or checks may be missing. " +
+                "Correct the files or reinstall JediEdit, then restart.\n\n" +
                 string.Join("\n\n", problems.Take(shown)) + more);
         }
 

@@ -73,6 +73,7 @@
       },
       {
         "Field": "exhaustFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Exhaust Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -80,6 +81,7 @@
       },
       {
         "Field": "turboFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Turbo Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -87,6 +89,7 @@
       },
       {
         "Field": "turboStartFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Turbo Start Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -101,6 +104,7 @@
       },
       {
         "Field": "impactFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Impact Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -108,6 +112,8 @@
       },
       {
         "Field": "explodeFX",
+        "AssetRoles": ["explosion"],
+        "SharedAssetRoles": true,
         "Label": "Explosion Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -115,6 +121,7 @@
       },
       {
         "Field": "wakeFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Wake Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -122,6 +129,7 @@
       },
       {
         "Field": "dmgFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Heavy Damage Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -129,6 +137,7 @@
       },
       {
         "Field": "injureFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Light Damage Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -136,6 +145,7 @@
       },
       {
         "Field": "noseFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Nose Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -143,6 +153,7 @@
       },
       {
         "Field": "lwingFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Left Wing Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -150,6 +161,7 @@
       },
       {
         "Field": "rwingFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Right Wing Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -157,6 +169,7 @@
       },
       {
         "Field": "armorLowFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Low Armor Effect",
         "Type": "effectRef",
         "RefKind": "effect",
@@ -164,6 +177,7 @@
       },
       {
         "Field": "armorGoneFX",
+        "AssetRoles": ["vehicle"],
         "Label": "Armor Gone Effect",
         "Type": "effectRef",
         "RefKind": "effect",

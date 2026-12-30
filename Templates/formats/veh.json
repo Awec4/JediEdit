@@ -37,6 +37,7 @@
     },
     {
       "Field": "model",
+      "AssetRoles": ["vehicle"],
       "Label": "Model",
       "Type": "modelRef",
       "RefKind": "model",

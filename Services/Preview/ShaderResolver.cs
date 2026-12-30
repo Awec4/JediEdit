@@ -43,13 +43,12 @@ public sealed partial class ShaderResolver
         }
     }
 
-    internal void Clear()
+    // Existing pickers can still resolve materials against this inventory.
+    internal void Detach()
     {
         lock (_gate)
         {
             foreach (var file in _files) file.DocumentReplaced -= Invalidate;
-            _files.Clear();
-            _index = null;
         }
     }
 

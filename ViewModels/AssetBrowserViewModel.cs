@@ -18,6 +18,9 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public AssetMember Member { get; } = member;
     public string Priority { get; private set; } = "Only copy";
     internal bool Ambiguous { get; private set; }
+    private GameFile? _stagedText;
+    internal GameFile? StagedText => Change?.Payload is TextReplacement text
+        ? _stagedText ??= new GameFile(text.Bytes, GamePath, null, null, 0) : null;
     internal AssetEdit? Change { get; private set; }
     public bool IsNew => Change?.IsNew == true;
     public bool Deleted => Change is { Destination: null };
@@ -66,6 +69,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
 
     internal void SetChange(AssetEdit? change)
     {
+        _stagedText = null;
         Change = change;
         this.RaisePropertyChanged(nameof(GamePath));
         this.RaisePropertyChanged(nameof(SizeText));
@@ -104,11 +108,7 @@ public sealed partial class AssetBrowserViewModel(
     Func<GameFile, CancellationToken, FileComparison>? compare = null,
     Func<GameFile, bool>? hasEntry = null) : ViewModelBase
 {
-    private readonly TemplateService _templates = templates ?? DefaultTemplates();
-
-    private static TemplateService DefaultTemplates() => new(
-        Path.Combine(AppContext.BaseDirectory, "Templates", "formats"),
-        new EnumDataService(Path.Combine(AppContext.BaseDirectory, "Templates", "enums")));
+    private readonly TemplateService _templates = templates ?? TemplateService.Default.Value;
 
     private readonly List<AssetRow> _all = [];
     private readonly Dictionary<string, List<string>> _directories = new(ProfileSettings.PathComparer);
@@ -226,12 +226,14 @@ public sealed partial class AssetBrowserViewModel(
         row.Member.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
         row.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
+    private bool Visible(AssetRow row) => (!StagedOnly || row.Change != null) &&
+        (!row.IsRoot || !ChangesFor(row.Member.Source).Any()) && (Filter.Length == 0 || MatchesFilter(row));
+
     public void ApplyFilter()
     {
         CancelFilter();
         var selected = Selected;
-        Rows = _all.Where(r => (!r.IsRoot || !ChangesFor(r.Member.Source).Any()) &&
-            (!StagedOnly || r.Change != null) && MatchesFilter(r)).ToArray();
+        Rows = CategoryRows().ToArray();
         this.RaisePropertyChanged(nameof(Rows));
         this.RaisePropertyChanged(nameof(Summary));
         Selected = selected != null && Rows.Contains(selected) ? selected : Rows.FirstOrDefault();
@@ -242,6 +244,8 @@ public sealed partial class AssetBrowserViewModel(
         if (profile == null) return Task.CompletedTask;
         if (_profileLoad == null || _profileLoad.IsCanceled || _profileLoad.IsFaulted)
             _profileLoad = LoadProfileAsync(profile, token);
+        else if (_profileLoad.IsCompletedSuccessfully && Category != AssetCategory.Any)
+            ApplyFilter();
         return _profileLoad;
     }
 
@@ -249,6 +253,7 @@ public sealed partial class AssetBrowserViewModel(
     {
         var loose = await Task.Run(() =>
         {
+            source.Assets.Categories.WarmEffects(token);
             var rows = new List<AssetMember>();
             foreach (var pair in source.LooseSources)
             {
@@ -302,6 +307,7 @@ public sealed partial class AssetBrowserViewModel(
             if (members.All(m => m.IsDirectory)) members.Add(AssetMember.ArchiveRoot(path, stamp));
             return members;
         }, token);
+        AssetType = AllTypes;
         Filter = "";
         StagedOnly = false;
         Add(items);
@@ -354,6 +360,7 @@ public sealed partial class AssetBrowserViewModel(
 
     private void RefreshInventory()
     {
+        ResetCategoryCaches();
         _all.Sort((a, b) =>
         {
             int result = StringComparer.OrdinalIgnoreCase.Compare(a.GamePath, b.GamePath);
@@ -476,9 +483,16 @@ public sealed partial class AssetBrowserViewModel(
     {
         bool added = change.IsNew && !row.IsNew;
         bool structural = added || change.Destination != row.GamePath;
+        ResetCategoryCaches();
         row.SetChange(change);
         if (added) _all.Add(row);
         if (_staged.Add(row) && _staged.Count == 1) this.RaisePropertyChanged(nameof(HasChanges));
+        // A staged shader edit can remove the last declaration matching the filter.
+        if (HasCategories && !MatchesCategory(row))
+        {
+            Category = AssetCategory.Any;
+            if (!MatchesCategory(row)) AssetType = AllTypes;
+        }
         if (structural)
         {
             if (!MatchesFilter(row)) Filter = "";
@@ -487,6 +501,8 @@ public sealed partial class AssetBrowserViewModel(
         }
         else
         {
+            // A runner edit can also change the category of its old and new targets.
+            if (Category != AssetCategory.Any && SelectedType?.Id == "effect") ApplyFilter();
             this.RaisePropertyChanged(nameof(Summary));
             UpdateActions();
         }

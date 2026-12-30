@@ -37,6 +37,45 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         return true;
     }, CancellationToken.None);
 
+    [Fact]
+    public Task AssetCategoryPreservesTypedTextAndFiltersTheOpenList() => Run(() =>
+    {
+        var picker = new FilterableDropdown
+        {
+            CategorySource = AssetCategorySource.For(new AssetIndex(), "effect"),
+            ItemsSource = new[] { "bolt/shot", "bolt/wall_impact" },
+            Text = "custom/path"
+        };
+        var window = new Window { Content = picker, Width = 450, Height = 100 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var button = Find<Button>(picker, b => b.Content as string == "Category");
+        picker.Focus();
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Assert.IsType<MenuItem>(window.FocusManager!.GetFocusedElement());
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Weapon shot", button.Content);
+        picker.CategorySource = null;
+        var profile = new GameProfile(new ProfileSettings());
+        profile.AddFile(new GameFile("gun\n{\n shotFX custom/a\n}\n"u8.ToArray(), "gun.vwp", null, null, 0));
+        picker.CategorySource = AssetCategorySource.For(profile.Assets, "effect");
+        Assert.Equal("Weapon shot", button.Content);
+        Assert.Equal("custom/path", picker.Text);
+        picker.Focus();
+        Press(window, PhysicalKey.F4);
+        Assert.True(picker.IsDropDownOpen);
+        Assert.True(picker.ItemFilter!("custom/path", "custom/a"));
+        Assert.True(picker.ItemFilter!("custom/path", "bolt/shot"));
+        Assert.False(picker.ItemFilter!("custom/path", "bolt/wall_impact"));
+        Press(window, PhysicalKey.Escape);
+        picker.CategorySource = AssetCategorySource.For(profile.Assets, "modelPath");
+        Assert.Equal("Category", button.Content);
+        Assert.Equal("custom/path", picker.Text);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
     private string Write(string name, string text)
     {
         string path = Path.Combine(_dir, name);

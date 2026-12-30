@@ -8,6 +8,7 @@ using Avalonia.Media;
 using JediEdit.Models.Game;
 using JediEdit.Models.Preview;
 using JediEdit.Rendering;
+using JediEdit.Services;
 using JediEdit.Services.Preview;
 using ReactiveUI;
 
@@ -208,6 +209,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(Skin));
     }
 
+    public AssetCategorySource? ModelCategories { get; private set; }
+    public AssetCategorySource? EffectCategories { get; private set; }
     public string[] Paths { get => _paths; private set => this.RaiseAndSetIfChanged(ref _paths, value); }
     public string Status { get => _status; private set => this.RaiseAndSetIfChanged(ref _status, value); }
     public ModelPreviewScene? Preview
@@ -244,6 +247,10 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         _entry = entry;
         if (changed || assetsChanged)
         {
+            ModelCategories = AssetCategorySource.For(profile?.Assets, "modelPath");
+            EffectCategories = AssetCategorySource.For(profile?.Assets, "effect");
+            this.RaisePropertyChanged(nameof(ModelCategories));
+            this.RaisePropertyChanged(nameof(EffectCategories));
             ResetEffects(changed);
             Paths = [];
             _skinPaths = [];

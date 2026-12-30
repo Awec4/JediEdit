@@ -48,7 +48,9 @@ public sealed class ListFieldViewModel : FieldViewModel
     public ListFieldViewModel(FieldTemplate template, IEnumerable<FaToken> scope, AssetIndex assets, Action changed)
         : base(template, string.Join(Separator, Tokens(scope, template).Select(Text)), false, changed)
     {
-        Suggestions = RefFieldViewModel.BuildSuggestions(template.RefKind, assets);
+        var kind = template.RefKind ?? AssetReferences.KindOf(template);
+        CategorySource = AssetCategorySource.For(assets, kind);
+        Suggestions = RefFieldViewModel.BuildSuggestions(kind, assets);
         Rows = new(Tokens(scope, template).Select(t => new ListRowViewModel(this, t, Text(t))));
         AddCommand = ReactiveCommand.Create(Add);
         RemoveCommand = ReactiveCommand.Create<ListRowViewModel>(Remove);
@@ -56,6 +58,7 @@ public sealed class ListFieldViewModel : FieldViewModel
     }
 
     public ObservableCollection<ListRowViewModel> Rows { get; }
+    public AssetCategorySource? CategorySource { get; }
     public IReadOnlyList<string> Suggestions { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddCommand { get; }
     public ReactiveCommand<ListRowViewModel, RxVoid> RemoveCommand { get; }

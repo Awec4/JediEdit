@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using JediEdit.Services;
 using ReactiveUI;
 
 namespace JediEdit.ViewModels;
@@ -67,6 +68,7 @@ public sealed partial class MainViewModel
         _filterText = string.Empty;
         _extensionFilter = "All";
         _selectedFileTypeTab = FileTypeTabs.FirstOrDefault();
+        UpdateCategories();
         _rowFilter = RowFilter.Duplicates;
         this.RaisePropertyChanged(nameof(ShowSimilarityThreshold));
         this.RaisePropertyChanged(nameof(FilterText));
@@ -124,8 +126,8 @@ public sealed partial class MainViewModel
     private void RefreshFilteredMembership()
     {
         // A file fixed under Major issues stays listed and selected so it can be saved.
-        if (!IsShowingRelated && (_rowFilter == RowFilter.All || _rowFilter == RowFilter.Changed ||
-                                  _rowFilter == RowFilter.MajorIssues)) return;
+        if (!IsShowingRelated && SelectedCategory == AssetCategory.Any &&
+            (_rowFilter == RowFilter.All || _rowFilter == RowFilter.Changed || _rowFilter == RowFilter.MajorIssues)) return;
         if (!Rows.SequenceEqual(FilteredRows())) ApplyFilter();
     }
 }

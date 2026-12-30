@@ -80,6 +80,10 @@ public sealed partial class GameFile
     public int BomLength { get; }
     public bool HasPendingEdits { get; private set; }
 
+    // Skip per-file revision checks while a picker enumerates suggestions between edits.
+    private static long _editVersion;
+    internal static long EditVersion => System.Threading.Interlocked.Read(ref _editVersion);
+
     /// <summary>Changes with every edit or revert, so results computed from an older
     /// state of the file can be recognized.</summary>
     internal int Revision { get; private set; }
@@ -96,12 +100,13 @@ public sealed partial class GameFile
 
     public string NormalizedPath => EntryPath.ToLowerInvariant().Replace('\\', '/');
 
-    public string Extension => EntryPaths.Extension(EntryPath).ToLowerInvariant();
+    private string? _extension, _fileName;
+    public string Extension => _extension ??= System.IO.Path.GetExtension(FileName).ToLowerInvariant();
 
     /// <summary>True for files of named materials: .shader and its Rend2 replacement .mtr.</summary>
     public bool IsMaterialFile => Extension is ".shader" or ".mtr";
 
-    public string FileName => EntryPaths.FileName(EntryPath);
+    public string FileName => _fileName ??= EntryPaths.FileName(EntryPath);
 
     public string SourceLocation => SourcePk3Path != null
         ? $"{SourcePk3Path} → {EntryPath}"
@@ -167,6 +172,7 @@ public sealed partial class GameFile
     {
         _document?.InvalidateOffsets();
         Revision++;
+        System.Threading.Interlocked.Increment(ref _editVersion);
         _editedSinceLoad = HasPendingEdits = true;
         _editedBytes = null;
         _contentHash = null;
@@ -216,6 +222,7 @@ public sealed partial class GameFile
         using var documentLock = DocumentLock.EnterScope();
         _document?.InvalidateOffsets();
         Revision++;
+        System.Threading.Interlocked.Increment(ref _editVersion);
         _document = null;
         _editedSinceLoad = false;
         _editedBytes = null;

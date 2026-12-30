@@ -40,6 +40,34 @@ keep edits byte-stable.
 - **`Services/` — stateless or file-backed logic.**
   - `TemplateService` loads `Templates/formats/*.json` and resolves fields, enums,
     and dynamic-field patterns.
+  - `AssetCategoryCatalog` reads [category definitions](../Templates/asset-categories/README.md)
+    with the format templates. It compiles matchers and indexes field roles by filename
+    or extension. Each type assigns its own category bits in a `BigInteger`. Only IDs
+    are stable across definition changes. The grid, asset browser and pickers share the
+    same definitions. Each `AssetIndex` captures category sources under the profile
+    file lock and replaces the snapshot when the inventory changes. Before a
+    source replacement, the retiring index retains its own file list for old pickers.
+    Each snapshot serializes cache access. Profile and browser loading warm winning
+    effects on a worker before filters run. Failed primitive analysis falls back
+    to name and reference roles. A shared edit counter lets picker predicates skip
+    revision scans between edits. Changed material files discard
+    their cached block lists and invalidate shader results. Effect edits invalidate
+    the edited definition and derived links while reusing other primitive analyses.
+    Reference edits rebuild roles and links. Primitive analyses survive when their
+    effective roles are unchanged and they used no role-dependent profile facts.
+    Map evidence depends only on inventory names. Role and material edits invalidate
+    derived folder and shader matches. Browser edits, moves and deletions recompute
+    winners for affected paths in a separate view of effect definitions
+    and links, leaving profile classifications intact. The browser caches rows of
+    each type in inventory order and builds their category masks on demand.
+    For sorted shader names the resolver keeps one directory result when every
+    rule through the first match is constant across siblings. Accumulating rules,
+    filename-dependent tests and fallback materials still resolve per name.
+    A shader file can match several categories. Its scan pauses at the first match
+    and resumes for a category the file has yet to match. Inventory changes,
+    staging and profile source revisions invalidate browser results.
+    Effect analysis skips unrelated fields when the configured rules identify all
+    relevant keys. Unrestricted value tests still examine every field.
   - `EnumDataService` loads `Templates/enums/*.json`. `ForGame` returns a cached view for
     the profile so background row builds and forms share the same choices without
     changing another profile's lookups.

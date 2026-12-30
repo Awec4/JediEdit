@@ -108,6 +108,9 @@
       <TextBox Grid.Column="0" Name="FilterBox" AutomationProperties.Name="Filter by name"
                PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
       <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <ComboBox ItemsSource="{Binding RowCategories}" IsVisible="{Binding HasRowCategories}"
+                  SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                  AutomationProperties.Name="Asset category" Margin="6,0,0,0" />
         <ComboBox ItemsSource="{Binding RowFilters}"
                   SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
                   AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">

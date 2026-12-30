@@ -191,6 +191,8 @@
     },
     {
       "Field": "muzzleEffect",
+      "AssetRoles": ["muzzle"],
+      "SharedAssetRoles": true,
       "Label": "Muzzle Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -199,6 +201,8 @@
     },
     {
       "Field": "projectileEffect",
+      "AssetRoles": ["shot"],
+      "SharedAssetRoles": true,
       "Label": "Projectile Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -214,6 +218,8 @@
     },
     {
       "Field": "missileModel",
+      "AssetRoles": ["weapon"],
+      "SharedAssetRoles": true,
       "Label": "Missile Model",
       "Type": "modelRef",
       "RefKind": "modelPath",
@@ -291,6 +297,8 @@
     },
     {
       "Field": "hitWallEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Wall Hit Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -299,6 +307,8 @@
     },
     {
       "Field": "hitWallEffect2",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Wall Hit Effect 2",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -307,6 +317,8 @@
     },
     {
       "Field": "hitWallEffect3",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Wall Hit Effect 3",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -315,6 +327,8 @@
     },
     {
       "Field": "hitFleshEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Flesh Hit Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -323,6 +337,8 @@
     },
     {
       "Field": "hitDroidEffect",
+      "AssetRoles": ["impact"],
+      "SharedAssetRoles": true,
       "Label": "Droid Hit Effect",
       "Type": "effectRef",
       "RefKind": "effect",
@@ -331,6 +347,8 @@
     },
     {
       "Field": "explosionEffect",
+      "AssetRoles": ["explosion"],
+      "SharedAssetRoles": true,
       "Label": "Explosion Effect",
       "Type": "effectRef",
       "RefKind": "effect",
