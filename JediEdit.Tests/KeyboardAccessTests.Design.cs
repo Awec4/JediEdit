@@ -14,6 +14,64 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task FormState_DistinguishesLocalEditsFromPendingFileChanges() => Run(async () =>
+    {
+        var (vm, window) = Open(Write(SampleClasses.DroneFile, SampleClasses.Drone));
+        var row = vm.Rows.Single();
+        await vm.TrySelectRowAsync(row);
+        Dispatcher.UIThread.RunJobs();
+        var name = Field("name");
+        var original = name.Value;
+        var text = vm.Editor.Text;
+        var header = Find<TextBlock>(window, t => t.Text == "No unsaved changes");
+        name.Value = original.ToUpperInvariant();
+        Assert.True(name.IsEdited);
+        Assert.Contains("Edited", name.AccessibleHelp);
+        Dispatcher.UIThread.RunJobs();
+        var state = Find<TextBlock>(window, t => t.DataContext == name && t.Text == "Edited");
+        Assert.True(state.IsEffectivelyVisible);
+        name.Value = original;
+        vm.CommitPendingEditorEdits();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(state.IsEffectivelyVisible);
+        Assert.DoesNotContain("Edited", name.AccessibleHelp);
+        Assert.False(row.Entry.File.HasPendingEdits);
+        Assert.Equal(text, vm.Editor.Text);
+
+        name.Value = "another_drone";
+        vm.CommitPendingEditorEdits();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Unsaved changes", header.Text);
+        Assert.Contains("another_drone", vm.Editor.Text);
+        name.Value = original;
+        Assert.True(name.IsDirty);
+        Assert.False(name.IsEdited);
+        vm.CommitPendingEditorEdits();
+        Assert.Equal(text, vm.Editor.Text);
+
+        var health = Field("maxhealth");
+        health.Value = "abc";
+        vm.CommitPendingEditorEdits();
+        Assert.Contains("not a valid integer", health.StateText);
+        Assert.Equal(health.Error, health.StateText);
+        health.Value = "51";
+        vm.CommitPendingEditorEdits();
+        Assert.Equal("Edited", health.StateText);
+        await vm.TrySelectRowAsync(null);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        Assert.Equal("51", Field("maxhealth").Value);
+        Assert.False(Field("maxhealth").IsEdited);
+        Assert.Equal("Unsaved changes", vm.Form!.FileState);
+        vm.RevertAllUnsavedChanges();
+        Assert.Equal("No unsaved changes", vm.Form!.FileState);
+        Assert.Equal(text, vm.Editor.Text);
+        window.Close();
+
+        FieldViewModel Field(string key) => vm.Form!.Sections.SelectMany(s => s.Fields)
+            .First(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+    });
+
+    [Fact]
     public Task EveryTheme_KeepsTextReadableOnItsBackgrounds() => Run(() =>
     {
         var app = Application.Current!;

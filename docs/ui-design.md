@@ -141,11 +141,11 @@ and keyboard focus fills the strip with `Accent`.
   and expose the raw key in a tooltip. Use text or numeric fields, checkboxes,
   searchable dropdowns, flags or levels lists and nested block cards as
   appropriate. **Go to** follows an asset reference.
-- Edited styling uses `EditedTint` and a semibold `Warning` label. Errors
-  use a `Danger` border and label. Both can apply. The tint tracks field
-  dirtiness and can persist after typing back a value or disappear on rebuild.
-  Use the file's pending edits for unsaved state. Visible state text and
-  header contrast improvements are tracked in [EDIT-04](plans/editor-improvements.md#edit-04-field-and-file-state).
+- Fields changed since the form opened use `EditedTint` and a semibold
+  `Warning` label. Show **Edited** below the control or the validation message
+  if invalid. Errors also use a `Danger` border and label. The file header
+  reports pending changes independently. Use `FgPrimary` on `BgPanel` for
+  file state and validation badges, with colored outlines on badges.
 
 ### Preview controls
 

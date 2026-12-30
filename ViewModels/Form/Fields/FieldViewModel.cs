@@ -12,6 +12,7 @@ namespace JediEdit.ViewModels;
 public abstract class FieldViewModel : ViewModelBase
 {
     private bool _initialized;
+    private string _initialValue = string.Empty;
 
     protected FieldViewModel(FieldTemplate template, string value, bool isTopLevel, Action changed)
     {
@@ -106,13 +107,24 @@ public abstract class FieldViewModel : ViewModelBase
         private set
         {
             this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(IsEdited));
+            this.RaisePropertyChanged(nameof(StateText));
             this.RaisePropertyChanged(nameof(AccessibleHelp));
         }
     }
 
     /// <summary>Called by subclasses at the end of their constructor: editor values
     /// assigned during construction are not user edits.</summary>
-    protected void EndInit() => _initialized = true;
+    protected void EndInit()
+    {
+        _initialValue = Value;
+        _initialized = true;
+    }
+
+    // Returning to the initial value still needs a commit if an intermediate value was written.
+    public bool IsEdited => IsDirty && !string.Equals(Value, _initialValue, StringComparison.Ordinal);
+
+    public string StateText => HasError ? Error : IsEdited ? "Edited" : string.Empty;
 
     private bool _canEdit = true;
     public bool CanEdit
@@ -144,6 +156,7 @@ public abstract class FieldViewModel : ViewModelBase
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasError));
+                this.RaisePropertyChanged(nameof(StateText));
                 this.RaisePropertyChanged(nameof(AccessibleHelp));
             }
         }
@@ -220,7 +233,7 @@ public abstract class FieldViewModel : ViewModelBase
     public string AccessibleName => string.IsNullOrWhiteSpace(Label) ? Key : Label;
 
     public string AccessibleHelp =>
-        AccessibleText.Help(IsDirty, Error, TagRestriction, Note, FieldTemplate.Description);
+        AccessibleText.Help(IsEdited, Error, TagRestriction, Note, FieldTemplate.Description);
 
     public abstract string EditorKind { get; }
 

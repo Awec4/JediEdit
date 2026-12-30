@@ -12,13 +12,16 @@
     <!-- Shared field row for section, block, group and block-list fields. -->
     <DataTemplate x:Key="FieldRowTemplate" x:DataType="vm:FieldViewModel">
       <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
-            Classes.dirty="{Binding IsDirty}"
+            Classes.dirty="{Binding IsEdited}"
             Classes.error="{Binding HasError}"
             IsVisible="{Binding IsVisible}">
         <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Top" Margin="0,6,8,0"
                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
         <StackPanel Grid.Column="1" Spacing="4">
           <ContentControl Content="{Binding}" IsEnabled="{Binding CanEdit}" />
+          <TextBlock Text="{Binding StateText}" Classes.error="{Binding HasError}"
+                     IsVisible="{Binding StateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     Classes="fieldState" FontSize="12" TextWrapping="Wrap" />
           <TextBlock Text="{Binding TagRestriction}" IsVisible="{Binding TagRestriction, Converter={x:Static ObjectConverters.IsNotNull}}"
                      Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
@@ -421,13 +424,15 @@
                           BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,2">
                     <StackPanel Spacing="4">
                       <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                      <Grid Classes.dirty="{Binding IsDirty}">
+                      <Grid Classes.dirty="{Binding IsEdited}">
                         <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True"
                                  MinHeight="72" TextWrapping="Wrap"
                                  AutomationProperties.Name="{Binding Title}"
                                  AutomationProperties.HelpText="{Binding AccessibleHelp}"
                                  FontFamily="{DynamicResource EditorFontFamily}" />
                       </Grid>
+                      <TextBlock Text="Edited" IsVisible="{Binding IsEdited}" FontSize="12"
+                                 Foreground="{DynamicResource FgPrimary}" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>
@@ -638,6 +643,12 @@
     <Style Selector="Grid.error > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
     </Style>
+    <Style Selector="TextBlock.fieldState">
+      <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+    </Style>
+    <Style Selector="TextBlock.fieldState.error">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
     <Style Selector="Button.goToAsset" x:DataType="vm:FieldViewModel">
       <Setter Property="Content" Value="Go to" />
       <Setter Property="Margin" Value="6,0,0,0" />
@@ -712,23 +723,25 @@
                     BorderBrush="{DynamicResource Danger}" BorderThickness="1" CornerRadius="3" Padding="6,1"
                     VerticalAlignment="Center" Margin="0,0,6,2">
               <TextBlock Text="Validation errors" FontSize="11" FontWeight="SemiBold"
-                         Foreground="{DynamicResource Danger}" />
+                         Foreground="{DynamicResource FgPrimary}" />
             </Border>
             <Border IsVisible="{Binding HasValidationIssuesWithoutErrors}"
                     BorderBrush="{DynamicResource Warning}" BorderThickness="1" CornerRadius="3" Padding="6,1"
                     VerticalAlignment="Center" Margin="0,0,6,2">
               <TextBlock Text="Warnings" FontSize="11" FontWeight="SemiBold"
-                         Foreground="{DynamicResource Warning}" />
+                         Foreground="{DynamicResource FgPrimary}" />
             </Border>
           </WrapPanel>
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Text="{Binding CharacterCount}" FontSize="11"
+          <WrapPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding FileState}" FontSize="11" Margin="0,0,10,0"
+                       Foreground="{DynamicResource FgPrimary}" />
+            <TextBlock Text="{Binding CharacterCount}" FontSize="11" Margin="0,0,10,0"
                        Foreground="{DynamicResource FgSecondary}" />
             <TextBlock Text="{Binding UsedByMapsText}" FontSize="11" MaxWidth="280"
                        Foreground="{DynamicResource FgSecondary}"
                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UsedByMapsText}"
                        IsVisible="{Binding HasUsedByMaps}" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
         <Button Grid.Column="1" Content="Regenerate description" x:Name="RegenerateButton"
                 IsVisible="{Binding ShowRegenerateDescription}"

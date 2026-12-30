@@ -151,9 +151,10 @@ keep edits byte-stable.
    fills the raw editor from `CurrentText`, builds the form, and refreshes
    diagnostics.
 4. **Edit.**
-   - Form fields compare against their initial value and document value; a commit
-     only calls `FaDocument.SetValue` when the field was changed by the user and
-     differs ordinally from the stored value.
+   - `FieldViewModel.IsEdited` compares the current value with its value at
+     `EndInit` for field feedback. Commits use `IsDirty` and compare against the
+     stored value so typing back an earlier value can undo a committed change.
+     The form header reads `GameFile.HasPendingEdits` across form rebuilds.
    - A block commit shares a block index and duplicate field values across row checks,
      the diagnostics pane and form validation. Unaffected siblings retain their columns
      and issues while advancing their revision and modified flag. Pending diagnostics

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Xml.Linq;
+using Avalonia.Media;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
@@ -90,6 +92,24 @@ public class SettingsAndThemeTests : TempFolderTests
     }
 
     // ---- Theme palettes -------------------------------------------------------
+
+    [Fact]
+    public void FormStateText_MeetsContrastTargetInEveryPalette()
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        foreach (string id in PaletteFiles)
+        {
+            var palette = XDocument.Load(Path.Combine(TestPaths.RepoRoot, "Themes", "Themes", id + ".axaml"));
+            var colors = palette.Root!.Elements().Where(e => e.Attribute("Color") != null)
+                .ToDictionary(e => e.Attribute(x + "Key")!.Value, e => Color.Parse(e.Attribute("Color")!.Value));
+            foreach (string background in new[] { "BgPanel", "BgSurface", "BgWindow" })
+            foreach (string foreground in new[] { "FgPrimary", "Danger" })
+            {
+                double ratio = ThemeControlColors.Contrast(colors[foreground], colors[background]);
+                Assert.True(ratio >= 4.5, $"{id}: {foreground} on {background} measures {ratio:F2}");
+            }
+        }
+    }
 
     [Fact]
     public void AllThemePalettes_DefineEveryToken()

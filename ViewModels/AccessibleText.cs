@@ -2,7 +2,7 @@ using System.Linq;
 
 namespace JediEdit.ViewModels;
 
-/// <summary>Help text for screen readers: the state the form otherwise shows only by color.</summary>
+/// <summary>Field state and guidance for screen readers.</summary>
 internal static class AccessibleText
 {
     public static string Help(bool edited, params string?[] details) =>

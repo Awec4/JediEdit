@@ -9,11 +9,11 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 33 tasks whose plan status is Ready are listed here. Of these, 30
+All 32 tasks whose plan status is Ready are listed here. Of these, 29
 have no prerequisite task and EDIT-12, EDIT-13
 and AUD-12 depend only on tasks already marked Done. No task is currently
 marked In progress. Sequencing notes in the plans still apply: start the
-editor work with EDIT-05 and EDIT-04, and follow the
+editor work with EDIT-05, and follow the
 [audit suggested order](plans/platform-maintenance.md#suggested-order).
 Chunks A, B, C, D and E are Done (AUD-23, AUD-02, AUD-10, AUD-21, AUD-22, AUD-16, AUD-01,
 AUD-06, AUD-07, AUD-03, AUD-19, AUD-20 and AUD-18), so AUD-02 no longer gates TPL-01 and
@@ -23,7 +23,6 @@ AUD-12 is unblocked.
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [EDIT-04](plans/editor-improvements.md#edit-04-field-and-file-state) | S | Show edited, error and unsaved states in words in the form. |
 | [EDIT-05](plans/editor-improvements.md#edit-05-sort-indicator) | S | Show the sort direction in the column header. |
 | [EDIT-06](plans/editor-improvements.md#edit-06-column-layout) | M | Save column visibility and order per profile and file type. |
 | [EDIT-12](plans/editor-improvements.md#edit-12-section-finder) | M | Give dense forms a section finder with counts for changed, invalid and hidden fields. |

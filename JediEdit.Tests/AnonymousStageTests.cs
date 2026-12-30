@@ -200,9 +200,11 @@ public sealed class AnonymousStageTests
     {
         var file = new GameFile(Encoding.UTF8.GetBytes(text), "x.mbch", null, null, 0);
         var raw = new FormRawBlockViewModel(file.Document.Tokens.OfType<FaBlockToken>().Single());
+        string initial = raw.Value;
 
         raw.Value = "\t// hi\n\ttwo\n";
         Assert.True(raw.Commit());
+        Assert.True(raw.IsEdited);
         Assert.Equal(first, file.CurrentText);
         AssertReparsesDeepEqual(file);
 
@@ -211,6 +213,12 @@ public sealed class AnonymousStageTests
         Assert.True(raw.Commit());
         Assert.Equal(second, file.CurrentText);
         AssertReparsesDeepEqual(file);
+
+        raw.Value = initial;
+        Assert.False(raw.IsEdited);
+        Assert.DoesNotContain("Edited", raw.AccessibleHelp);
+        Assert.True(raw.Commit());
+        Assert.Equal(text, file.CurrentText);
     }
 
     [Theory]

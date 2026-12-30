@@ -97,6 +97,7 @@ public sealed class FormRawBlockViewModel : ViewModelBase
     private readonly string _braceTrailing;
     private readonly string _braceLineEnding;
     private string _original;
+    private readonly string _initialValue;
     private bool _initialized;
 
     public FormRawBlockViewModel(FaBlockToken block)
@@ -109,6 +110,7 @@ public sealed class FormRawBlockViewModel : ViewModelBase
             : $"{block.Key} {block.HeaderValue}";
         _original = FaSerializer.Serialize(block.Children);
         _value = _original;
+        _initialValue = _original;
         _initialized = true;
     }
 
@@ -142,11 +144,14 @@ public sealed class FormRawBlockViewModel : ViewModelBase
         private set
         {
             this.RaiseAndSetIfChanged(ref _isDirty, value);
+            this.RaisePropertyChanged(nameof(IsEdited));
             this.RaisePropertyChanged(nameof(AccessibleHelp));
         }
     }
 
-    public string AccessibleHelp => AccessibleText.Help(IsDirty);
+    public bool IsEdited => IsDirty && !string.Equals(Value, _initialValue, StringComparison.Ordinal);
+
+    public string AccessibleHelp => AccessibleText.Help(IsEdited);
 
     public bool Commit()
     {

@@ -101,6 +101,14 @@ public sealed partial class EntryFormViewModel : ViewModelBase
     }
 
     public string FileName { get; }
+    public string FileState => _file.HasPendingEdits ? "Unsaved changes" : "No unsaved changes";
+
+    private void RefreshFileSummary(LoadErrorCheck.BlockIndex? index = null)
+    {
+        this.RaisePropertyChanged(nameof(FileState));
+        this.RaisePropertyChanged(nameof(CharacterCount));
+        RefreshValidation(index);
+    }
 
     /// <summary>For block-entry templates (.npc): the top-level block key this
     /// form edits; null for whole-file entries.</summary>
@@ -286,8 +294,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         BuildBlockLists(_file.Document);
         BuildRawBlockLists();
         BuildPreview();
-        this.RaisePropertyChanged(nameof(CharacterCount));
-        RefreshValidation();
+        RefreshFileSummary();
         EvaluateVisibility();
         // The strip drops a selection it does not list yet, so this follows VisibleTabs.
         SelectedTab = VisibleTabs.FirstOrDefault();

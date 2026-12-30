@@ -173,10 +173,7 @@ public sealed partial class EntryFormViewModel
             RefreshLinksAfterRename();
         }
 
-        // The character readout is computed from CurrentText; commit may have
-        // changed it without a rebuild.
-        this.RaisePropertyChanged(nameof(CharacterCount));
-        RefreshValidation(index);
+        RefreshFileSummary(index);
         Error = firstError ?? string.Empty;
     }
 

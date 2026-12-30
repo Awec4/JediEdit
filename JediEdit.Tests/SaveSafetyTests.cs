@@ -146,8 +146,10 @@ public sealed class SaveSafetyTests : TempFolderTests
         string path = Write("a.mbch", text);
         var session = await Open(path);
         session.Vm.ApplyEditorText(saved);
+        Assert.Equal("Unsaved changes", session.Vm.Form!.FileState);
         await Overwrite(session.Vm);
         Assert.False(session.File.HasPendingEdits);
+        Assert.Equal("No unsaved changes", session.Vm.Form!.FileState);
 
         session.Vm.ApplyEditorText(text.Replace("\"a\"", "\"c\""));
         Assert.True(session.File.HasPendingEdits);
@@ -244,6 +246,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         Assert.Equal(text, File.ReadAllText(path));
         Assert.Contains("\"b\"", File.ReadAllText(copy));
         Assert.True(session.File.HasPendingEdits);
+        Assert.Equal("Unsaved changes", session.Vm.Form!.FileState);
     }
 
     private static string ClassText(string name) => $"ClassInfo\n{{\n\tname \"{name}\"\n}}\n";

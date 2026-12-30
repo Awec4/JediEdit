@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-03 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Start with EDIT-05 and EDIT-04, which are small and visible. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-04 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Start with EDIT-05. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -102,7 +102,7 @@ waiting behind stale work.
 | EDIT-01 | Done | S | — | Persist resized widths by file type and stable column ID. Reopen two types, verify independent widths and fall back to measured widths for new columns. Done: `AppSettings.GridColumnWidths` by file type tab id and stable column id (template fields as `field:<field>`); the grid handles header edge drags itself, because the locked column bounds block DataGrid's own, and saves once per drag. Verified in `GridColumnWidthTests` and `KeyboardAccessTests.GridColumnWidths_ApplyPerFileType_AndResizingPersists`. |
 | EDIT-02 | Done | M | — | Make diagnostics navigable: a focusable location button, Enter to jump to the exact occurrence and a return shortcut. Target the corresponding field in another section when visible and fall back to raw selection when it is hidden. Test duplicate keys, keyboard-only operation, screen-reader announcements and a missing or hidden field without mutating text. Done: Enter jumps to the visible field showing the reported occurrence (tab switch + focus), else to the exact token in Raw; Alt+Left returns to the same location button; jumps are announced. Verified in `DiagnosticNavigationTests` and `KeyboardAccessTests.DiagnosticLocation_*`. |
 | EDIT-03 | Done | S | — | Hide section tabs when visibility rules or variant chains hide every field. Test both transitions and move selection if the active tab disappears. Done: `VisibleTabs` drives the tab strip; a section with no visible field and no related files drops out and returns, moving selection to the next (else previous) visible tab. Verified in `ConditionalFieldTests` (`SectionTab_*`). |
-| EDIT-04 | Ready | S | — | Show edited, error and unsaved states in words in the form. Check contrast in all nine themes. See [details](#edit-04-field-and-file-state). |
+| EDIT-04 | Done | S | — | Show edited, error and unsaved states in words in the form. Check contrast in all nine themes. See [details](#edit-04-field-and-file-state). |
 | EDIT-05 | Ready | S | — | Show the sort direction in the column header. Verify it after pointer and keyboard sorting, filtering and edits. See [details](#edit-05-sort-indicator). |
 | EDIT-06 | Ready | M | — | Save column visibility and order per profile and file type. Round-trip a layout across profile changes. See [details](#edit-06-column-layout). |
 | EDIT-12 | Ready | M | EDIT-03 | Give dense forms a section finder with counts for changed, invalid and hidden fields. See [details](#edit-12-section-finder). |
@@ -112,23 +112,29 @@ code. Nothing below has been implemented.
 
 ### EDIT-04 Field and file state
 
-The [form](../../Views/EntryFormPane.axaml) shows an edited field by tint and an
-invalid one by border and label color. The words reach screen readers only, through
-[AccessibleText](../../ViewModels/AccessibleText.cs). The footer names the first
-field error. `FieldViewModel.IsDirty` stays set after a value is typed back and
-starts false when the form is rebuilt, so it does not mean "unsaved".
+Done. The [form](../../Views/EntryFormPane.axaml) shows **Edited** or the
+field error below the control. The header reports **Unsaved changes** or
+**No unsaved changes** from `GameFile.HasPendingEdits`. The status bar still
+counts files. Validation badges use primary text and colored outlines.
 
-- [ ] Add `FieldViewModel.IsEdited`: dirty and different from the value captured in
-  `EndInit`. Use it for the tint and help text. Keep `IsDirty` for commits, because
-  typing back a committed value must still write it. EDIT-12 uses the same property.
-- [ ] Below each affected field, show "Edited" or the error message as text.
-- [ ] In the form header, show "Unsaved changes" or "No unsaved changes" from
-  `GameFile.HasPendingEdits`. Leave the unsaved count in the status bar.
-- [ ] Fix the header chips. `AccentForeground` on `Warning` measures 2.2:1 in Dark and
-  2.6:1 in Sith. Use `FgPrimary` on `BgPanel` (at least 8.1:1 in every theme) with a
-  colored border.
-- [ ] Test edit, revert by typing, commit and reselect, an invalid value, save and
-  revert all. Assert 4.5:1 for the new state text by reading every theme file.
+- [x] Capture the initial field value in `EndInit`. Use `IsEdited` for tint and
+  accessible help. Keep `IsDirty` for committing a previously written value.
+- [x] Verify typing back before and after a commit, Form/Raw synchronization,
+  invalid input, correction, reselect and revert all in
+  `KeyboardAccessTests.FormState_DistinguishesLocalEditsFromPendingFileChanges`.
+  `AnonymousStageTests` also covers returning a raw block to its initial value.
+- [x] Verify a copy leaves the header pending and overwriting clears it in
+  `SaveSafetyTests`.
+- [x] Read all nine palettes in `SettingsAndThemeTests`. Header text on
+  `BgPanel` measures at least 8.16:1 and inline errors on `BgSurface` at
+  least 4.56:1 (rounded).
+
+All 2,216 tests passed on Windows, including the asset category checks.
+Headless review at 1000 × 640 in Dark confirmed that Maximum Health shows
+**Edited** at 51, an inline error at abc and no tint on return to 50. At
+840 × 540 in Dwarf the file state and byte count wrap without obscuring
+either Identity field. Live assistive technology and higher display scales
+remain unchecked.
 
 Excluded: other palette changes, which belong to [PLAT-03](platform-maintenance.md).
 
@@ -180,7 +186,7 @@ strip in the [form](../../Views/EntryFormPane.axaml) wraps with both scrollbars 
 it takes height from the fields.
 
 - [ ] Give all tab types a common title and field list. Count edited fields (`IsEdited`
-  from EDIT-04, added here if this task comes first), fields with errors and fields
+  from EDIT-04), fields with errors and fields
   hidden by visibility rules. Include nested blocks.
 - [ ] Add a **Find section** button that opens a searchable list of `AllTabs`. Match
   section titles, field labels and keys. List a fully hidden section as unavailable

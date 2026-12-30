@@ -142,8 +142,7 @@ public sealed partial class EntryFormViewModel
 
     private void OnClassListChanged()
     {
-        this.RaisePropertyChanged(nameof(CharacterCount));
-        RefreshValidation();
+        RefreshFileSummary();
         Preview?.Refresh(ClassList);
     }
 

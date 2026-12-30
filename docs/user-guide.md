@@ -968,8 +968,11 @@ clickable `.siege` list. When `.siege` files are loaded, the form header shows
 **Used by maps** for the selected entry: directly for `.mbtc` and `.team` files,
 and through the team→class chain for `.mbch`/`.scl` files. These links include unsaved edits.
 
-- Edited fields are highlighted; validation errors mark the field and show a
-  message below the form. The form header shows **Validation errors** or
+- **Edited** marks a field changed since the form opened. Typing its starting
+  value back clears the marker. An invalid field shows its error in that space.
+  The header says **Unsaved changes** or **No unsaved changes** for the whole
+  file, even after reopening the form. Saving a copy leaves the original's
+  changes pending. The form header also shows **Validation errors** or
   **Warnings** badges, the byte count, and the active section tabs wrap so every
   section remains visible. In a small window, forms with many sections show a **Section**
   list instead.

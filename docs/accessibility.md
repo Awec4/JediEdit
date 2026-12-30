@@ -171,6 +171,5 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
   Questions such as "Overwrite original" announce their title, but may not read their text.
 - For sighted keyboard users, some explanations, such as notes about a field, appear only
   in mouse tooltips. Press **Shift+F1** to read about a field's values in the glossary.
-- Edited fields are marked on screen by color and bold labels only.
 - Text reaches 4.5:1 contrast on its usual backgrounds in every theme, but there is no
   dedicated high-contrast theme.
