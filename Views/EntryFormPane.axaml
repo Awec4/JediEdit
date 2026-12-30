@@ -127,7 +127,7 @@
                 AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:EnumFieldViewModel}">
-      <ComboBox MinWidth="260"
+      <ComboBox HorizontalAlignment="Stretch" MaxWidth="560"
                 AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
                 ItemsSource="{Binding Options}"
                 SelectedItem="{Binding Selected, Mode=TwoWay}">
@@ -284,11 +284,11 @@
                      Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" />
         </Grid>
         <TextBlock Text="{Binding BudgetWarning}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="#E57373" IsVisible="{Binding HasBudgetWarning}" />
+                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasBudgetWarning}" />
         <TextBlock Text="{Binding MismatchWarning}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="#E57373" IsVisible="{Binding HasMismatchWarning}" />
+                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasMismatchWarning}" />
         <TextBlock Text="{Binding FormatError}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="#E57373" IsVisible="{Binding HasFormatError}" />
+                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasFormatError}" />
       </StackPanel>
     </DataTemplate>
 
@@ -709,16 +709,16 @@
             <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="14"
                        VerticalAlignment="Center" Margin="0,0,8,2" />
             <Border IsVisible="{Binding ValidationHasErrors}"
-                    Background="{DynamicResource Danger}" CornerRadius="3" Padding="6,1"
+                    BorderBrush="{DynamicResource Danger}" BorderThickness="1" CornerRadius="3" Padding="6,1"
                     VerticalAlignment="Center" Margin="0,0,6,2">
               <TextBlock Text="Validation errors" FontSize="11" FontWeight="SemiBold"
-                         Foreground="{DynamicResource AccentForeground}" />
+                         Foreground="{DynamicResource Danger}" />
             </Border>
             <Border IsVisible="{Binding HasValidationIssuesWithoutErrors}"
-                    Background="{DynamicResource Warning}" CornerRadius="3" Padding="6,1"
+                    BorderBrush="{DynamicResource Warning}" BorderThickness="1" CornerRadius="3" Padding="6,1"
                     VerticalAlignment="Center" Margin="0,0,6,2">
               <TextBlock Text="Warnings" FontSize="11" FontWeight="SemiBold"
-                         Foreground="{DynamicResource AccentForeground}" />
+                         Foreground="{DynamicResource Warning}" />
             </Border>
           </WrapPanel>
           <StackPanel Orientation="Horizontal" Spacing="10">
@@ -760,6 +760,25 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <!-- Replaces the strip when its rows would leave little room for the fields. -->
+        <Grid Name="SectionPicker" ColumnDefinitions="Auto,*" Margin="10,5" IsVisible="False">
+          <TextBlock Text="Section" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <ComboBox Grid.Column="1" Name="SectionList" HorizontalAlignment="Stretch" MaxDropDownHeight="320"
+                    ItemsSource="{Binding VisibleTabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                    x:CompileBindings="False"
+                    AutomationProperties.Name="{Binding SelectedTab.Title, StringFormat='Form section, {0}', FallbackValue='Form section'}">
+            <ComboBox.Styles>
+              <Style Selector="ComboBoxItem">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+              </Style>
+            </ComboBox.Styles>
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:CompileBindings="False">
+                <TextBlock Text="{Binding Title}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
         <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowStages}">
           <Button Content="Add stage" Command="{Binding AddStage}" Margin="2" />
           <Button Content="Duplicate" Command="{Binding DuplicateStage}" IsEnabled="{Binding HasSelectedStage}" Margin="2" />
@@ -788,9 +807,9 @@
             IsVisible="{Binding HasFooterMessages}">
       <ScrollViewer MaxHeight="68" ScrollViewer.VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="2">
-          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}"
+          <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource Danger}"
                      FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding ValidationSummary}" Classes="validationSummary"
+          <TextBlock Text="{Binding FooterSummary}" IsVisible="{Binding FooterSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="validationSummary"
                      Classes.error="{Binding ValidationHasErrors}" />
         </StackPanel>
       </ScrollViewer>

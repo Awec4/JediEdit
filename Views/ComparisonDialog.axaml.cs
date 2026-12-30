@@ -41,8 +41,8 @@ public partial class ComparisonDialog : Window
 
     public ComparisonDialog(MainViewModel editor, GameEntry left, GameEntry right) : this()
     {
-        LeftLocation.Text = DuplicateItem.Describe(left);
-        RightLocation.Text = DuplicateItem.Describe(right);
+        LeftLocation.Text = PathText.Wrap(DuplicateItem.Describe(left));
+        RightLocation.Text = PathText.Wrap(DuplicateItem.Describe(right));
         Opened += async (_, _) => await CompareAsync(token => editor.CompareEntries(left, right, token));
     }
 
@@ -54,7 +54,7 @@ public partial class ComparisonDialog : Window
         BeforeHeading.Text = "Original";
         AfterHeading.Text = "Current";
         Note.Text = "Reverts update the open file only. Use Save to write changes to disk.";
-        string location = file.SourceLocation;
+        string? location = PathText.Wrap(file.SourceLocation);
         LeftLocation.Text = $"Original (as loaded)\n{location}";
         RightLocation.Text = $"Current edits\n{location}";
         AutomationProperties.SetName(LeftLines, "Original as loaded");
@@ -69,8 +69,8 @@ public partial class ComparisonDialog : Window
         BeforeHeading.Text = "Original";
         AfterHeading.Text = "Unsaved text";
         Note.Text = "To revert edits, close Assets and use Compare changes.";
-        LeftLocation.Text = $"Original (as loaded)\n{file.SourceLocation}";
-        RightLocation.Text = $"Unsaved text\n{file.SourceLocation}";
+        LeftLocation.Text = $"Original (as loaded)\n{PathText.Wrap(file.SourceLocation)}";
+        RightLocation.Text = $"Unsaved text\n{PathText.Wrap(file.SourceLocation)}";
         AutomationProperties.SetName(LeftLines, "Original as loaded");
         AutomationProperties.SetName(RightLines, "Unsaved text");
         Opened += async (_, _) => await CompareAsync(token => compare(file, token).AsReadOnly());
@@ -175,7 +175,9 @@ public partial class ComparisonDialog : Window
         var confirm = new ConfirmDialog
         {
             Title = "Revert all changes",
-            Message = $"Restore the entire file as loaded? This will discard all edits in memory for this file.\n\n{_file?.SourceLocation}"
+            Message = $"Restore the entire file as loaded? This will discard all edits in memory for this file.\n\n{_file?.SourceLocation}",
+            Action = "Revert all",
+            IsDestructive = true
         };
         if (await confirm.ShowDialog<bool>(this)) await RevertAsync(_ => null);
     }

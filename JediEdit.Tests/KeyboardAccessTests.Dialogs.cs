@@ -370,6 +370,7 @@ public sealed partial class KeyboardAccessTests
         Press(main, PhysicalKey.Digit3, RawInputModifiers.Control);
         await vm.ModelPreview.Loading;
         Dispatcher.UIThread.RunJobs();
+        ShowModelOptions(main);
         var enable = Find<CheckBox>(main, c => c.Content as string == "Test effects");
         enable.Focus();
         Press(main, PhysicalKey.Space);

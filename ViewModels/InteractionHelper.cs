@@ -153,17 +153,17 @@ public static class InteractionHelper
         return true;
     }
 
-    public static async Task<bool> ConfirmAsync(string title, string message)
-    {
-        var topLevel = GetTopLevelProvider?.Invoke();
-        if (topLevel is not Window owner)
-        {
-            return false;
-        }
+    public static async Task<bool> ConfirmAsync(string title, string message) =>
+        GetTopLevelProvider?.Invoke() is Window owner &&
+        await CreateConfirmation(title, message).ShowDialog<bool>(owner);
 
-        var dialog = new ConfirmDialog { Title = title, Message = message };
-        return await dialog.ShowDialog<bool>(owner);
-    }
+    /// <summary>The title names the action, so it labels the button too. One that starts with
+    /// Discard loses edits, so Enter cancels.</summary>
+    internal static ConfirmDialog CreateConfirmation(string title, string message) => new()
+    {
+        Title = title, Message = message, Action = title,
+        IsDestructive = title.StartsWith("Discard", StringComparison.Ordinal)
+    };
 
     public static async Task<CloseChoice> ConfirmCloseAsync(string title, string message) =>
         GetTopLevelProvider?.Invoke() is Window owner

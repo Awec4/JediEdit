@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 
 namespace JediEdit.Views;
 
@@ -11,13 +12,24 @@ public sealed partial class AssetActionDialog : Window
     {
         InitializeComponent();
         CancelButton.Click += (_, _) => Close();
+        Message.CopyingToClipboard += async (_, e) =>
+        {
+            e.Handled = true;
+            if (Clipboard is { } clipboard) await clipboard.SetTextAsync(PathText.Unwrap(Message.SelectedText));
+        };
+    }
+
+    /// <summary>Styles the action like <see cref="ConfirmDialog.IsDestructive"/>.</summary>
+    public bool IsDestructive
+    {
+        set => ConfirmDialog.SetDestructive(ApplyButton, CancelButton, value);
     }
 
     public AssetActionDialog(string action, string message, string? initial = null,
         Func<string, string>? validate = null) : this()
     {
         Title = action;
-        Message.Text = message;
+        Message.Text = PathText.Wrap(message);
         ApplyButton.Content = action;
         PathPanel.IsVisible = initial != null;
         Destination.Text = initial;

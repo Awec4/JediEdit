@@ -195,8 +195,18 @@ public sealed partial class KeyboardAccessTests
     public Task Glossary_SearchesByKeyboardFromTheToolbar() => Run(() =>
     {
         var (_, window) = Open();
-        Find<Button>(window, b => b.Name == "GlossaryButton").Focus();
+        var help = Find<Button>(window, b => b.Name == "HelpButton");
+        help.Focus();
         Press(window, PhysicalKey.Enter);
+        var items = Assert.IsType<MenuFlyout>(help.Flyout).Items.OfType<MenuItem>().ToList();
+        Assert.Equal(["Glossary…", "Keyboard shortcuts"], items.Select(i => i.Header));
+        Assert.True(items[0].IsEffectivelyVisible);
+        var menu = Assert.IsAssignableFrom<TopLevel>(TopLevel.GetTopLevel(items[0]));
+        if (!items[0].IsFocused) menu.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(items[0].IsFocused);
+        menu.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
         var dialog = Assert.IsType<GlossaryDialog>(Assert.Single(window.OwnedWindows));
         var search = Find<TextBox>(dialog, t => t.Name == "Search");
         Assert.True(search.IsFocused);

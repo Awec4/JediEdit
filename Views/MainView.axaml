@@ -11,6 +11,10 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <UserControl.Styles>
+    <!-- All six tabs fit one row at the minimum window width. -->
+    <Style Selector="TabControl#EditorTabs > TabItem">
+      <Setter Property="Padding" Value="6,5" />
+    </Style>
     <Style Selector="GridSplitter.mainSplit">
       <Setter Property="Width" Value="11" />
       <Setter Property="Focusable" Value="True" />
@@ -71,23 +75,24 @@
                             IsChecked="{Binding SelectionPreview.BrowseModels, Mode=TwoWay}"
                             ToolTip.Tip="Look at a model instead, without changing the selection" />
               <Button Name="OpenPreviewWindow" Content="Open in window" Click="OnOpenPreviewWindow"
-                      ToolTip.Tip="Show the preview in a separate window that follows the selection and your edits" />
+                      IsEnabled="{Binding SelectionPreview.ShowPlayer}" ToolTip.ShowOnDisabled="True"
+                      ToolTip.Tip="Show the selected effect or material in a separate window. Models are not available there." />
             </StackPanel>
             <Panel Grid.Row="1">
               <views:PreviewPane Name="SelectionPane" Compact="True" Preview="{Binding SelectionPreview.Content}"
                                  IsVisible="{Binding SelectionPreview.ShowPlayer}" />
               <Grid Name="ModelArea" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10" RowSpacing="8"
                     IsVisible="{Binding SelectionPreview.ShowModels}">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                   <views:FilterableDropdown Name="ModelPath" AutomationProperties.Name="Model" CategorySource="{Binding ModelPreview.ModelCategories}" ItemsSource="{Binding ModelPreview.Paths}"
                                             Text="{Binding ModelPreview.Path, Mode=TwoWay}"
                                             PlaceholderText="Search models or enter an MD3 or GLM path" />
-                  <Button Grid.Column="1" Content="Edit model" Click="EditVehicle"
+                  <Button Grid.Column="1" Margin="8,0,0,0" Content="Edit model" Click="EditVehicle"
                           IsVisible="{Binding ModelPreview.Preview.IsVehicle, FallbackValue=False}" />
-                  <Button Grid.Column="2" Name="ReplayEffects" Content="Replay" Click="ReplayModelEffects"
+                  <Button Grid.Column="2" Margin="8,0,0,0" Name="ReplayEffects" Content="Replay" Click="ReplayModelEffects"
                           IsVisible="{Binding ModelPreview.Preview.CanReplay, FallbackValue=False}" />
-                  <Button Grid.Column="3" Content="Reset camera" Click="ResetModelCamera"
-                          IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <ToggleButton Grid.Column="3" Margin="8,0,0,0" Name="ModelOptions" Content="Options" IsVisible="False"
+                                ToolTip.Tip="Show the skin, pose, playback and overlay controls" />
                 </Grid>
                 <ScrollViewer Grid.Row="1" Name="ModelControls" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="6">
@@ -210,12 +215,16 @@
                   <TextBlock Text="{Binding ModelPreview.Preview.Warnings}" TextWrapping="Wrap"
                              Foreground="{DynamicResource Warning}" />
                 </ScrollViewer>
-                <StackPanel Grid.Row="4" Spacing="3">
-                  <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}"
+                <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Name="ModelBackend" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"
                              IsVisible="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <TextBlock Name="CameraHint" Text="Drag to orbit · Right-drag to pan · Scroll to zoom" TextWrapping="Wrap"
                              Foreground="{DynamicResource FgSecondary}" />
                 </StackPanel>
+                <Button Grid.Column="1" Content="Reset camera" Click="ResetModelCamera" VerticalAlignment="Center"
+                        IsEnabled="{Binding ModelPreview.Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
               </Grid>
             </Panel>
           </Grid>
@@ -253,10 +262,10 @@
           <Button Content="{Binding DuplicateRowCount, StringFormat='Duplicates: {0}'}"
                   ToolTip.Tip="Show all duplicates across file types" Click="OnShowDuplicates"
                   Cursor="Hand" Padding="6,1" MinHeight="22" IsEnabled="{Binding !IsBusy}" />
-          <TextBlock Text="Working…" IsVisible="{Binding IsBusy}" FontWeight="SemiBold" />
+          <TextBlock Text="Working…" IsVisible="{Binding IsBusy}" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock Text="{Binding UnsavedIndicator}"
                      IsVisible="{Binding HasUnsavedFiles}"
-                     FontWeight="SemiBold"
+                     FontWeight="SemiBold" VerticalAlignment="Center"
                      Foreground="{DynamicResource Danger}" />
         </StackPanel>
       </Grid>

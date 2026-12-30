@@ -83,7 +83,7 @@ public partial class VehicleEditorWindow : Window
         if (!Editor.Modified) return;
         e.Cancel = true;
         _busy = true;
-        bool discard = await new ConfirmDialog { Title = "Discard changes?", Message = "Discard the unsaved model edits?" }
+        bool discard = await new ConfirmDialog { Title = "Discard changes?", Message = "Discard the unsaved model edits?", Action = "Discard", IsDestructive = true }
             .ShowDialog<bool>(this);
         _busy = false;
         if (!discard) return;

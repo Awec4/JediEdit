@@ -8,9 +8,9 @@
   <SolidColorBrush x:Key="BgField" Color="#333333" />
   <SolidColorBrush x:Key="FgPrimary" Color="#F2F2F2" />
   <SolidColorBrush x:Key="FgSecondary" Color="#A0A0A0" />
-  <SolidColorBrush x:Key="Accent" Color="#4C8BD9" />
-  <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="Danger" Color="#E0574C" />
+  <SolidColorBrush x:Key="Accent" Color="#5B95DC" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#0B1B2B" />
+  <SolidColorBrush x:Key="Danger" Color="#E56F66" />
   <SolidColorBrush x:Key="Warning" Color="#E8A33D" />
   <SolidColorBrush x:Key="EditedTint" Color="#4A4322" />
   <SolidColorBrush x:Key="BorderSubtle" Color="#3F3F3F" />

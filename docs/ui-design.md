@@ -46,6 +46,10 @@ Built-in themes: Light, Dark (default), Star Wars, Datapad, Dwarf, Elf, Wizard,
 Jedi, Sith (`Services/ThemeManager.cs`). Themes change the palette and
 Light/Dark variant. Use the same control geometry across themes.
 
+[ThemeControlColors](../Services/ThemeControlColors.cs) derives Fluent controls,
+tabs, grid headers and selection colors from the palette. Check the resulting
+foreground on each surface, including selected rows and hovered controls.
+
 ### Typography
 
 - Use the Fluent UI font for chrome. Window text and compact tab headers
@@ -61,16 +65,19 @@ Light/Dark variant. Use the same control geometry across themes.
   of a field and 6–12 between groups. Use `BgSurface` cards with
   `BorderSubtle` edges and a corner radius of 6.
 - Use compact wrapping chips for sections and file types. Standard field
-  rows have a 180-unit label column and a flexible value column.
+  rows have a 180-unit label column and a flexible value column. Below 440
+  units of pane height, nine or more sections use a **Section** dropdown.
 - Right-align dialog actions with 8 units between buttons. Provide
   default and cancel actions, inline validation and predictable focus return.
+  Name destructive actions, outline them with Danger and default to Cancel.
+  Use PathText.Wrap for long paths and PathText.Unwrap when copying them.
 
 ## Screen inventory
 
 ### Main window (`MainWindow` → `Ribbon` + `MainView`)
 
 ```text
-Wrapping file, edit, save and compare commands     Glossary… Shortcuts Settings…
+Wrapping file, edit, save and compare commands     Help  Settings…
 ──────────────────────────────────────────────────────────────────────────────
 File types and counts      │ [Form] Raw Preview [Diagnostics] [Duplicates] [References]
 Search, filters, Sort      │ Selected tab content
@@ -83,9 +90,10 @@ Brackets mark conditional tabs. Status items appear as applicable.
 The [ribbon](../Views/Ribbon.axaml) wraps the following commands in order,
 with the help and settings group on the right.
 
-- New Profile, Open pk3(s), Open File(s)…, Open Folder…, Assets…, Diagnostics…
-- Undo, Redo, Save, Export PK3…, Compare changes, Compare PK3…, Overwrite
-- Glossary…, Shortcuts, Settings…
+- New Profile, Open pk3(s), Open File(s)…, Open Folder…
+- Save, Overwrite, Undo, Redo, Compare changes
+- Export PK3…, Compare PK3…, Assets…, Diagnostics…
+- Help (Glossary…, Keyboard shortcuts), Settings…
 
 [MainView](../Views/MainView.axaml) starts with equal panes. Drag the
 divider or focus it and press Left or Right. Hover highlights the divider
@@ -97,7 +105,7 @@ and keyboard focus fills the strip with `Accent`.
 | Busy | The ribbon and split panes disable while the status bar shows **Working…** |
 | Form loading | The previous form stays visible briefly. After 250 ms the pane shows **Loading file data…** |
 | Background checks | Editing remains available. Issue counts, badges and filters can change as checks finish. |
-| Unsaved | The status bar counts changed files once each. Changed only filters the grid. |
+| Unsaved | A dot marks modified rows. Save takes the accent for a modified selection. The status bar counts changed files once each. Changed only filters the grid. |
 | Saving | Background copies allow further edits. New PK3 and Assets copy progress includes Cancel save until finalisation. |
 | Overrides | Winner and shadowed labels mark precedence. Selecting a shadowed copy adds a status warning. |
 

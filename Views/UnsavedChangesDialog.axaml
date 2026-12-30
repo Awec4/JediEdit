@@ -10,7 +10,7 @@
     <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="19" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="SaveButton" Content="Save…" Width="88" Classes="accent" IsDefault="True" />
-      <Button x:Name="DiscardButton" Content="Discard" Width="88" />
+      <Button x:Name="DiscardButton" Content="Discard" Width="88" Classes="destructive" />
       <Button x:Name="CancelButton" Content="Cancel" Width="88" IsCancel="True" />
     </StackPanel>
   </StackPanel>

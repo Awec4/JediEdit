@@ -7,11 +7,11 @@
   <SolidColorBrush x:Key="BgSurface" Color="#EFE4C9" />
   <SolidColorBrush x:Key="BgField" Color="#F7F0DE" />
   <SolidColorBrush x:Key="FgPrimary" Color="#4A3826" />
-  <SolidColorBrush x:Key="FgSecondary" Color="#86705A" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#725F4D" />
   <SolidColorBrush x:Key="Accent" Color="#7B5B2E" />
   <SolidColorBrush x:Key="AccentForeground" Color="#F4EBD7" />
   <SolidColorBrush x:Key="Danger" Color="#96372B" />
-  <SolidColorBrush x:Key="Warning" Color="#946F1F" />
+  <SolidColorBrush x:Key="Warning" Color="#7B5C1A" />
   <SolidColorBrush x:Key="EditedTint" Color="#E9DCA9" />
   <SolidColorBrush x:Key="BorderSubtle" Color="#D3C29B" />
 </ResourceDictionary>

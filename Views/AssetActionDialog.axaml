@@ -11,11 +11,11 @@
       <TextBlock Text="Destination in PK3, including filename" />
       <TextBox Name="Destination" AutomationProperties.Name="Destination in PK3, including filename"
                PlaceholderText="textures/stone.tga" />
-      <TextBlock Name="Error" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock Name="Error" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Name="ApplyButton" IsDefault="True" Classes="accent" />
-      <Button Name="CancelButton" Content="Cancel" IsCancel="True" />
+      <Button Name="ApplyButton" MinWidth="88" IsDefault="True" Classes="accent" />
+      <Button Name="CancelButton" MinWidth="88" Content="Cancel" IsCancel="True" />
     </StackPanel>
   </StackPanel>
 </Window>

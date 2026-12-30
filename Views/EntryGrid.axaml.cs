@@ -296,7 +296,8 @@ public partial class EntryGrid : UserControl
             CellTemplate = (IDataTemplate)Resources["NameCell"]!,
             SortMemberPath = nameof(EntryRowViewModel.DisplayName),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
-            MinWidth = 140,
+            // Leave room for the "(winner)" and "(shadowed)" suffixes, which tell copies apart.
+            MinWidth = MeasureColumnWidth("Name", row => row.DisplayName, 140, 220, _widthBucket),
             // The grid throws when a shown column's maximum changes from infinity.
             MaxWidth = MainViewModel.MaxColumnWidth
         };
@@ -340,7 +341,7 @@ public partial class EntryGrid : UserControl
         }
 
         AddMeasuredColumn("origin", "Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
-        AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 140, 260);
+        AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 140, 320);
         AddMeasuredColumn("issues", "Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
     }
 
@@ -464,7 +465,7 @@ public partial class EntryGrid : UserControl
 
     private Models.Game.GameProfile? _widthProfile;
     internal IReadOnlyDictionary<string, double> MeasuredWidths => _textWidths;
-    private readonly TextBlock _measureProbe = new() { FontSize = 14 };
+    private readonly TextBlock _measureProbe = new() { FontSize = 13 };
     private readonly Dictionary<string, double> _textWidths = new(StringComparer.Ordinal);
 
     private double MeasureTextWidth(string? text, double limit)

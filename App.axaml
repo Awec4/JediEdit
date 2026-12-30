@@ -19,7 +19,41 @@
             <Setter Property="Margin" Value="0,0,2,0" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <!-- Fluent draws the selected line through descenders at this compact height. -->
+        <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+            <Setter Property="Margin" Value="0,0,0,-3" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
         <!-- Focus lands on the inner text box, so it needs the name. -->
+        <!-- An action that loses work. Danger is readable on BgWindow but not on a button's
+             own fill, and swapping the two on hover keeps the same contrast. -->
+        <Style Selector="Button.destructive">
+            <Setter Property="Background" Value="{DynamicResource BgWindow}" />
+            <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.destructive:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.destructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Danger}" />
+            <Setter Property="Foreground" Value="{DynamicResource BgWindow}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+        </Style>
+        <Style Selector="Button.destructive:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+        </Style>
+        <!-- Secondary text and errors in a list, readable on the selected row too. -->
+        <Style Selector="ListBoxItem TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource FgSecondary}" />
+        </Style>
+        <Style Selector="ListBoxItem TextBlock.danger">
+            <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected TextBlock.secondary, ListBoxItem:selected TextBlock.danger">
+            <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+        </Style>
         <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
             <Setter Property="AutomationProperties.Name"
                     Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />

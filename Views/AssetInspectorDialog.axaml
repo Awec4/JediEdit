@@ -4,7 +4,7 @@
         Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
         Width="890" Height="640" MinWidth="560" MinHeight="380">
   <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
-    <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+    <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="PrefixCharacterEllipsis" />
     <WrapPanel Grid.Row="1" Name="Navigation">
       <Button Name="Previous" Content="Previous" Click="OnPrevious" IsEnabled="False" />
       <TextBox Name="PageNumber" Width="100" Margin="8,0" AutomationProperties.Name="Page number" KeyDown="OnPageKey" />
@@ -19,8 +19,8 @@
     <TextBlock Grid.Row="3" Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Name="Edit" Content="Edit as text…" Click="OnEdit" IsEnabled="False" />
-      <Button Name="Stage" Content="Stage text" Click="OnStage" IsVisible="False" />
-      <Button Name="Dismiss" Content="Close" Click="OnClose" />
+      <Button Name="Stage" Content="Stage text" Classes="accent" Click="OnStage" IsVisible="False" />
+      <Button Name="Dismiss" Content="Close" MinWidth="88" IsCancel="True" Click="OnClose" />
     </StackPanel>
   </Grid>
 </Window>

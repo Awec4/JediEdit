@@ -411,6 +411,9 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>True when the grid has at least one visible row (empty-state binding).</summary>
     public bool HasVisibleRows => Rows.Count > 0;
 
+    /// <summary>Shows the first steps in the empty grid.</summary>
+    public bool HasNoProfile => _activeProfile == null;
+
     /// <summary>Message shown over the grid when no rows are visible.</summary>
     public string EmptyGridMessage => _activeProfile == null
         ? "No profile loaded. Create a profile or open a pk3 archive to get started."
@@ -974,8 +977,8 @@ public sealed partial class MainViewModel : ViewModelBase
 
         int count = _activeProfile?.Files.Count(f => f.HasPendingEdits) ?? 0;
         return await _confirm(
-            "Unsaved changes",
-            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Discard changes and switch profiles?");
+            "Discard and switch",
+            $"You have {count} unsaved file{(count == 1 ? string.Empty : "s")}. Switching profiles discards the changes.");
     }
 
     /// <summary>

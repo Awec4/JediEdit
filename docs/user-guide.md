@@ -16,6 +16,9 @@ to browse, or type a relative path such as `models/weapons2/saber/saber_w.md3`.
 You can also use **Open File(s)…** with the **Models and skins** filter. Loose
 models appear in the picker by filename and have no editable text row.
 
+In a short window the skin, pose, playback and overlay controls wait behind **Options**,
+so that the model keeps most of the room. A taller window shows them all the time.
+
 The Preview tab follows the selected row, including unsaved form and raw edits.
 Browsing leaves the model, skins, shaders and referring text untouched. A missing
 or malformed model clears the previous mesh.
@@ -206,8 +209,8 @@ A profile is a named unit of work for one game install or mod folder. It remembe
 its game kind (Jedi Academy base, MB2, or SWGL), its game directory, and the
 pk3 and loose files you opened.
 
-- On first launch, open or create a profile from the ribbon (**New Profile**, or
-  any of the **Open** buttons prompt for one).
+- On first launch, open or create a profile from the ribbon (**New Profile…**, or
+  any of the **Open** buttons prompt for one). The empty file list offers the same first steps.
 - Manage profiles in **Settings… → Profiles**: add, edit, make active, or remove.
 - Switching profiles while files have unsaved edits asks for confirmation before
   discarding them.
@@ -223,7 +226,7 @@ active. Additional files can be added at any time.
 
 Use the ribbon buttons:
 
-- **Open pk3(s)** — add one or more `.pk3` archives. Every recognized text entry
+- **Open pk3(s)…** — add one or more `.pk3` archives. Every recognized text entry
   becomes an editable row, and every compiled map (`.bsp`) becomes a read-only
   row for browsing; all archive entries also feed the asset index for
   autocomplete.
@@ -663,7 +666,7 @@ skin, choose one from the menu. The status bar says if the asset is not in the p
 
 ### Look up a value in the glossary
 
-**Glossary…** on the toolbar explains the values that forms offer, such as saber styles, classes,
+**Help → Glossary…** on the toolbar explains the values that forms offer, such as saber styles, classes,
 attributes and class flags. It lists what the active profile's game uses, or every game's values
 without a profile. Search looks in names, game tokens and explanations. Choose a topic to see one list.
 
@@ -968,7 +971,8 @@ and through the team→class chain for `.mbch`/`.scl` files. These links include
 - Edited fields are highlighted; validation errors mark the field and show a
   message below the form. The form header shows **Validation errors** or
   **Warnings** badges, the byte count, and the active section tabs wrap so every
-  section remains visible.
+  section remains visible. In a small window, forms with many sections show a **Section**
+  list instead.
 - `.mbch` classes get a warning when an ability such as `MB_ATT_BARGE` or
   `MB_ATT_SELFEXPLODE` has no class special binding. Set one of `special1`–`special4`
   or `meleeSpecial1`–`meleeSpecial4` to the value named in the warning. Default
@@ -1105,6 +1109,7 @@ so that you can watch it while you edit the form. It follows the selected row an
 a file that is neither leaves the last preview open. Turn on **Pin** to keep the current one, for example to
 compare it with another in the tab. A pinned effect keeps its definition
 while its materials follow shader edits and reverts. Switching profiles clears the pin.
+Press **Escape** to close the window. It does not show models, so the button is off while you browse them.
 
 ### Raw tab
 

@@ -176,6 +176,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         private set
         {
             this.RaiseAndSetIfChanged(ref _error, value);
+            this.RaisePropertyChanged(nameof(FooterSummary));
             this.RaisePropertyChanged(nameof(HasFooterMessages));
         }
     }
@@ -212,11 +213,28 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         {
             bool changed = !string.Equals(_validationSummary, value, StringComparison.Ordinal);
             this.RaiseAndSetIfChanged(ref _validationSummary, value);
+            this.RaisePropertyChanged(nameof(FooterSummary));
             this.RaisePropertyChanged(nameof(HasFooterMessages));
             if (changed)
             {
                 this.RaisePropertyChanged(nameof(HasValidationIssuesWithoutErrors));
             }
+        }
+    }
+
+    /// <summary>The validation summary without the line that <see cref="Error"/> already
+    /// states. Several fields with the same message stay listed.</summary>
+    public string FooterSummary
+    {
+        get
+        {
+            int start = _error.IndexOf(": ", StringComparison.Ordinal);
+            if (start < 0) return _validationSummary;
+            string message = _error[start..];
+            var lines = _validationSummary.Split(Environment.NewLine);
+            return lines.Count(line => line.EndsWith(message, StringComparison.Ordinal)) == 1
+                ? string.Join(Environment.NewLine, lines.Where(line => !line.EndsWith(message, StringComparison.Ordinal)))
+                : _validationSummary;
         }
     }
 

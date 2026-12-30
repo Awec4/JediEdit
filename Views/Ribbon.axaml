@@ -15,23 +15,26 @@
           Padding="8,6">
     <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !IsBusy}">
       <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button Name="FirstButton" Command="{Binding NewProfileCommand}" Content="New Profile"
+        <Button Name="FirstButton" Command="{Binding NewProfileCommand}" Content="New Profile…"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Command="{Binding OpenPk3sCommand}" Content="Open pk3(s)"
+        <Button Command="{Binding OpenPk3sCommand}" Content="Open pk3(s)…"
                 MinHeight="30" Margin="0,2,6,2" />
         <Button Name="OpenFilesButton" Command="{Binding OpenFilesCommand}" Content="Open File(s)…"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Name="OpenFolderButton" Command="{Binding OpenFolderCommand}" Content="Open Folder…"
+        <StackPanel Orientation="Horizontal">
+          <Button Name="OpenFolderButton" Command="{Binding OpenFolderCommand}" Content="Open Folder…"
+                  MinHeight="30" Margin="0,2,6,2" />
+          <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
+                  VerticalAlignment="Center" Margin="0,0,6,0" />
+        </StackPanel>
+        <Button Name="SaveButton" Command="{Binding SaveEntryCommand}" Content="Save"
+                IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Classes.accent="{Binding SelectedRow.IsModified, FallbackValue=False}"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Click="OnBrowseAssets" Content="Assets…"
-                ToolTip.Tip="Browse, export and replace loose files and PK3 members"
+        <Button Command="{Binding OverwriteLooseCommand}" Content="Overwrite"
+                ToolTip.Tip="Replace the selected loose file after asking for confirmation"
+                IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Name="ProfileDiagnosticsButton" Click="OnShowProfileDiagnostics" Content="Diagnostics…"
-                ToolTip.Tip="List the problems of every file in the profile"
-                AutomationProperties.Name="Profile diagnostics"
-                MinHeight="30" Margin="0,2,6,2" />
-        <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
-                VerticalAlignment="Center" Margin="2,0,8,0" />
         <Button Name="UndoButton" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Content="Undo"
                 ToolTip.Tip="{Binding NextUndoText}"
                 AutomationProperties.Name="{Binding NextUndoText}"
@@ -40,25 +43,39 @@
                 ToolTip.Tip="{Binding NextRedoText}"
                 AutomationProperties.Name="{Binding NextRedoText}"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Name="SaveButton" Command="{Binding SaveEntryCommand}" Content="Save"
-                MinHeight="30" Margin="0,2,6,2" />
+        <StackPanel Orientation="Horizontal">
+          <Button Click="OnCompareChanges" Content="Compare changes"
+                  ToolTip.Tip="Compare the selected file with its original contents as loaded"
+                  IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  MinHeight="30" Margin="0,2,6,2" />
+          <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
+                  VerticalAlignment="Center" Margin="0,0,6,0" />
+        </StackPanel>
         <Button Click="OnExportPackage" Content="Export PK3…"
                 ToolTip.Tip="Preview the selected file and optionally include its dependencies in a new PK3"
-                IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}"
-                MinHeight="30" Margin="0,2,6,2" />
-        <Button Click="OnCompareChanges" Content="Compare changes"
-                ToolTip.Tip="Compare the selected file with its original contents as loaded"
                 IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}"
                 MinHeight="30" Margin="0,2,6,2" />
         <Button Click="OnComparePk3s" Content="Compare PK3…"
                 ToolTip.Tip="Compare two PK3 archives member by member"
                 MinHeight="30" Margin="0,2,6,2" />
-        <Button Command="{Binding OverwriteLooseCommand}" Content="Overwrite"
+        <Button Click="OnBrowseAssets" Content="Assets…"
+                ToolTip.Tip="Browse, export and replace loose files and PK3 members"
+                MinHeight="30" Margin="0,2,6,2" />
+        <Button Name="ProfileDiagnosticsButton" Click="OnShowProfileDiagnostics" Content="Diagnostics…"
+                ToolTip.Tip="List the problems of every file in the profile"
+                AutomationProperties.Name="Profile diagnostics"
                 MinHeight="30" Margin="0,2,6,2" />
       </WrapPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,2,0,2" VerticalAlignment="Center">
-        <Button Name="GlossaryButton" Click="OnShowGlossary" Content="Glossary…" MinHeight="30" />
-        <Button Name="ShortcutsButton" Click="OnShowShortcuts" Content="Shortcuts" MinHeight="30" />
+        <Button Name="HelpButton" Content="Help" MinHeight="30"
+                ToolTip.Tip="Glossary and keyboard shortcuts">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Name="GlossaryItem" Header="Glossary…" InputGesture="Shift+F1" Click="OnShowGlossary" />
+              <MenuItem Name="ShortcutsItem" Header="Keyboard shortcuts" InputGesture="F1" Click="OnShowShortcuts" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
         <Button Command="{Binding OpenSettingsCommand}" Content="Settings…" MinHeight="30" />
       </StackPanel>
     </Grid>
