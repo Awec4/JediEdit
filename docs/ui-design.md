@@ -1,48 +1,31 @@
 # UI design guide
 
-This document is the reference for designing and prototyping JediEdit's interface.
-Designs (wireframes, mockups, or XAML prototypes) should be judged against it so new
-screens stay consistent with the shipped Avalonia app and its invariants.
+Use the screen inventory for current behaviour and the conventions below
+for new work. Check the [user guide](user-guide.md) for detailed workflows
+and the [UI design rating guide](ui-design-rating.md) for review criteria.
 
 ## Design workflow
 
-1. **Pick a screen and its states** from the inventory below. Design the empty,
-   loaded, dirty, and error states at the same time as the happy path.
-2. **Sketch low-fidelity first** (paper, Excalidraw, Figma/Penpot) for layout and
-   flow. Use the palette tokens, not fixed colors.
-3. **Prototype in Avalonia** against real controls and themes: add a view under
-   `Views/`, a `Design.DataContext` (see `Views/MainView.axaml`), and run
-   `dotnet run --project JediEdit.csproj`. This is the highest-fidelity option
-   because it uses the actual Fluent controls, DataGrid, and theme dictionaries.
-4. **Verify every theme** in `Settings… → Appearance` (both light and dark
-   variants) and with long names, long descriptions, and diagnostic-heavy files.
-5. **Update this document** when a screen's layout, states, or tokens change.
-
-Mockup tools (Figma, HTML/Tailwind, SVG) are fine for exploration; translate the
-chosen direction to XAML before treating it as a build target. Do not ask an LLM
-for whole-app Avalonia XAML blind — validate anything it produces in the real
-project.
+1. Choose a task and sketch its empty, loaded, busy, edited and error states.
+2. Prototype with real Avalonia controls and long content. Run
+   `dotnet run --project JediEdit.csproj` for interaction and rendering.
+3. Review at minimum and default sizes, then update affected screen notes.
+   Check the [roadmap](ROADMAP.md) and [plans](plans/README.md) for future work.
 
 ## Foundations
 
 ### Application shell
 
-- Desktop Avalonia 12 app using `FluentTheme` plus the DataGrid Fluent styles.
-- Default window: `1000 × 640` (`Views/MainWindow.axaml`), minimum size
-  `840 × 540` so the ribbon, split panes, and form header stay usable.
-- Window text defaults to `13` px; `TabItem` headers are compact (`13` px,
-  `MinHeight` `30`, `Padding` `10,5`) so a single tab strip does not consume the
-  content area.
-- Ribbon commands sit on one wrapping row with `Settings…` pinned right; the
-  ribbon disables while `IsBusy`.
-- Compiled bindings are on; every view declares `x:DataType`.
-- Native OS file pickers and save dialogs stay native; do not design custom file
-  browsers unless a feature explicitly needs an in-app picker (asset picker, etc.).
+JediEdit uses Avalonia 12, FluentTheme and Fluent DataGrid styles. The
+[main window](../Views/MainWindow.axaml) opens at 1000 × 640 and has a
+minimum of 840 × 540 logical units. Use compiled bindings and typed data
+templates. Keep operating system file pickers for opening and saving files.
 
 ### Color tokens
 
-Only use the semantic brushes defined in `Themes/Themes/*.axaml`; never hard-code
-hex values in views. Each palette defines the same twelve tokens:
+Use semantic `DynamicResource` brushes from [the palettes](../Themes/Themes)
+for new controls. Check actual foreground/background combinations against
+the [accessibility criteria](ui-design-rating.md#accessibility-checks).
 
 | Token | Role |
 | --- | --- |
@@ -60,261 +43,173 @@ hex values in views. Each palette defines the same twelve tokens:
 | `BorderSubtle` | Dividers, list separators, subtle borders |
 
 Built-in themes: Light, Dark (default), Star Wars, Datapad, Dwarf, Elf, Wizard,
-Jedi, Sith (`Services/ThemeManager.cs`). Every theme is a palette swap plus a
-Light/Dark variant; per-theme control geometry is not part of the current design
-system.
+Jedi, Sith (`Services/ThemeManager.cs`). Themes change the palette and
+Light/Dark variant. Use the same control geometry across themes.
 
 ### Typography
 
-- Default Fluent UI font and sizes for chrome, labels, and buttons.
-- Raw editor and multiline field values use `EditorFontFamily`
-  (`Consolas, Courier New, monospace`), size `EditorFontSize` (default `13`,
-  user-adjustable `9`–`20` in Settings).
-- Secondary text uses `FgSecondary`, `FontSize` `11`–`12`, or `Opacity` `0.6`–`0.7`
-  for hints, metadata, and counts. Validation summary text uses `FontSize` `12`.
-- Section and file-type tab strips use compact 12 px `ListBoxItem` chips
-  (`Padding` `4,3`–`6,3`, `CornerRadius` `4`, selected `Accent`). They wrap rather
-  than hiding tabs off-screen.
-- Section headings use `FontSize` `15`/`16` and `FontWeight="SemiBold"`; emphasis
-  uses `FontWeight` rather than color alone.
+- Use the Fluent UI font for chrome. Window text and compact tab headers
+  use 13, section headings 15–16 semibold and secondary labels 11–12.
+- Raw and multiline editors use `EditorFontFamily` and `EditorFontSize`
+  (default 13, adjustable from 9 to 20 in Settings).
+- Use weight and explicit labels for emphasis. Keep secondary text legible
+  after opacity and background effects.
 
 ### Spacing and sizing
 
-- Window/dialog padding: `12`–`18`; panel padding: `4`–`12`; section cards use
-  `BgSurface`, `BorderSubtle`, `CornerRadius` `6`, and `Padding` `10`–`12`.
-- `StackPanel` spacing: `2`–`4` inside a field, `6`–`12` between groups.
-- Main split: grid `6*`, `Auto` splitter (11 px hit area with a centered 1 px
-  `BorderSubtle` divider; hover fills the strip with `FgPrimary` at `0.1`
-  opacity like Fluent button hover, resize cursor; keyboard focus fills it with
-  `Accent` and arrow keys move it), editor `6*`.
-- Form layout: fixed label column `180`, value column `*`; field row margin `0,2`;
-  enum dropdown min width `260`; flags/levels lists scroll at max height `260`.
-- Form content sits in a `BgSurface` card (`Margin` `8,8,10,8`, `Padding` `12,8`).
-  The header wraps file name and validation badges so they never collide with
-  `Regenerate description` at narrow widths.
-- Dialog sizes: Settings `560 × 560`; Game profile `460` wide with
-  `SizeToContent="Height"`; Confirm `400` wide with `SizeToContent="Height"`.
-- Dialog buttons: `84`–`88` px wide, `8` px spacing, right-aligned; OK/Yes is
-  `IsDefault` with the Fluent `accent` class, Cancel/No is `IsCancel`; errors show
-  inline above the buttons. All custom dialogs use `/Assets/jedi-logo.ico`.
+- Allow 12–18 units around dialogs, 4–12 inside panels, 2–4 between parts
+  of a field and 6–12 between groups. Use `BgSurface` cards with
+  `BorderSubtle` edges and a corner radius of 6.
+- Use compact wrapping chips for sections and file types. Standard field
+  rows have a 180-unit label column and a flexible value column.
+- Right-align dialog actions with 8 units between buttons. Provide
+  default and cancel actions, inline validation and predictable focus return.
 
 ## Screen inventory
 
 ### Main window (`MainWindow` → `Ribbon` + `MainView`)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Ribbon: New Profile | Open pk3(s) | Open File(s)… | …       │
-│         Save | Overwrite                         Settings…  │
-├──────────────────────────┬──────────────────────────────────┤
-│ File-type tabs w/ counts │ Form | Raw | Diagnostics         │
-│ Filter by name… ☐ Modified│ form header / badges             │
-│ Entry grid (sortable)    │ section tabs (wrapped)           │
-│                          │ selected tab content             │
-├──────────────────────────┴──────────────────────────────────┤
-│ Status bar: StatusText                    Unsaved indicator │
-└─────────────────────────────────────────────────────────────┘
+```text
+Wrapping file, edit, save and compare commands     Glossary… Shortcuts Settings…
+──────────────────────────────────────────────────────────────────────────────
+File types and counts      │ [Form] Raw Preview [Diagnostics] [Duplicates] [References]
+Search, filters, Sort      │ Selected tab content
+Entry grid                 │
+──────────────────────────────────────────────────────────────────────────────
+Status and progress                  Cancel save · Duplicates · Working… · Unsaved
 ```
 
-Required states:
+Brackets mark conditional tabs. Status items appear as applicable.
+The [ribbon](../Views/Ribbon.axaml) wraps the following commands in order,
+with the help and settings group on the right.
 
-- **No profile / no files** — grid and editor show centered guidance
-  (`EmptyGridMessage`, `EditorEmptyHint`); ribbon remains the entry point.
-- **Busy** — ribbon and main split disabled via `IsBusy`; status bar shows
-  `Working…`; the form pane keeps the previous form until the next one is ready, and
-  shows `Loading file data…` only when that takes longer than 250 ms.
-- **Loaded, nothing selected** — grid populated, editor tabs show
-  `Select an entry from the list to view and edit it.`
-- **Selected entry** — form sections or raw/diagnostics content for that row;
-  formats without a template show a hint to use the Raw tab.
-- **Unsaved changes** — bold `Danger` unsaved-files indicator in the status bar;
-  `Changed only` in the filter dropdown shows edited rows.
-- **Duplicate** — winner labeled `(winner)`, shadow copies `(shadowed)` with an
-  explanatory tooltip; selecting a shadowed copy adds a status-bar warning.
-- **Diagnostics present** — grid badge `N!` for errors, `!` for warnings only.
+- New Profile, Open pk3(s), Open File(s)…, Open Folder…, Assets…, Diagnostics…
+- Undo, Redo, Save, Export PK3…, Compare changes, Compare PK3…, Overwrite
+- Glossary…, Shortcuts, Settings…
+
+[MainView](../Views/MainView.axaml) starts with equal panes. Drag the
+divider or focus it and press Left or Right. Hover highlights the divider
+and keyboard focus fills the strip with `Accent`.
+
+| State | Current feedback |
+| --- | --- |
+| Empty or filtered out | The grid explains why it is empty. With no selection the editor offers guidance. |
+| Busy | The ribbon and split panes disable while the status bar shows **Working…** |
+| Form loading | The previous form stays visible briefly. After 250 ms the pane shows **Loading file data…** |
+| Background checks | Editing remains available. Issue counts, badges and filters can change as checks finish. |
+| Unsaved | The status bar counts changed files once each. Changed only filters the grid. |
+| Saving | Background copies allow further edits. New PK3 and Assets copy progress includes Cancel save until finalisation. |
+| Overrides | Winner and shadowed labels mark precedence. Selecting a shadowed copy adds a status warning. |
 
 ### Entry grid
 
-- File-type tab strip with per-type counts (`WrapPanel`, compact chips), name
-  search, a single dropdown for changes and duplicate status, and a sortable
-  read-only DataGrid. Clicking a duplicate badge or choosing **Show related files**
-  temporarily replaces the filter controls with a related-entry banner and Clear.
-- Columns start with Name, then template columns (class, model, skin, stats,
-  power estimate, etc.), then Type, Origin, Duplicates, and Issues. The
-  infrastructure Name column replaces a duplicate template `name` column.
-- Column pixel widths are measured from the header and visible row text and
-  locked as `MinWidth`/`MaxWidth`, so Avalonia's DataGrid scrolls horizontally
-  instead of clipping cell values. No sort glyph is currently available in the
-  DataGrid API. Headers cannot take focus, so the **Sort** menu covers sorting by
-  keyboard, and its tooltip and accessible name give the current sort.
-- Power estimate cells can read `N/M pts`, `OVER`, or a heuristic score.
-- The grid shows `EmptyGridMessage` centered when no rows match.
+- [EntryGrid](../Views/EntryGrid.axaml) shows wrapping file-type counts,
+  name search, a category selector for supported types, a file filter and
+  **Sort**. Near duplicates adds a 70–99% similarity threshold.
+- **Show related files** replaces the filters with a banner and **Clear (Esc)**.
+  The status bar's **Duplicates** button spans file types.
+- The read-only grid shows Name, template columns, Type, Origin, Duplicates
+  and Issues. A single-type selection hides Type. Sort with a column header
+  or the keyboard-accessible Sort menu. Changing filters clears sorting.
+  Extra columns scroll horizontally.
+- **MAJOR** flags game-stopping issues. `N!` counts errors and `!` marks
+  warnings alone. Distinguish similarity and identical content from an
+  override that determines which copy the game reads.
 
 ### Editor tabs
 
-- **Form** — panel header with file name, `Validation errors`/`Warnings` badges,
-  byte/limit count, optional `Used by maps`, and `Regenerate description`;
-  wrapping compact section tabs; section fields in a card; optional block-list
-  tabs with `Add instance` / per-instance `Remove`; footer panel with field error
-  and validation summary (scrolls at max height `68`).
-- **Raw** — heading, monospace editor with no wrapping, empty-state guidance over
-  a disabled editor, hint that edits apply on focus loss.
-- **Diagnostics** — issue count, rows with severity label, location, message,
-  and an optional fix button plus suggestion. Severity colors: `Danger` for
-  errors, `Warning` for warnings, `FgSecondary` for info.
-- **Duplicates** — selected location and virtualized, non-selectable cards
-  with copyable paths and Compare and Go to file buttons. Show in grid opens
-  the related view.
+| Tab | When shown | Contents and actions |
+| --- | --- | --- |
+| Form | No selection or a supported format | File header, validation badges, byte count and applicable actions above wrapping sections, fields, blocks or stages. The footer reports errors and validation details. |
+| Raw | Always | Unwrapped file text, scrolled to the selected block where applicable. Edits apply on focus loss. Read-only files explain the restriction. |
+| Preview | Always | Model browser or selected material or effect player. See [preview controls](#preview-controls). |
+| Diagnostics | Issues are present | Severity, location, message, suggestions and available fixes. The ribbon opens profile diagnostics. |
+| Duplicates | Flagged entry | Selected location, copyable paths, Compare, Go to file and Show in grid. |
+| References | Selected entry can be referenced | Referring entries and fields, including unsaved edits. Go to file clears obstructing filters. |
+
+### Component patterns
+
+- [Form](../Views/EntryFormPane.axaml) labels truncate with an ellipsis
+  and expose the raw key in a tooltip. Use text or numeric fields, checkboxes,
+  searchable dropdowns, flags or levels lists and nested block cards as
+  appropriate. **Go to** follows an asset reference.
+- Edited styling uses `EditedTint` and a semibold `Warning` label. Errors
+  use a `Danger` border and label. Both can apply. The tint tracks field
+  dirtiness and can persist after typing back a value or disappear on rebuild.
+  Use the file's pending edits for unsaved state. Visible state text and
+  header contrast improvements are tracked in [EDIT-04](plans/editor-improvements.md#edit-04-field-and-file-state).
+
+### Preview controls
+
+The [Preview tab](user-guide.md#3d-preview) follows selection and edits.
+**Game renderer** selects Classic, Rend2 or Vulkan as a preview target.
+The editor uses OpenGL. Keep approximations and missing resources visible.
+
+- **Models** — Search MD3 or GLM paths, choose appearance and skin, reset
+  the camera and use equipment, tags, effects or animation controls where
+  supported. **Browse models** switches away from a material or effect.
+- **Materials** — Inspect a shape, isolate a stage with Solo, toggle Glow,
+  tile UVs or rotate the shape. Preview Glow affects display only. The
+  stage's Form checkbox edits the source.
+- **Effects** — Inspect primitives, toggle visibility or Solo and adjust
+  playback, repeat, floor, impacts and seed. These leave source data intact.
+- **Open in window** follows effects and materials while editing. Other
+  selections leave the last preview open. **Pin** holds the current preview
+  until released or the profile changes.
 
 ### Dialogs
 
-- **Compare files** — Summary shows changed template fields. Raw has aligned
-  line numbers, synchronized scrolling and previous/next change controls.
-  **Compare changes** beside Save and on modified rows puts the loaded
-  original on the left and current edits on the right. Revert controls for
-  fields, individual lines, adjacent groups and the whole file appear only
-  when reviewing your own changes.
+- **Settings** groups Appearance, Defaults, Balance and Profiles. Game
+  profile collects name, folder and game kind with inline validation.
+- **Assets…** browses profile and session files, including binary assets.
+  Models, Effects and Shaders expose categories. Inspect assets, stage
+  changes and [review the output](user-guide.md#reviewing-a-save) before writing.
+- **Compare changes** shows the original on the left and edits on the right.
+  Compare files offers a field summary and aligned Raw lines. Revert actions
+  apply to the user's changes. **Compare PK3…** compares archives.
+- **Export PK3…** previews the selected file and optional dependencies.
+  Export creates a new package and leaves edits pending.
+- **Glossary…** explains values. **Shortcuts** lists keyboard commands.
+  See [accessibility notes](accessibility.md) for keyboard workflows.
 
-- **Settings** — tabbed with a section heading/hint on every tab: Appearance
-  (theme, editor font size, live theme preview card showing palette tokens,
-  `Reset to Default`),
-  Defaults (default root folder + Browse…, default game kind, re-open last
-  profile + hint), Balance (explanatory hint, editable component
-  weight/cap/default-level table with live preview and `Reset to defaults`),
-  Profiles (list with active marker, name/kind and game-folder subtitle,
-  Add/Edit/Make active/Remove buttons, active-profile footer).
-- **Game profile** — heading + description, Name, Game folder + Browse…, Kind
-  dropdown, inline validation error with `Danger` border on the Name field,
-  footer hint, OK/Cancel. Validation is hidden until the user edits the name or
-  attempts to submit.
-- **Confirm** — app icon, single wrapped message, accent Yes and normal No
-  (used for destructive or save-overwrite confirmations).
-- **Save / Open pickers and close-with-unsaved flow** — native dialogs plus the
-  Confirm dialog. The close prompt must cancel the close, await the dialog, then
-  close with a force flag (`Views/MainWindow.axaml.cs`).
+## Invariants the UI must respect
+
+Follow the [repository rules](../AGENTS.md) and
+[save behaviour](user-guide.md#unsaved-changes-and-saving).
+
+1. Preserve untouched bytes, hidden values and unknown tokens. Browsing,
+   focusing and switching tabs must leave content intact. Use the shared
+   parser and template-driven editors.
+2. Commit changed values only. Form updates Raw. Raw edits rebuild the
+   form and refresh grid values. Keep the selected source identifiable.
+3. Save loose files as copies by default. Confirm overwrites. PK3 saves
+   create a new archive from the source with all its edited files. Never
+   overwrite an existing PK3. Write atomically and explain blocked saves.
+4. On close with pending changes offer **Save…**, **Discard** and **Cancel**.
+   Cancel close before awaiting the prompt. Re-close only after resolution.
+   Cancellation, failure or further edits keep the window open with
+   remaining changes accessible through **Changed only**.
+
+## Checklist for a new screen or redesign
+
+- [ ] Use semantic brushes, compiled bindings and the shared field patterns.
+- [ ] Check empty, busy, edited, invalid and long-content states. Keep
+      essential actions reachable and truncated values available in full.
+- [ ] Verify keyboard operation, visible focus, accessible names and
+      non-colour state cues. Cover new windows in `KeyboardAccessTests`.
+- [ ] Register shortcuts in `Views/Shortcuts.cs` and document them in
+      [accessibility notes](accessibility.md).
+- [ ] Run the [appropriate review](ui-design-rating.md#choose-the-review).
+      Update the user guide and affected architecture notes.
 
 ## Planned preview workspace
 
-Step 04 adds **Model** beside **Raw** in the existing editor tabs. A searchable
-MD3 or GLM path and **Reset camera** sit above the viewport. The **Skin**
-dropdown offers automatic, embedded and loaded overrides. **Animate materials**
-appears for animated stages. The model summary shows the resolved skin path.
-Compatibility warnings, missing images and backend details
-appear below the viewport. The larger workspace mockups remain future work.
-
-These mockups illustrate the [viewer implementation record](archive/model-viewer-plan.md).
-Keep the existing Form, Raw and Diagnostics tabs. Dock a collapsible preview
-beside the editor. On narrow windows let Expand open a larger view sharing
-the same selection and clock. Keep the editing controls available when a
-preview fails and show the missing path or unsupported feature in the pane.
-
-Give all three previews a **Game renderer** selector with Classic, Rend2
-and Vulkan. Show the actual editor backend separately, for example
-`Game renderer [Rend2 ▾]   Backend OpenGL ES   Approximate lighting`.
-Show the resolved material path and any fallback reason. Keep the same
-camera, frame and effect seed when switching targets. The selector never
-changes game settings or writes to the asset.
-
-### Character and equipment
-
-```text
-┌──────────────────────────┬─────────────────────────────────────┐
-│ Character                │ Model Preview      [Reset] [Expand] │
-│ Model  [jedi          ▾] │ [Textured ▾] [Grid] [Skeleton]      │
-│ Skin   [default       ▾] │                                     │
-│ Class  [Jedi          ▾] │          3D character               │
-│ Weapon [Lightsaber    ▾] │       with equipped hilt            │
-│ Saber  [single_1      ▾] │                                     │
-│                          ├─────────────────────────────────────┤
-│                          │ Animation [BOTH_STAND1           ▾] │
-│                          │ [◀] [Play] [▶] ─────●─────────────  │
-│                          │ [✓ Loop] Speed [1.0× ▾]             │
-└──────────────────────────┴─────────────────────────────────────┘
-```
-
-Drag to orbit, right-drag to pan and scroll to zoom. Provide keyboard
-alternatives and accessible names for icon buttons. Weapons and hilts can
-also open alone. Show attachment points on request.
-
-### Animation browser
-
-```text
-┌──────────────────────────────────────┐
-│ Animations  [Search animations…    ] │
-│ ▾ Standing                           │
-│     BOTH_STAND1                      │
-│     BOTH_STAND2                      │
-│ ▾ Movement                           │
-│     BOTH_WALK1                       │
-│   > BOTH_RUN1                        │
-│     BOTH_JUMP1                       │
-│ ▸ Combat                             │
-├──────────────────────────────────────┤
-│ Frame 24 / 60    [✓ Loop] [1.0× ▾]   │
-│ [First] [◀] [Pause] [▶] [Last]       │
-│ ──────────────●────────────────────  │
-└──────────────────────────────────────┘
-```
-
-Open from the animation selector. Show raw frames when clip names are
-unavailable. Pause on scrub and retain the selected frame until playback.
-
-### Shader editor
-
-```text
-┌─────────────────────┬──────────────────────────────────────────┐
-│ Materials           │ Preview                       [Expand]   │
-│ > gfx/effects/glow  │                                          │
-│   gfx/effects/flash │          Animated material               │
-│   gfx/effects/sparks│                                          │
-│                     │ [Plane] [Sphere] [Cube] [Model] [Pause]  │
-├─────────────────────┼──────────────────────────────────────────┤
-│ General             │ Stage 1                       [Solo]     │
-│ ▾ Stages            │ Texture       [gfx/effects/glow       …] │
-│   > Stage 1         │ Blend source  [GL_ONE                 ▾] │
-│     Stage 2         │ Blend dest.   [GL_ONE                 ▾] │
-│                     │ RGB Gen       [Vertex                 ▾] │
-│ [+] [−] [↑] [↓]     │ Alpha Gen     [Identity               ▾] │
-│ [Duplicate]         │ Glow          [✓]                        │
-└─────────────────────┴──────────────────────────────────────────┘
-```
-
-List each named material in the file. Stage actions change authored order.
-Show repeated texture modifiers in sequence. Solo isolates a pass temporarily.
-The preview's Glow control compares the halo with the base render. The stage
-form's Glow checkbox edits the source. A partial preview lists skipped inputs
-above the geometry and keeps the authored stage numbers.
-Label approximations and link warnings to the affected stage in Diagnostics.
-
-### Effect editor
-
-```text
-┌─────────────────────┬──────────────────────────────────────────┐
-│ Components          │ 3D Preview                    [Expand]   │
-│ [✓] Particle 1      │                                          │
-│ [✓] Particle 2      │           Animated effect                │
-│ [✓] Line 1          │                                          │
-│ [✓] Light 1         │ Seed [42] [Ground plane] [Solo]          │
-│ [ ] Electricity 1   │ [Play] [Pause] [Restart] [✓ Loop]        │
-│     Sound 1         │ ───────────●──────────────────────────── │
-│ [+ Add primitive]   │ Sound reference only                     │
-├─────────────────────┼──────────────────────────────────────────┤
-│ Particle 1          │ Properties                               │
-│ General             │ Lifetime (ms)  [500   ] to [750   ]      │
-│ Position            │ Count          [10    ] to [15    ]      │
-│ Velocity            │ Start size     [4.0   ]                  │
-│ Acceleration        │ End size       [16.0  ]                  │
-│ Colour              │ Start alpha    [1.0   ]                  │
-│ Alpha               │ End alpha      [0.0   ]                  │
-│ Size                │ Interpolation  [Linear                ▾] │
-│ Shaders             │                                          │
-└─────────────────────┴──────────────────────────────────────────┘
-```
-
-Label component checkboxes as preview visibility. Visibility, solo, seed,
-camera, ground plane and playback never change the document. Adding or
-removing primitives and changing properties are explicit edits. Keep
-unsupported components selectable for inspection and raw editing.
+The current layout uses the [Preview tab and separate window](#preview-controls).
+For a future docked layout, keep editing available on preview failure.
+Preserve selection, camera, frame and seed when changing views. On narrow
+windows allow expansion without losing editing context. Link warnings to
+the affected stage or primitive. See [preview architecture](preview-architecture.md)
+and the [renderer plan](plans/renderer-compatibility.md).
 
 ## Planned map workspace
 
@@ -391,71 +286,3 @@ Avalonia shell. Opening a loose file keeps the current grid and editor layout.
 - **Building or failed** — show stage, progress and Cancel outside disabled
   ribbon controls. Keep logs and link to the failing input. Flag stale
   output and block deployment until the selected revision builds successfully.
-
-## Component patterns
-
-- **Field state styling**: edited fields get `EditedTint` background and a
-  `Warning` semi-bold label; fields with errors get a `Danger` border and label.
-  Both classes can apply at once. Styles cover TextBox, FilterableDropdown (an AutoCompleteBox extension with a visible drop-down arrow), ComboBox,
-  and CheckBox editors.
-- **Field labels**: fixed-width `180` px left label with ellipsis and the raw key
-  as a tooltip; value control in the right column.
-- **Field editors by type**: text box (`string`, `int`, `float`), checkbox
-  (`bool`), dropdown with label/description items (`enum`), checkbox list
-  (flags/levels, optional level box), multiline monospace box, autocomplete box
-  for asset refs.
-- **Validation messaging**: inline footer panel at the bottom of the form, plus a
-  header flag (`Warnings` in `Warning`, `Validation errors` in `Danger`). Do not
-  rely on color alone — keep the text.
-- **Block lists**: `BgSurface` cards with a bordered inner instance card, a bold
-  title, Remove button, and nested field rows using the same 180-px label grid.
-- **Diagnostics rows**: divider-separated entries with severity, location,
-  wrapped message, and fix action.
-
-## Invariants the UI must respect
-
-Designs must not imply behavior that violates `AGENTS.md`:
-
-1. **Byte-exact round-trip** — no formatting, normalization, or auto-rewrite
-   controls. Clean fields never write.
-2. **Hidden fields are not discarded** — collapsed or conditional fields keep
-   their values; do not design a "clear hidden values" affordance.
-3. **Save policy** — loose files save as copies by default; overwrite is an
-   explicit, confirmed action and unavailable for pk3-sourced files. pk3 edits
-   always go to a new pk3 that must not already exist. Do not design an in-place
-   pk3 save.
-4. **Form and raw stay in sync** — designs for one pane must account for the
-   other updating.
-5. **Template-driven** — new format UI comes from templates and generic field
-   editors, not format-specific hard-coded screens.
-6. **Modal close flow** — confirmation dialogs during window close require the
-   cancel → await → force-close pattern; do not design synchronous close prompts.
-7. **Single generic parser** — no per-format parsing UI or format-specific text
-   hacks.
-
-## Checklist for a new screen or redesign
-
-- [ ] All text and controls use theme tokens (`DynamicResource`), not literals.
-- [ ] Works in at least Light, Dark, and one heavily tinted theme.
-- [ ] Covers empty, busy/disabled, dirty, warning, error, and long-content states.
-- [ ] Layout survives the default window size and narrow widths without clipping
-      essential controls; long text truncates with a tooltip.
-- [ ] Compiled bindings valid (`x:DataType` on views and DataTemplates); VM-typed
-      DataTemplates live in `UserControl.DataTemplates`.
-- [ ] Complies with the invariants above and the save/close policies.
-- [ ] Keyboard reachable: tab order, default/cancel buttons, focus visibility.
-- [ ] Every control has an accessible name, and state shown by color is in its help
-      text (`AccessibleHelp`). `KeyboardAccessTests` checks most windows;
-      add new windows there.
-- [ ] New keys are in `Views/Shortcuts.cs` and `docs/accessibility.md`, never hidden.
-- [ ] User-facing behavior is reflected in `docs/user-guide.md`; architecture
-      changes in `docs/architecture.md` or `docs/preview-architecture.md`.
-
-## Open design targets
-
-See the [roadmap](ROADMAP.md) for priorities and the [plan index](plans/README.md)
-for details. UI-heavy items that need design passes
-before implementation include: background-parse progress, field-state legend,
-template editor window and JSON preview, map/linkage browsing, image/audio
-viewers and thumbnails, advanced filters, configurable grid columns, similar-entry
-autocomplete, randomizer preview, and the help/info panel.
