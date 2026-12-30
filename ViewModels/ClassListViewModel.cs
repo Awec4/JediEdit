@@ -287,7 +287,7 @@ public sealed partial class FormClassListViewModel : ViewModelBase
 
         var item = CreateClassItem(block, token, slot.Value);
         InsertClassInOrder(item);
-        MarkDocumentChanged();
+        MarkDocumentChanged("Add class");
         return item;
     }
 
@@ -316,7 +316,7 @@ public sealed partial class FormClassListViewModel : ViewModelBase
         }
 
         Classes.Remove(classItem);
-        MarkDocumentChanged();
+        MarkDocumentChanged($"Remove class {classItem.Title}");
         return true;
     }
 
@@ -331,8 +331,9 @@ public sealed partial class FormClassListViewModel : ViewModelBase
         Classes.Insert(index, item);
     }
 
-    private void MarkDocumentChanged()
+    private void MarkDocumentChanged(string description)
     {
+        _file.LabelNextEdit(description, null);
         _file.MarkEdited();
         _changed();
         this.RaisePropertyChanged(nameof(CanAddClass));

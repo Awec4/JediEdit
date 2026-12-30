@@ -138,6 +138,7 @@ public abstract class FieldViewModel : ViewModelBase
         get => _error;
         set
         {
+            IsRejected = false;
             bool changed = !string.Equals(_error, value, StringComparison.Ordinal);
             this.RaiseAndSetIfChanged(ref _error, value);
             if (changed)
@@ -146,6 +147,18 @@ public abstract class FieldViewModel : ViewModelBase
                 this.RaisePropertyChanged(nameof(AccessibleHelp));
             }
         }
+    }
+
+    /// <summary>True when the last commit refused the value, so it is not in the
+    /// document. Other errors describe values that were written.</summary>
+    internal bool IsRejected { get; private set; }
+
+    /// <summary>Reports why a commit refuses the value. Returns false, as the commit does.</summary>
+    protected bool Reject(string error)
+    {
+        Error = error;
+        IsRejected = true;
+        return false;
     }
 
     /// <summary>True when the field has a validation error (drives the error
@@ -226,23 +239,25 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
-        if (TagRestriction != null && !string.IsNullOrWhiteSpace(Value))
-        {
-            Error = TagRestriction;
-            return false;
-        }
-
         // Reads, writes and removals must all resolve to the same scope.
         blockKey = IsTopLevel ? null : blockKey ?? targetBlock?.Key ?? "ClassInfo";
         string commitValue = CommitValue(enums);
+
+        if (TagRestriction != null && !string.IsNullOrWhiteSpace(Value))
+        {
+            // Another field can restrict a value that is already written.
+            string? written = (_occurrence ?? FindToken(document, blockKey, targetBlock))?.Value;
+            if (!string.Equals(written, commitValue, StringComparison.Ordinal)) return Reject(TagRestriction);
+            Error = TagRestriction;
+            return false;
+        }
 
         // A raw double quote would terminate a quoted FA value and corrupt the
         // token stream, and the game parser has no portable escape syntax.
         // Reject it before it reaches the document.
         if (commitValue.Contains('"'))
         {
-            Error = "Value cannot contain a double quote (\").";
-            return false;
+            return Reject("Value cannot contain a double quote (\").");
         }
 
         if (FieldTemplate.Type is "directive" or "presence" && targetBlock != null)
@@ -313,7 +328,12 @@ public abstract class FieldViewModel : ViewModelBase
         if (flag ? Value != "1" : string.IsNullOrWhiteSpace(Value))
         {
             if (token == null) return false;
-            FaDocument.RemoveLine(block.Children, block.Children.IndexOf(token));
+            int removedIndex = block.Children.IndexOf(token);
+            FaDocument.RemoveLine(block.Children, removedIndex);
+            if (removedIndex == 0)
+            {
+                block.FoldFirstChildLeadingWhitespace();
+            }
             _occurrence = null;
             // A later focus change must not remove another line with the same key.
             IsDirty = false;
@@ -328,8 +348,7 @@ public abstract class FieldViewModel : ViewModelBase
 
         if (!flag && (Value.IndexOfAny(['{', '}', '\r', '\n']) >= 0 || Value.Contains("//")))
         {
-            Error = "Enter one directive value without braces or comments.";
-            return false;
+            return Reject("Enter one directive value without braces or comments.");
         }
 
         Error = MbchValidator.PatternIssue(Key, Value, FieldTemplate)?.Message ?? string.Empty;

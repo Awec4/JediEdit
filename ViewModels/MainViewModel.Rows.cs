@@ -107,6 +107,21 @@ public sealed partial class MainViewModel
     /// <summary>Synchronous rebuild after edits: only rows of edited files are recomputed.</summary>
     private void RebuildChangedRows() => RebuildRows(_allRows);
 
+    /// <summary>Rebuilds rows keeping the moved block's selection: the index
+    /// is consumed while rows are replaced and cleared afterwards.</summary>
+    private void RebuildChangedRows(int? movedBlockIndex)
+    {
+        _movedBlockIndex = movedBlockIndex;
+        try
+        {
+            RebuildChangedRows();
+        }
+        finally
+        {
+            _movedBlockIndex = null;
+        }
+    }
+
     private void RebuildRows(IReadOnlyList<EntryRowViewModel>? previous)
     {
         _rowGeneration++;
@@ -205,6 +220,14 @@ public sealed partial class MainViewModel
         SelectionPreview.SetContext(_activeProfile, _selectedRow?.Entry, assetsChanged: true);
         EndRelatedView();
         _allRows = rows;
+        var rowFiles = rows.Select(r => r.Entry.File).Distinct().ToHashSet();
+        PruneUnhookedFiles(rowFiles);
+        foreach (var file in rowFiles)
+        {
+            HookUndoHistory(file);
+        }
+
+        RefreshUndoState();
 
         ExtensionFilters.Clear();
         ExtensionFilters.Add("All");

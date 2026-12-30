@@ -44,6 +44,10 @@ public partial class MainWindow : Window
             case ShortcutAction.OpenFiles: Execute(vm.OpenFilesCommand); break;
             case ShortcutAction.OpenFolder: Execute(vm.OpenFolderCommand); break;
             case ShortcutAction.Save: Execute(vm.SaveEntryCommand); break;
+            // A focused text box keeps its own undo first (AUD-18): the key
+            // has already bubbled past it, so only claim it outside one.
+            case ShortcutAction.Undo: if (!IsTextBoxFocused()) vm.Undo(); break;
+            case ShortcutAction.Redo: if (!IsTextBoxFocused()) vm.Redo(); break;
             case ShortcutAction.Filter: await Main.FocusFilterAsync(); break;
             case ShortcutAction.NextPane: MovePane(1); break;
             case ShortcutAction.PreviousPane: MovePane(-1); break;
@@ -51,6 +55,11 @@ public partial class MainWindow : Window
             default: Main.ShowTab(shortcut.Action); break;
         }
     }
+
+    /// <summary>Whether a text box has focus (an editable drop-down or number
+    /// box reports its inner text box), so its own undo comes before the
+    /// file history.</summary>
+    private bool IsTextBoxFocused() => FocusManager?.GetFocusedElement() is TextBox;
 
     // Holding a key repeats it; a running command must not start twice.
     private static void Execute(ICommand command)

@@ -244,6 +244,7 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         var document = _file.Document;
         string generated = DescriptionGenerator.Generate(document, _enums);
         document.SetValue(null, "description", generated, quoted: true);
+        _file.LabelNextEdit("Regenerate description", null);
         _file.MarkEdited();
         _changed();
         RebuildFromDocument();

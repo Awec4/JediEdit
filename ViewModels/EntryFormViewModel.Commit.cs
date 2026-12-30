@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using JediEdit.Models.Fa;
 using JediEdit.Services;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -38,9 +40,25 @@ public sealed partial class EntryFormViewModel
         string? blockKey = _template.IsBlockEntries
             ? _targetBlock?.Key
             : _template.HeaderBlock;
+        // Block keys repeat per entry (every ClassInfo block shares its key),
+        // so the entry index is part of the identity: quick edits of one
+        // field in two entries must not coalesce into one undo step.
+        // Most commits change nothing, so it is looked up on first use.
+        int? cachedEntryIndex = null;
+        int EntryIndex() => cachedEntryIndex ??= TopLevelBlockIndex(document, _targetBlock);
         RefreshVehicleFields();
         bool changed = false;
         string? firstError = null;
+        // What this commit changed, for the undo history label (AUD-18). A
+        // single field keeps its key so quick edits of it join into one step.
+        var changedLabels = new List<string>();
+        string? changedKey = null;
+
+        void NoteChanged(string label, string? key)
+        {
+            changedLabels.Add(label);
+            changedKey = changedLabels.Count == 1 ? key : null;
+        }
 
         foreach (var tab in AllTabs)
         {
@@ -49,7 +67,13 @@ public sealed partial class EntryFormViewModel
                 case FormSectionViewModel section:
                     foreach (var field in section.Fields)
                     {
-                        changed |= field.Commit(document, blockKey, _enums, _targetBlock);
+                        bool fieldChanged = field.Commit(document, blockKey, _enums, _targetBlock);
+                        changed |= fieldChanged;
+                        if (fieldChanged)
+                        {
+                            NoteChanged(field.Label, $"form:{blockKey}#{EntryIndex()}:{field.Key}");
+                        }
+
                         if (firstError == null && field.Error.Length > 0)
                         {
                             firstError = $"{field.Label}: {field.Error}";
@@ -59,7 +83,12 @@ public sealed partial class EntryFormViewModel
                     break;
 
                 case FormBlockViewModel block:
-                    changed |= block.Commit(document, _enums);
+                    if (block.Commit(document, _enums))
+                    {
+                        changed = true;
+                        NoteChanged(block.Title, null);
+                    }
+
                     if (firstError == null)
                     {
                         firstError = FindBlockError(block);
@@ -68,7 +97,12 @@ public sealed partial class EntryFormViewModel
                     break;
 
                 case FormBlockListViewModel blockList:
-                    changed |= blockList.Commit(document, _enums);
+                    if (blockList.Commit(document, _enums))
+                    {
+                        changed = true;
+                        NoteChanged(blockList.Title, null);
+                    }
+
                     if (firstError == null)
                     {
                         firstError = FindBlockListError(string.Empty, blockList);
@@ -77,11 +111,23 @@ public sealed partial class EntryFormViewModel
                     break;
 
                 case FormRawBlockListViewModel rawBlockList:
-                    changed |= rawBlockList.Commit(document);
+                    if (rawBlockList.Commit(document))
+                    {
+                        changed = true;
+                        // Edits of two blocks must stay two undo steps.
+                        NoteChanged(rawBlockList.Title, rawBlockList.CommittedBlock is { } committed
+                            ? $"rawblock:{rawBlockList.Title}#{committed}"
+                            : null);
+                    }
+
                     break;
 
                 case FormClassListViewModel classList:
-                    changed |= classList.Commit(document, _enums);
+                    if (classList.Commit(document, _enums))
+                    {
+                        changed = true;
+                        NoteChanged(classList.Title, null);
+                    }
                     foreach (var classItem in classList.Classes)
                     {
                         if (firstError == null && classItem.Error.Length > 0)
@@ -105,6 +151,14 @@ public sealed partial class EntryFormViewModel
         LoadErrorCheck.BlockIndex? index = null;
         if (changed)
         {
+            string entryLabel = _template.IsBlockEntries && EntryIndex() >= 0
+                ? $"{BlockPath ?? FileName}#{EntryIndex()}"
+                : BlockPath ?? FileName;
+            _file.LabelNextEdit(
+                changedLabels.Count == 1
+                    ? $"Edit {changedLabels[0]} in {entryLabel}"
+                    : $"Edit form in {entryLabel}",
+                changedLabels.Count == 1 ? changedKey : null);
             _file.MarkEdited();
             if (_template.IsBlockEntries) index = new(document, _template);
             CommitBlocks = index;
@@ -125,6 +179,30 @@ public sealed partial class EntryFormViewModel
         RefreshValidation(index);
         Error = firstError ?? string.Empty;
     }
+
+    private static int TopLevelBlockIndex(FaDocument document, FaBlockToken? target)
+    {
+        if (target == null) return -1;
+        int index = 0;
+        foreach (var token in document.Tokens)
+        {
+            if (ReferenceEquals(token, target)) return index;
+            if (token is FaBlockToken) index++;
+        }
+
+        return -1;
+    }
+
+    /// <summary>True when the last commit refused a value, which therefore exists
+    /// only in this form.</summary>
+    internal bool HasRejectedValue => AllTabs.Any(tab => tab switch
+    {
+        FormSectionViewModel section => section.Fields.Any(f => f.IsRejected),
+        FormBlockViewModel block => BlockFieldsRecursive(block).Any(f => f.IsRejected),
+        FormBlockListViewModel list => BlockListFieldsRecursive(list).Any(f => f.IsRejected),
+        FormClassListViewModel classes => classes.Classes.Any(c => c.IsRejected || c.Subclasses.Any(s => s.IsRejected)),
+        _ => false
+    });
 
     private static string? FindBlockError(FormBlockViewModel block)
     {

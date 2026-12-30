@@ -28,13 +28,20 @@ public sealed partial class MainViewModel
         if (file == null || _activeProfile?.Files.Contains(file) != true || file.CurrentText != comparison.Current)
             throw new InvalidOperationException("The file has changed. Reopen the comparison before reverting.");
 
+        var before = file.Document;
+        string afterText = restoredText ?? comparison.Original;
+        file.LabelNextEdit(
+            restoredText == null || restoredText == comparison.Original
+                ? $"Revert changes in {file.FileName}"
+                : $"Revert part of {file.FileName}", null);
         if (restoredText == null || restoredText == comparison.Original)
             file.RevertToOriginal();
         else
-            file.ReplaceDocument(file.ParseText(restoredText));
+            file.ReplaceDocument(file.ParseText(afterText));
 
         // Structural edits can change row identity, including shader priority.
-        if (_templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true)
+        if (_templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
+            IsStructuralChange(before, file.Document, comparison.Current, afterText, file.Extension))
         {
             await ReplaceRowsAsync(_allRows, assetsChanged: false);
             return;

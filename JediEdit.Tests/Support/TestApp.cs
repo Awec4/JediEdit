@@ -1,3 +1,4 @@
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.ViewModels;
@@ -43,11 +44,11 @@ public static class TestApp
         return profile;
     }
 
-    public static EntryFormViewModel CreateForm(GameProfile profile, GameFile file)
+    public static EntryFormViewModel CreateForm(GameProfile profile, GameFile file, FaBlockToken? targetBlock = null)
     {
         var templates = Templates();
         return new EntryFormViewModel(file, templates.FindForFile(file.EntryPath)!, templates.Enums,
-            profile.Assets, () => { });
+            profile.Assets, () => { }, null, profile, null, targetBlock);
     }
 
     /// <summary>Opens the Preview tab for the selected row, after writing the form as leaving a field does.</summary>

@@ -279,9 +279,9 @@ Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) 
 | AUD-15 | Ready | M | — | Let MCP clients preview field edits. Split from AUD-09. See [details](#aud-15-mcp-edit-preview). |
 | AUD-16 | Done | M | — | Give every diagnostic a stable code. Split from AUD-06. See [details](#aud-16-diagnostic-codes). |
 | AUD-17 | Ready | S | — | Add a table of save behavior to the guide. Split from AUD-05. See [details](#aud-17-save-behavior-table). |
-| AUD-18 | Ready | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
+| AUD-18 | Done | M | — | Undo and redo across form and raw edits. Split from AUD-06. See [details](#aud-18-undo-and-redo). |
 | AUD-19 | Done | M | — | Compare two PK3 files. Split from AUD-06. See [details](#aud-19-pk3-comparison). |
-| AUD-20 | Ready | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
+| AUD-20 | Done | M | — | Test random edit sequences for lost or changed bytes. Split from AUD-07. See [details](#aud-20-random-edit-tests). |
 | AUD-21 | Done | S | — | Offer named values for two numeric fields. Split from AUD-10. See [details](#aud-21-named-numeric-values). |
 | AUD-22 | Done | M | — | Explain fields that other fields switch off or replace. Split from AUD-10. See [details](#aud-22-connected-fields). |
 | AUD-23 | Done | S | — | Reject unknown template properties and dangling references in tests. Split from AUD-10. See [details](#aud-23-template-checks). |
@@ -293,7 +293,8 @@ Chunk B (AUD-16), Chunk C (AUD-01, AUD-06) and Chunk D (AUD-07, AUD-03, AUD-19) 
    informative. AUD-02 also prepares [TPL-01](template-editing.md#overlay-loading-and-editing).
    Chunks A and B are Done (29 December 2026).
 2. AUD-07 and AUD-20 protect loading and editing. AUD-03 removes a long wait. Chunk D
-   (AUD-07, AUD-03, AUD-19) is Done (29 December 2026).
+   (AUD-07, AUD-03, AUD-19) is Done (29 December 2026). Chunk E (AUD-20, AUD-18) is
+   Done (30 December 2026).
 3. AUD-16 is Done, so AUD-08 and AUD-12 can use its codes. Chunk C (AUD-01, AUD-06) is Done
    (29 December 2026); its batch undo is per-batch snapshots, so AUD-06 did not have to wait
    for the general undo history in AUD-18.
@@ -665,17 +666,37 @@ Origin: [documentation](../research/code-and-plans-audit-2026-12-27.md#documenta
 Form commits have no undo. The raw editor only has its own while text is being typed.
 The batch undo of AUD-06 only restores applied batches; it is not this history.
 
-- [ ] Keep a history per file with the text before and after, the entry and the time. Limit it
+- [x] Keep a history per file with the text before and after, the entry and the time. Limit it
   to 100 steps and 16 MiB per file, and drop the oldest.
-- [ ] Record form commits, raw edits, fixes, added and removed blocks and reverts. Join quick
+- [x] Record form commits, raw edits, fixes, added and removed blocks and reverts. Join quick
   changes to the same field.
-- [ ] Restore through the raw edit path, so that forms, grid and diagnostics are rebuilt.
+- [x] Restore through the raw edit path, so that forms, grid and diagnostics are rebuilt.
   Undoing everything must restore the original bytes and clear the unsaved state.
-- [ ] Use Ctrl+Z and Ctrl+Y. While a text box has focus, its own undo comes first. Show what will
+- [x] Use Ctrl+Z and Ctrl+Y. While a text box has focus, its own undo comes first. Show what will
   be undone.
-- [ ] Clear the history on reload. Keep it after a save copy, which does not change the file.
-- [ ] Test form, raw, form in turn, two files, redo after a new edit, the limits, and a file
+- [x] Clear the history on reload. Keep it after a save copy, which does not change the file.
+- [x] Test form, raw, form in turn, two files, redo after a new edit, the limits, and a file
   with a BOM and mixed line endings.
+
+Done on 30 December 2026. The history lives in
+[GameFile.Undo](../../Models/Game/GameFile.Undo.cs): every edit path already ends in
+`MarkEdited()` (or `RevertToOriginal()` for a revert), so recording there captures form
+commits, raw edits, fixes, block and stage changes, batch fixes (recorded once per file
+when the batch ends, beside the batch undo) and reverts with the label the caller sets;
+quick commits of one field of one entry share a coalesce key and join into one step. [MainViewModel.Undo](../../ViewModels/MainViewModel.Undo.cs)
+picks the selected file (else the newest remaining edit), restores the recorded text
+through the raw-edit path so form, grid and diagnostics rebuild, and drives the ribbon
+Undo/Redo buttons, whose tooltips and accessible names say what will be undone; the
+status bar confirms each step. Ctrl+Z/Ctrl+Y are window shortcuts that a focused text
+box keeps first. Pending edits commit before Undo/Redo (a redo that the pending edit
+replaces is refused with a status note, never silently lost), and a value the commit
+refused is discarded by the first Undo instead of undoing the accepted edit before it;
+an edit made after undoing another file ends that file's redo while it stays selected.
+Reloading replaces the `GameFile`, so the history clears with it; a save
+copy leaves the file (and its history) untouched, and an overwrite keeps the chain because
+the recorded texts stay valid against the new baseline. [UndoRedoTests](../../JediEdit.Tests/UndoRedoTests.cs)
+and the headless keyboard tests cover the steps above, and the batch undo of AUD-06 stays
+beside this history.
 
 Excluded: undo for staged asset changes.
 
@@ -707,13 +728,33 @@ A review already found 25,000 random texts unchanged after parsing and writing. 
 been tested this way. Origin:
 [parsing](../research/code-and-plans-audit-2026-12-27.md#file-loading-and-parsing).
 
-- [ ] Generate valid documents from a fixed seed: nested and one-line blocks, comments, quotes,
+- [x] Generate valid documents from a fixed seed: nested and one-line blocks, comments, quotes,
   empty values, missing final newline, mixed line endings and several encodings.
-- [ ] Apply random edits: set, clear, add and remove keys and blocks, add a shader stage, revert.
-- [ ] After each step, parse the text again and compare the values. Everything outside the edited
+- [x] Apply random edits: set, clear, add and remove keys and blocks, add a shader stage, revert.
+- [x] After each step, parse the text again and compare the values. Everything outside the edited
   part must be unchanged. After reverting, the bytes must equal the original.
-- [ ] Print the seed and steps of a failure, and keep fixed failures as ordinary tests.
-- [ ] Keep the default run below five seconds and allow a longer one by environment variable.
+- [x] Print the seed and steps of a failure, and keep fixed failures as ordinary tests.
+- [x] Keep the default run below five seconds and allow a longer one by environment variable.
+
+Done on 30 December 2026. [RandomEditTests](../../JediEdit.Tests/RandomEditTests.cs) generates
+`.mbch` and `.shader` documents from a fixed seed (nested and one-line blocks, comments,
+quoted and empty values, missing final newline, mixed line endings, UTF-8 with and without
+BOM, UTF-16 LE/BE and Windows-1252) and applies random document edits — set, clear, add and
+remove keys and blocks, add a shader stage, revert. After each step it reparse-compares the
+whole token tree, checks that every token outside the edited part (and its ancestors) kept
+its raw text — only a neighbour of the edit may borrow the lent line ending or indent —
+and at the end asserts the reverted bytes equal the original. A failure reports the seed
+and the step log so it can be replayed as a fixed case. The longer run found one product
+bug, now pinned in `AnonymousStageTests`: adding a stage to an emptied one-line material
+put the indent on the stage instead of the parent's `BraceTrailing`, so the edited tokens
+differed from their reparse while the text matched; `FaBlockToken.InsertChild` now folds
+same-line first-child whitespace into `BraceTrailing` as the parser segments it. The
+default 25 seeds × 40 steps runs in about a second of test time;
+`JEDIEDIT_RANDOM_EDIT_SEEDS` and `JEDIEDIT_RANDOM_EDIT_STEPS` extend it (verified at
+120 × 60). Two generator rules mirror real commits: values that are empty or contain spaces
+are quoted, and a pair sharing its line is set quoted, because the paired parser reads the
+rest of the line as one value (form commits likewise quote values that need it and preserve
+authored quoting).
 
 ### AUD-21 Named numeric values
 

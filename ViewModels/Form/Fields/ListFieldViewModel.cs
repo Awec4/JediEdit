@@ -105,8 +105,7 @@ public sealed class ListFieldViewModel : FieldViewModel
         if (Rows.Any(r => r.Token != null && !tokens.Contains(r.Token))) return false;
         if (Rows.Select(r => Problem(r.Text)).FirstOrDefault(p => p != null) is { } problem)
         {
-            Error = problem;
-            return false;
+            return Reject(problem);
         }
 
         bool changed = false;
@@ -115,7 +114,7 @@ public sealed class ListFieldViewModel : FieldViewModel
         {
             if (!kept.TryGetValue(token, out string? text))
             {
-                document.RemoveListEntry(scope, token);
+                document.RemoveListEntry(scope, token, targetBlock);
             }
             else if (Text(token).Trim() != text)
             {

@@ -242,6 +242,22 @@ state preservation and cancellation.
 and shader stages, exact raw reverts, stale comparisons, read-only duplicate
 comparisons and updates to the form, grid and changed-only filter.
 
+`RandomEditTests` (AUD-20) generates documents from a fixed seed (nested and
+one-line blocks, comments, quotes, empty values, mixed line endings, several
+encodings) and applies random edits — set, clear, add and remove keys and
+blocks, add a shader stage, revert — checking after each step that the text
+round-trips, the reparsed values match, untouched tokens keep their raw text
+(only neighbours of the edit may borrow a lent line ending or indent, or join the
+brace line), that the edited tokens equal a fresh parse, and a
+final revert restores the original bytes. Failures report the seed and
+step log. Set `JEDIEDIT_RANDOM_EDIT_SEEDS` and `JEDIEDIT_RANDOM_EDIT_STEPS`
+for a longer run; the default stays well under five seconds of test time.
+
+`UndoRedoTests` (AUD-18) covers per-file undo and redo across form, raw,
+fix, batch and block edits: byte-exact restores, same-field coalescing, redo
+clearing, two files, save-copy and reload behavior, BOM and mixed line
+endings, and the 100-step and 16 MiB limits.
+
 `AnonymousStageTests` covers exact occurrence edits, duplicate diagnostics
 and stale form commits.
 

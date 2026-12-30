@@ -68,12 +68,18 @@ public sealed partial class FaDocument
 
     /// <summary>Removes one value of a list or a plain pair. Comments stay. A list without values and
     /// comments goes too, because the game would report it as empty.</summary>
-    internal void RemoveListEntry(List<FaToken> scope, FaToken token)
+    internal void RemoveListEntry(List<FaToken> scope, FaToken token, FaBlockToken? ownerBlock = null)
     {
         InvalidateOffsets();
         if (token is FaKeyValueToken)
         {
-            RemoveLine(scope, scope.IndexOf(token));
+            int pairIndex = scope.IndexOf(token);
+            RemoveLine(scope, pairIndex);
+            if (pairIndex == 0)
+            {
+                ownerBlock?.FoldFirstChildLeadingWhitespace();
+            }
+
             return;
         }
 
@@ -107,6 +113,10 @@ public sealed partial class FaDocument
             comments.Add(new FaCommentToken { Text = list.LeadingWhitespace + list.CloseTrailing.Trim(), LineEnding = list.CloseLineEnding });
         scope.InsertRange(owner, comments);
         foreach (var comment in comments) EndLine(comment, FileLineEnding());
+        if (owner == 0)
+        {
+            ownerBlock?.FoldFirstChildLeadingWhitespace();
+        }
     }
 
     /// <summary>Inserts a finished block on lines of its own.</summary>

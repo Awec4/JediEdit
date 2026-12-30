@@ -162,6 +162,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
         var instance = new FormBlockInstanceViewModel(_file, block, _template, _enums, _assets, _changed, _lastWins);
         Instances.Add(instance);
         InstanceAdded?.Invoke(instance);
+        _file.LabelNextEdit($"Add {key}", null);
         _file.MarkEdited();
         _changed();
     }
@@ -174,6 +175,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
             return;
         }
 
+        string removedKey = instance.Block.Key;
         _file.Document.RemoveBlock(instance.Block, _parent);
         Instances.Remove(instance);
         if (TemplateBlocks.NumberOf(instance.Block, _template) is { } number)
@@ -185,6 +187,7 @@ public sealed class FormBlockListViewModel : ViewModelBase
             }
         }
 
+        _file.LabelNextEdit($"Remove {removedKey}", null);
         _file.MarkEdited();
         _changed();
     }

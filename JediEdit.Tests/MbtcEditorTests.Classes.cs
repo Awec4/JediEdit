@@ -259,6 +259,41 @@ public partial class MbtcEditorTests
     }
 
     [Fact]
+    public void RemovingLastEntries_KeepsBlocksWithComments()
+    {
+        string path = Write("remove_commented.mbtc",
+            "name \"team\"\n" +
+            "Classes { class1 \"_c1\"\n// classes note\n}\n" +
+            "SubclassesForClass1 { subclass1 \"_s1\"\n// subclasses note\n}\n");
+        var profile = TestApp.LoadLoose(path);
+        var file = Assert.Single(profile.Files);
+        var list = BuildForm(profile, file).ClassList!;
+
+        Assert.True(list.RemoveSubclass(list.Classes[0].Subclasses.Single()));
+        Assert.Contains("SubclassesForClass1 { // subclasses note\n}", file.CurrentText);
+        Assert.True(list.RemoveClass(list.Classes[0]));
+        Assert.Contains("Classes { // classes note\n}", file.CurrentText);
+    }
+
+    [Fact]
+    public void AddedSubclassBlock_DoesNotCopyTheSiblingComment()
+    {
+        string path = Write("sibling_comment.mbtc",
+            "name \"team\"\nClasses\n{\n\tclass1 \"_c1\"\n\tclass2 \"_c2\"\n}\n" +
+            "SubclassesForClass1\n{ // note\n\tsubclass1 \"_s1\"\n}\n");
+        var profile = TestApp.LoadLoose(path);
+        var file = Assert.Single(profile.Files);
+        string original = file.CurrentText;
+        var list = BuildForm(profile, file).ClassList!;
+
+        var added = list.AddSubclass(list.Classes[1]);
+        Assert.NotNull(added);
+        Assert.Equal(2, file.CurrentText.Split("// note").Length);
+        Assert.True(list.RemoveSubclass(added));
+        Assert.Equal(original, file.CurrentText);
+    }
+
+    [Fact]
     public void RemovalNotificationsSeeCurrentClassAndSubclassOffsets()
     {
         var path = Write("remove.mbtc", "Classes\n{\n class1 a\n class2 b\n}\n" +

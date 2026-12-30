@@ -41,7 +41,8 @@ public sealed record BatchUndoResult(int Restored, int Skipped, IReadOnlyList<st
 public sealed partial class MainViewModel
 {
     /// <summary>Snapshot of one file around the last applied batch.</summary>
-    private sealed record BatchUndo(GameFile File, string BeforeText, string AfterText, int BlockCountAfter);
+    private sealed record BatchUndo(GameFile File, string BeforeText, string AfterText,
+        IReadOnlyList<string> BlockKeysBefore, IReadOnlyList<string> BlockKeysAfter);
 
     /// <summary>Longest stretch of batch work before the UI gets a turn.</summary>
     private const int BatchSliceMilliseconds = 30;
@@ -74,6 +75,20 @@ public sealed partial class MainViewModel
     {
         _batchUndos.Clear();
         CanUndoBatchFix = false;
+    }
+
+    /// <summary>Drops a file from the batch that the general undo just took back, so
+    /// batch undo is not offered for it. A redo stays undoable through the history.</summary>
+    private void DropUndoneBatchStep(GameFile file, UndoHistoryEntry step)
+    {
+        foreach (var batch in _batchUndos)
+        {
+            batch.RemoveAll(record => ReferenceEquals(record.File, file) &&
+                record.BeforeText == step.BeforeText && record.AfterText == step.AfterText);
+        }
+
+        _batchUndos.RemoveAll(batch => batch.Count == 0);
+        CanUndoBatchFix = _batchUndos.Count > 0;
     }
 
     /// <summary>Live issues of one entry row. Tokens belong to the current document.</summary>
@@ -149,8 +164,8 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>State of one file while a batch runs.</summary>
-    private sealed record BatchFile(string BeforeText, int BlocksBefore, IReadOnlyList<EntryRowViewModel> Rows,
-        FaDocument Document, IReadOnlyList<FaToken> Tokens);
+    private sealed record BatchFile(string BeforeText, IReadOnlyList<string> BlockKeysBefore,
+        IReadOnlyList<EntryRowViewModel> Rows, FaDocument Document, IReadOnlyList<FaToken> Tokens);
 
     /// <summary>The issue of a fresh scan that reports the previewed occurrence, or null
     /// when that occurrence is gone or no longer has the problem.</summary>
@@ -176,9 +191,6 @@ public sealed partial class MainViewModel
             .ToList();
         return candidates.FirstOrDefault(i => i.Message == wanted.Message) ?? candidates.FirstOrDefault();
     }
-
-    private static int TopLevelBlockCount(GameFile file) =>
-        file.Document.Tokens.OfType<FaBlockToken>().Count();
 
     private static string OriginalDecodedText(GameFile file) =>
         file.Encoding.GetString(file.RawBytes, file.BomLength, file.RawBytes.Length - file.BomLength);
@@ -233,9 +245,13 @@ public sealed partial class MainViewModel
                 var file = item.File;
                 using (file.DocumentLock.EnterScope())
                 {
+                    // The whole batch is one undo step per file (AUD-18),
+                    // recorded in the finally below; recording per fix would
+                    // serialize the file for every applied fix.
+                    using var suppressUndo = file.SuppressUndoRecording();
                     if (!files.TryGetValue(file, out var state))
                     {
-                        state = new BatchFile(file.CurrentText, TopLevelBlockCount(file), rows[file].ToList(),
+                        state = new BatchFile(file.CurrentText, BlockKeys(file.Document).ToList(), rows[file].ToList(),
                             file.Document, file.Document.Descendants().ToList());
                         files[file] = state;
                     }
@@ -289,11 +305,19 @@ public sealed partial class MainViewModel
             if (changed.Count > 0 && ReferenceEquals(profile, _activeProfile))
             {
                 var undo = changed.Select(file =>
-                    new BatchUndo(file, files[file].BeforeText, file.CurrentText, TopLevelBlockCount(file))).ToList();
+                    new BatchUndo(file, files[file].BeforeText, file.CurrentText,
+                        files[file].BlockKeysBefore, BlockKeys(file.Document).ToList())).ToList();
+                foreach (var entry in undo)
+                {
+                    entry.File.RecordUndoEntry(entry.BeforeText, entry.AfterText,
+                        $"Apply safe fixes in {entry.File.FileName}");
+                }
+
                 _batchUndos.Add(undo);
                 if (_batchUndos.Count > MaxBatchUndos) _batchUndos.RemoveAt(0);
                 CanUndoBatchFix = true;
-                RefreshAfterBatch(changed, undo.Any(u => u.BlockCountAfter != files[u.File].BlocksBefore));
+                RefreshAfterBatch(changed, undo.Any(u => IsStructuralChangeKeys(
+                    u.BlockKeysBefore, u.BlockKeysAfter, u.BeforeText, u.AfterText, u.File.Extension)));
                 ShowTransientStatus(
                     $"Applied {applied} safe fix{(applied == 1 ? "" : "es")} in {changed.Count} file{(changed.Count == 1 ? "" : "s")}. " +
                     "Files are unsaved; undo is available in Profile diagnostics.");
@@ -366,6 +390,13 @@ public sealed partial class MainViewModel
                 continue;
             }
 
+            if (IsStructuralChangeKeys(record.BlockKeysAfter, record.BlockKeysBefore,
+                    record.AfterText, record.BeforeText, file.Extension))
+            {
+                structural = true;
+            }
+
+            file.LabelNextEdit($"Undo batch fixes in {file.FileName}", null);
             if (record.BeforeText == OriginalDecodedText(file))
             {
                 file.RevertToOriginal();
@@ -376,10 +407,6 @@ public sealed partial class MainViewModel
             }
 
             changed.Add(file);
-            if (TopLevelBlockCount(file) != record.BlockCountAfter)
-            {
-                structural = true;
-            }
         }
 
         if (changed.Count > 0) RefreshAfterBatch(changed, structural);

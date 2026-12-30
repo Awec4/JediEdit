@@ -128,7 +128,7 @@ public sealed partial class FaDocument
         }
     }
 
-    private static IEnumerable<FaToken> DescendantsOf(FaBlockToken block)
+    internal static IEnumerable<FaToken> DescendantsOf(FaBlockToken block)
     {
         foreach (var token in block.Children)
         {
@@ -308,7 +308,13 @@ public sealed partial class FaDocument
     public void RemoveBlock(FaBlockToken block, FaBlockToken? parent = null)
     {
         InvalidateOffsets();
+        bool wasFirst = parent != null && parent.Children.Count > 0 &&
+                        ReferenceEquals(parent.Children[0], block);
         (parent?.Children ?? Tokens).Remove(block);
+        if (wasFirst)
+        {
+            parent!.FoldFirstChildLeadingWhitespace();
+        }
     }
 
     /// <summary>Appends a key/value pair to a block scope (or top level when
@@ -389,6 +395,11 @@ public sealed partial class FaDocument
         }
 
         RemoveLine(tokens, index);
+        if (index == 0)
+        {
+            ScopeOwner(blockKey, targetBlock)?.FoldFirstChildLeadingWhitespace();
+        }
+
         return true;
     }
 
@@ -496,6 +507,7 @@ public sealed partial class FaDocument
         var scope = ScopeTokens(blockKey, targetBlock);
         var kept = FindEffective(scope, key, lastWins);
         int removed = 0;
+        bool removedFirst = false;
         for (int i = scope.Count - 1; i >= 0; i--)
         {
             if (scope[i] is FaKeyValueToken kv &&
@@ -508,7 +520,13 @@ public sealed partial class FaDocument
 
                 RemoveLine(scope, i);
                 removed++;
+                removedFirst |= i == 0;
             }
+        }
+
+        if (removedFirst)
+        {
+            ScopeOwner(blockKey, targetBlock)?.FoldFirstChildLeadingWhitespace();
         }
 
         return removed;
@@ -521,6 +539,7 @@ public sealed partial class FaDocument
         InvalidateOffsets();
         var scope = ScopeTokens(blockKey, targetBlock);
         int removed = 0;
+        bool removedFirst = false;
         for (int i = scope.Count - 1; i >= 0; i--)
         {
             if (scope[i] is FaKeyValueToken kv &&
@@ -528,7 +547,13 @@ public sealed partial class FaDocument
             {
                 RemoveLine(scope, i);
                 removed++;
+                removedFirst |= i == 0;
             }
+        }
+
+        if (removedFirst)
+        {
+            ScopeOwner(blockKey, targetBlock)?.FoldFirstChildLeadingWhitespace();
         }
 
         return removed;

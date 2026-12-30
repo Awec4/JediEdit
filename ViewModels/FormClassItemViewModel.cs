@@ -109,6 +109,10 @@ public sealed class FormClassItemViewModel : ViewModelBase
 
     public bool HasError => _error.Length > 0;
 
+    /// <summary>True when a commit refuses the value, so it is not in the document.</summary>
+    internal bool IsRejected => IsDirty && Value.Contains('"') &&
+        !string.Equals(Token.Value, Value, StringComparison.Ordinal);
+
     public string AccessibleHelp => AccessibleText.Help(IsDirty, Error);
 
     internal void NotifySubclassCountChanged() => this.RaisePropertyChanged(nameof(CanAddSubclass));
@@ -246,6 +250,10 @@ public sealed class FormSubclassItemViewModel : ViewModelBase
     }
 
     public bool HasError => _error.Length > 0;
+
+    /// <summary>True when a commit refuses the value, so it is not in the document.</summary>
+    internal bool IsRejected => IsDirty && Value.Contains('"') &&
+        !string.Equals(Token.Value, Value, StringComparison.Ordinal);
 
     public string AccessibleHelp => AccessibleText.Help(IsDirty, Error);
 

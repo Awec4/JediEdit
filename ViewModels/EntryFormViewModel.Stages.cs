@@ -77,14 +77,14 @@ public sealed partial class EntryFormViewModel
             stage.InsertDirective(parts[0], parts.Length > 1 ? parts[1] : "");
         }
         parent.InsertChild(parent.Children.Count, stage);
-        FinishStageEdit(stage);
+        FinishStageEdit(stage, "Add stage");
     }
 
     public void AddPrimitive()
     {
         using var documentLock = _file.DocumentLock.EnterScope();
         if (NewPrimitiveType is not { } type || !PrepareStageEdit()) return;
-        FinishStageEdit(_file.Document.AddBlock(type));
+        FinishStageEdit(_file.Document.AddBlock(type), $"Add {type}");
     }
 
     public void DuplicateStage()
@@ -96,7 +96,7 @@ public sealed partial class EntryFormViewModel
         var children = StageScope!;
         if (ShowPrimitives) _file.Document.InsertBlock(children, children.IndexOf(stage) + 1, copy);
         else _targetBlock!.InsertChild(children.IndexOf(stage) + 1, copy);
-        FinishStageEdit(copy);
+        FinishStageEdit(copy, "Duplicate stage");
     }
 
     public void RemoveStage()
@@ -106,7 +106,7 @@ public sealed partial class EntryFormViewModel
         var stages = Stages;
         int index = System.Array.IndexOf(stages, stage);
         _file.Document.RemoveBlock(stage, ShowPrimitives ? null : _targetBlock);
-        FinishStageEdit(stages.ElementAtOrDefault(index + 1) ?? stages.ElementAtOrDefault(index - 1));
+        FinishStageEdit(stages.ElementAtOrDefault(index + 1) ?? stages.ElementAtOrDefault(index - 1), "Remove stage");
     }
 
     public void MoveStageUp() => MoveStage(-1);
@@ -120,11 +120,12 @@ public sealed partial class EntryFormViewModel
         int index = System.Array.IndexOf(stages, stage);
         if (stages.ElementAtOrDefault(index + direction) is not { } other) return;
         _file.Document.SwapBlocks(StageScope!, stage, other);
-        FinishStageEdit(stage);
+        FinishStageEdit(stage, direction < 0 ? "Move stage up" : "Move stage down");
     }
 
-    private void FinishStageEdit(FaBlockToken? selected)
+    private void FinishStageEdit(FaBlockToken? selected, string description)
     {
+        _file.LabelNextEdit(description, null);
         _file.MarkEdited();
         RebuildFromDocument();
         if (selected != null) SelectedTab = Blocks.First(tab => tab.Block == selected);

@@ -13,7 +13,7 @@ public sealed class UnsupportedCharacterException(string message) : InvalidOpera
 /// original bytes plus a lazily parsed <see cref="FaDocument"/>; unchanged files
 /// re-serialize byte-identically (the round-trip guarantee).
 /// </summary>
-public sealed class GameFile
+public sealed partial class GameFile
 {
     // Serialize live form construction with token edits and document replacement.
     internal System.Threading.Lock DocumentLock { get; } = new();
@@ -162,6 +162,9 @@ public sealed class GameFile
         _editedSinceLoad = HasPendingEdits = true;
         _editedBytes = null;
         _contentHash = null;
+        // Every edit path ends here, after mutating the document, so the
+        // undo history (AUD-18) is recorded from the text change itself.
+        RecordUndoPoint();
     }
 
     // Refreshed on every edit, so it must not fail on text that cannot be saved. Characters
@@ -193,6 +196,7 @@ public sealed class GameFile
         _contentHash = null;
         _decodesLosslessly = null;
         HasPendingEdits = false;
+        EndUndoCoalescing();
     }
 
     /// <summary>
@@ -209,6 +213,7 @@ public sealed class GameFile
         _editedBytes = null;
         _contentHash = null;
         HasPendingEdits = false;
+        RecordRevert();
         DocumentReplaced?.Invoke();
     }
 

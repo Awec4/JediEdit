@@ -1,3 +1,5 @@
+using System.Linq;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using JediEdit.Services;
 using JediEdit.ViewModels;
@@ -47,6 +49,12 @@ public partial class Ribbon : UserControl
         Shortcuts.Describe(SaveButton, ShortcutAction.Save);
         Shortcuts.Describe(GlossaryButton, ShortcutAction.ShowGlossary);
         Shortcuts.Describe(ShortcutsButton, ShortcutAction.ShowShortcuts);
+        // Undo and Redo keep their dynamic tooltips (what will be undone);
+        // only the accelerator keys come from the shortcut list.
+        AutomationProperties.SetAcceleratorKey(UndoButton,
+            Shortcuts.All.Single(s => s.Action == ShortcutAction.Undo).DisplayKeys);
+        AutomationProperties.SetAcceleratorKey(RedoButton,
+            Shortcuts.All.Single(s => s.Action == ShortcutAction.Redo).DisplayKeys);
     }
 
     public void FocusFirst() => FirstButton.Focus(Avalonia.Input.NavigationMethod.Tab);

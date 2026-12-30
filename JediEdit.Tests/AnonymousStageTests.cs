@@ -116,6 +116,170 @@ public sealed class AnonymousStageTests
     }
 
     [Fact]
+    public void AddStageToEmptiedOneLineMaterial_ReparsesDeepEqual()
+    {
+        // Appending a stage to a material with no children left puts the
+        // stage on the brace line; its indent belongs to the parent's
+        // BraceTrailing, as the parser segments it, not to the stage.
+        var file = new GameFile(Encoding.UTF8.GetBytes("textures/t { }\n"), "m.shader", null, null, 0);
+        var form = new EntryFormViewModel(file, Template, Enums, new AssetIndex(), () => { });
+
+        form.AddStage();
+
+        var reparsed = file.ParseText(file.CurrentText);
+        foreach (var (before, after) in file.Document.Descendants().Zip(reparsed.Descendants()))
+        {
+            Assert.True(FaDocument.DeepEquals(before, after),
+                $"differs after reparse:\n{before.RawText}\n---\n{after.RawText}");
+        }
+    }
+
+    [Fact]
+    public void RemoveStageAfterPairInEmptiedMaterial_ReparsesDeepEqual()
+    {
+        // Inverse of the insert fold: removing the folded first child folds
+        // the new first child's indent into BraceTrailing in turn.
+        var file = new GameFile(Encoding.UTF8.GetBytes("textures/t { }\n"), "m.shader", null, null, 0);
+        var form = new EntryFormViewModel(file, Template, Enums, new AssetIndex(), () => { });
+        form.AddStage();
+        var material = file.Document.Tokens.OfType<FaBlockToken>().First();
+        var stage = material.Children.OfType<FaBlockToken>().First();
+        file.Document.AddValue("textures/t", "map", "textures/b", quoted: false, material);
+        file.Document.RemoveBlock(stage, material);
+
+        var reparsed = file.ParseText(file.CurrentText);
+        foreach (var (before, after) in file.Document.Descendants().Zip(reparsed.Descendants()))
+        {
+            Assert.True(FaDocument.DeepEquals(before, after),
+                $"differs after reparse:\n{before.RawText}\n---\n{after.RawText}");
+        }
+    }
+
+    [Theory]
+    [InlineData("textures/t { }\n")]
+    [InlineData("textures/t {}\n")]
+    public void AddStageAndPairThenRemoveBoth_RestoresTheEmptyMaterial(string text)
+    {
+        // Two folded children: removing the first folds the second's indent
+        // in turn, and emptying the block gives back every folded character.
+        var file = new GameFile(Encoding.UTF8.GetBytes(text), "m.shader", null, null, 0);
+        var form = new EntryFormViewModel(file, Template, Enums, new AssetIndex(), () => { });
+        form.AddStage();
+        var material = file.Document.Tokens.OfType<FaBlockToken>().First();
+        var stage = material.Children.OfType<FaBlockToken>().First();
+        file.Document.AddValue("textures/t", "map", "textures/b", quoted: false, material);
+        file.Document.RemoveBlock(stage, material);
+        file.Document.RemoveValueAll("textures/t", "map", material);
+
+        Assert.Equal(text, file.CurrentText);
+    }
+
+    [Fact]
+    public void RemoveFirstPairBeforeComment_AbsorbsCommentIntoBraceTrailing()
+    {
+        // A // comment promoted to first child is absorbed into BraceTrailing
+        // and BraceLineEnding, as the parser absorbs a brace-line comment.
+        var file = new GameFile(Encoding.UTF8.GetBytes("b { a \"1\"\n// note\nc \"2\" }"), "x.mbch", null, null, 0);
+        var block = file.Document.Tokens.OfType<FaBlockToken>().First();
+
+        file.Document.RemoveValueAll("b", "a", block);
+
+        var reparsed = file.ParseText(file.CurrentText);
+        Assert.Equal(file.Document.Descendants().Count(), reparsed.Descendants().Count());
+        foreach (var (before, after) in file.Document.Descendants().Zip(reparsed.Descendants()))
+        {
+            Assert.True(FaDocument.DeepEquals(before, after),
+                $"differs after reparse:\n{before.RawText}\n---\n{after.RawText}");
+        }
+    }
+
+    [Theory]
+    [InlineData("Died { one\n}\n", "Died { \t// hi\n\ttwo\n}\n", "Died { \t// hi\n\tthree\n}\n")]
+    [InlineData("Died { // top\n\tone\n}\n", "Died { // top\n\t// hi\n\ttwo\n}\n", "Died { // top\n\t// hi\n\tthree\n}\n")]
+    public void RawBlockCommits_ReparseDeepEqualAndDoNotRepeatTheBraceLine(string text, string first, string second)
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes(text), "x.mbch", null, null, 0);
+        var raw = new FormRawBlockViewModel(file.Document.Tokens.OfType<FaBlockToken>().Single());
+
+        raw.Value = "\t// hi\n\ttwo\n";
+        Assert.True(raw.Commit());
+        Assert.Equal(first, file.CurrentText);
+        AssertReparsesDeepEqual(file);
+
+        // The same editor stays open after a commit.
+        raw.Value = "\t// hi\n\tthree\n";
+        Assert.True(raw.Commit());
+        Assert.Equal(second, file.CurrentText);
+        AssertReparsesDeepEqual(file);
+    }
+
+    [Theory]
+    [InlineData("b { a \"1\"\n }", "b {  }")]
+    [InlineData("b { a \"1\"\n\nc \"2\" }", "b { \nc \"2\" }")]
+    [InlineData("b { a \"1\"\n \t\n\n c \"2\" }", "b {  \t\n\n c \"2\" }")]
+    [InlineData("b { a \"1\"\n /* note */\n c \"2\" }", "b {  /* note */\n c \"2\" }")]
+    [InlineData("b { a \"1\"\n\t[ x ]\n c \"2\" }", "b { \t[ x ]\n c \"2\" }")]
+    [InlineData("b { a \"1\"\n // note\n}", "b {  // note\n}")]
+    public void RemoveFirstPair_PromotedTokenReparsesDeepEqual(string text, string expected)
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes(text), "x.mbch", null, null, 0);
+        var block = file.Document.Tokens.OfType<FaBlockToken>().First();
+
+        file.Document.RemoveValueAll("b", "a", block);
+
+        Assert.Equal(expected, file.CurrentText);
+        AssertReparsesDeepEqual(file);
+    }
+
+    [Fact]
+    public void InsertDirectiveAfterInlinePair_ReparsesDeepEqualBeforeAndAfterPromotion()
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes("textures/t { cull none }\n"), "m.shader", null, null, 0);
+        var material = file.Document.Tokens.OfType<FaBlockToken>().Single();
+
+        material.InsertDirective("sort", "3");
+        Assert.Equal("textures/t { cull none \nsort 3\n}\n", file.CurrentText);
+        AssertReparsesDeepEqual(file);
+
+        file.Document.RemoveValueAll("textures/t", "cull", material);
+        AssertReparsesDeepEqual(file);
+    }
+
+    [Fact]
+    public void InsertDirectiveAfterUnterminatedBraceComment_StaysOutOfTheComment()
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes("textures/t { // note"), "m.shader", null, null, 0);
+        var material = file.Document.Tokens.OfType<FaBlockToken>().Single();
+
+        material.InsertDirective("sort", "3");
+
+        Assert.Equal("textures/t { // note\n\tsort 3\n", file.CurrentText);
+        AssertReparsesDeepEqual(file);
+    }
+
+    [Fact]
+    public void InsertDirectiveBeforeInlineStage_ReparsesDeepEqual()
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes("textures/t { { map a }\n\tcull none\n}\n"),
+            "m.shader", null, null, 0);
+
+        file.Document.Tokens.OfType<FaBlockToken>().Single().InsertDirective("sort", "3");
+
+        AssertReparsesDeepEqual(file);
+    }
+
+    private static void AssertReparsesDeepEqual(GameFile file)
+    {
+        var reparsed = file.ParseText(file.CurrentText);
+        Assert.Equal(file.Document.Tokens.Count, reparsed.Tokens.Count);
+        foreach (var (before, after) in file.Document.Tokens.Zip(reparsed.Tokens))
+        {
+            Assert.True(FaDocument.DeepEquals(before, after),
+                $"differs after reparse:\n{before.RawText}\n---\n{after.RawText}");
+        }
+    }
+
+    [Fact]
     public void DefaultGrammarKeepsNestedNamedAndValuedHeaders()
     {
         const string text = "outer\n{\ninner\n{\n}\nattackDefinition main\n{\n}\n}";
@@ -123,5 +287,24 @@ public sealed class AnonymousStageTests
         Assert.Equal("main", document.FindBlock("attackDefinition")?.HeaderValue);
         Assert.NotNull(document.FindBlock("inner"));
         Assert.Equal(text, document.Serialize());
+    }
+
+    [Theory]
+    [InlineData("textures/t { }\n")]
+    [InlineData("textures/t {}\n")]
+    public void AddThenRemoveStage_RestoresAnEmptyOneLineMaterial(string text)
+    {
+        var file = new GameFile(Encoding.UTF8.GetBytes(text), "m.shader", null, null, 0);
+        var material = file.Document.Tokens.OfType<FaBlockToken>().Single();
+        var form = new EntryFormViewModel(file, Template, Enums, new AssetIndex(), () => { }, targetBlock: material);
+        for (int i = 0; i < 2; i++)
+        {
+            form.AddStage();
+            Assert.Single(material.Children);
+            Assert.DoesNotContain("{{", file.CurrentText);
+            form.SelectedTab = form.Blocks.Single();
+            form.RemoveStage();
+            Assert.Equal(text, file.CurrentText);
+        }
     }
 }

@@ -82,8 +82,7 @@ public sealed partial class RangeFieldViewModel : FieldViewModel
         // Without its neighbours, a number would move into another box.
         if (IsDirty && Problem() is { } problem)
         {
-            Error = problem;
-            return false;
+            return Reject(problem);
         }
 
         return base.Commit(document, blockKey, enums, targetBlock);

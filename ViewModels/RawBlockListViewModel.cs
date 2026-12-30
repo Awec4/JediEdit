@@ -17,11 +17,8 @@ namespace JediEdit.ViewModels;
 /// </summary>
 public sealed class FormRawBlockListViewModel : ViewModelBase
 {
-    private readonly GameFile _file;
-
     public FormRawBlockListViewModel(GameFile file, FieldTemplate template)
     {
-        _file = file;
         Title = string.IsNullOrWhiteSpace(template.Label) ? template.Field : template.Label;
         Description = template.Description ?? string.Empty;
         Blocks = [];
@@ -75,32 +72,38 @@ public sealed class FormRawBlockListViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Index of the only block the last commit changed, or null when it
+    /// changed none or several. Identifies the block in the undo history.</summary>
+    internal int? CommittedBlock { get; private set; }
+
     public bool Commit(FaDocument document)
     {
-        bool changed = false;
-        foreach (var block in Blocks)
+        var changed = new List<int>();
+        for (int i = 0; i < Blocks.Count; i++)
         {
-            changed |= block.Commit();
+            if (Blocks[i].Commit()) changed.Add(i);
         }
 
-        if (changed)
-        {
-            _file.MarkEdited();
-        }
-
-        return changed;
+        CommittedBlock = changed.Count == 1 ? changed[0] : null;
+        // No MarkEdited here: the outer form commit is the single recording
+        // point, so a mixed commit is one undo step under the outer label.
+        return changed.Count > 0;
     }
 }
 
 public sealed class FormRawBlockViewModel : ViewModelBase
 {
     private readonly FaBlockToken _block;
+    private readonly string _braceTrailing;
+    private readonly string _braceLineEnding;
     private string _original;
     private bool _initialized;
 
     public FormRawBlockViewModel(FaBlockToken block)
     {
         _block = block;
+        _braceTrailing = block.BraceTrailing;
+        _braceLineEnding = block.BraceLineEnding;
         Title = string.IsNullOrEmpty(block.HeaderValue)
             ? block.Key
             : $"{block.Key} {block.HeaderValue}";
@@ -154,7 +157,8 @@ public sealed class FormRawBlockViewModel : ViewModelBase
 
         string eol = _block.HeaderLineEnding.Length > 0
             ? _block.HeaderLineEnding
-            : _block.BraceLineEnding.Length > 0 ? _block.BraceLineEnding : "\r\n";
+            : _block.BraceLineEnding.Length > 0 ? _block.BraceLineEnding
+            : _block.CloseLineEnding.Length > 0 ? _block.CloseLineEnding : "\r\n";
         string text = NormalizeLineEndings(Value, eol);
         if (text.Length > 0 && !text.EndsWith("\n", StringComparison.Ordinal) &&
             !text.EndsWith("\r", StringComparison.Ordinal))
@@ -162,7 +166,7 @@ public sealed class FormRawBlockViewModel : ViewModelBase
             text += eol;
         }
 
-        _block.ReplaceChildren(FaParser.ParseFragment(text));
+        _block.ReplaceChildren(FaParser.ParseFragment(text), _braceTrailing, _braceLineEnding);
         _original = Value;
         return true;
     }

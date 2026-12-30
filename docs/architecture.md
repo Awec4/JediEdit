@@ -26,7 +26,10 @@ keep edits byte-stable.
     references and resolves the maps that use a selected entry.
   - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,
     and the dirty flag. `RevertToOriginal()` drops the document so the next access
-    reparses the original bytes.
+    reparses the original bytes. It also holds the per-file undo history (AUD-18):
+    every edit path ends in `MarkEdited()` (or `RevertToOriginal()`), which records
+    the step from the text change, and restores reparse the recorded text through
+    the raw-edit path. Reloading replaces the `GameFile`, clearing the history.
   - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, team,
     and other asset names from archives and loaded files for autocomplete.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.

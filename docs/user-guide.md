@@ -515,6 +515,21 @@ Reverting the last difference clears the modified flag. No revert writes to
 disk or changes a pk3. If you already overwrote a loose file, restoring it on
 disk requires a separate **Overwrite**.
 
+Every text edit can be undone: choose **Undo** on the toolbar or press
+**Ctrl+Z**, and **Redo** or **Ctrl+Y** brings it back. Undo and redo work per
+file and cover form edits, raw edits, fixes, added and removed blocks and
+reverts; the toolbar buttons and their tooltips say what the next undo or
+redo will do, and the status bar confirms each step. While a text box has
+focus, its own undo comes first, so press **Ctrl+Z** again after moving focus
+to the file list to undo the file edit. The same goes for **Ctrl+Y**. A value the form did not accept is
+discarded first, without undoing the edit before it. A new edit ends redo. Undoing every edit restores the
+original bytes and clears the modified flag. The history holds the last 100
+edits per file, is kept when you save a copy, and is cleared when the profile
+reloads. After you edit the selected file, select another file to redo what you
+undid there. A batch of safe fixes is one step per file. **Undo batch fixes** in
+the profile diagnostics window takes back the whole batch, except in files where
+you already undid it.
+
 ### Inspect and compare duplicates
 
 Select a flagged row and open **Duplicates** to see related locations without

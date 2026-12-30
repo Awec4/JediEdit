@@ -20,6 +20,8 @@ Returning to a diagnostic is **Cmd+[** there, because Option+Left moves the care
 | Ctrl+O | Open files |
 | Ctrl+Shift+O | Open a folder |
 | Ctrl+S | Save the selected file as a copy or new pk3 |
+| Ctrl+Z | Undo the last edit (a focused text box keeps its own undo first) |
+| Ctrl+Y | Redo the last undone edit (a focused text box keeps its own redo first) |
 
 Ctrl+S includes the field or text you are still typing in. It never overwrites
 the original. **Overwrite** has no shortcut: press **F6** until you reach the

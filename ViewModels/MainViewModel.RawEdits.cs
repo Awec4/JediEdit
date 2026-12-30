@@ -32,23 +32,14 @@ public sealed partial class MainViewModel
         _diagnosticRawOffset = null;
         var document = file.ParseText(text);
         bool blocksChanged = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
-            (!BlockKeys(file.Document).SequenceEqual(BlockKeys(document)) ||
-             // Rend2 ignores an empty .mtr, but comments alone replace the whole .shader file.
-             (file.Extension == ".mtr" && text.Length == 0 != (file.CurrentText.Length == 0)));
+            IsStructuralChange(file.Document, document,
+                file.Extension == ".mtr" ? file.CurrentText : string.Empty, text, file.Extension);
         int? movedIndex = blocksChanged ? MovedBlockIndex(file.Document, document, row!.Entry.BlockIndex) : null;
+        file.LabelNextEdit($"Raw edit in {row!.DisplayName}", null);
         file.ReplaceDocument(document);
         if (blocksChanged)
         {
-            _movedBlockIndex = movedIndex;
-            try
-            {
-                RebuildChangedRows();
-            }
-            finally
-            {
-                _movedBlockIndex = null;
-            }
-
+            RebuildChangedRows(movedIndex);
             WarnIfShadowed(SelectedRow);
             return;
         }

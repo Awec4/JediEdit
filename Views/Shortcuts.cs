@@ -10,7 +10,8 @@ namespace JediEdit.Views;
 public enum ShortcutAction
 {
     None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
-    FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics
+    FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics,
+    Undo, Redo
 }
 
 /// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
@@ -60,6 +61,8 @@ public static class Shortcuts
         new(General, "Ctrl+O", "Open files", ShortcutAction.OpenFiles, Key.O, KeyModifiers.Control),
         new(General, "Ctrl+Shift+O", "Open a folder", ShortcutAction.OpenFolder, Key.O, KeyModifiers.Control | KeyModifiers.Shift),
         new(General, "Ctrl+S", "Save the selected file as a copy or new pk3", ShortcutAction.Save, Key.S, KeyModifiers.Control),
+        new(General, "Ctrl+Z", "Undo the last edit (a focused text box keeps its own undo first)", ShortcutAction.Undo, Key.Z, KeyModifiers.Control),
+        new(General, "Ctrl+Y", "Redo the last undone edit (a focused text box keeps its own redo first)", ShortcutAction.Redo, Key.Y, KeyModifiers.Control),
         new(Move, "Ctrl+F", "Filter the file list by name", ShortcutAction.Filter, Key.F, KeyModifiers.Control),
         new(Move, "F6", "Next pane: toolbar, file list, editor", ShortcutAction.NextPane, Key.F6),
         new(Move, "Shift+F6", "Previous pane", ShortcutAction.PreviousPane, Key.F6, KeyModifiers.Shift),

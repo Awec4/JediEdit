@@ -32,6 +32,14 @@
                 MinHeight="30" Margin="0,2,6,2" />
         <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
                 VerticalAlignment="Center" Margin="2,0,8,0" />
+        <Button Name="UndoButton" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Content="Undo"
+                ToolTip.Tip="{Binding NextUndoText}"
+                AutomationProperties.Name="{Binding NextUndoText}"
+                MinHeight="30" Margin="0,2,6,2" />
+        <Button Name="RedoButton" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Content="Redo"
+                ToolTip.Tip="{Binding NextRedoText}"
+                AutomationProperties.Name="{Binding NextRedoText}"
+                MinHeight="30" Margin="0,2,6,2" />
         <Button Name="SaveButton" Command="{Binding SaveEntryCommand}" Content="Save"
                 MinHeight="30" Margin="0,2,6,2" />
         <Button Click="OnExportPackage" Content="Export PK3…"

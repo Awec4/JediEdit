@@ -114,23 +114,128 @@ public sealed class FaBlockToken : FaToken
 
     public List<FaToken> Children { get; private set; } = new List<FaToken>();
 
-    internal void ReplaceChildren(List<FaToken> tokens)
+    /// <summary>Replaces the text after '{'. Folding moves the start of that text into the
+    /// brace line, so the caller passes the brace line it had before its first replacement;
+    /// otherwise a second replacement would repeat the moved text.</summary>
+    internal void ReplaceChildren(List<FaToken> tokens, string braceTrailing, string braceLineEnding)
     {
         InvalidateOffsets();
+        BraceTrailing = braceTrailing;
+        BraceLineEnding = braceLineEnding;
+        _addedBraceTrailingLength = 0;
         Children.Clear();
         Children.AddRange(tokens);
+        FoldFirstChildLeadingWhitespace();
     }
 
     internal void RemoveChild(FaToken token)
     {
         InvalidateOffsets();
+        bool wasFirst = Children.Count > 0 && ReferenceEquals(Children[0], token);
         Children.Remove(token);
+        if (wasFirst)
+        {
+            FoldFirstChildLeadingWhitespace();
+        }
     }
+
+    /// <summary>Length of the whitespace the folds appended to
+    /// <see cref="BraceTrailing"/> after '{', so emptying the block by
+    /// removals can give exactly that whitespace back.</summary>
+    private int _addedBraceTrailingLength;
 
     internal void InsertChild(int index, FaToken token)
     {
         InvalidateOffsets();
         Children.Insert(index, token);
+        if (index == 0)
+        {
+            FoldFirstChildLeadingWhitespace();
+        }
+    }
+
+    /// <summary>True when a // comment follows '{' on the brace line.</summary>
+    internal bool HasBraceComment => BraceTrailing.Contains("//", StringComparison.Ordinal);
+
+    /// <summary>After the first child of a same-line-brace block changed, moves
+    /// what the parser reads as the rest of the brace line into
+    /// <see cref="BraceTrailing"/> and <see cref="BraceLineEnding"/>: the child's
+    /// indent, or a whole // comment or blank line. Text-preserving; keeps the
+    /// in-memory segmentation canonical so it reparses DeepEquals. An emptied
+    /// block gives back the folded whitespace. A line break that an insert put
+    /// after '{' stays, because only undo restores the exact earlier text.</summary>
+    internal void FoldFirstChildLeadingWhitespace()
+    {
+        if (BraceLineEnding.Length > 0)
+        {
+            return;
+        }
+
+        if (Children.Count == 0)
+        {
+            if (_addedBraceTrailingLength > 0 && BraceTrailing.Length >= _addedBraceTrailingLength)
+            {
+                BraceTrailing = BraceTrailing[..^_addedBraceTrailingLength];
+                _addedBraceTrailingLength = 0;
+            }
+
+            // The parser reads all space inside empty braces as brace-trailing.
+            BraceTrailing += CloseLeadingWhitespace;
+            CloseLeadingWhitespace = string.Empty;
+            return;
+        }
+
+        if (HasBraceComment)
+        {
+            // Without a line break the child would become part of the comment.
+            BraceLineEnding = PreferredLineEnding;
+            _addedBraceTrailingLength = 0;
+            return;
+        }
+
+        switch (Children[0])
+        {
+            case FaCommentToken comment when comment.Text.TrimStart().StartsWith("//", StringComparison.Ordinal):
+                AbsorbFirstChild(comment.Text, comment.LineEnding);
+                break;
+            case FaBlankToken blank:
+                AbsorbFirstChild(blank.Text, blank.LineEnding);
+                break;
+            case FaCommentToken comment:
+                comment.Text = FoldIndent(comment.Text);
+                break;
+            case FaUnknownToken unknown:
+                unknown.Raw = FoldIndent(unknown.Raw);
+                break;
+            case FaBlockToken block:
+                block.LeadingWhitespace = FoldIndent(block.LeadingWhitespace);
+                break;
+            case FaKeyValueToken pair:
+                pair.LeadingWhitespace = FoldIndent(pair.LeadingWhitespace);
+                break;
+            case FaListToken list:
+                list.LeadingWhitespace = FoldIndent(list.LeadingWhitespace);
+                break;
+        }
+    }
+
+    private void AbsorbFirstChild(string text, string lineEnding)
+    {
+        BraceTrailing += text;
+        BraceLineEnding = lineEnding;
+        Children.RemoveAt(0);
+        _addedBraceTrailingLength = 0;
+    }
+
+    /// <summary>Moves the leading spaces and tabs of <paramref name="text"/> into
+    /// <see cref="BraceTrailing"/> and returns the rest.</summary>
+    private string FoldIndent(string text)
+    {
+        string rest = text.TrimStart(' ', '\t');
+        int length = text.Length - rest.Length;
+        BraceTrailing += text[..length];
+        _addedBraceTrailingLength += length;
+        return rest;
     }
 
     internal FaBlockToken CopyShell()
@@ -138,6 +243,7 @@ public sealed class FaBlockToken : FaToken
         var copy = (FaBlockToken)MemberwiseClone();
         copy.OffsetOwner = null;
         copy.Children = [];
+        copy._addedBraceTrailingLength = 0;
         return copy;
     }
 
@@ -163,9 +269,10 @@ public sealed class FaBlockToken : FaToken
             LeadingWhitespace = ChildIndent,
             LineEnding = PreferredLineEnding
         };
-        // An inline block can end directly after an existing argument.
-        if (index > 0 && Children[index - 1] is FaKeyValueToken { LineEnding.Length: 0 })
-            token.LeadingWhitespace = PreferredLineEnding + token.LeadingWhitespace;
+        // An inline block can end directly after an existing argument. The line break
+        // belongs to that argument, as in a parsed document.
+        if (index > 0 && Children[index - 1] is FaKeyValueToken { LineEnding.Length: 0 } previous)
+            previous.LineEnding = PreferredLineEnding;
         InsertChild(index, token);
         return token;
     }

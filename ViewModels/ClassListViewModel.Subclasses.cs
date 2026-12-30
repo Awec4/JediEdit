@@ -157,7 +157,7 @@ public sealed partial class FormClassListViewModel
         var item = CreateSubclassItem(classItem, block, token, slot.Value);
         classItem.InsertSubclassInOrder(item);
         classItem.NotifySubclassCountChanged();
-        MarkDocumentChanged();
+        MarkDocumentChanged($"Add subclass to {classItem.Title}");
         return item;
     }
 
@@ -216,7 +216,7 @@ public sealed partial class FormClassListViewModel
         subclass.MoveTo(targetClass, targetBlock, newSlot.Value, token.Key, label, fieldTemplate);
         targetClass.InsertSubclassInOrder(subclass);
         targetClass.NotifySubclassCountChanged();
-        MarkDocumentChanged();
+        MarkDocumentChanged($"Move subclass to {targetClass.Title}");
         return true;
     }
 
@@ -235,7 +235,7 @@ public sealed partial class FormClassListViewModel
         CleanupSubclassBlock(document, block);
         subclass.ParentClass.Subclasses.Remove(subclass);
         subclass.ParentClass.NotifySubclassCountChanged();
-        MarkDocumentChanged();
+        MarkDocumentChanged($"Remove subclass {subclass.Title}");
         return true;
     }
 
@@ -265,7 +265,8 @@ public sealed partial class FormClassListViewModel
         block.BraceLeadingWhitespace = sibling.BraceLeadingWhitespace;
         block.BraceSeparator = sibling.BraceSeparator;
         block.BraceOnSameLine = sibling.BraceOnSameLine;
-        block.BraceTrailing = sibling.BraceTrailing;
+        // The sibling's comment is about the sibling, and would keep this block alive when emptied.
+        block.BraceTrailing = sibling.HasBraceComment ? string.Empty : sibling.BraceTrailing;
         block.BraceLineEnding = sibling.BraceLineEnding;
         block.CloseLeadingWhitespace = sibling.CloseLeadingWhitespace;
         block.CloseTrailing = sibling.CloseTrailing;
@@ -282,7 +283,7 @@ public sealed partial class FormClassListViewModel
     }
 
     private static bool HasMeaningfulContent(FaBlockToken block) =>
-        block.Children.Any(t => t switch
+        block.HasBraceComment || block.Children.Any(t => t switch
         {
             FaBlankToken blank => !string.IsNullOrWhiteSpace(blank.Text),
             FaUnknownToken unknown => !string.IsNullOrWhiteSpace(unknown.Raw),

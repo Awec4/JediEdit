@@ -124,6 +124,10 @@ public sealed partial class MainViewModel : ViewModelBase
         UndoBatchFixCommand = ReactiveCommand.Create(() => { UndoLastBatchFix(); });
         PreviewBatchFixesCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
         UndoBatchFixCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
+        UndoCommand = ReactiveCommand.Create(() => { Undo(); }, _canUndoState);
+        RedoCommand = ReactiveCommand.Create(() => { Redo(); }, _canRedoState);
+        UndoCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
+        RedoCommand.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
 
         // Unhandled command exceptions previously crashed the app (no observer);
         // surface them in the status bar instead.
@@ -331,6 +335,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
+        row.Entry.File.LabelNextEdit($"Fix {issue.Location}", null);
         row.Entry.File.MarkEdited();
         RefreshFileRows(row.Entry.File);
         _diagnosticRawOffset = null;
@@ -533,6 +538,7 @@ public sealed partial class MainViewModel : ViewModelBase
             RefreshDuplicateDetails();
             RefreshReferences();
             RaiseEditorState();
+            RefreshUndoState();
         }
     }
 
@@ -743,6 +749,7 @@ public sealed partial class MainViewModel : ViewModelBase
         bool reverted = false;
         foreach (var file in _activeProfile.Files.Where(f => f.HasPendingEdits))
         {
+            file.LabelNextEdit($"Revert changes in {file.FileName}", null);
             file.RevertToOriginal();
             reverted = true;
         }
