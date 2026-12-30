@@ -296,7 +296,7 @@ public sealed partial class MainViewModel
                 RefreshAfterBatch(changed, undo.Any(u => u.BlockCountAfter != files[u.File].BlocksBefore));
                 ShowTransientStatus(
                     $"Applied {applied} safe fix{(applied == 1 ? "" : "es")} in {changed.Count} file{(changed.Count == 1 ? "" : "s")}. " +
-                    "Files are unsaved; undo is available in Diagnostics.");
+                    "Files are unsaved; undo is available in Profile diagnostics.");
             }
         }
 

@@ -11,7 +11,7 @@ using JediEdit.ViewModels;
 using JediEdit.Views;
 
 string[] tabs = ["form", "raw", "preview", "diagnostics", "duplicates", "references"];
-string[] windows = ["window", "compare", "settings", "shortcuts"];
+string[] windows = ["window", "compare", "settings", "shortcuts", "profile-diagnostics"];
 
 if (args.Length < 7 || !int.TryParse(args[3], out int width) || !int.TryParse(args[4], out int height))
 {
@@ -122,6 +122,8 @@ static Window? CreateWindow(string view, MainViewModel vm, GameProfile profile, 
             return new PreviewWindow(vm.SelectionPreview);
         case "compare":
             return new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
+        case "profile-diagnostics":
+            return new ProfileDiagnosticsWindow(vm);
         case "settings":
             return new SettingsDialog
             {

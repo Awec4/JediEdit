@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:JediEdit.Views"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.ProfileDiagnosticsWindow"
+        x:DataType="vm:DiagnosticListViewModel"
+        Icon="/Assets/jedi-logo.ico"
+        Title="JediEdit · Profile diagnostics" Width="720" Height="640"
+        MinWidth="420" MinHeight="320" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto" Background="{DynamicResource BgPanel}">
+    <views:DiagnosticsPane x:Name="Pane" />
+    <!-- Fixes and undo report here, because the main window's status bar can be covered. -->
+    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="10,6">
+      <TextBlock Text="{Binding Main.StatusText}" TextWrapping="Wrap" FontSize="12"
+                 Foreground="{DynamicResource FgSecondary}" />
+    </Border>
+  </Grid>
+</Window>

@@ -16,15 +16,14 @@ public partial class DiagnosticsPane : UserControl
         VirtualTabOrder.Follow(IssueList);
     }
 
+    public void FocusFilter() => FilterBox.Focus();
+
     /// <summary>Moves keyboard focus back to the location button of the issue
     /// the user jumped from (Alt+Left, EDIT-02). The issue object is matched
-    /// first; after edits refresh the pane, location and key identify it.
-    /// Only the selected file counts, since locations repeat across files.</summary>
+    /// first; after edits refresh the pane, location and key identify it.</summary>
     public bool FocusIssue(DiagnosticIssue issue) =>
         FocusRow(row => ReferenceEquals(row.Issue, issue)) ||
-        FocusRow(row => (row.ProfileIssue == null ||
-                         ReferenceEquals(row.ProfileIssue.File, (DataContext as MainViewModel)?.SelectedRow?.Entry.File)) &&
-                        string.Equals(row.Location, issue.Location, StringComparison.Ordinal) &&
+        FocusRow(row => string.Equals(row.Location, issue.Location, StringComparison.Ordinal) &&
                         string.Equals(row.Issue.Key, issue.Key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Returns focus to the whole-profile row a jump started from
@@ -32,22 +31,29 @@ public partial class DiagnosticsPane : UserControl
     /// and occurrence, since locations repeat across files and same-named entries.</summary>
     public bool FocusIssue(ProfileDiagnosticIssue profile)
     {
-        bool InFile(DiagnosticIssueProxy row) => ReferenceEquals(row.ProfileIssue?.File, profile.File);
-        return FocusRow(row => InFile(row) && ReferenceEquals(row.Issue, profile.Issue)) ||
-               FocusRow(row => InFile(row) &&
-                               row.ProfileIssue!.Row.Entry.BlockIndex == profile.Row.Entry.BlockIndex &&
-                               row.ProfileIssue.Occurrence == profile.Occurrence &&
-                               string.Equals(row.Location, profile.Issue.Location, StringComparison.Ordinal) &&
-                               string.Equals(row.Issue.Key, profile.Issue.Key, StringComparison.OrdinalIgnoreCase) &&
-                               string.Equals(row.Issue.Code, profile.Issue.Code, StringComparison.Ordinal));
+        return FocusRow(row => ReferenceEquals(row.ProfileIssue?.File, profile.File) &&
+                               ReferenceEquals(row.Issue, profile.Issue)) ||
+               FocusRow(row => IsSame(row, profile));
     }
+
+    /// <summary>Whether the filters show the issue, also when its row cannot take focus.</summary>
+    internal bool Lists(ProfileDiagnosticIssue profile) =>
+        (DataContext as DiagnosticListViewModel)?.Rows.Any(row => !row.IsGroupHeader && IsSame(row, profile)) == true;
+
+    private static bool IsSame(DiagnosticIssueProxy row, ProfileDiagnosticIssue profile) =>
+        row.ProfileIssue is { } shown && ReferenceEquals(shown.File, profile.File) &&
+        shown.Row.Entry.BlockIndex == profile.Row.Entry.BlockIndex &&
+        shown.Occurrence == profile.Occurrence &&
+        string.Equals(row.Location, profile.Issue.Location, StringComparison.Ordinal) &&
+        string.Equals(row.Issue.Key, profile.Issue.Key, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(row.Issue.Code, profile.Issue.Code, StringComparison.Ordinal);
 
     /// <summary>Scrolls to the first matching row, which creates its controls, and focuses
     /// its location button.</summary>
     private bool FocusRow(Func<DiagnosticIssueProxy, bool> matches)
     {
-        if (DataContext is not MainViewModel vm) return false;
-        int index = vm.DiagnosticRows.ToList().FindIndex(row => !row.IsGroupHeader && matches(row));
+        if (DataContext is not DiagnosticListViewModel vm) return false;
+        int index = vm.Rows.ToList().FindIndex(row => !row.IsGroupHeader && matches(row));
         if (index < 0) return false;
 
         // Returning from a jump first commits the field being left, which

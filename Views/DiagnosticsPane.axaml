@@ -5,10 +5,7 @@
              xmlns:vm="clr-namespace:JediEdit.ViewModels"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="500"
              x:Class="JediEdit.Views.DiagnosticsPane"
-             x:DataType="vm:MainViewModel">
-  <Design.DataContext>
-    <vm:MainViewModel />
-  </Design.DataContext>
+             x:DataType="vm:DiagnosticListViewModel">
   <UserControl.Styles>
     <Style Selector="TextBlock.severityLabel">
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -40,27 +37,29 @@
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="10,8,10,8">
     <WrapPanel Grid.Row="0" Margin="0,0,0,6">
-      <RadioButton Content="Selected file" IsChecked="{Binding IsSelectedFileDiagnostics, Mode=TwoWay}"
-                   AutomationProperties.Name="Show diagnostics for the selected file" Margin="0,0,10,4" />
-      <RadioButton Content="Whole profile" IsChecked="{Binding IsWholeProfileDiagnostics, Mode=TwoWay}"
-                   AutomationProperties.Name="Show diagnostics for the whole profile" Margin="0,0,10,4" />
-      <ComboBox ItemsSource="{Binding DiagnosticSeverityFilters}" SelectedItem="{Binding DiagnosticSeverityFilter, Mode=TwoWay}"
+      <ComboBox ItemsSource="{Binding SeverityFilters}" SelectedItem="{Binding SeverityFilter, Mode=TwoWay}"
                 AutomationProperties.Name="Diagnostics severity" Width="112" Margin="0,0,8,4" />
-      <TextBox Text="{Binding DiagnosticFilterText, Mode=TwoWay}" PlaceholderText="Filter by text…"
+      <TextBox Name="FilterBox" Text="{Binding FilterText, Mode=TwoWay}" PlaceholderText="Filter by text…"
                AutomationProperties.Name="Filter diagnostics by text" Width="150" Margin="0,0,8,4" />
-      <Button Content="Fix safe issues…" Command="{Binding PreviewBatchFixesCommand}"
-              IsVisible="{Binding IsWholeProfileDiagnostics}" IsEnabled="{Binding CanPreviewBatchFixes}"
+      <Button Content="Fix safe issues…" Command="{Binding Main.PreviewBatchFixesCommand}"
+              IsVisible="{Binding IsProfile}" IsEnabled="{Binding Main.CanPreviewBatchFixes}"
               AutomationProperties.Name="Preview safe fixes for the whole profile" Margin="0,0,8,4" />
-      <Button Content="Undo batch fixes" Command="{Binding UndoBatchFixCommand}"
-              IsVisible="{Binding CanUndoBatchFix}"
-              AutomationProperties.Name="Undo the last batch of fixes" Margin="0,0,8,4" />
+      <Button Content="Undo batch fixes" Command="{Binding Main.UndoBatchFixCommand}"
+              AutomationProperties.Name="Undo the last batch of fixes" Margin="0,0,8,4">
+        <Button.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="IsProfile" />
+            <Binding Path="Main.CanUndoBatchFix" />
+          </MultiBinding>
+        </Button.IsVisible>
+      </Button>
     </WrapPanel>
-    <TextBlock Grid.Row="1" Text="{Binding DiagnosticsCount}" FontSize="12" FontWeight="SemiBold"
+    <TextBlock Grid.Row="1" Text="{Binding Count}" FontSize="12" FontWeight="SemiBold"
                Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,4" />
-    <TextBlock Grid.Row="2" Text="{Binding DiagnosticsNotice}" IsVisible="{Binding ShowDiagnosticsNotice}"
+    <TextBlock Grid.Row="2" Text="{Binding Notice}" IsVisible="{Binding ShowNotice}"
                Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" Margin="0,0,0,6" />
     <ScrollViewer Grid.Row="3">
-      <ItemsControl Name="IssueList" ItemsSource="{Binding DiagnosticRows}">
+      <ItemsControl Name="IssueList" ItemsSource="{Binding Rows}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
@@ -81,19 +80,19 @@
                     <Button Classes="locationButton" Content="{Binding Location}"
                             AutomationProperties.Name="{Binding GoToLabel}"
                             ToolTip.Tip="Show this location in the form or raw text (Enter)"
-                            Command="{Binding $parent[ItemsControl].DataContext.JumpToDiagnosticCommand}"
+                            Command="{Binding $parent[ItemsControl].DataContext.Main.JumpToDiagnosticCommand}"
                             CommandParameter="{Binding Issue}" />
                   </StackPanel>
                   <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                   <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanFix}">
                     <Button Content="{Binding FixLabel}"
-                            Command="{Binding $parent[ItemsControl].DataContext.ApplyDiagnosticFixCommand}"
+                            Command="{Binding $parent[ItemsControl].DataContext.Main.ApplyDiagnosticFixCommand}"
                             CommandParameter="{Binding Issue}" />
                     <TextBlock Text="{Binding SuggestionText}" Foreground="{DynamicResource FgSecondary}"
                                VerticalAlignment="Center" />
                   </StackPanel>
                   <Button IsVisible="{Binding HasRelated}" AutomationProperties.Name="{Binding RelatedLabel}"
-                          Command="{Binding $parent[ItemsControl].DataContext.OpenRelatedEntryCommand}"
+                          Command="{Binding $parent[ItemsControl].DataContext.Main.OpenRelatedEntryCommand}"
                           CommandParameter="{Binding Issue}">
                     <TextBlock Text="{Binding RelatedLabel}" TextWrapping="Wrap" />
                   </Button>

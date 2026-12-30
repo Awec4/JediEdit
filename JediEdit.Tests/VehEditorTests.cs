@@ -263,10 +263,10 @@ public class VehEditorTests : TempFolderTests
         vm.SelectedRowFilter = RowFilter.Information;
         Assert.Same(high, Assert.Single(vm.Rows));
         await vm.TrySelectRowAsync(high);
-        var note = Assert.Single(vm.DiagnosticRows, r => r.Issue.Severity == DiagnosticSeverity.Information);
+        var note = Assert.Single(vm.FileDiagnostics.Rows, r => r.Issue.Severity == DiagnosticSeverity.Information);
         Assert.Equal("mouseYaw", note.Issue.Key);
         Assert.False(note.IsWarning || note.IsError || note.CanFix);
-        Assert.Contains("1 informational", vm.DiagnosticsCount);
+        Assert.Contains("1 informational", vm.FileDiagnostics.Count);
         Assert.False(high.Entry.File.HasPendingEdits);
     }
 

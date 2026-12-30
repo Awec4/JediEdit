@@ -1027,16 +1027,9 @@ Diagnostics show issues with severity, a stable code such as `JE3006`,
 location, and a fix button when available. Activating a location (Enter) jumps
 to its field in the form, or to
 the exact line in Raw when the field is hidden; Alt+Left returns to the
-diagnostic. The scope switch at the top chooses the selected file or the
-whole profile. Whole-profile issues are grouped by file and reuse the checks
-behind the grid badges, including rows the current filter hides; the
-Diagnostics tab stays available while the profile has problems even when the
-selected file is clean. A severity choice and a text filter narrow either
-list. While background checks are still running the whole-profile list says
-it is incomplete, and it keeps at most the first 10,000 problems. Jumping to
-a whole-profile issue opens its entry and checks its file again first, so a
-problem an edit already removed is reported instead of jumped to. The tab is
-hidden while neither the selected file nor the profile has issues:
+diagnostic. A severity choice and a text filter narrow the list. The tab covers
+only the selected file and is hidden while that file has no issues. For the
+other files, see [Profile diagnostics](#profile-diagnostics). It reports:
 
 - duplicate keys inside a block or duplicate block instances; the fix keeps the one the
   game uses,
@@ -1065,7 +1058,20 @@ hidden while neither the selected file nor the profile has issues:
 Fixes operate on the parsed document and mark the file edited; nothing changes
 until you apply a fix or edit a field.
 
-In whole-profile scope, **Fix safe issues...** previews the fixes that have
+### Profile diagnostics
+
+**Diagnostics…** on the ribbon opens a window with the problems of every file in
+the profile, grouped by file. It reuses the checks behind the grid badges and
+includes rows the current filter hides. It has its own severity choice and text
+filter, which also finds file names. While background checks are still running
+the list says it is incomplete, and it keeps at most the first 10,000 problems.
+
+The window can stay open while you edit. Activating a location opens the entry in
+the main window and checks its file again first, so a problem an edit already
+removed is reported instead of jumped to. Alt+Left returns to the row in the
+window. The window is disabled while the main window shows a dialog.
+
+**Fix safe issues…** previews the fixes that have
 one possible result across the profile, grouped by file with their old and
 new text. Unticking a fix leaves it out; spelling suggestions, removals of
 differing values and `//` that the game reads as part of a value stay single
@@ -1074,7 +1080,7 @@ fix at a time and checks the entry again before each, so a fix an intervening
 edit made stale is skipped and reported instead of applied. **Cancel** stops
 a long batch and keeps the fixes made so far. To apply another selection, choose
 **Undo batch** first or open the preview again. Files stay unsaved, and **Undo batch
-fixes** in Diagnostics restores every file of the last batch to its
+fixes** in the window restores every file of the last batch to its
 pre-batch text. Choose it again to undo the batch before it, up to ten batches.
 Files that changed since are left alone and named in the status bar.
 

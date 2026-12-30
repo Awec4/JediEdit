@@ -429,7 +429,7 @@ public class UnsavedChangesBehaviorTests : TempFolderTests
         Assert.Equal("You have 1 unsaved file", vm.UnsavedIndicator);
         Assert.Contains("Modified: 1", vm.StatusText);
         Assert.DoesNotContain(vm.DiagnosticIssues, i => i.Key == "classflagsx");
-        Assert.DoesNotContain(vm.DiagnosticRows, r => r.Issue.Key == "classflagsx");
+        Assert.DoesNotContain(vm.FileDiagnostics.Rows, r => r.Issue.Key == "classflagsx");
     }
 
     [Fact]

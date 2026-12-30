@@ -102,8 +102,10 @@ keep edits byte-stable.
      measurement and automatic sizing stops at the column maximum.
    - Tests can await `MainViewModel.RowChecks`.
    - Each check also stores its issues on the row (`RowIssues.Issues`). The
-     Diagnostics pane's whole-profile scope (AUD-01) aggregates them per file
-     behind a 10,000-issue cap; stored tokens come from a worker's copy, so
+     profile diagnostics window (AUD-01) aggregates them per file
+     behind a 10,000-issue cap. It and the selected-file Diagnostics tab share
+     `DiagnosticsPane`, each with its own `DiagnosticListViewModel`. The profile
+     list has rows only while its window is open; stored tokens come from a worker's copy, so
      jumping or fixing a profile issue re-scans its file and matches a fresh
      issue first. Batch safe fixes (AUD-06, `MainViewModel.BatchFixes.cs`)
      preview from a live scan, apply one fix at a time with a re-scan of its

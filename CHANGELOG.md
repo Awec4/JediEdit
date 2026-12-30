@@ -14,6 +14,8 @@ All notable changes to JediEdit are documented here.
   is moved into place; canceling keeps edits and staged changes.
 - **Compare PK3…** compares two archives by game path (added/removed/changed, duplicates in order
   with the winner marked) and opens changed text read-only.
+- **Diagnostics…** on the ribbon opens a window with the problems of every file in the profile, with
+  filters, jumps and safe batch fixes. The Diagnostics tab lists only the selected file.
 - **Open in editor** in **Assets** shows a member in the form, as raw text or in the 3D preview. Files without
   an editor open in the inspector.
 - Saving from **Assets** now asks for the output file first and then lists each change with its paths, sizes, hash,

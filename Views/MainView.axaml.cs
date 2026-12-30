@@ -197,6 +197,26 @@ public partial class MainView : UserControl
         _previewWindow.Show(owner);
     }
 
+    private ProfileDiagnosticsWindow? _profileDiagnosticsWindow;
+
+    /// <summary>Opens the problems of every file, or brings their window to the front.</summary>
+    public ProfileDiagnosticsWindow? ShowProfileDiagnostics(bool focusFilter = true)
+    {
+        if (_vm == null || TopLevel.GetTopLevel(this) is not Window owner) return null;
+        if (_profileDiagnosticsWindow is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+            open.Activate();
+            return open;
+        }
+
+        var window = new ProfileDiagnosticsWindow(_vm) { FocusFilterOnOpen = focusFilter };
+        _profileDiagnosticsWindow = window;
+        window.Closed += (_, _) => _profileDiagnosticsWindow = null;
+        window.Show(owner);
+        return window;
+    }
+
     private void ResetModelCamera(object? sender, RoutedEventArgs e) => ModelViewport.ResetCamera();
 
     private void OnShowDuplicates(object? sender, RoutedEventArgs e) => _vm?.ShowAllDuplicates();
@@ -264,6 +284,8 @@ public partial class MainView : UserControl
     /// raw occurrence and move focus there once the tab is attached.</summary>
     private void OnDiagnosticNavigationRequested(DiagnosticJumpKind kind, FieldViewModel? field)
     {
+        // The jump can come from the profile diagnostics window.
+        if (TopLevel.GetTopLevel(this) is Window { IsActive: false } owner) owner.Activate();
         if (kind == DiagnosticJumpKind.FormField && field != null)
         {
             if (FormTab.IsVisible) EditorTabs.SelectedItem = FormTab;
@@ -280,8 +302,8 @@ public partial class MainView : UserControl
         }
     }
 
-    /// <summary>Alt+Left: back to the Diagnostics tab and the location button
-    /// the user jumped from (EDIT-02, whole profile AUD-01).</summary>
+    /// <summary>Alt+Left: back to the location button the user jumped from, in the
+    /// Diagnostics tab (EDIT-02) or the profile diagnostics window (AUD-01).</summary>
     public void ReturnToDiagnostics()
     {
         if (_vm is not { } vm || !vm.TakeDiagnosticReturn(out var issue, out var profile) || issue == null)
@@ -290,29 +312,65 @@ public partial class MainView : UserControl
             return;
         }
 
+        if (profile != null)
+        {
+            ReturnToProfileDiagnostics(vm, profile);
+            return;
+        }
+
         // Moving focus first commits the field being left, which can resolve the
         // issue and hide the tab.
         if (DiagnosticsTab.IsVisible) DiagnosticsTab.Focus(NavigationMethod.Tab);
         if (DiagnosticsTab.IsVisible) EditorTabs.SelectedItem = DiagnosticsTab;
-        int attempts = 0;
-        Dispatcher.UIThread.Post(FocusReturn, DispatcherPriority.Background);
-        return;
-
-        void FocusReturn()
+        FocusWhenReady(() => DiagnosticsTab.IsVisible, () => Diagnostics.FocusIssue(issue), () =>
         {
-            // A fixed profile issue must not lead to an equal one elsewhere. The selected-file
-            // list has no profile rows, in case the scope was switched since the jump.
-            if (DiagnosticsTab.IsVisible && (profile != null && vm.IsWholeProfileDiagnostics
-                    ? Diagnostics.FocusIssue(profile) : Diagnostics.FocusIssue(issue))) return;
-            // The tab presenter may not have realized the pane containers yet.
-            if (DiagnosticsTab.IsVisible && attempts++ < 5)
-            {
-                Dispatcher.UIThread.Post(FocusReturn, DispatcherPriority.Background);
-                return;
-            }
-
             FocusEditor();
             vm.ShowTransientStatus($"{issue.Location} is no longer reported.");
+        });
+    }
+
+    private void ReturnToProfileDiagnostics(MainViewModel vm, ProfileDiagnosticIssue profile)
+    {
+        // Commit the field being left first. If that fixed the issue, stay in the editor.
+        FocusEditor();
+        vm.CommitPendingEditorEdits();
+        if (!vm.IsStillReported(profile))
+        {
+            vm.ShowTransientStatus($"{profile.Issue.Location} is no longer reported.");
+            return;
+        }
+
+        if (ShowProfileDiagnostics(focusFilter: false) is not { } window) return;
+        // Unlike a hidden tab, a window that is not ready yet is worth another try.
+        FocusWhenReady(() => true, () => window.FocusIssue(profile), () =>
+        {
+            // Closed again, or shown but unable to take focus: the filters are not the cause.
+            if (window.IsVisible && !window.Lists(profile))
+                vm.ShowTransientStatus($"{profile.Issue.Location} is hidden by the filters of the profile diagnostics.");
+        });
+    }
+
+    /// <summary>Retries a few times, because a tab or window that was just shown may not
+    /// have created its rows yet.</summary>
+    private static void FocusWhenReady(System.Func<bool> isShown, System.Func<bool> focus, System.Action failed)
+    {
+        int attempts = 0;
+        Dispatcher.UIThread.Post(Try, DispatcherPriority.Background);
+        return;
+
+        void Try()
+        {
+            if (isShown())
+            {
+                if (focus()) return;
+                if (attempts++ < 5)
+                {
+                    Dispatcher.UIThread.Post(Try, DispatcherPriority.Background);
+                    return;
+                }
+            }
+
+            failed();
         }
     }
 

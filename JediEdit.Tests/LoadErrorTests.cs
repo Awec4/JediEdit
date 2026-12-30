@@ -160,7 +160,7 @@ public sealed class LoadErrorTests : TempFolderTests
 
         // Fixing the file clears the marker but keeps it selected so it can be saved.
         await vm.TrySelectRowAsync(row);
-        Assert.Contains(vm.DiagnosticRows, d => d.SeverityLabel == "MAJOR");
+        Assert.Contains(vm.FileDiagnostics.Rows, d => d.SeverityLabel == "MAJOR");
         vm.ApplyEditorText(text.Replace("\"\"", "\"fixed\""));
         Assert.False(row.HasMajorIssue);
         Assert.Empty(row.MajorIssueTooltip);

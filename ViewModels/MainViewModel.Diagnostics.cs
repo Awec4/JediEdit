@@ -10,22 +10,6 @@ using ReactiveUI.Primitives;
 
 namespace JediEdit.ViewModels;
 
-/// <summary>Which files the Diagnostics pane lists (AUD-01).</summary>
-public enum DiagnosticScope
-{
-    SelectedFile,
-    WholeProfile
-}
-
-/// <summary>Severity filter of the Diagnostics pane (AUD-01).</summary>
-public enum DiagnosticSeverityFilter
-{
-    All,
-    Errors,
-    Warnings,
-    Information
-}
-
 /// <summary>One issue kept from the background row checks (AUD-01). The row's
 /// file revision is the one the check read; a different current revision means
 /// the file changed since, so it is checked again before jumping. The occurrence counts
@@ -167,6 +151,14 @@ public sealed partial class MainViewModel
     /// <summary>The stored profile entry a displayed issue object came from.</summary>
     internal ProfileDiagnosticIssue? FindProfileIssue(DiagnosticIssue issue) =>
         _profileDiagnosticIssues.FirstOrDefault(p => ReferenceEquals(p.Issue, issue));
+
+    /// <summary>Whether the file still has the problem a jump started from. Edits replace
+    /// the stored issue objects, so it is compared by content.</summary>
+    internal bool IsStillReported(ProfileDiagnosticIssue profile) =>
+        _profileDiagnosticIssues.Any(p => ReferenceEquals(p.File, profile.File) &&
+            p.Row.Entry.BlockIndex == profile.Row.Entry.BlockIndex && p.Occurrence == profile.Occurrence &&
+            p.Issue.Code == profile.Issue.Code && p.Issue.Location == profile.Issue.Location &&
+            string.Equals(p.Issue.Key, profile.Issue.Key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>True while a jump can still be returned from.</summary>
     internal bool HasDiagnosticReturn => _diagnosticReturnIssue != null;

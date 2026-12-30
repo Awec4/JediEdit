@@ -55,6 +55,8 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         ModelPreview = new() { CurrentEditors = () => (Editor, Form) };
         SelectionPreview = new(ModelPreview) { CurrentForm = () => Form };
+        FileDiagnostics = new(this, isProfile: false);
+        ProfileDiagnostics = new(this, isProfile: true);
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;
         _templateService = new TemplateService(
             Path.Combine(baseDir, "Templates", "formats"),
@@ -155,19 +157,17 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             _diagnosticIssues = value;
             this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(HasDiagnostics));
             this.RaisePropertyChanged(nameof(ShowDiagnosticsTab));
         }
     }
 
     /// <summary>Issues kept from the background row checks for the whole
     /// profile (AUD-01), deduplicated and capped at
-    /// <see cref="MaxStoredDiagnosticIssues"/>; <see cref="DiagnosticsNotice"/>
+    /// <see cref="MaxStoredDiagnosticIssues"/>; <see cref="DiagnosticListViewModel.Notice"/>
     /// says when the oldest part of a larger set was dropped.</summary>
     internal const int MaxStoredDiagnosticIssues = 10_000;
 
     private IReadOnlyList<ProfileDiagnosticIssue> _profileDiagnosticIssues = Array.Empty<ProfileDiagnosticIssue>();
-    private bool _diagnosticsTruncated;
 
     public IReadOnlyList<ProfileDiagnosticIssue> ProfileDiagnosticIssues
     {
@@ -176,132 +176,19 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             _profileDiagnosticIssues = value;
             this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(HasDiagnostics));
-            this.RaisePropertyChanged(nameof(ShowDiagnosticsTab));
         }
     }
 
-    private DiagnosticScope _diagnosticScope = DiagnosticScope.SelectedFile;
+    /// <summary>Whether more problems were found than are stored.</summary>
+    internal bool ProfileDiagnosticsTruncated { get; private set; }
 
-    /// <summary>Scope switch of the Diagnostics pane (AUD-01). The pane keeps
-    /// the selected-file list unless the user asks for the whole profile.</summary>
-    public DiagnosticScope SelectedDiagnosticScope
-    {
-        get => _diagnosticScope;
-        set
-        {
-            _diagnosticScope = value;
-            this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(IsSelectedFileDiagnostics));
-            this.RaisePropertyChanged(nameof(IsWholeProfileDiagnostics));
-            CaptureProfileDiagnosticIssues();
-            RebuildDiagnosticRows();
-        }
-    }
+    /// <summary>The Diagnostics tab, which lists only the selected file.</summary>
+    public DiagnosticListViewModel FileDiagnostics { get; }
 
-    public bool IsSelectedFileDiagnostics
-    {
-        get => _diagnosticScope == DiagnosticScope.SelectedFile;
-        // Radio buttons also report unchecking; only checking selects.
-        set { if (value) SelectedDiagnosticScope = DiagnosticScope.SelectedFile; }
-    }
+    /// <summary>The profile diagnostics window (AUD-01).</summary>
+    public DiagnosticListViewModel ProfileDiagnostics { get; }
 
-    public bool IsWholeProfileDiagnostics
-    {
-        get => _diagnosticScope == DiagnosticScope.WholeProfile;
-        set { if (value) SelectedDiagnosticScope = DiagnosticScope.WholeProfile; }
-    }
-
-    /// <summary>Severity options of the Diagnostics pane filter (AUD-01).</summary>
-    public IReadOnlyList<DiagnosticSeverityFilter> DiagnosticSeverityFilters { get; } =
-        Enum.GetValues<DiagnosticSeverityFilter>();
-
-    private DiagnosticSeverityFilter _diagnosticSeverityFilter = DiagnosticSeverityFilter.All;
-
-    public DiagnosticSeverityFilter DiagnosticSeverityFilter
-    {
-        get => _diagnosticSeverityFilter;
-        set
-        {
-            _diagnosticSeverityFilter = value;
-            this.RaisePropertyChanged();
-            RebuildDiagnosticRows();
-        }
-    }
-
-    private string _diagnosticFilterText = string.Empty;
-
-    /// <summary>Text the Diagnostics pane filters locations, messages, codes
-    /// and (in whole-profile scope) file names by (AUD-01).</summary>
-    public string DiagnosticFilterText
-    {
-        get => _diagnosticFilterText;
-        set
-        {
-            value ??= string.Empty;
-            if (_diagnosticFilterText == value) return;
-            _diagnosticFilterText = value;
-            this.RaisePropertyChanged();
-            RebuildDiagnosticRows();
-        }
-    }
-
-    private int _shownDiagnosticIssues;
-    private int _shownDiagnosticInfo;
-
-    public string DiagnosticsCount
-    {
-        get
-        {
-            string? scope = _diagnosticScope == DiagnosticScope.WholeProfile ? " in whole profile" : null;
-            return string.Join(" / ", new[] { _shownDiagnosticIssues > 0 ? $"{_shownDiagnosticIssues} issue(s){scope}" : null, _shownDiagnosticInfo > 0 ? $"{_shownDiagnosticInfo} informational" : null }
-                .Where(s => s != null));
-        }
-    }
-
-    /// <summary>Why the shown list may be incomplete (AUD-01): checks still
-    /// running, the stored-issue limit reached, or nothing in the selected
-    /// file while the profile has problems.</summary>
-    public string DiagnosticsNotice
-    {
-        get
-        {
-            var parts = new List<string>();
-            if (_diagnosticScope == DiagnosticScope.WholeProfile && IsCheckingRows)
-            {
-                parts.Add("Checks are still running, so this list is incomplete.");
-            }
-
-            if (_diagnosticsTruncated)
-            {
-                parts.Add($"Showing the first {MaxStoredDiagnosticIssues.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} problems; more were found.");
-            }
-
-            if (_diagnosticScope == DiagnosticScope.SelectedFile && _diagnosticIssues.Count == 0 &&
-                _profileDiagnosticIssues.Count > 0)
-            {
-                parts.Add("No issues in the selected file. Switch to Whole profile to see all problems.");
-            }
-
-            return string.Join(" ", parts);
-        }
-    }
-
-    public bool ShowDiagnosticsNotice => DiagnosticsNotice.Length > 0;
-
-    /// <summary>Diagnostics of the active scope exist, before filtering.</summary>
-    public bool HasDiagnostics => _diagnosticScope == DiagnosticScope.WholeProfile
-        ? _profileDiagnosticIssues.Count > 0
-        : _diagnosticIssues.Count > 0;
-
-    /// <summary>The Diagnostics tab is shown when the selected file or the
-    /// whole profile has problems, so its scope switch stays reachable
-    /// (AUD-01).</summary>
-    public bool ShowDiagnosticsTab => _diagnosticIssues.Count > 0 || _profileDiagnosticIssues.Count > 0;
-
-    /// <summary>Presentational rows for the diagnostics pane.</summary>
-    public ObservableCollection<DiagnosticIssueProxy> DiagnosticRows => _diagnosticRows;
-    private readonly BulkCollection<DiagnosticIssueProxy> _diagnosticRows = new();
+    public bool ShowDiagnosticsTab => _diagnosticIssues.Count > 0;
 
     /// <summary>Re-collects the stored profile issues from every row after a
     /// background pass, an edit refresh or a row rebuild. Rows replaced by a
@@ -346,126 +233,26 @@ public sealed partial class MainViewModel : ViewModelBase
             }
         }
 
-        if (truncated != _diagnosticsTruncated)
-        {
-            _diagnosticsTruncated = truncated;
-            this.RaisePropertyChanged(nameof(DiagnosticsNotice));
-            this.RaisePropertyChanged(nameof(ShowDiagnosticsNotice));
-        }
-
+        ProfileDiagnosticsTruncated = truncated;
         ProfileDiagnosticIssues = issues;
     }
 
-    /// <summary>Captures the profile issues and rebuilds the pane rows.</summary>
+    /// <summary>Captures the profile issues and rebuilds the window's rows.</summary>
     private void RefreshProfileDiagnosticIssues()
     {
         CaptureProfileDiagnosticIssues();
-        RebuildDiagnosticRows();
-    }
-
-    private bool MatchesDiagnosticFilter(DiagnosticIssue issue, string? fileLabel = null)
-    {
-        bool severity = _diagnosticSeverityFilter switch
-        {
-            DiagnosticSeverityFilter.Errors => issue.Severity == DiagnosticSeverity.Error,
-            DiagnosticSeverityFilter.Warnings => issue.Severity == DiagnosticSeverity.Warning,
-            DiagnosticSeverityFilter.Information => issue.Severity == DiagnosticSeverity.Information,
-            _ => true
-        };
-        if (!severity)
-        {
-            return false;
-        }
-
-        string text = _diagnosticFilterText.Trim();
-        return text.Length == 0 ||
-               issue.Location.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-               issue.Message.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-               issue.Code.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-               (fileLabel?.Contains(text, StringComparison.OrdinalIgnoreCase) == true);
+        ProfileDiagnostics.Rebuild();
     }
 
     internal static string DiagnosticFileLabel(GameFile file) =>
         file.SourcePk3Path is { } pk3 ? $"{Path.GetFileName(pk3)} → {file.EntryPath}" : file.EntryPath;
-
-    /// <summary>Rebuilds the pane rows for the active scope and filters
-    /// (AUD-01). Whole-profile rows are grouped by file, in profile order.</summary>
-    private void RebuildDiagnosticRows(bool force = false)
-    {
-        var rows = new List<DiagnosticIssueProxy>();
-        _shownDiagnosticIssues = 0;
-        _shownDiagnosticInfo = 0;
-        if (_diagnosticScope == DiagnosticScope.SelectedFile)
-        {
-            foreach (var issue in _diagnosticIssues.Where(i => MatchesDiagnosticFilter(i)))
-            {
-                rows.Add(new DiagnosticIssueProxy(issue));
-                CountShown(issue);
-            }
-        }
-        else
-        {
-            foreach (var group in _profileDiagnosticIssues.GroupBy(p => p.File))
-            {
-                var shown = group.Where(p => MatchesDiagnosticFilter(p.Issue, DiagnosticFileLabel(p.File))).ToList();
-                if (shown.Count == 0)
-                {
-                    continue;
-                }
-
-                var first = shown[0];
-                rows.Add(new DiagnosticIssueProxy(first.Issue, first, DiagnosticFileLabel(first.File), isGroupHeader: true));
-                foreach (var profile in shown)
-                {
-                    rows.Add(new DiagnosticIssueProxy(profile.Issue, profile, DiagnosticFileLabel(profile.File)));
-                    CountShown(profile.Issue);
-                }
-            }
-        }
-
-        ShowDiagnosticRows(rows, force);
-        this.RaisePropertyChanged(nameof(DiagnosticsCount));
-        this.RaisePropertyChanged(nameof(DiagnosticsNotice));
-        this.RaisePropertyChanged(nameof(ShowDiagnosticsNotice));
-        this.RaisePropertyChanged(nameof(HasDiagnostics));
-        return;
-
-        void CountShown(DiagnosticIssue issue)
-        {
-            if (issue.Severity == DiagnosticSeverity.Information) _shownDiagnosticInfo++;
-            else _shownDiagnosticIssues++;
-        }
-    }
-
-    /// <summary>Puts new rows in the list. Edits and check batches mostly leave the list as
-    /// it is or extend its end, so equal rows stay: focus and scroll position survive.</summary>
-    private void ShowDiagnosticRows(List<DiagnosticIssueProxy> rows, bool force)
-    {
-        const int maxSingleChanges = 100;
-        int limit = Math.Min(rows.Count, _diagnosticRows.Count);
-        int start = 0;
-        while (!force && start < limit && rows[start].ShowsSame(_diagnosticRows[start])) start++;
-        int end = 0;
-        while (!force && end < limit - start && rows[^(end + 1)].ShowsSame(_diagnosticRows[^(end + 1)])) end++;
-
-        int removed = _diagnosticRows.Count - start - end;
-        int added = rows.Count - start - end;
-        if (force || removed + added > maxSingleChanges)
-        {
-            _diagnosticRows.ReplaceAll(rows);
-            return;
-        }
-
-        for (int i = 0; i < removed; i++) _diagnosticRows.RemoveAt(start);
-        for (int i = 0; i < added; i++) _diagnosticRows.Insert(start + i, rows[start + i]);
-    }
 
     /// <summary>Checks the selected file again and recreates every pane row, for the
     /// moment the Diagnostics tab is shown (MainView).</summary>
     internal void ShowDiagnosticsPane()
     {
         RefreshDiagnostics();
-        RebuildDiagnosticRows(force: true);
+        FileDiagnostics.Rebuild(force: true);
     }
 
     /// <summary>Scans the selected file for problems (unknown/misspelled keys,
@@ -477,8 +264,8 @@ public sealed partial class MainViewModel : ViewModelBase
         if (row == null)
         {
             DiagnosticIssues = [];
-            CaptureProfileDiagnosticIssues();
-            RebuildDiagnosticRows();
+            FileDiagnostics.Rebuild();
+            RefreshProfileDiagnosticIssues();
             return;
         }
 
@@ -488,8 +275,8 @@ public sealed partial class MainViewModel : ViewModelBase
             // A placeholder without a template still shows its load failure (AUD-07).
             DiagnosticIssues = row.Entry.File.IsUnavailable
                 ? [FileService.UnavailableIssue(row.Entry.File)] : [];
-            CaptureProfileDiagnosticIssues();
-            RebuildDiagnosticRows();
+            FileDiagnostics.Rebuild();
+            RefreshProfileDiagnosticIssues();
             return;
         }
 
@@ -497,8 +284,8 @@ public sealed partial class MainViewModel : ViewModelBase
         var block = index == null ? null : row.Entry.ResolveBlock(index.Blocks);
         var issues = row.ScanDiagnostics(template, ActiveEnums, block, index: index);
         DiagnosticIssues = issues;
-        CaptureProfileDiagnosticIssues();
-        RebuildDiagnosticRows();
+        FileDiagnostics.Rebuild();
+        RefreshProfileDiagnosticIssues();
     }
 
     /// <summary>Applies one fix of the selected file (M9); explicit user action
@@ -599,7 +386,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public EditorViewModel Editor { get; } = new();
 
     /// <summary>A collection that replaces many items with one notification.</summary>
-    private sealed class BulkCollection<T> : ObservableCollection<T>
+    internal sealed class BulkCollection<T> : ObservableCollection<T>
     {
         public void ReplaceAll(IEnumerable<T> items)
         {

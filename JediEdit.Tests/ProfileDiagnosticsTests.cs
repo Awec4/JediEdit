@@ -9,7 +9,7 @@ using Xunit;
 namespace JediEdit.Tests;
 
 /// <summary>
-/// AUD-01: the Diagnostics pane can list the whole profile, grouped by file,
+/// AUD-01: the profile diagnostics window lists the whole profile, grouped by file,
 /// reusing the issues the background row checks already found. Jumping to a
 /// profile issue opens its entry and re-checks its file first.
 /// </summary>
@@ -32,25 +32,24 @@ public class ProfileDiagnosticsTests : TempFolderTests
     public async Task WholeProfile_ListsBothFilesWithSameKey_GroupedByFile()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
 
-        Assert.True(vm.IsWholeProfileDiagnostics);
         Assert.Equal(2, vm.ProfileDiagnosticIssues.Count);
         // One group header per file, each followed by its own issue.
-        var headers = vm.DiagnosticRows.Where(r => r.IsGroupHeader).ToList();
+        var headers = vm.ProfileDiagnostics.Rows.Where(r => r.IsGroupHeader).ToList();
         Assert.Equal(2, headers.Count);
         Assert.Contains("one.mbch", headers[0].FileLabel);
         Assert.Contains("two.mbch", headers[1].FileLabel);
-        var issues = vm.DiagnosticRows.Where(r => !r.IsGroupHeader).ToList();
+        var issues = vm.ProfileDiagnostics.Rows.Where(r => !r.IsGroupHeader).ToList();
         Assert.Equal(2, issues.Count);
         Assert.All(issues, r => Assert.Equal("maxhealth", r.Issue.Key));
-        Assert.Contains("2 issue(s) in whole profile", vm.DiagnosticsCount);
-        int headerTwo = vm.DiagnosticRows.IndexOf(headers[1]);
-        Assert.Same(issues[1], vm.DiagnosticRows[headerTwo + 1]);
+        Assert.Contains("2 issue(s) in whole profile", vm.ProfileDiagnostics.Count);
+        int headerTwo = vm.ProfileDiagnostics.Rows.IndexOf(headers[1]);
+        Assert.Same(issues[1], vm.ProfileDiagnostics.Rows[headerTwo + 1]);
     }
 
     [Fact]
-    public async Task SeverityAndTextFilters_NarrowBothScopes()
+    public async Task SeverityAndTextFilters_NarrowEachListOnItsOwn()
     {
         var vm = TestApp.CreateViewModel(new AppSettings(), []);
         vm.Open(WriteText("mix.mbch",
@@ -58,22 +57,22 @@ public class ProfileDiagnosticsTests : TempFolderTests
         await vm.RowChecks;
         await vm.TrySelectRowAsync(vm.Rows.Single());
 
-        // Selected-file scope: the misspelling is an error, the unknown key a warning.
-        vm.DiagnosticSeverityFilter = DiagnosticSeverityFilter.Errors;
-        Assert.All(vm.DiagnosticRows, r => Assert.Equal(DiagnosticSeverity.Error, r.Issue.Severity));
-        Assert.Contains(vm.DiagnosticRows, r => r.Issue.Key == "classflagsx");
+        // The misspelling is an error, the unknown key a warning.
+        vm.FileDiagnostics.SeverityFilter = DiagnosticSeverityFilter.Errors;
+        Assert.All(vm.FileDiagnostics.Rows, r => Assert.Equal(DiagnosticSeverity.Error, r.Issue.Severity));
+        Assert.Contains(vm.FileDiagnostics.Rows, r => r.Issue.Key == "classflagsx");
 
-        vm.DiagnosticSeverityFilter = DiagnosticSeverityFilter.All;
-        vm.DiagnosticFilterText = "zzzunknown";
-        var only = Assert.Single(vm.DiagnosticRows);
+        vm.FileDiagnostics.SeverityFilter = DiagnosticSeverityFilter.All;
+        vm.FileDiagnostics.FilterText = "zzzunknown";
+        var only = Assert.Single(vm.FileDiagnostics.Rows);
         Assert.Equal("zzzunknown", only.Issue.Key);
 
-        // The same filters apply to the whole profile.
-        vm.DiagnosticFilterText = string.Empty;
-        vm.IsWholeProfileDiagnostics = true;
-        vm.DiagnosticSeverityFilter = DiagnosticSeverityFilter.Warnings;
-        Assert.Contains(vm.DiagnosticRows, r => !r.IsGroupHeader && r.Issue.Key == "zzzunknown");
-        Assert.DoesNotContain(vm.DiagnosticRows, r => !r.IsGroupHeader && r.Issue.Key == "classflagsx");
+        // The profile list has the same filters with its own values.
+        vm.ProfileDiagnostics.IsOpen = true;
+        Assert.Contains(vm.ProfileDiagnostics.Rows, r => !r.IsGroupHeader && r.Issue.Key == "classflagsx");
+        vm.ProfileDiagnostics.SeverityFilter = DiagnosticSeverityFilter.Warnings;
+        Assert.Contains(vm.ProfileDiagnostics.Rows, r => !r.IsGroupHeader && r.Issue.Key == "zzzunknown");
+        Assert.DoesNotContain(vm.ProfileDiagnostics.Rows, r => !r.IsGroupHeader && r.Issue.Key == "classflagsx");
     }
 
     [Fact]
@@ -83,16 +82,16 @@ public class ProfileDiagnosticsTests : TempFolderTests
         vm.FilterText = "one";
         Assert.DoesNotContain(vm.Rows, r => r.Entry.File.FileName == "two.mbch");
 
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         Assert.Contains(vm.ProfileDiagnosticIssues, p => p.File.FileName == "two.mbch");
-        Assert.Contains(vm.DiagnosticRows, r => r.ShowFileLabel && r.FileLabel!.Contains("two.mbch"));
+        Assert.Contains(vm.ProfileDiagnostics.Rows, r => r.ShowFileLabel && r.FileLabel!.Contains("two.mbch"));
     }
 
     [Fact]
     public async Task EditRemovingProblem_RemovesItFromWholeProfile()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         Assert.Equal(2, vm.ProfileDiagnosticIssues.Count);
 
         var field = vm.Form!.Field("maxhealth");
@@ -107,7 +106,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
     public async Task JumpToOtherFileIssue_OpensItsEntryAndReturnsToProfileRow()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         var target = vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == "two.mbch");
         string before = target.File.CurrentText;
         FieldViewModel? jumped = null;
@@ -129,7 +128,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
     public async Task JumpToIssueOfChangedFile_ChecksAgainAndDoesNotJump()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         var target = vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == "two.mbch");
 
         // The file is edited after its issue was stored: maxhealth is valid now.
@@ -157,15 +156,15 @@ public class ProfileDiagnosticsTests : TempFolderTests
         await vm.ActivateProfileAsync(settings);
         Assert.True(vm.IsCheckingRows);
 
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         Assert.False(vm.CanPreviewBatchFixes);
-        Assert.Contains("still running", vm.DiagnosticsNotice);
-        Assert.Contains("incomplete", vm.DiagnosticsNotice);
+        Assert.Contains("still running", vm.ProfileDiagnostics.Notice);
+        Assert.Contains("incomplete", vm.ProfileDiagnostics.Notice);
 
         await vm.RowChecks;
         Assert.True(vm.CanPreviewBatchFixes);
         Assert.False(vm.IsCheckingRows);
-        Assert.DoesNotContain("incomplete", vm.DiagnosticsNotice);
+        Assert.DoesNotContain("incomplete", vm.ProfileDiagnostics.Notice);
         Assert.Contains(vm.ProfileDiagnosticIssues, p => p.Issue.Key == "maxhealth");
     });
 
@@ -182,11 +181,11 @@ public class ProfileDiagnosticsTests : TempFolderTests
         var pending = vm.RowChecks;
 
         vm.SetActiveProfile(new GameProfile(new ProfileSettings { Name = "empty" }));
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         await pending;
 
         Assert.Empty(vm.ProfileDiagnosticIssues);
-        Assert.DoesNotContain(vm.DiagnosticRows, r => !r.IsGroupHeader);
+        Assert.DoesNotContain(vm.ProfileDiagnostics.Rows, r => !r.IsGroupHeader);
         Assert.False(vm.ShowDiagnosticsTab);
     });
 
@@ -204,11 +203,11 @@ public class ProfileDiagnosticsTests : TempFolderTests
         body.Append("}\n");
         var vm = TestApp.CreateViewModel(new AppSettings(), []);
         vm.Open(WriteText("many.shader", body.ToString()));
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
 
         Assert.Equal(MainViewModel.MaxStoredDiagnosticIssues, vm.ProfileDiagnosticIssues.Count);
-        Assert.Contains("10,000", vm.DiagnosticsNotice);
-        Assert.Contains("more were found", vm.DiagnosticsNotice);
+        Assert.Contains("10,000", vm.ProfileDiagnostics.Notice);
+        Assert.Contains("more were found", vm.ProfileDiagnostics.Notice);
     }
 
     [Fact]
@@ -222,7 +221,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
         await vm.ActivateProfileAsync(settings);
         await vm.RowChecks;
         await vm.TrySelectRowAsync(vm.Rows.Single());
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         var issue = vm.ProfileDiagnosticIssues.Single(p => p.Issue.FixKind == DiagnosticFixKind.RemoveDuplicateKey);
         // The worker checked its own copy of the document.
         Assert.DoesNotContain(issue.Issue.TargetBlock, issue.File.Document.Tokens);
@@ -239,7 +238,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
     {
         var vm = await OpenTwoBroken();
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "two.mbch"));
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         var target = vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == "two.mbch");
 
         await vm.NavigateToDiagnosticAsync(target.Issue);
@@ -252,10 +251,10 @@ public class ProfileDiagnosticsTests : TempFolderTests
     public async Task RefreshWithoutChanges_KeepsTheRowsOfTheList()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
-        var rows = vm.DiagnosticRows.ToList();
+        vm.ProfileDiagnostics.IsOpen = true;
+        var rows = vm.ProfileDiagnostics.Rows.ToList();
         var changes = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
-        vm.DiagnosticRows.CollectionChanged += (_, e) => changes.Add(e.Action);
+        vm.ProfileDiagnostics.Rows.CollectionChanged += (_, e) => changes.Add(e.Action);
 
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "two.mbch"));
         Assert.Empty(changes);
@@ -263,8 +262,33 @@ public class ProfileDiagnosticsTests : TempFolderTests
         // Fixing the second file removes its header and issue, and leaves the first file's rows.
         vm.Form!.Field("maxhealth").Value = "100";
         vm.Form!.Commit();
-        Assert.Equal(rows.Take(2), vm.DiagnosticRows);
+        Assert.Equal(rows.Take(2), vm.ProfileDiagnostics.Rows);
         Assert.DoesNotContain(System.Collections.Specialized.NotifyCollectionChangedAction.Reset, changes);
+    }
+
+    [Fact]
+    public async Task ClosedWindow_KeepsNoRowsAndLeavesTheFileListAlone()
+    {
+        var vm = await OpenTwoBroken();
+        Assert.Empty(vm.ProfileDiagnostics.Rows);
+        Assert.Equal(2, vm.ProfileDiagnosticIssues.Count);
+        Assert.Null(Assert.Single(vm.FileDiagnostics.Rows).ProfileIssue);
+
+        vm.ProfileDiagnostics.IsOpen = true;
+        Assert.Equal(4, vm.ProfileDiagnostics.Rows.Count);
+        Assert.Single(vm.FileDiagnostics.Rows);
+
+        vm.ProfileDiagnostics.IsOpen = false;
+        Assert.Empty(vm.ProfileDiagnostics.Rows);
+    }
+
+    [Fact]
+    public void ProfileWithoutProblems_SaysSo()
+    {
+        var vm = TestApp.CreateViewModel(new AppSettings(), []);
+        vm.ProfileDiagnostics.IsOpen = true;
+        Assert.Equal("No problems found in this profile.", vm.ProfileDiagnostics.Notice);
+        Assert.False(vm.FileDiagnostics.ShowNotice);
     }
 
     private static string Guard(string body) => $"guard\n{{\n{body}}}\n";
@@ -278,7 +302,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
         vm.Open(WriteText("a.npc", first + second));
         await vm.RowChecks;
         await vm.TrySelectRowAsync(vm.Rows[0]);
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
 
         var unknown = vm.ProfileDiagnosticIssues.Where(p => p.Issue.Key == "zzzunknown").ToList();
         Assert.Equal(2, unknown.Count);
@@ -329,7 +353,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
     public async Task ApplySettings_RefreshesBothDiagnosticLists()
     {
         var vm = await OpenTwoBroken();
-        vm.IsWholeProfileDiagnostics = true;
+        vm.ProfileDiagnostics.IsOpen = true;
         foreach (var file in vm.Rows.Select(r => r.Entry.File))
         {
             var token = file.Document.Descendants().OfType<FaKeyValueToken>().Single(t => t.Key == "maxhealth");
@@ -341,7 +365,7 @@ public class ProfileDiagnosticsTests : TempFolderTests
 
         Assert.Empty(vm.ProfileDiagnosticIssues);
         Assert.Empty(vm.DiagnosticIssues);
-        Assert.Empty(vm.DiagnosticRows);
+        Assert.Empty(vm.ProfileDiagnostics.Rows);
     }
 
     private string Pack(string name, params (string Path, string Text)[] entries)

@@ -83,7 +83,7 @@ public sealed class GridRowTests : TempFolderTests
         vm.FilterText = "zzz_no_match";
         Assert.Null(vm.SelectedRow);
         Assert.Empty(vm.DiagnosticIssues);
-        Assert.Empty(vm.DiagnosticRows);
+        Assert.Empty(vm.FileDiagnostics.Rows);
 
         vm.FilterText = string.Empty;
         await vm.TrySelectRowAsync(vm.Rows.Single());
@@ -92,7 +92,7 @@ public sealed class GridRowTests : TempFolderTests
         vm.SetActiveProfile(new GameProfile(new ProfileSettings { Name = "empty" }));
         Assert.Null(vm.SelectedRow);
         Assert.Empty(vm.DiagnosticIssues);
-        Assert.Empty(vm.DiagnosticRows);
+        Assert.Empty(vm.FileDiagnostics.Rows);
     }
 
     private string WriteFile(string name, string maxHealth)

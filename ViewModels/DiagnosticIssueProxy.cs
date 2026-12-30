@@ -23,14 +23,14 @@ public sealed class DiagnosticIssueProxy
     public DiagnosticIssue Issue { get; }
 
     /// <summary>The stored whole-profile entry this row came from (AUD-01), or
-    /// null in selected-file scope. Its issue may carry tokens of a worker's
+    /// null in the selected file's list. Its issue may carry tokens of a worker's
     /// parsed copy, so jumping and fixing re-scan the file first.</summary>
     public ProfileDiagnosticIssue? ProfileIssue { get; }
 
     /// <summary>Game path (with its archive) of the file the issue belongs to.</summary>
     public string? FileLabel { get; }
 
-    /// <summary>Group header row in whole-profile scope; carries the group's
+    /// <summary>Group header row in the profile list; carries the group's
     /// first issue but shows only the file name.</summary>
     public bool IsGroupHeader { get; }
 

@@ -222,7 +222,7 @@
         </TabItem>
         <TabItem Name="DiagnosticsTab" Header="Diagnostics"
                  IsVisible="{Binding ShowDiagnosticsTab}">
-          <views:DiagnosticsPane Name="Diagnostics" />
+          <views:DiagnosticsPane Name="Diagnostics" DataContext="{Binding FileDiagnostics}" />
         </TabItem>
         <TabItem Name="DuplicatesTab" Header="Duplicates" IsVisible="{Binding ShowDuplicatesTab}"
                  IsSelected="{Binding DuplicatesActive, Mode=TwoWay}">

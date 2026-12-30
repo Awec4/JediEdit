@@ -22,6 +22,9 @@ public partial class Ribbon : UserControl
             await AssetBrowserDialog.OpenAsync(vm, owner);
     }
 
+    private void OnShowProfileDiagnostics(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this) as MainWindow)?.Main.ShowProfileDiagnostics();
+
     private async void OnComparePk3s(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm && TopLevel.GetTopLevel(this) is Window owner)

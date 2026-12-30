@@ -307,7 +307,8 @@ Origin: [UI](../archive/audit-2026-12-25.md#1-ui-design).
 
 - [x] Keep the issues found by the background checks instead of only their counts, with a
   limit on stored issues and a note when it is reached.
-- [x] Add a scope switch to **Diagnostics**: selected file or whole profile. Filter by
+- [x] Add a scope switch to **Diagnostics**: selected file or whole profile (later replaced
+  by a separate window, see below). Filter by
   severity and text. Group by file.
 - [x] Reuse the jump and return from EDIT-02. Check the file again before jumping when it
   changed.
@@ -325,6 +326,14 @@ rebuilds its rows, which also drops button containers made while a jump command 
 executing. [ProfileDiagnosticsTests](../../JediEdit.Tests/ProfileDiagnosticsTests.cs) and
 the profile case in [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Diagnostics.cs)
 cover the acceptance checks, including the cap and a profile switch during checks.
+
+Changed on 29 December 2026: the scope switch is gone, because the editor should show
+only what belongs to the selected file. The **Diagnostics** tab lists the selected file and
+is hidden when that file is clean. The whole-profile list, with the batch fixes of
+AUD-06, moved to its own [window](../../Views/ProfileDiagnosticsWindow.axaml), opened with
+**Diagnostics…** on the ribbon. It stays open beside the editor and has its own filters.
+A jump activates the main window, and Alt+Left returns to the row, reopening the window
+if needed. This replaces the scope switch and tab visibility described above.
 
 Excluded: field search (EDIT-12), state texts and header contrast (EDIT-04), other
 contrast (PLAT-03) and new names for the save buttons.

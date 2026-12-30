@@ -22,6 +22,17 @@ public sealed partial class KeyboardAccessTests
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>Opens the profile diagnostics with the toolbar button.</summary>
+    private static ProfileDiagnosticsWindow OpenProfileDiagnostics(Window window)
+    {
+        Assert.True(Find<Button>(window, b => b.Name == "ProfileDiagnosticsButton").Focus());
+        Press(window, PhysicalKey.Enter);
+        return ProfileWindow(window)!;
+    }
+
+    private static ProfileDiagnosticsWindow? ProfileWindow(Window window) =>
+        window.OwnedWindows.OfType<ProfileDiagnosticsWindow>().SingleOrDefault();
+
     private static bool FocusBelongsTo(Control control, FieldViewModel field) =>
         ReferenceEquals(control.DataContext, field) ||
         control.GetVisualAncestors().Any(a => ReferenceEquals(a.DataContext, field));
@@ -104,21 +115,16 @@ public sealed partial class KeyboardAccessTests
             Write("two.mbch", "ClassInfo\n{\n\tname \"two\"\n\tmaxhealth xyz\n}\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "one.mbch"));
         Dispatcher.UIThread.RunJobs();
-        SelectEditorTab(window, "DiagnosticsTab");
+        var list = OpenProfileDiagnostics(window);
+        Assert.Same(list, OpenProfileDiagnostics(window));
 
-        var scope = Find<RadioButton>(window, r =>
-            AutomationProperties.GetName(r) == "Show diagnostics for the whole profile");
-        Assert.True(scope.Focus());
-        Press(window, PhysicalKey.Space);
-        Assert.True(vm.IsWholeProfileDiagnostics);
-
-        Button ProfileLocationButton(string file) => Find<Button>(window, b =>
+        Button ProfileLocationButton(string file) => Find<Button>(list, b =>
             b.Classes.Contains("locationButton") && b.DataContext is DiagnosticIssueProxy proxy &&
             proxy.ProfileIssue?.File.FileName == file && b.IsEffectivelyVisible);
         var button = ProfileLocationButton("two.mbch");
         Assert.Contains("two.mbch", AutomationProperties.GetName(button));
         Assert.True(button.Focus());
-        Press(window, PhysicalKey.Enter);
+        Press(list, PhysicalKey.Enter);
         // The jump waits for the form, which a worker builds.
         for (int i = 0; i < 200 && vm.DiagnosticReturnProfileIssue == null; i++)
         {
@@ -137,8 +143,139 @@ public sealed partial class KeyboardAccessTests
             Dispatcher.UIThread.RunJobs();
         }
 
-        Assert.Same(Find<TabItem>(window, t => t.Name == "DiagnosticsTab"), tabs.SelectedItem);
         Assert.True(ProfileLocationButton("two.mbch").IsFocused);
+
+        // Returning opens the window again when it was closed after the jump.
+        await vm.NavigateToDiagnosticAsync(vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == "two.mbch").Issue);
+        Dispatcher.UIThread.RunJobs();
+        list.Activate();
+        list.FocusIssue(vm.ProfileDiagnosticIssues[0]);
+        list.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(ProfileWindow(window));
+        Assert.Empty(vm.ProfileDiagnostics.Rows);
+        // A real platform activates the owner; the headless one leaves focus in the closed window.
+        window.Activate();
+        Find<TabItem>(window, i => i.Name == "FormTab").Focus();
+        Press(window, PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
+        for (int i = 0; i < 20; i++) Dispatcher.UIThread.RunJobs();
+        list = ProfileWindow(window)!;
+        Assert.True(ProfileLocationButton("two.mbch").IsFocused);
+        window.Close();
+    });
+
+    [Fact]
+    public Task DiagnosticsTab_ListsOnlyTheSelectedFile() => Run(async () =>
+    {
+        var (vm, window) = Open(
+            Write("one.mbch", "ClassInfo\n{\n\tname \"one\"\n\tmaxhealth abc\n}\n"),
+            Write("two.mbch", "ClassInfo\n{\n\tname \"two\"\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "one.mbch"));
+        Dispatcher.UIThread.RunJobs();
+        SelectEditorTab(window, "DiagnosticsTab");
+        Assert.DoesNotContain(Find<DiagnosticsPane>(window).GetVisualDescendants().OfType<Button>(), b =>
+            b.IsEffectivelyVisible && b.Content?.ToString() is ("Fix safe issues…" or "Undo batch fixes"));
+        Assert.Single(vm.FileDiagnostics.Rows);
+
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "two.mbch"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Find<TabItem>(window, t => t.Name == "DiagnosticsTab").IsVisible);
+        window.Close();
+    });
+
+    [Fact]
+    public Task ProfileDiagnostics_ReturnToAFilteredRow_BlamesTheFilterOnlyThen() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("one.mbch", "ClassInfo\n{\n\tname \"one\"\n\tmaxhealth abc\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var list = OpenProfileDiagnostics(window);
+        async Task Return()
+        {
+            await vm.NavigateToDiagnosticAsync(vm.ProfileDiagnosticIssues.Single().Issue);
+            Dispatcher.UIThread.RunJobs();
+            Find<MainView>(window).ReturnToDiagnostics();
+        }
+
+        vm.ProfileDiagnostics.FilterText = "nothing";
+        await Return();
+        for (int i = 0; i < 10; i++) Dispatcher.UIThread.RunJobs();
+        Assert.Contains("hidden by the filters", vm.StatusText);
+
+        // The row is listed, but a disabled list cannot take focus.
+        vm.ProfileDiagnostics.FilterText = "";
+        vm.ShowTransientStatus("ready");
+        await Return();
+        Find<DiagnosticsPane>(list).IsEnabled = false;
+        for (int i = 0; i < 10; i++) Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain("hidden by the filters", vm.StatusText);
+        window.Close();
+    });
+
+    [Fact]
+    public Task ProfileDiagnostics_EscapeClosesAnOpenDropdownFirst() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("one.mbch", "ClassInfo\n{\n\tname \"one\"\n\tmaxhealth abc\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var list = OpenProfileDiagnostics(window);
+        var severity = Find<ComboBox>(list);
+        severity.Focus();
+        Press(list, PhysicalKey.F4);
+        Assert.True(severity.IsDropDownOpen);
+
+        Press(list, PhysicalKey.Escape);
+        Assert.False(severity.IsDropDownOpen);
+        Assert.Same(list, ProfileWindow(window));
+
+        list.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(ProfileWindow(window));
+        window.Close();
+    });
+
+    [Fact]
+    public Task ProfileDiagnostics_UndoButton_AppearsAfterABatchAndUndoesIt() => Run(async () =>
+    {
+        string text = "guard\n{\n\thealth 10\n\tzzzunknown 1\n}\n";
+        var (vm, window) = Open(Write("a.npc", text));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        await vm.RowChecks;
+        var file = vm.Rows.Single().Entry.File;
+        var list = OpenProfileDiagnostics(window);
+        var undo = Find<Button>(list, b => b.Content?.ToString() == "Undo batch fixes");
+        Assert.False(undo.IsVisible);
+
+        await vm.ApplyBatchFixesAsync(await vm.CreateBatchFixPreviewAsync(), null, CancellationToken.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotEqual(text, file.CurrentText);
+        Assert.True(undo.IsEffectivelyVisible);
+        Assert.DoesNotContain(Find<TabControl>(window, t => t.Name == "EditorTabs").GetVisualDescendants().OfType<Button>(),
+            b => b.IsEffectivelyVisible && b.Content?.ToString() == "Undo batch fixes");
+
+        list.Activate();
+        Assert.True(undo.Focus());
+        Press(list, PhysicalKey.Enter);
+        Assert.Equal(text, file.CurrentText);
+        Assert.False(undo.IsVisible);
+        window.Close();
+    });
+
+    [Fact]
+    public Task ProfileDiagnostics_AreDisabledWhileTheMainWindowShowsADialog() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("one.mbch", "ClassInfo\n{\n\tname \"one\"\n\tmaxhealth abc\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var pane = Find<DiagnosticsPane>(OpenProfileDiagnostics(window));
+        Assert.True(pane.IsEnabled);
+
+        var dialog = new ShortcutsDialog();
+        var shown = dialog.ShowDialog(window);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(pane.IsEnabled);
+
+        dialog.Close();
+        await shown;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(pane.IsEnabled);
         window.Close();
     });
 
@@ -149,9 +286,7 @@ public sealed partial class KeyboardAccessTests
             Write("one.mbch", "ClassInfo\n{\n\tname \"one\"\n\tmaxhealth abc\n}\n"),
             Write("two.mbch", "ClassInfo\n{\n\tname \"two\"\n\tmaxhealth abc\n}\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "two.mbch"));
-        vm.IsWholeProfileDiagnostics = true;
-        Dispatcher.UIThread.RunJobs();
-        SelectEditorTab(window, "DiagnosticsTab");
+        OpenProfileDiagnostics(window);
         await vm.NavigateToDiagnosticAsync(vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == "two.mbch").Issue);
         Dispatcher.UIThread.RunJobs();
 
@@ -171,11 +306,9 @@ public sealed partial class KeyboardAccessTests
         var (vm, window) = Open(Enumerable.Range(0, 120).Select(i =>
             Write($"f{i:000}.mbch", $"ClassInfo\n{{\n\tname \"c{i}\"\n\tmaxhealth abc\n}}\n")).ToArray());
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Entry.File.FileName == "f110.mbch"));
-        vm.IsWholeProfileDiagnostics = true;
-        Dispatcher.UIThread.RunJobs();
-        SelectEditorTab(window, "DiagnosticsTab");
-        Assert.Equal(240, vm.DiagnosticRows.Count);
-        int realized = window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("locationButton"));
+        var list = OpenProfileDiagnostics(window);
+        Assert.Equal(240, vm.ProfileDiagnostics.Rows.Count);
+        int realized = list.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("locationButton"));
         Assert.InRange(realized, 1, 60);
 
         // The entry is already selected and every file reports the same location.
@@ -185,14 +318,14 @@ public sealed partial class KeyboardAccessTests
         Press(window, PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
         Dispatcher.UIThread.RunJobs();
 
-        var focused = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsFocused);
+        var focused = list.GetVisualDescendants().OfType<Button>().Single(b => b.IsFocused);
         Assert.Equal("f110.mbch", ((DiagnosticIssueProxy)focused.DataContext!).ProfileIssue!.File.FileName);
 
-        string? FocusedFile() => (window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsFocused)
+        string? FocusedFile() => (list.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsFocused)
             ?.DataContext as DiagnosticIssueProxy)?.ProfileIssue?.File.FileName;
         void FocusLocation(string file)
         {
-            Assert.True(Find<DiagnosticsPane>(window).FocusIssue(vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == file)));
+            Assert.True(list.FocusIssue(vm.ProfileDiagnosticIssues.Single(p => p.File.FileName == file)));
             Dispatcher.UIThread.RunJobs();
         }
 
@@ -200,13 +333,13 @@ public sealed partial class KeyboardAccessTests
         var reached = new List<string?>();
         for (int i = 0; i < 9; i++)
         {
-            Press(window, PhysicalKey.Tab);
+            Press(list, PhysicalKey.Tab);
             reached.Add(FocusedFile());
         }
         Assert.Equal(Enumerable.Range(111, 9).Select(i => $"f{i}.mbch"), reached);
 
         FocusLocation("f110.mbch");
-        for (int i = 0; i < 12; i++) Press(window, PhysicalKey.Tab, RawInputModifiers.Shift);
+        for (int i = 0; i < 12; i++) Press(list, PhysicalKey.Tab, RawInputModifiers.Shift);
         Assert.Equal("f098.mbch", FocusedFile());
         window.Close();
     });

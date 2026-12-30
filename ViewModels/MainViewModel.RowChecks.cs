@@ -122,8 +122,7 @@ public sealed partial class MainViewModel
         this.RaisePropertyChanged(nameof(EmptyGridMessage));
         this.RaisePropertyChanged(nameof(CanPreviewBatchFixes));
         // The whole-profile list says while checking that it is incomplete (AUD-01).
-        this.RaisePropertyChanged(nameof(DiagnosticsNotice));
-        this.RaisePropertyChanged(nameof(ShowDiagnosticsNotice));
+        ProfileDiagnostics.RaiseNotice();
     }
 
     /// <summary>The state of one file when a batch starts. Workers parse their own copy,

@@ -172,7 +172,7 @@ public sealed partial class MainViewModel
             row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
         }
 
-        // The game may have changed, and with it the issues of both Diagnostics scopes.
+        // The game may have changed, and with it the issues of both diagnostics lists.
         RefreshDiagnostics();
         UpdateStatus();
     }
