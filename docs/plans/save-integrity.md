@@ -2,16 +2,11 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-Consistent saving is the first release priority from the
-[code and plan review](../research/code-and-plans-audit-2026-12-27.md#save-and-validation-findings).
-Ordinary Save, close-time save and mixed asset saves must validate exactly the
-bytes and members about to be published. Start with failing regression tests
-for SAVE-01 to SAVE-04, following the review's
-[recommended order](../research/code-and-plans-audit-2026-12-27.md#recommended-order).
-These are preconditions for [ASSET-02 and ASSET-03](asset-authoring.md#editing-every-asset):
-no mixed model or text publishing until a staged rename plus a dirty document
-can be reviewed, canceled, retried and reopened without touching an unrelated
-member. Game rules in the review come from repository evidence; verify them
+SAVE-01 through SAVE-08 addressed the
+[save review](../research/code-and-plans-audit-2026-12-27.md#save-and-validation-findings).
+The regression checks supported the completed [ASSET-02 and ASSET-03](asset-authoring.md#editing-every-asset).
+Keep ordinary, close-time and mixed saves consistent. Recheck cancellation,
+retry and unrelated member bytes after changes. Verify game rules
 before tightening enforcement.
 
 ## Save validation and member identity

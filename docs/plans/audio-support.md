@@ -11,9 +11,9 @@ does not guarantee that the full recording decodes or plays in the game.
 
 ## Delivery order
 
-1. Evaluate the backend for ASSET-11. Once playback works, prioritize inline
-   audition (AUDIO-02), waveform inspection (AUDIO-01), comparison (AUDIO-04)
-   and sound sets (AUDIO-05). All four can use the same player independently.
+1. Evaluate AUDIO-14 decoding independently of ASSET-11 playback. After playback,
+   prioritize inline audition (AUDIO-02), comparison (AUDIO-04)
+   and sound sets (AUDIO-05). Each can use the same player independently.
 2. Investigate conversion (AUDIO-03) and reference coverage (AUDIO-06) in
    parallel with playback. Neither needs an output device. Start
    [MV-38](model-viewer-enhancements.md#effect-inspection) when ASSET-11 and
@@ -22,7 +22,7 @@ does not guarantee that the full recording decodes or plays in the game.
    voice, contextual preview and spatial tasks by profile or event type
    before implementation. Leave spectral analysis until basic inspection works.
 
-This plan owns ASSET-11 and AUDIO-01 through AUDIO-13. The asset plan owns
+This plan owns ASSET-11 and AUDIO-01 through AUDIO-16. The asset plan owns
 [ASSET-12](asset-authoring.md#split-off-asset-work) for confirmed reference
 updates. The viewer plan owns MV-38 for timed effect playback. Record
 verification in each owning plan using the [shared checks](README.md#definition-of-done).
@@ -67,11 +67,14 @@ First usable version
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-01 | Blocked | M | ASSET-11 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and seek on a waveform, play or loop a selection and change preview speed. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
+| AUDIO-01 | Blocked | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
 | AUDIO-02 | Blocked | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
 | AUDIO-04 | Blocked | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Blocked | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Proposed | M | AUDIO-01 | Choose a frequency scale and window size for a spectrogram linked to the waveform selection. Verify a known tone and silence, cancel on selection change and cap cached data. |
+| AUDIO-14 | Proposed | M | — | Choose a bounded device-independent WAV and MP3 decoder shared with ASSET-26. Return metadata, samples, peak and RMS. Test known samples, variable bitrate, truncated frames, cancellation and absent audio hardware. |
+| AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
+| AUDIO-16 | Proposed | M | MV-14, ASSET-11 | Dispatch verified AEV_SOUND records using the animation clock. Test skipped frames, reverse, looping, muted markers and missing clips. Seeking and hiding must leave no lingering voices. |
 
 Use existing staged rename review for AUDIO-05. Keep reference updates
 optional and route them through ASSET-12. A numbering gap alone cannot prove
@@ -106,11 +109,11 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-06 | Proposed | M | EDIT-13 | Define covered formats and sound lookup rules. List exact uses, missing targets, overrides and sounds with no known uses. Navigate both ways and export selected sounds with dependent definitions. Test repeated tokens, sound lists, ambiguous names, incomplete scans and a reopened bundle. |
+| AUDIO-06 | Proposed | M | EDIT-13, ASSET-42 | Define covered formats and sound lookup rules. List exact uses, missing targets, overrides and sounds with no known uses. Navigate both ways and export selected sounds with dependent definitions. Test repeated tokens, sound lists, ambiguous names, incomplete scans and a reopened bundle. |
 | AUDIO-07 | Proposed | M | ASSET-05, AUDIO-05, AUDIO-06 | Scan a profile with progress, cancellation and filters. Separate loader failures and missing references from possible clipping, excess silence, loop clicks, inconsistent set levels, duplicate content, large files and unknown usage. Calibrate thresholds on synthetic fixtures and verify skipped or unreadable files are reported. |
 
 Build on [EDIT-13](editor-improvements.md#edit-13-reference-occurrences).
-Agree on occurrence identity and search coverage with ASSET-12 before
+Use ASSET-42 for the shared coverage agreement with ASSET-12 before
 implementing AUDIO-06. Read-only search can ship independently. Show skipped
 sources and unresolved dynamic names. Never infer safe deletion from zero
 matches. ASSET-12 owns confirmation per occurrence and the decision about
@@ -121,10 +124,10 @@ staging versus unsaved text.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUDIO-10 | Proposed | L | AUDIO-05 | Verify one profile's `sounds.cfg`, voice folders, slots and fallback order before enabling writes. List missing slots, audition individual or random category sounds and compare packs. Then import and export a pack. Test fallback cycles, missing files and lossless reopen. |
-| AUDIO-11 | Proposed | L | ASSET-11, AUDIO-05 | Start with saber activation, hum, swings, impacts and shutdown. Extend to weapon charge, fire, empty and reload, vehicle engine transitions and destruction, siege announcements and character reactions. Verify each event mapping per profile. Test rapid transitions, absent cues and stopping loops when leaving preview. |
+| AUDIO-11 | Proposed | L | ASSET-11, AUDIO-05, MV-14, MV-38, AUDIO-16 | Start with saber activation, hum, swings, impacts and shutdown. Extend to weapon charge, fire, empty and reload, vehicle engine transitions and destruction, siege announcements and character reactions. Verify each event mapping per profile. Test rapid transitions, absent cues and stopping loops when leaving preview. |
 | AUDIO-12 | Proposed | L | AUDIO-11 | Move a listener and sources in a preview scene. Model attenuation, stereo positioning, Doppler, relative levels, concurrent voices and loop transitions. Enable pitch variation only where supported. Test stationary and moving sources, voice limits and repeatable results. Label approximations until compared with the game. |
 
-For animation-triggered audio, extend [MV-14](model-viewer-enhancements.md#animation-and-events)
+For animation-triggered audio, AUDIO-16 extends [MV-14](model-viewer-enhancements.md#animation-and-events)
 frame dispatch after verifying sound records for the profile. Test skipped
 frames, reverse playback and loop boundaries. For effect primitives, use
 MV-38's opt-in playback, visible muted markers, seeded selection and bounded

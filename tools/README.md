@@ -62,6 +62,36 @@ For failures it includes up to three examples with short messages and stack trac
 Full console logs and test reports are under ignored `obj/agent/`. Each run replaces
 the previous output for that command and filter.
 
+## Verification history
+
+Each test helper invocation also saves a separate JSON record in
+`obj/agent/verification/`. Run the following from the repository root.
+
+```powershell
+./tools/test.ps1 PlanCheckerTests
+Get-Content obj/agent/dependencies.md
+./tools/verification.ps1 | Select-Object -First 5
+./tools/verification.ps1 -Build (git rev-parse HEAD) -Platform Windows -Selection full
+./tools/verification.ps1 -Selection filter:PlanCheckerTests
+```
+
+The history command returns objects, newest first. Use `-Directory` for
+extracted CI JSON files. Build filtering matches both start and end revisions
+exactly. A modified checkout has a `-dirty` suffix. Use the run ID and DLL
+hashes to distinguish local builds. A missing repository yields `unknown`.
+Platform is an OS substring. Selection is `fast`, `full` or `filter:Name`.
+
+Records include UTC times, OS and architecture, SDK, Debug or Release,
+corpus policy, totals and the hosted attempt link when available. Partial
+means some tests were skipped or lacked a passing outcome. Empty, Failed,
+InvalidReport and NoReport retain unsuccessful attempts. Raw reports may
+contain private paths and stay local. CI uploads the JSON and generated
+dependency report per OS. For retained release and manual results use the
+[verification ledger](../docs/verification.md). Direct `dotnet test` bypasses
+this history helper.
+
+## Concurrent helpers and regression checks
+
 All build, test and inspection helpers in one checkout share an exclusive file lock
 under `obj/agent/`. Concurrent calls wait up to ten minutes, including calls with
 different filters. The lock covers the build and use of its outputs. The OS releases
@@ -74,7 +104,8 @@ filter. It also runs
 `check-regressions.ps1` for diagnostic prioritization, concurrent helpers, paths
 containing brackets, stale and incomplete reports, inconsistent exit codes,
 skipped tests, an assertion failure and an early host exit. Intentional failures run in a separate
-xUnit project under `obj/agent/probe/`. The probes use the current PowerShell session.
+xUnit project under `obj/agent/helper-regressions/` with a 20-second session
+timeout for stalled workers. The probes use the current PowerShell session.
 PowerShell 7 also checks the assertion failure in Windows PowerShell 5.1 when available.
 
 ## Looking up data

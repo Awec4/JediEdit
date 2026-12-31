@@ -15,7 +15,7 @@ were not checked. Only the steps marked done have been implemented.
 | ASSET-01 | Done | M | — | Open a member from the asset browser in the form, the 3D preview or the inspector. Unsupported, corrupt and ambiguous members still reach the inspector. See [details](#asset-01-open-in-the-right-editor). |
 | ASSET-02 | Done | M | SAVE-01 to SAVE-05 | Review staged operations and unsaved text by source, with output path, conflicts and projected winners. Test 100 changes with identical basenames. See [details](#asset-02-change-review). |
 | ASSET-03 | Done | M | SAVE-01 to SAVE-05 | Stage model edits in the asset browser. A staged rename, a model edit and unsaved text can be reviewed, canceled, retried and reopened without touching another member. See [details](#asset-03-staged-model-edits). |
-| ASSET-12 | Proposed | M | ASSET-02, EDIT-13 | Update references to a renamed asset, confirming each one. Split from ASSET-02. See [open questions](#split-off-asset-work). |
+| ASSET-12 | Proposed | M | ASSET-02, EDIT-13, ASSET-42 | Update references to a renamed asset, confirming each one. Split from ASSET-02. See [open questions](#split-off-asset-work). |
 
 The goal is to find and replace any loose or PK3 member, then offer native
 editing where the format is understood. A compiled asset may need rebuilding
@@ -31,7 +31,7 @@ no document. Vehicle [model edits](../user-guide.md#editing-a-vehicle-model-in-p
 ### Player model authoring
 
 The [player model workflow](player-model-workflow.md#model-interchange) owns
-glTF import, native GLM creation, bolt editing and generated LODs. Use its
+ASSET-39 (glTF import), ASSET-40 (native GLM creation), bolt editing and generated LODs. Use its
 [skin editor and portrait tasks](player-model-workflow.md#textures-and-skins)
 for player variants and [MV-77](player-model-workflow.md#automation-and-package-review)
 for CLI and MCP packaging.
@@ -39,7 +39,7 @@ for CLI and MCP packaging.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ASSET-13 | Blocked | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |
-| ASSET-14 | Proposed | L | ASSET-03, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison), MV-46, MV-47 | Stage player mesh edits with undo, redo and revert. Start with selected vertex positions, normals, UVs and existing bone weights on one LOD. Preview the result across poses. Test a shoulder following the arm, a beard root moved closer to the face and a corrected forehead UV. Verify normalized packed weights, unchanged bolts and byte-identical untouched regions. |
+| ASSET-14 | Proposed | L | ASSET-03, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison), MV-46, MV-47, ASSET-43 | Stage player mesh edits with undo, redo and revert. Start with selected vertex positions, normals, UVs and existing bone weights on one LOD. Preview the result across poses. Test a shoulder following the arm, a beard root moved closer to the face and a corrected forehead UV. Verify normalized packed weights, unchanged bolts and byte-identical untouched regions. |
 | ASSET-15 | Blocked | M | ASSET-03, ASSET-14, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Rebuild a player PK3 from reviewed staged edits through the existing asset save workflow. Validate the generated GLM, write a fresh temporary archive, reopen it and verify the intended member and all unchanged payloads before publishing atomically to a new path. Test duplicate names, a changed source, invalid offsets, cancellation and retry. Preserve the original and pending edits on failure. |
 
 Use the same decoded model and staged revision for preview, export and save.
@@ -146,11 +146,11 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 | --- | --- | --- | --- | --- |
 | ASSET-04 | Done | M | — | Suggest assets from the whole game folder, not only from opened files. Compare both modes for the same assets. See [details](#asset-04-game-folder-suggestions). |
 | ASSET-05 | Done | M | — | Flag images and sounds that the game's loader would reject, without blocking export. See [details](#asset-05-image-and-sound-checks). |
-| ASSET-06 | Ready | M | — | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
-| ASSET-07 | Ready | M | — | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
+| ASSET-06 | Ready | M | EDIT-10 | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
+| ASSET-07 | Blocked | M | ASSET-41 | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
 | ASSET-08 | Ready | S | — | Show images in the inspector. Verify each format, a staged replacement and unsupported input. See [details](#asset-08-image-view). |
 | ASSET-09 | Ready | S | — | Page backwards in the inspector without restarting decompression each time. See [details](#asset-09-inspector-page-cache). |
-| ASSET-10 | Ready | M | — | Explain which duplicate wins and why, and jump to it. Test equal basenames and duplicates inside one archive. See [details](#asset-10-duplicate-review). |
+| ASSET-10 | Ready | M | AUD-09 | Explain which duplicate wins and why, and jump to it. Test equal basenames and duplicates inside one archive. See [details](#asset-10-duplicate-review). |
 
 The [audio plan](audio-support.md#asset-11-inspector-playback) owns ASSET-11, split from ASSET-08.
 
@@ -332,7 +332,7 @@ checks so the tests run without an installed game.
 
 | Task | Status | Size | Requires | Deliverable |
 | --- | --- | --- | --- | --- |
-| ASSET-32 | Ready | M | — | Scan resilience and coverage reporting |
+| ASSET-32 | Ready | M | ASSET-16 | Scan resilience and coverage reporting |
 | ASSET-33 | Blocked | M | ASSET-32 | Reference provenance and exclusion explanations |
 | ASSET-34 | Blocked | M | ASSET-33 | CSV and JSON export and scan comparison |
 | ASSET-35 | Blocked | L | ASSET-34 | Configurable game source and binary scanning |
@@ -426,7 +426,7 @@ saving. All rows below are required for ASSET-17, including the extensions.
 | ASSET-23 | Blocked | M | ASSET-21 | Page through reports over MCP. |
 | ASSET-24 | Blocked | M | ASSET-21 | Inspect and export results in the app. |
 | ASSET-25 | Blocked | S | ASSET-19 | Measure images and GLA animations. |
-| ASSET-26 | Blocked | M | ASSET-19 | Measure WAV and MP3 audio. |
+| ASSET-26 | Blocked | M | ASSET-19, AUDIO-14 | Measure WAV and MP3 audio. |
 | ASSET-27 | Blocked | S | ASSET-19 | Rank surfaces and compare detail levels. |
 | ASSET-28 | Blocked | M | ASSET-19 | Measure model packages and missing dependencies. |
 | ASSET-29 | Blocked | M | ASSET-21 | Save named baselines and compare releases. |
@@ -443,6 +443,8 @@ branches. Use synthetic fixtures for every check below.
 
 #### Selection and comparison
 
+##### ASSET-18 File selection
+
 - [ ] **ASSET-18** Accept either explicit identities or a case-insensitive
   virtual path glob (`*` within a segment, `**` across directories) with
   optional extension and source filters. Apply filters to profile winners
@@ -451,6 +453,9 @@ branches. Use synthetic fixtures for every check below.
   and no matches. Return each identity once in stable path and source order
   with winner status. Report missing selections individually. Resolve
   candidates separately, allowing loose files only in the CLI and app.
+
+##### ASSET-19 File measurements
+
 - [ ] **ASSET-19** Report uncompressed bytes for all files and compressed
   member bytes separately when available. Reuse [GlmReader](../../Services/Preview/GlmReader.cs)
   and [Md3Reader](../../Services/Preview/Md3Reader.cs). Sum stored vertices
@@ -458,6 +463,9 @@ branches. Use synthetic fixtures for every check below.
   splits. Verify separate GLM levels, one MD3 topology across frames and one
   file size. Unknown or corrupt input retains known bytes and a reason for
   unavailable metrics. Test cancellation and existing read limits.
+
+##### ASSET-20 Peer comparisons
+
 - [ ] **ASSET-20** Exclude every candidate identity before grouping by format,
   user-supplied role and metric scope. Default to highest detail. Report valid
   count, median (average middle pair), nearest-rank P90, P95 and maximum.
@@ -504,7 +512,7 @@ Keep file-level metrics separate from surface and package breakdowns.
   a known skeleton and clip report exact counts and truncated files keep
   their byte sizes.
 - [ ] **ASSET-26** Read duration in seconds, channels and sample rate in Hz
-  without playback. Reuse [format checks](../../Services/AssetFormatCheck.cs)
+  without playback via AUDIO-14. Reuse [format checks](../../Services/AssetFormatCheck.cs)
   where applicable. Test mono PCM WAV and variable-rate stereo MP3 against
   known sample counts within one audio frame. Mark indeterminate durations
   unavailable. Verify truncated headers and bounded reads.
@@ -562,6 +570,14 @@ Keep file-level metrics separate from surface and package breakdowns.
 
 Excluded: a list of BSPs without a `.siege` file. The asset browser already finds those with the filter `.bsp`.
 
+### ASSET-41 BSP entity lump reader
+
+Read only the header and lump 0 of an RBSP v1 through a bounded stream.
+Check signature, version, offset, overflow and length before allocating,
+with a 16 MiB cap. Return exact entity bytes and source identity. Test a
+loose file, compressed member, empty lump, truncation, wrong version,
+oversized range and cancellation. Share this with MAP-04.12 for export.
+
 ### ASSET-07 Map entity picker
 
 OpenJK reads `maps/<map>.ent` instead of the BSP's entities when that file exists.
@@ -573,9 +589,8 @@ In the sampled `.siege` files, only 19 of 64 target values match a `targetname`,
 contain unmatched ones. An unmatched value is therefore not an error. In 53 of 78 maps,
 several entities share a name.
 
-- [ ] Add a reader for `maps/<map>.ent`, else the BSP. Resolve both through `AssetResolver`, with the map
-  name from the `.siege` file. Check the magic, version and lump bounds. Read only the header and
-  the lump, up to 16 MiB. Take key and value pairs with `AssetReferences.Words`.
+- [ ] Resolve `maps/<map>.ent` via `AssetResolver` using the siege basename.
+  If absent, resolve the BSP and use ASSET-41. Parse pairs with `AssetReferences.Words`.
 - [ ] Add a `RefKind` for map targets and use it for `roundbegin_target`, `roundover_target`, objective
   `target` and HelpIcon `end0` to `end3`. Document it in the
   [template guide](../../Templates/formats/README.md). It must not add a **Go to** button or a reference search.
@@ -653,6 +668,13 @@ Excluded: comparing more than two copies at once and changing the load order.
 
 ### Split-off asset work
 
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| ASSET-41 | Ready | S | — | Read BSP entities for pickers and exports. See [reader checks](#asset-41-bsp-entity-lump-reader). |
+| ASSET-42 | Proposed | S | EDIT-13 | Define reference coverage with AUDIO-06 and ASSET-12. Specify source revision, token span, winner, ambiguity and skipped formats. Test two identical references and a changed source before proposing edits. |
+| ASSET-43 | Proposed | M | ASSET-02 | Define one staged history for replacement, creation and deletion. Bound history memory, retain exact before and after content, group edits, invalidate redo after branching and reject stale revisions. Test undo to clean, discard, failed save and successful save as a new baseline. Keep text undo separate. |
+| ASSET-44 | Proposed | M | ASSET-12 | Index .skin material occurrences and review rename edits per token. Test repeated paths, comments, `*off`, ambiguous winners and declined edits. Reindex staged changes from MV-70 when available. |
+
 - **ASSET-12** — the [reference index](../../Services/ReferenceIndex.cs) finds references to entries such as classes and
   shaders, not to models, images and sounds. It does not read `.skin` files. EDIT-13 supplies exact
   positions. Decide which formats count as covered, how to say that the search is incomplete, and
@@ -666,11 +688,17 @@ These gaps come from sampled JA and mod files and the
 [tool survey](../research/asset-tool-review.md). Extend the existing templates for FA
 formats and give other grammars their own views over preserved source.
 
-| Family | Next editable unit and verification |
-| --- | --- |
-| Character configuration | Add SWGL `_def.cfg` forms with model, equipment, team and saber checks. Dispatch `modeldata.cfg`, `holster*.cfg`, `saberauth.cfg` and `sounds.cfg` by filename. Verify each against the selected mod before enabling writes. |
-| Maps and bots | Edit `.arena` blocks, `maps.info` lists and bot definitions and extend existing .jkb personality support. Resolve map, model and bot references. Keep generated navigation under the existing map proposal. |
-| Model and motion | Pair the planned skin editor with `.surf` visibility, MD3 tags and surface/material reassignment. Edit `animation.cfg` ranges, FPS and loops alongside `animevents*.cfg` and `animsounds.cfg`. Compare, extract and assemble clips, check bone compatibility and remap events. Support `.car` and XSI builds to GLM/GLA and ROFF motion interchange. Reopen outputs in preview. |
-| Scenes | Extend ICARUS work to `.icarus` and script `.txt` source, inspect compiled `.ibi` where supported and link build diagnostics to source. Scrub camera, actor, sound and effect tracks with explicit markers for unsimulated commands. |
-| Images, fonts and sound | Edit alpha, crop and dimensions, follow the [audio plan](audio-support.md) for sound editing, and pair font glyph metrics with atlas textures and localization coverage. Validate output against the target loader. Support video/cinematic replacement and external transcoding after checking profile codecs. |
-| Compiled and unfamiliar assets | Associate BSP, navigation, scripts and game modules with optional source/build recipes. Import verified outputs as staged replacements. Keep unknown binaries available for export and reimport without promising source recovery. |
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| ASSET-45 | Proposed | M | — | Add SWGL `_def.cfg` forms. Verify model, equipment, team and saber references and preserve unfamiliar keys. |
+| ASSET-46 | Proposed | L | — | Dispatch `modeldata.cfg`, `holster*.cfg`, `saberauth.cfg` and `sounds.cfg` by filename. Verify one lossless fixture per dialect before enabling writes. AUDIO-10 owns voice packs. |
+| ASSET-47 | Proposed | M | — | Edit .arena blocks, maps.info lists and bot definitions including .jkb personalities. Test map, model and bot lookup with missing entries. |
+| ASSET-48 | Proposed | M | MV-70 | Pair .surf visibility and MD3 tag inspection with material reassignment. Reopen a hidden surface and verify unchanged tag transforms. |
+| ASSET-49 | Proposed | L | — | Edit animation.cfg ranges, loops and rates with animevents*.cfg and animsounds.cfg. Check reverse clips, unknown records and out-of-range events. |
+| ASSET-50 | Proposed | L | ASSET-49 | Compare, extract and assemble clips. Verify remapped event frames after reopening and reject incompatible skeletons. |
+| ASSET-51 | Proposed | XL | — | Split .car and XSI builds to GLM/GLA from ROFF motion interchange. Reopen a synthetic pose or camera path and compare axes and time. |
+| ASSET-52 | Proposed | L | — | Edit ICARUS .icarus and script .txt sources. Map compiler errors to spans, inspect supported .ibi records and mark unsimulated camera, actor, sound and effect commands. |
+| ASSET-53 | Proposed | M | ASSET-02 | Stage image crops, alpha and size changes. Verify transparency on reopen and preserve the original on cancel. |
+| ASSET-54 | Proposed | M | ASSET-02 | Pair font metrics with atlas textures. Verify glyph bounds, missing localized characters and target loader compatibility. |
+| ASSET-55 | Proposed | L | ASSET-02 | Check profile codecs before external transcoding or cinematic replacement. Test unsupported input and reopen a short staged clip. |
+| ASSET-56 | Proposed | L | ASSET-02 | Link compiled maps, navigation, scripts and modules to optional build recipes. Stage verified outputs and round-trip unknown binaries opaquely. Test stale build rejection. |

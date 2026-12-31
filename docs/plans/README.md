@@ -19,6 +19,20 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
 | [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
 
+## Finding an ID
+
+Tables follow delivery or feature order. Search for the full ID including
+its leading zero. Each ID has one task row across the active plans.
+
+| IDs | Owner |
+| --- | --- |
+| MV-01–51 | [Viewer](model-viewer-enhancements.md) |
+| MV-52 onward and ASSET-39–40 | [Player workflow](player-model-workflow.md), including [photo guide](../photo-to-player-model.md) verification |
+| ASSET-11 and AUDIO | [Audio](audio-support.md) |
+| Other ASSET | [Asset authoring](asset-authoring.md) |
+| MAP and ENT | [Phases](embeemap/README.md) and [standalone entity form](embeemap/04-game-data-integration.md#ent-01-standalone-entity-form) |
+| R5–R7 and CAP | [Renderer](renderer-compatibility.md) |
+
 ## Working on a task
 
 Keep IDs stable when reordering. Pick a Ready task and check its prerequisites
@@ -35,19 +49,46 @@ phases use the numbered checkboxes and the phase exit check.
 | Done | Acceptance checks verified |
 | Deferred | Intentionally postponed |
 
+For unstarted work, explicit deferral wins. Keep unsettled scope Proposed
+even with open dependencies. Once defined, use Blocked until the required
+work or decision is complete, then Ready. List prerequisites in Requires
+even after completion. Use separate rows for independently shippable steps.
+Record outstanding platform evidence separately from completed local checks.
+
 Sizes describe scope. XS is a local correction, S a focused change, M spans
 components, L changes a subsystem and XL needs splitting. For a larger task,
 use the following outline in its plan.
 
 ```markdown
 ### AREA-01 Short outcome
-Status — Proposed · Size — M · Requires — none
+See the task table for status, size and prerequisites.
 
 Describe the current behavior and the first usable change. State exclusions.
 - [ ] Identify affected code and implement the smallest useful change.
 - [ ] Verify the expected result and failure case with a synthetic fixture.
 - [ ] Record any manual checks and remaining gaps.
 ```
+
+### Keeping the roadmap in sync
+
+Use a single status row per ID. Link every Ready row to a heading starting
+with its ID in the owning file, copy the size and update the Ready count.
+Under Blocked, Proposed, Deferred or In progress, begin each bullet with
+one link listing its own IDs or ranges. Mention prerequisites after the link.
+Remove completed work from those lists. Keep numbering continuous across
+files and leave historical evidence in place.
+
+Run `./tools/test.ps1 PlanCheckerTests`. The checker recognizes direct
+statements like “AIA-11 needs AUDIO-05”, “AUD-02 before TPL-01” and
+“Waits for FMT-01” under a task heading. Review indirect dependencies,
+conditional gates and acceptance text manually. When splitting a task,
+move its checks and update every consumer of the extracted capability.
+
+The repository check also generates `obj/agent/dependencies.md` after
+validation succeeds. It counts only direct Blocked dependents with one
+outstanding ID, then lists the remaining gates for other work. Tasks with
+no remaining ID need review before promotion. Regenerate after edits.
+The last successful report stays in place on validation failure.
 
 ## Definition of done
 
@@ -57,6 +98,9 @@ Describe the current behavior and the first usable change. State exclusions.
 - Add synthetic regression tests for behavior changes. Use TestApp for view
   models. Follow [testing guidance](../testing.md), including the full suite
   for code changes. Check affected UI and record manual verification separately.
+- Append platform-specific outcomes to the [verification ledger](../verification.md).
+  Check [run history](../../tools/README.md#verification-history) for the exact
+  revision, configuration and selection before citing an automated result.
 - Update affected user and architecture docs, record acceptance evidence and
   update dependent tasks and roadmap links. Archive finished plans after
   extracting remaining work. Keep original IDs and evidence links.
@@ -73,7 +117,7 @@ Describe the current behavior and the first usable change. State exclusions.
 
 ## Reconciliation baseline
 
-Reviewed against `ec19841`. The review used source code and existing test cases. It did not run the suite. The later [code and plan review](../research/code-and-plans-audit-2026-12-27.md#coverage-and-evidence) ran the isolated non-corpus suite (1,663 tests passed) and recorded save findings B01–B08, tracked as [SAVE-01 to SAVE-08](save-integrity.md#save-validation-and-member-identity).
+Historical snapshot at `ec19841`. The table describes that review. The review used source code and existing test cases. It did not run the suite. The later [code and plan review](../research/code-and-plans-audit-2026-12-27.md#coverage-and-evidence) ran the isolated non-corpus suite (1,663 tests passed) and recorded save findings B01–B08, tracked as [SAVE-01 to SAVE-08](save-integrity.md#save-validation-and-member-identity).
 
 | Finding | Evidence and disposition |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Exercise real VSTest reports without adding intentional failures to JediEdit.Tests.
 . "$PSScriptRoot/common.ps1"
-$probe = Join-Path $logs 'probe'
+$probe = Join-Path $logs 'helper-regressions'
 $helpers = Join-Path $probe 'tools'
 
 function Test-Probe($filter, $expected, $pattern, $shell) {
@@ -33,9 +33,18 @@ function Test-ReportHandling {
         $global:LASTEXITCODE = $nativeExit
     }
     function Test-Report($fixture, $nativeExit, $expected, $pattern) {
+        $history = Join-Path $results 'verification'
+        $before = @(Get-ChildItem -LiteralPath $history -Filter '*.json' -ErrorAction SilentlyContinue).Name
         $output = & (Join-Path $scripts 'test.ps1') Example | Out-String
         if ($LASTEXITCODE -ne $expected -or $output -notmatch $pattern -or $output -notmatch 'Log saved') {
             throw "Unexpected test summary (exit $LASTEXITCODE) $output"
+        }
+        $added = @(Get-ChildItem -LiteralPath $history -Filter '*.json' | Where-Object Name -NotIn $before)
+        if ($added.Count -ne 1) { throw 'Expected one new verification record' }
+        $record = Get-Content -LiteralPath $added[0].FullName -Raw -Encoding utf8 | ConvertFrom-Json
+        if ($record.selection -ne 'filter:Example' -or !$record.platform -or !$record.sdk -or
+            $record.revision -ne 'unknown' -or $record.outcome -eq 'Passed') {
+            throw 'Incorrect verification metadata for failed probe'
         }
     }
 
@@ -50,6 +59,14 @@ function Test-ReportHandling {
     $crash = '<RunInfos><RunInfo outcome="Error"><Text>Host crashed</Text></RunInfo></RunInfos>'
     $mixed = $pass.Replace('<ResultSummary', $failure + '<ResultSummary').Replace('</ResultSummary>', $crash + '</ResultSummary>')
     Test-Report $mixed 9 9 '(?s)FAIL 1 tests \| 1 failed.*Example.*Host crashed'
+
+    $reader = Join-Path $root 'tools/verification.ps1'
+    $rows = @(& $reader -Directory (Join-Path $results 'verification') -Build unknown -Selection filter:Example)
+    if ($rows.outcome -notcontains 'NoReport' -or $rows.outcome -notcontains 'InvalidReport' -or
+        $rows.outcome -notcontains 'Failed') { throw 'Missing failure evidence' }
+    if (& $reader -Directory (Join-Path $results 'verification') -Build abcdef0) {
+        throw 'Unrelated build returned by evidence query'
+    }
 }
 
 function Test-ParallelBuild {
@@ -107,11 +124,19 @@ Invoke-Helper {
     Test-ReportHandling
     $project = Join-Path $probe 'Probe.csproj'
     [xml]$xml = Get-Content -LiteralPath (Join-Path $root 'JediEdit.Tests/JediEdit.Tests.csproj') -Raw
-    foreach ($node in $xml.SelectNodes('//ProjectReference|//PackageReference')) {
+    # The temporary project only compiles Probe.cs, without linked repository sources.
+    foreach ($node in $xml.SelectNodes('//Compile|//ProjectReference|//PackageReference')) {
         if ($node.Include -notin 'Microsoft.NET.Test.Sdk','xunit.v3.mtp-off','xunit.runner.visualstudio') {
             $null = $node.ParentNode.RemoveChild($node)
         }
     }
+    # Some xUnit adapters keep waiting after the probe deliberately exits its worker.
+    $settings = Join-Path $probe 'probe.runsettings'
+    '<RunSettings><RunConfiguration><TestSessionTimeout>20000</TestSessionTimeout></RunConfiguration></RunSettings>' |
+        Set-Content -LiteralPath $settings -Encoding utf8
+    $timeout = $xml.CreateElement('RunSettingsFilePath')
+    $timeout.InnerText = $settings
+    $null = $xml.SelectSingleNode('//PropertyGroup').AppendChild($timeout)
     $xml.Save($project)
     @'
 public class Probe
@@ -128,6 +153,9 @@ public class Probe
     if ($LASTEXITCODE) { throw 'Could not add probe project' }
 
     Test-Probe SkipCase 0 'PASS 1 tests \| 0 failed \| 1 skipped'
+    $skipped = & (Join-Path $root 'tools/verification.ps1') -Directory (Join-Path $probe 'obj/agent/verification') -Selection filter:SkipCase |
+        Select-Object -First 1
+    if ($skipped.outcome -ne 'Partial' -or $skipped.skipped -ne 1) { throw 'Skipped case counted as a pass' }
     Test-Probe HostExit 1 '(?s)FAIL Test run.*(abort|crash|FATAL ERROR)'
     $failure = '(?s)FAIL 1 tests \| 1 failed.*Probe.FailCase.*intentional failure'
     Test-Probe FailCase 1 $failure

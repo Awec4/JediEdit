@@ -91,7 +91,91 @@ public sealed class PlanCheckerTests
             Row("AAA-16", "Done", "—"),
             Row("BBB-01", "Ready", "AAA-14–16"))));
 
-        Assert.Contains("Unknown dependency AAA-15 of BBB-01", Assert.Single(problems));
+        var dependency = Assert.Single(problems, p => p.StartsWith("Unknown dependency"));
+        Assert.Contains("AAA-15 of BBB-01", dependency);
+    }
+
+    [Fact]
+    public void FencedExample_DoesNotHideFollowingTaskTable()
+    {
+        string example = Table(Row("AAA-01", "Unknown", "—"));
+        string actual = Table(Row("AAA-01", "Ready", "—"));
+        var plan = $"```markdown\n{example}\n```\n{actual}\n";
+
+        Assert.Empty(Check(("docs/plans/a.md", plan)));
+    }
+
+    [Fact]
+    public void TaskNumbers_SpanPlansAndIgnoreExamples()
+    {
+        var problems = Check(
+            ("docs/plans/a.md", Table(Row("AAA-01", "Done", "—")) +
+                "\n\nSee **AAA-02** and BBB-09.\n```\nCCC-01\n```"),
+            ("docs/plans/b.md", Table(Row("AAA-03", "Done", "—"))));
+
+        Assert.Contains(problems, p => p.Contains("expected AAA-02"));
+        Assert.Contains(problems, p => p.Contains("Undefined task AAA-02"));
+        Assert.Contains(problems, p => p.Contains("Undefined task BBB-09"));
+        Assert.Equal(3, problems.Count);
+    }
+
+    [Theory]
+    [InlineData("Do AAA-01 before AAA-02.")]
+    [InlineData("AAA-02 needs AAA-01.")]
+    [InlineData("AAA-02 depends on AAA-01.")]
+    [InlineData("AAA-02 after AAA-01")]
+    [InlineData("### AAA-02 Next\n\nWaits for AAA-01.")]
+    public void ExplicitDependencyInProse_MustBeInTable(string statement)
+    {
+        string Plan(string requires) => Table(Row("AAA-01", "Done", "—"),
+            Row("AAA-02", "Ready", requires)) + "\n\n" + statement;
+
+        Assert.Contains("AAA-02 omits AAA-01", Assert.Single(Check(("docs/plans/a.md", Plan("—")))));
+        Assert.Empty(Check(("docs/plans/a.md", Plan("AAA-01"))));
+    }
+
+    [Fact]
+    public void ProseList_ChecksEveryPrerequisite()
+    {
+        var plan = Table(Row("AAA-01", "Done", "—"), Row("AAA-02", "Done", "—"),
+            Row("AAA-03", "Ready", "AAA-01")) + "\n\nAAA-03 requires AAA-01 and AAA-02.";
+        Assert.Contains("AAA-03 omits AAA-02", Assert.Single(Check(("docs/plans/a.md", plan))));
+    }
+
+    [Fact]
+    public void ArchiveRow_CannotRedefineAnActiveTask()
+    {
+        var problems = Check(("docs/plans/a.md", Table(Row("R5", "Proposed", "—"))),
+            ("docs/archive/model-viewer-plan.md", "| R5 | Old scope |"));
+
+        Assert.Contains("Duplicate task ID R5", Assert.Single(problems));
+    }
+
+    [Fact]
+    public void Roadmap_DistinguishesListedTasksFromPrerequisites()
+    {
+        var plan = Table(Row("AAA-01", "Ready", "—"), Row("AAA-02", "Blocked", "AAA-01"),
+            Row("AAA-03", "Blocked", "AAA-01")) + "\n\n### AAA-01 Start\n\n## Group";
+        var roadmap = """
+            ## Ready to progress
+            All 1 Ready tasks
+            | [AAA-01](plans/a.md#aaa-01-start) | S | Start |
+            ## Not ready yet
+            ### Blocked
+            - [AAA-02–03](plans/a.md#group) use AAA-01.
+            """;
+        IReadOnlyList<string> Review(string text) => Check(("docs/plans/a.md", plan), ("docs/ROADMAP.md", text));
+
+        Assert.Empty(Review(roadmap));
+        var problems = Review(roadmap.Replace("All 1", "All 2").Replace("| S |", "| M |")
+            .Replace("aaa-01-start", "group").Replace("### Blocked", "### Proposed")
+            .Replace("AAA-02–03", "AAA-02, AAA-02"));
+        Assert.Contains(problems, p => p.Contains("report all 1 Ready"));
+        Assert.Contains(problems, p => p.Contains("size for AAA-01"));
+        Assert.Contains(problems, p => p.Contains("task heading"));
+        Assert.Contains(problems, p => p.Contains("AAA-02 as Proposed"));
+        Assert.Contains(problems, p => p.Contains("Repeated roadmap entry AAA-02"));
+        Assert.Contains(problems, p => p.Contains("Missing Blocked task AAA-03"));
     }
 
     [Theory]
@@ -218,6 +302,62 @@ public sealed class PlanCheckerTests
     }
 
     [Fact]
+    public void DependencyReport_OnlyCountsNewlyEligibleBlockedTasks()
+    {
+        var plan = Table(
+            Row("AAA-01", "Ready", "—"), Row("AAA-02", "Done", "—"),
+            Row("AAA-03", "Blocked", "AAA-01–02, C1, MAP-01.01"),
+            Row("AAA-04", "Blocked", "AAA-01, AAA-03"),
+            Row("AAA-05", "Proposed", "AAA-01"), Row("AAA-06", "Deferred", "AAA-01"),
+            Row("AAA-07", "Blocked", "AAA-01, MAP-01.02"),
+            Row("AAA-08", "Blocked", "Waits for manual approval"),
+            Row("AAA-09", "Blocked", "AAA-02"),
+            Row("MAP-01", "Proposed", "—")) +
+            "\n\n- [x] **MAP-01.01** Tested\n- [ ] **MAP-01.02** Open";
+        var docs = new Dictionary<string, string>
+        {
+            ["docs/plans/a.md"] = plan,
+            ["docs/archive/model-viewer-plan.md"] = "| C1 | Done |"
+        };
+        Assert.Empty(PlanChecker.Check(docs, docs.Keys.ToHashSet(), null, out var report));
+        Assert.Contains("| [AAA-01](../../docs/plans/a.md) | S | 1 | [AAA-03]", report);
+        Assert.Contains("[AAA-01](../../docs/plans/a.md), [AAA-03]", report);
+        Assert.Contains("[AAA-01](../../docs/plans/a.md), MAP-01.02", report);
+        Assert.Contains("External decision", report);
+        Assert.Contains("Review status", report);
+        docs["docs/plans/a.md"] = plan + "\n\n### AAA-01 Build the view\n";
+        Assert.Empty(PlanChecker.Check(docs, docs.Keys.ToHashSet(), null, out var linked));
+        Assert.Contains("[AAA-01 Build the view](../../docs/plans/a.md#aaa-01-build-the-view)", linked);
+
+        docs["docs/plans/a.md"] = plan.Replace("AAA-01 | Ready", "AAA-01 | Done");
+        Assert.Empty(PlanChecker.Check(docs, docs.Keys.ToHashSet(), null, out var updated));
+        Assert.Contains("[AAA-03](../../docs/plans/a.md) | Blocked | Review status | [AAA-04]", updated);
+        Assert.DoesNotContain("[AAA-01]", updated);
+    }
+
+    [Fact]
+    public void Verification_SeparatesBuildsAndPlatformsAndRejectsUnscopedPasses()
+    {
+        const string header = """
+            | Task | Build | Platform | Runtime or backend | Check | Result | Evidence | Follow-up |
+            | --- | --- | --- | --- | --- | --- | --- | --- |
+            """;
+        const string row = "| AAA-01 | 123abcd | Windows | ANGLE | Capture | Passed | [Run](plans/a.md) | — |";
+        IReadOnlyList<string> Review(params string[] entries) => Check(
+            ("docs/plans/a.md", Table(Row("AAA-01", "Done", "—"))),
+            ("docs/verification.md", header + "\n" + string.Join("\n", entries)));
+
+        Assert.Empty(Review(row, row.Replace("Windows", "Linux"), row.Replace("123abcd", "abc1234")));
+        Assert.Contains("Duplicate verification", Assert.Single(Review(row, row)));
+        Assert.Contains("requires a commit", Assert.Single(Review(row.Replace("123abcd", "unknown"))));
+        Assert.Contains("requires a commit", Assert.Single(Review(row.Replace("Windows", "unknown"))));
+        Assert.Contains("Missing verification follow-up", Assert.Single(Review(row.Replace("Passed", "Skipped"))));
+        Assert.Contains("Unknown verification task", Assert.Single(Review(row.Replace("AAA-01", "AAA-02"))));
+        Assert.Contains("Missing evidence link", Assert.Single(Review(row.Replace("[Run](plans/a.md)", "none"))));
+        Assert.Contains("Malformed verification record", Assert.Single(Review("| AAA-01 |")));
+    }
+
+    [Fact]
     public void RealPlans_HaveNoProblems()
     {
         string root = TestPaths.RepoRoot;
@@ -241,8 +381,22 @@ public sealed class PlanCheckerTests
                 linked[relative] = File.ReadAllText(file);
         }
 
-        var problems = PlanChecker.Check(markdown, existing, linked);
+        Assert.Contains("docs/ROADMAP.md", markdown.Keys);
+        Assert.Contains("docs/verification.md", markdown.Keys);
+        var problems = PlanChecker.Check(markdown, existing, linked, out var report);
 
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+        var folder = Directory.CreateDirectory(Path.Combine(root, "obj", "agent"));
+        string path = Path.Combine(folder.FullName, "dependencies.md");
+        string temp = path + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            File.WriteAllText(temp, report);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temp);
+        }
     }
 }

@@ -19,8 +19,8 @@ independently. Each numbered checkbox identifies a task within its phase.
 | Phase | Status | Requires |
 | --- | --- | --- |
 | [MAP-01 Linked workflow and feasibility checks](01-linked-workflow.md) | Proposed | Baseline repositories and fixture selection |
-| [MAP-02 Extract the shared .NET core](02-shared-core.md) | Proposed | MAP-01.01 and MAP-01.02 |
-| [MAP-03 Host the map editor](03-map-editor.md) | Proposed | MAP-02 and successful host trial |
+| [MAP-02 Extract the shared .NET core](02-shared-core.md) | Proposed | MAP-01.01 and MAP-01.02 for the project session only |
+| [MAP-03 Host the map editor](03-map-editor.md) | Proposed | MAP-02 and a successful MAP-01.05 host trial |
 | [MAP-04 Unify map and game-data editing](04-game-data-integration.md) | Proposed | MAP-02 and MAP-03 for embedded edits |
 | [MAP-05 Resolve and inspect dependencies](05-dependencies.md) | Proposed | MAP-02 for indexing, MAP-04 for links |
 | [MAP-06 Build, package and play](06-build-and-play.md) | Proposed | MAP-04 and MAP-05 |
@@ -29,8 +29,9 @@ independently. Each numbered checkbox identifies a task within its phase.
 ```mermaid
 flowchart TD
     A["MAP-01 Fixture and manifest"] --> B["Linked build and play"]
-    A --> C["MAP-02 Shared core"]
-    D["Successful host trial"] --> E["MAP-03 Embedded editor"]
+    A --> C["MAP-02 Project session"]
+    K["Independent core extraction"] --> C
+    D["MAP-01.05 host approved"] --> E["MAP-03 Embedded editor"]
     C --> E
     C --> F["MAP-05 Start indexing"]
     E --> G["MAP-04 Integrated editing"]

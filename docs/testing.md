@@ -8,6 +8,10 @@
 
 CI runs the synthetic tests on Windows and Linux.
 
+Use [verification history](../tools/README.md#verification-history) to
+compare local and hosted runs by build and platform. Record manual evidence
+and skipped checks in the [ledger](verification.md).
+
 ## Running without game files
 
 Set `JEDIEDIT_NO_CORPUS` to `1` to run as if there were no game files. A filter alone is not enough,
@@ -38,6 +42,10 @@ Do not run the tests as root. Root ignores the read-only folder that some save t
   `SaveSafetyTests`.
 
 ## Tests by area
+
+Run `./tools/test.ps1 PlanCheckerTests` after changing the roadmap or plans.
+The synthetic cases and repository check share the [plan conventions](plans/README.md#keeping-the-roadmap-in-sync).
+
 
 PowerShell users can run `./tools/test.ps1 VehEditorTests` for a class,
 `./tools/test.ps1 -Fast` to exclude corpus scans and `./tools/test.ps1 -Full`

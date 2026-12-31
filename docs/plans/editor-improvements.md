@@ -195,7 +195,7 @@ long section title at 200% scaling in the dark theme. Keyboard input used the
 headless driver, including Down followed by Enter in the results. The full suite
 passed all 2,291 tests with no skips.
 
-Excluded: searching other files, which has no task yet. [AUD-01](platform-maintenance.md#aud-01-profile-wide-problems) lists problems only.
+Excluded: searching other files (EDIT-19). [AUD-01](platform-maintenance.md#aud-01-profile-wide-problems) lists problems only.
 
 ## Authoring workflows
 
@@ -212,6 +212,8 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | EDIT-17 | Done | M | — | [Index structured content](#edit-17-structural-similarity). |
 | EDIT-16 | Done | M | EDIT-17 | [Rank similar entries](#edit-16-similar-entries). |
 | EDIT-18 | Done | M | EDIT-17 | [Review near duplicates](#edit-18-near-duplicate-review). |
+| EDIT-19 | Proposed | M | EDIT-12, EDIT-13 | Search field names and values across profile files. Distinguish winners and shadows, include dirty text and test repeated fields, cancellation and stale results. |
+| EDIT-20 | Proposed | M | EDIT-13 | Jump from a reference span to its exact form field. Test repeated blocks, hidden fields and obsolete revisions. Fall back to the raw occurrence without committing edits. |
 
 ### EDIT-07 Form presets
 
@@ -370,7 +372,7 @@ checks Enter, Raw focus and selection, both F8 directions and Back.
 The full suite passed 2,338 tests. After refining the refresh notice and Back behavior,
 the focused Reference run passed all 64 tests. UI verification was headless.
 
-Excluded: jumping to the form field and canceling outdated scans
+Excluded: jumping to the form field (EDIT-20) and canceling outdated scans
 ([PERF-04](platform-maintenance.md#perf-04-searches)).
 
 ### EDIT-17 Structural similarity
@@ -417,3 +419,246 @@ ran in Avalonia headless mode. No manual desktop check was performed.
   whether the game reads these files itself.
 - **EDIT-15** — decide how to preview many entries, what happens to entries that fail
   validation and how to undo the whole operation.
+
+## Generation and field analysis
+
+| Task | Status | Size | Requires | Outcome |
+| --- | --- | --- | --- | --- |
+| EDIT-21 | Ready | M | EDIT-11 | Extract shared generation logic and randomize `.scl` classes. |
+| EDIT-22 | Ready | M | EDIT-11 | Randomize one `.npc` definition and its optional equipment. |
+| EDIT-23 | Ready | M | EDIT-11 | Generate `.jkb` personalities and legal Force combinations. |
+| EDIT-24 | Ready | S | EDIT-11 | Prototype `.veh` and `.wpn` generation separately. |
+| EDIT-25 | Ready | M | EDIT-11 | Sample abilities and values using preset weights and numeric steps. |
+| EDIT-26 | Blocked | M | EDIT-08, EDIT-25, EDIT-31 | Generate `.mbch` files and link them to an `.mbtc`. |
+| EDIT-27 | Blocked | M | EDIT-21, EDIT-26, EDIT-35 | Generate `.scl` files and link them to a `.team`. |
+| EDIT-28 | Ready | M | — | Compute reusable field distributions for selected entries. |
+| EDIT-29 | Blocked | M | EDIT-28, EDIT-32, EDIT-33 | Compare themes and flag potential scoring changes for review. |
+| EDIT-30 | Blocked | M | EDIT-11, EDIT-28, EDIT-32 | Suggest a field value from peers and available power estimates. |
+| EDIT-31 | Blocked | M | EDIT-07, EDIT-25 | Manage reusable generation presets and starter examples. |
+| EDIT-32 | Ready | M | EDIT-10 | Define overlapping themes with filters and membership overrides. |
+| EDIT-33 | Blocked | M | EDIT-28, EDIT-32 | Explore, compare and export field distributions. |
+| EDIT-34 | Ready | M | EDIT-11 | Separate power profiles by format and preserve existing `.mbch` scoring. |
+| EDIT-35 | Blocked | M | EDIT-21, EDIT-34 | Score siege classes and enforce optional generation caps. |
+| EDIT-36 | Blocked | M | EDIT-22, EDIT-29, EDIT-34 | Estimate combat power per named NPC. |
+| EDIT-37 | Blocked | M | EDIT-29, EDIT-34 | Estimate vehicle power independently of generation support. |
+| EDIT-38 | Blocked | M | FMT-02, EDIT-29, EDIT-34 | Estimate weapon power from effective values. |
+
+A theme selects comparable entries. A generation preset controls sampling.
+A power profile scores the result. Keep each independently usable. A preset
+may reference a saved theme for peer ranges when available. A missing theme
+must be reported before generation. Never compare scores across formats.
+
+### EDIT-21 Siege class generation
+
+- [ ] Extract seeded sampling, bounded retries, preview and revision checks
+  from `ClassRandomizer`. Keep format rules separate and replay existing
+  MBCH fixtures. Other generators can start against the EDIT-11 workflow
+  independently and reuse the shared implementation as it lands.
+- [ ] Offer maximum and starting health and armor, weapons, Force powers,
+  saber styles and class flags. Keep starting values within maxima without
+  changing unselected fields. Preserve omitted defaults.
+- [ ] Test levels 0–5, standalone `0` and `FP_ALL`, impossible constraints,
+  and the strict 4096-byte limit. Use ranges until SCL scoring is available.
+
+### EDIT-22 NPC generation
+
+- [ ] Generate health, reactions, movement and combat settings for the
+  selected definition. Default to preserving identity, appearance, sounds
+  and scripts. Make equipment opt-in and restrict references to compatible
+  assets available in the profile.
+- [ ] Start with ranges and relationship checks. Test two NPCs in one file,
+  missing equipment and unchanged bytes in the other block. Enable a cap
+  only when a dedicated NPC score is available.
+
+### EDIT-23 Bot generation
+
+- [ ] Select combat traits (accuracy, reflexes, turning), personality
+  (camping, saber specialization), weapon weights, Force powers and chat
+  frequency or ability independently. Preserve chat text and attachments.
+- [ ] Reuse the Force editor's rank, side and budget rules to generate legal
+  packed values. Round-trip boundary ranks, reject incompatible choices and
+  verify unselected groups stay unchanged. Keep personality and difficulty
+  independently configurable without a composite JKB score.
+
+### EDIT-24 Vehicle and weapon feasibility
+
+- [ ] Prototype vehicle armor with malfunction thresholds. Assess shields,
+  acceleration, handling and speed while preserving models, animations,
+  sounds and weapon references.
+- [ ] Prototype a bounded weapon value. Assess damage, ammunition, firing
+  intervals and spread. Preserve base references, models, effects, animations
+  and omitted inherited values unless the user selects an override.
+- [ ] Replay one valid and one conflicting synthetic case per format. Record
+  separate feasibility decisions and file implementation tasks for viable
+  formats. Scoring remains useful even if generation is ruled out.
+
+### EDIT-25 Weighted generation
+
+- [ ] Add a versioned preset model and sampler to the existing generator.
+  Support required, excluded and optional abilities, inclusion probabilities,
+  relative weights for choices, values and ranges, and mutually exclusive
+  groups. Zero weight excludes a choice. Reject negative weights, empty
+  required pools and conflicting constraints before sampling.
+- [ ] Extend MBCH coverage to abilities, saber modifiers and ammunition.
+  Support decimal steps such as 0.05 and integer steps such as 10 HP or
+  ammo. Sample valid multiples directly before scoring. For step 10 test
+  83–105 yielding 90 or 100 and 91–99 explaining why no value fits.
+- [ ] Compare a Duelist preset with uniform sampling over fixed seeds.
+  Verify more frequent saber attributes and modifiers, deterministic replay,
+  relationship checks and final cap compliance. Keep profile weights intact.
+
+### EDIT-31 Generation preset editor
+
+- [ ] Reuse form preset management controls with a distinct generation
+  preset type. Create, edit, duplicate, remove, import and export readable
+  versioned JSON at global and game-profile scope. Show the active scope.
+- [ ] Offer editable copies of Duelist, Marksman, Tank and Support. Expose
+  probabilities, weights, steps, ranges and exclusions for supported fields.
+  Preview on a copy and flag incompatible fields before applying.
+- [ ] Round-trip a custom preset and seed across restart. Test invalid JSON,
+  unsupported versions, name collisions, profile switching and cancellation
+  without losing saved presets or changing fixed-value form presets.
+
+### EDIT-26 MBTC rosters
+
+- [ ] Add **Generate classes…** to the team editor. Choose source classes
+  or starter templates, repeat a preset across slots and edit each name,
+  filename, preset and cap. Suggest unique identities and paths.
+- [ ] Derive independent slot seeds from a master seed. Preview files,
+  reference changes, individual estimates and a team total. Reroll one slot
+  without affecting others. Leave automatic team balancing out of scope.
+- [ ] Default to new files. Preflight the entire batch including aliases,
+  paths, revisions, encoding and save checks. Stage writes, publish links
+  only after classes succeed and recover from partial failures. Preserve
+  unrelated slots, subclass links and existing files.
+- [ ] Reopen a team with two different presets. Test cancellation, collisions,
+  stale inputs, impossible caps and a failed second write without leaving
+  partial links or orphaned output.
+
+### EDIT-27 TEAM rosters
+
+- [ ] Reuse the roster editor with SCL presets and caps. Accept slots 1–16,
+  omit subclass controls and require SCL and TEAM sizes below 4096 and
+  2048 bytes respectively. Resolve all generated references before acceptance.
+- [ ] Repeat the batch failure checks with a synthetic TEAM. Reopen slot 16,
+  reject slot 17 and test both exact byte limits.
+
+### EDIT-28 Field statistics
+
+- [ ] Build a read-only service for parsed fields alongside the
+  [asset measurements](asset-authoring.md#asset-17-asset-statistics).
+  Accept all entries of a type, selections, filters, archives, profiles,
+  teams or maps. Group by format and template path. Count repeated block
+  occurrences separately and report distinct entry counts. Default to
+  winners with an explicit option to include shadows.
+- [ ] Report sample size, coverage, missing, invalid, inherited and explicit
+  default counts. Separate authored and effective views where defaults or
+  inheritance are known. Keep unknowns distinct from zero.
+- [ ] Compute numeric mean, median, all modes, range, percentiles, IQR,
+  population variance and standard deviation. Report boolean proportions,
+  enum frequencies, flag combinations and per-flag rates, ability inclusion
+  and levels, and distinct counts and common text or references.
+- [ ] Verify 10, 10, 20, 20 gives mean and median 15, both modes and variance
+  25. Test empty groups, missing versus zero, inherited overrides, repeated
+  fields and duplicate sources without requiring game files.
+
+### EDIT-32 Theme filters
+
+- [ ] Save reusable named filters by format, including equipment, abilities
+  and field conditions. Allow overlapping themes and explicit membership
+  inclusions and exclusions that override filter matches.
+- [ ] Offer editable Duelist, Marksman, Heavy and Force user examples.
+  Reopen saved definitions, test a class matching two themes and verify
+  manual overrides, changed entries and missing references across profiles.
+
+### EDIT-33 Statistics reports
+
+- [ ] Provide a searchable field table, distribution charts, side-by-side
+  theme comparisons and CSV/JSON export. Show selection, coverage, counting
+  rules and authored or effective mode with each report.
+- [ ] Verify exports match the displayed values for overlapping groups,
+  tied modes, empty selections and sparse fields. Count each entry once in
+  a combined selection even if it matches multiple themes.
+
+### EDIT-29 Heuristic review
+
+- [ ] Start with configurable thresholds of 20 valid samples per group,
+  80% coverage, at least two groups, numeric coefficient of variation at
+  most 10% where meaningful and categorical dominance of at least 90%.
+  Flag near-zero means and unsuitable scales for separate review.
+- [ ] Rank stable fields with large differences between themes above fields
+  constant everywhere. Show sample counts, distributions, overlap and
+  defining filter fields so users can spot circular comparisons.
+- [ ] Surface potential new categories, frequent defaults or omissions,
+  outliers, unusual combinations, correlations, possible double-counting
+  and weights worth reviewing where a profile exists. Never change weights
+  automatically. Test noisy, sparse, correlated and theme-specific fixtures.
+
+### EDIT-30 Single-field auto-fill
+
+- [ ] Offer **Typical value**, **Target power** and **Balanced** on supported
+  fields. Use same-format, same-theme peers excluding the current entry and
+  shadows. With insufficient data, explain the gap and offer to broaden
+  selection explicitly. Without scoring, offer Typical value only.
+- [ ] Rank legal values by peer frequency or proximity to the median for
+  Typical value, and by absolute score error for Target power. Default to
+  Balanced when scored, combining both ranks equally. Start with the median
+  peer score under the active format profile and allow a custom target.
+  Respect configured steps when available without requiring a preset.
+- [ ] Score on copies. Preview alternatives, sample count, typical range,
+  rounding, target and estimated before/after scores. Require acceptance.
+  Test changed themes and weights, no legal fit, cancellation and stale
+  previews. Commit only the selected field and verify raw text and grid.
+
+## Format-specific power estimates
+
+Use independent component definitions, defaults, weights and caps for each
+format. Expose each in **Settings → Balance** with a contribution breakdown,
+preview and reset for that format alone. Use the same estimate in the grid,
+generation and auto-fill wherever supported. Label estimates by format and
+report missing inputs. Never substitute another format's score.
+
+### EDIT-34 MBCH power heuristic
+
+- [ ] Dispatch scoring by format and selected entry. Migrate existing
+  `Power` settings to MBCH without changing custom weights, caps, omitted
+  levels, multiplier defaults or scores. Keep point-buy budgets separate.
+- [ ] Test legacy and corrupt settings, per-format reset, unchanged seeded
+  MBCH caps and unsupported formats returning no estimate. Verify profile
+  changes invalidate stale previews without editing game data.
+
+### EDIT-35 SCL power heuristic
+
+- [ ] Define JA-specific weights for health, armor, loadout, Force levels,
+  styles and flags. Account for starting values without counting maximum
+  resources twice. Handle omitted defaults, `0` and `FP_ALL` explicitly.
+- [ ] Enable optional SCL generation caps. Test a hand-calculated score,
+  impossible cap and different MBCH and SCL weights on matching field names.
+
+### EDIT-36 NPC power heuristic
+
+- [ ] Use field analysis to calibrate combat contributions for health,
+  reactions, movement, abilities and equipment. Exclude cosmetic traits.
+  Score each named definition independently and enable NPC generation caps.
+- [ ] Verify two NPCs in one file have independent breakdowns, stronger
+  combat settings change the expected contribution and a missing equipment
+  reference is explained. Test cap rejection without edits.
+
+### EDIT-37 VEH power heuristic
+
+- [ ] Calibrate durability, shields, mobility and armament separately by
+  vehicle role using field analysis. Document units and avoid counting
+  linked weapon contributions twice. Handle unresolved references explicitly.
+- [ ] Compare synthetic vehicles differing in one component. Check zero
+  shields, missing armament and independent tuning without a generator.
+
+### EDIT-38 WPN power heuristic
+
+- [ ] Reuse [FMT-02](format-coverage.md#fmt-02-weapon-damage-estimate) for
+  resolved main-attack damage per second. Keep that metric visible separately
+  from the weighted estimate. Include
+  ammunition economy and spread. Document units, firing modes and how
+  sustained output avoids counting damage and rate twice.
+- [ ] Verify equivalent inherited and explicit values score alike without
+  writing omitted fields. Test missing bases, inheritance cycles, zero
+  intervals and a single override changing only expected contributions.

@@ -86,9 +86,8 @@ Do not assume every fork uses the same lookup order or defaults.
 | R2 | R1 | Add Classic, Rend2 and Vulkan targets shared across model, material and effect previews. Display the active backend and distinguish approximate, unsupported and verified features. | Switch at a paused frame. Preserve camera, pose, time, seed, raw bytes and dirty state. Invalidate target-specific passes without reloading meshes. |
 | R3 | S2, S3, R2 | Register `.mtr` as editable text using shared FA stages. Apply the file selection rules below before indexing material names. Show the selected path and flag definitions hidden by replacement. | Test a cross-PK3 pair, a partial replacement, empty and orphan files, repeated stages and unknown directives. Verify byte-exact round trips and targeted edits. |
 | R4 | R3, S5, 06 | Implement experimental Rend2 lighting, tangent generation and explicit or inferred texture inputs, including on ordinary `.shader` stages. | Rotate the light over mirrored UVs. Check missing maps, degenerate UVs and neutral fallbacks. Flag unmodelled map lighting. |
-| R5 | R2, S7, P2 | Compare Classic and Vulkan game output. Implement only observed shader and particle differences, with settings documented. | Compare matched frames for stage order, glow, alpha and depth. Record identical behaviour where applicable. |
-| R6 | R1 | Prototype a native Vulkan editor backend independently of game targets. Evaluate Avalonia presentation, device selection, shader compilation, depth targets and swapchain lifetime. | Render the 02 mesh on supported hosts. Record Windows, Linux and macOS portability requirements, DPI, resize, device loss, licensing and packaging costs. |
-| R7 | R6, S5 | If viable, implement native Vulkan submission for shared material passes with explicit backend reporting and OpenGL fallback. | Compare identical scenes with the game target held fixed. Exercise missing drivers and failed initialization. Document the decision if deferred. |
+
+Superseded here. [Renderer compatibility](../plans/renderer-compatibility.md#game-renderer-compatibility) owns R5, R6 and R7.
 
 **R1 results** — the recording backend received the crystal mesh, camera
 matrix and material settings. Tests cover unavailable devices, draw failure,

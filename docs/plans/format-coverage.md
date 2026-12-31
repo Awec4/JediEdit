@@ -24,6 +24,19 @@ where a `.wpn` definition takes precedence over `weapons.dat`.
 Task details were checked against `43c0f14` on 29 December 2026 by reading the
 code. Nothing below has been implemented.
 
+### FMT-01 Inherited weapon values
+
+Resolve main attack damage and fire time through the profile winner for each
+`baseweapon` link. Prefer a matching .wpn over weapons.dat. Verify the zero
+sentinel per field before treating zero as inherited. Show the effective value
+and its source beside the authored field and in the grid. Keep the raw token
+and dirty state separate. FMT-02 owns estimates and the settings preview.
+
+Test a three-level chain, a local override, zero, a cycle and a missing base.
+Return an unavailable result for unresolved inheritance. Refresh dependents
+after raw or form edits and winner changes. Browse, focus and switch tabs,
+then compare original bytes. An explicit override changes only the edited field.
+
 ### FMT-02 Weapon damage estimate
 
 Waits for FMT-01, because `damage` and `fireTime` often come from the base weapon and
@@ -145,7 +158,7 @@ Effect playback and Rend2 input fields are covered by the [preview record](../ar
   surfaced).
 - Per-file encoding override for unusual `.dat` files (detection exists; an explicit
   override is not implemented).
-- Validate description-generator output against a broader sample of real files and
+- Validate [DescriptionGenerator](../../Services/DescriptionGenerator.cs) output against a broader sample of real files and
   keep a manual override path.
 
 ## Other `.dat` files referenced by OpenJK

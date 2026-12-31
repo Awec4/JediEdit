@@ -15,19 +15,29 @@ internal static partial class PlanChecker
 
     private const string ArchivePlanPath = "docs/archive/model-viewer-plan.md";
 
-    private sealed record TaskRow(string Id, string Status, string[] Dependencies, string Reason, string Path, int Line);
+    private sealed record TaskRow(string Id, string Status, string Size, string[] Dependencies, string Reason, string Path, int Line);
 
     /// <param name="linkedMarkdown">Files outside <c>docs</c> that links may point into. Only their
     /// headings are read.</param>
     public static IReadOnlyList<string> Check(
         IReadOnlyDictionary<string, string> markdownByPath,
         IReadOnlySet<string> existingPaths,
-        IReadOnlyDictionary<string, string>? linkedMarkdown = null)
+        IReadOnlyDictionary<string, string>? linkedMarkdown = null) =>
+        Check(markdownByPath, existingPaths, linkedMarkdown, out _);
+
+    public static IReadOnlyList<string> Check(
+        IReadOnlyDictionary<string, string> markdownByPath,
+        IReadOnlySet<string> existingPaths,
+        IReadOnlyDictionary<string, string>? linkedMarkdown,
+        out string report)
     {
         var problems = new List<string>();
         var tasks = ParseTasks(markdownByPath, problems);
-        CheckTasks(markdownByPath, tasks, problems);
+        var openSteps = CheckTasks(markdownByPath, tasks, problems);
+        if (markdownByPath.TryGetValue("docs/verification.md", out var ledger))
+            CheckEvidence(ledger, tasks, problems);
         CheckLinks(markdownByPath, existingPaths, linkedMarkdown, problems);
+        report = problems.Count == 0 ? DependencyReport(tasks, openSteps, markdownByPath) : "";
         return problems;
     }
 
@@ -45,7 +55,8 @@ internal static partial class PlanChecker
             {
                 if (IsFence(lines[i]))
                 {
-                    i = SkipFence(lines, i);
+                    // Unlike the for loops, this scanner must advance past the closing fence.
+                    i = SkipFence(lines, i) + 1;
                     continue;
                 }
                 if (!lines[i].TrimStart().StartsWith('|'))
@@ -61,6 +72,7 @@ internal static partial class PlanChecker
                     continue;
                 }
                 int statusCol = Array.IndexOf(header, "Status");
+                int sizeCol = Array.IndexOf(header, "Size");
                 int requiresCol = Array.IndexOf(header, "Requires");
                 int deliverableCol = Array.FindIndex(header, h => h.StartsWith("Deliverable", StringComparison.Ordinal));
                 i++;
@@ -78,7 +90,9 @@ internal static partial class PlanChecker
                                 ? row[deliverableCol]
                                 : string.Join(" | ", row.Skip(Math.Max(statusCol, requiresCol) + 1));
                             // Phase tables have no deliverable column, so a reason can also be in Requires.
-                            tasks.Add(new TaskRow(id, row[statusCol], DependenciesOf(row[requiresCol]),
+                            string size = sizeCol >= 0 && sizeCol < row.Length ? row[sizeCol] : "";
+                            var dependencies = ExpandIds(row[requiresCol]).Distinct(StringComparer.Ordinal).ToArray();
+                            tasks.Add(new TaskRow(id, row[statusCol], size, dependencies,
                                 $"{row[requiresCol]} | {deliverable}", path, i + 1));
                         }
                     }
@@ -89,7 +103,7 @@ internal static partial class PlanChecker
         return tasks;
     }
 
-    private static void CheckTasks(
+    private static HashSet<string> CheckTasks(
         IReadOnlyDictionary<string, string> markdownByPath, List<TaskRow> tasks, List<string> problems)
     {
         var defined = new Dictionary<string, TaskRow>(StringComparer.Ordinal);
@@ -108,13 +122,17 @@ internal static partial class PlanChecker
         var openSteps = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (path, text) in markdownByPath.Where(p => p.Key.StartsWith("docs/plans/", StringComparison.Ordinal)))
         {
-            foreach (Match match in BoldId().Matches(text))
+            foreach (Match match in StepId().Matches(text))
                 known.Add(match.Groups[1].Value);
             foreach (Match match in OpenStep().Matches(text))
                 openSteps.Add(match.Groups[1].Value);
         }
         foreach (var id in ArchiveIds(markdownByPath))
+        {
+            if (defined.ContainsKey(id))
+                problems.Add($"Duplicate task ID {id} in {ArchivePlanPath} and {defined[id].Path}");
             known.Add(id);
+        }
 
         foreach (var task in tasks)
         {
@@ -132,6 +150,10 @@ internal static partial class PlanChecker
         }
 
         problems.AddRange(FindCycles(defined));
+        CheckReferences(markdownByPath, defined, known, problems);
+        if (markdownByPath.TryGetValue(Roadmap, out var roadmap))
+            CheckRoadmap(roadmap, defined, problems);
+        return openSteps;
     }
 
     private static bool HasReason(string text) =>
@@ -176,7 +198,7 @@ internal static partial class PlanChecker
 
     private static bool IsNumeric(string dep) => dep.All(char.IsDigit);
 
-    private static string[] DependenciesOf(string cell)
+    private static List<string> ExpandIds(string cell)
     {
         var text = MarkdownLink().Replace(cell, "$1");
         var deps = new List<string>();
@@ -204,7 +226,7 @@ internal static partial class PlanChecker
             deps.Add(m.Value);
         foreach (Match m in BareId().Matches(rest))
             deps.Add(m.Value);
-        return deps.Distinct(StringComparer.Ordinal).ToArray();
+        return deps;
     }
 
     private static HashSet<string> ArchiveIds(IReadOnlyDictionary<string, string> markdownByPath)
@@ -417,8 +439,8 @@ internal static partial class PlanChecker
     [GeneratedRegex(@"^#{1,6}\s+(.*?)\s*#*\s*$")]
     private static partial Regex Heading();
 
-    [GeneratedRegex(@"\*\*([A-Z]+-\d+(?:\.\d+)?)\*\*")]
-    private static partial Regex BoldId();
+    [GeneratedRegex(@"^\s*[-*] \[[ xX]\] \*\*([A-Z]+-\d+\.\d+)\*\*", RegexOptions.Multiline)]
+    private static partial Regex StepId();
 
     [GeneratedRegex(@"^\s*[-*] \[ \] \*\*([A-Z]+-\d+(?:\.\d+)?)\*\*", RegexOptions.Multiline)]
     private static partial Regex OpenStep();

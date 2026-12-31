@@ -19,7 +19,7 @@ primitive, test a change in context and compare it with the original view.
    to its source. Follow with [cross-preview checks](#cross-preview-checks).
 5. Use the [player model workflow](player-model-workflow.md) for model
    interchange, reference overlays, pose diagnostics, skins and automation.
-   MV-72 can use the shipped MV-44 capture path immediately.
+   CAP-06 extracts the offscreen host from MV-44 before MV-72 adapts MCP sessions.
 
 Keep temporary controls in the model preview and share them between the tab
 and detached window. Start with the [current preview defaults](../user-guide.md#3d-preview).
@@ -31,6 +31,22 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 
 ## Model inspection
 
+MV-01–51 cover GLM where skeletal features are specified. Preserve MD3
+geometry, tags and frame interpolation in shared controls. Test a static MD3
+and a multi-frame MD3, hiding unsupported GLA and bone actions.
+
+### MV-01 Model tree
+
+Search and select the exact node in a synthetic hierarchy with repeated names.
+Verify keyboard traversal and the highlight after animation advances.
+
+### MV-02 Detail levels
+
+Switch levels on a posed two-level fixture, then corrupt the second level.
+Keep the previous pose and explain the failure.
+
+### Inspection tasks
+
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MV-01 | Ready | M | — | Expose a searchable, keyboard-navigable GLM tree in the model pane. Show surface parentage, bones, tags, counts and references. Highlight the selected surface, bone or bolt on the animated pose. Test duplicate names under different parents, hidden nodes and clearing selection on replacement. |
@@ -40,10 +56,16 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 | MV-05 | Blocked | M | MV-01, MV-02 | Add wireframe, posed vertex normals, vertex and triangle indices and actual tag triangles. Limit dense labels to the selected surface. Verify indices against a tiny known mesh before and after an LOD change. |
 | MV-06 | Blocked | M | MV-05 | Show surface bone references and per-vertex influences. Highlight vertices affected by the selected bone with an adjustable weight threshold. Test known two-bone weights, equality at the cutoff and a moving joint. |
 | MV-07 | Blocked | M | MV-05 | Offer forced-white textures, forced two-sided drawing and an experimental crack overlay. Flag candidate gaps and surfaces unsuitable for shadow volumes using edge adjacency. Test a closed mesh, an open edge, split UV seams and non-manifold edges. Explain false positives and restore original culling. |
-| MV-08 | Blocked | M | MV-01 | Draw axes, origin, posed dimensions, height ruler and a fixed or snapped floor. Measure joint distances and compare limb-to-height ratios in bind pose with a reference skeleton. Test a translated pose, a shorter leg, a missing joint and equipment excluded from floor placement and measurements. |
+| MV-08 | Blocked | M | MV-01 | Draw axes, origin, posed dimensions, height ruler and a fixed or snapped floor. MV-60 adds skeleton comparisons. Test a translated pose and equipment excluded from floor placement and measurements. |
 | MV-09 | Blocked | S | MV-08 | Add background colour, field of view including 10°, 80° and 90°, and camera reset. Verify framing and floor alignment across resize, extreme zoom and switching between the tab and window. |
 
 ## Animation and events
+
+### MV-10 Pose stepping
+
+Compare a fractional time with the preceding exact frame and restore authored timing.
+
+### Animation and events tasks
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
@@ -77,20 +99,26 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 | --- | --- | --- | --- | --- |
 | MV-23 | Done | M | — | Render a transparent offscreen frame and offer PNG export and clipboard copy with optional overlay suppression. Test orientation, alpha at hair edges, glow, DPI and identical pixels for both outputs. Confirm file replacement, write atomically and handle cancelled saves or unavailable clipboard without changing the viewport. |
 | MV-24 | Blocked | S | MV-23, MV-27 | Add always-on-top to the detached window, distinguish recent models by parent folder and expose viewer shortcuts within viewport focus. Verify window reopen, unsupported hosts and that text copy and search still work in editors. |
-| MV-25 | Blocked | L | MV-03, MV-04, MV-09, MV-13, MV-16, MV-17, MV-19 | Automatically restore camera, LOD, skin parts, visibility, entity colour, animation tracks, frame, equipment tree and saber settings per profile and model. Support explicit save, load and reset of local scenes. Test two same-named models, changed winners, missing children and malformed or newer state. |
+| MV-25 | Blocked | L | CAP-04, MV-03, MV-04, MV-09, MV-13, MV-16, MV-17, MV-19 | Automatically restore camera, LOD, skin parts, visibility, entity colour, animation tracks, frame, equipment tree and saber settings per profile and model. Support explicit save, load and reset of local scenes. Test two same-named models, changed winners, missing children and malformed or newer state. |
 | MV-26 | Blocked | M | MV-06, MV-07, MV-14, MV-18, MV-20, MV-21, MV-22, MV-24, MV-25 | Run the combined workflow below. Record results for each task, platform limitations and remaining visual discrepancies. Link evidence before marking the workflow complete. |
 
 ### Scene storage
 
-For MV-25, first round-trip a versioned local scene using stable asset keys
-and revision data. Then add automatic restore after model resolution, with
-bounded attachment depth and a warning for each skipped override. Never
-silently reapply stale indices to a changed mesh. Keep local paths out of
-shared files. Reuse the scene representation for future named presets.
-[CAP-02 and CAP-04](renderer-compatibility.md#game-renderer-compatibility)
-retain ownership of matched game comparisons and batch preset replay.
+Extend the CAP-04 local record for MV-25. Bound attachment depth, warn for
+skipped overrides and never restore stale mesh indices. Keep paths local.
+[CAP-05](renderer-compatibility.md#game-renderer-compatibility) owns batch replay.
 
 ## Shared preview tools
+
+### MV-27 Detached model preview
+
+Open the active pose with the currently supported single attachment and skin. Leave equipment trees to MV-15 and part skins to MV-04.
+
+### MV-28 Warning navigation
+
+Test a skipped pass and two same-name primitives. A stale warning must explain why navigation failed.
+
+### Shared preview tools tasks
 
 The [separate window](../user-guide.md#preview-window) currently follows
 effects and materials only. A pinned effect still picks up material edits.
@@ -100,14 +128,14 @@ for compact layouts and keyboard access.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| MV-27 | Ready | M | — | Enable Open in window and Pin for models in PreviewPane and PreviewWindow. Preserve pose, equipment, skin and camera on opening. Test changing rows while pinned, closing during a load and clearing the pin on profile switch. Avoid double playback and duplicate GPU ownership. |
+| MV-27 | Ready | M | — | Enable Open in window and Pin for models in PreviewPane and PreviewWindow. Preserve pose, current attachment, active skin and camera on opening. Test changing rows while pinned, closing during a load and clearing the pin on profile switch. Avoid double playback and duplicate GPU ownership. |
 | MV-28 | Ready | M | — | Link a preview warning to the offending shader stage or effect primitive in the form and its raw span. Preserve source identity through skipped passes and nested effects. Test repeated names, reordered blocks and stale or missing targets. Never jump to a different occurrence or commit an edit on navigation. |
 | MV-31 | Blocked | M | MV-23, MV-27 | Extend transparent PNG and clipboard capture to EffectPlayer and MaterialPlayer. Freeze the current sample during readback. Verify repeatable pixels at a fixed seed and time, including additive particles, cutouts, optional floor and hidden controls. Resume only if previously playing. |
 | MV-32 | Blocked | M | MV-31 | Add a frozen reference image and draggable before/after divider for all three previews. Hold camera, viewport, time, light and seed fixed for the live side while editing. Test shader edits under a pinned effect, resize, reset and profile change. Label a mismatched view and allow recapture. |
 | MV-33 | Blocked | M | MV-01 | Pick a visible posed triangle in the viewport and reveal its surface, skin mapping, shader and winning texture source. Offer the same path from the tree. Test overlapping surfaces, hidden meshes, missing textures and switching LOD without reusing a stale hit. |
 
-MV-32 compares one captured frame during editing. [CAP-04](renderer-compatibility.md#game-renderer-compatibility)
-owns saved presets and batch replay. Leave backend confidence to CAP-03.
+MV-32 compares one captured frame during editing. [CAP-04](renderer-compatibility.md#cap-04-local-view-presets)
+owns saved presets and CAP-05 owns batch replay. Leave backend confidence to CAP-03.
 
 ## Player model checks
 
@@ -120,7 +148,7 @@ textures, animations and PK3s for the checks below so no game files are needed.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MV-44 | Done | M | MV-23 | Extend the screenshot tool to render a textured GLM to PNG without opening the editor. Accept a profile, model path, skin, exact GLA frame, camera angles, output size and transparent background. Verify a known pose, skin colour and alpha. Report missing assets, invalid frames or unavailable rendering instead of silently returning the untextured thumbnail. |
-| MV-45 | Blocked | M | MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-04 preset groups through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name and generate an optional contact sheet labelled by clip, frame and view. Test a changed coat at the raised knee and preserve cell order when a missing skin or fallback frame needs a warning. Keep preset storage and batch replay in CAP-04. |
+| MV-45 | Blocked | M | MV-44, [CAP-05](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-05 replay through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name and test a changed coat at the raised knee. MV-65 adds contact sheets. |
 | MV-46 | Blocked | M | MV-33 | Show the picked triangle and its three UV coordinates over the winning texture atlas. Highlight the matching corners on the posed mesh. Test a seam with shared positions and different UVs, a triangle sampling a background patch and a missing texture. Refresh the overlay on skin or LOD changes. |
 | MV-47 | Blocked | S | MV-06 | Add a continuous heat map and numeric legend to the selected bone's influence view. Verify zero, half and full weights on a coat spanning two moving legs. Keep the colours tied to vertex weights while scrubbing and restore normal materials on exit. |
 | MV-48 | Blocked | S | MV-01 | Draw labelled local X, Y and Z axes at the selected bolt before attaching equipment. Verify origin and orientation against the attachment transform for both hands across two poses. Clear the axes when the bolt disappears and warn on a degenerate bolt triangle. |
@@ -131,7 +159,9 @@ textures, animations and PK3s for the checks below so no game files are needed.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MV-50 | Ready | M | — | Add **Validate model** to the asset browser and preview. Reuse the GLM and GLA readers for loose, archived and staged bytes. Check every LOD, hierarchy, geometry ranges, weights and animation compatibility before rendering or exporting. Report the member, field, byte offset, observed value and expected bounds. Test corrupt hierarchy, LOD and end offsets independently, a truncated mesh and a bad later frame. A valid model must still open after each failure. |
-| MV-51 | Blocked | M | MV-50, MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Compare two model revisions side by side in JediEdit. Select a source and a staged or rebuilt candidate, replay a named pose group and export paired PNGs with a local comparison page. Test opposite running strides, a side view of the beard and a close view of the forehead. Verify unchanged inputs give identical pixels and a changed model cannot shift the camera fit. |
+| MV-51 | Blocked | M | MV-50, MV-44, [CAP-05](renderer-compatibility.md#game-renderer-compatibility) | Compare two model revisions side by side in JediEdit. Select a source and a staged or rebuilt candidate, replay a named pose group and export paired PNGs with a local comparison page. Test opposite running strides, a side view of the beard and a close view of the forehead. Verify unchanged inputs give identical pixels and a changed model cannot shift the camera fit. |
+
+#### MV-50 Binary validation
 
 MV-50 covers binary integrity. MV-49 owns the skin and package inventory.
 Use one validation result in the app and screenshot tool. Keep the last valid
@@ -140,15 +170,11 @@ nonzero exit code with the same detail on the command line. Test missing
 assets and unavailable graphics without a crash dialog or partial output.
 Binary checks must work without a GPU.
 
-Expose MV-50 diagnostics as versioned JSON in the CLI and MCP. Include stable
-codes, severity, member, field, offset and expected and actual values where
-available. MV-49 adds skin and dependency findings to the same report.
-Compare both interfaces on a malformed LOD and a missing portrait. Verify
-that binary validation works independently of package inspection.
+MV-75 adds machine-readable reports and the missing portrait case after MV-49.
 
-For MV-51, synchronize orbit, zoom and frame scrubbing across the two live
-views. Test that rotating one view updates the other without refitting either
-model. Use the preset storage and replay logic from CAP-04. MV-45 owns
+#### MV-51 Revision comparison
+
+Use CAP-05 replay for paired views. MV-58 adds live synchronization. MV-45 owns
 command-line access. Keep frame, skin, renderer, lighting, camera, crop and
 pixel dimensions fixed for each pair. Resolve the two packages independently,
 including archives with identical filenames. Identify shared profile assets
@@ -161,6 +187,12 @@ See [player model authoring](asset-authoring.md#player-model-authoring)
 for editable GLB export, mesh changes and rebuilding a PK3.
 
 ## Effect inspection
+
+### MV-29 Effect timeline
+
+Step across a loop at a fixed seed and check that equal timestamps retain primitive order.
+
+### Effect inspection tasks
 
 Build on [existing playback](../user-guide.md#effects), including Solo,
 Repeat, Seed and floor impacts. Read the same sampled events that feed
@@ -178,6 +210,12 @@ the renderer. Inspection must not draw fresh random values or change the
 | MV-39 | Proposed | M | MV-35 | Evaluate wind and paper motion against measured trajectories before selecting a simulation step. Require reproducible scrubbing across playback rates and clearly label any approximation. |
 
 ## Shader inspection
+
+### MV-30 Stage inspection
+
+Mute a depth-writing stage and verify that restoring it reproduces the original composite.
+
+### Shader inspection tasks
 
 The [material player](../user-guide.md#form-tab) already offers Solo, 2× UVs,
 glow and a model in a fixed pose. Solo changes equal-depth testing for
@@ -219,7 +257,8 @@ in the running poses. All six PNGs matched the decoded pixels from Avalonia's
 headless clipboard. In a Windows OpenGL ES 3.0 viewport, two clean 500 × 500
 captures were byte-identical and enabling a synthetic marker changed 1,112
 pixels. Missing skin, missing GLA and frame 99999 failed explicitly.
-Native clipboard integration and Linux/macOS rendering remain unverified.
+At acceptance, native clipboard integration and Linux/macOS rendering were unverified.
+[PLAT-08](platform-maintenance.md#platform-decisions) tracks those checks.
 
 Follow the [definition of done](README.md#definition-of-done) for every task.
 Use synthetic ModelFixtures, temporary loose files and PK3s, TestApp and

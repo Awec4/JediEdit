@@ -1,0 +1,27 @@
+# Verification by build and platform
+
+Keep this ledger for manual checks and reviewed results worth retaining.
+[Automated runs](../tools/README.md#verification-history) have separate records
+for each invocation. A result applies only to the named build, platform,
+runtime and check. For a release, match the exact commit and environment.
+Treat an absent match as unverified. Never infer live accessibility, native
+clipboard, graphics or game behavior from headless tests.
+
+Append one row per combination below. Use a Git commit for Passed or Failed,
+and give each repeat a distinct check name or run number. Link the observation
+in the owning plan or a published run. Keep private fixtures and machine paths
+out of the ledger. Use Historical when the tested revision was never recorded.
+Skipped and Unverified indicate gaps. Every result except Passed needs a
+follow-up task. Keep older evidence when newer builds pass.
+
+| Task | Build | Platform | Runtime or backend | Check | Result | Evidence | Follow-up |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PLAT-05 | 43c0f14 | Linux | .NET 10 | Initial Linux suite | Failed | [Five failures and fixes](plans/platform-maintenance.md#plat-05-test-environments) | PLAT-06 |
+| PLAT-05 | unknown | Windows 10 | .NET 10 | Synthetic and corpus suites | Historical | [1,823 synthetic and 8 corpus passes](plans/platform-maintenance.md#plat-05-test-environments) | PLAT-06 |
+| PLAT-05 | unknown | Ubuntu 26.04 | WSL 2 | Synthetic suite | Historical | [1,823 passes](plans/platform-maintenance.md#plat-05-test-environments) | PLAT-06 |
+| PLAT-05 | unknown | Ubuntu 26.04 | WSL 2 | Corpus suite | Skipped | [Eight skips without game files](plans/platform-maintenance.md#plat-05-test-environments) | PLAT-06 |
+| MV-44 | unknown | Windows | ANGLE | Textured GLM export | Historical | [Six transparent PNGs](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
+| MV-23 | unknown | Windows | Native clipboard | Image transfer | Unverified | [Headless clipboard only](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
+| MV-44 | unknown | Linux | Offscreen GL | Textured GLM export | Unverified | [Platform gap](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
+| MV-44 | unknown | macOS | Offscreen GL | Textured GLM export | Unverified | [Platform gap](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
+| EDIT-04 | unknown | Windows | Screen reader | Live announcements | Unverified | [Manual checks outstanding](plans/platform-maintenance.md#platform-decisions) | PLAT-07 |

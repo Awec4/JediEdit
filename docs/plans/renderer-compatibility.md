@@ -13,9 +13,11 @@ See [preview architecture](../preview-architecture.md) and [screen layouts](../u
 | --- | --- | --- | --- | --- |
 | R5 | Proposed | M | R2, S7, P2 | Compare Classic and Vulkan game output. Implement only observed shader and particle differences, with settings documented. Compare matched frames for stage order, glow, alpha and depth. Record identical behaviour where applicable. |
 | CAP-01 | Proposed | M | R3, R4 | Check Rend2 pass order, glow, alpha cutouts and HDR fog against matched game frames. |
-| CAP-02 | Proposed | M | 10–13, C1–C3 | Check poses against ModView, then grips, blade color and combined effects against game captures. Record platform gaps. |
+| CAP-02 | Proposed | M | [archived steps 10–13](../archive/model-viewer-plan.md#10-evaluate-and-display-skeletal-poses-05-08-09), [C1–C3](../archive/model-viewer-plan.md#combined-previews) | Check poses against ModView, then grips, blade color and combined effects against game captures. Record platform gaps. |
 | CAP-03 | Proposed | S | — | Expose preview confidence beside the playback controls: game target, actual backend and fallback reason, copyable by the user. Simulate failed initialization and verify that editing and retry remain available. |
-| CAP-04 | Proposed | M | CAP-02 | Save local view presets for camera, frame, seed, target and selected material, restored on the same asset revision with a warning when a skin or attachment is missing; changing presets must never mark a game document dirty. Let a group of presets be rendered again after a package change and highlight new fallback rendering. [AUD-13](platform-maintenance.md#aud-13-pinned-winners) checks changed winners and missing references without rendering. Keep machine-specific paths local. |
+| CAP-04 | Ready | M | — | Save and restore named local view presets. See [storage checks](#cap-04-local-view-presets). |
+| CAP-05 | Blocked | M | CAP-04, MV-44 | Replay a preset group against a selected revision. Preserve order, report missing inputs per view and flag newly substituted materials or fallback rendering after a rebuild. Compare two runs on the same backend. |
+| CAP-06 | Ready | M | MV-44 | Share offscreen GL capture between tools. See [context checks](#cap-06-offscreen-capture). |
 | R6 | Deferred | M | R1 | Prototype a native Vulkan editor backend independently of game targets. Evaluate Avalonia presentation, device selection, shader compilation, depth targets and swapchain lifetime. Render the 02 mesh on supported hosts. Record Windows, Linux and macOS portability requirements, DPI, resize, device loss, licensing and packaging costs. |
 | R7 | Blocked | L | R6, S5 | If viable, implement native Vulkan submission for shared material passes with explicit backend reporting and OpenGL fallback. Compare identical scenes with the game target held fixed. Exercise missing drivers and failed initialization. Document the decision if deferred. |
 
@@ -26,6 +28,33 @@ Keep synthetic regressions runnable without game files. Record manual capture ga
 
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.
+
+### CAP-04 Local view presets
+
+Store camera, exact frame, seed, target, material and optional skin and attachment
+keys under a versioned profile, asset and revision identity. Round-trip two named
+views and a group in a temporary directory. Test same-name assets, missing parts,
+a changed revision, malformed data and a newer schema. Require explicit review
+before rebinding. Preserve the prior file on failed atomic replacement. Switching
+presets leaves documents clean. MV-25 extends this record with automatic scene
+restore. CAP-05 owns replay, CAP-02 owns game evidence and AUD-13 checks winners.
+
+### CAP-06 Offscreen capture
+
+Extract context creation and teardown from [ModelShot](../../tools/Screenshots/ModelShot.cs)
+behind a shared capture interface. Keep Windows EGL symbol loading platform-specific.
+Reuse [ModelCapture](../../Rendering/ModelCapture.cs) for preparation. Bound dimensions
+and concurrent work before allocation. Test cancellation, thread ownership, cleanup
+after initialization failure and a successful retry with a fake context. Compare
+a synthetic textured PNG before and after extraction on an available backend.
+Record unavailable platforms under PLAT-08.
+
+Use the same two-joint test model in CAP-06 and MV-72. Include two source
+archives with identical virtual paths but visibly different skin colors.
+After changing the winner, compare the resolved member and revision before
+checking pixels. A stale session must fail even if the old texture is cached.
+Use the same renderer for exact comparisons and record backend differences
+separately.
 
 ## Release checks
 

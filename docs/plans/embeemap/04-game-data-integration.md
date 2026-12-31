@@ -22,12 +22,24 @@ Requires phases 2 and 3 for the embedded flow. Test conversion independently.
 - [ ] **MAP-04.05** Add standalone export and CLI/MCP snapshot tests. Report fields that
   cannot survive conversion and prevent silent lossy saves.
 
-**Exit check.** Migrate and reopen twice without duplicate teams. Edit a roster
+**Migration check.** Migrate and reopen twice without duplicate teams. Edit a roster
 from both views, undo and verify the same class order. Confirm clean browsing
 and unrelated edits preserve authored bytes. Test conflicting raw edits and
 the team file byte limit using encoded output.
 
 ## Map entity and weather files
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| ENT-01 | Ready | M | — | Register the standalone .ent form and preserve reference discovery. See [acceptance](#ent-01-standalone-entity-form). |
+
+### ENT-01 Standalone entity form
+
+ENT-01 owns MAP-04.06–11 and the standalone tests in MAP-04.14.
+Use synthetic files for unknown keys, duplicate keys, malformed limits, a
+single edited value and a byte-identical browse. Record mod-specific checks
+separately. Keep unverified limits advisory. MAP-04.12 uses ASSET-41 and
+MAP-04.13 remains an integration step.
 
 Keep MAP-04.07 and MAP-04.11 in the same change so template registration
 cannot disable reference discovery. Include the unknown-key policy from
@@ -57,6 +69,8 @@ still reads the BSP. The editor already loads these files as raw text. [Referenc
   exists, so the reference tests must cover the change. Compare NPC, effect and
   SWGL weapon results before and after registration instead of trusting the
   word scan to agree.
+### Integrated exports and weather
+
 - [ ] **MAP-04.12** Export the entity lump of a BSP to a new `.ent` file. Few maps ship one:
   the sample has 78 BSPs and a single `.ent`.
 - [ ] **MAP-04.13** In an integrated project, keep the map document authoritative for entities.
@@ -74,5 +88,5 @@ Weather itself is set by `fx_rain`, `fx_snow` and `fx_wind` entities.
 - [ ] **MAP-04.16** Check whether changing zones through an `.ent` leaves a cache whose checksum
   still matches. If so, warn that the `.weather` file must be deleted.
 
-**Exit check.** Export the entities of a BSP, edit one in the form and confirm
+**Exit check.** Pass the migration check above. Export the entities of a BSP, edit one in the form and confirm
 that the game loads the change. Untouched entities keep their bytes.

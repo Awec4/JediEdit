@@ -19,7 +19,8 @@
   Inventory Tauri calls starting with `src/lib/tauriActions.ts`. Measure
   startup, frame times and memory against standalone on the same scene.
   Test GPU rendering, pointer capture, keyboard focus, DPI, resize, menus,
-  tab suspension and recovery after a renderer crash.
+  tab suspension and recovery after a renderer crash. Record a separate
+  embed or retain-linked decision. Only an approved host unlocks MAP-03.
 
 **Exit check.** Reopen the project from a different folder, rebuild and
 play the fixture. Record measurements and decide whether to embed, change

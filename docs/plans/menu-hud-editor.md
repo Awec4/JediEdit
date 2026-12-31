@@ -30,9 +30,15 @@ installation, existing UI editor or renderer should be required for this test.
 | MENU-08 | Proposed | M | MENU-01 | Resolve manifests and includes. Test cycles, shadowing and repeated loads. |
 | MENU-09 | Proposed | M | MENU-08 | Trace preprocessor origins and reject ambiguous edits. |
 | MENU-10 | Proposed | M | MENU-02, MENU-09 | Diagnose scripts without executing commands. Verify unknown actions remain intact. |
-| MENU-11 | Proposed | L | MENU-07, MENU-09 | Expand resource previews and menu creation. Reopen a new menu with its references. |
+| MENU-11 | Proposed | L | MENU-07, MENU-09, ASSET-43 | Expand resource previews and menu creation. Undo and redo staged creation, then reopen a new menu with its references. |
 
 The first milestone uses a standalone HUD with literal coordinates. Manifest support can proceed independently. Apply the detailed requirements below as their corresponding tasks land.
+
+### MENU-01 Register menu files
+
+Check the format selector, extension filters and raw editor with a loose HUD
+and a same-name archive member. Preserve comments, scripts, BOM and line
+endings through browse and copy. Leave structured parsing to MENU-02.
 
 ## Learn the dialects
 

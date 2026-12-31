@@ -14,6 +14,9 @@ Keep the dependency migration separate from optional UI changes.
 | PLAT-03 | Deferred | M | — | Test themed controls for keyboard focus, contrast and layout across supported scales. |
 | PLAT-04 | Done | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
 | PLAT-05 | Done | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
+| PLAT-06 | Proposed | S | PLAT-01, PLAT-05 | Record hosted CI run links, SDK, OS, test discovery and outcomes for the migrated suite. Investigate skipped or missing tests against local results. |
+| PLAT-07 | Proposed | M | EDIT-02, EDIT-04, EDIT-05, EDIT-06 | Verify live screen-reader announcements for navigation, selection, sorting, errors and focus return. Record reader, OS, steps and observed speech including a keyboard-only retry. |
+| PLAT-08 | Proposed | M | MV-23, MV-44 | Verify Linux and macOS offscreen capture and native clipboard separately. Record backend, display server, driver and unsupported paths. Compare pose, alpha and orientation with a synthetic fixture and test unavailable GL. Repeat for CAP-06 when available. |
 
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
   paid `AvaloniaUI.DiagnosticsSupport` package is optional and not currently used.
@@ -54,7 +57,7 @@ Avalonia themselves, so no adapter is needed.
 
 Excluded: Microsoft Testing Platform. The helpers read VSTest reports.
 
-Remaining gap: the changed CI job has not run on GitHub yet.
+At acceptance the hosted job was unverified. PLAT-06 tracks that evidence.
 
 ### PLAT-04 Plan checker
 
@@ -76,11 +79,35 @@ unticked sub-step, and anchors into Markdown files outside `docs` are checked to
   The same allowance covers its numbered steps, such as `10–13` in CAP-02, and EmBeeMap
   sub-steps such as MAP-01.01.
 - [x] Test each report with a small synthetic plan, then the real plans. The real plans
-  passed unchanged: 112 tasks, no repeated IDs, unknown statuses or dependencies, cycles,
+  passed unchanged at the original PLAT-04 review with 112 tasks, no repeated IDs, unknown statuses or dependencies, cycles,
   Ready tasks with unfinished dependencies, Blocked tasks without a reason, or broken
   links or anchors.
 
-Excluded: checking whether a task is really done.
+The [roadmap checks](../../JediEdit.Tests/Support/PlanChecker.Roadmap.cs)
+also reconcile active status lists, Ready counts, sizes, owners and headings.
+They flag numbering gaps, undefined mentions, direct prose dependencies and
+reused viewer archive IDs. See [authoring conventions](README.md#keeping-the-roadmap-in-sync).
+
+At the 31 December 2026 review, 278 rows reconciled with 26 Ready tasks.
+All 29 checker tests and the full 2,402-test suite passed locally with no
+skips. Regression cases include a repeated ID inside one roadmap link and
+an example ending at the final line, which previously stalled table scanning.
+
+Reviewers still judge whether acceptance evidence supports Done. For each
+platform record the tested build, operating system, runtime or backend,
+fixture, expected and observed result and any follow-up ID. A skipped
+check provides no positive evidence for that platform.
+
+The [dependency report](README.md#keeping-the-roadmap-in-sync) and
+[verification ledger](../verification.md) were checked on a modified
+checkout based on `7e0396b` on Windows 10 x64 with SDK 10.0.405.
+The Debug suite passed 2,404 tests with zero skips. Release passed the
+31 plan checks with corpus discovery disabled. Helper probes covered
+skips, crashes, missing reports and build filtering. The generated report
+ranked MV-01 first with six direct dependents across 288 task rows.
+These local runs leave hosted verification open under PLAT-06. Compare the
+Windows and Linux [run records](../../tools/README.md#verification-history)
+for the same commit and check the skip counts before closing it.
 
 ### PLAT-05 Test environments
 
@@ -104,7 +131,7 @@ The others assumed a `C:\` path or that an open handle stops a file from being r
 | Windows 10, corpus | 8 | 0 | 0 |
 | Ubuntu 26.04 in WSL 2, without game files | 1,823 | 0 | 8 |
 
-Remaining gaps: the changed CI job has not run on GitHub yet, and the real window and GPU were not
+At acceptance the hosted job was unverified (PLAT-06). The real window and GPU were not
 checked on Linux.
 
 ## Performance follow-ups
@@ -295,7 +322,7 @@ failure while an unknown I/O error keeps its host path private.
 | AUD-05 | Done | M | — | Generate a field reference and check that it is current. See [details](#aud-05-generated-field-reference). |
 | AUD-06 | Done | M | — | Preview and apply safe fixes across files. See [details](#aud-06-batch-fixes). |
 | AUD-07 | Done | M | — | Keep loading a PK3 when one member cannot be read. See [details](#aud-07-unreadable-members). |
-| AUD-08 | Done | M | — | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
+| AUD-08 | Done | M | AUD-16 | Check files and list winners from the command line. See [details](#aud-08-command-line-checks). |
 | AUD-09 | Done | M | — | Let MCP clients find references and see why a file wins. See [details](#aud-09-mcp-references-and-winners). |
 | AUD-10 | Done | M | — | Check limits that are only described in text. See [details](#aud-10-described-limits). |
 | AUD-11 | Done | M | — | Find the package behind a conflict by testing subsets. See [details](#aud-11-conflict-search). |

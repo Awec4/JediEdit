@@ -29,7 +29,16 @@ jobs:
         run: dotnet build JediEdit.sln --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test JediEdit.sln --configuration Release --no-build --logger "console;verbosity=normal"
+        run: ./tools/test.ps1 -Full -Configuration Release
+
+      - name: Keep verification and dependencies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-windows-${{ github.run_attempt }}
+          path: |
+            obj/agent/verification/*.json
+            obj/agent/dependencies.md
 
   # A case-sensitive file system, where archive paths and file locks also behave differently.
   test-linux:
@@ -45,4 +54,14 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Test (Linux)
-        run: dotnet test JediEdit.sln --configuration Release --logger "console;verbosity=normal"
+        shell: pwsh
+        run: ./tools/test.ps1 -Full -Configuration Release
+
+      - name: Keep verification and dependencies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-linux-${{ github.run_attempt }}
+          path: |
+            obj/agent/verification/*.json
+            obj/agent/dependencies.md
