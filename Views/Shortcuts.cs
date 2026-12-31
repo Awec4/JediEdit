@@ -82,6 +82,7 @@ public static class Shortcuts
         new(Focused, "Up / Down", "File list: select another file"),
         new(Focused, "Menu key / Shift+F10", "Open the file menu, including Show similar entries. Esc restores the previous list."),
         new(Focused, "Enter", "Sort button: choose a column and direction"),
+        new(Focused, "Enter on Columns", "Tab to a column. Space toggles visibility. Enter moves or resets."),
         new(Focused, "Alt+Down / F4", "Dropdown: show every option"),
         new(Focused, "Left / Right", "Pane divider: resize the panes"),
         new(Focused, "Enter on ≡", "Subclass handle: move it to another class"),

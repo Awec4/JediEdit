@@ -15,6 +15,23 @@ public sealed class ProfileSettings
     public string? GameDirectory { get; set; }
     public List<string> Pk3Paths { get; set; } = new();
     public List<string> LoosePaths { get; set; } = new();
+    public Dictionary<string, GridColumnLayout> ColumnLayouts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    internal Dictionary<string, GridColumnLayout> CopyLayouts()
+    {
+        var layouts = new Dictionary<string, GridColumnLayout>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (tab, layout) in ColumnLayouts ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(tab) && layout != null) layouts[tab] = layout.Resolve([]);
+        }
+        return layouts;
+    }
+
+    internal void Normalize()
+    {
+        NormalizePaths();
+        ColumnLayouts = CopyLayouts();
+    }
 
     internal static StringComparer PathComparer { get; } = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -45,7 +62,7 @@ public static class ProfileStore
     {
         var profiles = System.Text.Json.JsonSerializer.Deserialize<List<ProfileSettings>>(
             File.ReadAllText(path ?? StorePath)) ?? throw new InvalidDataException("Empty profile store.");
-        foreach (var profile in profiles) profile.NormalizePaths();
+        foreach (var profile in profiles) profile.Normalize();
         return profiles;
     }
 
@@ -54,7 +71,7 @@ public static class ProfileStore
     public static List<ProfileSettings> Load(out string? problem) =>
         JsonStore.Load<List<ProfileSettings>>(StorePath, out problem, profiles =>
         {
-            foreach (var profile in profiles) profile.NormalizePaths();
+            foreach (var profile in profiles) profile.Normalize();
         }) ?? [];
 
     /// <summary>Persists the profile list. Returns false (instead of throwing) when
@@ -63,7 +80,7 @@ public static class ProfileStore
     {
         try
         {
-            foreach (var profile in profiles) profile.NormalizePaths();
+            foreach (var profile in profiles) profile.Normalize();
             return JsonStore.Save(StorePath, profiles);
         }
         catch (Exception)

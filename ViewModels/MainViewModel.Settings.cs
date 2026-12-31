@@ -199,6 +199,14 @@ public sealed partial class MainViewModel
         }
     }
 
+    internal void SetColumnLayout(string tab, GridColumnLayout? layout)
+    {
+        if (ActiveProfileSettings is not { } profile) return;
+        if (layout == null) profile.ColumnLayouts.Remove(tab);
+        else profile.ColumnLayouts[tab] = layout;
+        SaveProfiles();
+    }
+
     /// <summary>The resized width stored for one grid column under one file
     /// type (EDIT-01), or null when the column was never resized and its
     /// measured width applies.</summary>

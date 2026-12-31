@@ -9,15 +9,14 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 21 Ready tasks are listed here. Nineteen have no prerequisite task.
+All 20 Ready tasks are listed here. Eighteen have no prerequisite task.
 EDIT-12 and EDIT-13 depend only on completed tasks. No task is currently
-marked In progress. Continue editor work with EDIT-06.
+marked In progress. Continue editor work with EDIT-12.
 
 ### Editor improvements
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [EDIT-06](plans/editor-improvements.md#edit-06-column-layout) | M | Save column visibility and order per profile and file type. |
 | [EDIT-12](plans/editor-improvements.md#edit-12-section-finder) | M | Give dense forms a section finder with counts for changed, invalid and hidden fields. |
 | [EDIT-07](plans/editor-improvements.md#edit-07-form-presets) | M | Save selected fields as a named preset and apply it to another entry. |
 | [EDIT-08](plans/editor-improvements.md#edit-08-new-class-from-an-existing-one) | M | Create a class from a loaded one with a unique identity; the source stays unchanged. |

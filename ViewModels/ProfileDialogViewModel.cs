@@ -129,6 +129,8 @@ public sealed class ProfileDialogViewModel : ViewModelBase
         return new ProfileSettings
         {
             Id = Existing.Id,
+            LastUsedUtc = Existing.LastUsedUtc,
+            ColumnLayouts = Existing.CopyLayouts(),
             Name = name,
             GameDirectory = gameDirectory,
             Kind = Kind,

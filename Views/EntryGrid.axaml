@@ -133,31 +133,35 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
+    <Grid Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto"
+          Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
       <TextBox Grid.Column="0" Name="FilterBox" AutomationProperties.Name="Filter by name"
                PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
-      <StackPanel Grid.Column="1" Orientation="Horizontal">
+      <ComboBox Grid.Column="1" ItemsSource="{Binding RowFilters}"
+                SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
+                AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:RowFilter">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Grid.Column="2" Name="SortButton" Content="Sort" Click="OnSortMenu"
+              AutomationProperties.Name="Sort by, not sorted" ToolTip.Tip="Not sorted"
+              VerticalAlignment="Stretch" Margin="6,0,0,0" />
+      <Button Grid.Column="3" Name="ColumnsButton" Content="Columns" Click="OnColumnsMenu"
+              IsEnabled="{Binding !HasNoProfile}" ToolTip.Tip="Show, hide or reorder columns"
+              VerticalAlignment="Stretch" Margin="6,0,0,0" />
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="6">
         <ComboBox ItemsSource="{Binding RowCategories}" IsVisible="{Binding HasRowCategories}"
                   SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
-                  AutomationProperties.Name="Asset category" Margin="6,0,0,0" />
-        <ComboBox ItemsSource="{Binding RowFilters}"
-                  SelectedItem="{Binding SelectedRowFilter, Mode=TwoWay}"
-                  AutomationProperties.Name="Filter files" MinWidth="160" Margin="6,0,0,0">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:RowFilter">
-              <TextBlock Text="{Binding Label}" />
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
+                  AutomationProperties.Name="Asset category" Margin="0,4,0,0" />
         <NumericUpDown IsVisible="{Binding ShowSimilarityThreshold}" Minimum="70" Maximum="99"
-                       FormatString="0'%'" Increment="1" Width="84" Margin="4,0,0,0"
+                       FormatString="0'%'" Increment="1" Width="84" Margin="0,4,0,0"
                        AutomationProperties.Name="Minimum similarity percent"
                        ToolTip.Tip="Minimum similarity for near duplicates across the profile"
                        Value="{Binding SimilarityThreshold, Mode=TwoWay}" />
       </StackPanel>
-      <Button Grid.Column="2" Name="SortButton" Content="Sort" Click="OnSortMenu"
-              AutomationProperties.Name="Sort by, not sorted" ToolTip.Tip="Not sorted"
-              VerticalAlignment="Stretch" Margin="6,0,0,0" />
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6" IsVisible="{Binding IsShowingRelated}">
       <TextBlock Text="{Binding RelatedTitle}" TextTrimming="CharacterEllipsis"
@@ -177,6 +181,7 @@
                 AutoGenerateColumns="False"
                 CanUserSortColumns="True"
                 CanUserResizeColumns="True"
+                CanUserReorderColumns="True" ColumnReordered="OnColumnReordered"
                 Sorting="OnSorting"
                 IsReadOnly="True"
                 GridLinesVisibility="Horizontal"

@@ -12,6 +12,103 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task GridColumns_ProfileSwitchRestoresTemplateVisibilityAndOrder() => Run(() =>
+    {
+        var path = Write(SampleClasses.DroneFile, SampleClasses.Drone);
+        var (vm, window) = Open(path);
+        var profile = vm.GridProfile!;
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == ".mbch");
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        string[] Ids() => grid.Columns.Select(c => ((EntryColumnHeader)c.Header!).Id).ToArray();
+        var defaults = Ids();
+        Assert.Contains("field:model", defaults);
+        vm.SetColumnLayout(".mbch", new() { Order = defaults.Reverse().ToList(), Hidden = ["field:model", "name"] });
+        vm.SetActiveProfile(TestApp.LoadLoose(path));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(defaults, Ids());
+        vm.SetActiveProfile(profile);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(defaults.Reverse().Where(id => id != "field:model"), Ids());
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task GridColumns_KeyboardMovesHidesSortedColumnAndResets() => Run(() =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name a\n"), Write("b.mbch", SampleClasses.Drone));
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        var sort = Find<Button>(window, b => b.Name == "SortButton");
+        var columns = Find<Button>(window, b => b.Name == "ColumnsButton");
+        sort.Focus();
+        Press(window, PhysicalKey.Enter);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Sort by, Type, ascending", AutomationProperties.GetName(sort));
+        columns.Focus();
+        Press(window, PhysicalKey.Enter);
+        void Focus(string name)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                if (window.FocusManager!.GetFocusedElement() is Control control &&
+                    (AutomationProperties.GetName(control) == name || control is Button { Content: string s } && s == name))
+                    return;
+                Press(window, PhysicalKey.Tab);
+            }
+            Assert.Fail($"Could not tab to {name}");
+        }
+        Focus("Move right, Name");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Type", grid.Columns[0].Header!.ToString());
+        Focus("Move left, Name");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Name", grid.Columns[0].Header!.ToString());
+        Focus("Type");
+        Press(window, PhysicalKey.Space);
+        Assert.DoesNotContain(grid.Columns, c => c.Header!.ToString() == "Type");
+        Assert.Equal("Sort by, Type, ascending, hidden", AutomationProperties.GetName(sort));
+        Focus("Reset");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Type", grid.Columns[1].Header!.ToString());
+        Assert.Equal("Sort by, Type, ascending", AutomationProperties.GetName(sort));
+        Assert.Empty(vm.ActiveProfileSettings!.ColumnLayouts);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task GridColumns_HeaderDragPersistsAcrossTabSwitch() => Run(() =>
+    {
+        var (vm, window) = Open(Write("a.mbtc", "name a\n"));
+        window.Width = 1900;
+        Dispatcher.UIThread.RunJobs();
+        var type = Find<DataGridColumnHeader>(window, h => h.Content?.ToString() == "Type");
+        var origin = Find<DataGridColumnHeader>(window, h => h.Content?.ToString() == "Origin");
+        var start = type.TranslatePoint(new Point(20, 12), window)!.Value;
+        var end = origin.TranslatePoint(new Point(origin.Bounds.Width - 12, 12), window)!.Value;
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Point(10, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("origin", vm.ActiveProfileSettings!.ColumnLayouts["all"].Order[1]);
+        Assert.Empty(vm.Settings.GridColumnWidths);
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Last();
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.First();
+        Dispatcher.UIThread.RunJobs();
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        Assert.Equal("Origin", grid.Columns[1].Header!.ToString());
+        DragHeaderEdge(window, "Origin", 30);
+        Assert.Contains("origin", vm.Settings.GridColumnWidths["all"].Keys);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task SortMenu_SortsAndReversesByKeyboard() => Run(async () =>
     {
         var (vm, window) = Open(

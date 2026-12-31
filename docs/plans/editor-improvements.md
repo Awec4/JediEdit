@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-05 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-06. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-06 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-12. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -104,11 +104,11 @@ waiting behind stale work.
 | EDIT-03 | Done | S | — | Hide section tabs when visibility rules or variant chains hide every field. Test both transitions and move selection if the active tab disappears. Done: `VisibleTabs` drives the tab strip; a section with no visible field and no related files drops out and returns, moving selection to the next (else previous) visible tab. Verified in `ConditionalFieldTests` (`SectionTab_*`). |
 | EDIT-04 | Done | S | — | Show edited, error and unsaved states in words in the form. Check contrast in all nine themes. See [details](#edit-04-field-and-file-state). |
 | EDIT-05 | Done | S | — | Show the sort direction in the column header. Verify it after pointer and keyboard sorting, filtering and edits. See [details](#edit-05-sort-indicator). |
-| EDIT-06 | Ready | M | — | Save column visibility and order per profile and file type. Round-trip a layout across profile changes. See [details](#edit-06-column-layout). |
+| EDIT-06 | Done | M | — | Save column visibility and order per profile and file type. Round-trip a layout across profile changes. See [details](#edit-06-column-layout). |
 | EDIT-12 | Ready | M | EDIT-03 | Give dense forms a section finder with counts for changed, invalid and hidden fields. See [details](#edit-12-section-finder). |
 
 Task details were checked against `fee6d51` on 28 December 2026 by reading the
-code. Nothing below has been implemented.
+code. Completed tasks record subsequent verification below.
 
 ### EDIT-04 Field and file state
 
@@ -157,21 +157,21 @@ Excluded: sorting by several columns.
 
 ### EDIT-06 Column layout
 
-Widths are app-wide in `AppSettings`. Layouts belong in
-[ProfileSettings](../../Models/Game/ProfileSettings.cs), keyed by file type tab ID with
-an ordered list of column IDs and a set of hidden ones. Widths stay where they are.
+Done. [ProfileSettings](../../Models/Game/ProfileSettings.cs) stores column order and
+hidden IDs per tab. **Name** stays visible. Widths remain app-wide. **Columns**
+allows keyboard changes and reset. Header drags save on `ColumnReordered`.
+**Sort** identifies hidden columns and preserves the active sort.
 
-- [ ] Store and normalize the layout. Keep unknown IDs, since a template may return.
-  Put new template columns at their template position.
-- [ ] Carry the layout through `ProfileDialogViewModel.BuildSettings`, which copies
-  properties by hand and already loses `LastUsedUtc`. Preserve both and add a test.
-- [ ] Have `RebuildColumns` add columns in stored order and skip hidden ones. **Name**
-  always stays visible.
-- [ ] Add a **Columns** button beside **Sort** with checkboxes, **Move left**,
-  **Move right** and **Reset**. Everything must work by keyboard.
-- [ ] Enable header dragging and save on `ColumnReordered`. Edge drags must still resize.
-- [ ] Round-trip two file types in two profiles, edit a profile's name, hide the sorted
-  column, remove and restore a template column, and load an old `profiles.json`.
+**Verification.** [GridColumnLayoutTests](../../JediEdit.Tests/GridColumnLayoutTests.cs)
+round-trip two tabs in two profiles, check a detached rename with `LastUsedUtc`,
+load legacy and partial JSON, and exercise missing, new and returning fields.
+Headless [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Grid.cs)
+cover switching profiles and tabs, hiding the sorted column, moving both ways,
+resetting, dragging a header and resizing from either side of an edge.
+The full suite passed all 2,288 tests with no skips. An 840 × 540 screenshot
+confirmed that the filter controls, **Sort** and **Columns** fit side by side.
+Keyboard and pointer checks used headless input. No manual screen-reader
+check was performed.
 
 Excluded: named layouts and export.
 

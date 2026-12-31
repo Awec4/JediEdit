@@ -135,6 +135,10 @@ keep edits byte-stable.
      rechecks shader and vehicle rows, whose issues depend on other files.
    - Each grid caches text widths until the profile changes. Saved widths bypass
      measurement and automatic sizing stops at the column maximum.
+   - Widths live in app settings. `ProfileSettings.ColumnLayouts` stores order
+     and hidden IDs by file type tab. `GridColumnLayout.Resolve` keeps missing
+     template IDs for later and inserts new columns at their template positions.
+     The grid adds only visible columns but keeps all available IDs for sorting.
    - Tests can await `MainViewModel.RowChecks`.
    - Each check also stores its issues on the row (`RowIssues.Issues`). The
      profile diagnostics window (AUD-01) aggregates them per file

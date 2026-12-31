@@ -491,8 +491,16 @@ The grid on the left lists every loaded entry.
   `itemname`; for `weapons.dat` each anonymous block is named by `weapontype`,
   `ammo`, or `weaponclass`; for `.wpn` by `weaponclass` or `ammo`; for `.itm` by `itemname`),
   otherwise from the file name.
-- Template columns follow the name (class, model, skin, health, armor, force pool,
+- By default, template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
+- Open **Columns** beside **Sort** to show or hide columns. **Name** always
+  stays visible. Use **Move left** and **Move right** or drag a header to
+  reorder columns. Each profile remembers a separate layout for each file
+  type and **All**. **Reset** restores the current tab's default order and
+  visibility. Drag a header edge to resize. Widths are shared across profiles
+  and survive a layout reset.
+- Hiding a sorted column keeps the rows in order. **Sort** marks hidden
+  columns and lets you change the sort even while the column is hidden.
 - Click a column header to sort and click again to reverse. The arrow shows
   ascending (↑) or descending (↓) order. Text sorts without regard to
   case, and point budgets such as `9/50 pts` sort by the points spent. The **Sort** button beside

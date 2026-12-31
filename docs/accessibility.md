@@ -124,6 +124,7 @@ The Sort button and sorted column header announce the sort direction.
 | Up / Down | File list: select another file |
 | Menu key / Shift+F10 | Open the file menu, including Show similar entries. Esc restores the previous list. |
 | Enter | Sort button: choose a column and direction |
+| Enter on Columns | Tab to a column. Space toggles visibility. Enter moves or resets. |
 | Alt+Down / F4 | Dropdown: show every option |
 | Left / Right | Pane divider: resize the panes |
 | Enter on ≡ | Subclass handle: move it to another class |

@@ -52,7 +52,7 @@ public partial class EntryGrid : UserControl
     private EntryRowViewModel? _firstVisible;
 
     // Resized widths (EDIT-01) are stored by file type and stable column id.
-    private readonly Dictionary<DataGridColumn, string> _columnIds = new();
+    private readonly Dictionary<string, DataGridColumn> _columns = new(StringComparer.OrdinalIgnoreCase);
     private string _widthBucket = "all";
     private ColumnDrag? _columnDrag;
 
@@ -310,7 +310,7 @@ public partial class EntryGrid : UserControl
             _textWidths.Clear();
             _measureProbe.Text = null;
         }
-        _columnIds.Clear();
+        _columns.Clear();
         _widthBucket = _vm?.SelectedFileTypeTab?.Id ?? "all";
         EntriesGrid.Columns.Clear();
         var nameColumn = new DataGridTemplateColumn
@@ -363,6 +363,12 @@ public partial class EntryGrid : UserControl
         AddMeasuredColumn("origin", "Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
         AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 140, 320);
         AddMeasuredColumn("issues", "Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
+        _layout = (_vm?.ActiveProfileSettings?.ColumnLayouts.GetValueOrDefault(_widthBucket) ?? new())
+            .Resolve(_columns.Keys);
+        foreach (var header in OrderedHeaders())
+        {
+            if (!_layout.Hidden.Contains(header.Id)) EntriesGrid.Columns.Add(_columns[header.Id]);
+        }
         UpdateSortLabel();
     }
 
@@ -388,8 +394,7 @@ public partial class EntryGrid : UserControl
     {
         column.Header = new EntryColumnHeader(columnId, title);
         column.HeaderTemplate = (IDataTemplate)Resources["ColumnTitle"]!;
-        _columnIds[column] = columnId;
-        EntriesGrid.Columns.Add(column);
+        _columns.TryAdd(columnId, column);
     }
 
     /// <summary>Sets a pixel width and locks both bounds to it (see
@@ -484,9 +489,9 @@ public partial class EntryGrid : UserControl
     {
         var drag = _columnDrag;
         _columnDrag = null;
-        if (drag?.Width is { } width && _columnIds.TryGetValue(drag.Column, out var columnId))
+        if (drag?.Width is { } width && drag.Column.Header is EntryColumnHeader header)
         {
-            _vm?.SetGridColumnWidths([(_widthBucket, columnId, width)]);
+            _vm?.SetGridColumnWidths([(_widthBucket, header.Id, width)]);
         }
     }
 
@@ -580,7 +585,8 @@ public partial class EntryGrid : UserControl
 
     private void OnSorting(object? sender, DataGridColumnEventArgs e)
     {
-        if (!_columnIds.TryGetValue(e.Column, out var id)) return;
+        if (e.Column.Header is not EntryColumnHeader header) return;
+        string id = header.Id;
         var current = CurrentSort;
         e.Handled = SortBy(id, current?.Id != id || current?.Ascending == false);
     }
@@ -625,10 +631,10 @@ public partial class EntryGrid : UserControl
         var current = CurrentSort;
         bool ascending = current?.Ascending ?? true;
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
-        foreach (var column in EntriesGrid.Columns)
+        foreach (var header in OrderedHeaders())
         {
-            var header = (EntryColumnHeader)column.Header!;
-            AddItem(header.Title, "column", current?.Id == header.Id, () => SortBy(header.Id, ascending));
+            string title = _layout.Hidden.Contains(header.Id) ? $"{header.Title} (hidden)" : header.Title;
+            AddItem(title, "column", current?.Id == header.Id, () => SortBy(header.Id, ascending));
         }
 
         menu.Items.Add(new Separator());
@@ -657,11 +663,11 @@ public partial class EntryGrid : UserControl
     {
         var current = CurrentSort;
         string state = "not sorted";
-        foreach (var column in EntriesGrid.Columns)
+        foreach (var header in OrderedHeaders())
         {
-            if (column.Header is not EntryColumnHeader header) continue;
             header.Ascending = current?.Id == header.Id ? current?.Ascending : null;
-            if (header.Ascending != null) state = header.AccessibleName;
+            if (header.Ascending != null)
+                state = header.AccessibleName + (_layout.Hidden.Contains(header.Id) ? ", hidden" : "");
         }
         AutomationProperties.SetName(SortButton, $"Sort by, {state}");
         ToolTip.SetTip(SortButton, state == "not sorted" ? "Not sorted" : $"Sorted by {state}");
