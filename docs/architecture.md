@@ -123,6 +123,19 @@ keep edits byte-stable.
     invalidate the preview. Apply checks the file revision, field identities
     and estimate, commits once through the form, rebuilds it and checks the
     resulting score against the preview and cap.
+  - `ThemeManager` keeps the saved preference separate from the active palette.
+    One `ThemeSession` per application listens for platform changes only in
+    Follow System mode. `ThemePalette` validates solid brushes and derived Fluent
+    states before replacement. Optional SelectionForeground and Focus tokens
+    let selections invert text independently of keyboard focus. The HighContrast
+    flag separately strengthens field outlines and button borders.
+    `ThemeStyling` adds preset resources to the same dictionary. Reduced mode
+    uses plain frames and omits decorative paths and heading fonts.
+    A failed preview leaves the previous dictionary and variant active. The
+    session follows the latest requested preference and reuses its decoration
+    setting on platform changes. Settings checks the theme before saving or
+    switching profiles and reports failures, including failed restores, in
+    the status bar.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
     persistence and presentation.
 - **`ViewModels/` — presentation state.**

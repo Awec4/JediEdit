@@ -15,6 +15,13 @@ System packages, with one exception. Avalonia.Angle.Windows.Natives supplies
 its own license file (Copyright 2018 The ANGLE Project Authors).
 Package declarations do not cover every bundled font or native component.
 
+## Heading fonts
+
+[IBM Plex Mono SemiBold](https://github.com/google/fonts/tree/main/ofl/ibmplexmono)
+and [Cormorant Garamond](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond)
+are bundled unmodified under the SIL Open Font License 1.1. Each font's
+copyright and licence are included alongside it in [Assets/Fonts](Assets/Fonts).
+
 ## Binary release checklist
 
 This inventory is incomplete for binary redistribution. For each target,

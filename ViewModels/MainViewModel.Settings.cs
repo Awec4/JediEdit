@@ -12,11 +12,27 @@ namespace JediEdit.ViewModels;
 /// <summary>Applies and stores the application settings.</summary>
 public sealed partial class MainViewModel
 {
+    private readonly Func<AppSettings, string?> _applyAppearance;
+
+    private static string? ApplyAppearance(AppSettings settings)
+    {
+        if (Application.Current is not { } app) return null;
+        var error = ThemeManager.Apply(app, settings.Theme, settings.ReduceDecoration);
+        app.Resources["EditorFontSize"] = settings.EditorFontSize;
+        return error;
+    }
+
+    private void RestoreAppearance(string message)
+    {
+        var error = _applyAppearance(Settings);
+        ShowTransientStatus(error == null ? message : $"{message} {error}");
+    }
+
     private async Task OpenSettingsAsync()
     {
         // The selected entry's document feeds the power editor's live preview (M11).
         var result = await InteractionHelper.ShowSettingsDialogAsync(
-            Settings, Profiles, _activeProfile?.Settings, _selectedRow?.Entry.File.Document);
+            Settings, Profiles, _activeProfile?.Settings, _selectedRow?.Entry.File.Document, ShowTransientStatus);
         if (result == null)
         {
             return;
@@ -25,13 +41,7 @@ public sealed partial class MainViewModel
         bool switchingProfile = result.Value.ActiveProfile?.Id != _activeProfile?.Settings.Id;
         if (switchingProfile && !await ConfirmProfileSwitchAsync())
         {
-            if (Application.Current != null)
-            {
-                ThemeManager.Apply(Application.Current, Settings.Theme);
-                Application.Current.Resources["EditorFontSize"] = Settings.EditorFontSize;
-            }
-
-            ShowTransientStatus("Profile switch cancelled - settings changes were not applied.");
+            RestoreAppearance("Profile switch cancelled - settings changes were not applied.");
             return;
         }
 
@@ -48,7 +58,7 @@ public sealed partial class MainViewModel
         ProfileSettings? activeProfile,
         IReadOnlyList<ProfileSettings>? profiles = null)
     {
-        bool profileChanged = ApplySettingsState(updated, activeProfile, profiles);
+        if (!TryApplySettingsState(updated, activeProfile, profiles, out bool profileChanged)) return;
         if (profileChanged)
         {
             if (activeProfile != null)
@@ -71,7 +81,7 @@ public sealed partial class MainViewModel
         ProfileSettings? activeProfile,
         IReadOnlyList<ProfileSettings>? profiles = null)
     {
-        bool profileChanged = ApplySettingsState(updated, activeProfile, profiles);
+        if (!TryApplySettingsState(updated, activeProfile, profiles, out bool profileChanged)) return;
         if (profileChanged)
         {
             if (activeProfile != null)
@@ -100,11 +110,19 @@ public sealed partial class MainViewModel
         UpdateStatus();
     }
 
-    private bool ApplySettingsState(
+    private bool TryApplySettingsState(
         AppSettings updated,
         ProfileSettings? activeProfile,
-        IReadOnlyList<ProfileSettings>? profiles)
+        IReadOnlyList<ProfileSettings>? profiles,
+        out bool profileChanged)
     {
+        if (_applyAppearance(updated) is { } error)
+        {
+            profileChanged = false;
+            RestoreAppearance($"Settings were not applied. {error}");
+            return false;
+        }
+
         bool profilesProvided = profiles != null;
         if (profilesProvided)
         {
@@ -118,7 +136,7 @@ public sealed partial class MainViewModel
         bool sameActiveId = activeProfile != null &&
                             _activeProfile != null &&
                             activeProfile.Id == _activeProfile.Settings.Id;
-        bool profileChanged = profilesProvided
+        profileChanged = profilesProvided
             ? !sameActiveId
             : activeProfile != null && !sameActiveId;
 
@@ -140,13 +158,7 @@ public sealed partial class MainViewModel
             SaveProfiles();
         }
 
-        if (Application.Current != null)
-        {
-            ThemeManager.Apply(Application.Current, Settings.Theme);
-            Application.Current.Resources["EditorFontSize"] = Settings.EditorFontSize;
-        }
-
-        return profileChanged;
+        return true;
     }
 
     private void ClearActiveProfile()

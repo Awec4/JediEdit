@@ -12,21 +12,25 @@ public static class ThemeControlColors
 {
     public const double MinimumTextContrast = 4.5;
 
-    /// <summary>Selected rows, chips and list items keep <c>FgPrimary</c> text, so the accent
-    /// is mixed in only as far as that text stays readable.</summary>
     public const string SelectionKey = "SelectionFill";
 
-    public static void AddTo(ResourceDictionary palette)
+    internal static void AddTo(ResourceDictionary palette, ThemePalette colors)
     {
-        Color window = Token("BgWindow"), panel = Token("BgPanel"), surface = Token("BgSurface"), field = Token("BgField");
-        Color text = Token("FgPrimary"), secondary = Token("FgSecondary");
-        Color accent = Token("Accent"), onAccent = Token("AccentForeground");
-        Color selection = Selection(surface, accent, text);
-        Color selectionHover = Mix(selection, text, 0.06);
+        Color window = colors.BgWindow, panel = colors.BgPanel, surface = colors.BgSurface, field = colors.BgField;
+        Color text = colors.FgPrimary, secondary = colors.FgSecondary;
+        Color accent = colors.Accent, onAccent = colors.AccentForeground;
+        Color selection = colors.Selection ?? Selection(surface, accent, text);
+        Color selectedText = colors.SelectionForeground ?? text;
+        Color selectionHover = Mix(selection, selectedText, 0.06);
+        Color inactive = Mix(selection, surface, 0.18);
+        Color focus = colors.Focus ?? accent;
         Color button = Mix(panel, text, 0.10), buttonHover = Mix(panel, text, 0.17), buttonPressed = Mix(panel, text, 0.24);
-        Color outline = Mix(field, text, 0.45);
+        Color outline = Mix(field, text, 0.62);
+        if (Contrast(outline, window) < 3 || Contrast(outline, colors.EditedTint) < 3)
+            outline = secondary;
+        if (colors.HighContrast) outline = text;
         // Disabled controls recede into the panel; a disabled accent keeps a muted hint of it.
-        Color disabledBackground = Mix(panel, text, 0.03), disabledForeground = Mix(panel, text, 0.45),
+        Color disabledBackground = Mix(panel, text, 0.03), disabledForeground = Mix(panel, text, 0.60),
             disabledBorder = Mix(panel, text, 0.15), accentDisabled = Mix(accent, panel, 0.55);
 
         SetColor("SystemAccentColor", accent);
@@ -40,16 +44,21 @@ public static class ThemeControlColors
         SetColor("SystemBaseHighColor", text);
         SetColor("SystemBaseMediumHighColor", Mix(text, secondary, 0.4));
         SetColor("SystemBaseMediumColor", secondary);
-        SetColor("SystemErrorTextColor", Token("Danger"));
+        SetColor("SystemErrorTextColor", colors.Danger);
 
         SetBrush(SelectionKey, selection);
+        palette["SelectedText"] = palette[colors.SelectionForeground.HasValue ? "SelectionForeground" : "FgPrimary"];
+        SetBrush("FocusStroke", focus);
+        SetBrush("SystemControlFocusVisualPrimaryBrush", focus);
+        SetBrush("SystemControlFocusVisualSecondaryBrush", window);
+        SetBrush("ButtonBorderBrush", colors.HighContrast ? text : colors.BorderSubtle);
 
         SetBrushes("TextControlBackground", field, "", "PointerOver", "Focused");
         SetBrushes("TextControlForeground", text, "", "PointerOver", "Focused");
         SetBrushes("TextControlPlaceholderForeground", secondary, "", "PointerOver", "Focused");
         SetBrushes("TextControlBorderBrush", outline, "");
         SetBrushes("TextControlBorderBrush", secondary, "PointerOver");
-        SetBrushes("TextControlBorderBrush", accent, "Focused");
+        SetBrushes("TextControlBorderBrush", focus, "Focused");
 
         // Disabled fields recede like disabled buttons.
         SetBrushes("TextControlBackground", disabledBackground, "Disabled");
@@ -68,7 +77,7 @@ public static class ThemeControlColors
         SetBrushes("ComboBoxDropDownGlyphForeground", text, "", "Focused", "FocusedPressed");
         SetBrushes("ComboBoxItemBackgroundSelected", selection, "", "Pressed");
         SetBrushes("ComboBoxItemBackgroundSelected", selectionHover, "PointerOver");
-        SetBrushes("ComboBoxItemForegroundSelected", text, "", "PointerOver", "Pressed");
+        SetBrushes("ComboBoxItemForegroundSelected", selectedText, "", "PointerOver", "Pressed");
 
         SetBrushes("ButtonBackground", button, "");
         SetBrushes("ButtonBackground", buttonHover, "PointerOver");
@@ -98,22 +107,24 @@ public static class ThemeControlColors
         SetBrushes("TabItemHeaderForegroundSelected", text, "", "PointerOver", "Pressed");
         SetBrushes("TabItemHeaderSelectedPipeFill", accent, "");
 
-        // List boxes, menus and the drop-down lists of auto-complete boxes.
+        // Selected list and auto-complete items. Menu hover uses the neutral list brush.
         SetBrushes("SystemControlHighlightListAccent", selection, "LowBrush");
         SetBrushes("SystemControlHighlightListAccent", selectionHover, "MediumBrush", "HighBrush");
 
         SetBrushes("DataGridColumnHeader", panel, "BackgroundBrush");
-        SetBrushes("DataGridColumnHeader", secondary, "ForegroundBrush");
+        SetBrushes("DataGridColumnHeader", Contrast(secondary, buttonPressed) >= MinimumTextContrast
+            ? secondary : text, "ForegroundBrush");
         SetBrushes("DataGridColumnHeader", buttonHover, "HoveredBackgroundBrush");
         SetBrushes("DataGridColumnHeader", buttonPressed, "PressedBackgroundBrush", "DraggedBackgroundBrush");
-        SetBrushes("DataGridRowSelected", selection, "BackgroundBrush", "UnfocusedBackgroundBrush");
-        SetBrushes("DataGridRowSelected", selectionHover, "HoveredBackgroundBrush", "HoveredUnfocusedBackgroundBrush");
+        SetBrushes("DataGridRowSelected", selection, "BackgroundBrush");
+        SetBrushes("DataGridRowSelected", selectionHover, "HoveredBackgroundBrush");
+        SetBrushes("DataGridRowSelected", inactive, "UnfocusedBackgroundBrush");
+        SetBrushes("DataGridRowSelected", Mix(inactive, selectedText, 0.06), "HoveredUnfocusedBackgroundBrush");
         foreach (string state in new[] { "", "Unfocused", "Hovered", "HoveredUnfocused" })
             palette[$"DataGridRowSelected{state}BackgroundOpacity"] = 1.0;
         palette["TextControlPlaceholderOpacity"] = 1.0;
-        SetBrushes("DataGrid", Token("BorderSubtle"), "GridLinesBrush", "FillerColumnGridLinesBrush");
+        SetBrushes("DataGrid", colors.BorderSubtle, "GridLinesBrush", "FillerColumnGridLinesBrush");
 
-        Color Token(string key) => ((ISolidColorBrush)palette[key]!).Color;
         void SetColor(string key, Color color) => palette[key] = color;
         void SetBrush(string key, Color color) => palette[key] = new SolidColorBrush(color);
         void SetBrushes(string prefix, Color color, params string[] states)

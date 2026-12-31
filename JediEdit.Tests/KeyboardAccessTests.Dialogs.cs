@@ -17,6 +17,30 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task ThemePicker_KeyboardCrossesCategoriesAndReopensSavedChoices() => Run(() =>
+    {
+        foreach (string id in ThemeManager.All.Select(t => t.Id))
+        {
+            var saved = new AppSettings { Theme = id.ToUpperInvariant() };
+            var vm = new SettingsDialogViewModel(saved, [], null, applyPreview: (_, _) => { });
+            var window = new SettingsDialog { DataContext = vm };
+            window.Show();
+            var picker = Find<ComboBox>(window, c => AccessibleName(c) == "Theme");
+            Assert.Equal(id, picker.SelectedValue);
+            Assert.Equal(id, vm.BuildSettings().Theme);
+            Assert.Equal(id.ToUpperInvariant(), saved.Theme);
+            vm.ThemeId = "midnight";
+            picker.Focus();
+            Press(window, PhysicalKey.ArrowDown);
+            Assert.Equal("starwars", vm.ThemeId);
+            vm.RevertPreview();
+            Assert.Equal(id, picker.SelectedValue);
+            window.Close();
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task SettingsWindow_NamesControlsAndDescribesProfiles() => Run(() =>
     {
         var active = new ProfileSettings { Name = "main", Kind = GameKind.MB2, GameDirectory = "C:/games" };

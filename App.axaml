@@ -7,6 +7,24 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="FontFamily" Value="{DynamicResource ThemeHeadingFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource ThemeHeadingWeight}" />
+        </Style>
+        <Style Selector="Path.themeMotif">
+            <Setter Property="Data" Value="{DynamicResource ThemeMotif}" />
+            <Setter Property="IsVisible" Value="{DynamicResource ThemeDecorationVisible}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+            <Setter Property="Stroke" Value="{DynamicResource ThemeTrim}" />
+            <Setter Property="Stretch" Value="Fill" />
+            <Setter Property="Width" Value="236" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,0,1" />
+        </Style>
         <Style Selector="Window">
             <Setter Property="Background" Value="{DynamicResource BgWindow}" />
             <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
@@ -22,6 +40,9 @@
         <!-- Fluent draws the selected line through descenders at this compact height. -->
         <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
             <Setter Property="Margin" Value="0,0,0,-3" />
+        </Style>
+        <Style Selector="TextBox:focus, ComboBox:focus-visible, Button:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
         </Style>
         <Style Selector="Button">
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -51,8 +72,17 @@
         <Style Selector="ListBoxItem TextBlock.danger">
             <Setter Property="Foreground" Value="{DynamicResource Danger}" />
         </Style>
+        <Style Selector="ListBoxItem:selected">
+            <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
+        </Style>
         <Style Selector="ListBoxItem:selected TextBlock.secondary, ListBoxItem:selected TextBlock.danger">
-            <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+            <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
+        </Style>
+        <Style Selector="DataGridRow:selected DataGridCell">
+            <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
         </Style>
         <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
             <Setter Property="AutomationProperties.Name"
@@ -62,11 +92,7 @@
 
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <!-- Default palette; ThemeManager swaps this at runtime. -->
-                <ResourceInclude Source="avares://JediEdit/Themes/Themes/dark.axaml" />
-            </ResourceDictionary.MergedDictionaries>
-            <!-- Shared app resources; theme palettes override the fonts too. -->
+            <!-- Theme switches never override the raw editor font. -->
             <FontFamily x:Key="EditorFontFamily">Consolas, Courier New, monospace</FontFamily>
             <x:Double x:Key="EditorFontSize">13</x:Double>
         </ResourceDictionary>

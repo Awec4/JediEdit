@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Boolean x:Key="HighContrast">True</x:Boolean>
+  <x:String x:Key="ThemePaletteMarker">1</x:String>
+  <SolidColorBrush x:Key="BgWindow" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BgPanel" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BgSurface" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BgField" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#000000" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#222222" />
+  <SolidColorBrush x:Key="Accent" Color="#003390" />
+  <SolidColorBrush x:Key="Danger" Color="#9A0013" />
+  <SolidColorBrush x:Key="Warning" Color="#693500" />
+  <SolidColorBrush x:Key="EditedTint" Color="#FFE6AC" />
+  <SolidColorBrush x:Key="Selection" Color="#002060" />
+  <SolidColorBrush x:Key="Focus" Color="#720089" />
+  <SolidColorBrush x:Key="SelectionForeground" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#000000" />
+</ResourceDictionary>

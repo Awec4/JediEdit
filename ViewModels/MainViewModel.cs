@@ -52,7 +52,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<string, string, Task>? notify = null,
         Func<string, string, bool, Task<string?>>? pickSaveTarget = null,
         Func<string, string, Task<CloseChoice>>? confirmClose = null,
-        PresetStore? presets = null)
+        PresetStore? presets = null,
+        Func<AppSettings, string?>? applyAppearance = null)
     {
         MoreFilters =
         [
@@ -72,6 +73,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _references = new ReferenceIndex(_templateService);
         _profileSaver = profileSaver ?? ProfileStore.Save;
         _settingsSaver = settingsSaver ?? SettingsStore.Save;
+        _applyAppearance = applyAppearance ?? ApplyAppearance;
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
         _confirmClose = confirmClose ?? InteractionHelper.ConfirmCloseAsync;
         _notify = notify ?? InteractionHelper.NotifyAsync;

@@ -36,7 +36,7 @@
       <Setter Property="Opacity" Value="0.1" />
     </Style>
     <Style Selector="GridSplitter.mainSplit:focus-visible /template/ Border#HoverFill">
-      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="Background" Value="{DynamicResource FocusStroke}" />
       <Setter Property="Opacity" Value="1" />
     </Style>
   </UserControl.Styles>

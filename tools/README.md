@@ -141,7 +141,7 @@ or writes the user's settings and profiles, and it does not save the files it op
 - `-View` takes the editor tabs `form`, `raw`, `preview`, `diagnostics`, `duplicates` and
   `references`, and the windows `window` (the separate preview), `compare`, `settings`,
   `shortcuts`, `profile-diagnostics` and `presets`. The preset library is in memory.
-- `-Theme` takes a theme ID. `-Width` and `-Height` set the size of the main window.
+- `-Theme` takes a theme ID. Add `-ReduceDecoration` for plain styling. `-Width` and `-Height` set the size of the main window.
 - Each view replaces its last PNG. Copy it first to compare before and after a change.
 - An unavailable view, row or section returns 1 and an unknown view or theme returns 2.
 

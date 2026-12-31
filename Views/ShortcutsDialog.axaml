@@ -28,7 +28,7 @@
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="views:Shortcut">
           <StackPanel>
-            <TextBlock Text="{Binding Section}" IsVisible="{Binding StartsSection}"
+            <TextBlock Text="{Binding Section}" Foreground="{DynamicResource FgPrimary}" IsVisible="{Binding StartsSection}"
                        FontSize="15" FontWeight="SemiBold" Margin="8,12,8,4" />
             <Border Classes="shortcut">
             <Grid ColumnDefinitions="140,*">

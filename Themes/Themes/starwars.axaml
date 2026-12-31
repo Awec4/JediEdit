@@ -1,17 +1,17 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:String x:Key="ThemePaletteMarker">1</x:String>
-  <!-- Star Wars: black and yellow -->
-  <SolidColorBrush x:Key="BgWindow" Color="#0C0C0A" />
-  <SolidColorBrush x:Key="BgPanel" Color="#14130E" />
-  <SolidColorBrush x:Key="BgSurface" Color="#191712" />
-  <SolidColorBrush x:Key="BgField" Color="#201D14" />
-  <SolidColorBrush x:Key="FgPrimary" Color="#F2EBD4" />
-  <SolidColorBrush x:Key="FgSecondary" Color="#A89F83" />
-  <SolidColorBrush x:Key="Accent" Color="#FFE81F" />
-  <SolidColorBrush x:Key="AccentForeground" Color="#14130E" />
-  <SolidColorBrush x:Key="Danger" Color="#FF5533" />
-  <SolidColorBrush x:Key="Warning" Color="#FFB020" />
-  <SolidColorBrush x:Key="EditedTint" Color="#3D3A12" />
-  <SolidColorBrush x:Key="BorderSubtle" Color="#2E2B1E" />
+  <SolidColorBrush x:Key="BgWindow" Color="#030304" />
+  <SolidColorBrush x:Key="BgPanel" Color="#111114" />
+  <SolidColorBrush x:Key="BgSurface" Color="#08080C" />
+  <SolidColorBrush x:Key="BgField" Color="#1F2026" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#FFFCEB" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#D6D3C6" />
+  <SolidColorBrush x:Key="Accent" Color="#FFE02C" />
+  <SolidColorBrush x:Key="Danger" Color="#FF8585" />
+  <SolidColorBrush x:Key="Warning" Color="#FFAC6C" />
+  <SolidColorBrush x:Key="EditedTint" Color="#443326" />
+  <SolidColorBrush x:Key="Selection" Color="#304974" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#08090E" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#484745" />
 </ResourceDictionary>

@@ -80,7 +80,8 @@ public sealed partial class KeyboardAccessTests
         {
             foreach (var theme in ThemeManager.All)
             {
-                ThemeManager.Apply(app, theme.Id);
+                Assert.Null(ThemeManager.Apply(app, theme.Id));
+                Assert.Equal(theme.Variant, app.RequestedThemeVariant);
                 string[] texts = ["FgPrimary", "FgSecondary", "Accent", "Danger", "Warning"];
                 foreach (string text in texts)
                     foreach (string background in new[] { "BgWindow", "BgPanel", "BgSurface" })
@@ -93,11 +94,25 @@ public sealed partial class KeyboardAccessTests
                 // Placeholders keep full opacity on the field background, so they need the same floor.
                 Check("TextControlPlaceholderForeground", "TextControlBackground");
                 Check("FgPrimary", "EditedTint");
-                Check("FgPrimary", ThemeControlColors.SelectionKey);
+                Check("SelectedText", ThemeControlColors.SelectionKey);
+                Check("SelectedText", "DataGridRowSelectedUnfocusedBackgroundBrush");
+                Check("SelectedText", "DataGridRowSelectedHoveredUnfocusedBackgroundBrush");
+                Check("ComboBoxItemForegroundSelectedPointerOver", "ComboBoxItemBackgroundSelectedPointerOver");
+                Check("TextControlPlaceholderForeground", "EditedTint");
+                foreach (var surface in new[] { "BgPanel", "BgField", "BgSurface", "BgWindow", "EditedTint" })
+                {
+                    foreach (var stroke in new[] { "TextControlBorderBrush", "FocusStroke" })
+                        Assert.True(ThemeControlColors.Contrast(Brush(stroke), Brush(surface)) >= 3,
+                            $"{theme.Id} {stroke} on {surface}");
+                    if (theme.Id.StartsWith("high-contrast-", StringComparison.Ordinal))
+                        Assert.True(ThemeControlColors.Contrast(Brush("FgPrimary"), Brush(surface)) >= 7);
+                }
                 Check("ButtonForeground", "ButtonBackgroundPointerOver");
-                Check("FgPrimary", "DataGridRowSelectedBackgroundBrush");
-                Check("FgPrimary", "DataGridRowSelectedHoveredBackgroundBrush");
-                Check("FgPrimary", "SystemControlHighlightListAccentLowBrush");
+                Check("ButtonForegroundPressed", "ButtonBackgroundPressed");
+                Assert.True(ThemeControlColors.Contrast(Brush("TextControlBorderBrushFocused"), Brush("BgField")) >= 3);
+                Check("SelectedText", "DataGridRowSelectedBackgroundBrush");
+                Check("SelectedText", "DataGridRowSelectedHoveredBackgroundBrush");
+                Check("SelectedText", "SystemControlHighlightListAccentLowBrush");
                 Assert.Equal(Brush("Accent"), Brush("TabItemHeaderSelectedPipeFill"));
                 Assert.Equal(Brush("BgField"), Brush("ComboBoxBackground"));
 
@@ -287,8 +302,8 @@ public sealed partial class KeyboardAccessTests
         Assert.True(save.IsEffectivelyEnabled);
         Assert.DoesNotContain("accent", save.Classes);
         Assert.False(Marker().IsVisible);
-        // The selected row's fill would swallow the Warning dot, so it turns primary there.
-        Assert.Equal(window.FindResource(window.ActualThemeVariant, "FgPrimary"), Marker().Foreground);
+        // The selected row's fill would swallow the Warning dot, so it follows selected text there.
+        Assert.Equal(window.FindResource(window.ActualThemeVariant, "SelectedText"), Marker().Foreground);
 
         vm.Editor.Text = vm.Editor.Text!.Replace("cave_drone", "cave_drone2");
         vm.CommitPendingEditorEdits();

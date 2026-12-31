@@ -68,12 +68,15 @@
       <Setter Property="Margin" Value="0,0,6,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Warning is faint on the accent-tinted selection fill, so the dot turns primary there. -->
+    <!-- Warning is faint on the accent-tinted selection fill, so the dot follows selected text. -->
     <Style Selector="TextBlock.modified">
       <Setter Property="Foreground" Value="{DynamicResource Warning}" />
     </Style>
     <Style Selector="DataGridRow:selected TextBlock.modified">
-      <Setter Property="Foreground" Value="{DynamicResource FgPrimary}" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
+    </Style>
+    <Style Selector="DataGridRow:selected Button.duplicate">
+      <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
     </Style>
     <Style Selector="Button.duplicate">
       <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
@@ -102,7 +105,7 @@
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Margin" Value="0,0,2,2" />
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ThemeTabRadius}" />
     </Style>
     <Style Selector="ListBox#FileTypeTabs TextBlock.count">
       <Setter Property="Opacity" Value="0.65" />
@@ -214,7 +217,7 @@
       <TextBlock Name="RowAnnouncer" Text="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
                  AutomationProperties.LiveSetting="Polite" Opacity="0" IsHitTestVisible="False"
                  HorizontalAlignment="Left" VerticalAlignment="Top" Width="1" Height="1" />
-      <DataGrid Name="EntriesGrid" SelectionMode="Extended" AutomationProperties.Name="Files"
+      <DataGrid Name="EntriesGrid" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource FgPrimary}" SelectionMode="Extended" AutomationProperties.Name="Files"
                 AutomationProperties.HelpText="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
                 ItemsSource="{Binding Rows}"
                 SelectedItem="{Binding SelectedRow, Mode=OneWay}"

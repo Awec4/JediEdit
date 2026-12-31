@@ -5,6 +5,7 @@ param(
     [string]$Row = '',
     [string]$Section = '',
     [string]$Theme = 'dark',
+    [switch]$ReduceDecoration,
     [ValidateRange(1,4000)][int]$Width = 1280,
     [ValidateRange(1,3000)][int]$Height = 800,
     [string]$Model,
@@ -34,6 +35,7 @@ Invoke-Helper {
         exit $code
     }
     # Windows PowerShell drops empty arguments, so pass the options as environment variables.
+    $options = @(if ($ReduceDecoration) { '--reduce-decoration' })
     $env:JEDIEDIT_SHOT_ROW = $Row
     $env:JEDIEDIT_SHOT_SECTION = $Section
     try {
@@ -45,7 +47,7 @@ Invoke-Helper {
             exit $LASTEXITCODE
         }
         dotnet (Join-Path $PSScriptRoot 'Screenshots/bin/Debug/net10.0/Screenshots.dll') $root (Join-Path $logs 'screenshots') `
-            $Theme $Width $Height ($View -join ',') @files
+            $Theme $Width $Height ($View -join ',') @options @files
         exit $LASTEXITCODE
     } finally {
         Remove-Item Env:JEDIEDIT_SHOT_ROW, Env:JEDIEDIT_SHOT_SECTION -ErrorAction SilentlyContinue

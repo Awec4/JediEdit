@@ -1600,11 +1600,20 @@ When the window stays open, **Changed only** turns on so you can find the edited
 
 **Settings…** has four tabs:
 
-- **Appearance** — choose one of the built-in themes (Light, Dark, Star Wars,
-  Datapad, Dwarf, Elf, Wizard, Jedi, Sith) and the editor font size, with a live
-  preview of the palette tokens. Theme and font size apply instantly and revert
-  when the dialog is closed without OK. **Reset to Default** sets the Dark theme
-  and a 13 pt editor font.
+- **Appearance** — **Follow System** switches between Light and Dark and uses
+  Dark when the system gives no preference. The seven Standard choices are
+  Light, Dark, High Contrast Dark, High Contrast Light, Paper, Graphite and
+  Midnight. Select a high contrast palette explicitly for stronger outlines.
+  The nineteen Fun choices include Star Wars, Datapad, Dwarf, Elf, Wizard,
+  Jedi, Sith, Imperial, Rebel, Retro Terminal, Art Deco, Mandalorian, Holocron,
+  Tatooine, Hoth, Cyberpunk, Vampire, Synthwave and Goblincore.
+  **Reduce decoration** keeps the colours and restores plain controls,
+  dividers and headings. The raw editor keeps its own font. Changes preview
+  instantly. **OK** saves them and closing without OK restores the previous
+  settings. If the theme fails to apply on **OK**, no settings are saved
+  and the status bar explains the problem.
+  **Reset to Default** selects Dark, enables decoration and sets
+  the raw editor font to 13 pt.
 - **Defaults** — default root folder, default game kind for new profiles, and
   whether to re-open the last used profile at startup (enabled by default).
   **File size limits** sets the maximum for individual text files (default 16 MiB),

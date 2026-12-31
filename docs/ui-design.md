@@ -42,9 +42,23 @@ the [accessibility criteria](ui-design-rating.md#accessibility-checks).
 | `EditedTint` | Background of modified fields |
 | `BorderSubtle` | Dividers, list separators, subtle borders |
 
-Built-in themes: Light, Dark (default), Star Wars, Datapad, Dwarf, Elf, Wizard,
-Jedi, Sith (`Services/ThemeManager.cs`). Themes change the palette and
-Light/Dark variant. Use the same control geometry across themes.
+[ThemeManager](../Services/ThemeManager.cs) registers seven Standard and
+nineteen Fun themes. Standard retains Fluent geometry. Dark is the default.
+Follow System selects Light or Dark. Each Fun preset in
+[ThemeStyling](../Services/ThemeStyling.cs) supplies a static divider, frame,
+corner radii and heading typography. Keep ornaments inside the bottom
+padding of the ribbon and form header.
+
+Use `SelectedText` on `SelectionFill` and its hovered and inactive variants.
+Both high contrast themes invert the selection foreground and use a separate
+focus stroke. Aim for 7:1 primary text in these palettes, 4.5:1 text across
+the catalogue and 3:1 for focus and field outlines.
+
+Keep hit areas, layout, keyboard order, focus visibility, editor font choices,
+diagnostic labels and contrast targets consistent. Keep original vector
+decoration outside text and input handling. Exclude it from screen-reader
+navigation. Use static visuals and bundled fonts with fallbacks. Reduce
+decoration restores plain controls and typography while retaining the palette.
 
 [ThemeControlColors](../Services/ThemeControlColors.cs) derives Fluent controls,
 tabs, grid headers and selection colors from the palette. Check the resulting

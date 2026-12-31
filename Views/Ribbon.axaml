@@ -10,7 +10,7 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <Border Background="{DynamicResource BgPanel}"
-          BorderBrush="{DynamicResource BorderSubtle}"
+          BorderBrush="{DynamicResource ThemeFrame}"
           BorderThickness="0,0,0,1"
           Padding="8,6">
     <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !IsBusy}">

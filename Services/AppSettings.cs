@@ -29,8 +29,9 @@ public sealed record FileSizeLimits
 /// </summary>
 public sealed class AppSettings
 {
-    /// <summary>Id of the active theme (ThemeManager.Ids).</summary>
+    /// <summary>Built-in theme ID or the system appearance preference.</summary>
     public string Theme { get; set; } = ThemeManager.DefaultThemeId;
+    public bool ReduceDecoration { get; set; }
 
     /// <summary>Folder prefilled as GameDirectory for new profiles.</summary>
     public string? DefaultRootFolder { get; set; }

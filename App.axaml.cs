@@ -13,6 +13,8 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        if (ApplicationLifetime == null)
+            ThemeManager.Apply(this, ThemeManager.DefaultThemeId);
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -46,7 +48,8 @@ public partial class App : Application
     private void ApplyStartupSettings(MainViewModel vm)
     {
         // Apply the saved theme and editor font before the first window shows.
-        ThemeManager.Apply(this, vm.Settings.Theme);
+        if (ThemeManager.Apply(this, vm.Settings.Theme, vm.Settings.ReduceDecoration) is { } error)
+            vm.ShowTransientStatus(error);
         Resources["EditorFontSize"] = vm.Settings.EditorFontSize;
     }
 }

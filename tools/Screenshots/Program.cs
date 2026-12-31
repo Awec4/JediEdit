@@ -26,7 +26,8 @@ string root = args[0], output = args[1], theme = args[2];
 string row = Environment.GetEnvironmentVariable("JEDIEDIT_SHOT_ROW") ?? "";
 string section = Environment.GetEnvironmentVariable("JEDIEDIT_SHOT_SECTION") ?? "";
 string[] views = args[5].ToLowerInvariant().Split(',', StringSplitOptions.RemoveEmptyEntries);
-string[] files = args[6..];
+bool reduced = args[6] == "--reduce-decoration";
+string[] files = args[(reduced ? 7 : 6)..];
 if (views.FirstOrDefault(v => !tabs.Contains(v) && !windows.Contains(v)) is { } unknown)
     return Fail($"Unknown view '{unknown}'. Use {string.Join(", ", tabs.Concat(windows))}.", 2);
 if (ThemeManager.All.All(t => !t.Id.Equals(theme, StringComparison.OrdinalIgnoreCase)))
@@ -49,7 +50,8 @@ return exitCode;
 
 async Task<int> CaptureAsync()
 {
-    ThemeManager.Apply(Application.Current!, theme);
+    if (ThemeManager.Apply(Application.Current!, theme, reduced) is { } error)
+        return Fail(error, 1);
     var profile = new GameProfile(new ProfileSettings { Name = "Screenshots" });
     var service = new FileService();
     var pk3s = files.Where(f => f.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -57,7 +59,7 @@ async Task<int> CaptureAsync()
     service.LoadLooseFiles(profile, files.Except(pk3s).ToArray());
 
     // The defaults of these arguments would read and write the real settings.
-    var settings = new AppSettings { Theme = theme };
+    var settings = new AppSettings { Theme = theme, ReduceDecoration = reduced };
     var vm = new MainViewModel(root, settings, [], _ => true, (_, _) => Task.FromResult(false),
         settingsSaver: _ => true, notify: (_, _) => Task.CompletedTask,
         pickSaveTarget: (_, _, _) => Task.FromResult<string?>(null), presets: new PresetStore(null));

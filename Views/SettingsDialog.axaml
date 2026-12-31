@@ -14,7 +14,6 @@
   <Window.Styles>
     <Style Selector="TextBlock.sectionTitle">
       <Setter Property="FontSize" Value="15" />
-      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.sectionHint">
       <Setter Property="FontSize" Value="12" />
@@ -39,18 +38,22 @@
             </StackPanel>
 
             <Border Background="{DynamicResource BgSurface}"
-                    BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1" CornerRadius="6" Padding="12">
-              <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
+                    BorderBrush="{DynamicResource ThemeFrame}"
+                    BorderThickness="1" CornerRadius="{DynamicResource ThemePanelRadius}" Padding="12">
+              <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Theme" VerticalAlignment="Center" Margin="0,0,10,10" />
                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Themes}"
                           AutomationProperties.Name="Theme"
                           SelectedValue="{Binding ThemeId}"
                           SelectedValueBinding="{Binding Id}"
-                          DisplayMemberBinding="{Binding DisplayName}"
-                          MinWidth="220" HorizontalAlignment="Left" Margin="0,0,0,10" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Editor font size" VerticalAlignment="Center" />
-                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          DisplayMemberBinding="{Binding PickerLabel}"
+                          MinWidth="254" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                <CheckBox Grid.Row="1" Grid.Column="1" Content="Reduce decoration" Margin="0,0,0,6"
+                          AutomationProperties.Name="Reduce decoration"
+                          AutomationProperties.HelpText="Keep the theme colors and use plain controls and headings."
+                          IsChecked="{Binding ReduceDecoration}" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Editor font size" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Slider Minimum="9" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
                           AutomationProperties.Name="Editor font size"
                           Value="{Binding EditorFontSize}" MinWidth="200" />
@@ -60,11 +63,13 @@
               </Grid>
             </Border>
 
+            <TextBlock Text="{Binding ThemeError}" IsVisible="{Binding HasThemeError}"
+                       TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
             <StackPanel Spacing="6">
               <TextBlock Text="Theme preview" FontSize="12" FontWeight="SemiBold" />
               <Border Background="{DynamicResource BgPanel}"
-                      BorderBrush="{DynamicResource BorderSubtle}"
-                      BorderThickness="1" CornerRadius="6" Padding="12">
+                      BorderBrush="{DynamicResource ThemeFrame}"
+                      BorderThickness="1" CornerRadius="{DynamicResource ThemePanelRadius}" Padding="12">
                 <StackPanel Spacing="8">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Width="18" Height="18" CornerRadius="9"
@@ -272,7 +277,8 @@
 
     <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right"
                 Spacing="8" Margin="0,10,0,0">
-      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" Classes="accent" IsDefault="True" />
+      <Button x:Name="OkButton" Content="OK" Click="OnOk" Width="88" Classes="accent" IsDefault="True"
+              IsEnabled="{Binding !HasThemeError}" />
       <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Width="88" IsCancel="True" />
     </StackPanel>
   </Grid>

@@ -1,17 +1,17 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:String x:Key="ThemePaletteMarker">1</x:String>
-  <!-- Elf: pale yellow and green art nouveau -->
-  <SolidColorBrush x:Key="BgWindow" Color="#FBF8EA" />
-  <SolidColorBrush x:Key="BgPanel" Color="#F2EED3" />
-  <SolidColorBrush x:Key="BgSurface" Color="#F6F2DC" />
-  <SolidColorBrush x:Key="BgField" Color="#FDFBF0" />
-  <SolidColorBrush x:Key="FgPrimary" Color="#3A4A2E" />
-  <SolidColorBrush x:Key="FgSecondary" Color="#616E5A" />
-  <SolidColorBrush x:Key="Accent" Color="#537334" />
-  <SolidColorBrush x:Key="AccentForeground" Color="#FBF8EA" />
-  <SolidColorBrush x:Key="Danger" Color="#A5432F" />
-  <SolidColorBrush x:Key="Warning" Color="#866618" />
-  <SolidColorBrush x:Key="EditedTint" Color="#E3ECBD" />
-  <SolidColorBrush x:Key="BorderSubtle" Color="#D8D5B4" />
+  <SolidColorBrush x:Key="BgWindow" Color="#E0E9D9" />
+  <SolidColorBrush x:Key="BgPanel" Color="#EEF4E5" />
+  <SolidColorBrush x:Key="BgSurface" Color="#FAFBEF" />
+  <SolidColorBrush x:Key="BgField" Color="#FFFFF8" />
+  <SolidColorBrush x:Key="FgPrimary" Color="#16362A" />
+  <SolidColorBrush x:Key="FgSecondary" Color="#496456" />
+  <SolidColorBrush x:Key="Accent" Color="#006348" />
+  <SolidColorBrush x:Key="Danger" Color="#A22348" />
+  <SolidColorBrush x:Key="Warning" Color="#80440B" />
+  <SolidColorBrush x:Key="EditedTint" Color="#FFE7BA" />
+  <SolidColorBrush x:Key="Selection" Color="#9EDBC1" />
+  <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#BCC8BA" />
 </ResourceDictionary>

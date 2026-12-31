@@ -25,3 +25,7 @@ follow-up task. Keep older evidence when newer builds pass.
 | MV-44 | unknown | Linux | Offscreen GL | Textured GLM export | Unverified | [Platform gap](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
 | MV-44 | unknown | macOS | Offscreen GL | Textured GLM export | Unverified | [Platform gap](plans/model-viewer-enhancements.md#combined-verification) | PLAT-08 |
 | EDIT-04 | unknown | Windows | Screen reader | Live announcements | Unverified | [Manual checks outstanding](plans/platform-maintenance.md#platform-decisions) | PLAT-07 |
+| THEME-03 | 654a682-dirty | Windows, Linux, macOS | Native desktop | System light and dark notifications | Unverified | [Simulated changes](plans/editor-themes.md#theme-03-follow-system) | PLAT-03 |
+| THEME-04 | 654a682-dirty | Windows, Linux, macOS | Native desktop | Live focus and layout at 100%, 150% and 200% | Unverified | [Headless previews](plans/editor-themes.md#theme-04-fun-styling-and-reduced-decoration) | PLAT-03 |
+| THEME-30 | 654a682-dirty | Windows | .NET 10 Debug, Avalonia headless, 100% | Phase 2 exit check for THEME-05–30 on the uncommitted tree | Historical | [2,411 tests passed and 208 Skia captures](plans/editor-themes.md#phase-2-visual-identity) | PLAT-03 |
+| THEME-30 | 654a682-dirty | Windows, Linux, macOS | Native desktop | Bright and dim displays, greyscale, 100%, 150% and 200% scaling, keyboard and hover, screen readers, preview colours and scroll responsiveness | Unverified | [Shared checks](plans/editor-themes.md#shared-checks) | PLAT-03 |

@@ -22,7 +22,12 @@ public class SettingsAndThemeTests : TempFolderTests
 {
     private static readonly string[] PaletteFiles =
     {
-        "light", "dark", "starwars", "datapad", "dwarf", "elf", "wizard", "jedi", "sith"
+        "light", "dark", "high-contrast-dark", "high-contrast-light", "paper",
+        "graphite", "midnight", "starwars", "datapad", "dwarf",
+        "elf", "wizard", "jedi", "sith", "imperial",
+        "rebel", "retro-terminal", "art-deco", "mandalorian", "holocron",
+        "tatooine", "hoth", "cyberpunk", "vampire", "synthwave",
+        "goblincore"
     };
 
     private static readonly string[] RequiredTokens =
@@ -57,6 +62,7 @@ public class SettingsAndThemeTests : TempFolderTests
         var settings = new AppSettings
         {
             Theme = "sith",
+            ReduceDecoration = true,
             DefaultRootFolder = @"C:\games\jka",
             DefaultGameKind = "MB2",
             AutoLoadLastProfile = false,
@@ -74,6 +80,7 @@ public class SettingsAndThemeTests : TempFolderTests
 
             Assert.NotNull(loaded);
             Assert.Equal("sith", loaded!.Theme);
+            Assert.True(loaded.ReduceDecoration);
             Assert.Equal(@"C:\games\jka", loaded.DefaultRootFolder);
             Assert.Equal(GameKind.MB2, loaded.ParsedDefaultGameKind);
             Assert.False(loaded.AutoLoadLastProfile);
@@ -159,11 +166,24 @@ public class SettingsAndThemeTests : TempFolderTests
     [Fact]
     public void ThemeManager_ListsAllRequestedThemes()
     {
-        var ids = ThemeManager.All.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (string expected in new[] { "light", "dark", "starwars", "datapad", "dwarf", "elf", "wizard", "jedi", "sith" })
+        var themes = ThemeManager.All;
+        Assert.Equal(themes.Count, themes.DistinctBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(PaletteFiles, themes.Select(t => t.Id));
+        Assert.All(themes.Take(7), t => Assert.Equal(ThemeCategory.Standard, t.Category));
+        Assert.All(themes.Skip(7), t => Assert.Equal(ThemeCategory.Fun, t.Category));
+        Assert.Equal(19, themes.Skip(7).Select(t => t.Style).Distinct().Count());
+        foreach (var theme in themes)
         {
-            Assert.Contains(expected, ids);
+            Assert.Equal(theme.Category == ThemeCategory.Standard, theme.Style == ThemeStyle.Plain);
+            Assert.Equal(theme.Id.Replace("-", "").ToUpperInvariant(), theme.DisplayName.Replace(" ", "").ToUpperInvariant());
+            Assert.Equal(theme.Category + " · " + theme.DisplayName, theme.PickerLabel);
+            bool light = theme.Id is "light" or "high-contrast-light" or "paper" or "elf" or "wizard"
+                or "jedi" or "rebel" or "tatooine" or "hoth";
+            Assert.Equal(light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark, theme.Variant);
         }
+        Assert.Equal(themes.Select(t => t.Id).Order(),
+            Directory.GetFiles(Path.Combine(TestPaths.RepoRoot, "Themes", "Themes"), "*.axaml")
+                .Select(Path.GetFileNameWithoutExtension).Order());
     }
 
     // ---- Profile dialog detection rules ---------------------------------------
@@ -254,7 +274,7 @@ public class SettingsAndThemeTests : TempFolderTests
     {
         var previews = new List<(string Theme, double FontSize)>();
         var vm = new SettingsDialogViewModel(
-            new AppSettings { Theme = "sith", EditorFontSize = 18 },
+            new AppSettings { Theme = "sith", EditorFontSize = 18, ReduceDecoration = true },
             [],
             activeProfile: null,
             selectedEntry: null,
@@ -263,8 +283,12 @@ public class SettingsAndThemeTests : TempFolderTests
         vm.ResetToDefaultCommand.Execute().Subscribe(_ => { });
 
         Assert.Equal("dark", vm.ThemeId);
+        Assert.False(vm.ReduceDecoration);
         Assert.Equal(13, vm.EditorFontSize);
         Assert.Equal(("dark", 13), previews[^1]);
+        vm.RevertPreview();
+        Assert.True(vm.ReduceDecoration);
+        Assert.Equal("sith", vm.ThemeId);
     }
 
     [Fact]
@@ -346,6 +370,29 @@ public class SettingsAndThemeTests : TempFolderTests
         Assert.Single(finalProfiles);
         Assert.Same(edited, finalProfiles[0]);
         Assert.Equal("edited", finalProfiles[0].Name);
+    }
+
+    [Fact]
+    public void MainViewModel_FailedThemeRestoresAppearanceBeforeAnySettingsOrProfileChanges()
+    {
+        var original = new AppSettings { Theme = "system", ReduceDecoration = true };
+        var updated = new AppSettings { Theme = "elf" };
+        var profile = new ProfileSettings { Name = "new" };
+        var attempts = new List<AppSettings>();
+        var vm = TestApp.CreateViewModel(original, settingsSaver: _ => throw new InvalidOperationException(),
+            profileSaver: _ => throw new InvalidOperationException(), applyAppearance: settings =>
+            {
+                attempts.Add(settings);
+                return settings == updated ? "Palette unavailable" : null;
+            });
+
+        vm.ApplySettings(updated, profile, [profile]);
+
+        Assert.Equal([updated, original], attempts);
+        Assert.Same(original, vm.Settings);
+        Assert.Empty(vm.Profiles);
+        Assert.Null(vm.ActiveProfileSettings);
+        Assert.Contains("Palette unavailable", vm.StatusText);
     }
 
     [Fact]

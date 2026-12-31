@@ -20,8 +20,9 @@ Keep the dependency migration separate from optional UI changes.
 
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
   paid `AvaloniaUI.DiagnosticsSupport` package is optional and not currently used.
-- **Theme chrome** — palette-level theming is complete. Per-theme control
-  restyling (fonts/borders, art-deco/art-nouveau geometry) remains a stretch item.
+- **Theme chrome** — the [editor theme plan](editor-themes.md) owns per-theme
+  styling and checks for changed controls. PLAT-03 retains the broader audit
+  across scales, including controls unaffected by those changes.
 
 ### PLAT-01 xUnit v3
 

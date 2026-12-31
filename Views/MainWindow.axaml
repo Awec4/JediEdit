@@ -11,6 +11,7 @@
         MinWidth="840" MinHeight="540">
 	<Grid RowDefinitions="Auto,*">
 		<views:Ribbon Grid.Row="0" Name="Toolbar" />
+		<Path Grid.Row="0" Classes="themeMotif" />
 		<views:MainView Grid.Row="1" Name="Main" />
 	</Grid>
 </Window>

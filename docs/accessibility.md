@@ -168,10 +168,14 @@ Enter. Esc closes the menu.
 
 ## Easier reading
 
-Both options are under **Settings…** → **Appearance** and preview immediately.
+These options are under **Settings…** → **Appearance** and preview immediately.
 
-- **Theme** — for stronger contrast, try **Star Wars** first. Elf, Jedi and
-  Wizard have the weakest secondary text.
+- **Theme** — use the arrow keys to move between choices across Standard
+  and Fun. Follow System responds to system light and dark changes.
+  Choose **High Contrast Dark** for yellow focus and cyan selection on black,
+  or **High Contrast Light** for purple focus and navy selection on white.
+- **Reduce decoration** — use plain controls and headings without changing
+  your colours. The setting also applies when switching themes.
 - **Editor font size** — 9 to 20 pt. It changes the Raw tab only. For larger text
   everywhere, use your system's display scaling.
 
@@ -211,5 +215,5 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
   Questions such as "Overwrite original" announce their title, but may not read their text.
 - For sighted keyboard users, some explanations, such as notes about a field, appear only
   in mouse tooltips. Press **Shift+F1** to read about a field's values in the glossary.
-- Text reaches 4.5:1 contrast on its usual backgrounds in every theme, but there is no
-  dedicated high-contrast theme.
+- Follow System switches between Light and Dark. Select either high contrast
+  palette explicitly, even if your operating system uses a contrast theme.

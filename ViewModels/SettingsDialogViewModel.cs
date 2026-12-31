@@ -111,6 +111,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
 {
     private readonly Action<string, double> _applyPreview;
     private readonly string _originalThemeId;
+    private readonly bool _originalReduceDecoration;
     private readonly double _originalFontSize;
     private readonly Dictionary<string, Dictionary<string, double>>? _gridColumnWidths;
 
@@ -125,6 +126,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         _originalThemeId = ThemeManager.Resolve(settings.Theme).Id;
         _originalFontSize = Math.Clamp(settings.EditorFontSize, MinFontSize, MaxFontSize);
         _themeId = _originalThemeId;
+        _reduceDecoration = _originalReduceDecoration = settings.ReduceDecoration;
         _editorFontSize = _originalFontSize;
         DefaultRootFolder = settings.DefaultRootFolder ?? string.Empty;
         SelectedDefaultKind = settings.ParsedDefaultGameKind;
@@ -145,7 +147,22 @@ public sealed class SettingsDialogViewModel : ViewModelBase
 
     public ReactiveCommand<RxVoid, RxVoid> ResetToDefaultCommand { get; }
 
-    public IReadOnlyList<ThemeInfo> Themes => ThemeManager.All;
+    public IReadOnlyList<ThemeInfo> Themes => ThemeManager.Choices;
+
+    public string? ThemeError { get; private set; }
+    public bool HasThemeError => ThemeError != null;
+
+    private bool _reduceDecoration;
+    public bool ReduceDecoration
+    {
+        get => _reduceDecoration;
+        set
+        {
+            if (_reduceDecoration == value) return;
+            this.RaiseAndSetIfChanged(ref _reduceDecoration, value);
+            ApplyPreview();
+        }
+    }
 
     private string _themeId = string.Empty;
     public string ThemeId
@@ -205,14 +222,16 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         }
     }
 
-    private static void ApplyPreviewToApplication(string themeId, double fontSize)
+    private void ApplyPreviewToApplication(string themeId, double fontSize)
     {
         if (Application.Current == null)
         {
             return;
         }
 
-        ThemeManager.Apply(Application.Current, themeId);
+        ThemeError = ThemeManager.Apply(Application.Current, themeId, ReduceDecoration);
+        this.RaisePropertyChanged(nameof(ThemeError));
+        this.RaisePropertyChanged(nameof(HasThemeError));
         Application.Current.Resources["EditorFontSize"] = fontSize;
     }
 
@@ -223,6 +242,8 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     public void RevertPreview()
     {
         _themeId = _originalThemeId;
+        _reduceDecoration = _originalReduceDecoration;
+        this.RaisePropertyChanged(nameof(ReduceDecoration));
         _editorFontSize = _originalFontSize;
         this.RaisePropertyChanged(nameof(ThemeId));
         this.RaisePropertyChanged(nameof(EditorFontSize));
@@ -232,6 +253,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     private void ResetToDefault()
     {
         ThemeId = ThemeManager.DefaultThemeId;
+        ReduceDecoration = false;
         EditorFontSize = DefaultFontSize;
     }
 
@@ -336,6 +358,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
             ArchiveMiB = ArchiveLimitMiB
         },
         Theme = ThemeManager.Resolve(ThemeId).Id,
+        ReduceDecoration = ReduceDecoration,
         DefaultRootFolder = string.IsNullOrWhiteSpace(DefaultRootFolder) ? null : DefaultRootFolder.Trim(),
         DefaultGameKind = SelectedDefaultKind.ToString(),
         AutoLoadLastProfile = AutoLoadLastProfile,

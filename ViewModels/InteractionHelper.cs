@@ -117,7 +117,7 @@ public static class InteractionHelper
     /// preview (M11).</summary>
     public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile, IReadOnlyList<ProfileSettings> Profiles)?> ShowSettingsDialogAsync(
         AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile,
-        Models.Fa.FaDocument? selectedEntry = null)
+        Models.Fa.FaDocument? selectedEntry = null, Action<string>? reportError = null)
     {
         var topLevel = GetTopLevelProvider?.Invoke();
         if (topLevel is not Window owner)
@@ -131,6 +131,7 @@ public static class InteractionHelper
         if (!confirmed)
         {
             dialogViewModel.RevertPreview();
+            if (dialogViewModel.ThemeError is { } error) reportError?.Invoke(error);
             return null;
         }
 
