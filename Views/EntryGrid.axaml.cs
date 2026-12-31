@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System;
 using System.Collections.Generic;
@@ -13,10 +12,35 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ReactiveUI;
 using JediEdit.Services;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
+
+public sealed class EntryColumnHeader(string id, string title) : ReactiveObject
+{
+    public string Id { get; } = id;
+    public string Title { get; } = title;
+    public override string ToString() => Title;
+
+    private bool? _ascending;
+    public bool? Ascending
+    {
+        get => _ascending;
+        set
+        {
+            if (_ascending == value) return;
+            _ascending = value;
+            this.RaisePropertyChanged(nameof(Arrow));
+            this.RaisePropertyChanged(nameof(AccessibleName));
+        }
+    }
+
+    public string Arrow => Ascending switch { true => "↑", false => "↓", null => "" };
+    public string AccessibleName => Ascending is bool up
+        ? $"{Title}, {(up ? "ascending" : "descending")}" : Title;
+}
 
 public partial class EntryGrid : UserControl
 {
@@ -71,11 +95,11 @@ public partial class EntryGrid : UserControl
             _vm.RowsReplacing -= OnRowsReplacing;
             _vm.RowsReplaced -= OnRowsReplaced;
             _vm.RowsChecked -= OnRowsChecked;
-            _vm.Rows.CollectionChanged -= OnRowsChanged;
         }
 
         _installingRows = false;
         _rowsAboveSelection = null;
+        _mainSort = _relatedSort = null;
         _vm = DataContext as MainViewModel;
         if (_vm != null)
         {
@@ -84,7 +108,6 @@ public partial class EntryGrid : UserControl
             _vm.RowsReplacing += OnRowsReplacing;
             _vm.RowsReplaced += OnRowsReplaced;
             _vm.RowsChecked += OnRowsChecked;
-            _vm.Rows.CollectionChanged += OnRowsChanged;
         }
 
         RebuildColumns();
@@ -137,11 +160,11 @@ public partial class EntryGrid : UserControl
     private void OnRowsChecked(bool sortDropped)
     {
         if (_vm is not { IsShowingRelated: false } vm || _mainSort is not { } sort) return;
-        if (!sortDropped && !(vm.IsSorted && sort.Header == "Issues")) return;
+        if (!sortDropped && !(vm.IsSorted && sort.Id == "issues")) return;
         try
         {
             OnRowsReplacing();
-            SortBy(sort.Header, sort.Ascending);
+            SortBy(sort.Id, sort.Ascending);
         }
         finally
         {
@@ -187,6 +210,7 @@ public partial class EntryGrid : UserControl
                 ScrollToTop(first);
             }, DispatcherPriority.Background);
         }
+        if (e.PropertyName == nameof(MainViewModel.IsSorted)) UpdateSortLabel();
         // The column set changes when the active profile or the selected
         // filetype tab changes (both surface through ActiveGridColumns). Row
         // text is not available yet when the view first hooks the view model,
@@ -292,7 +316,6 @@ public partial class EntryGrid : UserControl
         var nameColumn = new DataGridTemplateColumn
         {
             CellStyleClasses = { "name" },
-            Header = "Name",
             CellTemplate = (IDataTemplate)Resources["NameCell"]!,
             SortMemberPath = nameof(EntryRowViewModel.DisplayName),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
@@ -308,8 +331,7 @@ public partial class EntryGrid : UserControl
             ApplyPixelWidth(nameColumn, nameWidth);
         }
 
-        _columnIds[nameColumn] = "name";
-        EntriesGrid.Columns.Add(nameColumn);
+        AddColumn(nameColumn, "name", "Name");
 
         string? activeType = _vm?.SelectedFileTypeTab?.Id;
         foreach (var column in _vm?.ActiveGridColumns ?? [])
@@ -327,12 +349,10 @@ public partial class EntryGrid : UserControl
                 MeasureColumnWidth(header, row => row.GridValues[column.Field], 68, 300, activeType);
             var gridColumn = new DataGridTextColumn
             {
-                Header = header,
                 Binding = new Binding($"GridValues[{column.Field}]")
             };
             ApplyPixelWidth(gridColumn, width);
-            _columnIds[gridColumn] = columnId;
-            EntriesGrid.Columns.Add(gridColumn);
+            AddColumn(gridColumn, columnId, header);
         }
 
         if (_vm?.ShowTypeColumn != false)
@@ -343,6 +363,7 @@ public partial class EntryGrid : UserControl
         AddMeasuredColumn("origin", "Origin", nameof(EntryRowViewModel.Origin), r => r.Origin, 80, 220);
         AddMeasuredColumn("duplicates", "Duplicates", nameof(EntryRowViewModel.DuplicateDisplay), r => r.DuplicateDisplay, 140, 320);
         AddMeasuredColumn("issues", "Issues", nameof(EntryRowViewModel.DiagnosticsBadge), r => r.DiagnosticsBadge, 60, 120);
+        UpdateSortLabel();
     }
 
     private void AddMeasuredColumn(
@@ -357,10 +378,16 @@ public partial class EntryGrid : UserControl
         DataGridColumn column = property == nameof(EntryRowViewModel.DuplicateDisplay)
             ? new DataGridTemplateColumn { CellStyleClasses = { "duplicates" }, CellTemplate = (IDataTemplate)Resources["DuplicateBadge"]! }
             : new DataGridTextColumn { Binding = new Binding(property) };
-        column.Header = header;
         // A template column has no binding to sort by and ignores header clicks without this.
         column.SortMemberPath = property;
         ApplyPixelWidth(column, width);
+        AddColumn(column, columnId, header);
+    }
+
+    private void AddColumn(DataGridColumn column, string columnId, string title)
+    {
+        column.Header = new EntryColumnHeader(columnId, title);
+        column.HeaderTemplate = (IDataTemplate)Resources["ColumnTitle"]!;
         _columnIds[column] = columnId;
         EntriesGrid.Columns.Add(column);
     }
@@ -511,7 +538,7 @@ public partial class EntryGrid : UserControl
         double min,
         double max, string? activeType = null)
     {
-        double width = Math.Clamp(MeasureTextWidth(header, max - 44) + 44, min, max);
+        double width = Math.Clamp(MeasureTextWidth(header, max - 60) + 60, min, max);
         if (_vm != null)
         {
             foreach (var row in _vm.Rows)
@@ -546,43 +573,30 @@ public partial class EntryGrid : UserControl
         }
     }
 
-    private string? _lastSortedHeader;
-    private bool _lastAscending = true;
-    private (string Header, bool Ascending)? _mainSort;
+    private (string Id, bool Ascending)? _mainSort;
+    private (string Id, bool Ascending)? _relatedSort;
+    private (string Id, bool Ascending)? CurrentSort =>
+        _vm?.IsSorted != true ? null : _vm.IsShowingRelated ? _relatedSort : _mainSort;
 
     private void OnSorting(object? sender, DataGridColumnEventArgs e)
     {
-        // Avalonia's DataGrid does not expose per-column sort direction here;
-        // toggle direction when the same header is clicked twice.
-        string header = e.Column.Header?.ToString() ?? string.Empty;
-        if (SortBy(header, _lastSortedHeader != header || !_lastAscending))
-        {
-            // Note: DataGridColumn.SortDirection is not public in Avalonia 11.1, so
-            // the header glyph is not settable here; the direction toggle still works.
-            e.Handled = true;
-        }
+        if (!_columnIds.TryGetValue(e.Column, out var id)) return;
+        var current = CurrentSort;
+        e.Handled = SortBy(id, current?.Id != id || current?.Ascending == false);
     }
 
-    private bool SortBy(string header, bool ascending)
+    private bool SortBy(string id, bool ascending)
     {
-        if (_vm is not { } vm)
-        {
-            return false;
-        }
+        if (_vm is not { } vm) return false;
 
-        // Template columns sort by their resolved field value; numeric formats
-        // (number/count/computed) compare numerically, everything else as text. The
-        // infrastructure Name column wins over a template field also called name.
-        var templateColumn = string.Equals(header, "Name", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : vm.ActiveGridColumns.FirstOrDefault(c => ColumnHeader(c) == header);
-        string? property = header switch
+        var templateColumn = vm.ActiveGridColumns.FirstOrDefault(c => $"field:{c.Field}" == id);
+        string? property = id switch
         {
-            "Name" => nameof(EntryRowViewModel.DisplayName),
-            "Type" => nameof(EntryRowViewModel.Extension),
-            "Origin" => nameof(EntryRowViewModel.Origin),
-            "Duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
-            "Issues" => nameof(EntryRowViewModel.IssueSortKey),
+            "name" => nameof(EntryRowViewModel.DisplayName),
+            "type" => nameof(EntryRowViewModel.Extension),
+            "origin" => nameof(EntryRowViewModel.Origin),
+            "duplicates" => nameof(EntryRowViewModel.DuplicateDisplay),
+            "issues" => nameof(EntryRowViewModel.IssueSortKey),
             _ => null
         };
         if (templateColumn == null && property == null)
@@ -590,17 +604,14 @@ public partial class EntryGrid : UserControl
             return false;
         }
 
-        _lastSortedHeader = header;
-        _lastAscending = ascending;
-        if (!vm.IsShowingRelated)
-        {
-            _mainSort = (header, ascending);
-        }
+        if (vm.IsShowingRelated) _relatedSort = (id, ascending);
+        else _mainSort = (id, ascending);
 
         var comparer = templateColumn != null
             ? EntryRowSort.CreateForGridValue(templateColumn.Field, IsNumericFormat(templateColumn.Format), ascending)
             : EntryRowSort.Create(property!, ascending);
         vm.Resort(vm.Rows.OrderBy(r => r, comparer).ToList());
+        UpdateSortLabel();
         return true;
     }
 
@@ -611,17 +622,17 @@ public partial class EntryGrid : UserControl
     /// route to sorting.</summary>
     private void OnSortMenu(object? sender, RoutedEventArgs e)
     {
-        var current = _vm?.IsSorted == true ? _mainSort : null;
+        var current = CurrentSort;
         bool ascending = current?.Ascending ?? true;
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         foreach (var column in EntriesGrid.Columns)
         {
-            string header = column.Header?.ToString() ?? string.Empty;
-            AddItem(header, "column", current?.Header == header, () => SortBy(header, ascending));
+            var header = (EntryColumnHeader)column.Header!;
+            AddItem(header.Title, "column", current?.Id == header.Id, () => SortBy(header.Id, ascending));
         }
 
         menu.Items.Add(new Separator());
-        string target = current?.Header ?? "Name";
+        string target = current?.Id ?? "name";
         AddItem("Ascending", "direction", ascending, () => SortBy(target, true));
         AddItem("Descending", "direction", !ascending, () => SortBy(target, false));
         menu.ShowAt(SortButton);
@@ -642,16 +653,16 @@ public partial class EntryGrid : UserControl
         }
     }
 
-    private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action == NotifyCollectionChangedAction.Reset) UpdateSortLabel();
-    }
-
     private void UpdateSortLabel()
     {
-        string state = _vm?.IsSorted == true && _mainSort is { } sort
-            ? $"{sort.Header}, {(sort.Ascending ? "ascending" : "descending")}"
-            : "not sorted";
+        var current = CurrentSort;
+        string state = "not sorted";
+        foreach (var column in EntriesGrid.Columns)
+        {
+            if (column.Header is not EntryColumnHeader header) continue;
+            header.Ascending = current?.Id == header.Id ? current?.Ascending : null;
+            if (header.Ascending != null) state = header.AccessibleName;
+        }
         AutomationProperties.SetName(SortButton, $"Sort by, {state}");
         ToolTip.SetTip(SortButton, state == "not sorted" ? "Not sorted" : $"Sorted by {state}");
     }

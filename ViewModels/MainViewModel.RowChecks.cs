@@ -267,7 +267,7 @@ public sealed partial class MainViewModel
         bool sorted = IsSorted;
         WithRowReplacement(() =>
         {
-            _sortedRows = null;
+            SetSortedRows(null);
             ReplaceVisibleRows(_allRows.Where(matching.Contains));
             this.RaisePropertyChanged(nameof(HasVisibleRows));
             this.RaisePropertyChanged(nameof(EmptyGridMessage));

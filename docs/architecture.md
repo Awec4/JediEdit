@@ -385,7 +385,10 @@ damaged load. Saving or assigning a note never invokes the game-file edit path.
 - DataTemplates for view-model content live in `UserControl.DataTemplates`.
 - DataGrid sorting is tracked manually because Avalonia does not expose per-column
   sort direction on the event args. Header clicks and the Sort menu share
-  `EntryGrid.SortBy`.
+  `EntryGrid.SortBy` and use stable column IDs so titles can repeat. The grid
+  tracks directions separately for the main and related lists. `IsSorted` describes
+  the visible list and notifies the view even when edits leave the rows in place.
+  The header arrow, automation name and Sort button reflect that same state.
 - Field view models expose `AccessibleName` and `AccessibleHelp`, which every editor
   template binds. The file list keeps focus on the grid, so `RowAnnouncer` in
   `EntryGrid.axaml` is a live region that tells screen readers the selected row.

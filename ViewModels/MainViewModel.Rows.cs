@@ -314,7 +314,8 @@ public sealed partial class MainViewModel
 
     private void ApplyFilter()
     {
-        if (!IsShowingRelated) _sortedRows = null;
+        if (IsShowingRelated) IsSorted = false;
+        else SetSortedRows(null);
         ReplaceVisibleRows(FilteredRows());
         if (IsShowingRelated) this.RaisePropertyChanged(nameof(RelatedTitle));
 
@@ -356,13 +357,25 @@ public sealed partial class MainViewModel
         UpdateStatus();
     }
 
-    /// <summary>Whether the main list has a column sort; filtering clears it.</summary>
-    public bool IsSorted => _sortedRows != null;
+    // Related files can have their own visible sort while _sortedRows preserves the main list.
+    private bool _isSorted;
+    public bool IsSorted
+    {
+        get => _isSorted;
+        private set => this.RaiseAndSetIfChanged(ref _isSorted, value);
+    }
+
+    private void SetSortedRows(List<EntryRowViewModel>? rows)
+    {
+        _sortedRows = rows;
+        IsSorted = rows != null;
+    }
 
     /// <summary>Replaces the visible row order after a column sort.</summary>
     public void Resort(System.Collections.Generic.List<EntryRowViewModel> sortedRows)
     {
-        if (!IsShowingRelated) _sortedRows = sortedRows;
+        if (IsShowingRelated) IsSorted = true;
+        else SetSortedRows(sortedRows);
         ReplaceVisibleRows(sortedRows);
     }
 
@@ -401,7 +414,7 @@ public sealed partial class MainViewModel
         var related = _allRows.Where(r => r.Entry.ComparedLength == oldLength ||
             r.Entry.ComparedLength == newLength).ToList();
         var affected = DuplicateResolver.CompareContents(related.Select(r => r.Entry));
-        _sortedRows = null;
+        SetSortedRows(null);
 
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
 

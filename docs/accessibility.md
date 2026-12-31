@@ -117,6 +117,8 @@ fixes are applied, **Cancel** stops after the current one.
 
 ### On the focused control
 
+The Sort button and sorted column header announce the sort direction.
+
 | Keys | Action |
 |---|---|
 | Up / Down | File list: select another file |

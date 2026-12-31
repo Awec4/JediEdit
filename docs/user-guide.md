@@ -493,10 +493,12 @@ The grid on the left lists every loaded entry.
   otherwise from the file name.
 - Template columns follow the name (class, model, skin, health, armor, force pool,
   weapons count, power estimate, and any other columns defined by the template).
-- Click a column header to sort; click again to reverse. Text sorts without regard to
+- Click a column header to sort and click again to reverse. The arrow shows
+  ascending (↑) or descending (↓) order. Text sorts without regard to
   case, and point budgets such as `9/50 pts` sort by the points spent. The **Sort** button beside
-  the filters offers the same columns and directions by keyboard. Changing a filter
-  clears the sort. The grid scrolls
+  the filters offers the same columns and directions by keyboard. Changing a filter,
+  switching file types or editing a file clears the sort. Related files have their
+  own sort. Returning restores the main sort unless an edit cleared it. The grid scrolls
   horizontally when a template defines more columns than fit in the pane.
 - Drag the divider to resize the panes, or focus it with **Tab** and press **Left**
   or **Right**.

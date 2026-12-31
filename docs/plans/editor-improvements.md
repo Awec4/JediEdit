@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-04 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Start with EDIT-05. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-05 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-06. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -103,7 +103,7 @@ waiting behind stale work.
 | EDIT-02 | Done | M | — | Make diagnostics navigable: a focusable location button, Enter to jump to the exact occurrence and a return shortcut. Target the corresponding field in another section when visible and fall back to raw selection when it is hidden. Test duplicate keys, keyboard-only operation, screen-reader announcements and a missing or hidden field without mutating text. Done: Enter jumps to the visible field showing the reported occurrence (tab switch + focus), else to the exact token in Raw; Alt+Left returns to the same location button; jumps are announced. Verified in `DiagnosticNavigationTests` and `KeyboardAccessTests.DiagnosticLocation_*`. |
 | EDIT-03 | Done | S | — | Hide section tabs when visibility rules or variant chains hide every field. Test both transitions and move selection if the active tab disappears. Done: `VisibleTabs` drives the tab strip; a section with no visible field and no related files drops out and returns, moving selection to the next (else previous) visible tab. Verified in `ConditionalFieldTests` (`SectionTab_*`). |
 | EDIT-04 | Done | S | — | Show edited, error and unsaved states in words in the form. Check contrast in all nine themes. See [details](#edit-04-field-and-file-state). |
-| EDIT-05 | Ready | S | — | Show the sort direction in the column header. Verify it after pointer and keyboard sorting, filtering and edits. See [details](#edit-05-sort-indicator). |
+| EDIT-05 | Done | S | — | Show the sort direction in the column header. Verify it after pointer and keyboard sorting, filtering and edits. See [details](#edit-05-sort-indicator). |
 | EDIT-06 | Ready | M | — | Save column visibility and order per profile and file type. Round-trip a layout across profile changes. See [details](#edit-06-column-layout). |
 | EDIT-12 | Ready | M | EDIT-03 | Give dense forms a section finder with counts for changed, invalid and hidden fields. See [details](#edit-12-section-finder). |
 
@@ -140,22 +140,18 @@ Excluded: other palette changes, which belong to [PLAT-03](platform-maintenance.
 
 ### EDIT-05 Sort indicator
 
-Avalonia.Controls.DataGrid 12.1.2 still keeps the header's `CurrentSortingState`
-internal. `DataGridColumn.Sort()` and `ClearSort()` are public but act on the grid's
-own sorting, which [EntryGrid](../../Views/EntryGrid.axaml.cs) replaces. The public
-`HeaderTemplate` allows a custom header without either.
+[EntryGrid](../../Views/EntryGrid.axaml.cs) sorts by stable column ID and uses a
+header template with space for a direction arrow. The grid owns its row order,
+so the arrow and accessible names follow the visible sort instead of Avalonia's
+internal sorting state. Edits notify the view even without a row reset.
 
-- [ ] Give each column a small header model with its text, stable column ID and sort
-  direction. Draw the arrow in `HeaderTemplate` and include the direction in the
-  automation name. Leave room for it when measuring.
-- [ ] Sort by the IDs in `_columnIds` instead of header text, so two columns with the
-  same title stay separate.
-- [ ] Update the arrow and the **Sort** button label together from `IsSorted`.
-  `RefreshFileRows` clears the sort after an edit without resetting the rows, so the
-  label can go stale. Raise a change notification there.
-- [ ] Replace the outdated comment about Avalonia 11.1.
-- [ ] Test pointer and keyboard sorting in both directions, a filter change, a tab
-  change, an edit, and return from related files. Header edges must still resize.
+**Verification.** Headless [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Grid.cs)
+exercise pointer and keyboard sorting in both directions, check the rendered
+arrows and automation names, and distinguish matching template and built-in
+titles. They cover filtering, tab changes, an edit, a separate related-files
+sort and return, and resizing from both sides of a header edge. Browsing
+keeps the synthetic files clean. The full suite passed all 2,283 tests with no
+skips. No manual screen-reader check was performed.
 
 Excluded: sorting by several columns.
 

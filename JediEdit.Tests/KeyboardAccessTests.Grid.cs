@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using JediEdit.Views;
 
 namespace JediEdit.Tests;
 
@@ -25,6 +26,12 @@ public sealed partial class KeyboardAccessTests
         Press(window, PhysicalKey.Enter);
         Press(window, PhysicalKey.Enter);
         Assert.Equal(["a", "b", "c"], vm.Rows.Select(r => r.DisplayName[..1]));
+        void CheckName(string arrow)
+        {
+            var header = Find<DataGridColumnHeader>(window, h => h.Content?.ToString() == "Name");
+            Assert.Contains(header.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == arrow);
+        }
+        CheckName("↑");
         Assert.Equal("Sort by, Name, ascending", AutomationProperties.GetName(button));
 
         button.Focus();
@@ -32,29 +39,75 @@ public sealed partial class KeyboardAccessTests
         Press(window, PhysicalKey.ArrowUp);
         Press(window, PhysicalKey.Enter);
         Assert.Equal(["c", "b", "a"], vm.Rows.Select(r => r.DisplayName[..1]));
+        CheckName("↓");
         Assert.Equal("Sort by, Name, descending", AutomationProperties.GetName(button));
         Assert.Same(selected, vm.SelectedRow);
         Assert.False(vm.HasUnsavedChanges);
 
         vm.FilterText = "a";
+        Dispatcher.UIThread.RunJobs();
+        CheckName("");
         Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(button));
         window.Close();
     });
 
     [Fact]
-    public Task DuplicatesHeader_SortsWhenClicked() => Run(() =>
+    public Task SortMenu_DistinguishesMatchingTemplateAndBuiltInTitles() => Run(() =>
+    {
+        var (vm, window) = Open(Write(SampleClasses.DroneFile, SampleClasses.Drone),
+            Write(SampleClasses.KnightFile, SampleClasses.Knight));
+        var classes = vm.FileTypeTabs.Single(t => t.Id == ".mbch");
+        vm.SelectedFileTypeTab = classes;
+        vm.ActiveGridColumns.Single(c => c.Field == "model").Header = "Origin";
+        vm.SelectedFileTypeTab = vm.FileTypeTabs.Single(t => t.Id == "all");
+        vm.SelectedFileTypeTab = classes;
+        Dispatcher.UIThread.RunJobs();
+
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        var headers = grid.Columns.Select(c => (EntryColumnHeader)c.Header!).ToList();
+        Assert.Equal(2, headers.Count(h => h.Title == "Origin"));
+        Find<Button>(window, b => b.Name == "SortButton").Focus();
+        Press(window, PhysicalKey.Enter);
+        foreach (var _ in headers.TakeWhile(h => h.Id != "origin")) Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("origin", Assert.Single(headers.Where(h => h.Ascending == true)).Id);
+        Assert.False(vm.HasUnsavedChanges);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task DuplicatesHeader_SortsWhenClicked() => Run(async () =>
     {
         var (vm, window) = Open(
             Write("a.mbtc", "name \"same\"\r\n"), Write("b.mbtc", "name \"b\"\r\n"), Write("c.mbtc", "name \"same\"\r\n"));
         window.Width = 1800;
         Dispatcher.UIThread.RunJobs();
-        var header = Find<DataGridColumnHeader>(window, h => h.Content as string == "Duplicates");
+        var header = Find<DataGridColumnHeader>(window, h => h.Content?.ToString() == "Duplicates");
         Click();
+        Assert.Equal("Duplicates, ascending", AutomationProperties.GetName(header));
         Assert.Equal([false, true, true], vm.Rows.Select(r => r.HasDuplicates));
         Click();
+        Assert.Equal("Duplicates, descending", AutomationProperties.GetName(header));
         Assert.Equal([true, true, false], vm.Rows.Select(r => r.HasDuplicates));
+
+        var button = Find<Button>(window, b => b.Name == "SortButton");
+        await vm.ShowRelatedAsync(vm.Rows[0]);
+        Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(button));
+        Dispatcher.UIThread.RunJobs();
+        header = Find<DataGridColumnHeader>(window, h => h.Content?.ToString() == "Name");
+        Click();
+        Assert.Equal("Sort by, Name, ascending", AutomationProperties.GetName(button));
+        await vm.ClearRelatedAsync();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Sort by, Duplicates, descending", AutomationProperties.GetName(button));
+        Assert.False(vm.HasUnsavedChanges);
+
+        vm.ApplyEditorText(vm.Editor.Text + "// edit\r\n");
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(button));
+        vm.RevertAllUnsavedChanges();
         window.Close();
-        return Task.CompletedTask;
 
         void Click()
         {
@@ -142,7 +195,13 @@ public sealed partial class KeyboardAccessTests
         Assert.Equal(issues.Width.Value, issues.ActualWidth);
         Assert.True(issues.ActualWidth > 0);
 
+        var sort = Find<Button>(window, b => b.Name == "SortButton");
+        sort.Focus();
+        Press(window, PhysicalKey.Enter);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Sort by, Name, ascending", AutomationProperties.GetName(sort));
         SelectFileType(".mbtc");
+        Assert.Equal("Sort by, not sorted", AutomationProperties.GetName(sort));
         Assert.Equal(150.0, GridColumnOf(entries, "Origin").ActualWidth);
 
         // "all" uses its own bucket.

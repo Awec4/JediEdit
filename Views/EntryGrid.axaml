@@ -11,6 +11,12 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <UserControl.Resources>
+    <DataTemplate x:Key="ColumnTitle" x:DataType="views:EntryColumnHeader">
+      <DockPanel AutomationProperties.Name="{Binding AccessibleName}">
+        <TextBlock DockPanel.Dock="Right" Width="16" TextAlignment="Right" Text="{Binding Arrow}" />
+        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </DataTemplate>
     <DataTemplate x:Key="NameCell" x:DataType="vm:EntryRowViewModel">
       <DockPanel Margin="12,0" VerticalAlignment="Center">
         <Border Classes="major" DockPanel.Dock="Left" IsVisible="{Binding HasMajorIssue}"
@@ -34,6 +40,9 @@
     </DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="DataGridColumnHeader" x:DataType="DataGridColumnHeader">
+      <Setter Property="AutomationProperties.Name" Value="{Binding ((views:EntryColumnHeader)Content).AccessibleName, RelativeSource={RelativeSource Self}}" />
+    </Style>
     <Style Selector="DataGridRow" x:DataType="vm:EntryRowViewModel">
       <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
     </Style>
