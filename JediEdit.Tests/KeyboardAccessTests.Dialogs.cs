@@ -257,9 +257,13 @@ public sealed partial class KeyboardAccessTests
         Assert.Contains("Only Light 2", info.Text);
         Dispatcher.UIThread.RunJobs();
         Assert.False(Find<CheckBox>(window, c => AccessibleName(c) == "Particle 1").IsChecked);
+        var timeline = Find<Slider>(window, s => s.Name == "Timeline");
+        double previousDuration = timeline.Maximum;
         seed.Value = 7;
         repeat.IsChecked = true;
-        var timeline = Find<Slider>(window, s => s.Name == "Timeline");
+        Assert.False(player.Indexing.IsCompleted);
+        Assert.Equal(previousDuration, timeline.Maximum);
+        await player.Indexing;
         Assert.Equal(30, timeline.Maximum);
 
         // Another effect starts afresh. Its materials are not ready yet, so the controls must wait for them.
@@ -346,7 +350,7 @@ public sealed partial class KeyboardAccessTests
         Assert.False(pane.IsVisible);
         Assert.True(vm.ModelPreview.Active);
         Assert.True(Find<ComboBox>(main, c => c.Name == "ModelSkin").IsEffectivelyVisible);
-        Assert.False(Find<Button>(main, b => b.Name == "OpenPreviewWindow").IsEffectivelyVisible);
+        Assert.True(Find<Button>(main, b => b.Name == "OpenPreviewWindow").IsEffectivelyVisible);
 
         // The model viewer stays reachable from an effect, until another row is selected.
         await Select("b.efx");

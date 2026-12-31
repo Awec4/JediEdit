@@ -30,6 +30,23 @@ no document. Vehicle [model edits](../user-guide.md#editing-a-vehicle-model-in-p
 
 ### Player model authoring
 
+#### ASSET-13 Skinned GLB export
+
+The selected GLM detail level exports one primitive per visible body surface.
+The [interchange conventions](../preview-architecture.md#player-interchange)
+cover axes, scale, omitted bolts and shader simplification. `GlbTests` reopens
+a two-joint GLB with the independent reader, checks known winding, a hidden
+helmet, a mirrored coordinate, inverse binds and a posed vertex, and verifies
+cancelled and confirmed replacement. It also opens a two-surface export in
+Inspect GLB and checks both material images and the second index range.
+A separate Python check read two
+primitives sharing one PNG with the standard library. Applying column-major
+inverse binds, a half-turn and child translation to the first vertex reproduced
+the native bind and animated positions to 0.00001 game unit on both surfaces.
+See [player checks](player-model-workflow.md#verification).
+
+#### Model tasks
+
 The [player model workflow](player-model-workflow.md#model-interchange) owns
 ASSET-39 (glTF import), ASSET-40 (native GLM creation), bolt editing and generated LODs. Use its
 [skin editor and portrait tasks](player-model-workflow.md#textures-and-skins)
@@ -38,7 +55,7 @@ for CLI and MCP packaging.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-13 | Blocked | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |
+| ASSET-13 | Done | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |
 | ASSET-14 | Blocked | M | ASSET-03, MV-50, MV-46, ASSET-43 | Stage selected position changes on one LOD. Move a beard root, check two poses and undo to exact bytes. Preserve bolt surfaces, topology and all other levels. |
 | ASSET-57 | Blocked | M | ASSET-14 | Adjust normals and UVs by vertex index. Correct a forehead seam without moving its twin. Reopen and verify untouched regions and tangent orientation. |
 | ASSET-58 | Blocked | M | ASSET-14, MV-47 | Adjust existing bone weights. Check normalized packed weights, a shoulder following its arm and undo. Refuse an unrepresentable palette. |
@@ -755,10 +772,15 @@ formats and give other grammars their own views over preserved source.
 | ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Blocked | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
-| ASSET-76 | Blocked | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
+| ASSET-76 | Ready | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
 | ASSET-79 | Blocked | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
+
+### ASSET-76 MD3 tag inspection
+
+Extend the model tree's tag marker with per-frame axes and origin values.
+Keep this inspection independent of surface visibility.
 
 ### ASSET-45 SWGL player definitions
 

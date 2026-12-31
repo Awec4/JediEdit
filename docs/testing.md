@@ -61,6 +61,32 @@ Its isolated regression checks include intentionally failing and aborted test ru
 assets, muzzle fallback and angular diagnostics with synthetic GLMs. Animated
 fighters from `ModelFixtures` check flight and idle pose selection and diagnostics.
 `GlaReaderTests` checks compressed frame indexing, parent transforms and malformed data.
+`GlbTests` checks interchange, malformed data and atomic export. Run
+`PlayerPoseTests` for orthographic scale, joints, grip angles, UVs and crops,
+`PlayerWorkflowTests` for file watching, team selection and run notes, and
+`McpTests` for paged inspection and matching CLI and MCP diagnostics.
+For a manual check, pause at a pose, inspect a textured sleeve, compare the
+UV image with the checker and cancel a portrait replacement. Test game
+loading separately on the recorded build.
+
+`PreviewInspectionTests` checks level switching, binary error locations, pose
+highlights, sampled events, stage ordering and warning targets. The matching
+`KeyboardAccessTests` cases exercise the model tree, detached window and
+effect and material controls. `StagedModelTests` also validates staged GLAs.
+`ModelToolsTests` exercises skin, visibility and LOD restoration, GLA
+overrides, split joints, attachments, entity stages and triangle picking.
+`PlayerInspectionTests` covers input channels, UV addressing, synthetic
+lighting, nested spawns, paused guides and capture clock restoration.
+`ModelInspectionToolsTests` checks track queues, animated attachments,
+equipped sabers, mesh edges, posed weight colours and material restoration,
+bulge, texture reloads, shader overrides and package reports.
+`MotionPlaybackTests` checks GLA event lookup, skipped frames, independent
+tracks, reverse queues, swept saber contacts and pause and seek behaviour.
+`PreviewMotionTests` checks wall and slope
+contacts, mounted effects, sampling rates and texture inspection. The
+headless frozen-reference tests inject a PNG to exercise an edit, resize,
+recapture, profile switch and both sequence locks without requiring a GPU.
+`PlaybackClockTests` checks playback after a held preview becomes shorter.
 Vehicle preview tests check tag origins, muzzle vectors, region colors and
 clean browsing. They compare rest, flight, bind and intermediate frames.
 The yaw advisory test verifies that Information is filterable and leaves

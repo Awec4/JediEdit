@@ -3,9 +3,45 @@ using System.Numerics;
 
 namespace JediEdit.Rendering;
 
+internal enum ModelView { Perspective, Front, Side, Rear, Top }
+
 public sealed class OrbitCamera
 {
-    private const float FieldOfView = MathF.PI / 4;
+    private ModelView _view;
+    private (float Yaw, float Pitch, float Distance, Vector3 Target, float Degrees) _perspective;
+    internal ModelView View
+    {
+        get => _view;
+        set
+        {
+            if (value == _view) return;
+            if (_view == ModelView.Perspective) _perspective = (_yaw, _pitch, Distance, _target, _degrees);
+            _view = value;
+            if (value == ModelView.Perspective)
+                (_yaw, _pitch, Distance, _target, _degrees) = _perspective;
+            else
+            {
+                // GLM forward is game -Y, display +X after the root rotation.
+                _yaw = value switch { ModelView.Front => MathF.PI / 2, ModelView.Rear => -MathF.PI / 2, _ => 0 };
+                _pitch = value == ModelView.Top ? MathF.PI / 2 : 0;
+            }
+        }
+    }
+    private float _degrees = 45;
+    public float FieldOfViewDegrees
+    {
+        get => _degrees;
+        set
+        {
+            if (!float.IsFinite(value)) return;
+            float previous = MathF.Tan(FieldOfView / 2);
+            _degrees = Math.Clamp(value, 10, 90);
+            // Preserve the framing at the orbit target when changing focal length.
+            Distance = Math.Clamp(Distance * previous / MathF.Tan(FieldOfView / 2), 1.6f, 75);
+        }
+    }
+    private float FieldOfView => _degrees * (MathF.PI / 180);
+
     private float _yaw, _pitch;
     private Vector3 _target;
     internal const float StartDistance = 5;
@@ -19,8 +55,12 @@ public sealed class OrbitCamera
 
     public void Reset(bool vehicle = false)
     {
-        _yaw = vehicle ? 0.92f : 0.35f;
-        _pitch = vehicle ? 0.57f : 0.3f;
+        _degrees = 45;
+        if (View == ModelView.Perspective)
+        {
+            _yaw = vehicle ? 0.92f : 0.35f;
+            _pitch = vehicle ? 0.57f : 0.3f;
+        }
         Distance = vehicle ? 4.35f : StartDistance;
         _target = Vector3.Zero;
     }
@@ -37,6 +77,7 @@ public sealed class OrbitCamera
 
     public void Orbit(float dx, float dy)
     {
+        if (View != ModelView.Perspective) return;
         _yaw = MathF.IEEERemainder(_yaw - dx * 0.01f, MathF.Tau);
         _pitch = Math.Clamp(_pitch + dy * 0.01f, -1.55f, 1.55f);
     }
@@ -48,7 +89,7 @@ public sealed class OrbitCamera
     }
 
     public void Zoom(float steps) =>
-        Distance = Math.Clamp(Distance * MathF.Pow(0.86f, steps), 1.6f, 30);
+        Distance = Math.Clamp(Distance * MathF.Pow(0.86f, steps), 1.6f, _degrees < 45 ? 75 : 30);
 
     public Vector3 Right => Vector3.Transform(Vector3.UnitX, Rotation);
     public Vector3 Up => Vector3.Transform(Vector3.UnitY, Rotation);
@@ -63,6 +104,12 @@ public sealed class OrbitCamera
 
     public Matrix4x4 ViewProjection(float aspect)
     {
+        if (View != ModelView.Perspective)
+        {
+            float height = Distance * 2 * HalfHeight(aspect);
+            return Matrix4x4.CreateLookAt(_target - 50 * Forward, _target, Up) *
+                Matrix4x4.CreateOrthographic(height * aspect, height, .05f, 100);
+        }
         var view = Matrix4x4.CreateLookAt(Eye, _target, Up);
         var projection = Matrix4x4.CreatePerspectiveFieldOfView(
             FitWidth ? 2 * MathF.Atan(HalfHeight(aspect)) : FieldOfView, aspect, 0.05f, 100);

@@ -13,7 +13,7 @@ internal static class ModelThumbnail
 
     internal static byte[] Render(byte[] bytes, bool glm)
     {
-        var scene = glm ? ModelPreviewScene.Create(GlmReader.Read(bytes))
+        var scene = glm ? ModelPreviewScene.Create(ModelValidation.ReadMesh("GLM thumbnail", bytes, 0, default, strict: false))
                         : ModelPreviewScene.Create(Md3Reader.Read(bytes));
         var vertices = scene.Vertices.Span;
         if (vertices.IsEmpty) throw new InvalidDataException("No visible model surfaces.");

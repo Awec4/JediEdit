@@ -10,7 +10,7 @@ public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurfa
     Vector3 Center, float Scale)
 {
     internal BladeRig? Blades { get; init; }
-    internal Equipment? Attachment { get; init; }
+    internal ImmutableArray<Equipment> Attachments { get; init; } = [];
 
     public sealed class Player(GlmAnimation animation)
     {
@@ -19,9 +19,10 @@ public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurfa
         internal Matrix4x4[] Bones => _bones;
         private PreviewVertex[] _surface = [];
 
-        public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output)
+        public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output,
+            int startBone = -1, Md3Sample secondary = default, bool includeAttachments = true)
         {
-            _pose.Evaluate(sample, _bones);
+            _pose.Evaluate(sample, _bones, startBone, secondary);
             int cursor = 0;
             foreach (var surface in animation.Surfaces)
             {
@@ -37,9 +38,8 @@ public sealed record GlmAnimation(GlaAnimation Skeleton, ImmutableArray<GlmSurfa
                 foreach (int index in surface.Indices) output[cursor++] = _surface[index];
             }
             animation.Blades?.Write(null, sample, _bones, animation.Center, animation.Scale, output[cursor..]);
-            cursor += animation.Blades?.Count ?? 0;
-            if (animation.Attachment is { } item)
-                item.Write(VehiclePose.Bolt(item.Bolt!, _bones), output[cursor..]);
+            if (includeAttachments)
+                foreach (var item in animation.Attachments) item.Write(null, sample, _bones, animation.Center, animation.Scale, output);
         }
     }
 }

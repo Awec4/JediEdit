@@ -60,8 +60,8 @@ public sealed class AssetIndex
     internal void DetachFiles() => _files = [.. _files];
 
     public AssetIndex() : this([]) { }
-    internal AssetIndex(List<GameFile> files, System.Threading.Lock? fileGate = null) =>
-        (_files, _fileGate) = (files, fileGate ?? new());
+    internal AssetIndex(List<GameFile> files, System.Threading.Lock? fileGate = null, ShaderResolver? shaders = null) =>
+        (_files, _fileGate, Shaders) = (files, fileGate ?? new(), shaders ?? new());
 
     internal GameFile[] FileSnapshot()
     {
@@ -93,7 +93,7 @@ public sealed class AssetIndex
 
     internal FolderSuggestions Suggestions { get; init; } = new();
 
-    public ShaderResolver Shaders { get; } = new();
+    public ShaderResolver Shaders { get; }
 
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
     private readonly Dictionary<AssetKind, string[]> _snapshots = new();
@@ -214,12 +214,24 @@ public sealed class AssetIndex
 
     public string[] GetSkinPaths() => GetPaths(path => path.EndsWith(".skin", StringComparison.OrdinalIgnoreCase));
 
-    private string[] GetPaths(Func<string, bool> include)
+    // Watched folders supply suggestions only. They must not change loose-file priority.
+    private readonly HashSet<string> _discovered = new(StringComparer.OrdinalIgnoreCase);
+
+    internal void DiscoverPath(string path)
+    {
+        lock (_gate) _discovered.Add(path);
+    }
+
+    internal string[] SkinsIn(string directory) => GetPaths(p => p.EndsWith(".skin", StringComparison.OrdinalIgnoreCase), directory);
+
+    private string[] GetPaths(Func<string, bool> include, string? directory = null)
     {
         lock (_gate)
         {
-            return _archiveSources.Keys.Concat(_looseFiles.Keys)
-                .Where(include)
+            var loose = _looseFiles.Where(p => include(p.Key)).SelectMany(p => p.Value.Keys).Select(AssetMember.LooseGamePath);
+            return _archiveSources.Keys.Concat(_discovered).Where(include).Concat(loose)
+                .Where(p => directory == null || p.LastIndexOf('/') + 1 == directory.Length &&
+                    p.StartsWith(directory, StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         }
     }

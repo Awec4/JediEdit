@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,7 +25,32 @@ public partial class PreviewPane : UserControl
 
     internal void RefreshEffect(EffectPreview effect) => Loading = Effects.SetEffectAsync(effect);
 
-    public PreviewPane() => InitializeComponent();
+    internal SelectionPreviewViewModel? Navigation { get; set; }
+
+    public PreviewPane()
+    {
+        InitializeComponent();
+        Effects.WarningsChanged += links => { if (Effects.IsVisible) SetLinks(links); };
+        Materials.WarningsChanged += links => { if (Materials.IsVisible) SetLinks(links); };
+        ShowForm.Click += async (_, _) => await NavigateAsync(false);
+        ShowRaw.Click += async (_, _) => await NavigateAsync(true);
+    }
+
+    private void SetLinks(PreviewWarning[] links)
+    {
+        NavigationError.IsVisible = false;
+        WarningSource.ItemsSource = links;
+        WarningSource.SelectedIndex = links.Length > 0 ? 0 : -1;
+        WarningLinks.IsVisible = links.Length > 0 && Navigation?.Navigate != null;
+    }
+
+    private async Task NavigateAsync(bool raw)
+    {
+        if (WarningSource.SelectedItem is not PreviewWarning warning || Navigation?.Navigate == null) return;
+        try { NavigationError.Text = await Navigation.Navigate(warning, raw); }
+        catch (Exception ex) { NavigationError.Text = $"Cannot open the warning source. {ex.Message}"; }
+        NavigationError.IsVisible = NavigationError.Text != null;
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -35,6 +61,7 @@ public partial class PreviewPane : UserControl
         Materials.IsVisible = preview.Material != null;
         Message.IsVisible = preview.Effect == null && preview.Material == null;
         Message.Text = preview.Message;
+        SetLinks(preview.Warnings);
         if (preview.Effect is { } effect) Loading = Effects.SetEffectAsync(effect);
         else if (preview.Material is { } material) Loading = Materials.SetPreviewAsync(material);
     }

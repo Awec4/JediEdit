@@ -20,6 +20,37 @@ public sealed class PlaybackClockTests
     public PlaybackClockTests() => _clock = new(TimeSpan.FromSeconds(8), _time);
 
     [Fact]
+    public void ExactReversePosesWrapAcrossTheWholeClipAndRateChangesKeepMaterialTime()
+    {
+        var timeline = new Md3Timeline(_time) { Interpolate = false, ForceWrap = true };
+        timeline.Reset(12, new("reverse", 3, 5, -1, -12.5));
+        timeline.Seek(1.5);
+        Assert.Equal(new Md3Sample(6, 6, 0), timeline.Sample);
+        _clock.Seek(TimeSpan.FromSeconds(3));
+        foreach (int rate in new[] { 15, 20, 40 })
+        {
+            timeline.FpsOverride = rate;
+            Assert.Equal(rate, timeline.Rate);
+            Assert.Equal(1.5, timeline.Frame, 5);
+        }
+        timeline.Step(-1);
+        Assert.Equal(1, timeline.Frame);
+        timeline.Seek(0);
+        timeline.Step(-1);
+        Assert.Equal(3, timeline.Sample.First);
+        timeline.Step(1);
+        Assert.Equal(7, timeline.Sample.First);
+        timeline.FpsOverride = null;
+        timeline.ForceWrap = false;
+        Assert.False(timeline.Loop);
+        Assert.Equal(12.5, timeline.Rate);
+        timeline.Interpolate = true;
+        timeline.Seek(.5);
+        Assert.Equal(new Md3Sample(7, 6, .5f), timeline.Sample);
+        Assert.Equal(TimeSpan.FromSeconds(3), _clock.Position);
+    }
+
+    [Fact]
     public void ClipRangesMustFitTheSkeletonAndRatesMustBePlayable()
     {
         var clips = AnimationClip.Parse("""
@@ -153,6 +184,62 @@ public sealed class PlaybackClockTests
         Assert.Equal(0, timeline.Frame);
         timeline.Reset(2);
         Assert.Equal(new Md3Sample(0, 1, 0), timeline.Sample);
+    }
+
+    [Fact]
+    public void HoldSamplesElapsedTimeAndPreservesPlayState()
+    {
+        var clock = new PlaybackClock(TimeSpan.FromSeconds(10), _time);
+        clock.Play();
+        _time.Advance(.75);
+        clock.Hold(true);
+        clock.Pause();
+        clock.Seek(TimeSpan.Zero);
+        _time.Advance(4);
+        clock.Hold(false);
+        Assert.Equal(.75, clock.Position.TotalSeconds);
+        Assert.True(clock.IsRunning);
+        _time.Advance(.25);
+        clock.Tick();
+        Assert.Equal(1, clock.Position.TotalSeconds);
+    }
+
+    [Fact]
+    public void SplitScrubbingUsesElapsedTimeAcrossDifferentClipRates()
+    {
+        var primary = new Md3Timeline(_time);
+        var secondary = new Md3Timeline(_time);
+        primary.SetQueue([new("slow", 0, 2, 0, 10), new("fast", 2, 4, 0, 20)], false);
+        secondary.Reset(8, new("upper", 0, 8, 0, 10));
+        primary.Seek(2);
+        secondary.SeekTo(primary);
+        Assert.Equal(2, secondary.Frame);
+        primary.Seek(4);
+        secondary.SeekTo(primary);
+        Assert.Equal(3, secondary.Frame);
+        secondary.Reset(2, new("loop", 0, 2, 2, 10));
+        secondary.SeekTo(primary);
+        Assert.Equal(1, secondary.Frame);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ShorterDurationWhileHeldRestoresPlayStateOnRelease(bool playing)
+    {
+        _clock.Seek(TimeSpan.FromSeconds(2));
+        if (playing) _clock.Play();
+        _clock.Hold(true);
+        _clock.SetDuration(TimeSpan.FromMilliseconds(800));
+        _time.Advance(1);
+        Assert.Equal(TimeSpan.FromSeconds(2), _clock.Position);
+        Assert.False(_clock.IsRunning);
+
+        _clock.Hold(false);
+        Assert.Equal(playing, _clock.IsRunning);
+        _time.Advance(.1);
+        _clock.Tick();
+        Assert.Equal(TimeSpan.FromMilliseconds(playing ? 100 : 800), _clock.Position);
     }
 
     [Fact]

@@ -69,8 +69,11 @@ image changes addressing or shape. On GLES 2, non-power-of-two images use
 clamped sampling with fractional UVs to approximate repeat.
 
 `MaterialCompiler.Limitations.cs` reports skipped directives and omits surface
-sprite passes while retaining source stage numbers. Deformation and scene
-inputs never change the preview mesh. The stage's authored `Glow` flag and
+sprite passes while retaining source stage numbers. For `deformVertexes bulge`,
+`PreviewSession.Geometry` displaces a copy of the posed vertices along their
+normals using the base U coordinate, material clock and model scale. Picking,
+wireframe, depth and glow see the same copy. Other deformations warn.
+The stage's authored `Glow` flag and
 the preview's temporary `GlowEnabled` setting remain separate.
 
 For visible glow passes, `OpenGlBackend.Glow.cs` replays the same timestamp,
@@ -248,8 +251,12 @@ bolt axes and hit-region mapping in `VehiclePose`.
 
 ## GLM geometry
 
-`GlmReader` reads little-endian MDXM v6. It checks the LOD chain and
-materializes LOD 0. The hierarchy and mesh offset tables are relative to
+`GlmReader` reads little-endian MDXM v6. `ReadLod` checks the LOD chain
+and materializes the requested level. `ModelValidation` decodes every
+level before publishing a mesh, retaining only the selected one. Binary
+errors include absolute byte positions, observed values and expected bounds.
+The asset browser checks the chosen member and staged animation bytes,
+and textured capture requires a valid animation. The hierarchy and mesh offset tables are relative to
 their own starts. A breadth-first walk validates parent and child links
 and computes visibility. An off surface can have visible children.
 Only the no-descendants flag suppresses a subtree. Bolt geometry stays
@@ -261,6 +268,50 @@ to four influences. The last weight uses the remainder of 1,023 units.
 With a zero final weight, a total of 1,024 is normalized with a warning.
 The reader also warns when a single LOD excludes exactly its offset table
 from the byte count and all surface boundaries still agree.
+
+## Player interchange
+
+`GlbExport` writes the visible body surfaces of the active LOD as separate
+triangle primitives in one skinned mesh. It uses original GLM vertices, UVs,
+normals and decoded weights. The authoring scale is **0.0254 metres per game
+unit**. Rotating `(x, y, z)` to `(x, z, -y)` preserves handedness. Reversing
+the triangle indices converts the source clockwise front to the
+[glTF 2.0 convention](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
+Joint nodes use parent-relative bind transforms and the skin stores the
+converted inverse binds. Export checks both bind matrices for invertibility
+and reports the offending joint. A resolved base image is embedded as PNG. Export
+notes cover omitted surfaces, attachment points and reduced shader stages.
+No animation clips, equipment or native file edits are included.
+
+`GlbInspection` independently checks GLB chunks, views, strides, accessor and
+node references, hierarchy, finite values, influences, triangles and PNG
+dimensions. It skips well-framed unknown chunks after BIN, reports textures
+without a source as omissions and checks animation target nodes when present.
+For each triangle primitive in the skinned mesh, it checks local
+indices, adds the vertex offset and creates a separate material batch. It
+limits aggregate geometry and decoded PNG sizes across all primitives. Each
+vertex can have up to four influences. Positions and transforms stay in source metres.
+The inspector evaluates the node pose with inverse binds before rotating
+the skinned result back to Z-up via `(x, -z, y)`. Display centring and fitting
+do not change the source values. No GLA mapping is inferred.
+
+GLM previews warn about padding after the declared end. Model validation
+and reports require an exact end offset. GLA bone records must fit before
+the frame indices in both modes.
+
+`PlayerWatch` batches source changes after 300 ms of quiet. A separate
+directory name filter detects renames and moves across a watched root even
+when the old path has disappeared. It retries a failed notification once. The model view
+builds a fresh binary index, animation cache and texture loader. It reuses
+the editor's documents and shader resolver so only the editor subscribes to
+material changes. It checks dirty state again before publishing. Changing
+renderer during a reload restarts that reload with the same edit decision.
+An unsuccessful load leaves the old scene and pose available. Diagnostics
+and material refreshes keep using the displayed scene's index until the
+next model loads successfully, even when watching stops. The watcher
+stops on deactivation and rebuilds the index on return. Discovered loose paths
+add suggestions without changing load order. A partial reload requires a
+decision before replacing a complete pose. Profile replacement clears the opt-in.
 
 ## GLA skeletons and samples
 
@@ -297,6 +348,28 @@ GLA samples in playback order, reversing both indices for negative rates.
 Loop values of −1 and 0 mean play once and repeat the entire clip respectively.
 A positive value counts trailing frames to repeat. The clock wraps elapsed
 time into that tail and the final interval blends into its first pose.
+Force wrap replaces the tail with the whole clip. A rate override remaps
+elapsed time to keep the frame fixed. Disabling interpolation samples the
+first source pose twice. Material time remains independent.
+
+`AnimationEvents` reads the optional `animevents.cfg` beside the active
+GLA. The [OpenJK event parser](https://github.com/JACoders/OpenJK/blob/master/codemp/game/bg_panimate.c)
+defines offsets from the clip's first source frame. The preview matches the
+resulting frame even when playing backwards. Lower and upper event blocks
+follow their respective tracks during a split. Both use the primary track
+otherwise. A missing bolt or effect drops just that record. Explicit
+`none` and `NULL` bolts use the model origin. The optional chance is
+seeded by the crossing time, with zero meaning unconditional playback.
+
+`PlaybackClock` retains elapsed ticks across wraps and marks seeks.
+`Md3Timeline` uses those ticks to find each source frame entered since the
+previous sample, including tail loops and mixed-rate queues. `MotionPlayback`
+evaluates both tracks at the crossing time and retains each effect's
+placement and age. Seeking clears instances. Restarting from the end
+includes the first frame on both tracks. Changing the split skips previous
+events. A separate clock lets the last burst finish after natural playback
+ends. Preview limits are 256
+crossings per track per refresh, 64 distinct effects and 32 live bursts.
 
 ## Preview tab
 
@@ -305,7 +378,26 @@ time into that tail and the final interval blends into its first pose.
 tab or a `PreviewWindow` displays it. `PreviewPane` hands it to `EffectPlayer` or `MaterialPlayer`. Both
 compare `PreviewSource` to tell a new version of the same row from another row. A new version keeps
 the settings and the old picture until its materials are loaded. `PlaybackBar` pauses while it is hidden.
-Other rows, and **Browse models**, activate the model viewer.
+Other rows, and **Browse models**, activate the model viewer. A detached
+model moves the original control tree, including the viewport, between
+hosts. One session owns the camera and playback clocks. The GL surface
+releases its backend on detach. Pinning holds the model context across
+row changes until unpinning, closing the window or replacing the profile.
+
+`PreviewWarning` records the actual file, parent and block tokens when
+preparing a preview. Stage diagnostics retain source numbering before
+unsupported passes are dropped. Effect sources include nested winners.
+Navigation requires the same tokens to still be present, recalculates the
+raw span and refuses to replace a pending edit. Material inspection filters
+the ordered prepared passes by source stage without changing their depth
+state. Only Solo relaxes equal depth.
+
+`StageInspection` samples the selected input independently of blending.
+Its packed channel order mirrors the lighting shader. The numbered UV grid
+uses the pass's address mode and modifiers. Synthetic lightmaps replace
+only the preview fallback. A folded Rend2 lightmap uses an approximate
+filter pass. Vertex paint on generated shapes is independent of UV tiling.
+These images and vertices never enter the asset index or texture cache.
 
 `MaterialPlayer` can also load the first pose of a profile model independently
 of its shader passes. A single clockwise mesh batch uses the authored UVs.
@@ -335,12 +427,35 @@ centres visible geometry on referenced vertices, applies the Ghoul2 root
 rotation to GLM positions and normals, converts Z-up to Y-up and
 uses normals for diffuse lighting. `PreviewSession.SetModel` resets the
 camera for new models and submits triangle ranges with prepared materials.
+The model tree uses source indices including invisible surfaces. The overlay
+projects bounds or a point from the current skeletal matrices or MD3 frame
+pair. Replacing the scene at another LOD retains the timeline for compatible
+clips and rebinds the selection by kind and index.
 
 `SkinResolver` reads up to 1 MiB of skin text through the profile asset
 resolver and the generic FA document. Surface keys match case-insensitively.
 An MD3 split surface can also match its name without the numeric suffix.
-GLM bolt and visibility defaults still apply. Skin overrides and `*off`
+An explicit `_off` key can enable a matching disabled GLM surface. Bolts and
+suppressed descendants stay hidden. Skin overrides and `*off`
 filtering happen before fitting the camera and building vertex ranges.
+Explicit per-index visibility takes precedence over both. Geometry ranges
+retain the original indices for labels. Posed measurements stop at the
+end of the body range. The viewport unprojects picks into the current
+mesh, tests triangles using the active winding and face mode and takes
+UVs from the nearest hit. This is a geometry test, without per-pixel
+shader discard. A new level supplies new geometry and material ranges.
+
+The bone heat map expands the selected weight through each body surface's
+original indices. A linear blue-to-yellow vertex colour ramp interpolates
+across the triangles. The session paints a scratch copy of each pose with
+a white vertex-colour pass. Attachments keep their batches. The source
+pose, material library and texture cache are unchanged.
+
+The optional GLA is validated before publishing a replacement scene. If
+the original file exists, bone names and parent indices must match too.
+The secondary timeline samples the chosen clip separately. In parent-first
+order, `SkeletalPose` selects the secondary local transforms inside the
+branch before composing each joint with its current parent.
 
 `ModelMaterialResolver` snapshots each distinct winning shader from
 `ShaderResolver` on the UI thread. It tries the exact name, then the
@@ -352,6 +467,10 @@ the glow mask so occluders and cutouts still apply. The viewport clock drives
 material animation independently of pose selection. Damage colours bypass
 material passes.
 
+Entity-dependent passes use a per-instance copy of the stage state with
+the requested RGBA or its inverse. Prepared images stay shared. Bypassing
+shaders replaces only the batch list, preserving pose and material time.
+
 Model capture uses the same physical viewport size and `PreviewSession` frame.
 While the GL context is current, the backend draws into a temporary RGBA
 framebuffer with its own depth buffer. Black and white draws of the same
@@ -361,8 +480,12 @@ black. A single PNG cannot reproduce additive blending over every backdrop.
 Readback flips rows and converts to straight alpha. Optional marker drawing
 runs at the window scale before saving or copying the same PNG pixels.
 The screenshot helper uses a standalone EGL context and an exact GLA sample.
+Effect and material players use the same readback. The playback bar holds
+the last displayed sample through readback and restores the prior play
+state before opening a save dialog. Inspection guides stay outside the GL
+framebuffer.
 
-For equipment, the scene appends rigid surfaces before material preparation
+For equipment, the scene appends child surfaces before material preparation
 so both models share the texture and triangle budgets. The character alone
 sets the camera fit. MD3 uses the interpolated tag transform. GLM skins the
 three bolt vertices with the same matrices as the body. Vertex 2 is the
@@ -370,6 +493,35 @@ origin, X points toward vertex 0 and Y follows the edge from 0 to 1 after
 removing its X component. Z completes the right-handed basis. Equipment
 positions and normals use that basis before the parent root rotation.
 An unusable attachment leaves the original scene and adds a warning.
+An ordered list of parent IDs also supports siblings and nested mounts.
+Parents must already exist, IDs must be unique and the limits are 32 items
+and eight levels. Each viewport owns an `AttachmentPlayback` with a local
+`Md3Timeline` and pose buffer per child. Rebuilding materials preserves the
+clock, including the stopped state of a completed clip. A child supplies
+animated sockets to its descendants and muzzle effects. Each pose composes child and parent transforms
+in game units, applying the body fit and root rotation once.
+
+The primary and split timelines can each map one continuous clock to a
+queue using the individual clip durations and signed frame rates.
+Interpolation stops at clip boundaries. Scrubbing maps elapsed queue time
+to the split track, including its loop range. Equipped SAB definitions reuse
+the standalone blade rig and carry per-instance overrides. Colour and length
+slider changes share a 120 ms delay before the model reloads.
+
+`PreviewDrawing` holds model inspection settings. Changes to picmip drop
+the current GL uploads. A texture reload invalidates the referenced
+decoded images and prepares the unmodified model again with any active
+surface overrides. Edge checks weld exact positions within each surface
+without changing the original indices or UVs.
+
+`PreviewViewport` holds the clocks and a single opaque bitmap for frozen
+comparisons. Its view signature includes physical size, camera, transform,
+light, seed, time and track samples. Repeated requests share the in-flight
+capture until the reference is cleared. A new request then waits for the
+old readback to finish before taking a fresh image.
+The clocks sample elapsed time before holding the pose and remember
+whether playback was running. Transparent capture can override the normal
+black glow-mask background for its black and white passes.
 
 For a selected SAB, the view model snapshots blade settings separately from
 the model path so a size or colour edit can reload the same hilt. BladeRig
@@ -379,6 +531,13 @@ across MD3 frames or at the initial GLM pose. Animation rewrites the capped
 cylinders between the body and equipment vertices using the current tag or
 skinned bolt. A shared glowing vertex-colour batch uses the built-in white
 texture and needs no game shader or effect files.
+
+Blade contacts use the two cap centres after all attachment transforms.
+`BladeSweep` intersects both endpoint paths with the measurement floor
+and reports the first downward touch after both ends clear the floor. It can catch a whole
+segment passing through the plane. Up to eight intervening poses are
+sampled per refresh to catch a stroke that returns to its starting side.
+Each equipped saber can disable contacts or override `saber/saber_cut.efx`.
 
 Vehicle pose changes preserve the camera. The scene skins visible vertices
 and normals and prepares a second vertex buffer with fighter damage colors.
@@ -436,6 +595,23 @@ pending queue and counters at seconds 1 through 29. A backward seek restores the
 checkpoint at or before the target and replays the remaining steps. Before the first
 second it starts from zero. Each simulator owns its checkpoints, so changing the effect,
 seed, repeat mode or ground starts with an empty cache.
+
+`EffectTimeline` records top-level spawn events on the scene's simulator
+before display, including zero-life triggers. A cancellable worker walks
+the same fixed steps, retains at most 8,192 events and restarts playback
+with the checkpoints intact. The player publishes the scene, duration and
+event list together after indexing succeeds. On failure, the old scene
+remains available and the player shows the error.
+Reindexing clears the previous event list, spawn details and collision counts.
+For effects that stay at their birth position, the viewport keeps at most one
+socket pose per simulation step.
+The list sorts ties by primitive and keeps
+copy order within a primitive. The same indexing run uses each copy's
+deterministic seed to link its actual child triggers and collision segments.
+It keeps up to 16,384 spawn details and as many impacts. Playback limits
+are independent of these storage limits. Paused guides combine the stored
+paths with the live sample and visibility of the root. Checkpoints retain
+separate step and pending-queue drop counts.
 
 - Random values are hashes of the seed, the play, the primitive and the copy. Editing one
   primitive leaves the others alone while the limits are not reached. `EffectParticle.Seed` is for a
@@ -512,10 +688,16 @@ card while no copy uses them.
 
 Differences from the game:
 
-- Movement is exact. The game adds it up per frame, so its result depends a little on the frame rate.
+- Ballistic movement is analytical. The game adds it up per frame, so its result depends a little on the frame rate.
 - The `random` flag picks a new value every 10 ms instead of every frame.
 - Copies are ordered by material and age, not by distance. Depth-writing materials come first.
-- The only surface is the flat floor. A traced line that misses it is 256 units long.
+- Test geometry consists of an adjustable floor and optional wall. Traces and
+  ballistic contacts use the earliest incoming intersection. Impact children
+  and decals use the contact normal. A missed trace is 256 units long.
 - Emitters do not animate their model, and Rend2 ignores its normal maps. A model that lies still slows its turning as if at 60 frames per second.
 - Decals do not fade out when there are too many.
-- Wind, paper physics and effects attached to a model are missing. Sounds and camera shakes are only listed.
+- Wind and tumbling paper use seeded 60 Hz samples with interpolation.
+  Solid particles use constant wind acceleration for analytical intersections.
+  Mounted effects use the current bolt or tag transform or the last sampled
+  transform at each particle's birth. Rewinding clears the mount history.
+  Sounds and camera shakes are only listed.

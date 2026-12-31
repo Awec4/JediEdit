@@ -71,6 +71,7 @@
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Delete…" Click="OnDelete" IsEnabled="{Binding CanEditPath}" />
         <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource BorderSubtle}" />
+        <Button Content="Validate model" Click="OnValidateModel" IsEnabled="{Binding CanValidateModel}" />
         <Button Content="Revert" Click="OnRevert" IsEnabled="{Binding CanRevert}" />
         <Button Content="Revert source…" Click="OnRevertSource" IsEnabled="{Binding CanSave}" />
       </WrapPanel>
@@ -86,7 +87,7 @@
       </Grid>
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="64" VerticalAlignment="Center" />
+      <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="64" VerticalAlignment="Center" />
       <ProgressBar Grid.Column="1" Width="170" Minimum="0" Maximum="100" Value="{Binding SaveProgressPercent}"
                    IsVisible="{Binding ShowSaveProgress}" AutomationProperties.Name="Save progress" VerticalAlignment="Center" />
       <Button Grid.Column="2" Name="CancelWork" Content="Cancel operation" IsVisible="False" Click="OnCancel" />

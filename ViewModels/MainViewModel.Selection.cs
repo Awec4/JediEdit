@@ -18,7 +18,9 @@ public sealed partial class MainViewModel
     /// Selects a grid row. Navigation never prompts (feature 1): pending edits
     /// stay on their files (persisting in memory) and the status bar tracks them.
     /// </summary>
-    public Task<bool> TrySelectRowAsync(EntryRowViewModel? row)
+    public Task<bool> TrySelectRowAsync(EntryRowViewModel? row) => TrySelectRowAsync(row, null);
+
+    private Task<bool> TrySelectRowAsync(EntryRowViewModel? row, EntryFormViewModel? prepared)
     {
         // The grid selects its first row while its list is replaced; that is not
         // a choice by the user and must not override the row being restored.
@@ -45,10 +47,10 @@ public sealed partial class MainViewModel
         }
 
         var profile = _activeProfile;
-        if (profile == null)
+        if (profile == null || prepared != null)
         {
             IsFormLoading = false;
-            Form = null;
+            Form = prepared;
             Editor.IsEnabled = IsRawEditableFor(row);
             return Task.FromResult(true);
         }
@@ -211,7 +213,9 @@ public sealed partial class MainViewModel
         return row != null && await OpenEntryAsync(row);
     }
 
-    public async Task<bool> OpenEntryAsync(EntryRowViewModel row)
+    public Task<bool> OpenEntryAsync(EntryRowViewModel row) => OpenEntryAsync(row, null);
+
+    private async Task<bool> OpenEntryAsync(EntryRowViewModel row, EntryFormViewModel? prepared)
     {
         if (!_allRows.Contains(row))
         {
@@ -226,7 +230,7 @@ public sealed partial class MainViewModel
             ResetFilters(RowFilter.All, tab);
         }
 
-        bool selected = await TrySelectRowAsync(row);
+        bool selected = await TrySelectRowAsync(row, prepared);
         if (selected)
         {
             ScrollToRowRequested?.Invoke(row);

@@ -15,11 +15,13 @@ public sealed class GameProfile
     private readonly System.Threading.Lock _fileGate = new();
     private int _addOrderCounter;
 
-    public GameProfile(ProfileSettings settings)
+    public GameProfile(ProfileSettings settings) : this(settings, null) { }
+
+    internal GameProfile(ProfileSettings settings, ShaderResolver? shaders)
     {
         settings.NormalizePaths();
         Settings = settings;
-        Assets = new(Files, _fileGate);
+        Assets = new(Files, _fileGate, shaders);
         Textures = new TextureLoader(this);
         Vehicles = new VehicleDiagnostics(this);
     }

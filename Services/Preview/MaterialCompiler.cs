@@ -8,6 +8,12 @@ using JediEdit.Rendering;
 
 namespace JediEdit.Services.Preview;
 
+public readonly record struct Bulge(float Width, float Height, float Speed)
+{
+    internal float Offset(float u, TimeSpan time) =>
+        (float)(Math.Sin((double)u * Width + time.TotalSeconds * Speed) * Height);
+}
+
 public enum TextureAddress { Repeat, ClampToEdge }
 
 public sealed record MaterialPass(int Stage, string Path, TextureAddress Address, TextureUsage Usage)
@@ -17,6 +23,7 @@ public sealed record MaterialPass(int Stage, string Path, TextureAddress Address
     public ShaderWave? AlphaWave { get; init; }
     public ReadOnlyMemory<TextureModifier> Modifiers { get; init; }
     public bool Glow { get; init; }
+    internal bool FoldedLightmap { get; init; }
     public string Label => $"Stage {Stage} · {MapName}" + (Glow ? " · Glow" : "");
     private string MapName => Animation == null ? (Address == TextureAddress.Repeat ? "map" : "clampMap")
         : Animation.OneShot ? "oneShotAnimMap" : Address == TextureAddress.Repeat ? "animMap" : "clampAnimMap";
@@ -29,11 +36,26 @@ public sealed record MaterialPass(int Stage, string Path, TextureAddress Address
     public Vector4 Tint { get; init; } = Vector4.One;
     /// <summary>Set on stages that Rend2 lights per pixel.</summary>
     public StageLighting? Lighting { get; init; }
+
+    // Only explicit references are required. Rend2 can also probe for optional maps by suffix.
+    internal IEnumerable<string> TexturePaths()
+    {
+        if (Animation == null) yield return Path;
+        else
+        {
+            foreach (string frame in Animation.Paths) yield return frame;
+        }
+        if (Lighting?.NormalMap is { } normal) yield return normal;
+        if (Lighting?.SpecularMap is { } specular) yield return specular;
+    }
 }
 
 public sealed record CompiledMaterial(string Name, IReadOnlyList<MaterialPass> Passes,
     IReadOnlyList<string> Diagnostics, VisibleFaces Faces = VisibleFaces.Front)
 {
+    public ReadOnlyMemory<Bulge> Bulges { get; init; }
+    internal IReadOnlyDictionary<int, string[]> StageDiagnostics { get; init; } = new Dictionary<int, string[]>();
+
     // Extend the turntable timeline so even slow image sequences can reach their last frame.
     public TimeSpan Duration => TimeSpan.FromSeconds(Passes.Select(p => p.Animation is { } animation
         ? animation.Paths.Count / animation.FramesPerSecond : 0).Append(8).Max());
@@ -65,6 +87,8 @@ public sealed record PreparedPass(MaterialPass Definition, TextureImage Image, s
 
 public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<PreparedPass> Passes)
 {
+    internal string? SourceDetails { get; init; }
+    public ReadOnlyMemory<Bulge> Bulges { get; init; }
     public bool GlowEnabled { get; init; } = true;
     public bool HasGlow
     {
@@ -85,6 +109,15 @@ public sealed record PreparedMaterial(VisibleFaces Faces, ReadOnlyMemory<Prepare
                 if (pass.Lighting != null) return true;
             return false;
         }
+    }
+
+    public PreparedMaterial Composite(int? throughIndex, IReadOnlySet<int> mutedStages)
+    {
+        if (throughIndex == null && mutedStages.Count == 0) return this;
+        var passes = throughIndex is int index ? Passes[..(index + 1)] : Passes;
+        if (mutedStages.Count != 0)
+            passes = passes.ToArray().Where(p => !mutedStages.Contains(p.Definition.Stage)).ToArray();
+        return this with { Passes = passes };
     }
 
     public PreparedMaterial Solo(int index)
@@ -110,13 +143,22 @@ public static partial class MaterialCompiler
         var compiled = new Dictionary<FaBlockToken, MaterialPass>();
         var diagnostics = new List<string>();
         var faces = Faces(material, diagnostics);
-        CheckMaterialInputs(material, diagnostics);
+        var bulges = CheckMaterialInputs(material, diagnostics);
         // Sprites have the colour of their entity instead of light.
         bool lights = target == GameRenderer.Rend2 && !entityColor;
         var litStages = lights ? FindLitStages(material) : [];
+        var stageDiagnostics = new Dictionary<int, string[]>();
         int number = 0;
+        int first = diagnostics.Count;
+        void RecordStage()
+        {
+            if (number > 0 && first < diagnostics.Count)
+                stageDiagnostics[number] = diagnostics.Skip(first).ToArray();
+            first = diagnostics.Count;
+        }
         foreach (var stage in material.Children.OfType<FaBlockToken>().Where(b => b.IsAnonymous))
         {
+            RecordStage();
             number++;
             if (SkipSpriteStage(stage, number, diagnostics)) continue;
             var lit = litStages.GetValueOrDefault(stage);
@@ -161,14 +203,16 @@ public static partial class MaterialCompiler
             }
             compiled.Add(stage, pass);
         }
+        RecordStage();
         foreach (var (stage, lit) in litStages)
         {
             if (lit.Lightmap == null || !compiled.ContainsKey(stage) || !compiled.Remove(lit.Lightmap, out var lightmap)) continue;
+            compiled[stage] = compiled[stage] with { FoldedLightmap = true };
             if (lit.Swapped)
                 compiled[stage] = compiled[stage] with { Blend = lightmap.Blend, Depth = lightmap.Depth, WriteDepth = lightmap.WriteDepth };
         }
         var passes = compiled.Values.OrderBy(p => p.Stage).ToList();
-        return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces);
+        return new(material.Key, passes.AsReadOnly(), diagnostics.AsReadOnly(), faces) { StageDiagnostics = stageDiagnostics, Bulges = bulges };
     }
 
     internal sealed class TextureBudget
@@ -233,7 +277,7 @@ public static partial class MaterialCompiler
                 Diagnostic = warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings)
             };
         }
-        return new(material.Faces, passes);
+        return new(material.Faces, passes) { Bulges = material.Bulges };
     }
 
     public static PreparedPass Prepare(MaterialPass pass, TextureLoader textures) =>

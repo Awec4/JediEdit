@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -12,9 +13,24 @@ namespace JediEdit.Rendering;
 
 public sealed record VehicleMarker(string Name, Vector3 Origin, Vector3? FiringDirection, Vector3? TagDirection = null);
 public sealed record RegionSurfaces(DamageRegion Region, string Names);
-public readonly record struct ModelSurface(string Name, string Shader, int First, int Count);
+public readonly record struct ModelSurface(string Name, string Shader, int First, int Count)
+{
+    internal int Index { get; init; } = -1;
+    internal int Owner { get; init; }
+    internal ImmutableArray<int> Indices { get; init; }
+
+    // A fresh read of the same model produces a different backing array.
+    public bool Equals(ModelSurface other) =>
+        First == other.First && Count == other.Count && Index == other.Index && Owner == other.Owner &&
+        Name == other.Name && Shader == other.Shader && Indices.AsSpan().SequenceEqual(other.Indices.AsSpan());
+
+    public override int GetHashCode() => HashCode.Combine(Name, Shader, First, Count, Index, Owner);
+}
 /// <param name="Start">The time at which animations of the material begin.</param>
-public readonly record struct MaterialBatch(int First, int Count, PreparedMaterial Material, TimeSpan Start = default);
+public readonly record struct MaterialBatch(int First, int Count, PreparedMaterial Material, TimeSpan Start = default)
+{
+    internal int Owner { get; init; }
+}
 
 public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Vertices, string Summary, string Warnings)
 {
@@ -45,7 +61,8 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     internal (int First, int Count) BladeRange { get; private init; }
     public bool HasAnimation => MaterialDuration > TimeSpan.Zero;
 
-    private readonly record struct Mesh(ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
+    internal SkinResolver? Skin { get; private init; }
+    private readonly record struct Mesh(int Index, ImmutableArray<int> Indices, ImmutableArray<MeshVertex> Vertices,
         ImmutableArray<Vector2> TextureCoordinates, string Name, string Shader, Md3Surface? Source = null, GlmSurface? Glm = null);
 
     internal static ModelPreviewScene ShaderGeometry(AssetResolver assets, string path, CancellationToken token)
@@ -53,16 +70,16 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         var bytes = assets.ReadBytes(path, cancellation: token);
         var skin = SkinResolver.Load(assets, path, SkinResolver.Automatic, token);
         return path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)
-            ? Create(GlmReader.Read(bytes, token), token, skin)
+            ? Create(ModelValidation.ReadMesh(path, bytes, 0, token, strict: false), token, skin)
             : Create(Md3Reader.Read(bytes, token), token, skin);
     }
 
     public static ModelPreviewScene Create(Md3Model model, CancellationToken cancellation = default, SkinResolver? skin = null,
         ImmutableArray<SaberBlade> blades = default) =>
-        Build(model.Surfaces.Select(s => new Mesh(s.Indices, s.Frames[0], s.TextureCoordinates,
+        Build(model.Surfaces.Select((s, i) => new Mesh(i, s.Indices, s.Frames[0], s.TextureCoordinates,
                 s.Name, s.Shaders.FirstOrDefault().Name ?? "", s)).ToArray(),
             $"Tags {model.Frames[0].Tags.Length} · Frames {model.Frames.Length}",
-            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model, blades: blades);
+            string.Join(Environment.NewLine, model.CompatibilityWarnings), cancellation, skin: skin, md3: model, blades: blades) with { SourceMd3 = model };
 
     public static ModelPreviewScene Create(GlmModel model, CancellationToken cancellation = default,
         SkinResolver? skin = null, GlaAnimation? gla = null, string? warning = null,
@@ -74,18 +91,28 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         string pose = gla == null ? "Bind pose" : $"GLA · Frames {gla.FrameCount}";
         var warnings = warning == null ? model.Warnings : model.Warnings.Add(warning);
         var bolts = model.Surfaces.Where(s => s.IsBolt).ToImmutableArray();
-        return Build(model.Surfaces.Where(s => s.VisibleByDefault)
-                .Select(s => new Mesh(s.Indices, Skin(s, bones, cancellation), s.TextureCoordinates,
-                    s.SkinName, s.Shader, Glm: s)).ToArray(),
-            $"{pose} · LOD 0 · Bones {model.BoneCount} · Bolts {bolts.Length} · {model.GlaPath}",
+        return Build(Drawable(model, skin)
+                .Select(pair => Make(pair.surface, pair.index)).ToArray(),
+            $"{pose} · LOD {model.Level} · Bones {model.BoneCount} · Bolts {bolts.Length} · {model.GlaPath}",
             string.Join(Environment.NewLine, warnings), cancellation, ghoul2: true, skin: skin, gla: gla,
             blades: blades, bolts: bolts, bones: bones) with
         {
+            GlmMesh = model,
+            Skeleton = gla,
             Bolts = bolts
         };
+
+        Mesh Make(GlmSurface s, int index) => new(index, s.Indices, PoseVertices(s, bones, cancellation), s.TextureCoordinates,
+            s.SkinName, s.Shader, Glm: s);
     }
 
-    private static ImmutableArray<MeshVertex> Skin(GlmSurface surface, Matrix4x4[]? bones, CancellationToken token)
+    private static IEnumerable<(GlmSurface surface, int index)> Drawable(
+        GlmModel model, SkinResolver? skin) =>
+        model.Surfaces.Select((surface, index) => (surface, index)).Where(pair => !pair.surface.IsBolt &&
+            (skin != null && skin.Visibility.TryGetValue(pair.index, out bool show) ? show :
+                skin?.IsVisible(pair.surface) ?? pair.surface.VisibleByDefault));
+
+    private static ImmutableArray<MeshVertex> PoseVertices(GlmSurface surface, Matrix4x4[]? bones, CancellationToken token)
     {
         if (bones == null) return surface.Vertices;
         var vertices = ImmutableArray.CreateBuilder<MeshVertex>(surface.Vertices.Length);
@@ -100,12 +127,12 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     internal static ModelPreviewScene CreateVehicle(GlmModel model, VehiclePose pose, CancellationToken cancellation,
         int highlight = -1, SkinResolver? skin = null)
     {
-        var surfaces = model.Surfaces.Where(s => s.VisibleByDefault).ToArray();
-        if (surfaces.Sum(s => (long)s.Indices.Length) > 3 * 524288)
+        var surfaces = Drawable(model, skin).ToArray();
+        if (surfaces.Sum(s => (long)s.surface.Indices.Length) > 3 * 524288)
             throw new InvalidDataException("Vehicle exceeds the preview triangle budget.");
         string? selected = highlight >= 0 ? model.Surfaces[highlight].Name : null;
-        var meshes = surfaces.Select(s => new Mesh(s.Indices, Skin(s, pose.Bones, cancellation),
-            s.TextureCoordinates, s.Name, s.Shader)).ToArray();
+        var meshes = surfaces.Select(p => new Mesh(p.index, p.surface.Indices, PoseVertices(p.surface, pose.Bones, cancellation),
+            p.surface.TextureCoordinates, p.surface.SkinName, p.surface.Shader, Glm: p.surface)).ToArray();
 
         var markers = ImmutableArray.CreateBuilder<VehicleMarker>();
         var tags = VehicleTags.From(model, pose.Bones);
@@ -119,7 +146,7 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         }
         var warnings = pose.Warning == null ? model.Warnings : model.Warnings.Add(pose.Warning);
         return Build(meshes, $"{pose.Label} / {markers.Count} tags", string.Join(Environment.NewLine, warnings),
-            cancellation, true, markers.ToImmutable(), selected, skin) with { FrameCount = pose.FrameCount, Selection = selected };
+            cancellation, true, markers.ToImmutable(), selected, skin) with { GlmMesh = model, InitialBones = pose.Bones, FrameCount = pose.FrameCount, Selection = selected };
     }
 
     private static Vector3 Display(Vector3 v) => new(-v.Y, v.Z, -v.X);
@@ -140,8 +167,13 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
     {
         if (skin != null)
         {
-            meshes = meshes.Select(m => m with { Shader = skin.Resolve(m.Name, m.Shader, !ghoul2) })
-                .Where(m => !SkinResolver.IsHidden(m.Shader)).ToArray();
+            meshes = meshes.Select(m =>
+            {
+                string shader = skin.Resolve(m.Name, m.Shader, !ghoul2);
+                if (skin.Visibility.TryGetValue(m.Index, out bool show))
+                    shader = !show ? "*off" : SkinResolver.IsHidden(shader) ? m.Shader : shader;
+                return m with { Shader = shader };
+            }).Where(m => !SkinResolver.IsHidden(m.Shader)).ToArray();
             if (skin.Path != null) details += $" · Skin {skin.Path}";
             if (skin.Warning != null) warnings = (warnings + Environment.NewLine + skin.Warning).Trim();
         }
@@ -200,7 +232,8 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
                 var pose = surface.Vertices;
                 var tint = selected == surface.Name ? Vector3.One : Tint(VehiclePose.Region(surface.Name));
                 if (!surface.Indices.IsEmpty)
-                    ranges.Add(new(surface.Name, surface.Shader, cursor, surface.Indices.Length));
+                    ranges.Add(new(surface.Name, surface.Shader, cursor, surface.Indices.Length)
+                        { Index = surface.Index, Indices = surface.Indices });
                 foreach (int index in surface.Indices)
                 {
                     if ((cursor & 4095) == 0) cancellation.ThrowIfCancellationRequested();
@@ -226,7 +259,9 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
             $"Surfaces {meshes.Length} · Vertices {meshes.Sum(s => s.Vertices.Length)} · Triangles {count / 3}";
         return new(vertices, $"{geometry} · {details}", warnings)
         {
+            Skin = skin,
             BladeRange = (bodyCount, rig?.Count ?? 0),
+            VisibleGlm = meshes.Where(m => m.Glm != null).Select(m => m.Glm!).ToHashSet(),
             Rig = rig,
             InitialBones = bones,
             Center = center,

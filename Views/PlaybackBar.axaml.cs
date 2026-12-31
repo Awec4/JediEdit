@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -33,11 +34,21 @@ public partial class PlaybackBar : UserControl
     public event Action? Refreshed;
     private PlaybackClock Clock => _viewport!.Playback;
 
-    public PlaybackBar() => InitializeComponent();
+    public PlaybackBar()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => CameraHint.IsVisible = e.NewSize.Width >= 620;
+    }
 
     public void Attach(PreviewViewport viewport, TextBlock status, double[] rates, double step, Func<bool> rotate)
     {
         (_viewport, _status, _rotate) = (viewport, status, rotate);
+        viewport.ComparisonChanged += () =>
+        {
+            Timeline.IsEnabled = PlayPause.IsEnabled = RestartButton.IsEnabled =
+                Speed.IsEnabled = Loop.IsEnabled = !viewport.HoldingReference;
+            Refresh();
+        };
         status.Text = Starting;
         viewport.StatusChanged += message =>
         {
@@ -112,6 +123,52 @@ public partial class PlaybackBar : UserControl
         if (!shown) _timeout.Stop();
         else if (!_drawn && _status!.Text == Starting) _timeout.Start();
         Refresh();
+    }
+
+    private async void FreezeReference(object? sender, RoutedEventArgs e)
+    {
+        Capture.Flyout?.Hide();
+        if (_viewport != null) await _viewport.FreezeReferenceAsync();
+    }
+
+    private void ClearReference(object? sender, RoutedEventArgs e)
+    {
+        Capture.Flyout?.Hide();
+        _viewport?.ClearReference();
+    }
+
+    private async void SaveImage(object? sender, RoutedEventArgs e) => await CaptureImageAsync(false);
+    private async void CopyImage(object? sender, RoutedEventArgs e) => await CaptureImageAsync(true);
+
+    private async Task CaptureImageAsync(bool copy)
+    {
+        if (_viewport == null) return;
+        Capture.Flyout?.Hide();
+        Capture.IsEnabled = false;
+        try
+        {
+            await MainView.CaptureImageAsync(_viewport, Extra == null ? "material" : "effect", copy,
+                () => FreezeAsync(Clock, Refresh, () => _viewport.CaptureAsync(false)));
+        }
+        finally { Capture.IsEnabled = true; }
+    }
+
+    internal static async Task<byte[]> FreezeAsync(PlaybackClock clock, Action refresh, Func<Task<byte[]>> capture)
+    {
+        var position = clock.Position;
+        bool playing = clock.IsPlaying;
+        clock.Pause();
+        clock.Seek(position);
+        try
+        {
+            refresh();
+            return await capture();
+        }
+        finally
+        {
+            if (playing && clock.Position == position) clock.Play();
+            refresh();
+        }
     }
 
     private void TogglePlayback(object? sender, RoutedEventArgs e)

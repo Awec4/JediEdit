@@ -33,7 +33,9 @@ public sealed class EquipmentTests : TempFolderTests
             await vm.Loading;
             var scene = Assert.IsType<ModelPreviewScene>(vm.Preview);
             Assert.Equal(6, scene.Vertices.Length);
-            Assert.Equal(new ModelSurface("grip", "textures/test", 3, 3), scene.Surfaces[1]);
+            var grip = scene.Surfaces[1];
+            Assert.Equal(("grip", "textures/test", 3, 3, -1), (grip.Name, grip.Shader, grip.First, grip.Count, grip.Owner));
+            Assert.Equal([0, 1, 2], grip.Indices);
             Assert.Equal(2, scene.Batches.Length);
             var animation = Assert.IsType<GlmAnimation>(scene.Glm);
             var player = new GlmAnimation.Player(animation);

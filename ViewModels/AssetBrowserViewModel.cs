@@ -234,6 +234,7 @@ public sealed partial class AssetBrowserViewModel(
     public bool CanInspect => Selected is { Deleted: false, IsRoot: false };
     public bool CanAdd => Selected?.Member.Archived == true;
     public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
+    public bool CanValidateModel => CanInspect && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditModel => CanReplace && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
     public bool CanDuplicate => CanEditPath && CanReplace;
@@ -257,6 +258,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanEditPath));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
+        this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));
         this.RaisePropertyChanged(nameof(CanRevert));
         this.RaisePropertyChanged(nameof(CanSave));
@@ -585,6 +587,35 @@ public sealed partial class AssetBrowserViewModel(
             ProfileSettings.PathComparer.Equals(f.SourcePk3Path ?? f.LoosePath, row.Member.Source));
         bool fileHasRow = file == null || hasEntry?.Invoke(file) != false;
         return Task.Run(() => AssetTarget.Choose(row, file, profile, changes, fileHasRow, token), token);
+    }
+
+    public Task<string> ValidateModelAsync(CancellationToken token)
+    {
+        if (!CanValidateModel) throw new InvalidOperationException("Select a GLM model.");
+        var row = Selected!;
+        string path = row.GamePath;
+        var payload = row.Change?.Payload;
+        // Inventory order already accounts for archive priority and loose-file add order.
+        var removed = _staged.Where(r => !r.IsNew && (r.Deleted ||
+            !r.GamePath.Equals(r.Member.GamePath, StringComparison.OrdinalIgnoreCase)))
+            .Select(r => r.Member.GamePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var members = _all.Where(r => !r.IsRoot && !r.Deleted &&
+            r.GamePath.EndsWith(".gla", StringComparison.OrdinalIgnoreCase))
+            .Select(r => (r.GamePath, r.Member, r.Change?.Payload)).ToArray();
+        return Task.Run(() =>
+        {
+            byte[]? ReadAnimation(string name)
+            {
+                var winner = members.FirstOrDefault(m => m.GamePath.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (winner.Member != null)
+                    return SaveService.ReadMember(winner.Member, winner.Payload, AssetResolver.MaxAssetBytes, token);
+                if (removed.Contains(name)) throw new FileNotFoundException($"GLA removed from output: {name}", name);
+                return null;
+            }
+            var bytes = SaveService.ReadMember(row.Member, payload, AssetResolver.MaxAssetBytes, token);
+            return ModelValidation.Check(new AssetResolver(profile ?? new GameProfile(new ProfileSettings())),
+                path, token, bytes, ReadAnimation).Summary;
+        }, token);
     }
 
     /// <summary>Opens the selected vehicle model, with its staged bytes if there are any. The editor

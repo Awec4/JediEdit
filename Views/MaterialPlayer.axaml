@@ -21,6 +21,8 @@
                     ToolTip.Tip="Inspect this stage’s image path or enable Solo to preview it by itself" />
           <CheckBox x:Name="Solo" Content="Solo" Margin="0,0,12,0"
                     ToolTip.Tip="Show only the selected stage without editing the material" />
+          <CheckBox x:Name="Through" Content="Through stage" Margin="0,0,12,0"
+                    ToolTip.Tip="Show all unmuted passes up to and including the selected stage" />
           <CheckBox x:Name="Glow" Content="Glow" Margin="0,0,12,0" IsChecked="True"
                     ToolTip.Tip="Compare the approximate halo with the original passes. This control only changes the preview." />
           <CheckBox x:Name="Tile" Content="2× UVs" ToolTip.Tip="Extend the texture coordinates beyond the image edges" />
@@ -32,6 +34,24 @@
                                     PlaceholderText="Search models or enter an MD3 or GLM path" />
           <TextBlock Name="GeometryStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
+        <Expander Header="Stage inputs and coordinates" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="4">
+            <WrapPanel ItemSpacing="8">
+              <ComboBox Name="InputChannel" AutomationProperties.Name="Stage input" MinWidth="120" />
+              <CheckBox Name="GridOverlay" Content="UV grid" />
+              <CheckBox Name="Synthetic" Content="Synthetic lighting and vertex colours" />
+              <Button Name="PreviousMap" Content="Previous map" />
+              <Button Name="NextMap" Content="Next map" />
+            </WrapPanel>
+            <TextBlock Name="Coordinates" TextWrapping="Wrap" />
+          </StackPanel>
+        </Expander>
+        <Expander Header="Pass order and depth" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="3">
+            <StackPanel Name="PassList" Spacing="2" />
+            <Button Content="Restore composite" Click="RestoreComposite" />
+          </StackPanel>
+        </Expander>
         <TextBlock x:Name="ImagePath" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="LightingInputs" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}" />
         <views:LightControls x:Name="LightPanel" IsVisible="False" Viewport="{Binding #Viewport}" />

@@ -55,8 +55,9 @@ public sealed class EffectSimulator
     private const long Removed = long.MinValue;
 
     /// <summary>Where an effect starts and which copy it belongs to.</summary>
-    private readonly record struct Place(Vector3 Origin, EffectAxis Axis, int Root, int Depth);
-    private readonly record struct Pending(int Primitive, ulong Seed, Place Place);
+    private readonly record struct Place(Vector3 Origin, EffectAxis Axis, int Root, int Depth,
+        ulong? Parent = null, string Trigger = "Spawn", string Effect = "");
+    private readonly record struct Pending(int Primitive, ulong Seed, Place Place, long Delay);
 
     /// <summary>First primitive of an effect in the list of all primitives.</summary>
     private readonly record struct Range(int First, int Count);
@@ -68,7 +69,7 @@ public sealed class EffectSimulator
     private readonly Range[] _effects;
     private readonly Starts[] _starts;
     private readonly EffectAxis _facing;
-    private readonly float? _floor;
+    private readonly Plane[] _planes;
     private readonly List<EffectParticle> _live = [];
     private readonly PriorityQueue<Pending, (long Due, long Order)> _pending = new();
     private readonly long[] _spawned;
@@ -79,6 +80,8 @@ public sealed class EffectSimulator
     private int _budget;
     private int _decals;
 
+    private EffectTimeline? _timeline;
+
     /// <param name="repeat">Plays the effect again after its repeat delay, as the game does when it loops an effect.</param>
     /// <param name="ground">A floor that stops copies and takes marks. Without it nothing collides.</param>
     public EffectSimulator(EffectDefinition effect, int seed = 0, bool repeat = false, EffectGround? ground = null)
@@ -86,8 +89,8 @@ public sealed class EffectSimulator
         Effect = effect;
         Seed = seed;
         Repeat = repeat;
-        _floor = -ground?.Distance;
-        _facing = EffectAxis.From(ground?.PointDown == true ? -Vector3.UnitZ : Vector3.UnitZ);
+        _planes = ground?.Planes ?? [];
+        _facing = EffectAxis.From(ground is { Wall: not null, PointAtWall: true } ? Vector3.UnitX : ground?.PointDown == true ? -Vector3.UnitZ : Vector3.UnitZ);
         _primitives = effect.AllPrimitives;
         _spawned = new long[_primitives.Length];
 
@@ -126,6 +129,8 @@ public sealed class EffectSimulator
 
     /// <summary>Copies that did not fit the limits so far.</summary>
     public long Dropped { get; private set; }
+    internal long OverBudget { get; private set; }
+    internal long QueueFull { get; private set; }
 
     /// <summary>Nested effects that did not start because of <see cref="MaxDepth"/>.</summary>
     public long Stopped { get; private set; }
@@ -136,7 +141,7 @@ public sealed class EffectSimulator
     // Effect, seed, repeat and ground are immutable for this simulator. No seek
     // can rewind to 30s, so at most 29 completed seconds need a snapshot.
     private sealed record Checkpoint(EffectParticle[] Live, (Pending Element, (long Due, long Order) Priority)[] Pending,
-        long[] Spawned, long NextPlay, long Plays, long Order, int Decals, long Dropped, long Stopped);
+        long[] Spawned, long NextPlay, long Plays, long Order, int Decals, long Dropped, long Stopped, long Budget, long Queue);
 
     private readonly Checkpoint?[] _seconds = new Checkpoint[(int)MaxDuration.TotalSeconds];
 
@@ -157,6 +162,13 @@ public sealed class EffectSimulator
         state.Spawned.CopyTo(_spawned, 0);
         (_nextPlay, _plays, _order, _decals, Dropped, Stopped) =
             (state.NextPlay, state.Plays, state.Order, state.Decals, state.Dropped, state.Stopped);
+        (OverBudget, QueueFull) = (state.Budget, state.Queue);
+    }
+
+    internal void RestartWithIndex(EffectTimeline? timeline)
+    {
+        _timeline = timeline;
+        Restart();
     }
 
     public void Restart()
@@ -165,7 +177,7 @@ public sealed class EffectSimulator
         _pending.Clear();
         Array.Clear(_spawned);
         _time = _nextPlay = _plays = _order = 0;
-        Dropped = Stopped = 0;
+        Dropped = Stopped = OverBudget = QueueFull = 0;
         _decals = 0;
         RunStep();
     }
@@ -181,7 +193,7 @@ public sealed class EffectSimulator
             RunStep();
             if (_time % 1000 == 0 && _time / 1000 < _seconds.Length)
                 _seconds[_time / 1000] ??= new(_live.ToArray(), _pending.UnorderedItems.ToArray(),
-                    (long[])_spawned.Clone(), _nextPlay, _plays, _order, _decals, Dropped, Stopped);
+                    (long[])_spawned.Clone(), _nextPlay, _plays, _order, _decals, Dropped, Stopped, OverBudget, QueueFull);
         }
     }
 
@@ -221,7 +233,7 @@ public sealed class EffectSimulator
         // The last millisecond of a life is still drawn.
         bool expired = particle.End < _time;
         double now = expired ? particle.End : _time;
-        if (_floor != null && particle.Path.Solid && !Collide(ref particle, primitive, now)) return false;
+        if (_planes.Length != 0 && particle.Path.Solid && !Collide(ref particle, primitive, now)) return false;
 
         if (starts.Emit.Length > 0)
         {
@@ -232,7 +244,7 @@ public sealed class EffectSimulator
                 var axis = EffectMotion.ModelAxis(primitive, particle, now);
                 // The game passes on the scale of the model.
                 if (!primitive.Models.IsEmpty) axis = axis.Scaled(EffectMotion.Sample(primitive, particle, now).Size);
-                Start(ref particle, starts.Emit[EffectMotion.PickEmit(starts.Emit.Length, particle.Seed)], position, axis);
+                Start(ref particle, starts.Emit[EffectMotion.PickEmit(starts.Emit.Length, particle.Seed)], position, axis, "Emit");
                 particle = particle with { Trail = position };
             }
         }
@@ -240,35 +252,49 @@ public sealed class EffectSimulator
         if (!expired) return true;
         if (starts.Death.Length > 0)
             Start(ref particle, starts.Death[EffectMotion.PickDeath(starts.Death.Length, particle.Seed)],
-                particle.Path.PositionAt(now), EffectMotion.DeathAxis(particle.Seed));
+                particle.Path.PositionAt(now), EffectMotion.DeathAxis(particle.Seed), "Death");
         return false;
     }
 
     private bool Collide(ref EffectParticle particle, EffectPrimitive primitive, double now)
     {
-        float height = _floor!.Value - (primitive.Flags.HasFlag(EffectFlags.UseBBox) ? primitive.Min.Z : 0);
         for (int hits = 0; hits < MaxHitsPerStep && particle.Path.Solid; hits++)
         {
             var path = particle.Path;
-            if (path.Position.Z < height)
+            double time = double.PositiveInfinity;
+            Plane contact = default;
+            foreach (var surface in _planes)
             {
-                // Inside the ground it gets stuck.
-                particle = particle with { Path = path.StoppedAt(path.Start, path.Position) };
-                break;
+                var plane = surface;
+                if (primitive.Flags.HasFlag(EffectFlags.UseBBox))
+                {
+                    var corner = Vector3.Min(primitive.Min * plane.Normal, primitive.Max * plane.Normal);
+                    plane.D += corner.X + corner.Y + corner.Z;
+                }
+                if (Plane.DotCoordinate(plane, path.Position) < 0)
+                {
+                    particle = particle with { Path = path.StoppedAt(path.Start, path.Position) };
+                    return true;
+                }
+                if (path.FallTime(plane) is not { } t || t >= time) continue;
+                time = t;
+                contact = plane;
             }
-
-            if (path.FallTime(height) is not { } time || time > now) break;
-            var position = path.PositionAt(time) with { Z = height };
+            if (time > now) break;
+            var normal = contact.Normal;
+            var position = path.PositionAt(time);
+            position -= normal * Plane.DotCoordinate(contact, position);
+            _timeline?.Collision(particle, time, position, normal);
             int[] impacts = _starts[particle.Primitive].Impact;
             if (impacts.Length > 0)
-                Start(ref particle, impacts[EffectMotion.PickImpact(impacts.Length, particle.Seed)], position, EffectAxis.From(Vector3.UnitZ));
+                Start(ref particle, impacts[EffectMotion.PickImpact(impacts.Length, particle.Seed)], position, EffectAxis.From(normal), "Impact");
             // This skips the effect at the end of its life.
             if (primitive.Flags.HasFlag(EffectFlags.ImpactKills)) return false;
 
             var velocity = path.VelocityAt(time);
-            velocity = path.Bounce * (velocity with { Z = -velocity.Z });
+            velocity = path.Bounce * Vector3.Reflect(velocity, normal);
             // The game moves it off the surface, and stops it when it is slow.
-            position += Vector3.UnitZ;
+            position += normal;
             particle = particle with
             {
                 Path = velocity.LengthSquared() is >= 100 and < float.PositiveInfinity
@@ -282,11 +308,12 @@ public sealed class EffectSimulator
 
     private static ulong Child(in EffectParticle particle) => Mix(Mix(particle.Seed) + (ulong)particle.Events);
 
-    private void Start(ref EffectParticle particle, int effect, Vector3 position, EffectAxis axis)
+    private void Start(ref EffectParticle particle, int effect, Vector3 position, EffectAxis axis, string trigger)
     {
         ulong stream = Child(particle);
         particle = particle with { Events = particle.Events + 1 };
-        Play(effect, stream, new(position, axis, particle.Root, particle.Depth + 1));
+        string name = effect == 0 ? Effect.Name : Effect.Nested[effect - 1].Name;
+        Play(effect, stream, new(position, axis, particle.Root, particle.Depth + 1, particle.Seed, trigger, name));
     }
 
     /// <param name="stream">Random values of this play.</param>
@@ -294,6 +321,7 @@ public sealed class EffectSimulator
     {
         if (place.Depth > MaxDepth)
         {
+            if (place.Parent is { } seed && _timeline?.Detail(seed) is { } parent) parent.Stopped++;
             Stopped++;
             return;
         }
@@ -308,6 +336,7 @@ public sealed class EffectSimulator
             int copies = Math.Min(count, _budget);
             _budget -= copies;
             Dropped += count - copies;
+            OverBudget += count - copies;
             // The game leaves out the shortest delay here.
             double spacing = primitive.EvenDistribution && count > 0
                 ? Math.Abs((double)primitive.Delay.Second - primitive.Delay.First) / count : 0;
@@ -315,10 +344,10 @@ public sealed class EffectSimulator
             {
                 ulong seed = Mix(own + (ulong)copy + 1);
                 long delay = Whole(primitive.EvenDistribution ? copy * spacing : primitive.Delay.At(new EffectRandom(seed).Next(0)));
-                var pending = new Pending(first + i, seed, from);
+                var pending = new Pending(first + i, seed, from, delay);
                 if (delay < 1) Spawn(pending, -delay);
                 else if (_pending.Count < MaxPending) _pending.Enqueue(pending, (_time + delay, _order++));
-                else Dropped++;
+                else { Dropped++; QueueFull++; }
             }
         }
     }
@@ -335,7 +364,7 @@ public sealed class EffectSimulator
         var primitive = _primitives[index];
         var place = pending.Place;
         ulong seed = Mix(pending.Seed + 2);
-        bool stays = primitive.HasLife || (primitive.Type == EffectPrimitiveType.Decal && _floor != null);
+        bool stays = primitive.HasLife || (primitive.Type == EffectPrimitiveType.Decal && _planes.Length != 0);
         if (stays && _live.Count >= MaxLive)
         {
             Dropped++;
@@ -343,8 +372,8 @@ public sealed class EffectSimulator
         }
 
         _spawned[index]++;
-        if (!stays && _starts[index].Play.Length == 0) return;
-        var path = EffectMotion.Spawn(primitive, seed, _time, late, place.Origin, place.Axis, _floor);
+        if (_timeline == null && !stays && _starts[index].Play.Length == 0) return;
+        var path = EffectMotion.Spawn(primitive, seed, _time, late, place.Origin, place.Axis, planes: _planes);
         long end = long.MaxValue;
         if (primitive.HasLife)
         {
@@ -357,21 +386,24 @@ public sealed class EffectSimulator
         {
             Path = path, Root = place.Root, Depth = place.Depth, Trail = path.Position
         };
+        _timeline?.Record(particle with { End = stays ? Math.Max(_time, end) : _time }, primitive, pending.Delay,
+            place.Parent, place.Trigger, place.Depth == 0 ? Effect.Name : place.Effect);
         if (_starts[index].Play is { Length: > 0 } runs)
         {
             int pick = Math.Min((int)(new EffectRandom(Child(particle)).Next(0) * runs.Length), runs.Length - 1);
-            Start(ref particle, runs[pick], path.Position, path.Axis);
+            Start(ref particle, runs[pick], path.Position, path.Axis, "Play");
         }
 
         if (path.Hit && _starts[index].Impact is { Length: > 0 } impacts)
-            Start(ref particle, impacts[EffectMotion.PickImpact(impacts.Length, seed)], path.Target, EffectAxis.From(Vector3.UnitZ));
+            Start(ref particle, impacts[EffectMotion.PickImpact(impacts.Length, seed)], path.Target, EffectAxis.From(path.HitNormal), "Impact");
 
         // Nested effects can have taken the last place.
-        if (!stays || end < _time || _live.Count >= MaxLive) return;
+        if (!stays || end < _time) return;
+        if (_live.Count >= MaxLive) { Dropped++; return; }
         if (primitive.Type == EffectPrimitiveType.Decal)
         {
             if (Project(path) is not { } mark) return;
-            particle = particle with { Path = path with { Position = mark, Target = mark } };
+            particle = particle with { Path = path with { Position = mark.Point, Target = mark.Point, Axis = EffectAxis.From(mark.Normal) } };
             _decals++;
         }
 
@@ -379,13 +411,21 @@ public sealed class EffectSimulator
     }
 
     /// <summary>Where a mark lands on the ground, or null when that is too far or too steep.</summary>
-    private Vector3? Project(in EffectPath path)
+    private (Vector3 Point, Vector3 Normal)? Project(in EffectPath path)
     {
-        const float reach = 20, behind = 32, slope = .5f;
         var direction = EffectAxis.Unit(path.Axis.Forward);
-        if (direction.Z <= slope) return null;
-        float distance = (path.Position.Z - _floor!.Value) / direction.Z;
-        return distance is <= reach and >= -behind ? path.Position - distance * direction : null;
+        (Vector3, Vector3)? mark = null;
+        float nearest = float.PositiveInfinity;
+        foreach (var plane in _planes)
+        {
+            float facing = Vector3.Dot(direction, plane.Normal);
+            if (facing <= .5f) continue;
+            float distance = Plane.DotCoordinate(plane, path.Position) / facing;
+            if (distance is > 20 or < -32 || Math.Abs(distance) >= nearest) continue;
+            nearest = Math.Abs(distance);
+            mark = (path.Position - distance * direction, plane.Normal);
+        }
+        return mark;
     }
 
     private void RemoveOldDecals()
@@ -416,7 +456,7 @@ public sealed class EffectSimulator
                 double delay = primitive.EvenDistribution
                     ? Math.Abs((double)primitive.Delay.Second - primitive.Delay.First) : Math.Max(0, primitive.Delay.Largest);
                 double life = primitive.HasLife ? Math.Max(0, primitive.Life.Largest)
-                    : primitive.Type == EffectPrimitiveType.Decal && _floor != null ? DecalDuration : 0;
+                    : primitive.Type == EffectPrimitiveType.Decal && _planes.Length != 0 ? DecalDuration : 0;
                 // A copy, and an effect it starts, can start up to a step late.
                 double last = delay + life + StepMilliseconds;
                 var (play, emit, death, impact) = _starts[i];

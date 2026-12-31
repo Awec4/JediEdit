@@ -15,7 +15,7 @@ public static class EffectLoader
     /// <summary>Call on the UI thread, because it reads unsaved edits.</summary>
     public static EffectDefinition Load(GameProfile profile, GameFile file)
     {
-        var root = EffectReader.Read(file.Document) with { Name = Key(AssetReferences.EffectName(file)) };
+        var root = EffectReader.Read(file.Document, file) with { Name = Key(AssetReferences.EffectName(file)) };
         if (root.Primitives.All(p => p.Starts.IsEmpty)) return root;
 
         var winners = profile.Files.Where(EffectDependencies.IsSource).GroupBy(f => Key(AssetReferences.EffectName(f)))
@@ -67,14 +67,18 @@ public static class EffectLoader
         EffectDefinition? Read(string key)
         {
             if (winners.TryGetValue(key, out var files))
-                return EffectReader.Read(DuplicateResolver.Winner(files)!.Document);
+            {
+                var winner = DuplicateResolver.Winner(files)!;
+                return EffectReader.Read(winner.Document, winner);
+            }
             // A loose file in the game folder that is not part of the profile's file list.
             string path = $"effects/{key}.efx";
             try
             {
                 if (AssetIndex.GamePath(path) == null || resolver.Resolve(path) is not { } source) return null;
                 byte[] bytes = AssetResolver.ReadSource(source, AssetResolver.MaxAssetBytes);
-                return EffectReader.Read(new GameFile(bytes, path, null, source.LoosePath, 0).Document);
+                var loose = new GameFile(bytes, path, null, source.LoosePath, 0);
+                return EffectReader.Read(loose.Document, loose);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {

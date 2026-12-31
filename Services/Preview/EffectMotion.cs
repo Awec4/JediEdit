@@ -37,7 +37,7 @@ public static class EffectMotion
     /// <param name="late">Milliseconds since the copy was due.</param>
     /// <param name="floor">Height of a surface that ends traced lines.</param>
     public static EffectPath Spawn(EffectPrimitive primitive, ulong seed, double start, long late, Vector3 origin,
-        EffectAxis axis, float? floor = null)
+        EffectAxis axis, float? floor = null, Plane[]? planes = null)
     {
         var random = new EffectRandom(seed);
         var flags = primitive.SpawnFlags;
@@ -65,6 +65,12 @@ public static class EffectMotion
             var acceleration = random.In(primitive.Acceleration, Acceleration);
             if (!relative && !flags.HasFlag(EffectSpawnFlags.AbsoluteAccel)) acceleration = axis.Transform(acceleration);
             acceleration.Z += random.In(primitive.Gravity, Gravity);
+            bool wind = flags.HasFlag(EffectSpawnFlags.AffectedByWind);
+            bool paper = primitive.Flags.HasFlag(EffectFlags.PaperPhysics);
+            // Solid paths use a constant crosswind to preserve exact plane intersections.
+            if (wind && path.Solid) acceleration.X += 10;
+            if (wind && !path.Solid || paper)
+                path = path with { Drift = new(wind, paper, random.Next(65) * MathF.Tau) };
             if (late > 0)
             {
                 // The game multiplies the second term by the speed too, not by the acceleration.
@@ -87,9 +93,18 @@ public static class EffectMotion
 
         if (!primitive.IsTraced) return path;
         var far = position + GameTraceLength * axis.Forward + end;
-        return position.Z >= floor && far.Z < floor
-            ? path with { Target = Vector3.Lerp(position, far, (position.Z - floor.Value) / (position.Z - far.Z)), Hit = true }
-            : path with { Target = position + TraceLength * axis.Forward + end };
+        planes ??= floor is { } z ? [new(Vector3.UnitZ, -z)] : [];
+        float nearest = 1;
+        foreach (var plane in planes)
+        {
+            float from = Plane.DotCoordinate(plane, position), to = Plane.DotCoordinate(plane, far);
+            if (from < 0 || to >= 0) continue;
+            float fraction = from / (from - to);
+            if (fraction >= nearest) continue;
+            nearest = fraction;
+            path = path with { Target = Vector3.Lerp(position, far, fraction), Hit = true, HitNormal = plane.Normal };
+        }
+        return path.Hit ? path : path with { Target = position + TraceLength * axis.Forward + end };
     }
 
     public static EffectSample Sample(EffectPrimitive primitive, in EffectParticle particle, double milliseconds)
@@ -126,7 +141,7 @@ public static class EffectMotion
         double turned = random.In(primitive.RotationDelta, RotationDelta) * .01 * (1 - Math.Exp(-decay * age)) / decay;
         bool emitter = primitive.Type == EffectPrimitiveType.Emitter;
         return new(position, end, path.Axis.Forward, Value(primitive.Size, random, Size, 2),
-            random.In(primitive.Rotation, Rotation) + (float)turned, color, alpha,
+            random.In(primitive.Rotation, Rotation) + (float)turned + path.Tumble(now), color, alpha,
             Pick(emitter ? primitive.Models.Length : primitive.Shaders.Length, random, Shader))
         {
             Size2 = primitive.Type == EffectPrimitiveType.Cylinder ? Value(primitive.Size2, random, Size2, 4) : 0,

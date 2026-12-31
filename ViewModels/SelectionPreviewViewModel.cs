@@ -6,7 +6,10 @@ using ReactiveUI;
 namespace JediEdit.ViewModels;
 
 /// <summary>What the players show: an effect, a material, or a message that says why there is neither.</summary>
-public sealed record PreviewContent(EffectPreview? Effect = null, MaterialPreview? Material = null, string Message = "");
+public sealed record PreviewContent(EffectPreview? Effect = null, MaterialPreview? Material = null, string Message = "")
+{
+    internal PreviewWarning[] Warnings { get; init; } = [];
+}
 
 /// <summary>Decides what the Preview tab shows for the selected row. Effects and materials play from a
 /// snapshot of the document. Other rows use the model viewer.</summary>
@@ -17,8 +20,25 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
     private bool _tabActive;
     private bool _windowOpen;
     private bool _browseModels;
+    internal ModelPreviewViewModel Models => models;
+    private bool _modelDetached;
+    public bool ModelDetached { get => _modelDetached; internal set => this.RaiseAndSetIfChanged(ref _modelDetached, value); }
+    private bool _modelPinned;
+    internal bool ModelPinned
+    {
+        get => _modelPinned;
+        set
+        {
+            if (value == _modelPinned) return;
+            _modelPinned = value;
+            if (!value) models.SetContext(_profile, _entry, active: ModelActive);
+        }
+    }
+
+    private bool ModelActive => ModelPinned || ((TabActive || WindowOpen) && ShowModels);
     private PreviewContent? _content;
 
+    internal Func<PreviewWarning, bool, System.Threading.Tasks.Task<string?>>? Navigate { get; init; }
     internal Func<EntryFormViewModel?>? CurrentForm { get; init; }
     internal event Action? ProfileChanged;
     internal event Action? MaterialsChanged;
@@ -38,7 +58,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
         {
             if (_tabActive == value) return;
             this.RaiseAndSetIfChanged(ref _tabActive, value);
-            models.Active = value && ShowModels;
+            models.Active = ModelActive;
             Refresh();
         }
     }
@@ -51,6 +71,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
         {
             if (_windowOpen == value) return;
             this.RaiseAndSetIfChanged(ref _windowOpen, value);
+            models.Active = ModelActive;
             Refresh();
         }
     }
@@ -64,7 +85,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
             if (_browseModels == value) return;
             this.RaiseAndSetIfChanged(ref _browseModels, value);
             RaiseMode();
-            models.Active = TabActive && ShowModels;
+            models.Active = ModelActive;
         }
     }
 
@@ -83,18 +104,22 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
         bool changed = !ReferenceEquals(profile, _profile);
         _profile = profile;
         _entry = entry;
-        if (changed) ProfileChanged?.Invoke();
+        if (changed)
+        {
+            _modelPinned = false;
+            ProfileChanged?.Invoke();
+        }
         else if (assetsChanged) MaterialsChanged?.Invoke();
         if (!sameRow) this.RaiseAndSetIfChanged(ref _browseModels, false, nameof(BrowseModels));
         RaiseMode();
-        models.SetContext(profile, entry, assetsChanged, TabActive && ShowModels);
+        if (!ModelPinned) models.SetContext(profile, entry, assetsChanged, ModelActive);
         // During row selection the form still belongs to the previous row.
         Refresh(useForm: sameRow);
     }
 
     internal void RefreshEditor()
     {
-        models.RefreshEditor();
+        if (!ModelPinned) models.RefreshEditor();
         if (_entry?.File.IsMaterialFile == true) MaterialsChanged?.Invoke();
         Refresh();
     }
@@ -130,7 +155,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
             var material = MaterialCompiler.Compile(block);
             Content = material.Passes.Count == 0
                 ? new(Message: ("No supported map, clampMap or animMap stages to preview. " +
-                    string.Join(" ", material.Diagnostics)).Trim())
+                    string.Join(" ", material.Diagnostics)).Trim()) { Warnings = PreviewWarning.Stages(_entry.File, block, material) }
                 : new(Material: MaterialPreview.Create(_profile, _entry.File, block, material, stage) with { Source = source });
             return;
         }

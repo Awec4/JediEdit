@@ -13,11 +13,13 @@ internal sealed class OpenGlPreviewSurface(PreviewSession session) : OpenGlContr
     private OpenGlBackend? _backend;
     private TaskCompletionSource<byte[]>? _capture;
 
-    internal async Task<byte[]> CaptureAsync()
+    private bool _transparent;
+    internal async Task<byte[]> CaptureAsync(bool transparent = true)
     {
         if (_backend == null || !session.IsOpen || !IsEffectivelyVisible)
             throw new InvalidOperationException("Model rendering is unavailable.");
         if (_capture != null) throw new InvalidOperationException("Capture already in progress.");
+        _transparent = transparent;
         var pending = _capture = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -42,7 +44,7 @@ internal sealed class OpenGlPreviewSurface(PreviewSession session) : OpenGlContr
         {
             try
             {
-                pending.TrySetResult(_backend.Capture(session.BuildFrame(pixels.Width, pixels.Height), true));
+                pending.TrySetResult(_backend.Capture(session.BuildFrame(pixels.Width, pixels.Height), _transparent));
             }
             catch (Exception ex) { pending.TrySetException(ex); }
         }

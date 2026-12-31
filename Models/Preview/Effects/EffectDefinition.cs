@@ -2,6 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Numerics;
+using JediEdit.Models.Fa;
+using JediEdit.Models.Game;
 
 namespace JediEdit.Models.Preview;
 
@@ -67,6 +69,8 @@ public sealed record EffectColorTransition
 /// forward, right and up from the effect.</summary>
 public sealed record EffectPrimitive(EffectPrimitiveType Type, string Label)
 {
+    internal GameFile? SourceFile { get; init; }
+    internal FaBlockToken? SourceBlock { get; init; }
     public EffectRange Count { get; init; } = new(1);
     public EffectRange Life { get; init; } = new(50);
     public EffectRange Delay { get; init; }
@@ -99,8 +103,8 @@ public sealed record EffectPrimitive(EffectPrimitiveType Type, string Label)
     public EffectRange Bounce { get; init; } = new(.1f);
     public EffectRange Density { get; init; } = new(10);
     public EffectRange Variance { get; init; } = new(1);
-    /// <summary>Lower corner of the collision box. The upper one is not kept, because it never touches a flat floor.</summary>
     public Vector3 Min { get; init; }
+    public Vector3 Max { get; init; }
     public ImmutableArray<string> Models { get; init; } = [];
 
     public ImmutableArray<string> PlayFx { get; init; } = [];
@@ -159,5 +163,16 @@ public sealed record EffectDefinition(int RepeatDelay, ImmutableArray<EffectPrim
     public ImmutableArray<EffectPrimitive> AllPrimitives => [.. Primitives, .. Nested.SelectMany(n => n.Primitives)];
 }
 
-/// <summary>A floor below the effect that stops what falls on it. The effect points up, or down at the floor.</summary>
-public sealed record EffectGround(float Distance = 1, bool PointDown = false);
+/// <summary>Preview planes in game units. The floor rises along X and the optional wall faces -X.</summary>
+public sealed record EffectGround(float Distance = 1, bool PointDown = false, float? Wall = null, float Slope = 0, bool PointAtWall = false)
+{
+    internal Plane Floor
+    {
+        get
+        {
+            float radians = Math.Clamp(Slope, -75, 75) * (MathF.PI / 180);
+            return new(new(-MathF.Sin(radians), 0, MathF.Cos(radians)), Distance * MathF.Cos(radians));
+        }
+    }
+    internal Plane[] Planes => Wall is { } x ? [Floor, new(-Vector3.UnitX, x)] : [Floor];
+}

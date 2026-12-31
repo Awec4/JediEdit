@@ -10,7 +10,7 @@ namespace JediEdit.Services.Preview;
 public enum VisibleFaces { Front, Back, Both }
 public enum DepthComparison { LessOrEqual, Equal, Disabled }
 public enum AlphaTest { None, GreaterZero, Less128, AtLeast128, AtLeast192 }
-public enum ColourSource { Identity, Vertex, InverseVertex }
+public enum ColourSource { Identity, Vertex, InverseVertex, Entity, InverseEntity, LitEntity }
 public enum BlendFactor
 {
     Zero, One, SourceColour, InverseSourceColour, DestinationColour, InverseDestinationColour,
@@ -116,11 +116,14 @@ public static partial class MaterialCompiler
                     else rgb = value switch
                     {
                         "identity" or "identitylighting" => ColourSource.Identity,
-                        "lightingdiffuse" or "lightingdiffuseentity" when modelLighting => ColourSource.Vertex,
+                        "lightingdiffuse" when modelLighting => ColourSource.Vertex,
+                        "lightingdiffuseentity" when modelLighting => ColourSource.LitEntity,
                         "vertex" or "exactvertex" => ColourSource.Vertex,
                         "oneminusvertex" => ColourSource.InverseVertex,
                         "entity" when entityColor => ColourSource.Vertex,
                         "oneminusentity" when entityColor => ColourSource.InverseVertex,
+                        "entity" when modelLighting => ColourSource.Entity,
+                        "oneminusentity" when modelLighting => ColourSource.InverseEntity,
                         _ => Unsupported(ColourSource.Identity)
                     };
                     break;
@@ -140,6 +143,8 @@ public static partial class MaterialCompiler
                         "oneminusvertex" => ColourSource.InverseVertex,
                         "entity" when entityColor => ColourSource.Vertex,
                         "oneminusentity" when entityColor => ColourSource.InverseVertex,
+                        "entity" when modelLighting => ColourSource.Entity,
+                        "oneminusentity" when modelLighting => ColourSource.InverseEntity,
                         _ => Unsupported(ColourSource.Identity)
                     };
                     break;

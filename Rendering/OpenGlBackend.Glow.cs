@@ -43,7 +43,7 @@ internal sealed partial class OpenGlBackend
             gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _horizontal, 0);
             gl.BindTexture(GL_TEXTURE_2D, _mask);
             gl.Uniform1i(_uniforms.Mode, 3);
-            _uniform4f(_blur, 1f / _glowWidth, 0, 1, 0);
+            _uniform4f(_blur, _drawing.Glow == GlowDisplay.Soft ? 1f / _glowWidth : 0, 0, 1, 0);
             UploadVertices(ScreenTriangle);
             gl.DrawArrays(GL_TRIANGLES, 0, 3);
         }
@@ -58,7 +58,7 @@ internal sealed partial class OpenGlBackend
         gl.Enable(Blend);
         _blendFunc(1, 1);
         gl.BindTexture(GL_TEXTURE_2D, _horizontal);
-        _uniform4f(_blur, 0, 1f / _glowHeight, 0.65f, 0);
+        _uniform4f(_blur, 0, _drawing.Glow == GlowDisplay.Soft ? 1f / _glowHeight : 0, 0.65f, 0);
         gl.DrawArrays(GL_TRIANGLES, 0, 3);
     }
 

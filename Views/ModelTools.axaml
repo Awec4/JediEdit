@@ -1,0 +1,225 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JediEdit.ViewModels"
+             xmlns:views="clr-namespace:JediEdit.Views"
+             x:Class="JediEdit.Views.ModelTools" x:Name="Tools" x:DataType="vm:ModelPreviewViewModel">
+  <StackPanel Spacing="4">
+    <Expander Header="Rendering and camera" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="5">
+        <ComboBox ItemsSource="{Binding Projections}" SelectedIndex="{Binding Projection, Mode=TwoWay}" AutomationProperties.Name="Camera projection and view" />
+        <WrapPanel ItemSpacing="6" LineSpacing="4">
+          <ComboBox MinWidth="100" AutomationProperties.Name="Background colour" ItemsSource="{Binding Backgrounds}" SelectedIndex="{Binding BackgroundIndex, Mode=TwoWay}" />
+          <TextBlock Text="Field of view" VerticalAlignment="Center" />
+          <NumericUpDown Minimum="10" Maximum="90" Width="95" IsEnabled="{Binding Perspective}" Value="{Binding Fov, Mode=TwoWay}" AutomationProperties.Name="Field of view in degrees" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="6" LineSpacing="4">
+          <ComboBox MinWidth="100" AutomationProperties.Name="Glow" ItemsSource="{Binding GlowModes}" SelectedIndex="{Binding GlowMode, Mode=TwoWay}" />
+          <ComboBox MinWidth="100" AutomationProperties.Name="Texture detail" ItemsSource="{Binding MipLevels}" SelectedIndex="{Binding Picmip, Mode=TwoWay}" />
+          <ComboBox MinWidth="100" AutomationProperties.Name="Blend inspection" ItemsSource="{Binding BlendModes}" SelectedIndex="{Binding BlendMode, Mode=TwoWay}" />
+          <Button Command="{Binding ReloadTextures}" Content="Reload textures" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="8">
+          <CheckBox Content="Compensate fullbright" IsChecked="{Binding Compensate}" />
+          <CheckBox Content="Nearest filtering" IsChecked="{Binding Nearest}" />
+          <CheckBox Content="White textures" IsChecked="{Binding WhiteTextures}" />
+          <CheckBox Content="Two-sided" IsChecked="{Binding TwoSided}" />
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+    <Expander Header="Mesh checks and UV atlas" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="4">
+        <WrapPanel ItemSpacing="5">
+          <Button Content="UV layout PNG…" Click="SaveUvPng" />
+          <Button Content="UV layout SVG…" Click="SaveUvSvg" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="8">
+          <CheckBox Content="Bone weights" IsChecked="{Binding ShowWeights}" />
+          <CheckBox Content="Heat map" IsVisible="{Binding ShowWeights}" IsChecked="{Binding HeatMap}" />
+          <NumericUpDown Minimum="0" Maximum="1" Increment="0.05" Width="110" FormatString="0.00" Value="{Binding Threshold, Mode=TwoWay}" AutomationProperties.Name="Minimum bone weight" IsEnabled="{Binding !HeatMap}" />
+          <CheckBox Content="Check edges" IsChecked="{Binding ShowCracks}" />
+        </WrapPanel>
+        <StackPanel IsVisible="{Binding ShowWeights}">
+          <StackPanel IsVisible="{Binding HeatMap}" Spacing="2">
+            <TextBlock Text="Select a bone to see its influence." TextWrapping="Wrap" />
+            <Border Height="12" CornerRadius="2" AutomationProperties.Name="Bone weight from blue at zero to yellow at one">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                  <GradientStop Offset="0" Color="#2030A0" />
+                  <GradientStop Offset="1" Color="#FFE040" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <Grid>
+              <TextBlock Text="0" />
+              <TextBlock Text="0.5" HorizontalAlignment="Center" />
+              <TextBlock Text="1" HorizontalAlignment="Right" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock IsVisible="{Binding ShowCracks}" Text="Experimental. Open borders and separate clothing pieces can give false positives." TextWrapping="Wrap" />
+        <ScrollViewer MaxHeight="100"><SelectableTextBlock Text="{Binding EdgeReport}" TextWrapping="Wrap" /></ScrollViewer>
+        <ScrollViewer MaxHeight="100"><SelectableTextBlock Text="{Binding Weights}" TextWrapping="Wrap" /></ScrollViewer>
+        <TextBlock Text="Ctrl+click a triangle to compare its three corners." TextWrapping="Wrap" />
+        <CheckBox Content="Check UV stretch on selected surface" IsChecked="{Binding Stretch}" />
+        <TextBlock IsVisible="{Binding Stretch}" TextWrapping="Wrap" Text="Choose a textured surface. Red stretches along U, blue along V, gold diagonally. Magenta marks collapsed triangles." />
+        <TextBlock Text="{Binding Atlas.Caption}" TextWrapping="Wrap" />
+        <TextBlock Text="Texture unavailable" IsVisible="{Binding Atlas.Missing, FallbackValue=False}" />
+        <views:TextureAtlas Height="185" ClipToBounds="True" Selection="{Binding Atlas}"
+                            IsVisible="{Binding Atlas, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <WrapPanel ItemSpacing="5" IsVisible="{Binding CanApplyShader}">
+          <Button Content="Apply edited shader to selection" Command="{Binding ApplyShader}" />
+          <Button Content="Clear overrides" Command="{Binding ClearShader}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding OverrideSummary}" TextWrapping="Wrap" />
+        <Button Content="Inspect player package" Command="{Binding InspectPackageAsync}" IsVisible="{Binding CanValidate}" />
+        <ScrollViewer MaxHeight="180"><SelectableTextBlock Text="{Binding PackageReport}" TextWrapping="Wrap" /></ScrollViewer>
+      </StackPanel>
+    </Expander>
+    <Expander Header="Player checks" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="5">
+        <WrapPanel ItemSpacing="5" LineSpacing="4">
+          <Button Content="Inspect GLB…" Click="InspectGlb" />
+          <Button Content="Export GLB…" Click="ExportGlb" />
+          <Button Content="Skin portrait…" Click="Portrait" />
+        </WrapPanel>
+        <views:FilterableDropdown Text="{Binding ReferenceModel, Mode=TwoWay}" ItemsSource="{Binding Paths}" PlaceholderText="Reference GLM" AutomationProperties.Name="Reference model for joint lengths" />
+        <Button Content="Compare skeletons" Command="{Binding CompareSkeletonAsync}" />
+        <ScrollViewer MaxHeight="140"><SelectableTextBlock Text="{Binding Proportions}" TextWrapping="Wrap" /></ScrollViewer>
+        <TextBox Text="{Binding GripAnchor, Mode=TwoWay}" PlaceholderText="Weapon anchor, e.g. *grip" AutomationProperties.Name="Weapon anchor for hand comparison" />
+        <SelectableTextBlock Text="{Binding GripReport}" TextWrapping="Wrap" />
+        <ScrollViewer MaxHeight="140"><SelectableTextBlock Text="{Binding TestClips}" TextWrapping="Wrap" /></ScrollViewer>
+        <Button Content="Replace primary queue with available poses" Command="{Binding QueueTestClips}"
+                IsEnabled="{Binding !#Tools.Viewport.HoldingReference}" />
+      </StackPanel>
+    </Expander>
+    <Expander Header="Appearance and animation" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="5">
+        <TextBlock Text="Part skins · first mapping wins" />
+        <views:FilterableDropdown Text="{Binding HeadSkin, Mode=TwoWay}" ItemsSource="{Binding Skins}" PlaceholderText="Head skin" AutomationProperties.Name="Head skin" />
+        <views:FilterableDropdown Text="{Binding TorsoSkin, Mode=TwoWay}" ItemsSource="{Binding Skins}" PlaceholderText="Torso skin" AutomationProperties.Name="Torso skin" />
+        <views:FilterableDropdown Text="{Binding LowerSkin, Mode=TwoWay}" ItemsSource="{Binding Skins}" PlaceholderText="Lower skin" AutomationProperties.Name="Lower skin" />
+        <WrapPanel>
+          <Button Content="Apply parts" Command="{Binding ApplyParts}" Margin="0,0,5,4" />
+          <Button Content="Reset appearance" Command="{Binding ResetAppearance}" Margin="0,0,5,4" />
+          <Button Content="Validate current" Command="{Binding ValidateSkinAsync}" Margin="0,0,5,4" />
+          <Button Content="Validate folder" Command="{Binding ValidateSkinsAsync}" Margin="0,0,5,4" />
+        </WrapPanel>
+        <ScrollViewer MaxHeight="120"><SelectableTextBlock Text="{Binding Mappings}" TextWrapping="Wrap" /></ScrollViewer>
+        <ScrollViewer MaxHeight="120"><SelectableTextBlock Text="{Binding SkinReport}" TextWrapping="Wrap" /></ScrollViewer>
+        <StackPanel IsVisible="{Binding ShowAnimationTools}" IsEnabled="{Binding !#Tools.Viewport.HoldingReference}" Spacing="5">
+          <CheckBox Content="Play animation effects" IsChecked="{Binding AnimationEffects}" />
+          <TextBox Text="{Binding GlaPath, Mode=TwoWay}" PlaceholderText="Animation override (.gla)" AutomationProperties.Name="Animation override" />
+          <WrapPanel>
+            <Button Content="Use GLA" Command="{Binding ApplyAnimation}" Margin="0,0,5,4" />
+            <Button Content="Restore GLA" Command="{Binding RestoreAnimation}" Margin="0,0,5,4" />
+          </WrapPanel>
+          <views:FilterableDropdown Text="{Binding SecondaryClip, Mode=TwoWay}" ItemsSource="{Binding ClipNames}" PlaceholderText="Secondary animation" AutomationProperties.Name="Secondary animation" />
+          <WrapPanel>
+            <Button Content="Split at selected bone" Command="{Binding SplitHere}" Margin="0,0,5,4" />
+            <Button Content="Clear split" Command="{Binding ClearSplit}" Margin="0,0,5,4" />
+          </WrapPanel>
+          <TextBlock Text="{Binding Split.Clip.Name, FallbackValue=''}" />
+          <Expander Header="Primary sequence" HorizontalAlignment="Stretch">
+            <StackPanel DataContext="{Binding PrimaryTrack}" x:DataType="vm:SequenceTrack" Spacing="4">
+              <views:FilterableDropdown Text="{Binding Choice, Mode=TwoWay}" ItemsSource="{Binding Choices}" PlaceholderText="Choose animation" AutomationProperties.Name="Primary clip to add" />
+              <ListBox ItemsSource="{Binding Items}" SelectedIndex="{Binding Index, Mode=TwoWay}" MaxHeight="105" AutomationProperties.Name="Primary queue" />
+              <WrapPanel>
+                <Button AutomationProperties.Name="Primary sequence add" Content="Add" Command="{Binding Add}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Primary sequence remove" Content="Remove" Command="{Binding Remove}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Primary sequence clear" Content="Clear" Command="{Binding Clear}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Primary sequence by name" Content="By name" Command="{Binding ByName}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Primary sequence by frame" Content="By frame" Command="{Binding ByFrame}" Margin="0,0,4,4" />
+              </WrapPanel>
+              <WrapPanel>
+                <CheckBox AutomationProperties.Name="Primary sequence lock to queue" Content="Lock to queue" IsChecked="{Binding Locked}" Margin="0,0,8,0" />
+                <CheckBox AutomationProperties.Name="Primary sequence repeat" Content="Repeat" IsChecked="{Binding Repeat}" />
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
+          <Expander Header="Secondary sequence" HorizontalAlignment="Stretch">
+            <StackPanel DataContext="{Binding SecondaryTrack}" x:DataType="vm:SequenceTrack" Spacing="4">
+              <views:FilterableDropdown Text="{Binding Choice, Mode=TwoWay}" ItemsSource="{Binding Choices}" PlaceholderText="Choose animation" AutomationProperties.Name="Secondary clip to add" />
+              <ListBox ItemsSource="{Binding Items}" SelectedIndex="{Binding Index, Mode=TwoWay}" MaxHeight="105" AutomationProperties.Name="Secondary queue" />
+              <WrapPanel>
+                <Button AutomationProperties.Name="Secondary sequence add" Content="Add" Command="{Binding Add}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Secondary sequence remove" Content="Remove" Command="{Binding Remove}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Secondary sequence clear" Content="Clear" Command="{Binding Clear}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Secondary sequence by name" Content="By name" Command="{Binding ByName}" Margin="0,0,4,4" />
+                <Button AutomationProperties.Name="Secondary sequence by frame" Content="By frame" Command="{Binding ByFrame}" Margin="0,0,4,4" />
+              </WrapPanel>
+              <WrapPanel>
+                <CheckBox AutomationProperties.Name="Secondary sequence lock to queue" Content="Lock to queue" IsChecked="{Binding Locked}" Margin="0,0,8,0" />
+                <CheckBox AutomationProperties.Name="Secondary sequence repeat" Content="Repeat" IsChecked="{Binding Repeat}" />
+              </WrapPanel>
+            </StackPanel>
+          </Expander>
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+    <Expander Header="Effect on a bolt or tag" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="4">
+        <CheckBox Content="Test effects" IsChecked="{Binding TestEffects}" />
+        <views:FilterableDropdown Text="{Binding MountedPath, Mode=TwoWay}" ItemsSource="{Binding EffectPaths}" PlaceholderText="Effect (.efx)" AutomationProperties.Name="Mounted effect" />
+        <WrapPanel ItemSpacing="6">
+          <CheckBox Content="Continuous" IsChecked="{Binding Continuous}" />
+          <CheckBox Content="Follow emitter" IsChecked="{Binding FollowEmitter}" />
+        </WrapPanel>
+        <TextBlock Text="With Follow off, particles stay where they spawned." TextWrapping="Wrap" />
+        <WrapPanel ItemSpacing="6">
+          <Button Content="Mount on selected bolt or tag" Command="{Binding MountEffect}" />
+          <Button Content="Detach" Command="{Binding DetachEffect}" />
+          <TextBlock Text="{Binding Socket}" VerticalAlignment="Center" />
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+    <Expander Header="Attachments and colour" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="5">
+        <ComboBox ItemsSource="{Binding ItemNames}" HorizontalContentAlignment="Left" SelectedItem="{Binding ActiveItem, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Body or attached item" />
+        <views:FilterableDropdown Text="{Binding Mount, Mode=TwoWay}" ItemsSource="{Binding Mounts}" PlaceholderText="Mount on selected item" AutomationProperties.Name="Mount on selected item" />
+        <views:FilterableDropdown Text="{Binding ItemPath, Mode=TwoWay}" ItemsSource="{Binding Paths}" PlaceholderText="Item model (.glm or .md3)" AutomationProperties.Name="Item model (.glm or .md3)" />
+        <WrapPanel>
+          <Button Content="Add child" Command="{Binding AddItem}" Margin="0,0,5,4" />
+          <Button Content="Replace item" Command="{Binding ReplaceItem}" Margin="0,0,5,4" />
+          <Button Content="Detach branch" Command="{Binding RemoveItem}" Margin="0,0,5,4" />
+        </WrapPanel>
+        <views:FilterableDropdown Text="{Binding Saber, Mode=TwoWay}" ItemsSource="{Binding SaberNames}" PlaceholderText="Saber definition (.sab)" AutomationProperties.Name="Saber definition" />
+        <Button Command="{Binding EquipSaber}" Content="Equip saber on selected mount" />
+        <StackPanel IsVisible="{Binding HasItem}" Spacing="4">
+          <views:FilterableDropdown Text="{Binding ItemSkin, Mode=TwoWay}" ItemsSource="{Binding ItemSkins}" PlaceholderText="Item skin" AutomationProperties.Name="Item skin" />
+          <views:FilterableDropdown Text="{Binding ItemClip, Mode=TwoWay}" ItemsSource="{Binding ItemClips}" PlaceholderText="Item clip (empty for raw frames)" AutomationProperties.Name="Item clip" />
+          <WrapPanel ItemSpacing="6">
+            <CheckBox Content="Play item" IsChecked="{Binding PlayItem}" />
+            <NumericUpDown Width="120" Minimum="0" Maximum="99999" Value="{Binding ItemFrame, Mode=TwoWay}" AutomationProperties.Name="Item frame" />
+          </WrapPanel>
+          <StackPanel IsVisible="{Binding HasBlades}" Spacing="4">
+            <CheckBox Content="Floor contacts for this saber" IsChecked="{Binding FloorContacts}" />
+            <TextBox Text="{Binding ContactEffect, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                     IsEnabled="{Binding FloorContacts}" PlaceholderText="saber/saber_cut.efx" AutomationProperties.Name="Floor contact effect for this saber" />
+            <WrapPanel ItemSpacing="5">
+              <CheckBox Content="Ignited" IsChecked="{Binding Ignited}" />
+              <ComboBox ItemsSource="{Binding BladePresets}" SelectedIndex="{Binding BladePreset, Mode=TwoWay}" AutomationProperties.Name="Blade colour" />
+              <Button Content="Reset blades" Command="{Binding ResetBlades}" />
+            </WrapPanel>
+            <TextBlock Text="Blade length (%) and RGB" />
+            <Slider Maximum="300" Value="{Binding BladeLength, Mode=TwoWay}" AutomationProperties.Name="Blade length percent" />
+            <Slider Maximum="255" Value="{Binding BladeRed, Mode=TwoWay}" AutomationProperties.Name="Blade Red" />
+            <Slider Maximum="255" Value="{Binding BladeGreen, Mode=TwoWay}" AutomationProperties.Name="Blade Green" />
+            <Slider Maximum="255" Value="{Binding BladeBlue, Mode=TwoWay}" AutomationProperties.Name="Blade Blue" />
+          </StackPanel>
+        </StackPanel>
+        <Grid ColumnDefinitions="Auto,*,42" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Grid.Row="0" Text="Red" VerticalAlignment="Center" />
+          <Slider Grid.Row="0" Grid.Column="1" Maximum="255" Value="{Binding Red, Mode=TwoWay}" AutomationProperties.Name="Entity Red" />
+          <TextBlock Grid.Row="1" Text="Green" VerticalAlignment="Center" />
+          <Slider Grid.Row="1" Grid.Column="1" Maximum="255" Value="{Binding Green, Mode=TwoWay}" AutomationProperties.Name="Entity Green" />
+          <TextBlock Grid.Row="2" Text="Blue" VerticalAlignment="Center" />
+          <Slider Grid.Row="2" Grid.Column="1" Maximum="255" Value="{Binding Blue, Mode=TwoWay}" AutomationProperties.Name="Entity Blue" />
+          <TextBlock Grid.Row="3" Text="Opacity" VerticalAlignment="Center" />
+          <Slider Grid.Row="3" Grid.Column="1" Maximum="255" Value="{Binding Opacity, Mode=TwoWay}" AutomationProperties.Name="Entity Opacity" />
+          <Border Grid.RowSpan="4" Grid.Column="2" Background="{Binding Swatch}" CornerRadius="4" />
+        </Grid>
+        <CheckBox Content="Bypass model shaders (S)" IsChecked="{Binding Bypass}" />
+      </StackPanel>
+    </Expander>
+  </StackPanel>
+</UserControl>

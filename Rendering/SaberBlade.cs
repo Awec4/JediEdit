@@ -13,8 +13,12 @@ internal sealed record BladeRig(ImmutableArray<BladeRig.Binding> Bindings, bool 
 {
     internal sealed record Binding(SaberBlade Blade, int Tag, GlmSurface? Bolt, int Number);
     private const int Sides = 12;
-    private const int VertexCount = Sides * 12;
+    internal const int VertexCount = Sides * 12;
     internal int Count => Bindings.Length * VertexCount;
+
+    // The two cap centres in the first side survive all parent and child transforms.
+    internal static BladeSweep Segment(ReadOnlySpan<PreviewVertex> vertices, float floor) =>
+        new(vertices[0].Position, vertices[11].Position, floor);
 
     internal static BladeRig Resolve(ImmutableArray<SaberBlade> blades, Md3Model? md3,
         ImmutableArray<GlmSurface> bolts, Matrix4x4[]? bones, ref string warnings)

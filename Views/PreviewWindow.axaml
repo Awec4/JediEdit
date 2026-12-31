@@ -6,9 +6,10 @@
         Title="JediEdit · Preview" Width="940" Height="680"
         MinWidth="520" MinHeight="520" WindowStartupLocation="CenterOwner">
   <Grid RowDefinitions="Auto,*" Background="{DynamicResource BgPanel}">
-    <Grid x:Name="Header" IsVisible="False" ColumnDefinitions="*,Auto" Margin="16,10,16,0">
+    <Grid x:Name="Header" IsVisible="False" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="16,10,16,0">
       <TextBlock x:Name="PreviewName" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      <CheckBox Grid.Column="1" x:Name="Pin" Content="Pin"
+      <CheckBox Grid.Column="1" x:Name="OnTop" Content="Always on top" />
+      <CheckBox Grid.Column="2" x:Name="Pin" Content="Pin"
                 ToolTip.Tip="Keep this definition when you select or edit files. Effect materials still follow shader edits." />
     </Grid>
     <views:PreviewPane Grid.Row="1" x:Name="Pane" />

@@ -15,7 +15,7 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class ModelPreviewViewModel
 {
-    private sealed record Reference(string Label, string Path, string Skin = "");
+    private sealed record Reference(string Label, string Path, string Skin = "", Slot? Team = null);
 
     private ImmutableArray<SaberBlade> _blades = [];
     private Reference[] _choices = [];
@@ -38,7 +38,10 @@ public sealed partial class ModelPreviewViewModel
 
     private void Follow(Reference? choice)
     {
+        if (Path != (choice?.Path ?? "")) ResetModelTools();
+        else if (choice != _reference) HeadSkin = TorsoSkin = LowerSkin = _parts = "";
         _reference = choice;
+        UpdateTeam(choice);
         this.RaisePropertyChanged(nameof(Variant));
         this.RaiseAndSetIfChanged(ref _path, choice?.Path ?? "", nameof(Path));
         ResetSkin();
@@ -82,6 +85,7 @@ public sealed partial class ModelPreviewViewModel
         }
 
         bool whole = entry.BlockPath == null && entry.BlockIndex < 0;
+        if (entry.Extension == ".mbtc" && _profile != null) return TeamReferences(document);
         var tokens = whole ? document.Descendants()
             : entry.ResolveBlock(GameEntry.TopLevelBlocks(document))?.Children ?? [];
         var fields = tokens.OfType<FaKeyValueToken>();
@@ -167,8 +171,14 @@ public sealed partial class ModelPreviewViewModel
     {
         if (_profile == null || _reference is not { Skin.Length: > 0 } choice || choice.Path != Path)
             return SkinResolver.Automatic;
+        return ResolveSkin(choice);
+    }
+
+    private string ResolveSkin(Reference choice)
+    {
+        if (_profile == null || choice.Skin.Length == 0) return SkinResolver.Automatic;
         var parts = choice.Skin.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        string model = Path.Replace('\\', '/');
+        string model = choice.Path.Replace('\\', '/');
         string directory = model[..(model.LastIndexOf('/') + 1)];
         for (int i = 0; i < parts.Length; i++)
         {
@@ -176,7 +186,7 @@ public sealed partial class ModelPreviewViewModel
             if (name.EndsWith(".skin", StringComparison.OrdinalIgnoreCase))
                 parts[i] = name.Contains('/') ? name : directory + name;
             else
-                parts[i] = AssetReferences.FindSource(_profile, new("skin", name, model))?.EntryName
+                parts[i] = AssetReferences.FindSource(_snapshot ?? _profile, new("skin", name, model))?.EntryName
                     ?? $"{directory}model_{name}.skin";
         }
         return parts.Length == 0 ? SkinResolver.Automatic : string.Join('|', parts);

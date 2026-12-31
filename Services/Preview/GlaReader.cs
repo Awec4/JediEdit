@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Numerics;
 using System.Threading;
+using static JediEdit.Services.Preview.ModelValidation;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Preview;
 
@@ -23,16 +24,23 @@ public static class GlaReader
 
     internal static GlaAnimation ReadOwned(byte[] data, CancellationToken cancellation)
     {
-        if (data.Length < Header || !data.AsSpan().StartsWith("2LGA"u8) || Int(data, 4) != 6 ||
-            Int(data, 96) != data.Length)
-            throw new InvalidDataException("Invalid GLA v6 header.");
+        if (data.Length < Header || data.Length > AssetResolver.MaxAssetBytes)
+            throw Invalid("GLA file size", 0, data.Length, $"{Header}–{AssetResolver.MaxAssetBytes} bytes");
+        if (!data.AsSpan().StartsWith("2LGA"u8)) throw Invalid("GLA signature", 0, Int(data, 0), "2LGA");
+        if (Int(data, 4) != 6) throw Invalid("GLA version", 4, Int(data, 4), "6");
+        if (Int(data, 96) != data.Length) throw Invalid("GLA end offset", 96, Int(data, 96), $"{data.Length}");
 
         int frames = Int(data, 76), indices = Int(data, 80), count = Int(data, 84);
         int pool = Int(data, 88), skeleton = Int(data, 92);
-        if (count is < 1 or > 4096 || frames < 1 || skeleton < Header + 4 * count ||
-            indices < skeleton || pool < indices || pool > data.Length - RecordSize ||
-            (long)frames * count * 3 > pool - indices)
-            throw new InvalidDataException("Invalid GLA skeleton, frame range or bone count.");
+        if (count is < 1 or > 4096) throw Invalid("GLA bone count", 84, count, "1–4096");
+        if (skeleton < Header + 4 * count || skeleton > data.Length - count * BoneSize)
+            throw Invalid("GLA skeleton offset", 92, skeleton, $"{Header + 4 * count}–{data.Length - count * BoneSize}");
+        if (indices < skeleton + count * BoneSize || indices > data.Length - RecordSize)
+            throw Invalid("GLA frame offset", 80, indices, $"{skeleton + count * BoneSize}–{data.Length - RecordSize}");
+        if (pool < indices || pool > data.Length - RecordSize)
+            throw Invalid("GLA pool offset", 88, pool, $"{indices}–{data.Length - RecordSize}");
+        if (frames < 1 || (long)frames * count * 3 > pool - indices)
+            throw Invalid("GLA frame count", 76, frames, $"1–{(pool - indices) / (3 * count)}");
 
         var bones = ImmutableArray.CreateBuilder<GlaBone>(count);
         var starts = new int[count];
@@ -42,15 +50,15 @@ public static class GlaReader
             cancellation.ThrowIfCancellationRequested();
             int offset = Int(data, Header + 4 * i);
             if (offset < end - Header || offset > indices - Header - BoneSize)
-                throw new InvalidDataException("Invalid GLA bone offset.");
+                throw Invalid("GLA bone offset", Header + 4 * i, offset, $"{end - Header}–{indices - Header - BoneSize}");
             int start = starts[i] = Header + offset;
             int parent = Int(data, start + 68);
             if (i == 0 ? parent != -1 : (uint)parent >= count)
-                throw new InvalidDataException("Invalid GLA parent link.");
+                throw Invalid("GLA parent link", start + 68, parent, i == 0 ? "-1" : $"0–{count - 1}");
 
             int children = Int(data, start + 168);
             if (children < 0 || children >= count || children * 4 > indices - start - BoneSize)
-                throw new InvalidDataException("Invalid GLA child count.");
+                throw Invalid("GLA child count", start + 168, children, $"0–{Math.Min(count - 1, (indices - start - BoneSize) / 4)}");
             end = start + BoneSize + children * 4;
             var name = data.AsSpan(start, 64);
             int nul = name.IndexOf((byte)0);
@@ -71,12 +79,16 @@ public static class GlaReader
             {
                 int child = Int(data, start + BoneSize + 4 * j);
                 if ((uint)child >= count || visited[child] || bones[child].Parent != parent)
-                    throw new InvalidDataException("Invalid GLA child link.");
+                    throw Invalid("GLA child link", start + BoneSize + 4 * j, child, $"a unique child of {parent} in 0–{count - 1}");
                 visited[child] = true;
                 order.Add(child);
             }
         }
-        if (order.Count != count) throw new InvalidDataException("Disconnected GLA skeleton.");
+        if (order.Count != count)
+        {
+            int i = Array.IndexOf(visited, false);
+            throw Invalid("GLA parent", starts[i] + 68, bones[i].Parent, "a reachable parent without cycles");
+        }
         return new(data, bones.MoveToImmutable(), frames, order.MoveToImmutable());
     }
 
@@ -86,7 +98,7 @@ public static class GlaReader
         float Value(int i)
         {
             float value = BinaryPrimitives.ReadSingleLittleEndian(data.AsSpan(start + i * 4));
-            return float.IsFinite(value) ? value : throw new InvalidDataException("Invalid GLA bind matrix.");
+            return float.IsFinite(value) ? value : throw Invalid("GLA bind matrix", start + i * 4, value, "a finite number");
         }
         return new(Value(0), Value(4), Value(8), 0, Value(1), Value(5), Value(9), 0,
             Value(2), Value(6), Value(10), 0, Value(3), Value(7), Value(11), 1);
@@ -107,12 +119,12 @@ public static class GlaReader
         {
             int index = data[p] | data[p + 1] << 8 | data[p + 2] << 16;
             if (index >= (data.Length - pool) / RecordSize)
-                throw new InvalidDataException("Invalid GLA compressed bone index.");
+                throw Invalid($"GLA frame {frame} compressed bone index", p, index, $"0–{(data.Length - pool) / RecordSize - 1}");
             var record = data.Slice(pool + RecordSize * index, RecordSize);
             var rotation = new Quaternion(Component(record, 2), Component(record, 4),
                 Component(record, 6), Component(record, 0));
             if (MathF.Abs(rotation.LengthSquared() - 1) > 0.01f)
-                throw new InvalidDataException("Invalid GLA rotation.");
+                throw Invalid($"GLA frame {frame} rotation length squared", pool + RecordSize * index, rotation.LengthSquared(), "0.99–1.01");
             samples[i] = new(Quaternion.Normalize(rotation),
                 new(Translation(record, 8), Translation(record, 10), Translation(record, 12)));
         }

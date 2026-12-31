@@ -28,10 +28,16 @@ public sealed partial class EffectScene
     /// <summary>A checkered floor that receives the lights.</summary>
     private void AddFloor()
     {
+        AddPlane(_ground?.Floor ?? new Plane(Vector3.UnitZ, -FloorHeight));
+        if (_ground?.Wall is { } wall) AddPlane(new(-Vector3.UnitX, wall));
+    }
+
+    private void AddPlane(Plane plane)
+    {
         const float cell = FloorSize / FloorCells;
         for (int y = 0; y <= FloorCells; y++)
             for (int x = 0; x <= FloorCells; x++)
-                _floorLight[y * (FloorCells + 1) + x] = new Vector3(Ambient) + LightAt(Corner(x, y), Vector3.UnitZ);
+                _floorLight[y * (FloorCells + 1) + x] = new Vector3(Ambient) + LightAt(Corner(x, y), plane.Normal);
 
         int first = _vertices.Count;
         for (int y = 0; y < FloorCells; y++)
@@ -50,8 +56,13 @@ public sealed partial class EffectScene
 
         _batches.Add(new(first, _vertices.Count - first, FloorMaterial));
 
-        Vector3 Corner(int x, int y) => new(_center.X + (x * cell - FloorSize / 2) / _scale,
-            _center.Y + (y * cell - FloorSize / 2) / _scale, FloorHeight);
+        Vector3 Corner(int x, int y)
+        {
+            float u = (x * cell - FloorSize / 2) / _scale, v = (y * cell - FloorSize / 2) / _scale;
+            if (plane.Normal.Z == 0) return new(plane.D, _center.Y + u, _center.Z + v);
+            float px = _center.X + u;
+            return new(px, _center.Y + v, -(plane.D + plane.Normal.X * px) / plane.Normal.Z);
+        }
 
         void Point(int x, int y, float shade) => _vertices.Add(new(Place(Corner(x, y)),
             Vector3.Clamp(_floorLight[y * (FloorCells + 1) + x] * shade, Vector3.Zero, Vector3.One), default));

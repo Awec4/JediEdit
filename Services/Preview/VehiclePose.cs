@@ -14,16 +14,19 @@ public enum DamageRegion { Unmapped, Front, Back, Left, Right }
 
 internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? Warning = null, int FrameCount = 0)
 {
+    internal GlaAnimation? Animation { get; init; }
+
     public static VehiclePose Load(AssetResolver resolver, GlmModel mesh, int selection = 0,
         CancellationToken token = default)
     {
-        string path = mesh.GlaPath.Replace('\\', '/').TrimStart('/');
+        string path = mesh.GlaPath;
         int frames = 0;
+        GlaAnimation? animation = null;
         try
         {
-            var animation = resolver.ResolveGla(mesh, token);
+            animation = ModelValidation.ReadAnimation(mesh, resolver, token);
             frames = animation.FrameCount;
-            if (selection == 2) return new(null, "GLM bind pose", null, frames);
+            if (selection == 2) return new(null, "GLM bind pose", null, frames) { Animation = animation };
             string sequence = "GLA";
             int frame = selection - 3;
             if (selection < 2)
@@ -32,13 +35,13 @@ internal sealed record VehiclePose(Matrix4x4[]? Bones, string Label, string? War
                 var cfg = Encoding.UTF8.GetString(resolver.ReadBytes(cfgPath, 1024 * 1024, token));
                 (sequence, frame) = SelectFrame(cfg, selection == 1);
             }
-            return new(animation.SkinMatrices(frame), $"{sequence} frame {frame}", null, frames);
+            return new(animation.SkinMatrices(frame), $"{sequence} frame {frame}", null, frames) { Animation = animation };
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
             or UnauthorizedAccessException or OverflowException or NotSupportedException)
         {
             string requested = selection == 0 ? "Flight pose" : "Requested pose";
-            return new(null, "GLM bind pose", $"{requested} unavailable. Using GLM bind pose. {ex.Message}", frames);
+            return new(null, "GLM bind pose", $"{requested} unavailable. Using GLM bind pose. {ex.Message}", frames) { Animation = animation };
         }
     }
 

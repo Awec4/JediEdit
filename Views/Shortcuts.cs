@@ -93,7 +93,11 @@ public static class Shortcuts
         new(Viewport, "Arrow keys", "Orbit"),
         new(Viewport, "Shift+arrows", "Pan"),
         new(Viewport, "+ / -", "Zoom"),
-        new(Viewport, "Home", "Reset the camera")
+        new(Viewport, "Home", "Reset the camera"),
+        new(Viewport, "Space in the model viewport", "Play or pause the pose"),
+        new(Viewport, "W in the model viewport", "Toggle wireframe"),
+        new(Viewport, "S in the model viewport", "Toggle shader bypass"),
+        new(Viewport, "R in the model viewport", "Reset the camera")
     ]);
 
     /// <summary>Shows a button's shortcut in its tooltip and to assistive technology.</summary>

@@ -25,6 +25,7 @@ public sealed record EffectPreview(string Name, EffectDefinition Effect, GamePro
 public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
     ImmutableArray<ImmutableArray<int>> ByPrimitive, ImmutableArray<string> Warnings)
 {
+    internal PreviewWarning[] Links { get; init; } = [];
     public ImmutableArray<EffectModel> Models { get; init; } = [];
 
     /// <summary>An index into <see cref="Models"/> for each model of each primitive, or -1 when it did not load.</summary>
@@ -41,16 +42,27 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
         var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var compiled = new List<CompiledMaterial>();
         var warnings = effect.Problems.ToList();
+        var links = new List<PreviewWarning>();
+        void Link(EffectPrimitive p, string message)
+        {
+            if (p.SourceFile != null && p.SourceBlock != null && message.Length > 0)
+                links.Add(new(p.SourceFile, null, p.SourceBlock, p.Label, message));
+        }
+        var loaded = effect.Nested.Select(e => e.Name).Append(effect.Name).ToHashSet();
         var withoutMaterial = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var byPrimitive = ImmutableArray.CreateBuilder<ImmutableArray<int>>();
         var primitives = effect.AllPrimitives;
         foreach (var primitive in primitives)
         {
+            Link(primitive, Limitations(primitive));
+            foreach (string child in primitive.Starts)
+                if (!loaded.Contains(EffectLoader.Key(child))) Link(primitive, $"Missing effect '{child}'.");
             bool draws = primitive.IsDrawn && primitive.Type is not (EffectPrimitiveType.Light or EffectPrimitiveType.Emitter);
             if (draws && primitive.Shaders.IsEmpty)
                 warnings.Add(primitive.Type == EffectPrimitiveType.Flash
                     ? $"{primitive.Label} has no shader. The game does not draw it."
                     : $"{primitive.Label} has no shader. Showing a checkerboard.");
+            if (draws && primitive.Shaders.IsEmpty) Link(primitive, warnings[^1]);
             byPrimitive.Add(draws ? [.. primitive.Shaders.Select(shader => Include(shader, primitive))] : []);
         }
 
@@ -74,12 +86,18 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
                 warnings.AddRange(material.Diagnostics.Select(d => $"{material.Name} · {d}"));
                 foreach (var pass in ready.Passes.Span)
                     if (pass.Diagnostic != null) warnings.Add($"{material.Name} · Stage {pass.Definition.Stage} · {pass.Diagnostic}");
+                if (material.Diagnostics.Count != 0 || ready.Passes.ToArray().Any(p => p.Diagnostic != null))
+                {
+                    var issue = material.Diagnostics.FirstOrDefault() ?? ready.Passes.ToArray().First(p => p.Diagnostic != null).Diagnostic;
+                    for (int i = 0; i < byPrimitive.Count; i++)
+                        if (byPrimitive[i].Contains(prepared.Count)) Link(primitives[i], $"{material.Name} · {issue}");
+                }
                 prepared.Add(ready);
             }
 
             return new EffectMaterials(prepared.ToImmutable(), byPrimitive.ToImmutable(), [.. warnings.Distinct()])
             {
-                Models = models, ModelsByPrimitive = modelsByPrimitive
+                Models = models, ModelsByPrimitive = modelsByPrimitive, Links = links.Distinct().ToArray()
             };
         }, cancellation);
 
@@ -111,6 +129,8 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
                 if (loaded[i].Model is not { } model)
                 {
                     places.Add(names[i], -1);
+                    foreach (var emitter in emitters.Where(p => p.Models.Contains(names[i])))
+                        Link(emitter, $"Model '{names[i]}' cannot be shown.");
                     warnings.Add($"Model '{names[i]}' cannot be shown. {loaded[i].Error}");
                     continue;
                 }
@@ -141,6 +161,7 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
             bool image = material == null || material.Passes.Count == 0;
             if (block == null && primitive.Type is not (EffectPrimitiveType.Flash or EffectPrimitiveType.Decal) && !primitive.Flags.HasFlag(EffectFlags.UseAlpha))
             {
+                Link(primitive, $"'{name}' has no material.");
                 if (!withoutMaterial.TryGetValue(name, out var labels)) withoutMaterial.Add(name, labels = []);
                 if (!labels.Contains(primitive.Label)) labels.Add(primitive.Label);
             }
@@ -175,13 +196,14 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
             case EffectPrimitiveType.Sound: return "Not played in the preview.";
             case EffectPrimitiveType.CameraShake: return "The preview camera does not shake.";
             case EffectPrimitiveType.FxRunner: return primitive.PlayFx.IsEmpty ? "It names no effect to start." : "";
-            case EffectPrimitiveType.Decal: return "Only shown on the floor, with Impacts in the options.";
+            case EffectPrimitiveType.Decal: return "Only shown on test planes, with Impacts in the options.";
             case EffectPrimitiveType.Emitter when primitive.Models.IsEmpty && primitive.Starts.IsEmpty:
                 return "It has no model and no effects to leave behind.";
         }
 
-        if (primitive.Collides) notes.Add("Collides only with the floor, with Impacts in the options.");
-        if (primitive.Moves && flags.HasFlag(EffectFlags.PaperPhysics)) notes.Add("Paper physics are not shown.");
+        if (primitive.SpawnFlags.HasFlag(EffectSpawnFlags.AffectedByWind)) notes.Add("Wind is approximate.");
+        if (primitive.Collides) notes.Add("Collides with test planes when Impacts is enabled.");
+        if (primitive.Moves && flags.HasFlag(EffectFlags.PaperPhysics)) notes.Add("Tumbling paper is approximate.");
         if (primitive.IsTraced)
             notes.Add($"It ends after {EffectMotion.TraceLength:0} units when there is no surface to hit.");
         if (primitive.Type == EffectPrimitiveType.OrientedParticle && primitive.Origin2 != default)

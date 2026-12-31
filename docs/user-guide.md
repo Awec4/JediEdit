@@ -25,6 +25,17 @@ Pause playback first for a specific pose. Enable **Include visible markers and
 labels** to keep tag and muzzle annotations. The controls stay out of the image.
 Saving asks before replacing an existing PNG.
 
+In all three previews, choose **Capture** → **Freeze or replace reference**.
+The left side shows the captured frame. The right side shows live edits at
+the held time. Drag the divider or focus it and use the arrow keys. Camera
+movement, seed changes and playback controls, including model queues and
+splits, are locked during comparison. Clearing the reference restores the
+previous play state. If an edit shortens the preview past the held time,
+playing previews restart and paused previews stay at the new end. If you reset the
+camera or shrink the preview, a message flags a changed view. Capture again
+to match it or choose **Clear reference** to resume. Switching profiles
+discards the reference.
+
 The Preview tab follows the selected row, including unsaved form and raw edits.
 Browsing leaves the model, skins, shaders and referring text untouched. A missing
 or malformed model clears the previous mesh.
@@ -32,6 +43,7 @@ or malformed model clears the previous mesh.
 | File | Fields used for preview |
 | --- | --- |
 | MBCH | In `ClassInfo`, `model pilot` opens `models/players/pilot/model.glm`. An explicit MD3 or GLM path also works. `skin red` looks for `model_red.skin` then `red.skin` beside the mesh. Separate skin parts with `\|`. |
+| MBTC | **Appearance** lists class and subclass slots. The winning class supplies the model, skin and explicit sabers. The report looks for `uiglobal`, then `uishader`. With neither specified it tries `icon_<skin>` and `mb2_icon_<skin>` beside the player. Missing names stay visible. |
 | SAB | The selected hilt's `saberModel` and optional `customSkin`. |
 | WPN | The selected block's explicit `weaponModel` path. Inherited base weapon models are not looked up. |
 | VEH | The vehicle's `model` selects its player model folder. |
@@ -47,12 +59,27 @@ also search nested fields such as `WeaponInfo`.
 `<model>_default.skin` and then `<model>.skin` beside the mesh. For example,
 open `models/players/kyle/model.glm` and compare `model_default.skin` with
 `model_red.skin`. The dropdown lists loaded skins from the same directory
-first. You can also load a loose `.skin` and select it by filename.
+first. Loose models and skins under a recognized game folder appear with
+their game paths. Other loose files appear by filename.
 **Embedded materials** skips the skin entirely. Selecting a different model
 manually resets the choice to **Automatic**. Returning to the referenced path
 restores its specified skin.
 
-Skin entries marked `*off` hide the corresponding surface. Other mappings
+Turn on **Watch player assets** to reload changes to models, skins, animations,
+textures or profile archives after 300 ms of quiet. This includes moving
+a folder into or out of a watched directory. Returning to Preview checks for
+changes made while the tab was closed. If you have pending edits or the new
+model loses assets such as textures or hand bolts, choose **Reload preview**
+to accept the new preview while keeping your edits, or **Keep current pose**
+to dismiss the change. An unreadable model leaves the previous preview in
+place. Turning watching off restores the profile’s asset list for subsequent
+model loads. Skin checks, surface details and renderer changes keep using the
+displayed model’s asset index until you replace the model. Switching profiles
+also turns watching off.
+
+Skin entries marked `*off` hide the corresponding surface. An explicit
+`hair_off,material` mapping can enable a disabled `hair_off` surface
+unless an ancestor suppresses it. Other mappings
 override the embedded shader. JediEdit uses the winning shader definition
 from the profile, including unsaved edits when you return to the Preview tab.
 If no supported stages are available it tries the name as a texture path.
@@ -64,13 +91,106 @@ and colour or opacity waves. Uncheck it to pause. The pose stays fixed.
 Diffuse lighting and glow are approximations. Unsupported inputs such
 as `alphaGen lightingSpecular` appear in the warnings.
 
-**GLM** shows the highest-detail mesh (LOD 0). Try
+**Inspect model** opens a searchable tree of surfaces and attachment points.
+GLMs with a loaded skeleton also show bones. A number identifies each part
+even when names repeat. Select a surface for its posed bounding box, vertex
+and triangle counts and material reference. GLM details also list the parent,
+hidden state and bone palette. A cyan ring follows the selected bone or tag.
+
+**Ctrl+click** a triangle to select its surface. The same details appear
+when you use the tree, including the skin mapping, shader and winning image
+paths. Toggle one surface, hide or isolate a branch, or change all default-off
+surfaces. **Reset all** returns to the current skin. These choices persist
+across detail levels, including levels that omit the selected triangles.
+
+Turn on **Wireframe**, **Normals** or **Tag triangles** to inspect the pose.
+**Indices** labels the selected surface with up to 256 vertex and 256
+triangle numbers, starting at zero. The overlay draws up to 60,000 triangles.
+Select a bolt to see its red X, green Y and blue Z axes. **Measurements**
+shows the game origin, body dimensions and height ruler. The floor stays
+at game Z = 0 until you check **Snap floor** to follow the lowest visible
+body vertex. Equipment and blades are excluded.
+
+**Rendering and camera** lets you set the background and a 10°–90° lens.
+**Reset camera** restores 45°. Compare soft or sharp glow, switch it off,
+or view the raw emission mask. Fullbright compensation dims the emitting
+stage before composition. Inspect alpha blending, nearest filtering or
+picmip 0–3, where each level halves the texture dimensions. **Reload
+textures** refreshes current images and preserves the pose. Uncheck
+**White textures** and **Two-sided** to restore stage colours and culling.
+
+Under **Mesh checks and UV atlas**, enable **Bone weights** and select a
+surface to list influences or a bone to highlight vertices. Positive
+weights at the threshold are included. For a selected bone, **Heat map**
+replaces the dots with a continuous blue (0) to yellow (1) scale on the
+mesh. The colours stay with the vertices as you scrub. Clear **Heat map**
+or select a different kind of part to restore the materials. **Check edges** flags open,
+reversed and non-manifold edges. Separate clothing, intended openings
+and coincident parts can produce misleading results.
+
+Ctrl+click a triangle to match its numbered corners to the UVs on the
+winning image. On a shader row, open a model and choose **Apply edited
+shader to selection** for each surface to test. **Clear overrides**
+restores the original mappings. **Inspect player package** compares
+embedded and effective skins, checks images, portraits, GLA and hand
+bolts, and flags possible alternatives by name. These checks are read-only.
+Switching renderers keeps the last report. Run the check again to update it
+for the new renderer.
+
+In **Appearance and animation**, choose head, torso and lower skins, then
+**Apply parts**. Earlier parts win duplicate surface names. Choosing another
+variant restores that variant's skin even if it uses the same mesh. **Validate current**
+checks the active selection and **Validate folder** also checks the loaded
+loose and archived skins directly in the model folder. **Reset appearance** restores the referenced skin
+and clears visibility overrides. Recent models are listed by path in this
+profile for the current session.
+
+**GLM** starts at the highest-detail mesh (LOD 0). Try
 `models/players/kyle/model.glm`. The summary includes bone and bolt counts
 and the referenced GLA path. Characters open on the first pose of that
 animation. The raw timeline covers the entire GLA, so you may see jumps between
 unrelated moves. If the animation is missing, damaged or incompatible, the
 viewer shows the bind pose and a warning. Hidden surfaces and attachment
 bolts are excluded from drawing.
+
+Use **Detail level** to switch meshes while keeping the pose, camera and
+skin. Single-level models have no other choice. **Validate model** checks every
+level and every frame of the linked GLA without using the graphics card.
+Copy the status text for the failing member, field and byte position.
+If a level fails to load, the last working mesh stays on screen.
+GLM image capture requires a valid linked animation, even when the viewer
+can show a fallback bind pose.
+
+For exact poses, clear **Interpolate**. Fractional times then show the
+preceding frame in playback order, including reversed clips. **Force wrap**
+repeats the whole sequence and lets **Previous** and **Next** cross either
+end. Choose 15, 20 or 40 FPS, or **Authored FPS** to restore the clip rate.
+These settings leave the material clock alone.
+
+Enter a profile-relative animation path and choose **Use GLA** before
+opening a GLM or while it is displayed. The viewer checks the bone count
+and frames, compares names and parents when the original skeleton is
+available, and reads `animation.cfg` beside the replacement. A failed
+change keeps the displayed pose. **Restore GLA** uses the model's file.
+For a second animation, select its start bone in the tree, choose the
+secondary clip and press **Split at selected bone**. Both clips play at
+their authored rates under the same play and pause controls. **Clear split**
+returns the whole skeleton to the primary clip.
+
+Open **Primary sequence** or **Secondary sequence**, choose a clip and
+press **Add** for each entry. Sort by name or start frame, remove a selected
+entry or clear the queue. **Lock to queue** uses the list in order and
+**Repeat** loops the whole list. The secondary queue needs an active split.
+Unlock to return to single-clip playback.
+
+**Play animation effects** reads `animevents.cfg` beside the active GLA.
+An `AEV_EFFECT` starts at the bolt's position when playback reaches its
+frame. With a split, lower events use the primary clip and upper events
+use the secondary clip. Both follow the primary clip without a split.
+Pausing holds the effects. Stepping or seeking clears them without
+triggering events. Pressing **Play** at the end of a clip or queue restarts
+it and triggers first-frame effects once. Missing effects, invalid records and unusable bolts
+appear in the model warnings. Sound events are silent.
 
 **Weapons and hilts** — Open a character first. In **Equipment**, search for
 a weapon or hilt model or enter its MD3 or GLM game path. The viewer attaches
@@ -79,11 +199,33 @@ Scrub or play an animation to inspect the grip. Changing hands keeps the
 current frame. **Detach** removes the item. To inspect a weapon by itself,
 open it in the main model picker.
 
-The viewer uses the item's original origin, its first MD3 frame or GLM bind
-pose, and its automatic skin. It looks for hand bolts such as `*r_hand` and
+The viewer starts with the item's original origin, first pose and automatic
+skin. It looks for hand bolts such as `*r_hand` and
 `*l_hand` or MD3 tags such as `tag_weapon` and `tag_weapon2`. If the selected
 hand or equipment is unavailable, a warning appears and the character stays
 visible. These controls change only the preview.
+
+Use **Attachments and colour** for additional items. Select the body or
+an existing item, choose a hand, hips, back, torso or a named tag, bolt or
+bone, and select **Add child**. Each entry identifies its parent. **Replace
+item** keeps the mount and **Detach branch** removes descendants too.
+The preview supports 32 items and eight attachment levels. The RGBA sliders
+change entity-based shader stages for the selected instance. White is the
+default. **Bypass model shaders** shows the shaded mesh for all instances.
+
+Select an item to set its skin, choose a clip or enter a local frame.
+**Play item** advances that item even when the character is paused. A
+paused item still follows its parent. To equip a defined saber, choose a
+mount and a `.sab` entry, then **Equip saber on selected mount**. Reselect
+the body before equipping the other hand. Adjust ignition, length as a
+percentage of each blade's original length, colour preset or RGB on each
+hilt. **Reset blades** restores the definition.
+
+Each lit blade can trigger `saber/saber_cut.efx` where it crosses the floor.
+Select each equipped saber to toggle **Floor contacts for this saber** or
+enter another effect path and Tab out of the field. The floor follows the
+same **Snap floor** setting as **Measurements**. Resting on it does not
+repeat the burst. **Reset blades** also restores the default contact effect.
 
 **Saber blades** — Select a `.sab` entry and open **Preview** to see its hilt
 and up to eight blades. The viewer reads `numBlades`, `saberColor`,
@@ -110,6 +252,12 @@ with the same seed. The camera, model pose and document stay as they are.
 These tests use a simulated shot or contact point. They do not simulate
 gameplay collisions, projectile speed or dynamic lighting on the model.
 If a tag, blade or effect is unavailable, the model stays visible with a warning.
+
+For a separate **Effect on a bolt or tag**, select the mount in the tree,
+choose an effect and press **Mount on selected bolt or tag**. Replay a burst
+or enable **Continuous** for repeated emission. With **Follow emitter** off,
+particles keep their birth transform as the mount moves. Detaching the effect
+leaves the weapon test available.
 Use **Animate materials** to play the weapon's material alongside the shot.
 
 **Vehicles** — Select a `.veh` row and open **Preview**. JediEdit follows the
@@ -292,7 +440,46 @@ all list these failures. Its contents are unknown, so it is never listed as iden
 another file, and a comparison says that its text is not loaded. An `.mtr` file that is
 not loaded still replaces its `.shader` file in Rend2.
 
+## Player checks and exports
+
+Use **Preview** and open **Options** in a short window.
+
+- In **Rendering and camera**, choose **Front**, **Side**, **Rear** or **Top**
+  for fixed orthographic views that share zoom. **Perspective** restores the
+  previous orbit, framing and field of view.
+- In **Player checks**, select a reference GLM and choose **Compare skeletons**.
+  Each row compares parent-to-joint bind lengths and their fraction of the
+  skeleton's vertical span. Missing, ambiguous and reparented joints are flagged.
+  To check both hands, attach equipment and enter its socket name, such as
+  `*grip`. Read the offset in hand-local units and rotation in degrees.
+- **Replace primary queue with available poses** resolves named movement,
+  stance, attack, hit and death clips in the active animation file. Missing moves
+  stay listed. If none match, your queue stays intact.
+- In **Inspect model**, select a visible textured body surface. **Mesh checks
+  and UV atlas** exports its UV edges at the image size as transparent PNG or
+  SVG, up to 16 megapixels. The origin is the upper left. **Check UV stretch**
+  temporarily replaces the texture with checks. Red indicates U stretch,
+  blue V, gold diagonal and magenta collapsed triangles. Clear it to restore
+  the material.
+- Choose **Skin portrait…** for a GLM with one loaded skin and complete
+  textures. Pause at a pose, restore textured display, position the square
+  crop and check the preview. Save a transparent 256 × 256 `icon_<skin>.png`.
+- **Export GLB…** saves the selected GLM detail level and skin in bind pose.
+  If a joint has a singular bind or inverse bind matrix, export stops and
+  identifies the joint so you can correct the rig.
+  Check the omissions before saving. See [units, axes and material limits](preview-architecture.md#player-interchange).
+  Exports are loose files. Replacement requires confirmation.
+- **Inspect GLB…** opens an embedded skinned GLB in a separate read-only view.
+  Choose a vertex to inspect its coordinates, posed position, UVs and joint
+  weights. The reader handles one skinned mesh with up to 4096 triangle
+  primitives. Each can use its own base colour and embedded PNG.
+  Input limits are 64 MiB, 100,000 vertices, 524,288 triangles, 256 joints,
+  4096 pixels per image edge and 128 MiB of decoded images in total.
+
 ## Command-line checks
+
+For player validation, use the [model report](mcp.md#player-inspection)
+or [run-note checks](photo-to-player-model.md#start-a-run).
 
 Run the DLL from the build or installation directory. On Windows, launching the GUI
 executable directly can hide the output. These commands open no window and write no files.
@@ -322,6 +509,10 @@ blockers. Code 2 means invalid arguments, unreadable input or no text to check.
 If a source fails to load, results from readable sources may still be present.
 
 ## Asset browser
+
+Select a GLM and choose **Validate model** to check the chosen member and
+its animation before saving. Validation reads staged replacements and reports
+binary errors in the selectable status text. It leaves the source untouched.
 
 Choose **Assets…** on the ribbon. The list includes all files loaded in the
 profile, even extensionless files, binary data and assets without a preview.
@@ -1143,9 +1334,27 @@ assignments instead, use **Browse models**. The preview combines supported stage
 order. The stage selector shows the current frame and path for animated maps.
 
 Enable **Solo** to view just that pass. Switch stages to compare them,
-then clear **Solo** to restore the complete preview. A solo pass uses `lequal` in place of `depthFunc equal` because
+then clear **Solo** to return to the composite. A solo pass uses `lequal` in place of `depthFunc equal` because
 earlier stages have not written any depth. These controls leave the file
 untouched.
+
+**Through stage** stops after the selected pass. Expand **Pass order and depth**
+for blend factors, depth tests and depth writes. Mute individual passes here.
+An equal-depth overlay can disappear when you mute its base. **Restore composite**
+clears Solo, the stage cutoff and all mutes.
+
+Expand **Stage inputs and coordinates** to see RGB, individual channels
+or decoded Rend2 lighting inputs for the selected pass. Missing maps use
+a flat normal, full roughness and occlusion, and zero metalness. Choose
+**Composite** to return to normal shading. **UV grid** numbers columns and
+rows. Ctrl+click a point to compare base UVs with the transformed and
+addressed coordinates. Pause or use **Previous map** and **Next map** for
+animated inputs. Unsupported coordinate sources use the shape's base UVs.
+
+**Synthetic lighting and vertex colours** substitutes a dark-to-light
+gradient for the white lightmap fallback and applies a colour ramp to
+the test shapes. This does not reproduce map lighting, extra map UV sets,
+deluxe maps, shadows or surface sprites. Generated inputs are temporary.
 
 On the built-in shapes, turn on **2× UVs** to compare how the image behaves outside its edges.
 `map` repeats the image and `clampMap` extends the outermost pixels.
@@ -1160,7 +1369,8 @@ placeholders for unavailable lighting do not emit glow.
 
 **Partial preview** means there are warnings above the viewport.
 JediEdit keeps the original stage numbers, skips surface sprite stages,
-and displays the shape without vertex deformation. It uses white for
+and supports `deformVertexes bulge` along the posed normal. Other vertex
+deformations produce warnings. It uses white for
 missing map lightmaps and base UVs for unsupported coordinate generators.
 Map effects such as sky, fog and portals require a game scene. Skipped
 directives remain in the shader. If no supported stage remains, the
@@ -1485,7 +1695,16 @@ asks you to merge them.
 The **Preview** tab plays the selected effect and updates after each edit. Nothing in it changes the file.
 
 - **Primitives** opens the list of primitives. Clear a box to hide one, or select **Solo** to see it alone.
-  The list also says what the preview leaves out.
+  Gold marks show spawns and blue bars show sampled lifetimes. **Previous** and
+  **Next** pause on an event and select its primitive. Simultaneous spawns
+  follow file order. Loop wraps across the displayed events. The timeline
+  covers up to 30 seconds or the first 8,192 top-level spawns.
+- Expand **Spawn details** after stepping. Choose a child to see its trigger,
+  sampled values and chosen shader or model. **Select source warning** puts
+  its warning first for **Form** or **Raw**. The counters report live copies
+  and omissions caused by simulation, recursion or drawing limits.
+- **Guides when paused** draws origins, directions, paths, traces, collision
+  normals and light radii for visible primitives. Missed traces are red.
 - **Restart**, **Loop**, **Speed** and the timeline control playback.
 - **Options** has **Repeat**, **Floor**, **Impacts** and **Seed**. **Repeat** plays the effect again after
   its repeat delay, as an effect that loops on a map.
@@ -1494,6 +1713,9 @@ The **Preview** tab plays the selected effect and updates after each edit. Nothi
 - **Impacts** lets the floor stop what falls on it. This also starts impact effects and shows decals.
   **Height** is the distance between the effect and the floor. **Point at the floor** turns the effect around,
   so that a traced line can hit it. A primitive only collides if it has the flags `usePhysics` and `expensivePhysics`.
+  Set **Slope** in degrees or enable **Wall** and set its distance. **Aim at
+  wall** takes precedence over pointing down. The nearest valid contact
+  determines the trace endpoint, bounce, decal or impact effect.
 - **Game renderer** uses the materials that this renderer reads.
 
 The preview also plays the effects that a primitive starts, with your unsaved edits. Hiding the primitive hides them too.
@@ -1502,16 +1724,29 @@ It warns about missing effects and about effects that start themselves. Those st
 Another effect starts in the middle of the view, at about the same size as every other effect. Edits keep how far you
 turned and zoomed. If the effect has more copies than the preview can show, the line with the graphics card says so.
 
-The preview is approximate. It has no walls or wind. Sounds do not play and the camera does not shake.
+Wind and tumbling paper use approximate seeded motion. The test planes
+stand in for map geometry. Sounds do not play and the camera does not shake.
 
 #### Preview window
 
-For an effect or material, **Open in window** in the Preview tab shows the same preview in a separate window,
-so that you can watch it while you edit the form. It follows the selected row and your edits. Selecting
-a file that is neither leaves the last preview open. Turn on **Pin** to keep the current one, for example to
-compare it with another in the tab. A pinned effect keeps its definition
-while its materials follow shader edits and reverts. Switching profiles clears the pin.
-Press **Escape** to close the window. It does not show models, so the button is off while you browse them.
+**Open in window** follows your selection while you edit. For models it moves
+the existing view and controls together, keeping the pose, attachment, skin
+and camera. Press **Escape** to close it and return the controls to Preview.
+**Pin** keeps the current preview when you select another row. A pinned effect
+keeps its definition while its materials follow shader edits and reverts.
+Switching profiles clears the pin.
+**Always on top** applies to this window where the host supports it.
+
+In the effect and shader players, **Capture** saves a transparent PNG or
+copies it to the clipboard. It holds the displayed sample during readback,
+includes the visible effect floor and excludes controls and inspection guides.
+Playback resumes if it was running. Additive light can look different on
+a bright background.
+
+For shader and effect warnings, choose a source in the list below the player.
+**Form** opens its stage or primitive. **Raw** selects the corresponding block
+in the file. A stale warning or a missing nested file shows an explanation.
+Finish pending edits before navigating.
 
 ### Raw tab
 

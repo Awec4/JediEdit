@@ -47,6 +47,20 @@ public sealed class TextureLoader
         _budget = byteBudget;
     }
 
+    internal void Invalidate(HashSet<TextureImage> images)
+    {
+        lock (_gate)
+        {
+            var node = _recent.First;
+            while (node != null)
+            {
+                var entry = _cache[node.Value];
+                node = node.Next;
+                if (images.Contains(entry.Image)) Remove(entry);
+            }
+        }
+    }
+
     public void Clear()
     {
         lock (_gate)
@@ -86,7 +100,7 @@ public sealed class TextureLoader
         return path => Resolve(resolver, path);
     }
 
-    private static AssetSource? Resolve(AssetResolver resolver, string path)
+    internal static AssetSource? Resolve(AssetResolver resolver, string path)
     {
         path = AssetIndex.GamePath(path)
             ?? throw new ArgumentException("Expected a relative game path.", nameof(path));

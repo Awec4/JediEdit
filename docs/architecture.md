@@ -337,6 +337,13 @@ private parse. It resolves each named block occurrence and field, verifies the
 old value, then reparses the serialized result before reporting a diagnostic
 diff. The catalog stays unchanged. See [MCP tools](mcp.md#try-it).
 
+`inspect_model` keeps the selected member and the native surface, joint and
+vertex indices. Its page token covers model bytes, selected level and query.
+Joint and bolt pages also cover GLA bytes. Surface pages include automatic
+skin mappings. `model_report` and `--model-report`
+share `PlayerReport`, including structured binary errors from `ModelValidation`
+and optional skin and material checks. See [player inspection](mcp.md#player-inspection).
+
 `AssetReferences` turns a field value into `AssetReference` records using the template's
 `RefKind`, or the field type when it has none. The form's **Go to** buttons and the References
 tab share it. `MainViewModel.OpenReferenceAsync` looks for an entry first and then for an asset

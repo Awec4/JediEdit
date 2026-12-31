@@ -23,6 +23,8 @@ public sealed class AssetResolver(GameProfile profile)
         new(profile) { _listings = new(StringComparer.Ordinal), _looseRoots = profile.Assets.LooseRoots(),
             _rankedRoots = new(StringComparer.OrdinalIgnoreCase) };
 
+    internal Action<string>? TrackSource { get; init; }
+
     public const int MaxAssetBytes = 64 * 1024 * 1024;
 
     public GlaAnimation ResolveGla(GlmModel mesh, CancellationToken cancellation = default) =>
@@ -33,7 +35,9 @@ public sealed class AssetResolver(GameProfile profile)
         string path = AssetIndex.GamePath(gamePath)
             ?? throw new ArgumentException("Expected a relative game path.", nameof(gamePath));
         var archive = profile.Assets.FindArchiveSource(path);
-        return LooseCopies([path], archive?.ArchivePath).FirstOrDefault() ?? archive;
+        var source = LooseCopies([path], archive?.ArchivePath).FirstOrDefault() ?? archive;
+        if (source != null) TrackSource?.Invoke(source.ArchivePath ?? source.LoosePath!);
+        return source;
     }
 
     /// <summary>Loose copies of these game paths, best first, by the same rules as

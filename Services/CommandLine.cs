@@ -4,13 +4,15 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using JediEdit.Models.Game;
+using JediEdit.Rendering;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Services;
 
 internal static class CommandLine
 {
-    private const string Usage = "Usage: --check <files or folder> --game <ja|mb2|swgl> [--json] or --list <profile name or ID> [--json]";
+    private const string Usage = "Usage: --check <files or folder> --game <ja|mb2|swgl> [--json], --list <profile name or ID> [--json], " +
+        "--model-report <profile or pk3> <model path> [--binary-only] [--game ja|mb2|swgl] [--renderer classic|rend2|vulkan] or --player-notes <run notes...>";
 
     private sealed record Entry(string Path, string Source, string Name, int? ArchiveIndex, string Status);
     private sealed record Issue(string Source, string Code, string Severity, string Location, string Message);
@@ -27,6 +29,68 @@ internal static class CommandLine
         {
             var options = args.Where(a => a != "--json").ToArray();
             if (args.Length - options.Length > 1) throw new ArgumentException(Usage);
+            if (options is ["--player-notes", _, ..])
+            {
+                json = true;
+                if (options.Length > 33) throw new ArgumentException("Choose at most 32 run notes.");
+                using var buffer = new MemoryStream();
+                bool complete = true;
+                using (var writer = new Utf8JsonWriter(buffer))
+                {
+                    writer.WriteStartObject();
+                    writer.WriteNumber("version", 1);
+                    writer.WriteStartArray("runs");
+                    foreach (string path in options.Skip(1))
+                    {
+                        var note = PlayerNotes.Read(path);
+                        complete &= note.Complete;
+                        JsonSerializer.Serialize(writer, note, JsonSerializerOptions.Web);
+                        if (writer.BytesCommitted + writer.BytesPending + 2 > 4 * 1024 * 1024)
+                            throw new InvalidDataException("Run note output exceeds 4 MiB. Check fewer or smaller notes.");
+                    }
+                    writer.WriteEndArray();
+                    writer.WriteEndObject();
+                }
+                output.WriteLine(System.Text.Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length));
+                return complete ? 0 : 1;
+            }
+            if (options is ["--model-report", var source, var model, ..])
+            {
+                json = true;
+                bool binaryOnly = false;
+                GameKind? game = null;
+                GameRenderer? renderer = null;
+                for (int i = 3; i < options.Length; i++)
+                {
+                    if (options[i] == "--binary-only" && !binaryOnly) binaryOnly = true;
+                    else if (options[i] == "--game" && game == null && i + 1 < options.Length &&
+                        Enum.GetNames<GameKind>().Contains(options[i + 1], StringComparer.OrdinalIgnoreCase))
+                        game = Enum.Parse<GameKind>(options[++i], true);
+                    else if (options[i] == "--renderer" && renderer == null && i + 1 < options.Length &&
+                        Enum.GetNames<GameRenderer>().Contains(options[i + 1], StringComparer.OrdinalIgnoreCase))
+                        renderer = Enum.Parse<GameRenderer>(options[++i], true);
+                    else throw new ArgumentException(Usage);
+                }
+                bool archive = source.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase);
+                if (archive && !File.Exists(source)) throw new FileNotFoundException($"PK3 not found: {source}");
+                model = model.Replace('\\', '/').TrimStart('/');
+                while (model.StartsWith("./", StringComparison.Ordinal)) model = model[2..];
+                if (AssetIndex.GamePath(model) == null) throw new ArgumentException("Expected a model game path.");
+                var inputs = archive
+                    ? new ProfileSettings { Pk3Paths = { Path.GetFullPath(source) },
+                        Kind = game ?? GameKindDetector.Detect(Path.GetDirectoryName(Path.GetFullPath(source))) }
+                    : Parse(["--list", source], profileStore);
+                if (game.HasValue) inputs.Kind = game.Value;
+                var catalog = new McpCatalog(inputs, limits);
+                if (catalog.Failures.Count != 0)
+                    throw new InvalidDataException($"Incomplete model profile. {catalog.Failures[0]}");
+                var item = catalog.Items.FirstOrDefault(i => i.Winner && i.Member.GamePath.Equals(model, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new ArgumentException("No winning model with this game path.");
+                var report = catalog.ReadModel(item.Member, assets => Preview.PlayerReport.Read(
+                    catalog.Profile, item.Member, binaryOnly, default, renderer ?? GameRenderer.Classic, assets));
+                output.WriteLine(report.Json());
+                return report.HasErrors ? 1 : 0;
+            }
             var settings = Parse(options, profileStore);
             var templates = McpHost.LoadTemplates(Path.Combine(AppContext.BaseDirectory, "Templates"), settings.Kind);
             var profile = new GameProfile(settings);

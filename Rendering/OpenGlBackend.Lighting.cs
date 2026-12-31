@@ -151,7 +151,8 @@ internal sealed partial class OpenGlBackend
             }
 
             void main() {
-                vec4 c = {{sample}}(imageMap, mode == 2 ? fract(coords) : coords);
+                vec4 c = {{sample}}(imageMap, (mode == 2 || mode == 5) ? fract(coords) : coords);
+                if (mode >= 4) c.rgb = vec3(1.0);
                 c.a *= tint.a;
                 if (alphaSource == {{(int)ColourSource.Vertex}}) c.a *= paint.a;
                 if (alphaSource == {{(int)ColourSource.InverseVertex}}) c.a *= 1.0 - paint.a;

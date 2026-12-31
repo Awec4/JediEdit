@@ -12,10 +12,10 @@ public sealed class Md3Animation(ImmutableArray<Md3Frame> frames, ImmutableArray
 {
     internal BladeRig? Blades { get; init; }
     internal ImmutableArray<Md3Tag> Tags => frames[0].Tags;
-    internal Equipment? Attachment { get; init; }
-    internal Md3Animation Attach(Equipment item) => new(frames, surfaces, center, scale) { Attachment = item, Blades = Blades };
+    internal ImmutableArray<Equipment> Attachments { get; init; } = [];
+    internal Md3Animation Attach(ImmutableArray<Equipment> items) => new(frames, surfaces, center, scale) { Attachments = items, Blades = Blades };
 
-    public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output)
+    public void WriteVertices(Md3Sample sample, Span<PreviewVertex> output, bool includeAttachments = true)
     {
         int cursor = 0;
         foreach (var surface in surfaces)
@@ -40,9 +40,8 @@ public sealed class Md3Animation(ImmutableArray<Md3Frame> frames, ImmutableArray
             }
         }
         Blades?.Write(this, sample, null, center, scale, output[cursor..]);
-        cursor += Blades?.Count ?? 0;
-        if (Attachment is { } item)
-            item.Write(Tag(sample, item.TagIndex), output[cursor..]);
+        if (includeAttachments)
+            foreach (var item in Attachments) item.Write(this, sample, null, center, scale, output);
     }
 
     public Md3Tag Tag(Md3Sample sample, int index)

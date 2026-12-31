@@ -17,6 +17,20 @@ public sealed class EffectComponent(EffectPrimitive primitive) : ReactiveObject
 {
     private bool _isShown = true;
     private bool _isSolo;
+    private EffectTrack? _track;
+    private bool _selected;
+    public EffectTrack? Track => _track;
+    public bool Selected { get => _selected; internal set => this.RaiseAndSetIfChanged(ref _selected, value); }
+    public string Timing => _track?.Events is { Count: > 0 } events
+        ? $"{events.Count} {(events.Count == 1 ? "spawn" : "spawns")} · delay {events[0].Delay} ms · first at {events[0].Start} ms"
+        : "No spawns in range";
+    internal void SetTrack(EffectTrack? value)
+    {
+        _track = value;
+        Selected = false;
+        this.RaisePropertyChanged(nameof(Track));
+        this.RaisePropertyChanged(nameof(Timing));
+    }
 
     public string Label => primitive.Label;
     public string SoloName => $"Solo {primitive.Label}";
@@ -52,15 +66,20 @@ public partial class EffectPlayer : UserControl
     private EffectScene? _scene;
     private EffectComponent[] _components = [];
     private EffectView _view;
-    private EffectGround? _ground;
+    private sealed record Prepared(EffectPreview Preview, EffectMaterials Materials, EffectView View, EffectGround? Ground);
+    private Prepared? _prepared;
+    private bool _resetting;
     /// <summary>The ground of the last load, which can still be running.</summary>
     private EffectGround? _requestedGround;
     private bool _updatingSolo;
-    private CancellationTokenSource? _loading;
+    private CancellationTokenSource? _loading, _indexing;
+    private EffectTimeline? _timeline;
+    internal Task Indexing { get; private set; } = Task.CompletedTask;
 
     public EffectPlayer()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => HeaderScroll.MaxHeight = Math.Clamp(e.NewSize.Height * .33, 62, 215);
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
         RendererSelector.SelectedItem = Viewport.Target;
         RendererSelector.SelectionChanged += async (_, _) =>
@@ -69,23 +88,66 @@ public partial class EffectPlayer : UserControl
             Viewport.Target = target;
             if (_requested != null) await LoadAsync(_requested);
         };
-        Repeat.IsCheckedChanged += (_, _) => CreateScene();
-        Seed.ValueChanged += (_, _) => CreateScene();
+        Repeat.IsCheckedChanged += (_, _) => Indexing = CreateSceneAsync();
+        Viewport.ComparisonChanged += () =>
+        {
+            Seed.IsEnabled = Repeat.IsEnabled = !Viewport.HoldingReference;
+            UpdateEventButtons();
+        };
+        Seed.ValueChanged += (_, _) => Indexing = CreateSceneAsync();
         Floor.IsCheckedChanged += (_, _) => UpdateVisible();
         Impacts.IsCheckedChanged += async (_, _) =>
         {
             if (Impacts.IsChecked == true) Floor.IsChecked = true;
             await ChangeGroundAsync();
         };
+        Slope.ValueChanged += async (_, _) => await ChangeGroundAsync();
+        Wall.IsCheckedChanged += async (_, _) => await ChangeGroundAsync();
+        WallDistance.ValueChanged += async (_, _) => await ChangeGroundAsync();
+        PointAtWall.IsCheckedChanged += async (_, _) => await ChangeGroundAsync();
         GroundDistance.ValueChanged += async (_, _) => await ChangeGroundAsync();
         PointDown.IsCheckedChanged += async (_, _) => await ChangeGroundAsync();
+        Guides.IsCheckedChanged += (_, _) =>
+        {
+            Viewport.ShowGuides = Guides.IsChecked == true;
+            Playback.Refresh();
+        };
+        Descendants.SelectionChanged += (_, _) =>
+        {
+            var detail = Descendants.SelectedItem as SpawnDetail;
+            SampleValues.Text = detail?.Describe() ?? "";
+            SelectWarning.IsVisible = detail != null && _materials?.Links.Any(link =>
+                ReferenceEquals(link.Block, detail.Primitive.SourceBlock)) == true;
+        };
+        SelectWarning.Click += (_, _) =>
+        {
+            if (Descendants.SelectedItem is SpawnDetail detail && _materials != null)
+                WarningsChanged?.Invoke(_materials.Links.OrderByDescending(link =>
+                    ReferenceEquals(link.Block, detail.Primitive.SourceBlock)).ToArray());
+        };
+        Playback.Refreshed += () =>
+        {
+            if (_scene != null) Counts.Text = _scene.Counts(Clock.Position);
+            if (_timeline?.Scrub(Clock.Position) != true) return;
+            Descendants.ItemsSource = null;
+            EventDetails.Text = $"{_timeline.Events.Count} events";
+            foreach (var component in _components) component.Selected = false;
+        };
+        PreviousEvent.Click += (_, _) => StepEvent(-1);
+        NextEvent.Click += (_, _) => StepEvent(1);
         Playback.Attach(Viewport, Status, [0.1, 0.25, 0.5, 1, 2], 0.01, () => false);
     }
+
+    internal event Action<PreviewWarning[]>? WarningsChanged;
 
     public bool ShowPrimitives { get => ListToggle.IsChecked == true; set => ListToggle.IsChecked = value; }
 
     public void FocusView() => Viewport.Focus();
-    public void CancelLoading() => _loading?.Cancel();
+    public void CancelLoading()
+    {
+        _loading?.Cancel();
+        _indexing?.Cancel();
+    }
 
     /// <summary>Opens an effect. A new version of the effect that is already open keeps hidden primitives, seed
     /// and time, and plays the old version until the new one is ready.</summary>
@@ -95,33 +157,37 @@ public partial class EffectPlayer : UserControl
         _requested = preview;
         if (!refresh)
         {
-            Display(preview, []);
+            Viewport.ClearReference();
+            _prepared = null;
+            _resetting = true;
             Seed.Value = 0;
             // Impacts first, so that the other two do not load the effect.
             _requestedGround = null;
             Impacts.IsChecked = false;
             Repeat.IsChecked = PointDown.IsChecked = false;
             GroundDistance.Value = 1;
+            Wall.IsChecked = PointAtWall.IsChecked = false;
+            WallDistance.Value = 32;
+            Slope.Value = 0;
             Floor.IsChecked = preview.Effect.Primitives.Any(p => p.Type == EffectPrimitiveType.Light);
-            Viewport.ResetView();
-            Clock.Restart();
-            Playback.Refresh();
+            _resetting = false;
         }
 
         return LoadAsync(preview);
     }
 
     private EffectGround? Ground => Impacts.IsChecked == true
-        ? new((float)(GroundDistance.Value ?? 1), PointDown.IsChecked == true) : null;
+        ? new((float)(GroundDistance.Value ?? 1), PointDown.IsChecked == true,
+            Wall.IsChecked == true ? (float)(WallDistance.Value ?? 32) : null, (float)(Slope.Value ?? 0),
+            PointAtWall.IsChecked == true) : null;
 
     /// <summary>The ground changes where copies go, and so the size of the effect.</summary>
-    private Task ChangeGroundAsync() => _requested == null || Ground == _requestedGround
+    private Task ChangeGroundAsync() => _resetting || _requested == null || Ground == _requestedGround
         ? Task.CompletedTask : LoadAsync(_requested);
 
     private void Display(EffectPreview preview, EffectComponent[] last)
     {
-        // Both belong to the last effect or version. Until the new ones are set there is nothing to update.
-        _materials = null;
+        // Changing the component list can synchronously fire visibility handlers.
         _scene = null;
         _preview = preview;
         var old = last.ToDictionary(c => c.Label);
@@ -141,6 +207,7 @@ public partial class EffectPlayer : UserControl
         var (effect, profile, ground) = (preview.Effect, preview.Profile, Ground);
         _requestedGround = ground;
         _loading?.Cancel();
+        _indexing?.Cancel();
         using var loading = new CancellationTokenSource();
         _loading = loading;
         Loading.IsVisible = _scene == null;
@@ -150,10 +217,8 @@ public partial class EffectPlayer : UserControl
             var materials = await EffectMaterials.PrepareAsync(effect, profile, Viewport.Target, loading.Token);
             var view = await Task.Run(() => EffectView.Find(effect, materials, ground), loading.Token);
             if (loading.IsCancellationRequested) return;
-            if (!ReferenceEquals(preview, _preview)) Display(preview, _components);
-            (_materials, _view, _ground) = (materials, view, ground);
-            Warnings.Text = string.Join(Environment.NewLine, _materials.Warnings);
-            CreateScene();
+            _prepared = new(preview, materials, Viewport.HoldingReference ? _view : view, ground);
+            await (Indexing = CreateSceneAsync());
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested) { }
         catch (Exception ex)
@@ -170,19 +235,91 @@ public partial class EffectPlayer : UserControl
         }
     }
 
-    private void CreateScene()
+    private async Task CreateSceneAsync()
     {
-        if (_preview == null || _materials == null) return;
-        _scene = new(_preview.Effect, _materials, _view, (int)(Seed.Value ?? 0), Repeat.IsChecked == true, _ground);
-        var end = _scene.Duration + Rest;
-        Playback.SetDuration(end < EffectSimulator.MaxDuration ? end : EffectSimulator.MaxDuration);
-        Viewport.SetEffect(_scene);
-        UpdateVisible();
+        if (_prepared is not { } prepared) return;
+        _indexing?.Cancel();
+        using var request = new CancellationTokenSource();
+        _indexing = request;
+        if (_timeline == null) EventDetails.Text = "Reading events…";
+        try
+        {
+            // Coalesce seed and repeat changes made in the same UI turn.
+            await Task.Yield();
+            request.Token.ThrowIfCancellationRequested();
+            var timeline = new EffectTimeline();
+            int seed = (int)(Seed.Value ?? 0);
+            var scene = new EffectScene(prepared.Preview.Effect, prepared.Materials, prepared.View, seed,
+                Repeat.IsChecked == true, prepared.Ground, timeline);
+            await Task.Run(() => scene.IndexEvents(timeline, request.Token), request.Token);
+            if (request.IsCancellationRequested) return;
+
+            bool reset = _preview?.IsSameEffect(prepared.Preview) != true;
+            if (!ReferenceEquals(prepared.Preview, _preview)) Display(prepared.Preview, reset ? [] : _components);
+            (_materials, _view) = (prepared.Materials, prepared.View);
+            _scene = scene;
+            _timeline = timeline;
+            Warnings.Text = string.Join(Environment.NewLine, _materials.Warnings);
+            WarningsChanged?.Invoke(_materials.Links);
+            Descendants.ItemsSource = null;
+            var end = scene.Duration + Rest;
+            Playback.SetDuration(end < EffectSimulator.MaxDuration ? end : EffectSimulator.MaxDuration);
+            if (reset)
+            {
+                Viewport.ResetView();
+                Clock.Restart();
+            }
+            var lanes = timeline.Events.ToLookup(e => e.Primitive);
+            for (int i = 0; i < _components.Length; i++)
+            {
+                _components[i].Selected = false;
+                _components[i].SetTrack(new(timeline.Duration, lanes[i].ToArray()));
+            }
+            UpdateEventButtons();
+            Interval.Text = $"0–{timeline.Duration} ms · gold spawns · blue lifetimes" +
+                (timeline.Truncated ? $" · first {EffectTimeline.Limit} events" : "") +
+                (timeline.Omitted > 0 ? $" · {timeline.Omitted} details omitted at index limit" : "");
+            EventDetails.Text = $"{timeline.Events.Count} events";
+            Viewport.Seed = seed;
+            Viewport.SetEffect(scene);
+            UpdateVisible();
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!request.IsCancellationRequested) Warnings.Text = $"Unable to index effect events. {ex.Message}";
+        }
+        finally
+        {
+            if (_indexing == request)
+            {
+                _indexing = null;
+                if (_timeline == null) EventDetails.Text = "";
+            }
+        }
+    }
+
+    private void UpdateEventButtons() =>
+        PreviousEvent.IsEnabled = NextEvent.IsEnabled = !Viewport.HoldingReference && _timeline?.Events.Count > 0;
+
+    private void StepEvent(int direction)
+    {
+        if (_timeline?.Step(Clock.Position, direction, Clock.Loop) is not { } item) return;
+        Clock.Pause();
+        Clock.Seek(TimeSpan.FromMilliseconds(item.Start));
+        Playback.Refresh();
+        Descendants.ItemsSource = _timeline.Detail(item.Seed)?.Descendants().ToArray();
+        Descendants.SelectedIndex = 0;
+        var component = _components[item.Primitive];
+        foreach (var other in _components) other.Selected = other == component;
+        string life = item.End == long.MaxValue ? "persistent" : $"{item.End - item.Start} ms life";
+        EventDetails.Text = $"{component.Label} · {item.Start} ms · delay {item.Delay} ms · {life}";
+        Components.ContainerFromIndex(item.Primitive)?.BringIntoView();
     }
 
     private void OnComponentChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (_updatingSolo) return;
+        if (_updatingSolo || e.PropertyName is not (nameof(EffectComponent.IsSolo) or nameof(EffectComponent.IsShown))) return;
         if (sender is EffectComponent { IsSolo: true } solo && e.PropertyName == nameof(EffectComponent.IsSolo))
         {
             _updatingSolo = true;

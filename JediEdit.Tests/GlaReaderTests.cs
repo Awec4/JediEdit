@@ -17,7 +17,7 @@ public sealed class GlaReaderTests : TempFolderTests
     private static void Int(byte[] data, int offset, int value) =>
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(offset), value);
 
-    private static byte[] Fixture()
+    internal static byte[] Fixture()
     {
         byte[] data = new byte[Pool + 42];
         void Int(int p, int value) => BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(p), value);

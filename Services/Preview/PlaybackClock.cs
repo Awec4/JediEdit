@@ -30,11 +30,33 @@ public sealed class PlaybackClock
         _loopStart = loopStart;
         Duration = duration;
         if (Position > Duration) Seek(Duration);
+        else if (Travel != Position.Ticks)
+        {
+            // Prior laps used a different wrap point. Keep the visible pose as the new origin.
+            Travel = Position.Ticks;
+            Revision++;
+        }
     }
 
     public TimeSpan Position { get; private set; }
+    // Unwrapped playback time distinguishes a whole lap from a stationary frame.
+    internal long Travel { get; private set; }
+    internal int Revision { get; private set; }
     public bool IsPlaying { get; private set; }
-    public bool IsRunning => IsPlaying && !_suspended;
+    private bool _held;
+    public bool IsRunning => IsPlaying && !_suspended && !_held;
+    internal void Hold(bool held)
+    {
+        if (_held == held) return;
+        Advance();
+        _held = held;
+        if (!held && Position > Duration)
+        {
+            // Match a live duration edit when the held sample no longer fits.
+            if (IsPlaying) Restart();
+            else Seek(Duration);
+        }
+    }
 
     public double Speed
     {
@@ -60,22 +82,26 @@ public sealed class PlaybackClock
 
     public void Play()
     {
-        if (IsPlaying) return;
-        if (Position == Duration) Position = TimeSpan.Zero;
+        if (_held || IsPlaying) return;
+        if (Position == Duration) Seek(TimeSpan.Zero);
         _timestamp = _time.GetTimestamp();
         IsPlaying = true;
     }
 
     public void Pause()
     {
+        if (_held) return;
         Advance();
         IsPlaying = false;
     }
 
     public void Seek(TimeSpan position)
     {
+        if (_held) return;
         IsPlaying = false;
         Position = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, Duration.Ticks));
+        Travel = Position.Ticks;
+        Revision++;
     }
 
     public void Restart()
@@ -99,6 +125,7 @@ public sealed class PlaybackClock
         if (IsRunning)
         {
             var elapsed = _time.GetElapsedTime(_timestamp, now) * _speed;
+            Travel += _loop ? elapsed.Ticks : Math.Min(elapsed.Ticks, Duration.Ticks - Position.Ticks);
             Position += elapsed;
             if (Position >= Duration)
             {

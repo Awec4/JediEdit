@@ -176,6 +176,36 @@ Press **Tab** until the view has focus.
 | Shift+arrows | Pan |
 | + / - | Zoom |
 | Home | Reset the camera |
+| Space in the model viewport | Play or pause the pose |
+| W in the model viewport | Toggle wireframe |
+| S in the model viewport | Toggle shader bypass |
+| R in the model viewport | Reset the camera |
+
+In **Rendering and camera**, focus **Camera projection and view** and use
+the arrow keys to change view. Fixed views retain pan and zoom. Switch back
+to **Perspective** to orbit again. In **Player
+checks**, Tab to the reference model, weapon anchor, pose queue or export
+buttons. The portrait crop sliders accept arrow keys. Escape cancels the
+crop. The GLB inspector has a numeric source vertex selector.
+
+Expand **Inspect model** and type in the search box. Tab to the tree and
+use Up and Down to move, Right to expand and Left to collapse. Space selects
+the focused part. In **Primitives**, use Enter on **Previous** or **Next** to
+step through spawns. Choose a warning source and use **Form** or **Raw** to
+reach its block. Escape closes a detached preview and returns model controls
+to the tab.
+
+With a bone selected, expand **Mesh checks and UV atlas** and use Space
+on **Bone weights**, then **Heat map**. The scale runs from 0 to 1.
+Under **Appearance and animation**, Space toggles **Play animation effects**.
+Under **Attachments and colour**, choose a saber in **Body or attached item**.
+Space toggles its floor contacts. Tab out of the effect field to apply a path.
+
+The model shortcuts only apply while the viewport has focus. Text fields
+keep their editing shortcuts. The tree offers the same surface and material
+details as Ctrl+click. In the detached window, Tab to **Always on top** and
+press Space to toggle it. Use the playback bar's **Capture** menu to save
+or copy a transparent effect or material image.
 
 In the model preview, Tab to **Capture** and press Enter. Use Space to toggle
 visible markers and labels, then Tab to the PNG or clipboard action and press

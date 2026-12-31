@@ -10,8 +10,9 @@ namespace JediEdit.Rendering;
 public sealed partial record ModelPreviewScene
 {
     private BladeRig? Rig { get; init; }
-    private Matrix4x4[]? InitialBones { get; init; }
+    internal Matrix4x4[]? InitialBones { get; init; }
     internal ModelEffects? Effects { get; init; }
+    internal MotionEffects? Motion { get; init; }
     public bool CanReplay => Effects != null;
     internal float EffectScale => Scale;
 
@@ -37,12 +38,23 @@ public sealed partial record ModelPreviewScene
 
     // EffectScene points up (+Y on screen). Rotate that axis onto the firing direction,
     // keeping the roll of the tag and the same camera fit as the weapon.
-    internal Matrix4x4? EffectPlacement(int blade, Md3Sample sample, Matrix4x4[]? bones = null)
+    internal Matrix4x4? EffectPlacement(int blade, Md3Sample sample, Matrix4x4[]? bones = null, string? mount = null,
+        AttachmentPlayback? children = null)
     {
         bones ??= InitialBones;
         Md3Tag? tag;
         float offset = 0;
-        if (blade > 0)
+        if (mount != null)
+        {
+            if (Md3 != null)
+            {
+                int index = Enumerable.Range(0, Md3.Tags.Length).FirstOrDefault(i => Md3.Tags[i].Name == mount, -1);
+                tag = index < 0 ? null : Md3.Tag(sample, index);
+            }
+            else tag = Bolts.FirstOrDefault(b => b.Name.Equals(mount, StringComparison.OrdinalIgnoreCase)) is { } b
+                ? VehiclePose.Bolt(b, bones) : null;
+        }
+        else if (blade > 0)
         {
             if (Rig?.Bindings.FirstOrDefault(b => b.Number == blade) is not { } binding) return null;
             tag = Md3 != null ? Md3.Tag(sample, binding.Tag) : VehiclePose.Bolt(binding.Bolt!, bones);
@@ -51,9 +63,9 @@ public sealed partial record ModelPreviewScene
         else if (Held != null)
         {
             if (HeldMuzzle is not { } muzzle) return null;
-            var hand = Md3 != null ? Md3.Tag(sample, Held.TagIndex) : VehiclePose.Bolt(Held.Bolt!, bones);
-            if (hand == null) return null;
-            var transform = muzzle.Transform * hand.Value.Transform;
+            if (Held.Transform(Md3, sample, bones ?? InitialBones) is not { } hand) return null;
+            if ((children == null ? muzzle.Transform : children.Muzzle) is not { } local) return null;
+            var transform = local * hand;
             tag = new(muzzle.Name, transform.Translation, Vector3.TransformNormal(Vector3.UnitX, transform),
                 Vector3.TransformNormal(Vector3.UnitY, transform), Vector3.TransformNormal(Vector3.UnitZ, transform));
         }
@@ -77,11 +89,13 @@ public sealed partial record ModelPreviewScene
     }
 }
 
-internal sealed record ModelEffects(int Blade, EffectScene? Burst, EffectScene? Trail)
+internal sealed record ModelEffects(int Blade, EffectScene? Burst, EffectScene? Trail,
+    EffectScene? Mounted = null, string? Mount = null, bool Follow = false, bool Continuous = false)
 {
-    internal TimeSpan Duration => TimeSpan.FromTicks(Math.Max(Burst?.Duration.Ticks ?? 0, Trail?.Duration.Ticks ?? 0))
+    internal TimeSpan Duration => Continuous ? EffectSimulator.MaxDuration : TimeSpan.FromTicks(Math.Max(
+        Mounted?.Duration.Ticks ?? 0, Math.Max(Burst?.Duration.Ticks ?? 0, Trail?.Duration.Ticks ?? 0)))
         + TimeSpan.FromMilliseconds(300);
-    internal bool Incomplete => Burst?.IsIncomplete == true || Trail?.IsIncomplete == true;
+    internal bool Incomplete => Burst?.IsIncomplete == true || Trail?.IsIncomplete == true || Mounted?.IsIncomplete == true;
     internal Matrix4x4 Projectile(Matrix4x4 muzzle, TimeSpan time)
     {
         float progress = (float)(time.TotalMilliseconds / Math.Max(1, Trail!.Duration.TotalMilliseconds));

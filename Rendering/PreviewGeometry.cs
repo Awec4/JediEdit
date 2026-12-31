@@ -8,7 +8,7 @@ public enum PreviewShape { Plane, Sphere, Cube }
 
 public static class PreviewGeometry
 {
-    public static PreviewVertex[] Create(PreviewShape shape, bool tile = false)
+    public static PreviewVertex[] Create(PreviewShape shape, bool tile = false, bool synthetic = false)
     {
         var vertices = new List<PreviewVertex>();
         void Add(Vector3 position, Vector3 normal, float u, float v)
@@ -17,7 +17,8 @@ public static class PreviewGeometry
             if (tile) uv = uv * 2 - new Vector2(0.5f);
             // Synthetic vertex paint stays attached to the mesh when UV tiling changes.
             var colour = Vector3.Clamp(new Vector3(0.65f) + position * 0.24f, Vector3.Zero, Vector3.One);
-            vertices.Add(new(position, colour, uv, Math.Clamp(0.65f + position.Y * 0.24f, 0, 1), normal));
+            if (synthetic) colour = new(u, v, 1 - u);
+            vertices.Add(new(position, colour, uv, synthetic ? 1 : Math.Clamp(0.65f + position.Y * 0.24f, 0, 1), normal));
         }
 
         void Face(Vector3 center, Vector3 right, Vector3 up)

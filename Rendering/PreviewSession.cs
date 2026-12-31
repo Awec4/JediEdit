@@ -54,6 +54,7 @@ public readonly record struct PreviewFrame(
     ReadOnlyMemory<PreviewVertex> Vertices, PreviewMaterial Material,
     TimeSpan SampleTime, Matrix4x4 ModelTransform)
 {
+    public PreviewDrawing Drawing { get; init; }
     public Vector3 Eye { get; init; }
     /// <summary>Points from the scene to the light. It stays still while the model turns.</summary>
     public Vector3 Light { get; init; }
@@ -70,7 +71,7 @@ public interface IGraphicsBackend : IDisposable
 }
 
 /// <summary>The surface calls these methods while its device is current.</summary>
-public sealed class PreviewSession
+public sealed partial class PreviewSession
 {
     private ReadOnlyMemory<PreviewVertex> _vertices;
     private PreparedMaterial? _surface;
@@ -87,6 +88,7 @@ public sealed class PreviewSession
 
     public void SetSample(TimeSpan time, Matrix4x4 transform)
     {
+        if (SampleTime != time) _geometryDirty = true;
         SampleTime = time;
         ModelTransform = transform;
     }
@@ -112,6 +114,7 @@ public sealed class PreviewSession
     internal void SetPose(ReadOnlyMemory<PreviewVertex> vertices)
     {
         _vertices = vertices;
+        _geometryDirty = true;
         _tangentsCurrent = false;
     }
 
@@ -119,6 +122,7 @@ public sealed class PreviewSession
     {
         if (!vertices.Equals(_mesh)) _tangentSpace = null;
         _mesh = _vertices = vertices;
+        _geometryDirty = true;
         _tangentsCurrent = false;
     }
 
@@ -126,7 +130,7 @@ public sealed class PreviewSession
     {
         if (!Material.HasNormalMaps) return default;
         _tangentSpace ??= new(_mesh.Span);
-        if (!_tangentsCurrent) _tangentSpace.Update(_vertices.Span);
+        if (!_tangentsCurrent) _tangentSpace.Update(Geometry.Span);
         _tangentsCurrent = true;
         return _tangentSpace.Tangents;
     }
@@ -136,9 +140,18 @@ public sealed class PreviewSession
     private ReadOnlyMemory<MaterialBatch> _batches;
     public PreviewMaterial Material => new(Target, _surface, _geometryFaces, _batches);
 
+    internal void SetBatches(ReadOnlyMemory<MaterialBatch> batches)
+    {
+        _batches = batches;
+        _geometryDirty = true;
+        _tangentsCurrent = false;
+    }
+
     public void SetModel(ReadOnlyMemory<PreviewVertex> vertices, bool resetCamera = true,
         ReadOnlyMemory<MaterialBatch> batches = default)
     {
+        _weights = [];
+        _checker = null;
         _batches = batches;
         _combined = null;
         _effect = null;
@@ -151,16 +164,22 @@ public sealed class PreviewSession
         if (resetCamera) Camera.Reset();
     }
 
-    public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile)
+    private bool _synthetic;
+    public void SetPreview(PreparedMaterial surface, PreviewShape shape, bool tile, bool synthetic = false)
     {
+        _weights = [];
+        _checker = null;
         _combined = null;
         _batches = default;
         _effect = null;
         Camera.FitWidth = false;
-        if (shape != _shape || tile != _tile)
-            SetMesh(PreviewGeometry.Create(shape, tile));
+        if (shape != _shape || tile != _tile || synthetic != _synthetic)
+            SetMesh(PreviewGeometry.Create(shape, tile, synthetic));
+        _synthetic = synthetic;
         _shape = shape;
         _tile = tile;
+        _geometryDirty = true;
+        _tangentsCurrent = false;
         _surface = surface;
     }
 
@@ -187,10 +206,11 @@ public sealed class PreviewSession
     }
 
     private CombinedFrame? _combined;
-    internal void SetModelEffects(ModelEffects effects) => _combined = new(effects);
-    internal void SampleEffects(TimeSpan time, Matrix4x4? placement)
+    internal void SetModelEffects(ModelEffects? effects, MotionPlayback? motion = null) =>
+        _combined = effects == null && motion == null ? null : new(effects ?? new(0, null, null), motion);
+    internal void SampleEffects(TimeSpan time, Matrix4x4? placement, Matrix4x4? mount = null)
     {
-        if (_combined != null) (_combined.Time, _combined.Placement) = (time, placement);
+        _combined?.Sample(time, placement, mount);
     }
 
     public event Action? TargetChanged;
@@ -218,10 +238,14 @@ public sealed class PreviewSession
         }
     }
 
+    internal TriangleHit? Pick(Vector2 ndc, float aspect) =>
+        TriangleHit.Pick(Geometry.Span, ModelTransform * Camera.ViewProjection(aspect),
+            ndc, Material.Faces, !_batches.IsEmpty, _batches);
+
     internal PreviewFrame BuildFrame(int width, int height)
     {
         float aspect = (float)width / height;
-        var (vertices, material) = (_vertices, Material);
+        var (vertices, material) = (Geometry, Material);
         if (_effect != null)
         {
             (vertices, var batches) = _effect.Build(SampleTime, Camera, aspect);
@@ -229,8 +253,9 @@ public sealed class PreviewSession
         }
 
         var frame = new PreviewFrame(width, height, Camera.ViewProjection(aspect),
-            new Vector4(0.045f, 0.065f, 0.105f, 1), vertices, material, SampleTime, ModelTransform)
-            { Eye = Camera.Eye, Light = Light, Tangents = _effect == null ? Tangents() : default };
+            Drawing.Glow == GlowDisplay.Mask ? new Vector4(0, 0, 0, 1) : Background,
+            vertices, material, SampleTime, ModelTransform)
+            { Drawing = Drawing, Eye = Camera.Eye, Light = Light, Tangents = _effect == null ? Tangents() : default };
         return _combined?.Build(frame, Camera, aspect) ?? frame;
     }
 
@@ -248,7 +273,7 @@ public sealed class PreviewSession
         }
 
         string warning = _backend.Warning is { } message ? $"   ·   {message}" : string.Empty;
-        if (_effect is { IsIncomplete: true } || _combined?.Effects.Incomplete == true)
+        if (_effect is { IsIncomplete: true } || _combined?.Incomplete == true)
             warning += "   ·   Too much to draw. Some copies are left out.";
         StatusChanged?.Invoke($"Backend  {_backend.Name}   ·   {width} × {height} px{warning}");
     }

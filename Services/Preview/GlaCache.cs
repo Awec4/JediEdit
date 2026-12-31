@@ -19,7 +19,7 @@ internal sealed class GlaCache
     {
         token.ThrowIfCancellationRequested();
         var entries = LazyInitializer.EnsureInitialized(ref _entries);
-        string path = mesh.GlaPath.Replace('\\', '/').TrimStart('/');
+        string path = mesh.GlaPath;
         var source = resolver.Resolve(path) ?? throw new FileNotFoundException($"GLA not found: {path}", path);
         var file = new FileInfo(source.ArchivePath ?? source.LoosePath!);
         long length = file.Length;
@@ -32,7 +32,7 @@ internal sealed class GlaCache
                 current.Length == length && current.Modified == modified ? current : loaded);
         }
         if (entry.Animation.Bones.Length != mesh.BoneCount)
-            throw new InvalidDataException($"GLA bone count does not match GLM: {path}");
+            throw ModelValidation.Invalid("GLA bone count", 84, entry.Animation.Bones.Length, $"{mesh.BoneCount} to match GLM");
         return entry.Animation;
     }
 }

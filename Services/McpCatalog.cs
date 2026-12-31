@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Rendering;
+using JediEdit.Services.Preview;
 using SkiaSharp;
 
 namespace JediEdit.Services;
@@ -88,6 +89,23 @@ internal sealed class McpCatalog
     }
 
     internal List<Item> Items { get; } = [];
+    private readonly Dictionary<string, AssetStamp> _stamps = new(ProfileSettings.PathComparer);
+    internal T ReadModel<T>(AssetMember member, Func<AssetResolver, T> read)
+    {
+        var inputs = new Dictionary<string, AssetStamp>(ProfileSettings.PathComparer);
+        void Track(string path)
+        {
+            if (inputs.ContainsKey(path)) return;
+            var stamp = _stamps.TryGetValue(path, out var known) ? known : AssetStamp.Read(path);
+            inputs.Add(path, stamp);
+            stamp.Verify(path);
+        }
+        Track(member.Source);
+        var result = read(new AssetResolver(Profile) { TrackSource = Track });
+        // A resource loader may have downgraded a failed read to a warning.
+        foreach (var (path, stamp) in inputs) stamp.Verify(path);
+        return result;
+    }
     private readonly Dictionary<int, Item> _ids = [];
     internal Item Resolve(int id) => _ids.GetValueOrDefault(id)
         ?? throw new ModelContextProtocol.McpException("Unknown asset ID. Search again in this session.");
@@ -117,6 +135,7 @@ internal sealed class McpCatalog
             var item = new Item(member, file);
             do item.Id = Random.Shared.Next(1, int.MaxValue);
             while (!_ids.TryAdd(item.Id, item));
+            _stamps.TryAdd(member.Source, member.Stamp);
             Items.Add(item);
             if (!winners.TryGetValue(member.GamePath, out var previous))
                 winners[member.GamePath] = item;

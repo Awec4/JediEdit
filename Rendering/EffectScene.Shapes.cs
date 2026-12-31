@@ -43,7 +43,7 @@ public sealed partial class EffectScene
         var side = Vector3.Cross(normal, up);
         // Keep it just above the floor, so that both do not flicker.
         float size = sample.Size;
-        var center = sample.Position + Vector3.UnitZ * (.002f / _scale);
+        var center = sample.Position + normal * (.002f / _scale);
         var (a, b, c, d) = (Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1));
         // The game clips its marks to the surface, which keeps the winding of the surface.
         Triangle(sample, a, b, c);
@@ -52,7 +52,7 @@ public sealed partial class EffectScene
         (Vector3, Vector2) Corner(float x, float y)
         {
             var offset = size * (x * side + y * up);
-            return (center + offset - offset.Z / normal.Z * normal, new((x + 1) / 2, (y + 1) / 2));
+            return (center + offset, new((x + 1) / 2, (y + 1) / 2));
         }
     }
 

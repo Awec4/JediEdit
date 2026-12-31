@@ -10,7 +10,7 @@ using JediEdit.Rendering;
 
 namespace JediEdit.Views;
 
-internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camera) : Control
+internal sealed partial class VehicleOverlay(PreviewViewport viewport, OrbitCamera camera) : Control
 {
     private static readonly IBrush LabelBackground = Brush.Parse("#E6101829");
     private static readonly Pen Leader = new(Brush.Parse("#AABACEE2"), 1);
@@ -20,7 +20,7 @@ internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camer
 
     public override void Render(DrawingContext context)
     {
-        if (viewport.Model is not { } scene || viewport.Markers.IsEmpty || Bounds.Width < 1 || Bounds.Height < 1) return;
+        if (Bounds.Width < 1 || Bounds.Height < 1) return;
         var projection = camera.ViewProjection((float)(Bounds.Width / Bounds.Height));
         Point? Project(Vector3 position)
         {
@@ -29,6 +29,46 @@ internal sealed class VehicleOverlay(PreviewViewport viewport, OrbitCamera camer
             return new Point((1 + p.X / p.W) * Bounds.Width / 2, (1 - p.Y / p.W) * Bounds.Height / 2);
         }
 
+        if (viewport.Model is not { } scene)
+        {
+            if (viewport.ActiveEffect is not { } effect || !viewport.ShowGuides || viewport.Playback.IsPlaying) return;
+            foreach (var guide in effect.Guides(viewport.Playback.Position))
+            {
+                var pen = guide.Kind switch
+                {
+                    GuideKind.Normal or GuideKind.Trace => Axes[1],
+                    GuideKind.Miss => Axes[0],
+                    GuideKind.Direction => Axes[2],
+                    GuideKind.Path => Wire,
+                    _ => Ray
+                };
+                var start = Project(guide.From);
+                var end = Project(guide.To);
+                if (start is { } a && end is { } b) context.DrawLine(pen, a, b);
+                if (end is { } tip && guide.Kind is GuideKind.Origin or GuideKind.Trace or GuideKind.Miss)
+                    context.DrawEllipse(null, pen, tip, 4, 4);
+            }
+            return;
+        }
+        DrawInspection(scene, context, Project);
+        if (viewport.Highlight is { } highlight)
+        {
+            var pen = new Pen(Brushes.Cyan, 2);
+            if (highlight.Minimum == highlight.Maximum)
+            {
+                if (Project(highlight.Minimum) is { } point) context.DrawEllipse(null, pen, point, 9, 9);
+            }
+            else
+            {
+                var (min, max) = highlight;
+                Point? Corner(int i) => Project(new((i & 1) == 0 ? min.X : max.X,
+                    (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z));
+                for (int i = 0; i < 8; i++)
+                for (int bit = 1; bit <= 4; bit *= 2)
+                    if ((i & bit) == 0 && Corner(i) is { } a && Corner(i | bit) is { } b)
+                        context.DrawLine(pen, a, b);
+            }
+        }
         var area = new Rect(Bounds.Size);
         var labels = new List<(Point Anchor, FormattedText Text, bool Firing)>();
         var rays = new List<(Point Start, Point Tip)>();

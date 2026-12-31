@@ -40,9 +40,13 @@ public sealed partial class EffectScene
 
     /// <param name="view">What the camera shows first, from <see cref="EffectView.Find"/>.</param>
     public EffectScene(EffectDefinition effect, EffectMaterials materials, EffectView view, int seed = 0, bool repeat = false,
-        EffectGround? ground = null)
+        EffectGround? ground = null) : this(effect, materials, view, seed, repeat, ground, null) { }
+
+    internal EffectScene(EffectDefinition effect, EffectMaterials materials, EffectView view, int seed, bool repeat,
+        EffectGround? ground, EffectTimeline? timeline)
     {
         _simulator = new(effect, seed, repeat, ground);
+        _timeline = timeline;
         _primitives = effect.AllPrimitives;
         _ground = ground;
         _materials = materials;
@@ -63,6 +67,11 @@ public sealed partial class EffectScene
     {
         new PreparedPass(new(1, "", TextureAddress.Repeat, TextureUsage.SrgbColor), TextureLoader.Missing, null)
     });
+
+    internal void IndexEvents(EffectTimeline timeline, System.Threading.CancellationToken token)
+    {
+        timeline.Build(_simulator, token);
+    }
 
     public EffectDefinition Effect => _simulator.Effect;
     public TimeSpan Duration => _simulator.Duration;
@@ -86,7 +95,7 @@ public sealed partial class EffectScene
         OrbitCamera camera, float aspect) => Build(time, camera, aspect, Matrix4x4.Identity);
 
     internal (ReadOnlyMemory<PreviewVertex> Vertices, ReadOnlyMemory<MaterialBatch> Batches) Build(TimeSpan time,
-        OrbitCamera camera, float aspect, Matrix4x4 placement)
+        OrbitCamera camera, float aspect, Matrix4x4 placement, Func<double, Matrix4x4>? birthPose = null)
     {
         _placement = placement;
         if (!Matrix4x4.Invert(placement, out _inverse)) return default;
@@ -95,6 +104,7 @@ public sealed partial class EffectScene
         _batches.Clear();
         _lights.Clear();
         Truncated = false;
+        _omittedVertices = 0;
         foreach (var list in _copies) list.Clear();
         foreach (var list in _parts) list.Clear();
         var flashes = new List<(EffectParticle Particle, EffectSample Sample)>();
@@ -103,6 +113,17 @@ public sealed partial class EffectScene
             var primitive = _primitives[particle.Primitive];
             if (_hidden[particle.Root] || !primitive.IsDrawn) continue;
             var sample = EffectMotion.Sample(primitive, particle, time.TotalMilliseconds);
+            if (birthPose != null)
+            {
+                var birth = birthPose(particle.Start);
+                Vector3 Point(Vector3 p) => Local(Vector3.Transform(Display(p - _center) * _scale, birth));
+                Vector3 Axis(Vector3 a) => Direction(Vector3.TransformNormal(Display(a), birth));
+                sample = sample with
+                {
+                    Position = Point(sample.Position), End = Point(sample.End), Normal = Axis(sample.Normal),
+                    Axis = new(Axis(sample.Axis.Forward), Axis(sample.Axis.Right), Axis(sample.Axis.Up))
+                };
+            }
             if (primitive.Type == EffectPrimitiveType.Light) _lights.Add(sample);
             else if (primitive.Type == EffectPrimitiveType.Flash)
             {
@@ -248,6 +269,7 @@ public sealed partial class EffectScene
     {
         if (_vertices.Count + vertices <= MaxVertices) return true;
         Truncated = true;
+        _omittedVertices += vertices;
         return false;
     }
 

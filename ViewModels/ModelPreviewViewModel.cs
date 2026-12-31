@@ -19,7 +19,8 @@ public sealed record DamageLegendItem(string Label, IBrush Color, string Surface
 public sealed partial class ModelPreviewViewModel : ReactiveObject
 {
     private readonly Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? _load;
-    private CancellationTokenSource? _pending;
+    private sealed record PendingLoad(CancellationTokenSource Request, bool Watched = false, bool Confirmed = false);
+    private PendingLoad? _pending;
     private GameProfile? _profile;
     private GameEntry? _entry;
     private bool _active;
@@ -31,10 +32,16 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
     public ModelPreviewViewModel(Func<GameProfile, string, CancellationToken, Task<ModelPreviewScene>>? load = null)
     {
         _load = load;
+        PrimaryTrack.QueueChanged += () => this.RaisePropertyChanged(nameof(PrimaryTrack));
+        SecondaryTrack.QueueChanged += () => this.RaisePropertyChanged(nameof(SecondaryTrack));
     }
 
     // The loaded model before its materials, so another renderer can prepare them without reloading it.
     private ModelPreviewScene? _scene;
+    // A watched scene can outlive the watch setting. Keep its asset index until the scene is replaced.
+    private GameProfile? _displayProfile;
+    private ModelPreviewScene? CurrentScene => _scene?.ModelPath == Path && (_scene.GlmMesh?.Level ?? 0) == _level
+        ? _scene : null;
     private GameRenderer _target;
     public GameRenderer Target
     {
@@ -43,8 +50,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             if (value == _target) return;
             this.RaiseAndSetIfChanged(ref _target, value);
-            if (_scene != null && Preview != null) Loading = LoadMaterialsAsync(_scene);
-            else if (_pending != null) Loading = LoadAsync(preservePose: true);
+            var scene = CurrentScene;
+            if (_pending != null || scene != null && Preview != null) Loading = LoadMaterialsAsync(scene);
         }
     }
 
@@ -82,21 +89,28 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
     }
 
     private static ModelPreviewScene Load(GameProfile profile, string path, string skinPath, bool vehicle,
-        int selection, ImmutableArray<SaberBlade> blades, CancellationToken token)
+        int selection, int level, ImmutableArray<SaberBlade> blades, ImmutableDictionary<int, bool> visibility,
+        string animation, CancellationToken token)
     {
         var resolver = new AssetResolver(profile);
         var bytes = resolver.ReadBytes(path, cancellation: token);
         var skin = SkinResolver.Load(resolver, path, skinPath, token);
+        skin.Visibility = visibility;
         if (!path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
             return ModelPreviewScene.Create(Md3Reader.Read(bytes, token), token, skin, blades);
-        var mesh = GlmReader.Read(bytes, token);
+        var mesh = ModelValidation.ReadMesh(path, bytes, level, token, strict: false);
+        if (animation.Length > 0)
+        {
+            var replacement = ModelValidation.Override(mesh, resolver, animation, token);
+            return ModelPreviewScene.Create(mesh with { AnimationName = animation }, token, skin, replacement, blades: blades)
+                with { Clips = AnimationClip.Load(resolver, animation, replacement.FrameCount, token) };
+        }
         if (!vehicle && !VehiclePose.HasExhaust(mesh))
         {
             GlaAnimation gla;
             try
             {
-                gla = resolver.ResolveGla(mesh, token);
-                gla.ValidatePlayback(token);
+                gla = ModelValidation.ReadAnimation(mesh, resolver, token);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
                 or UnauthorizedAccessException or NotSupportedException or OverflowException)
@@ -109,7 +123,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             };
         }
         var pose = VehiclePose.Load(resolver, mesh, selection, token);
-        return ModelPreviewScene.CreateVehicle(mesh, pose, token, skin: skin);
+        return ModelPreviewScene.CreateVehicle(mesh, pose, token, skin: skin) with { Skeleton = pose.Animation };
     }
 
     public Task<VehicleModelEdit> OpenEditorAsync()
@@ -129,7 +143,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             if (_active == value) return;
             this.RaiseAndSetIfChanged(ref _active, value);
-            Refresh();
+            ConfigureWatch();
+            Refresh(resuming: value);
         }
     }
 
@@ -140,8 +155,9 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             value ??= "";
             if (_path == value) return;
+            ResetModelTools();
             this.RaiseAndSetIfChanged(ref _path, value);
-            this.RaiseAndSetIfChanged(ref _equipmentPath, "", nameof(EquipmentPath));
+            UpdateTeam(_reference?.Path == value ? _reference : null);
             ResetSkin();
             Loading = LoadAsync();
         }
@@ -156,8 +172,16 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             value ??= "";
             if (value == _equipmentPath) return;
+            _quick = null;
             bool reload = AssetIndex.IsPreviewModel(_equipmentPath) || AssetIndex.IsPreviewModel(value);
+            if (HasQuickItem && !AssetIndex.IsPreviewModel(value))
+            {
+                RemoveBranch(-1);
+                ItemIndex = 0;
+            }
             this.RaiseAndSetIfChanged(ref _equipmentPath, value);
+            this.RaisePropertyChanged(nameof(ItemNames));
+            this.RaisePropertyChanged(nameof(ActiveItem));
             if (reload) Loading = LoadAsync(preservePose: true);
         }
     }
@@ -177,6 +201,11 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
 
     private string _skin = SkinResolver.Automatic;
     private string[] _skinPaths = [];
+    private void SetSkinPaths(string[] paths)
+    {
+        _skinPaths = paths;
+        this.RaisePropertyChanged(nameof(ItemSkins));
+    }
     private string[] _skins = [SkinResolver.Automatic, SkinResolver.Embedded];
     public string[] Skins { get => _skins; private set => this.RaiseAndSetIfChanged(ref _skins, value); }
     public string Skin
@@ -185,14 +214,15 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         set
         {
             if (string.IsNullOrEmpty(value) || value == _skin) return;
+            _parts = "";
             this.RaiseAndSetIfChanged(ref _skin, value);
             Loading = LoadAsync(preservePose: true);
         }
     }
 
-    private void ResetSkin()
+    private void ResetSkin(bool keepSelection = false)
     {
-        var selected = ReferenceSkin();
+        var selected = keepSelection ? Skin : ReferenceSkin();
         if (!AssetIndex.IsPreviewModel(Path))
         {
             this.RaiseAndSetIfChanged(ref _skin, selected, nameof(Skin));
@@ -201,7 +231,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         string normalized = Path.Replace('\\', '/');
         string directory = normalized[..(normalized.LastIndexOf('/') + 1)];
         Skins = [SkinResolver.Automatic, SkinResolver.Embedded,
-            .. (selected == SkinResolver.Automatic ? Array.Empty<string>() : new[] { selected }),
+            .. (selected is SkinResolver.Automatic or SkinResolver.Embedded ? Array.Empty<string>() : new[] { selected }),
             .. _skinPaths.Where(p => !p.Equals(selected, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(p => p.StartsWith(directory, StringComparison.OrdinalIgnoreCase))];
         // Avalonia clears SelectedItem if it arrives before the new item list.
@@ -218,7 +248,10 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         get => _preview;
         private set
         {
+            var previous = _preview;
+            if (value == null) _displayProfile = null;
             this.RaiseAndSetIfChanged(ref _preview, value);
+            UpdateInspection(previous);
             this.RaisePropertyChanged(nameof(Legend));
             this.RaisePropertyChanged(nameof(LastFrame));
         }
@@ -244,145 +277,224 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             entry.BlockIndex == _entry.BlockIndex && entry.BlockPath == _entry.BlockPath;
         if (!changed && !assetsChanged && !entryChanged && !activeChanged) return;
         _profile = profile;
+        if (changed || assetsChanged) _snapshot = null;
+        if (changed && _watch) this.RaiseAndSetIfChanged(ref _watch, false, nameof(WatchAssets));
+        if (changed || assetsChanged || activeChanged) ConfigureWatch();
         _entry = entry;
+        this.RaisePropertyChanged(nameof(CanApplyShader));
         if (changed || assetsChanged)
         {
+            if (changed)
+            {
+                _history.Clear();
+                _recent = null;
+                _animation = _validAnimation = GlaPath = "";
+                this.RaisePropertyChanged(nameof(Recent));
+            }
             ModelCategories = AssetCategorySource.For(profile?.Assets, "modelPath");
             EffectCategories = AssetCategorySource.For(profile?.Assets, "effect");
             this.RaisePropertyChanged(nameof(ModelCategories));
             this.RaisePropertyChanged(nameof(EffectCategories));
+            RefreshSabers();
             ResetEffects(changed);
             Paths = [];
-            _skinPaths = [];
+            SetSkinPaths([]);
             Skins = [SkinResolver.Automatic, SkinResolver.Embedded];
         }
         if (changed || (entryChanged && !sameDefinition))
         {
             _choices = [];
             _reference = null;
+            UpdateTeam(null);
             this.RaisePropertyChanged(nameof(Variants));
             this.RaisePropertyChanged(nameof(HasVariants));
             this.RaisePropertyChanged(nameof(Variant));
             Path = "";
         }
         // During row selection the editors still belong to the previous row.
-        if (Active) Refresh(readEditors: !entryChanged && !changed);
-        else if (activeChanged) Loading = LoadAsync();
+        if (Active) Refresh(readEditors: !entryChanged && !changed, resuming: activeChanged);
+        else if (activeChanged || changed || assetsChanged) Loading = LoadAsync();
     }
 
-    private void Refresh(bool readEditors = true)
+    private void Refresh(bool readEditors = true, bool resuming = false)
     {
         if (Active && _profile != null)
         {
             if (Paths.Length == 0)
             {
                 Paths = _profile.Assets.GetModelPaths();
-                _skinPaths = _profile.Assets.GetSkinPaths();
+                SetSkinPaths(_profile.Assets.GetSkinPaths());
                 ResetSkin();
             }
             UpdateReferences(readEditors);
         }
-        Loading = LoadAsync();
+        if (resuming && _watch) WatchChanged();
+        else Loading = LoadAsync();
     }
 
-    private async Task LoadMaterialsAsync(ModelPreviewScene scene)
+    private async Task LoadMaterialsAsync(ModelPreviewScene? scene)
     {
-        _pending?.Cancel();
+        // The displayed mesh is still the old one while a watched replacement is loading.
+        if (_watch && _pending is { Watched: true } reload)
+        {
+            await LoadAsync(preservePose: true, watched: true, confirmed: reload.Confirmed);
+            return;
+        }
+        if (scene == null)
+        {
+            await LoadAsync(preservePose: true);
+            return;
+        }
+        if (_displayProfile is not { } profile) return;
+        _pending?.Request.Cancel();
         using var request = new CancellationTokenSource();
-        _pending = request;
+        _pending = new(request);
         try
         {
-            var result = await ModelMaterialResolver.PrepareAsync(scene, _profile!, request.Token, Target);
+            var result = await PrepareModelAsync(scene, profile, request.Token, Target);
             request.Token.ThrowIfCancellationRequested();
-            result = await PrepareEffectsAsync(result, _profile!, Target, request.Token);
+            result = await PrepareEffectsAsync(result, profile, Target, request.Token);
             if (request.IsCancellationRequested) return;
             Status = result.Summary;
             Preview = result;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception ex) when (IsPreviewError(ex))
         {
             if (!request.IsCancellationRequested) Status = $"Cannot load {Target} materials. {ex.Message}";
         }
         finally
         {
-            if (ReferenceEquals(request, _pending)) _pending = null;
+            if (_pending?.Request == request) _pending = null;
         }
     }
 
-    private async Task LoadAsync(bool preservePose = false)
+    private static bool IsPreviewError(Exception ex) => ex is IOException or InvalidDataException or ArgumentException
+        or UnauthorizedAccessException or NotSupportedException or OverflowException or InvalidOperationException;
+
+    private async Task LoadAsync(bool preservePose = false, bool watched = false, bool confirmed = false)
     {
-        _pending?.Cancel();
+        _bladeDelay?.Cancel();
+        _bladeDelay = null;
+        _pending?.Request.Cancel();
         _pending = null;
-        _scene = null;
+        _validation?.Cancel();
+        this.RaisePropertyChanged(nameof(CanValidate));
+        this.RaisePropertyChanged(nameof(CanApplyShader));
+        // Keep the last complete pose for comparison when the watcher resumes.
+        if (!Active && _watch && Preview != null && Preview.ModelPath == Path) return;
+        var lastScene = _scene;
+        if (!watched) _scene = null;
         if (!preservePose)
         {
             Preview = null;
+            Search = "";
             PoseIndex = 0;
             Frame = 0;
         }
         Status = _profile == null ? "Open a profile to preview models." : "Select an MD3 or GLM or enter its game path.";
-        if (!Active || _profile == null || !AssetIndex.IsPreviewModel(Path)) return;
+        if (!Active || _profile == null || !watched && !AssetIndex.IsPreviewModel(Path)) return;
 
         using var request = new CancellationTokenSource();
-        _pending = request;
+        _pending = new(request, watched, confirmed);
         Status = "Loading model…";
         try
         {
-            var profile = _profile;
+            var profile = watched ? await PlayerWatch.SnapshotAsync(_profile, request.Token) : _snapshot ?? _profile;
+            request.Token.ThrowIfCancellationRequested();
             var path = Path;
-            var skin = Skin;
+            if (watched && !AssetIndex.IsPreviewModel(path))
+            {
+                if (_watch) ApplySnapshot(profile);
+                Status = "Select an MD3 or GLM or enter its game path.";
+                return;
+            }
+            int level = _level;
+            var skin = EffectiveSkin;
+            var visibility = _visibility;
+            var animation = _animation;
             var equipment = EquipmentPath;
+            var quick = QuickItem;
+            var items = Attachments;
+            if (_reference?.Team != null && _reference.Path == path) items = items.AddRange(_teamItems);
             var blades = path == _reference?.Path ? _blades : [];
-            bool left = LeftHand;
             bool vehicle = _entry?.Extension == ".veh" && string.Equals(path, _reference?.Path, StringComparison.OrdinalIgnoreCase);
             int selection = CustomFrame ? 3 + (int)Frame : PoseIndex;
             ModelPreviewScene? scene = null;
             var target = Target;
             var result = _load != null ? await _load(profile, path, request.Token)
-                : await Task.Run(() => Load(profile, path, skin, vehicle, selection, blades, request.Token), request.Token);
-            if (_load == null && !result.IsVehicle && AssetIndex.IsPreviewModel(equipment))
+                : await Task.Run(() => Load(profile, path, skin, vehicle, selection, level, blades, visibility, animation, request.Token), request.Token);
+            if (_load == null)
             {
-                try
+                if (!result.IsVehicle && (items.Length != 0 || AssetIndex.IsPreviewModel(equipment)))
                 {
-                    var combined = await Task.Run(() => result.Attach(new AssetResolver(profile), equipment, left,
-                        request.Token), request.Token);
-                    result = await ModelMaterialResolver.PrepareAsync(combined, profile, request.Token, target);
-                    scene = combined;
+                    if (AssetIndex.IsPreviewModel(equipment))
+                        items = items.Insert(0, quick);
+                    result = await Task.Run(() =>
+                    {
+                        var assets = new AssetResolver(profile);
+                        var combined = result;
+                        foreach (var item in items)
+                        {
+                            try { combined = combined.Attach(assets, item, request.Token); }
+                            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
+                                or UnauthorizedAccessException or NotSupportedException or OverflowException)
+                            {
+                                string warning = $"Cannot attach {item.Path}. {ex.Message}";
+                                combined = combined with { Warnings = (warning + Environment.NewLine + combined.Warnings).Trim() };
+                            }
+                        }
+                        return combined;
+                    }, request.Token);
                 }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
-                    or UnauthorizedAccessException or NotSupportedException or OverflowException)
-                {
-                    string warning = $"Cannot attach {equipment}. {ex.Message}";
-                    result = result with { Warnings = (warning + Environment.NewLine + result.Warnings).Trim() };
-                    scene = result;
-                    result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token, target);
-                }
-            }
-            else if (_load == null)
-            {
                 scene = result;
-                result = await ModelMaterialResolver.PrepareAsync(result, profile, request.Token, target);
+                result = await PrepareModelAsync(result, profile, request.Token, target);
             }
             if (request.IsCancellationRequested) return;
             result = await PrepareEffectsAsync(result, profile, target, request.Token);
             if (request.IsCancellationRequested) return;
+            if (watched)
+            {
+                if (!_watch) { Status = Preview?.Summary ?? ""; return; }
+                if (!confirmed && WatchEditsPending)
+                {
+                    WatchConflict = true;
+                    Status = "Player files changed while editing.";
+                    return;
+                }
+                if (!confirmed && Preview?.ModelPath == path && IncompleteReload(Preview, result))
+                {
+                    Status = $"Reload incomplete. Kept the last pose. {result.Warnings}";
+                    WatchConflict = true;
+                    return;
+                }
+                ApplySnapshot(profile);
+                if (_reference?.Path == path) UpdateTeam(_reference);
+            }
             _scene = scene == null ? null : scene with { ModelPath = path };
+            _validAnimation = animation;
             Status = result.Summary;
+            _displayProfile = profile;
             Preview = result with { ModelPath = path };
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception ex) when (IsPreviewError(ex))
         {
             if (!request.IsCancellationRequested)
             {
-                Preview = null;
+                if (preservePose && Preview?.ModelPath == Path)
+                {
+                    _scene = lastScene;
+                    _animation = _validAnimation;
+                    this.RaiseAndSetIfChanged(ref _level, Preview.GlmMesh?.Level ?? 0, nameof(Level));
+                }
+                else Preview = null;
                 Status = $"Cannot preview {Path}. {ex.Message}";
             }
         }
         finally
         {
-            if (ReferenceEquals(request, _pending)) _pending = null;
+            if (_pending?.Request == request) _pending = null;
         }
     }
 }

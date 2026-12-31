@@ -61,6 +61,48 @@ public sealed class StagedModelTests : TempFolderTests
     private static string[] Names(byte[] glm) => GlmReader.Read(glm).Surfaces.Select(s => s.Name).ToArray();
 
     [Fact]
+    public async Task ValidateModelChecksStagedAnimationAndEveryLevelBeforeExport()
+    {
+        var token = TestContext.Current.CancellationToken;
+        const string model = "models/test/model.glm", rig = "models/test/rig.gla";
+        var gla = ModelFixtures.Gla((ModelFixtures.Turn(0), default), (ModelFixtures.Turn(45), default));
+        var bytes = ModelFixtures.TwoLevels();
+        bytes.AsSpan(72, 64).Clear();
+        "/models/test/rig"u8.CopyTo(bytes.AsSpan(72));
+        string pk3 = Pack("test.pk3", (model, bytes), (rig, gla));
+        new FileService().LoadPk3(_profile, pk3);
+        var browser = await Browse(_profile);
+        Select(browser, model);
+        Assert.Contains("2 detail levels", await browser.ValidateModelAsync(token));
+        Select(browser, rig);
+        int offset = BitConverter.ToInt32(gla, 80) + 3;
+        gla[offset] = 255;
+        string bad = Path.Combine(_dir, "bad.gla");
+        File.WriteAllBytes(bad, gla);
+        await browser.ReplaceAsync(bad, token);
+        Select(browser, model);
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => browser.ValidateModelAsync(token));
+        Assert.Contains(rig, error.Message);
+        Assert.Contains($"byte {offset}", error.Message);
+        Select(browser, rig);
+        browser.Revert();
+        browser.Delete();
+        Select(browser, model);
+        await Assert.ThrowsAsync<FileNotFoundException>(() => browser.ValidateModelAsync(token));
+        Select(browser, rig);
+        browser.Revert();
+        Select(browser, model);
+        Assert.Contains("2 frames", await browser.ValidateModelAsync(token));
+        var invalid = Path.Combine(_dir, "bad.glm");
+        File.WriteAllBytes(invalid, bytes[..^1]);
+        await browser.ReplaceAsync(invalid, token);
+        error = await Assert.ThrowsAsync<InvalidDataException>(() => browser.ValidateModelAsync(token));
+        Assert.Contains(model, error.Message);
+        Assert.Contains("byte 160", error.Message);
+        Assert.Equal(bytes, ReadAll(pk3)[model]);
+    }
+
+    [Fact]
     public async Task RenameModelEditAndUnsavedTextAreSavedTogether()
     {
         string source = ModelFixtures.WriteVehicles(Path.Combine(_dir, "source.pk3"));

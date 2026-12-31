@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Models.Preview;
 
 namespace JediEdit.Services.Preview;
 
@@ -13,6 +14,10 @@ public sealed class SkinResolver
     public const string Automatic = "Automatic";
     public const string Embedded = "Embedded materials";
     private readonly Dictionary<string, string> _mappings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _enabled = new(StringComparer.OrdinalIgnoreCase);
+    internal IEnumerable<string> EnabledSurfaces => _enabled;
+    internal IReadOnlyDictionary<string, string> Mappings => _mappings;
+    internal IReadOnlyDictionary<int, bool> Visibility { get; set; } = new Dictionary<int, bool>();
     public string? Path { get; private set; }
     public string? Warning { get; private set; }
 
@@ -28,7 +33,8 @@ public sealed class SkinResolver
             {
                 var layer = Load(assets, modelPath, part, cancellation);
                 foreach (var mapping in layer._mappings)
-                    skin._mappings.TryAdd(mapping.Key, mapping.Value);
+                    if (skin._mappings.TryAdd(mapping.Key, mapping.Value) && layer._enabled.Contains(mapping.Key))
+                        skin._enabled.Add(mapping.Key);
                 if (layer.Warning != null) warnings.Add(layer.Warning);
             }
             skin.Path = selection;
@@ -72,6 +78,8 @@ public sealed class SkinResolver
                 {
                     if (IsHidden(shader)) continue;
                     surface = surface[..^4];
+                    if (skin._mappings.TryAdd(surface, shader)) skin._enabled.Add(surface);
+                    continue;
                 }
                 skin._mappings.TryAdd(surface, shader);
             }
@@ -86,6 +94,10 @@ public sealed class SkinResolver
     }
 
     public static bool IsHidden(string shader) => shader.Equals("*off", StringComparison.OrdinalIgnoreCase);
+
+    internal bool IsVisible(GlmSurface surface) => !surface.IsBolt && !surface.Suppressed &&
+        (surface.VisibleByDefault || surface.Name.EndsWith("_off", StringComparison.OrdinalIgnoreCase) &&
+            _enabled.Contains(surface.SkinName)) && !IsHidden(Resolve(surface.SkinName, surface.Shader, false));
 
     public string Resolve(string surface, string embedded, bool md3)
     {

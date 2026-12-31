@@ -227,10 +227,9 @@ public sealed partial class KeyboardAccessTests
         var popOut = Find<Button>(main, b => b.Name == "OpenPreviewWindow");
         Assert.True(popOut.IsEffectivelyEnabled);
 
-        // The separate window plays effects and materials only.
         vm.SelectionPreview.OpenModel("sample.md3");
         Dispatcher.UIThread.RunJobs();
-        Assert.False(popOut.IsEffectivelyEnabled);
+        Assert.True(popOut.IsEffectivelyEnabled);
         var area = Find<Grid>(main, g => g.Name == "ModelArea");
         var controls = Find<ScrollViewer>(main, c => c.Name == "ModelControls");
         var options = Find<ToggleButton>(main, b => b.Name == "ModelOptions");
@@ -253,6 +252,19 @@ public sealed partial class KeyboardAccessTests
         Layout();
         Assert.True(controls.IsVisible);
         Assert.False(options.IsVisible);
+
+        var tools = Find<ModelTools>(main, _ => true);
+        Assert.Same(viewport, tools.Viewport);
+        Assert.Same(vm.ModelPreview, tools.DataContext);
+        var camera = Find<Expander>(tools, e => Equals(e.Header, "Rendering and camera"));
+        camera.IsExpanded = true;
+        Layout();
+        var selector = Find<ComboBox>(tools, c => AutomationProperties.GetName(c) == "Camera projection and view");
+        Assert.True(selector.Focus());
+        Press(main, PhysicalKey.ArrowDown);
+        Assert.Equal(1, vm.ModelPreview.Projection);
+        Assert.False(vm.ModelPreview.Perspective);
+        camera.IsExpanded = false;
 
         // Shrinking hides the focused slider; focus moves to Options instead of vanishing.
         var slider = Find<Slider>(main, c => c.Name == "Md3Slider");

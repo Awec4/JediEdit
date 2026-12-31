@@ -9,124 +9,185 @@ using JediEdit.Services.Preview;
 
 namespace JediEdit.Rendering;
 
-internal sealed record Equipment(GlmSurface? Bolt, int TagIndex, Vector3 Center, float Scale,
-    ImmutableArray<Equipment.Part> Parts)
+public sealed record Attachment(int Id, int Parent, string Target, string Path)
 {
-    internal sealed record Part(string Name, string Shader, ImmutableArray<MeshVertex> Vertices,
-        ImmutableArray<Vector2> UV, ImmutableArray<int> Indices);
+    public string Skin { get; init; } = SkinResolver.Automatic;
+    public string Clip { get; init; } = "";
+    public int Frame { get; init; }
+    public bool Playing { get; init; }
+    public ImmutableArray<SaberBlade> Blades { get; init; } = [];
+    public bool Ignited { get; init; } = true;
+    public bool FloorContacts { get; init; } = true;
+    public string ContactEffect { get; init; } = "saber/saber_cut.efx";
+    public float Length { get; init; } = 1;
+    public Vector3? Colour { get; init; }
+    public string Label => $"#{Id} · {Path} on {(Parent == 0 ? "body" : $"#{Parent}")} / {Target}";
+}
 
-    internal void Write(Md3Tag? anchor, Span<PreviewVertex> output)
+internal sealed record Equipment(int Id, Equipment? Parent, GlmSurface? Bolt, int TagIndex, int Bone,
+    Matrix4x4 Local, Attachment Spec, ModelPreviewScene Child, string Anchor, ImmutableArray<Md3Tag> Sockets, int First, int Count)
+{
+    internal Matrix4x4? Transform(Md3Animation? md3, Md3Sample sample, Matrix4x4[]? bones)
     {
-        if (anchor == null)
+        if (Parent != null) return Local * Parent.Transform(md3, sample, bones);
+        if (Bolt != null) return VehiclePose.Bolt(Bolt, bones)?.Transform;
+        if (Bone >= 0) return bones == null ? Local : Local * bones[Bone];
+        return md3?.Tag(sample, TagIndex).Transform;
+    }
+
+    internal void Write(Md3Animation? md3, Md3Sample sample, Matrix4x4[]? bones,
+        Vector3 center, float scale, Span<PreviewVertex> vertices)
+    {
+        WriteChild(Child.Vertices.Span, Transform(md3, sample, bones), md3 == null, center, scale, vertices);
+    }
+
+    internal void WriteChild(ReadOnlySpan<PreviewVertex> child, Matrix4x4? mount, bool glm,
+        Vector3 center, float scale, Span<PreviewVertex> vertices)
+    {
+        var output = vertices.Slice(First, Count);
+        if (mount is not { } transform) { output.Clear(); return; }
+        transform.Translation -= center;
+        if (glm) transform *= Matrix4x4.CreateRotationZ(MathF.PI / 2);
+        // Undo the child's display axes and camera fit before mounting it in game units.
+        Vector3 Game(Vector3 v) => Child.Md3 != null ? new(v.X, -v.Z, v.Y) : new(-v.Z, -v.X, v.Y);
+        for (int i = 0; i < Count; i++)
         {
-            // A collapsed bolt in a later pose must not leave the previous pose's weapon behind.
-            output.Clear();
-            return;
+            var v = child[i];
+            var position = Vector3.Transform(Game(v.Position) / Child.Scale + Child.Center, transform) * scale;
+            var normal = Vector3.TransformNormal(Game(v.Normal), transform);
+            var lit = ModelPreviewScene.LitVertex(position, normal, v.UV, out _);
+            output[i] = i < Child.BladeRange.First ? lit : lit with { Color = v.Color, Alpha = v.Alpha };
         }
-        var transform = anchor.Value.Transform;
-        transform.Translation -= Center;
-        if (Bolt != null)
-            transform *= Matrix4x4.CreateRotationZ(MathF.PI / 2);
-        int cursor = 0;
-        foreach (var part in Parts)
-            foreach (int index in part.Indices)
-            {
-                var vertex = part.Vertices[index];
-                var position = Vector3.Transform(vertex.Position, transform) * Scale;
-                var normal = Vector3.TransformNormal(vertex.Normal, transform);
-                output[cursor++] = ModelPreviewScene.LitVertex(position, normal, part.UV[index], out _);
-            }
     }
 }
 
 public sealed partial record ModelPreviewScene
 {
     private ImmutableArray<GlmSurface> Bolts { get; init; } = [];
-    private Vector3 Center { get; init; }
-    private float Scale { get; init; }
+    internal Vector3 Center { get; init; }
+    internal float Scale { get; init; }
     private Equipment? Held { get; init; }
-    private Md3Tag? HeldMuzzle { get; init; }
+    internal Md3Tag? HeldMuzzle { get; private init; }
 
-    internal ModelPreviewScene Attach(AssetResolver assets, string path, bool left, CancellationToken token)
+    internal ImmutableArray<Equipment> Items { get; private init; } = [];
+
+    internal ModelPreviewScene Attach(AssetResolver assets, string path, bool left, CancellationToken token) =>
+        Attach(assets, new Attachment(-1, 0, left ? "Left hand" : "Right hand", path), token);
+
+    internal ModelPreviewScene Attach(AssetResolver assets, Attachment spec, CancellationToken token)
     {
-        string[] names = left
-            ? ["*l_hand", "tag_weapon_left", "tag_weapon_l", "tag_lhand", "tag_hand_l", "tag_weapon2"]
-            : ["*r_hand", "tag_weapon", "tag_weapon_right", "tag_weapon_r", "tag_rhand", "tag_hand_r"];
-        string hand = left ? "left" : "right";
+        string path = spec.Path;
+        if (spec.Id == 0 || spec.Parent == spec.Id || Items.Any(i => i.Id == spec.Id))
+            throw new InvalidDataException("Invalid or cyclic attachment.");
+        var parent = Items.FirstOrDefault(i => i.Id == spec.Parent);
+        if (parent == null && spec.Parent != 0) throw new InvalidDataException("Missing attachment parent.");
+        int depth = 1;
+        for (var p = parent; p != null; p = p.Parent) depth++;
+        if (depth > 8 || Items.Length >= 32) throw new InvalidDataException("Attachment limit · 8 levels or 32 items.");
+        string[] names = spec.Target.ToLowerInvariant() switch
+        {
+            "left hand" => ["*l_hand", "tag_weapon_left", "tag_weapon_l", "tag_lhand", "tag_hand_l", "tag_weapon2", "l_hand"],
+            "right hand" => ["*r_hand", "tag_weapon", "tag_weapon_right", "tag_weapon_r", "tag_rhand", "tag_hand_r", "r_hand"],
+            "hips" => ["*hips", "tag_hips", "pelvis", "hips"],
+            "back" => ["*back", "tag_back", "thoracic", "back"],
+            "torso" => ["*torso", "tag_torso", "upper_lumbar", "torso"],
+            _ => [spec.Target]
+        };
         GlmSurface? bolt = null;
-        int index = -1;
-        Md3Tag? anchor = null;
+        int index = -1, bone = -1;
+        Matrix4x4 local = default;
+        string? anchor = null;
         foreach (var name in names)
         {
-            if (Md3 != null)
+            bool Match(string value) => value.Equals(name, StringComparison.OrdinalIgnoreCase);
+            if (parent != null)
             {
-                index = Enumerable.Range(0, Markers.Length).FirstOrDefault(i =>
-                    Markers[i].Name.Equals(name, StringComparison.OrdinalIgnoreCase), -1);
+                var tag = parent.Sockets.FirstOrDefault(t => Match(t.Name));
+                if (tag.Name == null) continue;
+                local = tag.Transform;
+            }
+            else if (Md3 != null)
+            {
+                index = Enumerable.Range(0, Markers.Length).FirstOrDefault(i => Match(Markers[i].Name), -1);
                 if (index < 0) continue;
-                anchor = Md3.Tag(default, index);
+                local = Md3.Tag(default, index).Transform;
             }
-            else
+            else if (GlmMesh?.Surfaces.FirstOrDefault(b => b.IsBolt && Match(b.Name)) is { } target)
             {
-                bolt = Bolts.FirstOrDefault(b => b.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (bolt == null) continue;
-                anchor = VehiclePose.Bolt(bolt, Glm?.Skeleton.SkinMatrices(0));
+                bolt = target;
+                local = VehiclePose.Bolt(bolt, InitialBones)?.Transform ?? default;
             }
+            else if (Skeleton != null)
+            {
+                bone = Enumerable.Range(0, Skeleton.Bones.Length).FirstOrDefault(i => Match(Skeleton.Bones[i].Name), -1);
+                if (bone < 0) continue;
+                local = Skeleton.Bones[bone].BindPose;
+            }
+            else continue;
+            anchor = name;
             break;
         }
-        if (anchor == null || !(anchor.Value.Transform.GetDeterminant() > 1e-6f))
-            throw new InvalidDataException($"Missing or invalid {hand} hand tag or bolt.");
+        if (anchor == null || !(local.GetDeterminant() > 1e-6f))
+            throw new InvalidDataException($"Missing or invalid {spec.Target.ToLowerInvariant()} tag, bolt or bone.");
 
+        var sockets = ImmutableArray.CreateBuilder<Md3Tag>();
         var bytes = assets.ReadBytes(path, cancellation: token);
-        var skin = SkinResolver.Load(assets, path, SkinResolver.Automatic, token);
-        ImmutableArray<Equipment.Part> parts;
-        ImmutableArray<string> warnings;
+        var skin = SkinResolver.Load(assets, path, spec.Skin, token);
+        ImmutableArray<SaberBlade> blades = spec.Ignited
+            ? [.. spec.Blades.Select(b => b with { Length = b.Length * spec.Length, Color = spec.Colour ?? b.Color })] : [];
+        ModelPreviewScene child;
         Md3Tag? muzzle;
-        // Equipment is rigid. Preserve the authored grip origin and game units, without a second camera fit.
         if (path.EndsWith(".glm", StringComparison.OrdinalIgnoreCase))
         {
-            var model = GlmReader.Read(bytes, token);
-            warnings = model.Warnings;
-            muzzle = FindMuzzle(model.Surfaces, null);
-            parts = model.Surfaces.Where(s => s.VisibleByDefault).Select(s => new Equipment.Part(s.SkinName,
-                skin.Resolve(s.SkinName, s.Shader, false), s.Vertices, s.TextureCoordinates, s.Indices))
-                .Where(Drawable).ToImmutableArray();
+            var model = ModelValidation.ReadMesh(path, bytes, 0, token, strict: false);
+            GlaAnimation? rig = null;
+            foreach (var surface in model.Surfaces)
+                if (surface.IsBolt && VehiclePose.Bolt(surface, null) is { } socket) sockets.Add(socket);
+            if (assets.Resolve(model.GlaPath) != null)
+            {
+                rig = ModelValidation.ReadAnimation(model, assets, token);
+                foreach (var joint in rig.Bones)
+                {
+                    var bind = joint.BindPose;
+                    sockets.Add(new(joint.Name, bind.Translation, Vector3.TransformNormal(Vector3.UnitX, bind),
+                        Vector3.TransformNormal(Vector3.UnitY, bind), Vector3.TransformNormal(Vector3.UnitZ, bind)));
+                }
+            }
+            child = Create(model, token, skin, rig, blades: blades);
+            muzzle = FindMuzzle(model.Surfaces, child.InitialBones);
+            if (rig != null) child = child with { Clips = AnimationClip.Load(assets, model.GlaPath, rig.FrameCount, token) };
         }
         else
         {
             var model = Md3Reader.Read(bytes, token);
-            warnings = model.CompatibilityWarnings;
+            child = Create(model, token, skin, blades);
+            sockets.AddRange(model.Frames[0].Tags);
             int flash = FindMuzzle(model.Frames[0].Tags);
             muzzle = flash < 0 ? null : model.Frames[0].Tags[flash];
-            parts = model.Surfaces.Select(s => new Equipment.Part(s.Name,
-                skin.Resolve(s.Name, s.Shaders.FirstOrDefault().Name ?? "", true), s.Frames[0], s.TextureCoordinates, s.Indices))
-                .Where(Drawable).ToImmutableArray();
         }
-        static bool Drawable(Equipment.Part part) => !part.Indices.IsEmpty && !SkinResolver.IsHidden(part.Shader);
-        if (parts.IsEmpty) throw new InvalidDataException("No drawable equipment surfaces.");
-        int count = checked(Vertices.Length + parts.Sum(p => p.Indices.Length));
+        if (child.Surfaces.IsEmpty) throw new InvalidDataException("No drawable equipment surfaces.");
+        int count = checked(Vertices.Length + child.Vertices.Length);
         if (count > 3 * 524288) throw new InvalidDataException("Combined model exceeds the preview triangle budget.");
         var ranges = Surfaces.ToBuilder();
-        int first = Vertices.Length;
-        foreach (var part in parts)
-        {
-            ranges.Add(new(part.Name, part.Shader, first, part.Indices.Length));
-            first += part.Indices.Length;
-        }
-        var item = new Equipment(bolt, index, Center, Scale, parts);
+        foreach (var part in child.Surfaces)
+            ranges.Add(part with { First = Vertices.Length + part.First, Owner = spec.Id, Index = -1 });
+        var item = new Equipment(spec.Id, parent, bolt, index, bone, local, spec, child, anchor,
+            sockets.ToImmutable(), Vertices.Length, child.Vertices.Length);
         var vertices = new PreviewVertex[count];
         Vertices.Span.CopyTo(vertices);
-        item.Write(anchor, vertices.AsSpan(Vertices.Length));
-        if (skin.Warning != null) warnings = warnings.Add(skin.Warning);
+        item.Write(Md3, default, InitialBones, Center, Scale, vertices);
+        var items = Items.Add(item);
         return this with
         {
             Vertices = vertices,
-            Held = item,
-            HeldMuzzle = muzzle,
+            Items = items,
+            Held = Held ?? item,
+            HeldMuzzle = Held == null ? muzzle : HeldMuzzle,
             Surfaces = ranges.ToImmutable(),
-            Summary = $"{Summary} · {path} on {anchor.Value.Name}",
-            Warnings = string.Join(Environment.NewLine, warnings.Insert(0, Warnings)).Trim(),
-            Glm = Glm == null ? null : Glm with { Attachment = item },
-            Md3 = Md3?.Attach(item)
+            Summary = $"{Summary} · {path} on {anchor}",
+            Warnings = string.Join(Environment.NewLine, Warnings, child.Warnings).Trim(),
+            Glm = Glm == null ? null : Glm with { Attachments = items },
+            Md3 = Md3?.Attach(items)
         };
     }
 }

@@ -12,17 +12,34 @@ namespace JediEdit.Views;
 
 public partial class MainView
 {
+    private async void FreezeReference(object? sender, RoutedEventArgs e)
+    {
+        CaptureButton.Flyout?.Hide();
+        await ModelViewport.FreezeReferenceAsync();
+    }
+
+    private void ClearReference(object? sender, RoutedEventArgs e)
+    {
+        CaptureButton.Flyout?.Hide();
+        ModelViewport.ClearReference();
+    }
+
     private async void SaveModelImage(object? sender, RoutedEventArgs e) => await CaptureModelAsync(false);
     private async void CopyModelImage(object? sender, RoutedEventArgs e) => await CaptureModelAsync(true);
 
     private async Task CaptureModelAsync(bool copy)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner) return;
+        bool overlays = CaptureOverlays.IsChecked == true;
+        CaptureButton.Flyout?.Hide();
+        await CaptureImageAsync(ModelViewport, "model", copy, () => ModelViewport.CaptureAsync(overlays));
+    }
+
+    internal static async Task CaptureImageAsync(PreviewViewport viewport, string name, bool copy, Func<Task<byte[]>> capture)
+    {
+        if (TopLevel.GetTopLevel(viewport) is not Window owner) return;
         try
         {
-            bool overlays = CaptureOverlays.IsChecked == true;
-            CaptureButton.Flyout?.Hide();
-            var png = await ModelViewport.CaptureAsync(overlays);
+            var png = await capture();
             if (copy)
             {
                 await CopyCaptureAsync(owner.Clipboard, png);
@@ -31,7 +48,7 @@ public partial class MainView
 
             var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save transparent model image", SuggestedFileName = "model.png",
+                Title = $"Save transparent {name} image", SuggestedFileName = name + ".png",
                 DefaultExtension = "png", FileTypeChoices = [new("PNG image") { Patterns = ["*.png"] }],
                 ShowOverwritePrompt = false
             });
@@ -44,7 +61,7 @@ public partial class MainView
         }
         catch (Exception ex)
         {
-            await new ConfirmDialog { Title = "Model capture failed", Message = ex.Message, IsNotice = true }
+            await new ConfirmDialog { Title = "Preview capture failed", Message = ex.Message, IsNotice = true }
                 .ShowDialog(owner);
         }
     }

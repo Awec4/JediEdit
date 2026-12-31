@@ -13,13 +13,12 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 52 Ready tasks are listed here. Their prerequisites are satisfied.
+All 47 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 For a focused editor change, start with [exact field navigation](plans/editor-improvements.md#edit-20-exact-reference-field).
-For shared infrastructure, start with [asset references](plans/asset-authoring.md#asset-42-literal-asset-occurrences),
-[staged history](plans/asset-authoring.md#asset-43-staged-asset-history) or
-[the model tree](plans/model-viewer-enhancements.md#mv-01-model-tree).
+For shared infrastructure, start with [asset references](plans/asset-authoring.md#asset-42-literal-asset-occurrences)
+or [staged history](plans/asset-authoring.md#asset-43-staged-asset-history).
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -106,6 +105,7 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) | S | Check cinematic headers against profile evidence. |
 | [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) | M | Preview a map build recipe and reject stale output. |
 | [ASSET-68](plans/asset-authoring.md#asset-68-camera-motion-interchange) | M | Round-trip a ROFF camera path with verified axes and timing. |
+| [ASSET-76](plans/asset-authoring.md#asset-76-md3-tag-inspection) | S | Check MD3 attachment axes and origins across frames. |
 
 ### Map files
 
@@ -135,30 +135,15 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | --- | --- | --- |
 | [MENU-01](plans/menu-hud-editor.md#menu-01-register-menu-files) | S | Register `.menu` across loading, filters and selector; open a standalone loose file and a PK3 member losslessly. |
 
-### Model, effect and shader previews
-
-Start with the model inspector, effect timeline or shader stage controls.
-Warning navigation benefits both effects and shaders. Model capture is available
-in the [preview](user-guide.md#3d-preview) and the [screenshot tool](../tools/README.md#textured-glm-screenshots).
-
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [MV-01](plans/model-viewer-enhancements.md#mv-01-model-tree) | M | Search a model's surfaces, bones and attachment points and highlight the selection. |
-| [MV-02](plans/model-viewer-enhancements.md#mv-02-detail-levels) | S | Switch GLM detail levels without losing the current pose. |
-| [MV-10](plans/model-viewer-enhancements.md#mv-10-pose-stepping) | S | Step through exact poses with interpolation off and choose playback rates. |
-| [MV-27](plans/model-viewer-enhancements.md#mv-27-detached-model-preview) | M | Open and pin a model in the separate preview window. |
-| [MV-28](plans/model-viewer-enhancements.md#mv-28-warning-navigation) | M | Jump from a warning to its shader stage or effect primitive. |
-| [MV-29](plans/model-viewer-enhancements.md#mv-29-effect-timeline) | M | See when each primitive spawns and step between effect events. |
-| [MV-30](plans/model-viewer-enhancements.md#mv-30-stage-inspection) | M | Inspect the composite through a shader stage or mute individual passes. |
-| [MV-50](plans/model-viewer-enhancements.md#mv-50-binary-validation) | M | Validate a GLM and its animation before rendering or exporting, with actionable diagnostics for bad offsets. |
-
 ### Player model workflow
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-39](plans/player-model-workflow.md#asset-39-embedded-mesh-inspection) | M | Inspect a bounded, embedded skinned GLB against a two-joint fixture. |
-| [MV-71](plans/player-model-workflow.md#mv-71-skin-portraits) | S | Export a cropped skin portrait from the current textured preview. |
-| [MV-81](plans/player-model-workflow.md#mv-81-run-note-validation) | S | Validate player run notes and evidence by build and integration mode. |
+| [MV-52](plans/player-model-workflow.md#mv-52-joint-mapping) | M | Map imported joints to a target GLA and flag ambiguous matches. |
+| [MV-57](plans/player-model-workflow.md#mv-57-reference-sheets) | M | Align a local reference sheet with each orthographic view. |
+| [MV-62](plans/player-model-workflow.md#mv-62-surface-intersections) | M | Check two surfaces for intersecting faces in a single pose. |
+| [MV-63](plans/player-model-workflow.md#mv-63-sole-contacts) | M | Measure sole height during marked floor contacts. |
+| [MV-82](plans/player-model-workflow.md#mv-82-local-gltf-resources) | M | Inspect glTF buffers and images inside a selected local root. |
 
 ### Renderer and capture
 
@@ -212,28 +197,25 @@ The editor and the linked map workflow can proceed without these choices.
 - [ASSET-07](plans/asset-authoring.md#asset-07-map-entity-picker) uses ASSET-41 for the BSP fallback.
 - [ASSET-33–38](plans/asset-authoring.md#unused-asset-audits) extend ASSET-32 with explanations, comparison, deeper scans and runtime checks.
 - [ASSET-17, ASSET-20–31](plans/asset-authoring.md#asset-17-asset-statistics) build on selection and measurements in ASSET-18 and ASSET-19.
-- [ASSET-13, ASSET-15](plans/asset-authoring.md#player-model-authoring) need MV-50 for export and rebuilding. Rebuilding also requires ASSET-14.
-- [MV-03–09, MV-11–22, MV-24–26](plans/model-viewer-enhancements.md#delivery-order) extend inspection, animation, equipment and scenes.
-- [MV-31–33](plans/model-viewer-enhancements.md#shared-preview-tools) add capture, comparison and picking.
-- [MV-34–38](plans/model-viewer-enhancements.md#effect-inspection) extend the timeline. MV-38 needs MV-29 and ASSET-11.
+- [ASSET-15](plans/asset-authoring.md#player-model-authoring) needs ASSET-14 for rebuilding.
+- [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
+- [MV-38](plans/model-viewer-enhancements.md#effect-inspection) needs ASSET-11 for sound playback.
 - [ASSET-11, AUDIO-01–16, AUDIO-20–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, references, packs and timed events. Start with the three independent backend trials.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
-- [MV-40–42](plans/model-viewer-enhancements.md#shader-inspection) build on stage inspection and picking.
 - [CAP-05](plans/renderer-compatibility.md#game-renderer-compatibility) replays CAP-04 presets using MV-44.
-- [MV-45–49, MV-51](plans/model-viewer-enhancements.md#player-model-checks) cover pose batches, UVs, weights, bolts, packages and revision comparisons. MV-45 and MV-51 need CAP-05.
-- [MV-52, ASSET-40, MV-54](plans/player-model-workflow.md#model-interchange) start with ASSET-39 import. Native export needs skeleton mapping and MV-50. Bolt editing also needs MV-48 and ASSET-43.
-- [MV-56–61, MV-63–68, MV-70](plans/player-model-workflow.md#reference-and-pose-checks) add reference views, measurements, pose checks, contact sheets, UV tools and skin editing.
-- [MV-72–75, MV-77](plans/player-model-workflow.md#automation-and-package-review) cover MCP capture after CAP-06, inspection, pose batches, JSON diagnostics and verified packaging.
+- [MV-45, MV-51](plans/model-viewer-enhancements.md#player-model-checks) cover pose batches and revision comparisons after CAP-05.
+- [ASSET-40, MV-54](plans/player-model-workflow.md#model-interchange) need joint mapping for native export and staged bolt editing.
+- [MV-58–59, MV-65, MV-68, MV-70](plans/player-model-workflow.md#reference-and-pose-checks) add synchronized views, silhouette comparison, contact sheets, UV tools and skin editing.
+- [MV-72, MV-74, MV-77](plans/player-model-workflow.md#automation-and-package-review) cover MCP capture after CAP-06, pose batches and verified packaging.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
 - [ASSET-12, ASSET-44](plans/asset-authoring.md#split-off-asset-work) extend literal occurrence tracking to reviewed renames and skin changes.
 - [ASSET-14, ASSET-57–58](plans/asset-authoring.md#player-model-authoring) stage positions, surface attributes and weights with validation and undo.
-- [ASSET-48, ASSET-50, ASSET-53, ASSET-59–67, ASSET-69–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
-- [MV-39, MV-43](plans/model-viewer-enhancements.md#effect-inspection) compare particle motion and synthetic lighting after the corresponding inspection tools.
-- [MV-53, MV-55, MV-82–83](plans/player-model-workflow.md#model-interchange) cover alignment, local glTF resources and reduction trials before LOD publication.
-- [MV-62, MV-69, MV-76, MV-78–80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend posed checks, textures, reload, sequences and class previews.
+- [ASSET-48, ASSET-50, ASSET-53, ASSET-59–67, ASSET-69–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
+- [MV-69, MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [R5, CAP-01–02](plans/renderer-compatibility.md#game-renderer-compatibility) compare the CAP-07 scene with matched game and ModView captures.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.
 - [MAP-01–07, MAP-10–15](plans/embeemap/README.md#phase-sequence) cover linked play, hosting, sessions, conversion, indexing, export, packaging and release.

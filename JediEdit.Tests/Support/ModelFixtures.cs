@@ -76,6 +76,24 @@ internal static class ModelFixtures
         return data;
     }
 
+    internal static byte[] TwoLevels()
+    {
+        var first = Glm("models/test/rig", Mesh("body", default), Mesh("detail", Vector3.UnitX),
+            Tag("*r_hand", Vector3.UnitX));
+        var second = first[BitConverter.ToInt32(first, 148)..];
+        var bytes = first.Concat(second).ToArray();
+        void Set(int p, int v) => BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(p), v);
+        Set(144, 2);
+        Set(160, bytes.Length);
+        for (int i = 0; i < 3; i++)
+        {
+            int start = first.Length + 4 + BitConverter.ToInt32(second, 4 + i * 4);
+            Set(start + 8, -start);
+            if (i == 1) Set(start + 20, 0);
+        }
+        return bytes;
+    }
+
     /// <summary>A one-bone GLA with one rotation and translation per frame.</summary>
     internal static byte[] Gla(params (Quaternion Rotation, Vector3 Offset)[] frames)
     {

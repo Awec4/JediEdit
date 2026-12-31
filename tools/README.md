@@ -163,8 +163,11 @@ Skin defaults to Automatic. Frame is a zero-based GLA index. Yaw and pitch are
 degrees around the model, with positive pitch looking down. All three default
 to zero. The Classic renderer samples materials at time zero. Omit `-Transparent`
 for the preview background. The default output is `obj/agent/screenshots/model.png`.
-Use `-Force` to replace an image. Missing required assets, invalid poses and
-unavailable EGL/OpenGL return a failure without writing a fallback image.
+Use `-Force` to replace an image. Capture checks every GLM level and GLA frame
+before starting graphics. Binary errors identify the member, field, byte
+offset, observed value and expected bounds, as in **Validate model**.
+Missing required assets, invalid poses and unavailable EGL/OpenGL return a
+failure without writing a fallback image.
 
 ## Giving agents a focused task
 

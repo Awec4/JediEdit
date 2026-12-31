@@ -232,7 +232,7 @@ public sealed partial class MainViewModel
             await ReplaceRowsAsync(_allRows, assetsChanged: true);
             if (loadedLoose.LastOrDefault(AssetIndex.IsPreviewModel) is { } model)
             {
-                SelectionPreview.OpenModel(Path.GetFileName(model));
+                SelectionPreview.OpenModel(AssetMember.LooseGamePath(model));
             }
             if (failures.Count > 0)
             {

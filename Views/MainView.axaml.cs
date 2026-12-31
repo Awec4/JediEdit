@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -85,7 +85,7 @@ public partial class MainView : UserControl
         ModelPreviewScene? scene = null;
         ClipPicker.SelectionChanged += (_, _) =>
         {
-            if (updating || scene == null || ClipPicker.SelectedItem is not string name) return;
+            if (updating || timeline.Queued || scene == null || ClipPicker.SelectedItem is not string name) return;
             var clip = scene.Clips.FirstOrDefault(c => c.Name == name);
             if (clip == null || clip == timeline.Clip) return;
             timeline.Reset(scene.FrameCount, clip);
@@ -117,7 +117,10 @@ public partial class MainView : UserControl
                     ClipPicker.Text = timeline.Clip?.Name ?? "";
                     ClipBrowser.IsVisible = scene?.Clips.IsEmpty == false;
                 }
+                ClipPicker.IsEnabled = RawFrames.IsEnabled = Md3Loop.IsEnabled = ForceWrap.IsEnabled = !timeline.Queued;
+                if (timeline.Queued) ClipDetails.Text = $"Queue · {timeline.Clip?.Name} · {timeline.Rate} fps";
                 Md3Loop.IsChecked = timeline.Loop;
+                ForceWrap.IsChecked = timeline.ForceWrap;
                 Md3Play.IsEnabled = timeline.Count > 1;
                 ClipDetails.IsVisible = timeline.Clip != null;
                 Md3Slider.Maximum = System.Math.Max(0, timeline.Count - 1);
@@ -144,6 +147,26 @@ public partial class MainView : UserControl
         {
             if (updating) return;
             timeline.Loop = Md3Loop.IsChecked == true;
+            ModelViewport.RefreshTimeline();
+        };
+        InterpolatePose.IsCheckedChanged += (_, _) =>
+        {
+            timeline.Interpolate = InterpolatePose.IsChecked == true;
+            ModelViewport.RefreshTimeline();
+        };
+        ForceWrap.IsCheckedChanged += (_, _) =>
+        {
+            if (updating) return;
+            timeline.ForceWrap = ForceWrap.IsChecked == true;
+            ModelViewport.RefreshTimeline();
+        };
+        int?[] fps = [null, 15, 20, 40];
+        PoseFps.ItemsSource = new[] { "Authored FPS", "15 FPS", "20 FPS", "40 FPS" };
+        PoseFps.SelectedIndex = 0;
+        PoseFps.SelectionChanged += (_, _) =>
+        {
+            if (PoseFps.SelectedIndex < 0) return;
+            timeline.FpsOverride = fps[PoseFps.SelectedIndex];
             ModelViewport.RefreshTimeline();
         };
         double[] rates = [0.25, 0.5, 1, 1.5, 2, 4];
@@ -190,7 +213,7 @@ public partial class MainView : UserControl
 
     private async void EditVehicle(object? sender, RoutedEventArgs e)
     {
-        if (_vm == null || TopLevel.GetTopLevel(this) is not Window owner || sender is not Button button) return;
+        if (_vm == null || TopLevel.GetTopLevel(ModelViewport) is not Window owner || sender is not Button button) return;
         button.IsEnabled = false;
         try
         {
@@ -215,7 +238,7 @@ public partial class MainView : UserControl
             return;
         }
 
-        _previewWindow = new PreviewWindow(_vm.SelectionPreview);
+        _previewWindow = new PreviewWindow(_vm.SelectionPreview, ModelArea, ModelHost, ModelViewport);
         _previewWindow.Closed += (_, _) => _previewWindow = null;
         _previewWindow.Show(owner);
     }
@@ -291,6 +314,7 @@ public partial class MainView : UserControl
             _vm.AssetOpened -= OnAssetOpened;
             _vm.DiagnosticNavigationRequested -= OnDiagnosticNavigationRequested;
             _vm.ReferenceNavigationRequested -= OnReferenceNavigation;
+            _vm.PreviewNavigationRequested -= OnPreviewNavigation;
         }
 
         _vm = DataContext as MainViewModel;
@@ -301,6 +325,8 @@ public partial class MainView : UserControl
             _vm.AssetOpened += OnAssetOpened;
             _vm.DiagnosticNavigationRequested += OnDiagnosticNavigationRequested;
             _vm.ReferenceNavigationRequested += OnReferenceNavigation;
+            _vm.PreviewNavigationRequested += OnPreviewNavigation;
+            SelectionPane.Navigation = _vm.SelectionPreview;
             _vm.ModelPreview.Target = ModelViewport.Target;
         }
     }
@@ -318,6 +344,17 @@ public partial class MainView : UserControl
     private async void BackToReferences(object? sender, RoutedEventArgs e)
     {
         if (_vm != null) await _vm.BackToReferencesAsync();
+    }
+
+    private void OnPreviewNavigation(bool raw)
+    {
+        if (TopLevel.GetTopLevel(this) is Window owner) owner.Activate();
+        if (raw) ShowRawSelection();
+        else
+        {
+            EditorTabs.SelectedItem = FormTab;
+            FormTab.Focus(NavigationMethod.Tab);
+        }
     }
 
     private void OnReferenceNavigation(bool back)

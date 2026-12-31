@@ -2,19 +2,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="JediEdit.Views.PlaybackBar" x:Name="Root">
   <StackPanel Spacing="6">
-    <Grid ColumnDefinitions="*,Auto">
+    <Grid ColumnDefinitions="*,Auto,Auto">
       <Slider x:Name="Timeline" Minimum="0" AutomationProperties.Name="Playback position in seconds" />
       <TextBlock Grid.Column="1" x:Name="TimeLabel" VerticalAlignment="Center" Margin="12,0,0,0" />
+      <Button Grid.Column="2" Name="Capture" Content="Capture" Margin="8,0,0,0" ToolTip.Tip="Transparent PNG of the viewport">
+        <Button.Flyout>
+          <Flyout Placement="Top">
+            <StackPanel Spacing="5">
+              <Button Content="Save PNG…" Click="SaveImage" />
+              <Button Content="Copy image" Click="CopyImage" />
+              <Button Content="Freeze or replace reference" Click="FreezeReference" />
+              <Button Content="Clear reference" Click="ClearReference" />
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
     </Grid>
     <WrapPanel VerticalAlignment="Center">
       <Button x:Name="PlayPause" Click="TogglePlayback" MinWidth="68" Margin="0,0,8,0" />
-      <Button Content="Restart" Click="RestartPlayback" Margin="0,0,12,0" />
+      <Button x:Name="RestartButton" Content="Restart" Click="RestartPlayback" Margin="0,0,12,0" />
       <CheckBox x:Name="Loop" Content="Loop" Margin="0,0,12,0" ToolTip.Tip="Start again at the end of the timeline" />
       <TextBlock Text="Speed" VerticalAlignment="Center" Margin="0,0,6,0" />
       <ComboBox x:Name="Speed" MinWidth="78" Margin="0,0,12,0" AutomationProperties.Name="Playback speed" />
       <ContentPresenter Content="{Binding #Root.Extra}" />
     </WrapPanel>
-    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}"
+    <TextBlock Name="CameraHint" TextWrapping="Wrap" Foreground="{DynamicResource FgSecondary}"
                Text="Drag or arrows to orbit · Right-drag or Shift+arrows to pan · Scroll or +/− to zoom · Home resets" />
   </StackPanel>
 </UserControl>

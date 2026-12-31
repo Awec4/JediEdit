@@ -623,6 +623,8 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         {
             Assert.Contains("compressed bone index", viewport.Model!.Warnings);
             Assert.Contains("Bind pose", viewport.Model.Summary);
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() => viewport.CaptureAsync(false));
+            Assert.Contains("compressed bone index", error.Message);
         }
         else
         {

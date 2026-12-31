@@ -2,11 +2,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:JediEdit.Views"
              x:Class="JediEdit.Views.PreviewPane">
+  <Grid RowDefinitions="*,Auto">
   <Panel>
+    <Panel Name="ModelSlot" IsVisible="False" />
     <views:EffectPlayer x:Name="Effects" IsVisible="False" />
     <views:MaterialPlayer x:Name="Materials" IsVisible="False" />
     <TextBlock x:Name="Message" IsVisible="False" Margin="16" MaxWidth="420" TextWrapping="Wrap" TextAlignment="Center"
                HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                Foreground="{DynamicResource FgSecondary}" />
   </Panel>
+  <StackPanel Grid.Row="1" Name="WarningLinks" Margin="12,0,12,8" IsVisible="False" Spacing="4">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+      <ComboBox Name="WarningSource" HorizontalAlignment="Stretch" AutomationProperties.Name="Warning source" />
+      <Button Name="ShowForm" Grid.Column="1" Content="Form" AutomationProperties.Name="Show warning in form" />
+      <Button Name="ShowRaw" Grid.Column="2" Content="Raw" AutomationProperties.Name="Show warning in raw text" />
+    </Grid>
+    <TextBlock Name="NavigationError" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+  </Grid>
 </UserControl>

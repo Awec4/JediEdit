@@ -3,6 +3,7 @@
              xmlns:views="clr-namespace:JediEdit.Views"
              x:Class="JediEdit.Views.EffectPlayer">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
+    <ScrollViewer Name="HeaderScroll" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="16,10" Spacing="5">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
         <TextBlock Text="Game renderer" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -18,14 +19,33 @@
         <TextBlock x:Name="Warnings" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" />
       </ScrollViewer>
     </StackPanel>
+    </ScrollViewer>
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
       <ScrollViewer Width="230" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding #ListToggle.IsChecked, TargetNullValue=False}">
-        <StackPanel Margin="16,0,12,8" Spacing="6">
-          <TextBlock Text="Primitives" FontWeight="SemiBold" />
-          <ItemsControl x:Name="Components">
+        <StackPanel>
+          <StackPanel Margin="16,0,12,6" Spacing="4">
+            <TextBlock Text="Spawn timeline" FontWeight="SemiBold" />
+            <WrapPanel ItemSpacing="4">
+              <Button Name="PreviousEvent" Content="Previous" AutomationProperties.Name="Previous effect event" IsEnabled="False" />
+              <Button Name="NextEvent" Content="Next" AutomationProperties.Name="Next effect event" IsEnabled="False" />
+            </WrapPanel>
+            <CheckBox Name="Guides" Content="Guides when paused" ToolTip.Tip="Origins, directions, trajectories, hit normals, traces and light radii" />
+            <TextBlock Name="Counts" TextWrapping="Wrap" FontSize="11" />
+            <TextBlock Name="Interval" TextWrapping="Wrap" FontSize="11" />
+            <TextBlock Name="EventDetails" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+          <Expander Name="SpawnInspector" Header="Spawn details" Margin="12,0" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="5">
+              <ComboBox Name="Descendants" HorizontalAlignment="Stretch" AutomationProperties.Name="Spawn and child triggers" />
+              <Button Name="SelectWarning" Content="Select source warning" IsVisible="False" />
+              <SelectableTextBlock Name="SampleValues" TextWrapping="Wrap" FontSize="11" />
+            </StackPanel>
+          </Expander>
+          <ItemsControl x:Name="Components" Margin="16,0,12,8">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="views:EffectComponent">
                 <StackPanel Margin="0,0,0,4">
+                  <Border Height="3" Background="Gold" IsVisible="{Binding Selected}" />
                   <Grid ColumnDefinitions="*,Auto">
                     <CheckBox Content="{Binding Label}" IsChecked="{Binding IsShown}" IsEnabled="{Binding CanShow}"
                               AutomationProperties.HelpText="{Binding Note}"
@@ -34,6 +54,8 @@
                                   AutomationProperties.Name="{Binding SoloName}"
                                   ToolTip.Tip="Show only this primitive" />
                   </Grid>
+                  <views:EffectLane Height="16" Lane="{Binding Track}" />
+                  <TextBlock Text="{Binding Timing}" TextWrapping="Wrap" FontSize="11" />
                   <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" FontSize="11"
                              Foreground="{DynamicResource FgSecondary}" />
                 </StackPanel>
@@ -65,6 +87,17 @@
                   <NumericUpDown x:Name="GroundDistance" Minimum="0" Maximum="4096" Value="1" Increment="8" FormatString="0.##" MinWidth="120"
                                  AutomationProperties.Name="Height above the floor"
                                  ToolTip.Tip="Distance between the effect and the floor in game units" />
+                </StackPanel>
+                <StackPanel Spacing="4" IsEnabled="{Binding #Impacts.IsChecked, TargetNullValue=False}">
+                  <WrapPanel ItemSpacing="6">
+                    <TextBlock Text="Slope (°)" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="Slope" Minimum="-75" Maximum="75" Value="0" Increment="5" Width="100" AutomationProperties.Name="Slope in degrees" />
+                  </WrapPanel>
+                  <WrapPanel ItemSpacing="6">
+                    <CheckBox x:Name="Wall" Content="Wall" />
+                    <NumericUpDown x:Name="WallDistance" Minimum="0" Maximum="4096" Value="32" Increment="8" Width="110" AutomationProperties.Name="Wall distance" />
+                    <CheckBox x:Name="PointAtWall" Content="Aim at wall" IsEnabled="{Binding #Wall.IsChecked, TargetNullValue=False}" />
+                  </WrapPanel>
                 </StackPanel>
                 <CheckBox x:Name="PointDown" Content="Point at the floor" IsEnabled="{Binding #Impacts.IsChecked, TargetNullValue=False}"
                           ToolTip.Tip="Turn the effect around, for example to let a traced line hit the floor" />

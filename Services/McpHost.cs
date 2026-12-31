@@ -64,6 +64,8 @@ internal static class McpHost
             McpServerTool.Create(tools.FindReferences),
             McpServerTool.Create(tools.PreviewEdits),
             McpServerTool.Create(tools.Preview),
+            McpServerTool.Create(tools.InspectModel),
+            McpServerTool.Create(tools.ModelReport),
             McpServerTool.Create(tools.Describe),
             McpServerTool.Create(tools.Validate),
             McpServerTool.Create(tools.Save)

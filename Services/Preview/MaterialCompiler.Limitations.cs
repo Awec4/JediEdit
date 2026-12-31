@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using JediEdit.Models.Fa;
 
@@ -10,14 +11,27 @@ public static partial class MaterialCompiler
     private static string Describe(FaKeyValueToken directive) =>
         string.IsNullOrEmpty(directive.Value) ? directive.Key : $"{directive.Key} {directive.Value}";
 
-    private static void CheckMaterialInputs(FaBlockToken material, List<string> diagnostics)
+    private static Bulge[] CheckMaterialInputs(FaBlockToken material, List<string> diagnostics)
     {
+        var bulges = new List<Bulge>();
         foreach (var directive in material.Children.OfType<FaKeyValueToken>())
         {
             string name = Describe(directive);
             switch (directive.Key.ToLowerInvariant())
             {
-                case "deformvertexes" or "deformvertices" or "deform" or "tesssize":
+                case "deformvertexes" or "deformvertices" or "deform":
+                    var terms = directive.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    static bool Number(string text, out float result) =>
+                        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out result) && float.IsFinite(result);
+                    if (terms is [var type, var width, var height, var speed] &&
+                        type.Equals("bulge", StringComparison.OrdinalIgnoreCase) && Number(width, out var w) &&
+                        Number(height, out var h) && Number(speed, out var s))
+                    {
+                        bulges.Add(new(w, h, s));
+                        break;
+                    }
+                    goto case "tesssize";
+                case "tesssize":
                     diagnostics.Add($"Skipped {name}. Preview geometry remains undeformed.");
                     break;
                 case "surfaceparm" when directive.Value.Trim().ToLowerInvariant() is "sky" or "fog" or "portal" or "water":
@@ -27,6 +41,7 @@ public static partial class MaterialCompiler
                     break;
             }
         }
+        return bulges.ToArray();
     }
 
     /// <summary>The stage directives that only Rend2 reads, as spelled in the file.</summary>

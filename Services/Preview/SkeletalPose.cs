@@ -10,15 +10,25 @@ public sealed class SkeletalPose(GlaAnimation animation)
     private readonly GlaTransform[] _first = new GlaTransform[animation.Bones.Length];
     private readonly GlaTransform[] _second = new GlaTransform[animation.Bones.Length];
 
-    public void Evaluate(Md3Sample sample, Span<Matrix4x4> matrices)
+    private readonly bool[] _branch = new bool[animation.Bones.Length];
+    private GlaTransform[]? _upperFirst, _upperSecond;
+
+    public void Evaluate(Md3Sample sample, Span<Matrix4x4> matrices, int startBone = -1, Md3Sample secondary = default)
     {
         animation.Sample(sample.First, _first);
-        float t = sample.Fraction;
-        if (t != 0) animation.Sample(sample.Second, _second);
+        if (sample.Fraction != 0) animation.Sample(sample.Second, _second);
+        if ((uint)startBone < _branch.Length)
+        {
+            animation.Sample(secondary.First, _upperFirst ??= new GlaTransform[_branch.Length]);
+            if (secondary.Fraction != 0)
+                animation.Sample(secondary.Second, _upperSecond ??= new GlaTransform[_branch.Length]);
+        }
         foreach (int i in animation.ParentFirst)
         {
             var bone = animation.Bones[i];
-            var a = _first[i];
+            bool upper = _branch[i] = i == startBone || (bone.Parent >= 0 && _branch[bone.Parent]);
+            float t = upper ? secondary.Fraction : sample.Fraction;
+            var a = (upper ? _upperFirst! : _first)[i];
             Matrix4x4 local;
             if (t == 0)
             {
@@ -29,7 +39,7 @@ public sealed class SkeletalPose(GlaAnimation animation)
             {
                 // MDXA stores bind-corrected transforms. Recover the moving joint
                 // origin before blending, then remove the bind offset exactly once.
-                var b = _second[i];
+                var b = (upper ? _upperSecond! : _second)[i];
                 var pivot = bone.BindPose.Translation;
                 var from = Vector3.Transform(pivot, a.Rotation) + a.Translation;
                 var to = Vector3.Transform(pivot, b.Rotation) + b.Translation;

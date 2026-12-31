@@ -17,10 +17,14 @@ target_build: unknown
 integration: unknown  # standalone player, local replacement or FA class
 reference_player: unknown
 variants: [helmet_cape, hair_cape, helmet_only, hair_only]
-inputs: []           # file, source, allowed use, visible details
-assumptions: []
-tool_versions: []
-checks: []           # build, variant, pose, expected, observed, evidence
+inputs:
+  - file: reference.png
+    source: original drawing
+    allowed_use: adapt for testing
+    visible_details: helmet and cape
+assumptions: [back seam under cape]
+tool_versions: [unknown]
+checks: []
 last_verified_stage: none
 next_action: collect references
 ```
@@ -29,6 +33,40 @@ Resolve the game build, intended selection method and a working comparison
 player before rigging. A local replacement can change how an existing slot
 looks. A selectable Full Authentic (FA) class also needs the matching class
 and team setup. Record each target separately if supporting multiple modes.
+
+Run `dotnet JediEdit.dll --player-notes standalone.yaml class.yaml` for a
+read-only version 1 JSON report. Each file represents one build and integration
+mode. Use JSON or the simple YAML subset above with one scalar per field,
+plain scalar lists and flat records. Only `inputs` and `checks` use records.
+A list item such as `- note: boots are optional` under `assumptions` stays
+one string. Use string values for fields, including build numbers.
+In YAML, quote values such as `"team #1"` to keep the hash
+and the text after it. Duplicate keys are rejected. Save in UTF-8 or BOM-marked
+UTF-16. Each file can contain up to 1 MiB, 64 items per list and 4096 checks.
+A command can check up to 32 files and produce up to 4 MiB of JSON.
+Replace the empty checks list with entries like this one.
+
+```yaml
+checks:
+  - build: example_build
+    integration: standalone
+    variant: helmet_cape
+    pose: spawn
+    expected: helmet and cape visible
+    observed: helmet and cape visible
+    evidence: spawn.png
+    status: passed
+```
+
+Use `spawn`, `respawn`, `movement`, `weapon use`, `damage`, `death`,
+`distance` and `team changes` for every variant. Use `passed`, `failed` or
+`skipped`. Omit the status field to infer a pass from equal expected and
+observed values with evidence. An empty, non-string or unrecognized status
+requires review. The last matching check for the build, mode, variant
+and pose applies. An omitted check mode inherits the run's mode.
+Unknown builds and modes stay incomplete. The validator checks recorded
+fields, not the contents of evidence files. Exit codes are 0 for complete
+passing runs, 1 for incomplete or failed checks and 2 for invalid input.
 
 ## 1. Turn photos into a design brief
 

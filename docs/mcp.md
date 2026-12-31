@@ -97,8 +97,8 @@ same command and arguments. Do not commit a project file with your own paths.
 
 ### After connecting
 
-Restart the client or start a new session. It should list seven JediEdit tools,
-from `search_assets` to `save_pk3`. If it does not:
+Restart the client or start a new session. It should list nine JediEdit tools,
+including `inspect_model` and `model_report`. If any are missing, try these steps.
 
 - Run the command with its arguments in a terminal. It prints the reason if it
   cannot start, and otherwise waits for input. Press **Ctrl+C** to stop it.
@@ -196,6 +196,50 @@ Results include up to 50 distinct messages each in Errors, Warnings and
 Information. Each diagnostic message carries its stable code in parentheses
 after the location, such as `(JE3020)`; see
 [Diagnostic codes](diagnostic-codes.md). Only errors block export.
+
+## Player inspection
+
+Use the `id` of an exact GLM result from `search_assets`. Both tools are read-only.
+
+- `inspect_model` accepts `section` (default `surfaces`, also `joints`, `bolts`
+  or `influences`), a zero-based `level` and the source `surface` index for
+  influences. Indices identify duplicate names. Visibility uses the automatic
+  skin. Check `skinWarning` for skipped mappings or a fallback to embedded
+  materials after a failed skin load. Surfaces and influences work without a GLA. Joint origins use the
+  bind pose and bolts use the first animation frame.
+  `limit` defaults to 30 and accepts 1–100. Pass `nextPage` as `page` with
+  the same selection until it is null. A stale page requires a fresh inspection.
+  Both tools verify the selected source and resolved dependencies. Restart
+  the server and search again if one of those catalog sources changed.
+- `model_report` validates all GLM levels and the referenced GLA. It also
+  checks hand bolts, visible and hidden surface counts, potential overlaps,
+  portraits and material texture references. The report lists embedded
+  materials and each distinct loose or archived skin in the model's own
+  directory. A missing automatic skin adds no entry. Set `renderer` to `Classic`
+  (default), `Rend2` or `Vulkan`. Rend2 checks explicit normal, specular and
+  packed map references on lit stages. Maps discovered by suffix are optional.
+  Use `binaryOnly` to skip package checks. Version 1 JSON includes `hasErrors`, `total`,
+  `truncated` and `issues`. Each issue carries a stable code, severity,
+  member, field, byte offset when known, expected value and observation.
+  Reports include at most 100 issues and 32 skin summaries. Both tools
+  limit responses to 16,384 characters.
+
+For the same report on the winning model in a saved profile or a single
+archive, run one of these commands.
+
+```sh
+dotnet JediEdit.dll --model-report "My profile" models/players/demo/model.glm
+dotnet JediEdit.dll --model-report demo.pk3 models/players/demo/model.glm --binary-only
+dotnet JediEdit.dll --model-report demo.pk3 models/players/demo/model.glm --game mb2 --renderer rend2
+```
+
+The CLI uses the saved profile’s game or detects it from the archive folder.
+Override it with `--game ja|mb2|swgl`. The default renderer is Classic.
+An incomplete profile fails before choosing a winning model. A source ending
+in `.pk3` must exist. Model paths may start with `/` or `./`. The CLI checks
+the stamps of the model and resolved dependencies before publishing a report.
+Exit codes are 0 for success including warnings, 1 for validation errors and
+2 for input or invocation failures. The commands do not require a graphics device.
 
 ## Dependency checks
 

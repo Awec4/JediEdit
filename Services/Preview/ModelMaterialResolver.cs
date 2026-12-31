@@ -13,21 +13,24 @@ public static class ModelMaterialResolver
 {
     // Capture winning blocks, including in-memory edits, before loading images off the UI thread.
     public static Task<ModelPreviewScene> PrepareAsync(ModelPreviewScene scene, GameProfile profile,
-        CancellationToken cancellation = default, GameRenderer target = GameRenderer.Classic)
+        CancellationToken cancellation = default, GameRenderer target = GameRenderer.Classic,
+        IReadOnlySet<int>? selected = null, CompiledMaterial? replacement = null)
     {
         var replaced = new List<string>();
-        var materials = new Dictionary<string, CompiledMaterial>(StringComparer.OrdinalIgnoreCase);
+        if (replacement != null && selected != null)
+            scene = scene.OverrideShader(selected, replacement.Name);
+        var materials = new Dictionary<string, (CompiledMaterial Material, string Source)>(StringComparer.OrdinalIgnoreCase);
         foreach (var surface in scene.Surfaces)
         {
             cancellation.ThrowIfCancellationRequested();
             if (materials.ContainsKey(surface.Shader)) continue;
             var (material, entry) = Compile(profile, surface.Shader, target);
             if (entry?.Extension == ".mtr") replaced.Add($"{entry.BlockPath} from {ShaderResolver.Describe(entry.File)}");
-            materials.Add(surface.Shader, material);
+            materials.Add(surface.Shader, (material, entry == null ? "image" : ShaderResolver.Describe(entry.File)));
         }
         if (replaced.Count > 0)
             scene = scene with { Summary = $"{scene.Summary}{Environment.NewLine}Rend2 materials: {string.Join(", ", replaced)}" };
-        return Task.Run(() => Prepare(scene, materials, profile.Textures, cancellation), cancellation);
+        return Task.Run(() => Prepare(scene, materials, profile.Textures, cancellation, selected, replacement), cancellation);
     }
 
     /// <summary>The material of a model surface, or its name as an image. Call on the UI thread.</summary>
@@ -57,8 +60,23 @@ public static class ModelMaterialResolver
     internal static GameEntry? Find(GameProfile profile, string name, GameRenderer renderer) =>
         profile.Shaders.ResolveReference(name, renderer);
 
+    internal static void Invalidate(ModelPreviewScene scene, TextureLoader textures)
+    {
+        var images = new HashSet<TextureImage>(ReferenceEqualityComparer.Instance);
+        foreach (var batch in scene.Batches.Span)
+        foreach (var pass in batch.Material.Passes.Span)
+        {
+            images.Add(pass.Image);
+            foreach (var frame in pass.Frames.Span) images.Add(frame);
+            if (pass.Lighting?.Normal is { } normal) images.Add(normal);
+            if (pass.Lighting?.Specular is { } specular) images.Add(specular);
+        }
+        textures.Invalidate(images);
+    }
+
     private static ModelPreviewScene Prepare(ModelPreviewScene scene,
-        Dictionary<string, CompiledMaterial> materials, TextureLoader textures, CancellationToken cancellation)
+        Dictionary<string, (CompiledMaterial Material, string Source)> materials, TextureLoader textures, CancellationToken cancellation,
+        IReadOnlySet<int>? selected, CompiledMaterial? replacement)
     {
         var budget = new MaterialCompiler.TextureBudget();
         var prepared = new Dictionary<string, PreparedMaterial>(StringComparer.OrdinalIgnoreCase);
@@ -70,11 +88,17 @@ public static class ModelMaterialResolver
         foreach (var surface in scene.Surfaces)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (!prepared.TryGetValue(surface.Shader, out var material))
+            bool applied = replacement != null && selected?.Contains(surface.Index) == true;
+            string key = applied ? "\0override" : surface.Shader;
+            if (!prepared.TryGetValue(key, out var material))
             {
-                var compiled = materials[surface.Shader];
-                material = MaterialCompiler.Prepare(compiled, textures, cancellation, budget);
-                prepared.Add(surface.Shader, material);
+                var (compiled, source) = applied ? (replacement!, "override") : materials[surface.Shader];
+                material = MaterialCompiler.Prepare(compiled, textures, cancellation, budget) with
+                {
+                    SourceDetails = source + Environment.NewLine + string.Join(Environment.NewLine,
+                        compiled.Passes.SelectMany(p => p.TexturePaths()).Distinct(StringComparer.OrdinalIgnoreCase).Select(Describe))
+                };
+                prepared.Add(key, material);
                 string prefix = surface.Shader.Length == 0 ? surface.Name : $"{surface.Name} · {surface.Shader}";
                 foreach (var pass in material.Passes.Span)
                     if (pass.Lighting is { } lighting && (lighting.Normal != null || lighting.Specular != null))
@@ -83,18 +107,34 @@ public static class ModelMaterialResolver
                 foreach (var pass in material.Passes.Span)
                     if (pass.Diagnostic != null)
                         warnings.Add($"{prefix} · Stage {pass.Definition.Stage} · {pass.Diagnostic}");
-                if (compiled.Passes.Any(p => p.Animation != null || p.RgbWave != null ||
-                        p.AlphaWave != null || !p.Modifiers.IsEmpty) && compiled.Duration > duration)
+                if ((!compiled.Bulges.IsEmpty || compiled.Passes.Any(p => p.Animation != null || p.RgbWave != null ||
+                        p.AlphaWave != null || !p.Modifiers.IsEmpty)) && compiled.Duration > duration)
                     duration = compiled.Duration;
             }
-            batches.Add(new(surface.First, surface.Count, material));
+            batches.Add(new(surface.First, surface.Count, material) { Owner = surface.Owner });
         }
-        if (scene.BladeRange is { Count: > 0 } blades)
+        string Describe(string path)
         {
+            cancellation.ThrowIfCancellationRequested();
+            if (path.StartsWith('$')) return path;
+            try
+            {
+                if (textures.Resolve(path) is { } asset) return $"{asset.EntryName} · {asset.ArchivePath ?? asset.LoosePath}";
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or InvalidDataException or UnauthorizedAccessException) { }
+            return $"{path} · missing";
+        }
+
+        AddBlades(scene, 0, 0);
+        foreach (var item in scene.Items) AddBlades(item.Child, item.First, item.Id);
+
+        void AddBlades(ModelPreviewScene model, int offset, int owner)
+        {
+            if (model.BladeRange is not { Count: > 0 } blades) return;
             var pass = new MaterialPass(1, "$whiteimage", TextureAddress.Repeat, TextureUsage.SrgbColor)
                 { Rgb = ColourSource.Vertex, Glow = true };
             var material = new CompiledMaterial("Saber blades", [pass], [], VisibleFaces.Both);
-            batches.Add(new(blades.First, blades.Count, MaterialCompiler.Prepare(material, textures, cancellation, budget)));
+            batches.Add(new(offset + blades.First, blades.Count, MaterialCompiler.Prepare(material, textures, cancellation, budget)) { Owner = owner });
         }
         // Draw opaque surfaces first so translucent passes can depth-test against the whole model.
         return scene with

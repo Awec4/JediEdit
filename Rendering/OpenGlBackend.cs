@@ -90,8 +90,10 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
                     {{pixel}} = vec4(sum * blur.z, 0.0);
                     return;
                 }
-                vec2 uv = mode == 2 ? fract(coords) : coords;
-                vec4 c = {{sample}}(imageMap, uv) * tint;
+                vec2 uv = (mode == 2 || mode == 5) ? fract(coords) : coords;
+                vec4 c = {{sample}}(imageMap, uv);
+                if (mode >= 4) c.rgb = vec3(1.0);
+                c *= tint;
                 if (rgbSource == {{(int)ColourSource.Vertex}}) c.rgb *= paint.rgb;
                 if (rgbSource == {{(int)ColourSource.InverseVertex}}) c.rgb *= 1.0 - paint.rgb;
                 if (alphaSource == {{(int)ColourSource.Vertex}}) c.a *= paint.a;
@@ -176,6 +178,12 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         SetFaces(frame.Material.Faces);
         gl.DepthFunc(GL_LESS);
         gl.DepthMask(1);
+        if (_drawing.Picmip != frame.Drawing.Picmip)
+        {
+            foreach (var texture in _textures.Values) gl.DeleteTexture(texture);
+            _textures.Clear();
+        }
+        _drawing = frame.Drawing;
         var bg = frame.Background;
         gl.ClearColor(bg.X, bg.Y, bg.Z, bg.W);
         gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -193,7 +201,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         PrepareLighting(frame);
         if (frame.Material.Surface != null || !frame.Material.Batches.IsEmpty)
         {
-            if (DrawMaterials(frame, false)) DrawGlow(frame);
+            if (_drawing.Glow == GlowDisplay.Mask) DrawMaterials(frame, true);
+            else if (DrawMaterials(frame, false) && _drawing.Glow != GlowDisplay.Off) DrawGlow(frame);
             // Keep destination alpha available for blending, then present an opaque Avalonia surface.
             _colorMask(0, 0, 0, 1);
             gl.Clear(GL_COLOR_BUFFER_BIT);
@@ -248,6 +257,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         return glow;
     }
 
+    private PreviewDrawing _drawing;
+
     private void DrawPasses(in PreviewFrame frame, PreparedMaterial surface, bool glowMask, int first, int count,
         bool clockwise, TimeSpan time)
     {
@@ -267,9 +278,11 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             // Non-emitting layers still occlude. A multiply layer attenuates the existing mask.
             if (glowMask && !pass.EmitsGlow(sample.Image) && pass.Definition.Blend != BlendMode.Filter)
                 sample = sample with { Tint = new Vector4(0, 0, 0, sample.Tint.W) };
+            if (!glowMask && _drawing.Compensate && _drawing.Glow != GlowDisplay.Off && pass.EmitsGlow(sample.Image))
+                sample = sample with { Tint = sample.Tint * new Vector4(.6f, .6f, .6f, 1) };
             var lighting = _lightingReady ? pass.Lighting : null;
             if (lighting != null) gl.UseProgram(_litProgram);
-            BindPass(pass.Definition, sample, lighting != null ? _litUniforms : _uniforms);
+            BindPass(_drawing.Inspect(pass.Definition), sample, lighting != null ? _litUniforms : _uniforms);
             if (lighting != null) BindLighting(lighting, pass.Definition.Address, first, clockwise);
             gl.DrawArrays(GL_TRIANGLES, 0, mesh.Length);
             if (lighting != null) UnbindLighting();
@@ -351,7 +364,8 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
         gl.Uniform1i(uniforms.Alpha, (int)state.Alpha);
         gl.Uniform1i(uniforms.Test, (int)state.AlphaTest);
         _uniform4f(uniforms.Tint, sample.Tint.X, sample.Tint.Y, sample.Tint.Z, sample.Tint.W);
-        gl.Uniform1i(uniforms.Mode, BindTexture(sample.Image, state.Address) ? 2 : 1);
+        int mode = BindTexture(sample.Image, state.Address) ? 2 : 1;
+        gl.Uniform1i(uniforms.Mode, _drawing.White ? mode + 3 : mode);
     }
 
     /// <summary>Returns true when the shader has to wrap the coordinates itself.</summary>
@@ -367,26 +381,30 @@ internal sealed partial class OpenGlBackend(GlInterface gl, GlVersion version) :
             if (image.Width <= 0 || image.Height <= 0 ||
                 checked(image.Width * image.Height * 4) != image.Rgba.Length)
                 throw new InvalidOperationException("Invalid preview image dimensions.");
-            if (!MemoryMarshal.TryGetArray(image.Rgba, out var bytes)) bytes = image.Rgba.ToArray();
+            var reduced = PreviewDrawing.Reduce(image, _drawing.Picmip);
+            if (!MemoryMarshal.TryGetArray(reduced.Rgba, out var bytes)) bytes = reduced.Rgba.ToArray();
             var pin = GCHandle.Alloc(bytes.Array, GCHandleType.Pinned);
             try
             {
-                gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.Width, image.Height, 0,
+                gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, reduced.Width, reduced.Height, 0,
                     GL_RGBA, GL_UNSIGNED_BYTE, pin.AddrOfPinnedObject() + bytes.Offset);
             }
             finally
             {
                 pin.Free();
             }
-            gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         }
 
+        const int nearest = 0x2600;
+        int filter = _drawing.Nearest ? nearest : GL_LINEAR;
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         const int repeat = 0x2901;
         bool wrap = mode == TextureAddress.Repeat;
         // GLES 2 requires clamp-to-edge on non-power-of-two textures.
         bool emulate = wrap && version.Type == GlProfileType.OpenGLES && version.Major < 3 &&
-            (!int.IsPow2(image.Width) || !int.IsPow2(image.Height));
+            (!int.IsPow2(Math.Max(1, image.Width >> _drawing.Picmip)) ||
+             !int.IsPow2(Math.Max(1, image.Height >> _drawing.Picmip)));
         int address = wrap && !emulate ? repeat : GL_CLAMP_TO_EDGE;
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, address);
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, address);

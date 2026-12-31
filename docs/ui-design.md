@@ -176,13 +176,13 @@ The editor uses OpenGL. Keep approximations and missing resources visible.
 - **Models** — Search MD3 or GLM paths, choose appearance and skin, reset
   the camera and use equipment, tags, effects or animation controls where
   supported. **Browse models** switches away from a material or effect.
-- **Materials** — Inspect a shape, isolate a stage with Solo, toggle Glow,
+- **Materials** — Inspect a shape, mute passes, stop at a stage, use Solo, toggle Glow,
   tile UVs or rotate the shape. Preview Glow affects display only. The
   stage's Form checkbox edits the source.
-- **Effects** — Inspect primitives, toggle visibility or Solo and adjust
+- **Effects** — Inspect primitives, step through spawns, toggle visibility or Solo and adjust
   playback, repeat, floor, impacts and seed. These leave source data intact.
-- **Open in window** follows effects and materials while editing. Other
-  selections leave the last preview open. **Pin** holds the current preview
+- **Open in window** follows effects, materials and models while editing.
+  The model viewport moves with its controls. **Pin** holds the current preview
   until released or the profile changes.
 
 ### Dialogs

@@ -167,6 +167,9 @@ public sealed partial class AssetBrowserDialog : Window
         else if (target.Kind == AssetEditorKind.Inspector) await InspectAsync();
     }
 
+    private async void OnValidateModel(object? sender, RoutedEventArgs e) =>
+        await RunAsync("Validating model…", async token => Browser.Status = await Browser.ValidateModelAsync(token));
+
     private async void OnEditModel(object? sender, RoutedEventArgs e)
     {
         if (!Browser.CanEditModel) return;

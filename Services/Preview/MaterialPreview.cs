@@ -7,7 +7,10 @@ namespace JediEdit.Services.Preview;
 
 /// <summary>The definition one game renderer uses. <paramref name="IsSelected"/> is false when it differs from
 /// the definition being edited.</summary>
-public sealed record MaterialVersion(CompiledMaterial Material, string Source, string Note, bool IsSelected);
+public sealed record MaterialVersion(CompiledMaterial Material, string Source, string Note, bool IsSelected)
+{
+    internal PreviewWarning[] Stages { get; init; } = [];
+}
 
 /// <summary>The row a preview was made from, so that a player can tell a refresh from another choice.</summary>
 public sealed record PreviewSource(GameFile File, string? BlockPath, int BlockIndex);
@@ -49,15 +52,16 @@ public readonly record struct MaterialPreview(CompiledMaterial Material, Texture
         var compiled = MaterialCompiler.Compile(other, target: target);
         return compiled.Passes.Count == 0
             ? Selected($"The definition in {ShaderResolver.Describe(used.File)} has no supported stages. Showing the selected one.")
-            : new(compiled, ShaderResolver.Describe(used.File), "", false);
+            : new(compiled, ShaderResolver.Describe(used.File), "", false) { Stages = PreviewWarning.Stages(used.File, other, compiled) };
 
         MaterialVersion Selected(string note)
         {
             // Keep the instance when nothing changes, so switching renderers does not reload the images.
             var version = rend2 ? MaterialCompiler.Compile(block, target: target) : material;
-            if (version.Passes.All(p => p.Lighting == null) && version.Diagnostics.SequenceEqual(material.Diagnostics))
+            if (version.Passes.Count == material.Passes.Count && version.Passes.All(p => p.Lighting == null) &&
+                version.Diagnostics.SequenceEqual(material.Diagnostics))
                 version = material;
-            return new(version, ShaderResolver.Describe(file), note, true);
+            return new(version, ShaderResolver.Describe(file), note, true) { Stages = PreviewWarning.Stages(file, block, version) };
         }
     }
 }

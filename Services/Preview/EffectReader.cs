@@ -19,7 +19,9 @@ public static partial class EffectReader
     private const int MaxFlags = 7;
     private const int MaxTransitionFlags = 4;
 
-    public static EffectDefinition Read(FaDocument document)
+    public static EffectDefinition Read(FaDocument document) => Read(document, null);
+
+    internal static EffectDefinition Read(FaDocument document, Models.Game.GameFile? file)
     {
         // The game only looks at the first key outside the primitives.
         var (key, value) = Pairs(document.Tokens).FirstOrDefault();
@@ -28,7 +30,10 @@ public static partial class EffectReader
             .Select(block => (Block: block, Type: TypeOf(block.Key)))
             .Where(p => p.Type != null)
             .Take(MaxPrimitives)
-            .Select((p, i) => ReadPrimitive(p.Block, p.Type!.Value, i + 1));
+            .Select((p, i) => ReadPrimitive(p.Block, p.Type!.Value, i + 1) with
+            {
+                SourceFile = file, SourceBlock = file == null ? null : p.Block
+            });
         return new(repeat, [.. primitives]);
     }
 
@@ -67,8 +72,8 @@ public static partial class EffectReader
                     ? p with { Bounce = bounce, Flags = p.Flags | EffectFlags.UsePhysics } : p,
                 "min" => Vector(value) is { } min
                     ? p with { Min = min.First, Flags = p.Flags | EffectFlags.UsePhysics | EffectFlags.UseBBox } : p,
-                "max" => Vector(value) != null
-                    ? p with { Flags = p.Flags | EffectFlags.UsePhysics | EffectFlags.UseBBox } : p,
+                "max" => Vector(value) is { } max
+                    ? p with { Max = max.First, Flags = p.Flags | EffectFlags.UsePhysics | EffectFlags.UseBBox } : p,
                 // Several lines add up.
                 "flags" or "flag" => p with { Flags = p.Flags | Flags<EffectFlags>(value, MaxFlags).Aggregate(EffectFlags.None, (a, b) => a | b) },
                 "spawnflags" or "spawnflag" => p with
