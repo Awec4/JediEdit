@@ -9,7 +9,7 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 12 Ready tasks are listed here. None has a prerequisite task.
+All 11 Ready tasks are listed here. None has a prerequisite task.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -44,7 +44,6 @@ Completed duplicate review work is recorded in the editor plan under
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-05](plans/asset-authoring.md#asset-05-image-and-sound-checks) | M | Flag images and sounds that the game's loader would reject, without blocking export. |
 | [ASSET-06](plans/asset-authoring.md#asset-06-files-used-by-a-map) | M | Show the teams and classes a map uses, for both team formats. |
 | [ASSET-07](plans/asset-authoring.md#asset-07-map-entity-picker) | M | Suggest map entity names for `.siege` targets. |
 | [ASSET-08](plans/asset-authoring.md#asset-08-image-view) | S | Show images in the inspector. |

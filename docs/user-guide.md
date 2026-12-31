@@ -323,6 +323,27 @@ Use **Browse PK3…** or **Browse loose file…** to open a file just for this
 session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
 
+The browser checks image and sound headers in the background. Choose **Check
+format only** to show warnings, then select a row to see which OpenJK rule
+applies. A preview can work even when the game would reject the file. The
+check uses the destination path. Staging a replacement clears this filter to
+keep the edited row selected and checks the replacement under its game name.
+
+- Use `.jpg` for JPEG images. OpenJK has no `.jpeg` loader. For compressed type 10
+  TGA images, save rows left to right and bottom to top. PNG images need RGB
+  or RGBA color and power-of-two dimensions.
+- JediEdit treats WAV and MP3 files under `music/` as music. Use stereo MP3 at
+  44,100 Hz or stereo PCM WAV at 22,050 Hz. WAV music needs the standard
+  16-byte format block immediately followed by a nonempty data chunk. Extra
+  metadata before either block can prevent playback.
+- Elsewhere, sound effects need mono PCM WAV or 44,100 Hz MP3. WAV effects can
+  include extra chunks. MP3 effects can be mono or stereo.
+
+Warnings never prevent export, replacement or saving. The check reads at most
+64 KiB per file and skips unreadable data or headers beyond that limit. A
+file without a warning can still fail to load. Closing the browser cancels
+outstanding checks.
+
 Choose **Models**, **Effects** or **Shaders** in **All assets** to show a category
 filter. **Shaders** includes images and material files. A loaded shader file
 appears in every category represented by its declarations. Session-only sources

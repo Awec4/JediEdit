@@ -6,10 +6,12 @@
         Width="970" Height="710" MinWidth="760" MinHeight="550">
   <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="10">
     <Grid Name="Workspace" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="9">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
         <TextBlock Text="Profile and session assets" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Content="Browse PK3…" Click="OnArchive" />
-        <Button Grid.Column="2" Content="Browse loose file…" Click="OnLoose" />
+        <CheckBox Grid.Column="1" Content="Check format only" IsChecked="{Binding FormatOnly, Mode=TwoWay}"
+                  ToolTip.Tip="Show only images and sounds with OpenJK format warnings" />
+        <Button Grid.Column="2" Content="Browse PK3…" Click="OnArchive" />
+        <Button Grid.Column="3" Content="Browse loose file…" Click="OnLoose" />
       </Grid>
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
         <TextBox Name="Search" PlaceholderText="Filter by game path or source" AutomationProperties.Name="Filter assets"
@@ -33,7 +35,7 @@
           <Style Selector="ListBoxItem" x:DataType="vm:AssetRow">
             <Setter Property="Padding" Value="9,5" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleDescription}" />
           </Style>
         </ListBox.Styles>
         <ListBox.ItemTemplate>
@@ -42,7 +44,7 @@
               <TextBlock Text="{Binding GamePath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GamePath}" />
               <TextBlock Grid.Column="1" Text="{Binding Origin}" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding Member.Source}" />
               <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" />
-              <TextBlock Grid.Column="3" Text="{Binding State}" />
+              <TextBlock Grid.Column="3" Text="{Binding RowStatus}" />
             </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>

@@ -9,7 +9,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Editor improvements](editor-improvements.md) | Save form presets and create classes from existing entries |
 | [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
 | [Template editing](template-editing.md) | Override a bundled format safely |
-| [Asset authoring](asset-authoring.md) | Check images and sounds against game loader rules |
+| [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |

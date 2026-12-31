@@ -28,7 +28,7 @@ public sealed partial class AssetBrowserDialog : Window
             Browser.ApplyFilter();
             e.Handled = true;
         };
-        Closed += (_, _) => (DataContext as AssetBrowserViewModel)?.CancelFilter();
+        Closed += (_, _) => (DataContext as AssetBrowserViewModel)?.CancelBackgroundWork();
         Opened += async (_, _) =>
         {
             await RunAsync("Reading asset inventory…", async token =>

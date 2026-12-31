@@ -32,6 +32,18 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     /// <summary>Why the profile could not load this text member (AUD-07), if it knows.</summary>
     public string? LoadError { get; internal set; }
 
+    public string? FormatWarning { get; private set; }
+    public string RowStatus => FormatWarning == null ? State : $"{State}\nCheck format";
+    public string AccessibleDescription => FormatWarning == null ? Description : $"{Description}, Check format";
+
+    internal void SetFormatWarning(string message)
+    {
+        FormatWarning = message;
+        this.RaisePropertyChanged(nameof(RowStatus));
+        this.RaisePropertyChanged(nameof(AccessibleDescription));
+        this.RaisePropertyChanged(nameof(Details));
+    }
+
     public string State => Change == null && LoadError != null ? "Not loaded" : Change switch
     {
         null => IsRoot ? "Empty" : Priority,
@@ -63,6 +75,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             _ => " (replacement)"
         };
     public string Details => $"{Member.Source}  ·  {Priority}" +
+        (FormatWarning == null ? "" : $"\n{FormatWarning}") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
         $"\n{(file is FileReplacement input ? input.Path : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
@@ -71,12 +84,15 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     {
         _stagedText = null;
         Change = change;
+        FormatWarning = null;
         this.RaisePropertyChanged(nameof(GamePath));
         this.RaisePropertyChanged(nameof(SizeText));
         this.RaisePropertyChanged(nameof(IsNew));
         this.RaisePropertyChanged(nameof(Deleted));
         this.RaisePropertyChanged(nameof(Description));
         this.RaisePropertyChanged(nameof(State));
+        this.RaisePropertyChanged(nameof(RowStatus));
+        this.RaisePropertyChanged(nameof(AccessibleDescription));
         this.RaisePropertyChanged(nameof(Details));
     }
 
@@ -88,6 +104,8 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         this.RaisePropertyChanged(nameof(Priority));
         this.RaisePropertyChanged(nameof(Description));
         this.RaisePropertyChanged(nameof(State));
+        this.RaisePropertyChanged(nameof(RowStatus));
+        this.RaisePropertyChanged(nameof(AccessibleDescription));
         this.RaisePropertyChanged(nameof(Details));
     }
 }
@@ -226,7 +244,8 @@ public sealed partial class AssetBrowserViewModel(
         row.Member.GamePath.Contains(Filter, StringComparison.OrdinalIgnoreCase) ||
         row.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
-    private bool Visible(AssetRow row) => (!StagedOnly || row.Change != null) &&
+    private bool Visible(AssetRow row) => (!FormatOnly || row.FormatWarning != null) &&
+        (!StagedOnly || row.Change != null) &&
         (!row.IsRoot || !ChangesFor(row.Member.Source).Any()) && (Filter.Length == 0 || MatchesFilter(row));
 
     public void ApplyFilter()
@@ -268,7 +287,7 @@ public sealed partial class AssetBrowserViewModel(
         }, token);
         token.ThrowIfCancellationRequested();
         var existing = _all.Select(row => row.Member.Source).ToHashSet(ProfileSettings.PathComparer);
-        Add(source.ArchiveMembers.Concat(loose).Where(member => !existing.Contains(member.Source)));
+        Add(source.ArchiveMembers.Concat(loose).Where(member => !existing.Contains(member.Source)), token);
         int missing = source.LooseSources.Count - loose.Count;
         if (missing > 0) Status = $"{missing} loose files are unavailable.";
     }
@@ -310,7 +329,8 @@ public sealed partial class AssetBrowserViewModel(
         AssetType = AllTypes;
         Filter = "";
         StagedOnly = false;
-        Add(items);
+        FormatOnly = false;
+        Add(items, token);
         Selected = Rows.FirstOrDefault(r => ProfileSettings.PathComparer.Equals(r.Member.Source, path));
         Status = Selected?.IsRoot == true ? "Empty PK3. Choose Add file to begin." :
             $"Opened {items.Count(m => !m.IsDirectory):N0} assets for this session.";
@@ -336,9 +356,10 @@ public sealed partial class AssetBrowserViewModel(
         }
     }
 
-    private void Add(IEnumerable<AssetMember> members)
+    private void Add(IEnumerable<AssetMember> members, CancellationToken token)
     {
         LearnLoadErrors();
+        int first = _all.Count;
         foreach (var member in members)
         {
             if (!member.IsDirectory)
@@ -355,6 +376,7 @@ public sealed partial class AssetBrowserViewModel(
                 _directories[member.Source] = paths = [];
             paths.Add(member.GamePath);
         }
+        CheckFormats(_all.Skip(first), token);
         RefreshInventory();
     }
 
@@ -484,7 +506,10 @@ public sealed partial class AssetBrowserViewModel(
         bool added = change.IsNew && !row.IsNew;
         bool structural = added || change.Destination != row.GamePath;
         ResetCategoryCaches();
+        // Keep a corrected replacement selected so it can still be reviewed and saved.
+        if (FormatOnly) FormatOnly = false;
         row.SetChange(change);
+        CheckFormats([row]);
         if (added) _all.Add(row);
         if (_staged.Add(row) && _staged.Count == 1) this.RaisePropertyChanged(nameof(HasChanges));
         // A staged shader edit can remove the last declaration matching the filter.
@@ -685,12 +710,18 @@ public sealed partial class AssetBrowserViewModel(
 
     private void ClearChanges(IEnumerable<AssetRow> rows)
     {
+        var restored = new List<AssetRow>();
         foreach (var row in rows)
         {
             if (row.IsNew) _all.Remove(row);
-            else row.SetChange(null);
+            else
+            {
+                row.SetChange(null);
+                restored.Add(row);
+            }
             _staged.Remove(row);
         }
+        CheckFormats(restored);
         if (!HasChanges) this.RaisePropertyChanged(nameof(HasChanges));
         RefreshInventory();
     }

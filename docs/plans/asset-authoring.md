@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-ASSET-01 to ASSET-04 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
+ASSET-01 to ASSET-05 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
 
 Task details were checked on 28 December 2026 by reading the code at `fee6d51` and
 OpenJK's public multiplayer source. Loader rules are OpenJK's. MBII and SWGL may differ and
@@ -119,7 +119,7 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ASSET-04 | Done | M | — | Suggest assets from the whole game folder, not only from opened files. Compare both modes for the same assets. See [details](#asset-04-game-folder-suggestions). |
-| ASSET-05 | Ready | M | — | Flag images and sounds that the game's loader would reject, without blocking export. See [details](#asset-05-image-and-sound-checks). |
+| ASSET-05 | Done | M | — | Flag images and sounds that the game's loader would reject, without blocking export. See [details](#asset-05-image-and-sound-checks). |
 | ASSET-06 | Ready | M | — | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
 | ASSET-07 | Ready | M | — | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
 | ASSET-08 | Ready | S | — | Show images in the inspector. Verify each format, a staged replacement and unsupported input. See [details](#asset-08-image-view). |
@@ -150,26 +150,37 @@ check was performed. Reconsider a disk cache if a real scan takes over two secon
 
 ### ASSET-05 Image and sound checks
 
-OpenJK picks the loader by extension and does not look at the content first. JediEdit's own
-decoder is more tolerant, so a working preview does not prove that the game can load the file.
+Reopened and checked against the multiplayer loaders in OpenJK `e0d2d8e`.
+[AssetFormatCheck](../../Services/AssetFormatCheck.cs) uses the destination
+extension and at most 64 KiB of original or staged bytes. A header beyond that
+limit produces no warning. The game can try a sibling image with a different
+extension. The checker reports on the selected file alone.
 
-| Type | OpenJK accepts |
+| Type and OpenJK source | Header checks |
 | --- | --- |
-| TGA | Types 2, 3 and 10 without a palette. Type 10 must be stored bottom to top with 24 or 32 bits. Anything else stops with an error that ends the game session. |
-| PNG | 24-bit RGB or 32-bit RGBA, width and height each a power of two |
-| JPG | JPEG data |
-| BMP, PCX | No loader |
-| WAV | PCM. Sound effects must be mono. Music should be stereo at 22,050 Hz, otherwise the game prints a warning. |
-| MP3 | 44,100 Hz |
+| [TGA](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/rd-common/tr_image_tga.cpp#L88-L141) | No palette. First color map index 0, length 0 or 256, entry size 0 or 24. [Types 2 and 3](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/rd-common/tr_image_tga.cpp#L216-L258) both accept 8, 24 or 32 bits. Type 10 requires 24 or 32 bits with both origin flags clear (left to right, bottom to top). A format error can end the session. |
+| [PNG](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/rd-common/tr_image_png.cpp#L196-L226) | Power-of-two width and height, RGB or RGBA. Valid channel depths are 8 and 16 bits. OpenJK checks color type and assumes four bytes per pixel when reading rows. Passing the header check does not guarantee successful decoding of 16-bit channels. |
+| [JPG, JPEG, BMP, PCX](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/rd-common/tr_image_load.cpp#L88-L137) | Only `.jpg` registers the [JPEG loader](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/rd-common/tr_image_jpg.cpp#L115-L150). Check the JPEG signature. Flag `.jpeg`, `.bmp` and `.pcx` even if the preview works. |
+| [WAV effects](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_mem.cpp#L132-L186) | [Mono](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_mem.cpp#L902-L907) PCM. Search independently for `fmt ` and `data`, skipping padded chunks. |
+| [WAV music](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_dma.cpp#L4249-L4284) | PCM. The [chunk reader](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_dma.cpp#L3968-L3990) expects `fmt ` at offset 12 and a nonempty `data` chunk at offset 36. The game warns about music that is not stereo at 22,050 Hz. |
+| [MP3](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/mp3code/towave.c#L291-L306) | 44,100 Hz. [Music](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_dma.cpp#L4141-L4166) requires stereo. [Effects](https://github.com/JACoders/OpenJK/blob/e0d2d8ed1901bd274dfff43bfd8ec293e069714b/codemp/client/snd_mem.cpp#L776-L786) can use mono or stereo. |
 
-- [ ] Add a checker that takes a path and the start of a file and returns a message, or nothing. Read
-  at most 64 KiB per file. If the needed header lies beyond that, report nothing.
-- [ ] Treat files under `music/` as music and other sounds as effects.
-- [ ] Check in the background after the browser has loaded, with cancellation. Check staged replacements
-  too. Show "Check format" in the row's status, the message in its details, and offer a filter.
-- [ ] Name OpenJK as the source of the rule in the message. Never block export, replacement or saving.
-- [ ] Test each rule with a synthetic file, a wrong extension, an empty and a truncated file, a WAV
-  with extra chunks before `fmt`, and a replaced file.
+JediEdit treats WAV and MP3 files under `music/` as music and other sounds as
+effects. OpenJK chooses the playback path at runtime. JediEdit checks header
+fields without decoding samples, checking every frame or simulating playback.
+
+The [asset browser](../../ViewModels/AssetBrowserViewModel.Formats.cs) checks
+inventory and staged changes in the background. Closing cancels pending work.
+**Check format only** filters warnings. **Check format** appears alongside the
+existing row status, with the OpenJK rule in the details. Warnings leave export,
+replacement and saving available.
+
+**Evidence.** [AssetFormatCheckTests and keyboard checks](../../JediEdit.Tests/AssetFormatCheckTests.cs)
+passed all 14 focused tests after the source review. They cover the table above,
+empty and short data, missing and padded WAV chunks, ID3 tags, the read limit,
+duplicate archive names, cancellation, filtering, renaming a JPEG, moving a
+mono MP3 into `music/`, reverting and saving a flagged replacement. UI verification used
+headless Avalonia. No manual game compatibility check was performed.
 
 Excluded: converting files, and the game's renderer-specific size limits.
 

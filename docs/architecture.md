@@ -262,6 +262,15 @@ source, which the view shows in the asset browser.
 `AssetTarget.Choose` decides which editor an asset opens in. `AssetBrowserViewModel.Review` describes a save as
 data, including the projected winners, while `SaveService.PrepareAssets` still validates and writes it.
 
+`AssetBrowserViewModel.Formats` checks the inventory in the background, grouping
+members by source and reading each archive by index. `AssetFormatCheck` uses
+the destination extension and up to 64 KiB of the original or staged bytes.
+The [OpenJK loader rules](plans/asset-authoring.md#asset-05-image-and-sound-checks)
+distinguish WAV music's fixed chunk positions from the effect loader's chunk
+search. The destination path selects the music rules for WAV and MP3.
+The browser discards stale results when an edit changes and cancels scans on
+close. These warnings are independent of save validation and the preview decoder.
+
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
 their own copy of each document. Outside occurrence navigation, changing the selection or leaving the tab cancels
 queued searches and stops workers between files. Completed scans survive cancellation.
