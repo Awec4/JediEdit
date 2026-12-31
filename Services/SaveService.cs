@@ -32,7 +32,7 @@ public sealed partial class SaveService
             return;
         }
 
-        WriteBytesAtomically(targetPath, file.ToBytes());
+        WriteNewCopy(targetPath, file.ToBytes());
     }
 
     public static bool IsOriginalPath(GameFile file, string targetPath) =>
@@ -176,6 +176,9 @@ public sealed partial class SaveService
         entry.Length == baseline.Length &&
         FileService.ReadEntryBytes(entry, baseline.Length).AsSpan().SequenceEqual(baseline);
 
+    internal static void WriteNewCopy(string targetPath, byte[] bytes)
+        => WriteAtomically(targetPath, false, temp => File.WriteAllBytes(temp, bytes));
+
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
 
@@ -292,10 +295,15 @@ public sealed partial class SaveService
         WriteArchive(source, target, new() { [source == null ? entryName : Normalize(entryName)] = replacement }, original);
     }
 
+    internal static void SaveMergedPackage(PackageMerge merge, string target, IReadOnlyDictionary<string, byte[]> assets,
+        CancellationToken token, IProgress<ArchiveProgress>? progress) =>
+        WriteArchive(merge.Source, target, new(assets, StringComparer.OrdinalIgnoreCase),
+            sourceStamp: merge.Stamp, token: token, progress: progress, merge: merge);
+
     private static void WriteArchive(string? sourcePk3Path, string targetPk3Path,
         Dictionary<string, byte[]> editedByPath, byte[]? originalModel = null,
         IReadOnlyDictionary<string, byte[]>? baselines = null, AssetStamp? sourceStamp = null,
-        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null)
+        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null, PackageMerge? merge = null)
     {
         token.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPk3Path);
@@ -314,6 +322,7 @@ public sealed partial class SaveService
                 {
                     stamp.Verify(sourcePk3Path);
                 }
+                merge?.Verify(source!, editedByPath.Keys, token);
                 if (source == null)
                 {
                     var model = editedByPath.Single();
@@ -333,7 +342,7 @@ public sealed partial class SaveService
                 // name (exact, case-only or slash variants). Refuse before writing any
                 // entry; the temp archive is discarded. Untouched duplicates beside an
                 // unrelated edit are copied byte for byte below.
-                if (source != null && editedByPath.Count > 0)
+                if (source != null && merge == null && editedByPath.Count > 0)
                 {
                     var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                     var firstNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -358,7 +367,8 @@ public sealed partial class SaveService
 
                 // Uncompressed total for progress (AUD-03): replacements count at
                 // their new length, everything else at the source length.
-                long total = 0;
+                long total = merge == null ? 0 : editedByPath
+                    .Where(pair => !merge.Replacements.Contains(pair.Key)).Sum(pair => (long)pair.Value.Length);
                 if (source != null)
                 {
                     foreach (var entry in source.Entries)
@@ -425,6 +435,18 @@ public sealed partial class SaveService
                         // the CRC does not cover. The temp archive is discarded.
                         CopyEntry(entry, output, token, Report);
                     }
+                }
+
+                if (merge != null)
+                {
+                    foreach (string path in missing)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        using var stream = target.Archive.CreateEntry(path).Open();
+                        stream.Write(editedByPath[path]);
+                        Report(editedByPath[path].Length);
+                    }
+                    missing.Clear();
                 }
 
                 // A cancel that landed with the last bytes is still honored here; once

@@ -231,7 +231,11 @@ keep edits byte-stable.
    files, or rebuilds a new pk3 with the selected edits from one source archive,
    refusing edits whose normalized member name is ambiguous. The close flow still
    groups all edits by source. For selected files across sources, the Save dialog
-   uses one reviewed `PackageBundle` snapshot for a new PK3 or a loose folder.
+   uses one reviewed `PackageBundle` snapshot for a new PK3, a merge or a loose folder.
+   `PackageMerge` checks the base directory and records replacements. The archive
+   writer rechecks the base stamp and path decisions before copying and appending.
+   `DestinationEditor` checks availability in advance. Atomic moves enforce
+   exclusive creation even if another process takes the name during the save.
    Folder export checks for collisions before writing each file atomically.
 
 ### Profile checks and diagnostic examples

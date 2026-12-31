@@ -4,6 +4,7 @@ using JediEdit.Services;
 
 namespace JediEdit.ViewModels;
 
-internal enum SaveMode { Package, Folder, Copy, Archive, Overwrite }
+internal enum SaveMode { Package, Folder, Copy, Archive, Overwrite, Merge }
 
-internal sealed record SaveRequest(SaveMode Mode, IReadOnlyList<GameFile> Files, PackageBundle? Preview);
+internal sealed record SaveRequest(SaveMode Mode, IReadOnlyList<GameFile> Files, PackageBundle? Preview,
+    string? Target = null, PackageMerge? Merge = null);

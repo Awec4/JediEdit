@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using System.Collections.Generic;
@@ -59,23 +60,35 @@ public static class InteractionHelper
         return files;
     }
 
+    internal static MainViewModel? FindEditor(TopLevel? owner)
+    {
+        while (owner != null)
+        {
+            if (owner.DataContext is MainViewModel editor) return editor;
+            owner = (owner as Window)?.Owner;
+        }
+        return null;
+    }
+
     public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3, TopLevel? owner = null)
     {
         var topLevel = owner ?? GetTopLevelProvider?.Invoke();
-        if (topLevel?.StorageProvider == null)
-        {
-            return null;
-        }
+        if (topLevel == null) return null;
+        string? folder = FindEditor(topLevel)?.ActiveProfileSettings?.LastExportFolder;
+        if (!Directory.Exists(folder)) folder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (topLevel is Window window)
+            return await DestinationEditor.ChooseAsync(window, title, folder, suggestedName, isPk3);
 
-        var options = new FilePickerSaveOptions
+        var provider = topLevel.StorageProvider;
+        var file = await provider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = title,
             SuggestedFileName = suggestedName,
+            SuggestedStartLocation = Directory.Exists(folder) ? await provider.TryGetFolderFromPathAsync(folder) : null,
+            DefaultExtension = isPk3 ? "pk3" : Path.GetExtension(suggestedName).TrimStart('.'),
             FileTypeChoices = isPk3 ? Pk3Filter : TextFilter
-        };
-
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(options);
-        return file?.Path.LocalPath;
+        });
+        return file?.TryGetLocalPath();
     }
 
     public static async Task<string?> PickFolderAsync(string title)

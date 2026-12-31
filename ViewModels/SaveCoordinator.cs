@@ -22,13 +22,14 @@ internal sealed class SaveCoordinator(
     Func<Func<Task>, bool, Task> runSave,
     Func<Task> refreshRows,
     Func<ArchiveSaveSession>? beginArchiveSave = null,
-    Action<ArchiveSaveSession, bool>? endArchiveSave = null)
+    Action<ArchiveSaveSession, bool>? endArchiveSave = null,
+    Action<string?>? rememberExportFolder = null)
 {
     private readonly SaveService _saveService = new();
 
     /// <summary>Saves a loose file as a copy, or a pk3 file into a new pk3 together with
     /// every other edited file from the same archive.</summary>
-    public async Task<string?> SaveAsync(GameFile file, IEnumerable<GameFile> profileFiles)
+    public async Task<string?> SaveAsync(GameFile file, IEnumerable<GameFile> profileFiles, string? destination = null)
     {
         List<GameFile> filesToWrite = file.LoosePath != null
             ? [file]
@@ -47,8 +48,8 @@ internal sealed class SaveCoordinator(
         }
 
         return file.LoosePath != null
-            ? await SaveLooseCopyAsync(file)
-            : await SaveNewPk3Async(file, filesToWrite.Where(f => f.HasPendingEdits).ToList());
+            ? await SaveLooseCopyAsync(file, destination)
+            : await SaveNewPk3Async(file, filesToWrite.Where(f => f.HasPendingEdits).ToList(), destination);
     }
 
     public async Task<string?> OverwriteAsync(GameFile file)
@@ -77,11 +78,11 @@ internal sealed class SaveCoordinator(
             SaveService.WriteAtomically(target, false, temp => File.WriteAllBytes(temp, bytes)), lockPanes: true);
     }
 
-    private async Task<string?> SaveLooseCopyAsync(GameFile file)
+    private async Task<string?> SaveLooseCopyAsync(GameFile file, string? destination)
     {
         // Loose files: "Save as copy" is the default flow (feature 12).
         string stem = Path.GetFileNameWithoutExtension(file.FileName);
-        string? target = await pickSaveTarget("Save as copy", $"{stem}_edited{file.Extension}", false);
+        string? target = destination ?? await pickSaveTarget("Save as copy", $"{stem}_edited{file.Extension}", false);
         if (target == null)
         {
             return null;
@@ -89,11 +90,12 @@ internal sealed class SaveCoordinator(
 
         if (SaveService.IsOriginalPath(file, target))
         {
+            if (destination != null) return null;
             return await ConfirmAndOverwriteAsync(file);
         }
 
         byte[] bytes = file.ToBytes();
-        return await WriteAsync(target, (_, _) => () => SaveService.WriteBytesAtomically(target, bytes))
+        return await WriteAsync(target, (_, _) => () => SaveService.WriteNewCopy(target, bytes))
             ? $"Saved copy: {target}"
             : null;
     }
@@ -107,35 +109,39 @@ internal sealed class SaveCoordinator(
             if (await ConfirmAndOverwriteAsync(file) == null) break;
             written++;
         }
-        return $"Overwritten {written} of {files.Count} files.";
+        return written == 0 ? null : $"Overwritten {written} of {files.Count} files.";
     }
 
-    internal async Task<string?> ExportFolderAsync(PackageBundle preview)
+    internal async Task<string?> ExportFolderAsync(PackageBundle preview, string? destination = null)
     {
         if (await RefuseUnsafeFilesAsync(preview.TextFiles) || !await ConfirmErrorsAsync(preview.TextFiles))
             return null;
-        string? folder = await InteractionHelper.PickFolderAsync("Export loose files into folder");
+        string? folder = destination ?? await InteractionHelper.PickFolderAsync("Export loose files into folder");
         if (folder == null) return null;
-        return await WriteAsync(folder, (_, _) => () => preview.SaveFolder(folder))
+        return await WriteAsync(folder, (_, _) => () => preview.SaveFolder(folder), exportFolder: folder)
             ? $"Exported {preview.Members.Count} loose file(s) to {folder}" : null;
     }
 
-    internal async Task<string?> ExportPackageAsync(PackageBundle preview)
+    internal async Task<string?> ExportPackageAsync(PackageBundle preview, string? destination = null, PackageMerge? merge = null)
     {
         if (await RefuseUnsafeFilesAsync(preview.TextFiles) || !await ConfirmErrorsAsync(preview.TextFiles))
             return null;
         string stem = Path.GetFileNameWithoutExtension(preview.TextFiles[0].FileName);
-        string? target = await pickSaveTarget("Export PK3", $"{stem}.pk3", true);
+        string? target = destination ?? await pickSaveTarget("Export PK3", $"{stem}.pk3", true);
         if (target == null) return null;
         if (!target.EndsWith(".pk3", StringComparison.OrdinalIgnoreCase)) target += ".pk3";
-        return await WriteAsync(target, (token, progress) => () => preview.Save(target, token, progress),
+        return await WriteAsync(target, (token, progress) => () =>
+        {
+            if (merge == null) preview.Save(target, token, progress);
+            else preview.SaveMerged(merge, target, token, progress);
+        },
             archiveSave: true) ? $"Exported new pk3: {target}" : null;
     }
 
     /// <summary>Writes the archive of <paramref name="file"/> with <paramref name="edits"/> applied.
     /// The selected file is not an edit unless it was changed: like every other clean member it
     /// is copied from the archive.</summary>
-    private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> edits)
+    private async Task<string?> SaveNewPk3Async(GameFile file, IReadOnlyList<GameFile> edits, string? destination)
     {
         // External changes since load: an edited member that changed on disk is refused
         // (saving would silently merge old edits over new content); a change elsewhere in
@@ -172,7 +178,7 @@ internal sealed class SaveCoordinator(
         }
 
         string sourceName = Path.GetFileNameWithoutExtension(file.SourcePk3Path!);
-        string? target = await pickSaveTarget("Save into new pk3", $"{sourceName}_edited.pk3", true);
+        string? target = destination ?? await pickSaveTarget("Save into new pk3", $"{sourceName}_edited.pk3", true);
         if (target == null)
         {
             return null;
@@ -207,7 +213,7 @@ internal sealed class SaveCoordinator(
         }
 
         // This changes the file's baseline, so nothing may edit it until the rows are refreshed.
-        return await WriteAsync(file.LoosePath!, (_, _) => () => _saveService.OverwriteLoose(file, original), refreshRows)
+        return await WriteAsync(file.LoosePath!, (_, _) => () => _saveService.OverwriteLoose(file, original), refreshRows, overwrite: true)
             ? $"Overwritten: {file.LoosePath}"
             : null;
     }
@@ -219,7 +225,8 @@ internal sealed class SaveCoordinator(
     /// <c>endArchiveSave</c> instead of a failure dialog.</summary>
     private async Task<bool> WriteAsync(string target,
         Func<CancellationToken, IProgress<ArchiveProgress>?, Action> prepare,
-        Func<Task>? afterwards = null, bool archiveSave = false, bool lockPanes = false)
+        Func<Task>? afterwards = null, bool archiveSave = false, bool lockPanes = false,
+        string? exportFolder = null, bool overwrite = false)
     {
         bool written = false;
         bool canceled = false;
@@ -255,6 +262,7 @@ internal sealed class SaveCoordinator(
             if (session != null) endArchiveSave?.Invoke(session, canceled);
         }
 
+        if (written && !overwrite) rememberExportFolder?.Invoke(exportFolder ?? Path.GetDirectoryName(target));
         return written;
     }
 

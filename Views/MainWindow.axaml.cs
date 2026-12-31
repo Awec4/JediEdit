@@ -21,7 +21,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         // Root the dialog provider here (window lifetime) instead of the Ribbon's
         // Loaded event: dialogs shown before the ribbon loaded silently no-oped.
-        InteractionHelper.GetTopLevelProvider = () => this;
+        InteractionHelper.GetTopLevelProvider = () => (Window?)OwnedWindows.OfType<PackageDialog>().FirstOrDefault() ?? this;
         Closing += OnClosing;
         // Bubbling lets the focused control handle a key first.
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
@@ -43,9 +43,8 @@ public partial class MainWindow : Window
 
         var focused = FocusManager?.GetFocusedElement();
         var dialog = new PackageDialog(vm, files);
-        if (await dialog.ShowDialog<SaveRequest?>(this) is { } request)
-            await vm.SaveFilesAsync(request);
-        else focused?.Focus();
+        await dialog.ShowDialog(this);
+        focused?.Focus();
     }
 
     private async void OnShortcut(object? sender, KeyEventArgs e)

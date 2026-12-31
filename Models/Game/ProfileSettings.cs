@@ -12,6 +12,7 @@ public sealed class ProfileSettings
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public GameKind Kind { get; set; } = GameKind.JA;
+    public string? LastExportFolder { get; set; }
     public string? GameDirectory { get; set; }
     public bool SuggestGameAssets { get; set; }
     public List<string> Pk3Paths { get; set; } = new();

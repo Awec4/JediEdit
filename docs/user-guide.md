@@ -1523,11 +1523,33 @@ with every edited file in the profile, even on other tabs or hidden by filters.
 **Restore selection** returns to the original list. Saving includes the field
 you are typing in.
 
+Set **Save in** directly or choose **Browse…** for a folder. JediEdit remembers
+the last successful export folder for each profile. For a single output, edit
+**File name** or use the first available suggestion (for example,
+`name_edited_2.pk3`). If your typed name is taken, choose the suggested
+alternative or enter another name. Names are checked without regard to case.
+Keep the suggested file extension. Until you choose or type a folder, the
+default follows the selected source if there is no remembered folder.
+A failed export keeps the Save window open.
+
 Choose **New PK3 · selected files** to combine files from different sources,
 or **Loose files in a folder** to write the same paths as separate files.
 Both show a preview. If two files have the same game path, deselect one.
 For loose exports choose a folder where none of the output files exist.
+Use **View conflicts…** to see which paths are blocked.
 Each file is written atomically. If a later write fails, earlier files remain.
+
+To put an override into a copy of an existing mod, choose **New PK3 · merge
+with base** and **Choose PK3…**. The base can be outside the profile.
+For example, select a class and choose the mod archive, then check the
+`ext_data/mb2/character/` path and filename. **Replace** means a matching
+path (ignoring case and slash direction) will use the previewed bytes in the
+new archive. **Add** means the path is new. Included dependencies follow the
+same rule. Check these labels before choosing **Create merged PK3**.
+Other members come from the base on disk. Neither the base nor the selected
+originals change. Repeated folder entries and unrelated names with trailing
+dots or spaces are preserved. Unsafe paths, duplicate files and file/folder
+conflicts block the merge, including collisions after trimming dots and spaces.
 
 **New PK3 · full source archive** is available for files from one archive.
 It copies all members, applying just the selected edits. **Single loose copy**
@@ -1541,8 +1563,9 @@ The checks cover every entry in each affected file.
 
 | Action | What gets written | Checks | If the source changed | What stays unsaved |
 | --- | --- | --- | --- | --- |
-| Save a loose copy | Current file, suggested as `name_edited.ext` | Text check | Uses the editor snapshot. Choosing the original path switches to Overwrite. | Original stays edited |
+| Save a loose copy | Current file, suggested as `name_edited.ext` | Text check | Uses the editor snapshot. Choosing the original path offers a switch to Overwrite. | Original stays edited |
 | **Overwrite** | Original loose file | Blocking text checks and explicit overwrite confirmation | Warns about changed, missing or unreadable originals. A further change before writing blocks the save. | Clears edits to this file |
+| Merge with base | A copy of the selected PK3 with previewed additions and replacements | Text checks and unique, safe paths | Recheck base size, modification time and replacement paths | All edits |
 | Full source archive | Entire source archive with selected edits applied | Text checks on the selected file and edits, unambiguous edited paths and checksums | Missing or changed edited members block saving. Confirm other changes to include them. Further changes during confirmation block saving. | All original edits |
 | Assets mixed save | Loose copy or new archive with staged changes and text edits | Review conflicts, replacement sources and text in its destination format | Reload changed sources before retrying | Text edits remain. Successful saves clear that source’s staging. |
 | Model editor **Save new PK3** | A new PK3 containing the source archive with the GLM replaced or, for a loose model, only the GLM under `models/` | Applied change, valid path and unique archived model | Changed or missing archived GLM blocks export. Other members come from disk. Loose models use the editor snapshot. | The model editor closes after export. Text edits stay unsaved. |
@@ -1559,12 +1582,13 @@ after changing it. **Include referenced dependencies from this profile** is off 
 default. It follows recognized links recursively and adds each whole file once,
 including other entries and their edits. Review sources, sizes and referring paths
 before sharing. Unresolved references stay external. The preview allows 512 MiB
-total and 64 MiB per binary asset. **Choose destination…** writes the reviewed bytes.
+total and 64 MiB per binary asset. The preserved base archive is outside these preview limits.
 
 - Saves write atomically (temp file, then move). A dialog explains any save that fails.
 - Copies and new pk3s are written in the background, and the status bar shows **Saving…**.
-  You can keep editing: the save contains the files as they were when it started. Closing
-  the window waits for the save to finish. While a new pk3 (or an Assets copy) is being
+  The Save window stays open with its controls locked during the write. It shows
+  progress and **Cancel save** for archives. Closing the main window waits for the
+  save to finish. While a new pk3 (or an Assets copy) is being
   written, the status bar shows uncompressed bytes written and a **Cancel save** button;
   canceling deletes the temporary file, keeps your edits and staged changes, and leaves a
   close request open. Once the finished file is being moved into place it can no longer be

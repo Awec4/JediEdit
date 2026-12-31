@@ -39,10 +39,13 @@ selection** returns to the grid selection. Choose the output in **Save as**.
 **Overwrite loose originals** asks for confirmation for each file.
 
 Use **Space** on the dependency checkbox and **Up/Down** in the preview to
-review the files. Choose **Choose destination…** to continue or **Escape**
-to cancel.
+review the files. For **New PK3 · merge with base**, use **Choose PK3…** and
+review the Add and Replace labels. Tab to **Save in** or **Browse…**, then
+**File name** for single outputs. If a name is taken, Tab to the suggested
+name and press **Space** to use it. Tab to the save action or press **Escape**
+to cancel before writing.
 
-While a pk3 save runs, the status bar shows the progress and a reachable
+While a pk3 save runs, the Save window and status bar show the progress and a reachable
 **Cancel save** button (operable by keyboard and pointer; it becomes unavailable
 once the finished file is being moved into place). Cancelling keeps your edits.
 The start, finish and a cancel are announced politely, not every progress step.

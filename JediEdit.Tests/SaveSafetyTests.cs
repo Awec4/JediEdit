@@ -291,6 +291,7 @@ public sealed class SaveSafetyTests : TempFolderTests
 
         Assert.Equal(text, File.ReadAllText(path));
         Assert.Contains("\"b\"", File.ReadAllText(copy));
+        Assert.Equal(_dir, session.Vm.ActiveProfileSettings!.LastExportFolder);
         Assert.True(session.File.HasPendingEdits);
         Assert.Equal("Unsaved changes", session.Vm.Form!.FileState);
     }
@@ -315,6 +316,93 @@ public sealed class SaveSafetyTests : TempFolderTests
         using var zip = ZipFile.OpenRead(pk3);
         using var reader = new StreamReader(zip.GetEntry($"ext_data/mb2/character/{name}.mbch")!.Open());
         return reader.ReadToEnd();
+    }
+
+    [Fact]
+    public async Task MergeAddsAndReplacesReviewedFilesWithoutChangingTheBase()
+    {
+        string source = WritePk3("one", "two");
+        using (var archive = ZipFile.Open(source, ZipArchiveMode.Update))
+        {
+            archive.CreateEntry("misc/");
+            archive.CreateEntry("misc/");
+            archive.CreateEntry("misc/old. /note.");
+        }
+        byte[] original = File.ReadAllBytes(source);
+        var session = await Open(Write("one.mbch", ClassText("loose")));
+        session.Vm.ApplyEditorText(ClassText("edited"));
+        var other = new GameFile(Encoding.UTF8.GetBytes(ClassText("new")), "extra.mbch", null, "extra.mbch", 0);
+        const string folder = "ext_data/mb2/character/";
+        var bundle = await session.Vm.PreviewPackageAsync(
+            [(session.File, folder + "ONE.mbch"), (other, folder + "extra.mbch")], false, TestContext.Current.CancellationToken);
+        var merge = PackageMerge.Preview(source, bundle, TestContext.Current.CancellationToken);
+        Assert.Equal(folder + "ONE.mbch", Assert.Single(merge.Replacements));
+        string target = Path.Combine(_dir, "merged.pk3");
+        Assert.True(await session.Vm.SaveFilesAsync(new(SaveMode.Merge, [session.File, other], bundle, target, merge)));
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(ClassText("edited"), ReadEntry(target, "one"));
+        Assert.Equal(ClassText("two"), ReadEntry(target, "two"));
+        Assert.Equal(ClassText("new"), ReadEntry(target, "extra"));
+        using (var output = ZipFile.OpenRead(target))
+        {
+            Assert.Equal(2, output.Entries.Count(e => e.FullName == "misc/"));
+            Assert.NotNull(output.GetEntry("misc/old. /note."));
+        }
+        Assert.True(session.File.HasPendingEdits);
+        Assert.Equal(_dir, session.Vm.ActiveProfileSettings!.LastExportFolder);
+        Assert.Throws<InvalidOperationException>(() => bundle.SaveMerged(merge, source, TestContext.Current.CancellationToken));
+        Assert.Equal(original, File.ReadAllBytes(source));
+    }
+
+    [Fact]
+    public async Task ExportPackageRemembersThePickedFolder()
+    {
+        var session = await Open(Write("one.mbch", ClassText("loose")), saveTarget: Path.Combine(_dir, "new.pk3"));
+        var bundle = await session.Vm.PreviewPackageAsync(session.File, "one.mbch", false, TestContext.Current.CancellationToken);
+        await session.Vm.ExportPackageAsync(bundle);
+        Assert.Equal(_dir, session.Vm.ActiveProfileSettings!.LastExportFolder);
+    }
+
+    [Theory]
+    [InlineData("one.mbch. ")]
+    [InlineData("one.mbch/")]
+    [InlineData("misc/..")]
+    [InlineData("../junk")]
+    public async Task MergeRejectsAliasesAndUnsafePaths(string name)
+    {
+        var session = await Open(Write("one.mbch", ClassText("loose")));
+        var bundle = await session.Vm.PreviewPackageAsync(session.File, "one.mbch", false, TestContext.Current.CancellationToken);
+        string source = WritePk3("other");
+        using (var archive = ZipFile.Open(source, ZipArchiveMode.Update)) archive.CreateEntry(name);
+        Assert.Throws<InvalidDataException>(() => PackageMerge.Preview(source, bundle, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task MergeRejectsAmbiguousOrChangedBasesAndDiscardsTemporaryOutput()
+    {
+        var session = await Open(Write("one.mbch", ClassText("loose")));
+        var bundle = await session.Vm.PreviewPackageAsync(session.File, "ext_data/mb2/character/one.mbch",
+            false, TestContext.Current.CancellationToken);
+        string source = WritePk3("one");
+        var merge = PackageMerge.Preview(source, bundle, TestContext.Current.CancellationToken);
+        using (var archive = ZipFile.Open(source, ZipArchiveMode.Update))
+            archive.CreateEntry("EXT_DATA/mb2/character/ONE.mbch");
+        string target = Path.Combine(_dir, "merged.pk3");
+        Assert.Throws<IOException>(() => bundle.SaveMerged(merge, target, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
+        Assert.Throws<InvalidDataException>(() => PackageMerge.Preview(source, bundle, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task LooseCopyRefusesAFileCreatedAfterTheDestinationCheck()
+    {
+        var session = await Open(Write("one.mbch", ClassText("one")));
+        string target = Write("copy.mbch", "keep");
+        Assert.False(await session.Vm.SaveFilesAsync(new(SaveMode.Copy, [session.File], null, target)));
+        Assert.Equal("keep", File.ReadAllText(target));
+        Assert.Single(session.Notices);
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
     }
 
     [Fact]
@@ -372,6 +460,7 @@ public sealed class SaveSafetyTests : TempFolderTests
         Assert.Single(session.Notices);
         Assert.Equal("keep", File.ReadAllText(target));
         Assert.DoesNotContain("Saved", session.Vm.StatusText);
+        Assert.Null(session.Vm.ActiveProfileSettings!.LastExportFolder);
         Assert.True(session.File.HasPendingEdits);
     }
 
@@ -480,6 +569,7 @@ public sealed class SaveSafetyTests : TempFolderTests
 
         Assert.Contains(target, Assert.Single(session.Notices));
         Assert.DoesNotContain("Saved", session.Vm.StatusText);
+        Assert.Null(session.Vm.ActiveProfileSettings!.LastExportFolder);
         Assert.Single(Directory.GetFiles(_dir));
     }
 

@@ -195,6 +195,142 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task ExportDialogsFindTheProfileThroughTheirOwner() => Run(() =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var owner = new Window { DataContext = vm };
+        owner.Show();
+        try
+        {
+            var child = new Window { DataContext = new object() };
+            child.Show(owner);
+            Assert.Same(vm, InteractionHelper.FindEditor(child));
+        }
+        finally { owner.Close(); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task DestinationFollowsSourceUntilFolderIsEdited() => Run(() =>
+    {
+        var editor = new DestinationEditor();
+        string other = Directory.CreateDirectory(Path.Combine(_dir, "other")).FullName;
+        editor.Configure(_dir, "a.efx", false);
+        editor.Configure(other, "b.efx", false);
+        Assert.Equal(Path.Combine(other, "b.efx"), editor.Target);
+        editor.FindControl<TextBox>("Folder")!.Text = _dir;
+        editor.Configure(other, "c.efx", false);
+        Assert.Equal(Path.Combine(_dir, "c.efx"), editor.Target);
+        editor.FindControl<TextBox>("FileNameBox")!.Text = "c.txt";
+        Assert.Null(editor.Target);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task SaveDialog_SuggestsAvailableNamesAndPreservesManualChoices() => Run(async () =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(WriteText("light.efx", "Particle\n{\n shader gfx/glow\n}\n"));
+        WriteText("light_edited.efx", "keep");
+        WriteText("LIGHT_edited_2.EFX", "keep too");
+        var dialog = new PackageDialog(vm, [profile.Files.Single()]);
+        dialog.Show();
+        try
+        {
+            var name = Find<TextBox>(dialog, t => t.Name == "FileNameBox");
+            var folder = Find<TextBox>(dialog, t => t.Name == "Folder");
+            var action = Find<Button>(dialog, b => b.Name == "Export");
+            Assert.Equal("light_edited_3.efx", name.Text);
+            name.Text = "LIGHT_edited.efx";
+            Assert.False(action.IsEnabled);
+            name.Text = "light_edited.efx";
+            Assert.False(action.IsEnabled);
+            var alternative = Find<Button>(dialog, b => b.Name == "Alternative");
+            alternative.Focus();
+            Press(dialog, PhysicalKey.Space);
+            Assert.Equal("light_edited_3.efx", name.Text);
+            name.Text = "../bad.efx";
+            Assert.False(action.IsEnabled);
+            name.Text = "mine.efx";
+            folder.Text = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+            Assert.Equal("mine.efx", name.Text);
+            Assert.True(action.IsEnabled);
+            action.Focus();
+            Press(dialog, PhysicalKey.Space);
+            for (int i = 0; i < 200 && dialog.IsVisible; i++) await Task.Delay(10);
+            Assert.False(dialog.IsVisible);
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(_dir, "light_edited.efx")));
+            Assert.True(File.Exists(Path.Combine(_dir, "out", "mine.efx")));
+        }
+        finally { if (dialog.IsVisible) dialog.Close(); }
+    });
+
+    [Fact]
+    public Task SaveDialog_MergeReviewsOverridesAndKeepsThePreviewAfterACollision() => Run(async () =>
+    {
+        var notices = new List<string>();
+        var vm = TestApp.CreateViewModel(notify: (_, message) =>
+        {
+            notices.Add(message);
+            return Task.CompletedTask;
+        });
+        var profile = vm.Open(WriteText("hero.mbch", "ClassInfo\n{\n name hero\n}\n"));
+        string source = Path.Combine(_dir, "base.pk3");
+        using (var archive = System.IO.Compression.ZipFile.Open(source, System.IO.Compression.ZipArchiveMode.Create))
+            archive.CreateEntry("ext_data/mb2/character/hero.mbch");
+        var dialog = new PackageDialog(vm, [profile.Files.Single()]);
+        dialog.Show();
+        try
+        {
+            Find<ComboBox>(dialog, c => c.Name == "Mode").SelectedIndex = (int)SaveMode.Merge;
+            var action = Find<Button>(dialog, b => b.Name == "Export");
+            Assert.False(action.IsEnabled);
+            dialog.SetBaseArchive(source);
+            for (int i = 0; i < 200 && !action.IsEnabled; i++) await Task.Delay(10);
+            Assert.True(action.IsEnabled);
+            var name = Find<TextBox>(dialog, t => t.Name == "FileNameBox");
+            Assert.Equal("base_merged.pk3", name.Text);
+            var summary = Find<TextBlock>(dialog, t => t.Name == "Summary");
+            Assert.Contains("1 replaced", summary.Text);
+            string taken = WriteText("base_merged.pk3", "keep");
+            action.Focus();
+            Press(dialog, PhysicalKey.Space);
+            for (int i = 0; i < 200 && !action.IsEnabled; i++) await Task.Delay(10);
+            Assert.Single(notices);
+            Assert.True(dialog.IsVisible);
+            Assert.Contains("1 replaced", summary.Text);
+            Assert.Equal("base_merged_2.pk3", name.Text);
+            Assert.Equal("keep", File.ReadAllText(taken));
+            Assert.True(action.IsEnabled);
+        }
+        finally { dialog.Close(); }
+    });
+
+    [Fact]
+    public Task SaveDialog_FolderExportChecksEveryOutputBeforeEnablingSave() => Run(async () =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(WriteText("effects/light.efx", "Particle\n{\n shader gfx/glow\n}\n"));
+        var dialog = new PackageDialog(vm, [profile.Files.Single()]);
+        dialog.Show();
+        try
+        {
+            Find<ComboBox>(dialog, c => c.Name == "Mode").SelectedIndex = (int)SaveMode.Folder;
+            var folder = Find<TextBox>(dialog, t => t.Name == "Folder");
+            folder.Text = _dir;
+            var action = Find<Button>(dialog, b => b.Name == "Export");
+            var status = Find<TextBlock>(dialog, t => t.Name == "Status");
+            for (int i = 0; i < 200 && status.Text?.Contains("blocked") != true; i++) await Task.Delay(10);
+            Assert.Contains("1 of 1", status.Text);
+            Assert.False(action.IsEnabled);
+            folder.Text = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+            for (int i = 0; i < 200 && !action.IsEnabled; i++) await Task.Delay(10);
+            Assert.True(action.IsEnabled);
+        }
+        finally { dialog.Close(); }
+    });
+
+    [Fact]
     public Task PackagePreview_FinishingAfterCloseLeavesTheDialogAlone() => Run(async () =>
     {
         var vm = TestApp.CreateViewModel();

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.Interactivity;
 using JediEdit.Models.Game;
 using JediEdit.Services;
@@ -22,6 +24,9 @@ public sealed partial class PackageDialog : Window
     private readonly MainViewModel? _editor;
     private List<GameFile> _files = [];
     private bool _updating;
+    private bool _saving;
+    private bool _ready;
+    private PackageMerge? _merge;
     private SaveMode CurrentMode => (SaveMode)Mode.SelectedIndex;
     private PackageBundle? _preview;
     private CancellationTokenSource? _running;
@@ -31,6 +36,10 @@ public sealed partial class PackageDialog : Window
     internal PackageDialog(MainViewModel editor, IReadOnlyList<GameFile> selection) : this()
     {
         _editor = editor;
+        DataContext = editor;
+        Destination.Changed += UpdateAction;
+        Destination.OriginalChosen += () => Mode.SelectedIndex = (int)SaveMode.Overwrite;
+        Closing += (_, e) => e.Cancel = _saving;
         var selected = selection.ToHashSet();
         var items = editor.GridProfile!.Files.OrderByDescending(selected.Contains)
             .ThenByDescending(f => f.HasPendingEdits).Select(f => new SaveFileItem(f)).ToList();
@@ -77,16 +86,30 @@ public sealed partial class PackageDialog : Window
         if (Mode.SelectedItem is ComboBoxItem { IsEnabled: false })
             Mode.SelectedIndex = (int)(CurrentMode == SaveMode.Copy ? SaveMode.Folder : SaveMode.Package);
 
-        bool bundle = CurrentMode is SaveMode.Package or SaveMode.Folder;
+        bool bundle = CurrentMode is SaveMode.Package or SaveMode.Folder or SaveMode.Merge;
+        BaseOptions.IsVisible = CurrentMode == SaveMode.Merge;
         PathOptions.IsVisible = bundle && _files.Count == 1;
-        if (PathOptions.IsVisible) GamePath.Text = _editor.PackagePath(_files[0]);
+        if (PathOptions.IsVisible && _lastSingle != _files[0])
+        {
+            _lastSingle = _files[0];
+            GamePath.Text = _editor.PackagePath(_files[0]);
+        }
         Include.IsVisible = bundle;
         Originals.IsVisible = !bundle;
         Members.IsVisible = bundle;
         Originals.ItemsSource = null;
-        Export.Content = CurrentMode == SaveMode.Overwrite ? "Review overwrites…" : "Choose destination…";
+        ConfigureDestination();
+        Export.Content = CurrentMode switch
+        {
+            SaveMode.Overwrite => "Review overwrites…",
+            SaveMode.Folder => "Export files",
+            SaveMode.Copy => "Save copy",
+            SaveMode.Merge => "Create merged PK3",
+            _ => "Create PK3"
+        };
         Hint.Text = CurrentMode switch
         {
+            SaveMode.Merge => "Copy the base PK3. Selected files and included dependencies replace matching paths in the new archive.",
             SaveMode.Copy => "Save one loose file under a new name. The original stays edited.",
             SaveMode.Folder => "Keep game folders under the chosen folder. Existing files are never replaced.",
             SaveMode.Archive => "Copy the entire source PK3 and apply only the selected edits.",
@@ -96,6 +119,48 @@ public sealed partial class PackageDialog : Window
         _updating = false;
         RefreshPreview(this, EventArgs.Empty);
     }
+
+    private GameFile? _lastSingle;
+
+    private void ConfigureDestination()
+    {
+        Destination.IsVisible = CurrentMode != SaveMode.Overwrite;
+        if (!Destination.IsVisible || _files.FirstOrDefault() is not { } file) return;
+        string? folder = _editor?.ActiveProfileSettings?.LastExportFolder;
+        if (!Directory.Exists(folder)) folder = Path.GetDirectoryName(file.LoosePath ?? file.SourcePk3Path);
+        string stem = Path.GetFileNameWithoutExtension(file.FileName);
+        string? suggested = CurrentMode switch
+        {
+            SaveMode.Folder => null,
+            SaveMode.Copy => $"{stem}_edited{file.Extension}",
+            SaveMode.Archive => $"{Path.GetFileNameWithoutExtension(file.SourcePk3Path)}_edited.pk3",
+            SaveMode.Merge when BasePath.Text is { Length: > 0 } path => $"{Path.GetFileNameWithoutExtension(path)}_merged.pk3",
+            _ => $"{stem}.pk3"
+        };
+        Destination.Configure(folder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), suggested,
+            CurrentMode is SaveMode.Archive or SaveMode.Package or SaveMode.Merge, CurrentMode == SaveMode.Copy ? file : null);
+    }
+
+    private async void ChooseBase(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose base PK3",
+            FileTypeFilter = [new FilePickerFileType("PK3") { Patterns = ["*.pk3", "*.PK3"] }]
+        });
+        if (files.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
+        SetBaseArchive(path);
+    }
+
+    internal void SetBaseArchive(string path)
+    {
+        BasePath.Text = path;
+        ConfigureDestination();
+        RefreshPreview(this, EventArgs.Empty);
+    }
+
+    private void UpdateAction() => Export.IsEnabled = !_saving && _ready &&
+        (CurrentMode == SaveMode.Overwrite || Destination.Target != null);
 
     private void StopPreview()
     {
@@ -107,7 +172,9 @@ public sealed partial class PackageDialog : Window
     private void InvalidatePreview()
     {
         StopPreview();
-        Export.IsEnabled = false;
+        _ready = false;
+        _merge = null;
+        UpdateAction();
         _preview = null;
         Members.ItemsSource = null;
         Warnings.IsVisible = false;
@@ -123,11 +190,19 @@ public sealed partial class PackageDialog : Window
             Summary.Text = "Select at least one file.";
             return;
         }
-        if (CurrentMode is not (SaveMode.Package or SaveMode.Folder))
+        string? source = BasePath.Text;
+        bool merging = CurrentMode == SaveMode.Merge;
+        if (merging && string.IsNullOrEmpty(source))
+        {
+            Summary.Text = "Choose a base PK3 to preview additions and replacements.";
+            return;
+        }
+        if (CurrentMode is not (SaveMode.Package or SaveMode.Folder or SaveMode.Merge))
         {
             Summary.Text = CurrentMode == SaveMode.Archive ? "Selected members in the full archive" : "Selected originals";
             Originals.ItemsSource = _files.Select(f => f.LoosePath ?? f.EntryPath).ToList();
-            Export.IsEnabled = true;
+            _ready = true;
+            UpdateAction();
             return;
         }
         // Controls stay enabled, because disabling the focused one drops the keyboard focus.
@@ -140,11 +215,26 @@ public sealed partial class PackageDialog : Window
             var preview = await _editor.PreviewPackageAsync(roots, Include.IsChecked == true, run.Token);
             if (run != _running) return;
             _preview = preview;
-            Members.ItemsSource = _preview.Members;
+            string changes = "";
+            if (merging)
+            {
+                var token = run.Token;
+                var merge = await Task.Run(() => PackageMerge.Preview(source!, preview, token), token);
+                if (run != _running) return;
+                _merge = merge;
+                changes = $"{preview.Members.Count - merge.Replacements.Count} added · {merge.Replacements.Count} replaced · ";
+                Members.ItemsSource = preview.Members.Select(m => m with
+                {
+                    Path = (merge.Replacements.Contains(m.Path) ? "Replace · " : "Add · ") + m.Path
+                }).ToList();
+            }
+            else Members.ItemsSource = preview.Members;
+            if (CurrentMode == SaveMode.Folder) Destination.CheckFolder(preview);
             Warnings.Text = string.Join(Environment.NewLine, _preview.Warnings);
             Warnings.IsVisible = _preview.Warnings.Count != 0;
-            Summary.Text = $"{Count(_preview.Members.Count, "file")}  ·  {_preview.TotalBytes:N0} bytes  ·  {Count(_preview.Warnings.Count, "warning")}";
-            Export.IsEnabled = true;
+            Summary.Text = $"{changes}{Count(_preview.Members.Count, "file")}  ·  {_preview.TotalBytes:N0} bytes  ·  {Count(_preview.Warnings.Count, "warning")}";
+            _ready = true;
+            UpdateAction();
         }
         catch (OperationCanceledException)
         {
@@ -158,9 +248,37 @@ public sealed partial class PackageDialog : Window
 
     private static string Count(int number, string noun) => $"{number:N0} {noun}{(number == 1 ? "" : "s")}";
 
-    private void Accept(object? sender, RoutedEventArgs e)
+    private async void Accept(object? sender, RoutedEventArgs e)
     {
-        if (Export.IsEnabled) Close(new SaveRequest(CurrentMode, _files, _preview));
+        if (!Export.IsEnabled || _editor == null) return;
+        var request = new SaveRequest(CurrentMode, _files, _preview,
+            CurrentMode == SaveMode.Overwrite ? null : Destination.Target, _merge);
+        bool saved = false;
+        _saving = true;
+        UpdateAction();
+        Control[] controls = [Files, Mode, Changed, Reset, BaseOptions, PathOptions, Include, Destination, Dismiss];
+        foreach (var control in controls) control.IsEnabled = false;
+        try
+        {
+            saved = await _editor.SaveFilesAsync(request);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException
+            or UnauthorizedAccessException or ArgumentException)
+        {
+            await new ConfirmDialog { Title = "Cannot save", IsNotice = true, Message = ex.Message }.ShowDialog(this);
+        }
+        finally
+        {
+            _saving = false;
+            foreach (var control in controls) control.IsEnabled = true;
+            Changed.IsEnabled = _editor.HasUnsavedChanges;
+            if (!saved)
+            {
+                Destination.ValidateDestination();
+                UpdateAction();
+            }
+        }
+        if (saved) Close();
     }
 
     private void Cancel(object? sender, RoutedEventArgs e) => Close();

@@ -197,14 +197,13 @@ public sealed partial class AssetBrowserDialog : Window
         string name = Path.GetFileName(member.GamePath);
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "" or "." or "..") name = "asset.bin";
         string suggested = export ? name : AssetBrowserViewModel.SuggestSaveName(member.Archived ? member.Source : name);
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = export ? "Export original to a new file" : "Save to a new file",
-            SuggestedFileName = suggested,
-            FileTypeChoices = [FilePickerFileTypes.All]
-        });
-        if (file?.TryGetLocalPath() is not { } path) return;
-        if (export) await RunAsync("Writing copy…", token => Browser.ExportAsync(path, token, CreateProgress()));
+        string? folder = InteractionHelper.FindEditor(this)?.ActiveProfileSettings?.LastExportFolder;
+        string? path = await DestinationEditor.ChooseAsync(this,
+            export ? "Export original to a new file" : "Save to a new file",
+            Directory.Exists(folder) ? folder : Path.GetDirectoryName(member.Source) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            suggested, !export && member.Archived);
+        if (path == null) return;
+        if (export) await WriteCopyAsync(path, export: true);
         else await ReviewAndSaveAsync(path);
     }
 
@@ -212,9 +211,16 @@ public sealed partial class AssetBrowserDialog : Window
     {
         var review = new AssetReviewDialog(Browser.Review(path), Browser.Compare);
         if (await review.ShowDialog<bool>(this))
-            await RunAsync("Writing copy…", token => Browser.SaveAsync(path, token, CreateProgress()));
+            await WriteCopyAsync(path, export: false);
         else Browser.Status = "Nothing was saved. Staged changes are unchanged.";
     }
+
+    private Task WriteCopyAsync(string path, bool export) => RunAsync("Writing copy…", async token =>
+    {
+        if (export) await Browser.ExportAsync(path, token, CreateProgress());
+        else await Browser.SaveAsync(path, token, CreateProgress());
+        InteractionHelper.FindEditor(this)?.RememberExportFolder(Path.GetDirectoryName(path));
+    });
 
     private IProgress<JediEdit.Services.ArchiveProgress> CreateProgress() =>
         new Progress<JediEdit.Services.ArchiveProgress>(p => Browser.ApplySaveProgress(p));

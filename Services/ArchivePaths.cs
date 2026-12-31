@@ -38,7 +38,7 @@ internal sealed class ArchivePaths
         (a.Length > b.Length && a[b.Length] == '/' && a.StartsWith(b, StringComparison.OrdinalIgnoreCase)) ||
         (b.Length > a.Length && b[a.Length] == '/' && b.StartsWith(a, StringComparison.OrdinalIgnoreCase));
 
-    internal void Register(string name)
+    internal void Register(string name, bool allowRepeatedFolders = false)
     {
         string path = name.Replace('\\', '/');
         bool folder = path.EndsWith('/');
@@ -62,7 +62,7 @@ internal sealed class ArchivePaths
                 throw new InvalidDataException($"Conflicting archive path: {name}");
             parent = child;
         }
-        if (parent._explicitFolder) throw new InvalidDataException($"Duplicate archive folder: {name}");
+        if (parent._explicitFolder && !allowRepeatedFolders) throw new InvalidDataException($"Duplicate archive folder: {name}");
         parent._explicitFolder = true;
     }
 }

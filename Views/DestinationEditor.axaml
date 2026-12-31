@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="JediEdit.Views.DestinationEditor">
+  <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" RowSpacing="6" ColumnSpacing="10">
+    <TextBlock Text="Save in" VerticalAlignment="Center" />
+    <TextBox Name="Folder" Grid.Column="1" AutomationProperties.Name="Destination folder" />
+    <Button Grid.Column="2" Content="Browse…" Click="Browse" AutomationProperties.Name="Choose destination folder" />
+    <TextBlock Name="FileLabel" Grid.Row="1" Text="File name" VerticalAlignment="Center" />
+    <TextBox Name="FileNameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" AutomationProperties.Name="Output file name" />
+    <Grid Grid.Row="2" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBlock Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 AutomationProperties.LiveSetting="Polite" />
+      <Button Grid.Column="1" Name="Alternative" IsVisible="False" MaxWidth="280" />
+    </Grid>
+  </Grid>
+</UserControl>

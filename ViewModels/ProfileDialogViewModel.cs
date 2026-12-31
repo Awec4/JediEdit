@@ -133,6 +133,7 @@ public sealed class ProfileDialogViewModel : ViewModelBase
         {
             Id = Existing.Id,
             LastUsedUtc = Existing.LastUsedUtc,
+            LastExportFolder = Existing.LastExportFolder,
             ColumnLayouts = Existing.CopyLayouts(),
             Name = name,
             GameDirectory = gameDirectory,

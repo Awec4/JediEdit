@@ -63,6 +63,7 @@ public partial class VehicleEditorWindow : Window
             if (target == null) return;
             Editor.Message = "Writing archive...";
             await Editor.SaveAsync(target);
+            InteractionHelper.FindEditor(this)?.RememberExportFolder(System.IO.Path.GetDirectoryName(target));
             _closing = true;
             await new ConfirmDialog { Title = "Model saved", IsNotice = true,
                 Message = $"Saved {target}\nOpen the new PK3 to preview the saved model. The original is unchanged." }.ShowDialog(this);

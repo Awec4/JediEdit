@@ -87,7 +87,8 @@ public sealed partial class MainViewModel : ViewModelBase
             RunSaveAsync,
             () => ReplaceRowsAsync(_allRows, assetsChanged: false),
             BeginArchiveSave,
-            EndArchiveSave);
+            EndArchiveSave,
+            RememberExportFolder);
         _transientStatusLifetime = transientStatusLifetime ?? TimeSpan.FromSeconds(TransientStatusLifetimeSeconds);
 
         string? settingsProblem = null;
@@ -818,21 +819,33 @@ public sealed partial class MainViewModel : ViewModelBase
     internal Task ExportPackageAsync(PackageBundle preview) =>
         SaveFilesAsync(new SaveRequest(SaveMode.Package, preview.TextFiles, preview));
 
-    internal async Task SaveFilesAsync(SaveRequest request)
+    internal async Task<bool> SaveFilesAsync(SaveRequest request)
     {
         var files = request.Files;
         string? message = request.Mode switch
         {
-            SaveMode.Package => await _saves.ExportPackageAsync(request.Preview!),
-            SaveMode.Folder => await _saves.ExportFolderAsync(request.Preview!),
+            SaveMode.Package => await _saves.ExportPackageAsync(request.Preview!, request.Target),
+            SaveMode.Merge => await _saves.ExportPackageAsync(request.Preview!, request.Target,
+                request.Merge ?? throw new InvalidOperationException("Choose a base archive.")),
+            SaveMode.Folder => await _saves.ExportFolderAsync(request.Preview!, request.Target),
             SaveMode.Overwrite => await _saves.OverwriteSelectionAsync(files),
-            _ => await _saves.SaveAsync(files[0], files)
+            _ => await _saves.SaveAsync(files[0], files, request.Target)
         };
         if (message != null)
         {
             ShowTransientStatus(message);
             UpdateStatus();
         }
+        return message != null;
+    }
+
+    internal void RememberExportFolder(string? folder)
+    {
+        if (string.IsNullOrEmpty(folder) || ActiveProfileSettings is not { } profile ||
+            profile.LastExportFolder == folder) return;
+
+        profile.LastExportFolder = folder;
+        SaveProfiles();
     }
 
     private async Task SaveSelectedAsync()

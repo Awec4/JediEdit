@@ -162,30 +162,45 @@ internal sealed class PackageBundle
     internal void Save(string target, CancellationToken token = default, IProgress<ArchiveProgress>? progress = null) =>
         SaveService.SaveNewPackage(target, _payload, token, progress);
 
+    internal void SaveMerged(PackageMerge merge, string target, CancellationToken token = default,
+        IProgress<ArchiveProgress>? progress = null) =>
+        SaveService.SaveMergedPackage(merge, target, _payload, token, progress);
+
+    private static string FolderTarget(string folder, string path)
+    {
+        // Never follow an existing link out of the chosen folder.
+        string current = folder;
+        foreach (string part in ArchivePaths.Destination(path).Split('/'))
+        {
+            current = Path.Combine(current, part);
+            if (new DirectoryInfo(current).LinkTarget != null || File.Exists(current))
+                throw new IOException($"Choose another folder. A file or link already exists at {current}.");
+        }
+        if (Directory.Exists(current)) throw new IOException($"A directory already exists at {current}.");
+        return current;
+    }
+
+    internal List<string> FolderConflicts(string folder, CancellationToken token)
+    {
+        var conflicts = new List<string>();
+        foreach (string path in _payload.Keys)
+        {
+            token.ThrowIfCancellationRequested();
+            try { FolderTarget(folder, path); }
+            catch (IOException) { conflicts.Add(path); }
+        }
+        return conflicts;
+    }
+
     internal void SaveFolder(string folder)
     {
-        // Check every destination before publishing the first file. Never follow
-        // an existing link inside the destination tree out of the chosen folder.
-        string Target(string path)
-        {
-            string current = folder;
-            foreach (string part in ArchivePaths.Destination(path).Split('/'))
-            {
-                current = Path.Combine(current, part);
-                if (new DirectoryInfo(current).LinkTarget != null || File.Exists(current))
-                    throw new IOException($"Choose another folder. A file or link already exists at {current}.");
-            }
-            if (Directory.Exists(current)) throw new IOException($"A directory already exists at {current}.");
-            return current;
-        }
-
-        foreach (string path in _payload.Keys) Target(path);
+        foreach (string path in _payload.Keys) FolderTarget(folder, path);
         int written = 0;
         try
         {
             foreach (var (path, bytes) in _payload)
             {
-                string target = Target(path);
+                string target = FolderTarget(folder, path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 SaveService.WriteAtomically(target, false, temp => File.WriteAllBytes(temp, bytes));
                 written++;

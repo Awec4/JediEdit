@@ -1,12 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:services="clr-namespace:JediEdit.Services"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:DataType="vm:MainViewModel"
         xmlns:views="clr-namespace:JediEdit.Views"
         x:Class="JediEdit.Views.PackageDialog"
         Title="Save files" Icon="/Assets/jedi-logo.ico"
-        Width="920" Height="610" MinWidth="720" MinHeight="480"
+        Width="920" Height="720" MinWidth="720" MinHeight="570"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+  <Grid Margin="20" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
       <TextBlock Name="CountLabel" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
       <Button Name="Changed" Grid.Column="1" Content="Select all changed" />
@@ -19,10 +21,17 @@
         <ComboBoxItem Name="Copy" Content="Single loose copy" />
         <ComboBoxItem Name="Archive" Content="New PK3 · full source archive" />
         <ComboBoxItem Name="Overwrite" Content="Overwrite loose originals" />
+        <ComboBoxItem Content="New PK3 · merge with base" />
       </ComboBox>
       <TextBlock Grid.Column="1" Name="Hint" TextWrapping="Wrap" VerticalAlignment="Center" />
     </Grid>
-    <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="16">
+    <Grid Name="BaseOptions" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="False">
+      <TextBlock Text="Base PK3" VerticalAlignment="Center" />
+      <TextBox Name="BasePath" Grid.Column="1" IsReadOnly="True" PlaceholderText="Choose an existing archive"
+               AutomationProperties.Name="Base PK3" />
+      <Button Grid.Column="2" Content="Choose PK3…" Click="ChooseBase" />
+    </Grid>
+    <Grid Grid.Row="3" ColumnDefinitions="2*,3*" ColumnSpacing="16">
       <Grid RowDefinitions="Auto,*" RowSpacing="8">
         <TextBlock Text="Profile files · click to toggle" FontWeight="SemiBold" />
         <ListBox Grid.Row="1" Name="Files" AutomationProperties.Name="Profile files to save"
@@ -63,9 +72,13 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto" />
       </Grid>
     </Grid>
-    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+    <views:DestinationEditor Grid.Row="4" Name="Destination" />
+    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <TextBlock Text="{Binding SaveProgressText}" IsVisible="{Binding ShowSaveProgress}" VerticalAlignment="Center" />
+      <Button Content="Cancel save" Command="{Binding CancelSaveCommand}" IsEnabled="{Binding CanCancelSave}"
+              IsVisible="{Binding ShowSaveProgress}" />
       <Button Name="Export" IsEnabled="False" Content="Choose destination…" Classes="accent" Click="Accept" />
-      <Button MinWidth="88" IsCancel="True" Content="Cancel" Click="Cancel" />
+      <Button Name="Dismiss" MinWidth="88" IsCancel="True" Content="Cancel" Click="Cancel" />
     </StackPanel>
   </Grid>
 </Window>
