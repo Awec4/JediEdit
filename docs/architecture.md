@@ -96,8 +96,15 @@ keep edits byte-stable.
     refuses the save while an oversized one copies unchanged.
   - `Pk3Comparison` compares two archives by game path without a profile: size and CRC
     first, bytes only for same-size text, stamps verified so a replaced archive is refused.
-  - `JsonStore` reads and writes `settings.json` and `profiles.json` atomically, and copies
+  - `JsonStore` reads and writes `settings.json`, `profiles.json` and `presets.json` atomically, and copies
     an unreadable file to `.bad` before anything replaces it.
+  - `MainViewModel` accepts a `PresetStore` (in memory for tests). The store
+    loads legacy single-section presets as one group. `PresetDraft` builds
+    independent editors from template defaults or current field values.
+    `FieldEditorHost` shares Avalonia templates between the form and draft.
+    The form matches each group by format and section title or block key and occurrence.
+    It resolves canonical field names against the current editors, previews
+    skips and differences, then commits once and rebuilds the composite editors.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
     persistence and presentation.
 - **`ViewModels/` — presentation state.**

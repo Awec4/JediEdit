@@ -39,262 +39,6 @@
 
   </UserControl.Resources>
   <UserControl.DataTemplates>
-    <DataTemplate DataType="{x:Type vm:TextFieldViewModel}">
-      <TextBox Text="{Binding Value, Mode=TwoWay}"
-               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:NumberFieldViewModel}">
-      <TextBox Text="{Binding Value, Mode=TwoWay}"
-               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:Vector3FieldViewModel}">
-      <Grid ColumnDefinitions="*,6,*,6,*">
-        <TextBox Grid.Column="0" Text="{Binding X, Mode=TwoWay}" PlaceholderText="{Binding XLabel}"
-                 AutomationProperties.Name="{Binding XName}"
-                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-        <TextBox Grid.Column="2" Text="{Binding Y, Mode=TwoWay}" PlaceholderText="{Binding YLabel}"
-                 AutomationProperties.Name="{Binding YName}"
-                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-        <TextBox Grid.Column="4" Text="{Binding Z, Mode=TwoWay}" PlaceholderText="{Binding ZLabel}"
-                 AutomationProperties.Name="{Binding ZName}"
-                 AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-      </Grid>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:RangeFieldViewModel}">
-      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto"
-            AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-            AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
-            ToolTip.Tip="{Binding FieldTemplate.Description}">
-        <Grid Grid.Column="0" ColumnDefinitions="*,Auto">
-          <ItemsControl ItemsSource="{Binding First}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:RangePartViewModel">
-                <TextBox Text="{Binding Text, Mode=TwoWay}" PlaceholderText="{Binding Label}" Margin="0,0,6,0"
-                         ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Name}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Border Grid.Column="1" Width="26" Height="26" Margin="0,0,6,0" CornerRadius="4" VerticalAlignment="Center"
-                  BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}"
-                  Background="{Binding FirstBrush}" IsVisible="{Binding IsColor}" />
-        </Grid>
-        <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-          <ItemsControl ItemsSource="{Binding Second}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:RangePartViewModel">
-                <TextBox Text="{Binding Text, Mode=TwoWay}" PlaceholderText="{Binding Label}" Margin="0,0,6,0"
-                         ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Name}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Border Grid.Column="1" Width="26" Height="26" Margin="0,0,6,0" CornerRadius="4" VerticalAlignment="Center"
-                  BorderThickness="1" BorderBrush="{DynamicResource BorderSubtle}"
-                  Background="{Binding SecondBrush}" IsVisible="{Binding IsColor}" />
-        </Grid>
-      </Grid>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:ListFieldViewModel}">
-      <StackPanel Spacing="4"
-                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
-        <ItemsControl ItemsSource="{Binding Rows}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ListRowViewModel">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                <views:FilterableDropdown Text="{Binding Text, Mode=TwoWay}" ItemsSource="{Binding Owner.Suggestions}" CategorySource="{Binding Owner.CategorySource}"
-                                          AutomationProperties.Name="{Binding AccessibleName}" />
-                <Button Grid.Column="1" Content="Remove" Margin="6,0,0,0"
-                        Command="{Binding Owner.RemoveCommand}" CommandParameter="{Binding}"
-                        AutomationProperties.Name="{Binding RemoveName}" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Button Content="Add" Command="{Binding AddCommand}" HorizontalAlignment="Left"
-                AutomationProperties.Name="{Binding AddName}" ToolTip.Tip="{Binding FieldTemplate.Description}" />
-      </StackPanel>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
-      <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}" CategorySource="{Binding CategorySource}"
-                                ItemsSource="{Binding Suggestions}"
-                                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:BoolFieldViewModel}">
-      <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}"
-                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:EnumFieldViewModel}">
-      <ComboBox HorizontalAlignment="Stretch" MaxWidth="560"
-                AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
-                ItemsSource="{Binding Options}"
-                SelectedItem="{Binding Selected, Mode=TwoWay}">
-        <ComboBox.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Description}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:MultilineFieldViewModel}">
-      <TextBox Text="{Binding Value, Mode=TwoWay}" AcceptsReturn="True" MinHeight="150"
-               AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}"
-               TextWrapping="Wrap" FontFamily="{DynamicResource EditorFontFamily}" />
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:FlagsFieldViewModel}">
-      <StackPanel Spacing="4"
-                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
-        <ToggleButton IsVisible="{Binding IsCollapsible}"
-                      IsChecked="{Binding IsExpanded, Mode=TwoWay}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                      ToolTip.Tip="{Binding FieldTemplate.Description}"
-                      AutomationProperties.Name="{Binding Summary}">
-          <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
-        </ToggleButton>
-        <ScrollViewer MaxHeight="260">
-          <ItemsControl ItemsSource="{Binding VisibleFlagItems}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}"
-                          AutomationProperties.HelpText="{Binding HelpText}">
-                  <ToolTip.Tip>
-                    <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
-                  </ToolTip.Tip>
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-      </StackPanel>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:BitmaskFieldViewModel}">
-      <ItemsControl ItemsSource="{Binding Bits}"
-                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:BitmaskBitViewModel">
-            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                      Content="{Binding Label}"
-                      ToolTip.Tip="{Binding Description}"
-                      Margin="0,0,0,2" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:LevelsFieldViewModel}">
-      <StackPanel
-                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
-        <CheckBox Content="Show incomplete options" IsVisible="{Binding HasIncompleteOptions}"
-                  IsChecked="{Binding ShowIncomplete, Mode=TwoWay}" />
-        <ScrollViewer MaxHeight="260">
-          <ItemsControl ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:LevelRowViewModel">
-                <Grid ColumnDefinitions="*,80" Margin="0,1" IsVisible="{Binding IsVisible}">
-                  <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" Content="{Binding Label}"
-                            AutomationProperties.HelpText="{Binding HelpText}">
-                    <ToolTip.Tip>
-                      <TextBlock MaxWidth="460" TextWrapping="Wrap" Text="{Binding HelpText}" />
-                    </ToolTip.Tip>
-                  </CheckBox>
-                  <TextBox Grid.Column="1" Text="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding Enabled}" IsVisible="{Binding !IsStandalone}"
-                           AutomationProperties.Name="{Binding Label, StringFormat='{}{0} level'}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-      </StackPanel>
-    </DataTemplate>
-    <DataTemplate DataType="{x:Type vm:ForceInfoFieldViewModel}">
-      <StackPanel Spacing="8" MaxWidth="640"
-                  AutomationProperties.ControlTypeOverride="Group" AutomationProperties.AccessibilityView="Control"
-                  AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}">
-        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource FgSecondary}"
-                   IsVisible="{Binding HasDescription}" />
-        <Grid ColumnDefinitions="110,*,12,90,*">
-          <TextBlock Grid.Column="0" Text="Force rank" VerticalAlignment="Center" />
-          <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="Force rank"
-                    ItemsSource="{Binding RankOptions}"
-                    SelectedItem="{Binding SelectedRank, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ForceChoiceViewModel">
-                <TextBlock Text="{Binding Label}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Grid.Column="3" Text="Side" VerticalAlignment="Center" />
-          <ComboBox Grid.Column="4" HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="Side"
-                    ItemsSource="{Binding SideOptions}"
-                    SelectedItem="{Binding SelectedSide, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ForceChoiceViewModel">
-                <TextBlock Text="{Binding Label}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </Grid>
-        <Border Background="{DynamicResource BgWindow}"
-                BorderBrush="{DynamicResource BorderSubtle}"
-                BorderThickness="1" CornerRadius="4" Padding="8,6">
-          <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="*,90,120" Margin="0,0,8,2">
-              <TextBlock Grid.Column="0" Text="Power" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Grid.Column="1" Text="Side" FontWeight="SemiBold" FontSize="12" />
-              <TextBlock Grid.Column="2" Text="Level" FontWeight="SemiBold" FontSize="12" />
-            </Grid>
-            <ScrollViewer MaxHeight="340">
-              <ItemsControl ItemsSource="{Binding Powers}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ForcePowerRowViewModel">
-                    <Grid ColumnDefinitions="*,90,120" Margin="0,1"
-                          Classes.error="{Binding IsMismatched}">
-                      <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
-                                 ToolTip.Tip="{Binding Definition.Token}" />
-                      <TextBlock Grid.Column="1" Text="{Binding Alignment}" VerticalAlignment="Center"
-                                 FontSize="12" Foreground="{DynamicResource FgSecondary}" />
-                      <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{Binding Label, StringFormat='{}{0} level'}"
-                                ItemsSource="{Binding LevelOptions}"
-                                SelectedItem="{Binding SelectedLevel, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                          <DataTemplate x:DataType="vm:ForceChoiceViewModel">
-                            <TextBlock Text="{Binding Label}" />
-                          </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                      </ComboBox>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-          </StackPanel>
-        </Border>
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="{Binding PointsText}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding PackedValue}"
-                     FontFamily="{DynamicResource EditorFontFamily}" FontSize="11"
-                     Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" />
-        </Grid>
-        <TextBlock Text="{Binding BudgetWarning}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasBudgetWarning}" />
-        <TextBlock Text="{Binding MismatchWarning}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasMismatchWarning}" />
-        <TextBlock Text="{Binding FormatError}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource Danger}" IsVisible="{Binding HasFormatError}" />
-      </StackPanel>
-    </DataTemplate>
-
     <DataTemplate DataType="{x:Type vm:SkillTableViewModel}" x:DataType="vm:SkillTableViewModel">
       <StackPanel Spacing="5" IsVisible="{Binding IsVisible}">
         <TextBlock Text="Point-buy skills" FontWeight="SemiBold" />
@@ -760,8 +504,8 @@
             BorderBrush="{DynamicResource BorderSubtle}"
             BorderThickness="0,0,0,1"
             Padding="10,8">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Spacing="2">
+      <StackPanel Spacing="5">
+        <StackPanel Spacing="2">
           <WrapPanel Orientation="Horizontal">
             <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="14"
                        VerticalAlignment="Center" Margin="0,0,8,2" />
@@ -789,11 +533,13 @@
                        IsVisible="{Binding HasUsedByMaps}" />
           </WrapPanel>
         </StackPanel>
-        <Button Grid.Column="1" Content="Regenerate description" x:Name="RegenerateButton"
-                IsVisible="{Binding ShowRegenerateDescription}"
-                VerticalAlignment="Center" Margin="8,0,0,0"
-                MinHeight="28" Padding="10,4" />
-      </Grid>
+        <WrapPanel>
+          <Button Name="RegenerateButton" Content="Regenerate description" IsVisible="{Binding ShowRegenerateDescription}"
+                  MinHeight="28" Padding="9,4" Margin="0,2,6,0" />
+          <Button Name="FindSection" Content="Find section" MinHeight="28" Padding="9,4" Margin="0,2,6,0" />
+          <Button Name="Presets" Content="Presets" MinHeight="28" Padding="9,4" Margin="0,2,0,0" />
+        </WrapPanel>
+      </StackPanel>
     </Border>
 
     <Border Grid.Row="1" Background="{DynamicResource BgSurface}"
@@ -802,8 +548,7 @@
       <StackPanel>
         <TextBlock Text="{Binding BlockPath}" IsVisible="{Binding ShowStages}" Margin="10,4"
                    FontWeight="SemiBold" TextWrapping="Wrap" />
-        <Grid ColumnDefinitions="*,Auto">
-          <Button Grid.Column="1" Name="FindSection" Content="Find section" Margin="4" VerticalAlignment="Top" />
+        <Grid>
           <ListBox Name="SectionTabs" MaxHeight="90" AutoScrollToSelectedItem="True" AutomationProperties.Name="Form sections"
                    ItemsSource="{Binding VisibleTabs}"
                    SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
@@ -858,7 +603,9 @@
       </StackPanel>
     </Border>
 
-    <ContentControl Grid.Row="2" Content="{Binding SelectedTab}" x:CompileBindings="False" />
+    <views:FieldEditorHost Grid.Row="2">
+      <ContentControl Content="{Binding SelectedTab}" x:CompileBindings="False" />
+    </views:FieldEditorHost>
 
     <Border Grid.Row="3" Background="{DynamicResource BgPanel}"
             BorderBrush="{DynamicResource BorderSubtle}"

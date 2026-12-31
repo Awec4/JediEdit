@@ -11,7 +11,7 @@ using JediEdit.ViewModels;
 using JediEdit.Views;
 
 string[] tabs = ["form", "raw", "preview", "diagnostics", "duplicates", "references"];
-string[] windows = ["window", "compare", "settings", "shortcuts", "profile-diagnostics"];
+string[] windows = ["window", "compare", "settings", "shortcuts", "profile-diagnostics", "presets"];
 
 if (args.Length < 7 || !int.TryParse(args[3], out int width) || !int.TryParse(args[4], out int height))
 {
@@ -58,7 +58,7 @@ async Task<int> CaptureAsync()
     var settings = new AppSettings { Theme = theme };
     var vm = new MainViewModel(root, settings, [], _ => true, (_, _) => Task.FromResult(false),
         settingsSaver: _ => true, notify: (_, _) => Task.CompletedTask,
-        pickSaveTarget: (_, _, _) => Task.FromResult<string?>(null));
+        pickSaveTarget: (_, _, _) => Task.FromResult<string?>(null), presets: new PresetStore(null));
     vm.SetActiveProfile(profile);
     var main = new MainWindow { Width = width, Height = height, DataContext = vm };
     main.Show();
@@ -124,6 +124,8 @@ static Window? CreateWindow(string view, MainViewModel vm, GameProfile profile, 
             return new ComparisonDialog(vm, vm.SelectedRow!.Entry.File);
         case "profile-diagnostics":
             return new ProfileDiagnosticsWindow(vm);
+        case "presets":
+            return new PresetDialog(vm, vm.Form);
         case "settings":
             return new SettingsDialog
             {

@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-06, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-07. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-07, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-08. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -201,7 +201,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| EDIT-07 | Ready | M | — | Save selected fields as a named preset and apply it to another entry. Only those fields may change after reopening. See [details](#edit-07-form-presets). |
+| EDIT-07 | Done | M | — | Save selected fields across sections as a named preset, with or without a file. Apply to one entry and verify only those fields change after reopening. See [details](#edit-07-form-presets). |
 | EDIT-08 | Ready | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
 | EDIT-09 | Ready | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
 | EDIT-10 | Ready | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
@@ -215,21 +215,44 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 
 ### EDIT-07 Form presets
 
-The first version covers scalar fields of one form section or one `WeaponInfo` or
-`ForceInfo` block, applied to the selected entry.
+Presets combine scalar fields from multiple sections and `WeaponInfo` or
+`ForceInfo` blocks, applied to the selected entry.
 
-- [ ] Store presets in `presets.json` through [JsonStore](../../Services/JsonStore.cs),
-  with name, template, scope (section or block name) and ordered field and value pairs.
+- [x] Store presets in `presets.json` through [JsonStore](../../Services/JsonStore.cs),
+  with name, category, template and ordered groups of field and value pairs.
   Pass the store into `MainViewModel` as settings are, so `TestApp` never touches real files.
-- [ ] **Save as preset** lists the scope's fields and lets the user choose. Offer only
-  fields present in the file. Leave out `list`, directive and per-occurrence fields,
+- [x] **Save as preset** lets the user select and edit fields across sections using
+  a separate draft, with or without a file. Leave out `list`, directive and per-occurrence fields,
   whose editors do not commit from `Value`.
-- [ ] **Apply preset** previews old and new values. Then set `FieldViewModel.Value`,
+- [x] **Apply preset** previews old and new values. Then set `FieldViewModel.Value`,
   call `Commit` and rebuild the form. Setting `Value` alone leaves flag and level
   checkboxes outdated. This path keeps quoting and validation in one place.
-- [ ] Skip fields the template or game does not have and say which. Allow rename and delete.
-- [ ] Test save, reopen and compare tokens outside the preset byte for byte. Cover flags,
+- [x] Skip fields the template or game does not have and say which. Allow rename and delete.
+  Filter the library by name, category and included section.
+- [x] Test save, reopen and compare tokens outside the preset byte for byte. Cover flags,
   levels, a hidden field, a missing block, a value already equal and an unreadable store.
+
+Verified with `FormPresetTests`. Saved presets were reloaded and applied to a
+second class. Its reopened copy matched the expected bytes, including comments,
+CRLF, unknown keys and unselected values. Tests also cover the raw editor and
+grid, rebuilt flags and levels, hidden and game-specific fields, missing blocks,
+repeated block names matched by occurrence, unchanged values, rename, delete
+and unreadable JSON backup. `KeyboardAccessTests.Presets_KeyboardSavePreviewAndApply`
+exercised selection, save, Escape, preview and apply in headless Avalonia.
+The expanded tests cover migration of single-section presets, category and section
+filtering, independent edits and one application across two sections and both
+override types. `Presets_EditAcrossSectionsAndFilterWithoutAnOpenFile` exercises
+the empty Form tab and editable overrides. Headless screenshots of a synthetic
+class at 1000 × 640 and its 900 × 650 preset dialog confirmed that the buttons
+share the header, the section strip uses the full width and both override
+blocks are listed. No manual desktop check was run. Two unrelated asynchronous
+tests timed out on the initial Release run. With `DOTNET_PROCESSOR_COUNT=4`,
+`dotnet test JediEdit.sln --nologo -c Release` passed all 2,300 tests with no skips.
+
+The section selection follow-up passed all 2,301 tests under the same settings.
+`Presets_SelectAndUnselectAllOnlyAffectTheCurrentSection` checks both buttons
+by keyboard, including the selection count, retained draft values and selections
+in another block. A headless screenshot confirmed both controls sit above the field list.
 
 Excluded: `.mbwo` files (EDIT-14) and several entries at once (EDIT-15).
 

@@ -9,23 +9,23 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 19 Ready tasks are listed here. Eighteen have no prerequisite task.
+All 18 Ready tasks are listed here. Seventeen have no prerequisite task.
 EDIT-13 depends only on completed tasks. No task is currently
-marked In progress. Continue editor work with EDIT-07.
+marked In progress. Continue editor work with EDIT-08.
 
 ### Editor improvements
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [EDIT-07](plans/editor-improvements.md#edit-07-form-presets) | M | Save selected fields as a named preset and apply it to another entry. |
 | [EDIT-08](plans/editor-improvements.md#edit-08-new-class-from-an-existing-one) | M | Create a class from a loaded one with a unique identity; the source stays unchanged. |
 | [EDIT-09](plans/editor-improvements.md#edit-09-recursive-folders) | M | Open nested folders with progress and cancellation, verifying duplicate winners. |
 | [EDIT-10](plans/editor-improvements.md#edit-10-combined-filters) | M | Combine filters for class, model, origin and map. |
 | [EDIT-11](plans/editor-improvements.md#edit-11-randomizer) | M | Preview random class values under a power cap; cancel without changes. |
 | [EDIT-13](plans/editor-improvements.md#edit-13-reference-occurrences) | M | Step through every occurrence of a reference, including two in one block. |
 
-The [sort indicator](plans/editor-improvements.md#edit-05-sort-indicator) and
-[section finder](plans/editor-improvements.md#edit-12-section-finder) are complete.
+The [sort indicator](plans/editor-improvements.md#edit-05-sort-indicator),
+[section finder](plans/editor-improvements.md#edit-12-section-finder) and
+[form presets](plans/editor-improvements.md#edit-07-form-presets) are complete.
 Completed duplicate review work is recorded in the editor plan under
 [EDIT-17](plans/editor-improvements.md#edit-17-structural-similarity),
 [EDIT-16](plans/editor-improvements.md#edit-16-similar-entries) and

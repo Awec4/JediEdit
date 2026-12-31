@@ -19,6 +19,11 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        BlankPresets.Click += async (_, _) =>
+        {
+            if (_vm != null && TopLevel.GetTopLevel(this) is Window owner)
+                await new PresetDialog(_vm, null).ShowDialog(owner);
+        };
         ConfigureMd3Playback();
         ModelArea.SizeChanged += (_, e) =>
         {

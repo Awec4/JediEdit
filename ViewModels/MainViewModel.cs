@@ -51,7 +51,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<AppSettings, bool>? settingsSaver = null,
         Func<string, string, Task>? notify = null,
         Func<string, string, bool, Task<string?>>? pickSaveTarget = null,
-        Func<string, string, Task<CloseChoice>>? confirmClose = null)
+        Func<string, string, Task<CloseChoice>>? confirmClose = null,
+        PresetStore? presets = null)
     {
         ModelPreview = new() { CurrentEditors = () => (Editor, Form) };
         SelectionPreview = new(ModelPreview) { CurrentForm = () => Form };
@@ -90,7 +91,8 @@ public sealed partial class MainViewModel : ViewModelBase
             Profiles.Add(p);
         }
 
-        _storeProblems = string.Join("\n\n", new[] { settingsProblem, profilesProblem }.OfType<string>());
+        Presets = presets ?? new PresetStore(Path.Combine(SettingsStore.StoreDirectory, "presets.json"));
+        _storeProblems = string.Join("\n\n", new[] { settingsProblem, profilesProblem, Presets.Problem }.OfType<string>());
 
         // Re-open the last profile shell immediately; saved file paths are
         // loaded asynchronously by InitializeAsync once the window is open.
@@ -356,6 +358,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>App-level settings (M5): theme, defaults, last profile.</summary>
     public AppSettings Settings { get; private set; }
+    public PresetStore Presets { get; }
 
     /// <summary>Active power-heuristic weights (M11). Normalized on load/apply;
     /// a null profile on a hand-built AppSettings self-heals to defaults.</summary>

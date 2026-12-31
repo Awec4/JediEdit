@@ -57,11 +57,12 @@
             <TextBlock Text="Loading file data…" IsVisible="{Binding ShowFormLoading}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Foreground="{DynamicResource FgSecondary}" />
-            <TextBlock Text="{Binding EditorEmptyHint}"
-                       IsVisible="{Binding ShowEditorEmptyHint}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340"
-                       Foreground="{DynamicResource FgSecondary}" />
+            <StackPanel IsVisible="{Binding ShowEditorEmptyHint}" Spacing="12"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Text="{Binding EditorEmptyHint}" TextAlignment="Center" TextWrapping="Wrap"
+                         MaxWidth="340" Foreground="{DynamicResource FgSecondary}" />
+              <Button Name="BlankPresets" Content="Form presets…" HorizontalAlignment="Center" />
+            </StackPanel>
           </Panel>
         </TabItem>
         <TabItem Name="RawTab" Header="Raw">

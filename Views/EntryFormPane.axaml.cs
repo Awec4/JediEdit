@@ -34,6 +34,14 @@ public partial class EntryFormPane : UserControl
         AddHandler(ContextRequestedEvent, OnFormContextRequested, RoutingStrategies.Bubble);
         RegenerateButton.Click += OnRegenerateDescription;
         FindSection.Click += async (_, _) => await FindSectionAsync();
+        Presets.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner && DataContext is EntryFormViewModel form &&
+                this.FindAncestorOfType<MainView>()?.DataContext is MainViewModel main && main.Form == form)
+            {
+                await new PresetDialog(main, form).ShowDialog(owner);
+            }
+        };
         SizeChanged += (_, _) => UpdateSectionPicker();
         SectionTabs.Items.CollectionChanged += (_, _) => UpdateSectionPicker();
     }

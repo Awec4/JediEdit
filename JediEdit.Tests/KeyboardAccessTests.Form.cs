@@ -6,12 +6,125 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using JediEdit.ViewModels;
 using JediEdit.Views;
 
 namespace JediEdit.Tests;
 
 public sealed partial class KeyboardAccessTests
 {
+    [Fact]
+    public Task Presets_SelectAndUnselectAllOnlyAffectTheCurrentSection() => Run(() =>
+    {
+        var dialog = new PresetDialog(TestApp.CreateViewModel(), null);
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+        var scopes = Find<ListBox>(dialog, l => l.Name == "Scope");
+        var weapon = scopes.Items.OfType<PresetScope>().Single(s => s.Name == "WeaponInfo0");
+        var force = scopes.Items.OfType<PresetScope>().Single(s => s.Name == "ForceInfo0");
+        weapon.Choices[0].Selected = true;
+        scopes.SelectedItem = force;
+        Dispatcher.UIThread.RunJobs();
+        var name = force.Choices.Single(c => c.Editor.Key == "ForcePowerName");
+        name.Editor.Value = "Push";
+        Assert.True(Find<Button>(dialog, b => b.Name == "SelectAll").Focus());
+        Press(dialog, PhysicalKey.Enter);
+        Assert.Equal(force.Choices.Count, force.Count);
+        Assert.Equal(1, weapon.Count);
+        Assert.True(Find<Button>(dialog, b => b.Name == "UnselectAll").Focus());
+        Press(dialog, PhysicalKey.Enter);
+        Assert.Equal(0, force.Count);
+        Assert.Equal("Push", name.Editor.Value);
+        Assert.True(weapon.Choices[0].Selected);
+        Assert.Equal("1 field selected in 1 section", Find<TextBlock>(dialog, t => t.Name == "Summary").Text);
+        dialog.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Presets_EditAcrossSectionsAndFilterWithoutAnOpenFile() => Run(() =>
+    {
+        var vm = TestApp.CreateViewModel();
+        var window = new MainWindow { DataContext = vm };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Find<Button>(window, b => b.Name == "BlankPresets").Focus());
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<PresetDialog>(Assert.Single(window.OwnedWindows));
+        var scopes = Find<ListBox>(dialog, l => l.Name == "Scope");
+        void Edit(string section, string field, string value)
+        {
+            scopes.SelectedItem = scopes.Items.OfType<PresetScope>().Single(s => s.Name == section);
+            Dispatcher.UIThread.RunJobs();
+            Find<TextBox>(dialog, b => b.DataContext is FieldViewModel f && f.Key == field).Text = value;
+            Dispatcher.UIThread.RunJobs();
+        }
+        Edit("WeaponInfo0", "WeaponName", "Side arm");
+        Edit("ForceInfo0", "ForcePowerName", "Push");
+        Find<TextBox>(dialog, b => b.Name == "PresetName").Text = "Powers";
+        Find<TextBox>(dialog, b => b.Name == "Category").Text = "Scout";
+        Assert.True(Find<Button>(dialog, b => b.Name == "Save").Focus());
+        Press(dialog, PhysicalKey.Enter);
+        var preset = Assert.Single(vm.Presets.Items);
+        Assert.Equal(2, preset.Groups.Count);
+        Assert.False(Find<Button>(dialog, b => b.Name == "Apply").IsEnabled);
+        var categories = Find<ComboBox>(dialog, b => b.Name == "CategoryFilter");
+        categories.SelectedItem = "Scout";
+        Assert.Equal(1, categories.SelectedIndex);
+        var matches = Find<ComboBox>(dialog, b => b.Name == "Saved");
+        Assert.Equal(preset, matches.SelectedItem);
+        Find<TextBox>(dialog, b => b.Name == "Search").Text = "other";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(matches.Items);
+        dialog.Close();
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Presets_KeyboardSavePreviewAndApply() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("one.mbch", "ClassInfo\n{\n name One\n maxhealth 135\n}\n"),
+            Write("two.mbch", "ClassInfo\n{\n name Two\n maxhealth 100\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.MaxHealth == "135"));
+        vm.Form!.SelectedTab = vm.Form.Sections.Single(s => s.Title == "Stats & Balance");
+        Dispatcher.UIThread.RunJobs();
+
+        PresetDialog OpenPresets()
+        {
+            Assert.True(Find<Button>(window, b => b.Name == "Presets").Focus());
+            Press(window, PhysicalKey.Enter);
+            return Assert.IsType<PresetDialog>(Assert.Single(window.OwnedWindows));
+        }
+
+        var dialog = OpenPresets();
+        Find<TextBox>(dialog, b => b.Name == "PresetName").Text = "Health";
+        Assert.True(Find<CheckBox>(dialog, c => c.DataContext is PresetChoice { Pair.Field: "maxhealth" }).Focus());
+        Press(dialog, PhysicalKey.Space);
+        Find<TextBox>(dialog, b => b.DataContext is NumberFieldViewModel { Key: "maxhealth" }).Text = "145";
+        Assert.True(Find<Button>(dialog, b => b.Name == "Save").Focus());
+        Press(dialog, PhysicalKey.Enter);
+        Assert.Single(vm.Presets.Items);
+        Assert.True(Find<Button>(dialog, b => b.Name == "Apply").IsEnabled);
+        Assert.Equal("135", vm.SelectedRow!.MaxHealth);
+        Assert.False(vm.SelectedRow.Entry.File.HasPendingEdits);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows);
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.MaxHealth == "100"));
+        Dispatcher.UIThread.RunJobs();
+        dialog = OpenPresets();
+        Assert.True(Find<TextBlock>(dialog, b => b.Text?.Contains("100 → 145") == true).IsEffectivelyVisible);
+        Assert.False(vm.SelectedRow!.Entry.File.HasPendingEdits);
+        Assert.True(Find<Button>(dialog, b => b.Name == "Apply").Focus());
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows);
+        Assert.Equal("145", vm.SelectedRow.MaxHealth);
+        vm.RevertAllUnsavedChanges();
+        window.Close();
+    });
+
     [Fact]
     public Task GoToButton_ReachesEntriesAndReferencesTabLeadsBack() => Run(async () =>
     {

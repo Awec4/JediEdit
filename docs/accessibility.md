@@ -153,6 +153,12 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 
 ## Screen readers
 
+- **Presets** opens from the form header with Enter. With no file selected,
+  choose **Form presets…** on the Form tab. Use Tab to reach the section list,
+  arrow keys to switch sections, Space to select fields and Esc to close.
+  Use Enter on **Select all** or **Unselect all** to change only the current
+  section's selections. Editing a value also selects its field.
+  The apply preview lists old and new values and explains each skipped field.
 - **Form fields** give their label, then "Edited" and any error, then the field's
   description. Fields in a weapon, force or similar block are grouped under its name.
 - **The file list** announces each row as you arrow through it, for example

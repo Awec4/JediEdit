@@ -825,6 +825,31 @@ no visible content are marked unavailable. A section with related files stays
 available. Press **Down** to reach the results. Press **Enter** or double-click a result. Field results
 move focus to the editor. **Esc** returns to the previous control.
 
+Use **Presets** in the form header to start from the current entry, or
+**Form presets…** on the empty Form tab to start without a file. Under
+**Save as preset**, choose a format, enter a unique name and optionally give
+it a category such as *Loadouts*. Draft values are independent of the file.
+
+Check fields in any number of sections. Editing a value selects it automatically.
+**Select all** and **Unselect all** affect only the current section or block.
+Unselecting fields keeps their draft values and leaves selections elsewhere intact.
+The counts beside the section names show what will be saved. For a class,
+**+ WeaponInfo** and **+ ForceInfo** add numbered blocks to the draft.
+Choose **Save as preset** to keep the selected fields together. Lists,
+directives, presence switches and individual occurrence editors are excluded.
+
+On the destination entry, open **Presets** and choose a saved name under
+**Apply preset**. Search by name or filter by category and section. The
+section filter finds presets that include that section. Applying still uses
+all selected sections. Review the old and new values, unchanged fields and reasons
+for skips. A supported field can be added to the entry. Hidden fields and
+missing blocks stay untouched. If a block name repeats, **#2** means the second
+block with that name. Choose **Apply preset** to edit the selected entry,
+then save the file as usual. **Close** leaves the preview unapplied.
+Use **Update details** to change the name or category, or **Delete** to
+remove a preset. Presets are shared
+across profiles in `presets.json` alongside settings.
+
 Field editors depend on the field type:
 
 | Field type | Editor |
