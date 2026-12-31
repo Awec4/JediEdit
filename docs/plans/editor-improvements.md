@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-10, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-11. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-13. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -205,7 +205,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | EDIT-08 | Done | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
 | EDIT-09 | Done | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
 | EDIT-10 | Done | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
-| EDIT-11 | Ready | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
+| EDIT-11 | Done | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
 | EDIT-13 | Ready | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
 | EDIT-14 | Proposed | S | EDIT-07 | Import and export `.mbwo` weapon overrides. Split from EDIT-07. See [open questions](#split-off-work). |
 | EDIT-15 | Proposed | M | EDIT-07 | Apply a preset to several entries at once. Split from EDIT-07. See [open questions](#split-off-work). |
@@ -321,18 +321,25 @@ This no longer waits for EDIT-07, because presets are optional inputs. Template 
 alone are not enough: none of the 24 numeric fields in the `WeaponInfo` and `ForceInfo`
 templates has a minimum or maximum.
 
-- [ ] Limit the first version to `.mbch` health, armor, Force pool and Force powers. Let
+- [x] Limit the first version to `.mbch` health, armor, Force pool and Force powers. Let
   the user choose the fields and ranges. Suggest ranges from the loaded classes and
   template limits. Respect `MaxLevel` and standalone powers such as `FP_ALL`.
-- [ ] Generate on a `ParseCopy` with a visible seed. Score each candidate with
+- [x] Generate on a `ParseCopy` with a visible seed. Score each candidate with
   `PowerEstimate.ComputeHeuristicScore` and the active power profile. Stop after a fixed
   number of attempts and explain when no candidate fits the cap.
-- [ ] Preview old and new values and the score, labeled as an estimate. **Try again**
+- [x] Preview old and new values and the score, labeled as an estimate. **Try again**
   changes the seed.
-- [ ] Apply by setting `FieldViewModel.Value`, calling `Commit` and rebuilding the form. Check the file revision first and
+- [x] Apply by setting `FieldViewModel.Value`, calling `Commit` and rebuilding the form. Check the file revision first and
   the score afterwards.
-- [ ] Test a fixed seed, a cap below the unchanged class, cancellation without a revision
+- [x] Test a fixed seed, a cap below the unchanged class, cancellation without a revision
   change, a file edited during the preview, and changes limited to the chosen fields.
+
+`ClassRandomizerTests` verifies seeded replay, loaded ranges, the 100-attempt
+limit, active weights, stale previews, standalone powers, level limits and
+raw text after a selective commit. In headless Avalonia,
+`KeyboardAccessTests.Randomizer_EscapeDiscardsPreviewWithoutEditingTheClass`
+checks focus, preview, cap edits and cancellation. All 2,333 tests passed
+on Windows with no skips. UI verification was headless only.
 
 Excluded: weapons, themes such as sniper or grenades, and presets as inputs.
 

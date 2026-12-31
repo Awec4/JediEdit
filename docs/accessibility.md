@@ -166,6 +166,9 @@ Both options are under **Settings…** → **Appearance** and preview immediatel
 
 ## Screen readers
 
+- **Randomize…** opens from a class form with focus on the power cap.
+  Tab to the field checkboxes and press Space to select them. Enter previews
+  from a text box. Esc closes the dialog without applying the preview.
 - **Presets** opens from the form header with Enter. With no file selected,
   choose **Form presets…** on the Form tab. Use Tab to reach the section list,
   arrow keys to switch sections, Space to select fields and Esc to close.

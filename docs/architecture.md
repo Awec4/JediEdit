@@ -114,6 +114,11 @@ keep edits byte-stable.
     The form matches each group by format and section title or block key and occurrence.
     It resolves canonical field names against the current editors, previews
     skips and differences, then commits once and rebuilds the composite editors.
+  - `ClassRandomizer` samples selected class fields on a `GameFile.ParseCopy`.
+    It scores up to 100 rolls with the form's power profile. Input changes
+    invalidate the preview. Apply checks the file revision, field identities
+    and estimate, commits once through the form, rebuilds it and checks the
+    resulting score against the preview and cap.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
     persistence and presentation.
 - **`ViewModels/` — presentation state.**

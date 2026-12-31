@@ -106,6 +106,37 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
+    public Task Randomizer_EscapeDiscardsPreviewWithoutEditingTheClass() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("source.mbch", "ClassInfo\n{\n name Old\n maxhealth 100\n}\n"));
+        var row = Assert.Single(vm.Rows);
+        await vm.TrySelectRowAsync(row);
+        Dispatcher.UIThread.RunJobs();
+        var file = row.Entry.File;
+        int revision = file.Revision;
+        string original = vm.Editor.Text;
+        Find<Button>(window, b => b.Name == "Randomize").Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<RandomizerDialog>(Assert.Single(window.OwnedWindows));
+        var draft = Assert.IsType<ClassRandomizer>(dialog.DataContext);
+        Assert.True(Find<TextBox>(dialog, t => t.Name == "CapInput").IsFocused);
+        Find<CheckBox>(dialog, b => b.Content as string == "Maximum Health").Focus();
+        Press(dialog, PhysicalKey.Space);
+        Find<TextBox>(dialog, t => AutomationProperties.GetName(t) == "Maximum Health maximum").Text = "75";
+        Find<Button>(dialog, b => b.Name == "Generate").Focus();
+        Press(dialog, PhysicalKey.Enter);
+        Assert.True(Find<Button>(dialog, b => b.Name == "Apply").IsEnabled, draft.Result);
+        Find<TextBox>(dialog, t => t.Name == "CapInput").Text = "0";
+        Assert.False(draft.CanApply);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Empty(window.OwnedWindows);
+        Assert.Equal(revision, file.Revision);
+        Assert.Equal(original, file.Document.Serialize());
+        Assert.Equal(original, vm.Editor.Text);
+        window.Close();
+    });
+
+    [Fact]
     public Task NewClass_FocusesNameAndEscapeKeepsSourceSelected() => Run(async () =>
     {
         var (vm, window) = Open(Write("source.mbch", "ClassInfo\n{\n name Old\n}\n"));

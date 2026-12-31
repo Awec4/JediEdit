@@ -845,6 +845,20 @@ no visible content are marked unavailable. A section with related files stays
 available. Press **Down** to reach the results. Press **Enter** or double-click a result. Field results
 move focus to the editor. **Esc** returns to the previous control.
 
+On a `.mbch` form, choose **Randomize…** to preview a class under a power cap.
+The cap starts at the current [power estimate](#power-estimate). Check the
+fields to replace and adjust the inclusive ranges suggested from loaded classes
+and template limits. Health and armor change the maximum values only.
+**Force powers** replaces the entire list with distinct powers. Choose a count
+and a level range. If you allow `FP_ALL`, a count of one can produce that
+standalone grant, which ignores the level range.
+
+**Preview** tries up to 100 rolls with your seed. The same starting class,
+settings, ranges and seed repeat the preview. **Try again** changes the seed.
+If no roll fits, lower the ranges or raise the cap. Review the old and new
+values and estimated score before choosing **Apply**. **Cancel** discards
+the preview. If the class changes while the dialog is open, reopen it.
+
 Use **Presets** in the form header to start from the current entry, or
 **Form presets…** on the empty Form tab to start without a file. Under
 **Save as preset**, choose a format, enter a unique name and optionally give
