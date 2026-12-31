@@ -267,6 +267,9 @@ internal sealed class SaveCoordinator(
     }
 
     /// <summary>Save-time gate (M9): asks before writing files that still have hard diagnostics.</summary>
+    internal async Task<bool> ConfirmRosterAsync(IReadOnlyList<GameFile> files) =>
+        !await RefuseUnsafeFilesAsync(files) && await ConfirmErrorsAsync(files);
+
     private async Task<bool> ConfirmErrorsAsync(IReadOnlyList<GameFile> files)
     {
         var errors = files.Select(f => (File: f, Count: countErrors(f))).Where(f => f.Count > 0).ToList();

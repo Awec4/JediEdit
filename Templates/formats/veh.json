@@ -491,6 +491,7 @@
   ],
   "Grid": {
     "Columns": [
+      { "Field": "powerEstimate", "Header": "VEH Power", "Format": "computed" },
       {
         "Field": "type",
         "Header": "Vehicle Type",
@@ -649,7 +650,7 @@
       ]
     }
   ],
-  "Computed": [],
+  "Computed": [ { "Field": "powerEstimate", "Kind": "vehPower", "Label": "VEH power estimate" } ],
   "DynamicFields": [
     {
       "Pattern": "^turret$",

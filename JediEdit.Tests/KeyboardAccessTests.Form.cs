@@ -14,6 +14,82 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task EditorWorkflowTests_PresetsStatisticsAndAutoFillOpenAndCancel() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("example.mbch", "ClassInfo\n{\n name unit\n maxhealth 100\n}\n"));
+        var row = Assert.Single(vm.Rows);
+        await vm.TrySelectRowAsync(row);
+        Dispatcher.UIThread.RunJobs();
+        var draft = vm.Form!.CreateRandomizer();
+        var presets = new PresetDialog(draft, vm);
+        presets.Show(window);
+        Dispatcher.UIThread.RunJobs();
+        var starter = Find<ComboBox>(presets, c => c.Name == "SectionFilter");
+        starter.SelectedItem = "Tank";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("maxhealth", Find<TextBox>(presets, b => b.Name == "Rules").Text);
+        Find<TextBox>(presets, b => b.Name == "RuleStep").Text = "25";
+        Assert.True(Find<Button>(presets, b => b.Name == "UpdateRule").Focus());
+        Press(presets, PhysicalKey.Enter);
+        Assert.Contains("\"Step\": 25", Find<TextBox>(presets, b => b.Name == "Rules").Text);
+        Assert.True(Find<Button>(presets, b => b.Name == "Duplicate").Focus());
+        Press(presets, PhysicalKey.Enter);
+        Assert.Equal("Tank copy", Find<TextBox>(presets, b => b.Name == "NewName").Text);
+        presets.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Null(draft.Preset);
+        Assert.Empty(vm.Settings.Generators);
+        Assert.True(Find<Button>(window, b => b.Name == "SuggestValue").Focus());
+        Press(window, PhysicalKey.Enter);
+        var fill = Assert.IsType<AutoFillDialog>(Assert.Single(window.OwnedWindows));
+        Assert.Equal("Balanced", Find<ComboBox>(fill, c => c.Name == "Mode").SelectedItem);
+        fill.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.True(Find<Button>(window, b => b.Name == "Statistics").Focus());
+        Press(window, PhysicalKey.Enter);
+        var report = Assert.IsType<StatisticsDialog>(Assert.Single(window.OwnedWindows));
+        var fields = Find<ListBox>(report, l => l.Name == "Fields");
+        await Until(() => fields.ItemCount > 0);
+        Assert.True(fields.ItemCount > 0, Find<TextBlock>(report, t => t.Name == "Summary").Text);
+        Find<TextBox>(report, b => b.Name == "Search").Text = "mbch.maxhealth";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, fields.ItemCount);
+        report.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Null(row.Entry.File.EditedText);
+        window.Close();
+    });
+
+    [Fact]
+    public Task GenerationSearchKeepsTheEditedPresetEvenWhenHidden() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("example.scl", "ClassInfo\n{\n name unit\n maxhealth 100\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var presets = new PresetDialog(vm.Form!.CreateRandomizer(), vm);
+        presets.Show(window);
+        Dispatcher.UIThread.RunJobs();
+        var starters = Find<ComboBox>(presets, c => c.Name == "SectionFilter");
+        Assert.True(starters.IsVisible);
+        Assert.Contains("Infantry", starters.Items);
+        starters.SelectedItem = "Heavy";
+        var save = Find<Button>(presets, b => b.Name == "Rename");
+        save.Focus();
+        Press(presets, PhysicalKey.Enter);
+        var original = Assert.Single(vm.Settings.Generators).Preset;
+        var search = Find<TextBox>(presets, b => b.Name == "Search");
+        var name = Find<TextBox>(presets, b => b.Name == "NewName");
+        name.Text = "Armored";
+        search.Text = "Hea";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(original, Find<ComboBox>(presets, c => c.Name == "Saved").SelectedItem);
+        Assert.Equal("Armored", name.Text);
+        search.Text = "absent";
+        Dispatcher.UIThread.RunJobs();
+        save.Focus();
+        Press(presets, PhysicalKey.Enter);
+        Assert.Equal("Armored", Assert.Single(vm.Settings.Generators).Preset.Name);
+        presets.Close();
+        window.Close();
+    });
+
+    [Fact]
     public Task Presets_SelectAndUnselectAllOnlyAffectTheCurrentSection() => Run(() =>
     {
         var dialog = new PresetDialog(TestApp.CreateViewModel(), null);
@@ -174,6 +250,27 @@ public sealed partial class KeyboardAccessTests
 
         static Button GoTo(Window window, string key) => Find<Button>(window, b =>
             b.Classes.Contains("goToAsset") && b.DataContext is JediEdit.ViewModels.FieldViewModel f && f.Key == key);
+    });
+
+    [Fact]
+    public Task InheritedWeaponDamageSurvivesFocusAndTabChanges() => Run(async () =>
+    {
+        const string source = "{\n weaponclass weapon_parent\n attackDefinition main\n {\n  damage 40\n  fireTime 200\n }\n}\n" +
+            "{\n weaponclass weapon_child\n baseweapon weapon_parent\n}\n";
+        var (vm, window) = Open(Write("pair.wpn", source));
+        var child = vm.Rows.Single(r => r.DisplayName == "weapon_child");
+        await vm.TrySelectRowAsync(child);
+        vm.Form!.SelectedTab = vm.Form.Blocks.Single(b => b.Title == "Main Attack");
+        Dispatcher.UIThread.RunJobs();
+        var box = Find<TextBox>(window, b => b.DataContext is NumberFieldViewModel { Key: "damage" });
+        Assert.True(box.Focus());
+        Assert.Contains("40 (weapon_parent)", Assert.IsType<NumberFieldViewModel>(box.DataContext).Note);
+        vm.Form.SelectedTab = vm.Form.Blocks.Single(b => b.Title == "Alt Attack");
+        Dispatcher.UIThread.RunJobs();
+        vm.Form.Commit();
+        Assert.Null(child.Entry.File.EditedText);
+        Assert.Equal(source, child.Entry.File.CurrentText);
+        window.Close();
     });
 
     [Fact]

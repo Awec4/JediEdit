@@ -11,7 +11,8 @@ public sealed partial class RandomizerDialog : Window
     {
         var draft = form.CreateRandomizer();
         DataContext = draft;
-        Opened += (_, _) => CapInput.Focus();
+        Opened += (_, _) => (draft.HasScore ? CapInput : SeedInput).Focus();
+        ManageGenerators.Click += async (_, _) => await new PresetDialog(draft, main).ShowDialog(this);
         Generate.Click += (_, _) => draft.Preview();
         Retry.Click += (_, _) => draft.TryAgain();
         Cancel.Click += (_, _) => Close();

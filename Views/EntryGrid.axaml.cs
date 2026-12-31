@@ -64,6 +64,12 @@ public partial class EntryGrid : UserControl
     public EntryGrid()
     {
         InitializeComponent();
+        Statistics.Click += async (_, _) =>
+        {
+            if (_vm != null && TopLevel.GetTopLevel(this) is Window owner)
+                await new StatisticsDialog(_vm, EntriesGrid.SelectedItems.OfType<EntryRowViewModel>()
+                    .Select(r => r.Entry).ToArray()).ShowDialog(owner);
+        };
         EntriesGrid.SelectionChanged += OnSelectionChanged;
         EntriesGrid.AddHandler(PointerPressedEvent, OnGridPointerPressed, RoutingStrategies.Tunnel);
         // Sorting is wired in XAML (Sorting="OnSorting"); subscribing here as well

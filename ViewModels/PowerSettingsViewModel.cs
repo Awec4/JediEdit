@@ -137,17 +137,30 @@ public sealed class PowerComponentRowViewModel : ViewModelBase
 public sealed class PowerSettingsViewModel : ViewModelBase
 {
     private readonly FaDocument? _selectedDocument;
+    private readonly FaBlockToken? _targetBlock;
+    private readonly Models.Game.AssetIndex? _assets;
+    internal WeaponAttack? Attack { get; }
+    internal int? Score { get; private set; }
+    internal Dictionary<string, double> Contributions { get; } = [];
+    internal List<string> Notes { get; } = [];
+    private readonly string _format;
     private readonly int _slotsPerArchetype;
     private readonly int _maxArchetypes;
 
-    public PowerSettingsViewModel(PowerProfile profile, FaDocument? selectedDocument)
+    public PowerSettingsViewModel(PowerProfile profile, FaDocument? selectedDocument,
+        FaBlockToken? targetBlock = null, Models.Game.AssetIndex? assets = null, WeaponCatalog? weapons = null)
     {
+        _targetBlock = targetBlock ?? selectedDocument?.Tokens.OfType<FaBlockToken>().FirstOrDefault();
+        _assets = assets;
+        _format = profile.Format;
+        if (_format == "wpn" && AssetReferences.WeaponClass(_targetBlock) != null)
+            Attack = (weapons ?? WeaponCatalog.Empty).Resolve(_targetBlock!);
         _selectedDocument = selectedDocument;
         _slotsPerArchetype = Math.Max(1, profile.SlotsPerArchetype);
         _maxArchetypes = Math.Max(1, profile.MaxArchetypes);
 
         Components = new ObservableCollection<PowerComponentRowViewModel>(
-            PowerComponentCatalog.Definitions
+            profile.Definitions
                 .Select(d => new PowerComponentRowViewModel(d, profile.EffectiveComponent(d), RefreshPreview))
                 .ToList());
 
@@ -168,6 +181,8 @@ public sealed class PowerSettingsViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _preview, value);
     }
 
+    public string Breakdown { get; private set => this.RaiseAndSetIfChanged(ref field, value); } = "";
+
     public void ResetToDefaults()
     {
         foreach (var row in Components)
@@ -183,6 +198,7 @@ public sealed class PowerSettingsViewModel : ViewModelBase
     {
         var profile = new PowerProfile
         {
+            Format = _format,
             SlotsPerArchetype = _slotsPerArchetype,
             MaxArchetypes = _maxArchetypes
         };
@@ -192,19 +208,57 @@ public sealed class PowerSettingsViewModel : ViewModelBase
 
     private void RefreshPreview()
     {
-        if (_selectedDocument == null)
+        if (_selectedDocument == null || _format is "npc" or "veh" && _targetBlock == null)
         {
             Preview = "(no entry selected)";
             return;
         }
 
         var profile = BuildProfile();
-        int score = PowerEstimate.ComputeHeuristicScore(_selectedDocument, profile);
+        Contributions.Clear();
+        Notes.Clear();
+        var parts = new List<string>();
+        void Report(string key, double amount, bool missing)
+        {
+            Contributions[key] = amount;
+            parts.Add($"{key} {amount:0.##}" + (missing ? " (omitted)" : ""));
+        }
+        if (_format == "wpn")
+        {
+            if (Attack == null)
+            {
+                Preview = "(no weapon selected)";
+                return;
+            }
+            Score = WeaponPower.Score(Attack, profile, Report);
+            Preview = $"Damage/s (est.) {Attack.RateText} · WPN score {Score?.ToString() ?? "–"}";
+            Breakdown = $"Main damage {Attack.Damage.Display} / interval (ms) {Attack.FireTime.Display} / " +
+                $"ammo per shot {Attack.Energy.Display} / spread {Attack.Spread.Display}" +
+                (Score == null ? "" : "\nContributions · " + string.Join(" / ", parts));
+            return;
+        }
+        if (_format is "npc" or "veh" && _targetBlock != null)
+        {
+            Score = CombatPower.Score(_targetBlock, profile, Report, _assets, Notes.Add);
+            parts.AddRange(Notes);
+            Preview = $"{_format.ToUpperInvariant()} {_targetBlock.Key} score {Score}";
+            Breakdown = string.Join(" / ", parts);
+            return;
+        }
+        if (_format == "scl")
+        {
+            Score = SiegePower.Score(_selectedDocument, profile, Report);
+            Preview = $"SCL score {Score}";
+            Breakdown = string.Join(" / ", parts);
+            return;
+        }
+        Score = PowerEstimate.ComputeHeuristicScore(_selectedDocument, profile, Report);
+        Breakdown = string.Join(" · ", parts);
         var budget = PowerEstimate.ComputeBudget(_selectedDocument, profile);
         string budgetText = budget.IsCustomBuild
             ? $" · build {budget.PointsSpent}/{budget.PointsTotal} pts" + (budget.PointsRemaining < 0 ? " OVER" : string.Empty)
             : string.Empty;
 
-        Preview = $"score {score}{budgetText}";
+        Preview = $"score {Score}{budgetText}";
     }
 }

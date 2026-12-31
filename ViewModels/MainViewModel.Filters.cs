@@ -95,6 +95,7 @@ public sealed partial class MainViewModel
 
     private void ChangeFilter()
     {
+        CheckThemeMembers();
         MapFiles? files = null;
         if (MapFilter.Selected is { } map && _activeProfile != null)
             files = _activeProfile.MapLinks.FilesForMap(_maps[map],
@@ -121,6 +122,7 @@ public sealed partial class MainViewModel
             if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
                 yield return new(_extensionFilter, () => ExtensionFilter = "All");
             if (_filterText.Length > 0) yield return new($"Name: {_filterText}", () => FilterText = "");
+            if (_activeTheme != null) yield return new(_activeTheme.ToString(), ClearEntryTheme);
             if (_rowFilter != RowFilter.All) yield return new(_rowFilter.Label, () => SelectedRowFilter = RowFilter.All);
             if (_selectedCategory != AssetCategory.Any) yield return new(_selectedCategory.Label, () => SelectedCategory = AssetCategory.Any);
             foreach (var filter in MoreFilters)
@@ -135,6 +137,8 @@ public sealed partial class MainViewModel
 
     private void ResetFilters(RowFilter filter, FileTypeTab? tab = null)
     {
+        _activeTheme = null;
+        ThemeMessage = "";
         foreach (var value in MoreFilters) value.Reset();
         EndRelatedView();
         _filterText = string.Empty;
@@ -201,8 +205,9 @@ public sealed partial class MainViewModel
 
     private void RefreshFilteredMembership()
     {
+        CheckThemeMembers();
         // A file fixed under Major issues stays listed and selected so it can be saved.
-        if (!IsShowingRelated && SelectedCategory == AssetCategory.Any &&
+        if (_activeTheme == null && !IsShowingRelated && SelectedCategory == AssetCategory.Any &&
             (_rowFilter == RowFilter.All || _rowFilter == RowFilter.Changed || _rowFilter == RowFilter.MajorIssues)) return;
         if (!Rows.SequenceEqual(FilteredRows())) ApplyFilter();
     }

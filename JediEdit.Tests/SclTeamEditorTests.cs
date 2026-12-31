@@ -114,7 +114,7 @@ public class SclTeamEditorTests : TempFolderTests
         Assert.Contains(template.Sections, s => s.Title == "Saber");
         Assert.Contains(template.Sections, s => s.Title == "Class Flags");
         Assert.Contains(template.Sections, s => s.Title == "Description");
-        Assert.Equal(["name", "model", "skin", "maxhealth", "maxarmor", "weapons"],
+        Assert.Equal(["name", "model", "skin", "maxhealth", "maxarmor", "weapons", "powerEstimate"],
             template.Grid.Columns.Select(c => c.Field));
     }
 

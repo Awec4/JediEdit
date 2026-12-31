@@ -28,6 +28,18 @@ Returning to a diagnostic is **Cmd+[** there, because Option+Left moves the care
 | Ctrl+Z | Undo the last edit (a focused text box keeps its own undo first) |
 | Ctrl+Y | Redo the last undone edit (a focused text box keeps its own redo first) |
 
+Open **Statistics...** with Enter. Focus starts on the selection list. Tab to the theme lists,
+choose groups with the arrow keys and activate **Refresh**. Search filters
+both the table and the export. Use the arrow keys to review a field.
+
+In **Heuristic review…**, focus starts on the first available theme or the sample count. Use Space to toggle themes and Tab through the
+thresholds. Activate **Review**, then use the search box and arrow keys
+to inspect ranked fields. Esc returns to Statistics.
+
+Press **Enter** on **Entry themes** and use the arrow keys to choose a
+definition. Tab to **Apply saved** or edit the fields and activate **Save
+and apply**. Enter adds a line in a conditions or membership box.
+
 Press **Enter** on **More filters**. Choose a tab, type in its search box,
 then focus a list item and press **Space** to select it. **Esc** closes the
 list. Each active filter has a button named **Remove** followed by its value.
@@ -193,9 +205,19 @@ These options are under **Settings…** → **Appearance** and preview immediate
 
 ## Screen readers
 
-- **Randomize…** opens from a class form with focus on the power cap.
+- **Generate classes…** on a team form opens the roster draft. Tab through
+  the controls starting at **Parent folder…**. Each slot control includes its
+  class number in its accessible name. Space selects a slot. Use
+  Enter on **Repeat**, **Reroll** or **Preview**. Esc discards the preview.
+  **Create and open** is available after a successful preview.
+- **Randomize…** focuses the power cap for MBCH, SCL, NPC, VEH and WPN, or the seed for other formats.
+  Tab to **Generation presets...** to edit a draft. **Update rule** writes
+  the selected field into the draft. **Load and preview** returns to the dialog.
   Tab to the field checkboxes and press Space to select them. Enter previews
   from a text box. Esc closes the dialog without applying the preview.
+- **Auto-fill...** focuses the field list. Choose the ranking and step,
+  preview with Enter and use the arrow keys to choose an alternative.
+  **Apply selected value** commits it. Esc cancels.
 - **Presets** opens from the form header with Enter. With no file selected,
   choose **Form presets…** on the Form tab. Use Tab to reach the section list,
   arrow keys to switch sections, Space to select fields and Esc to close.

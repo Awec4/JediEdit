@@ -34,6 +34,18 @@ public partial class EntryFormPane : UserControl
         AddHandler(ContextRequestedEvent, OnFormContextRequested, RoutingStrategies.Bubble);
         RegenerateButton.Click += OnRegenerateDescription;
         FindSection.Click += async (_, _) => await FindSectionAsync();
+        GenerateClasses.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner && DataContext is EntryFormViewModel form &&
+                this.FindAncestorOfType<MainView>()?.DataContext is MainViewModel main && main.Form == form && form.ShowRoster)
+                await new RosterDialog(main.CreateRoster()).ShowDialog(owner);
+        };
+        SuggestValue.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner && DataContext is EntryFormViewModel form &&
+                this.FindAncestorOfType<MainView>()?.DataContext is MainViewModel main && main.Form == form && main.SelectedRow != null)
+                await new AutoFillDialog(main, form).ShowDialog(owner);
+        };
         Randomize.Click += async (_, _) =>
         {
             if (TopLevel.GetTopLevel(this) is Window owner && DataContext is EntryFormViewModel form &&

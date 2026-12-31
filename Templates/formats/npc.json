@@ -259,6 +259,7 @@
   ],
   "Grid": {
     "Columns": [
+      { "Field": "powerEstimate", "Header": "NPC Power", "Format": "computed" },
       {
         "Field": "class",
         "Header": "Class",
@@ -362,7 +363,7 @@
       ]
     }
   ],
-  "Computed": [],
+  "Computed": [ { "Field": "powerEstimate", "Kind": "npcPower", "Label": "NPC power estimate" } ],
   "DynamicFields": [
     {
       "Pattern": "^MB_ATT_[A-Za-z0-9_]+$",

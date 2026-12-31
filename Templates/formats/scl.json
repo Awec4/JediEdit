@@ -225,6 +225,11 @@
         "Field": "weapons",
         "Header": "Weapons",
         "Format": "count"
+      },
+      {
+        "Field": "powerEstimate",
+        "Header": "SCL Power",
+        "Format": "computed"
       }
     ]
   },
@@ -287,6 +292,6 @@
       ]
     }
   ],
-  "Computed": [],
+  "Computed": [ { "Field": "powerEstimate", "Kind": "sclPower", "Label": "SCL power estimate" } ],
   "DynamicFields": []
 }

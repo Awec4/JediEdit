@@ -238,7 +238,7 @@ public sealed class EntryRowViewModel : ViewModelBase
         var block = template.IsBlockEntries ? Entry.ResolveBlock(index.Blocks) : null;
         string? shadow = ShadowState;
         return new RowValues(
-            columns ? GridValueResolver.Resolve(document, template, enums, power, block) : null,
+            columns ? GridValueResolver.Resolve(document, template, enums, power, block, Entry.Weapons) : null,
             columns && (template.EntryNameField != null || template.EntryNameFields is { Count: > 0 })
                 ? GridValueResolver.ResolveEntryName(document, template, block) : null,
             checks ? RowIssues.From(ScanDiagnostics(document, template, enums, block, resolveImage, weaponItems, effects, index)) : null,

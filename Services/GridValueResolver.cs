@@ -16,7 +16,7 @@ public static class GridValueResolver
 {
     public static IReadOnlyDictionary<string, string> Resolve(
         FaDocument document, FormatTemplate template, EnumDataService enums, PowerProfile? power = null,
-        FaBlockToken? targetBlock = null)
+        FaBlockToken? targetBlock = null, WeaponCatalog? weapons = null)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         List<FaToken>? scope = ResolveScope(document, template, targetBlock);
@@ -25,16 +25,29 @@ public static class GridValueResolver
             return result;
         }
 
+        WeaponAttack? attack = null;
+        if (template.Format == "wpn")
+        {
+            targetBlock ??= document.Tokens.OfType<FaBlockToken>().FirstOrDefault();
+            if (AssetReferences.WeaponClass(targetBlock) != null)
+                attack = (weapons ?? WeaponCatalog.Empty).Resolve(targetBlock!);
+        }
         foreach (var column in template.Grid.Columns)
         {
             switch (column.Format)
             {
                 case "computed":
-                    if (column.Field.Equals("powerEstimate", StringComparison.OrdinalIgnoreCase))
+                    var kind = template.Computed.FirstOrDefault(f => f.Field == column.Field)?.Kind;
+                    result[column.Field] = kind switch
                     {
-                        result[column.Field] = FormatPowerEstimate(document, power);
-                    }
-
+                        "mainDamage" => attack?.Damage.Display ?? "–",
+                        "mainFireTime" => attack?.FireTime.Display ?? "–",
+                        "damagePerSecond" => attack?.RateText ?? "–",
+                        "wpnPower" when attack != null => WeaponPower.Score(attack, power)?.ToString(CultureInfo.CurrentCulture) ?? "–",
+                        "mbchPower" or "sclPower" or "npcPower" or "vehPower" when kind == template.Format + "Power" =>
+                            FormatPowerEstimate(template.Format, document, power, targetBlock),
+                        _ => "–"
+                    };
                     break;
 
                 case "count":
@@ -173,8 +186,10 @@ public static class GridValueResolver
         return null;
     }
 
-    private static string FormatPowerEstimate(FaDocument document, PowerProfile? power)
+    private static string FormatPowerEstimate(string format, FaDocument document, PowerProfile? power, FaBlockToken? targetBlock)
     {
+        if (PowerEstimate.Estimate(format, document, power, targetBlock) is not int score) return string.Empty;
+        if (format != "mbch") return score.ToString(CultureInfo.CurrentCulture);
         var budget = PowerEstimate.ComputeBudget(document, power);
         if (budget.IsCustomBuild)
         {
@@ -183,7 +198,7 @@ public static class GridValueResolver
                 : $"{budget.PointsSpent}/{budget.PointsTotal} pts OVER";
         }
 
-        return PowerEstimate.ComputeHeuristicScore(document, power)
+        return score
             .ToString(CultureInfo.CurrentCulture);
     }
 

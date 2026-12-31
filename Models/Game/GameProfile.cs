@@ -77,6 +77,41 @@ public sealed class GameProfile
         return _weaponItems.Items;
     }
 
+    private sealed record WeaponSnapshot(WeaponCatalog Catalog, (GameFile File, int Revision)[] Sources)
+    {
+        internal bool Current => Sources.All(s => s.File.Revision == s.Revision);
+    }
+
+    private WeaponSnapshot? _weapons;
+
+    internal WeaponCatalog Weapons
+    {
+        get
+        {
+            while (true)
+            {
+                (GameFile File, int Revision)[] sources;
+                lock (_fileGate)
+                {
+                    if (_weapons is { Current: true }) return _weapons.Catalog;
+                    sources = Files.Where(WeaponCatalog.IsSource).Select(f => (f, f.Revision)).ToArray();
+                }
+
+                // Form commits can already hold a document lock when refreshing the grid.
+                // Never acquire a document lock while holding the inventory lock.
+                var snapshot = new WeaponSnapshot(new WeaponCatalog(sources.Select(s => s.File)), sources);
+                lock (_fileGate)
+                {
+                    if (_weapons is { Current: true }) return _weapons.Catalog;
+                    if (!snapshot.Current || !Files.Where(WeaponCatalog.IsSource).SequenceEqual(sources.Select(s => s.File)))
+                        continue;
+                    _weapons = snapshot;
+                    return snapshot.Catalog;
+                }
+            }
+        }
+    }
+
     private sealed record ItemSnapshot(WeaponItems Items, List<(GameFile File, int Revision)> Sources);
 
     // Null after the list of files changed.
@@ -149,6 +184,7 @@ public sealed class GameProfile
         }
         Files.Add(file);
         if (IsLinkSource(file)) _mapLinks = null;
+        if (WeaponCatalog.IsSource(file)) _weapons = null;
         if (Services.WeaponItems.IsSource(file)) _weaponItems = null;
         if (EffectDependencies.IsSource(file)) _effectCache = new();
         if (!_indexesOutdated && file.IsMaterialFile) Shaders.Register(file);
@@ -250,6 +286,7 @@ public sealed class GameProfile
         using var scope = _fileGate.EnterScope();
         _mapLinks = null;
         _weaponItems = null;
+        _weapons = null;
         _indexesOutdated = _deferIndexes;
         if (_deferIndexes) return;
 
@@ -311,6 +348,9 @@ public sealed class GameProfile
             foreach (var entry in entries.Where(e => e.File.IsMaterialFile))
                 entry.RendererNotes = Shaders.CompareRenderers(entry);
         }
+        WeaponCatalog? weapons = null;
+        foreach (var entry in entries.Where(e => e.Extension == ".wpn"))
+            entry.Weapons = weapons ??= Weapons;
         DuplicateResolver.CompareContents(entries);
         return entries;
     }

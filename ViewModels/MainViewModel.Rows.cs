@@ -132,7 +132,7 @@ public sealed partial class MainViewModel
         CancelRowChecks();
         // Checking the changed rows already replaces the profile's snapshot.
         var effects = _activeProfile?.LastEffects;
-        InstallRows(CreateRowViewModels(_activeProfile, Power, previous));
+        InstallRows(CreateRowViewModels(_activeProfile, Settings, previous));
         if (previous != null) RefreshDependentEffects(effects, _activeProfile?.Textures.CreateScanProbe());
         StartRowChecks();
         IsFormLoading = false;
@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
         int rowGeneration = ++_rowGeneration;
         CancelRowChecks();
         var profile = _activeProfile;
-        var power = Power;
+        var power = Settings;
         var effects = profile?.LastEffects;
         var rows = await Task.Run(() =>
         {
@@ -310,6 +310,7 @@ public sealed partial class MainViewModel
                 : categories.Effect(AssetReferences.EffectName(r.Entry.File))));
         }
 
+        if (_activeTheme != null) rows = rows.Where(row => _activeTheme.Matches(row.Entry));
         if (_valueMatches != null) rows = rows.Where(_valueMatches.Contains);
         return _rowFilter == RowFilter.All ? rows : rows.Where(_rowFilter.Matches);
     }
@@ -422,11 +423,24 @@ public sealed partial class MainViewModel
 
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
 
+        if (WeaponCatalog.IsSource(file) && _activeProfile is { } active)
+        {
+            var weapons = active.Weapons;
+            foreach (var row in _allRows.Where(r => r.Extension == ".wpn"))
+            {
+                row.Entry.Weapons = weapons;
+                if (row.Entry.File != file)
+                    row.RefreshTemplateColumns(_templateService, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage);
+            }
+            if (file.Extension == ".wpn") editedBlock = -1;
+            Form?.UpdateWeaponNotes(weapons);
+        }
+
         // Other files decide whether a weapon has an item.
         if (WeaponItems.IsSource(file))
         {
             foreach (var row in _allRows.Where(r => r.Extension == ".wpn"))
-                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage);
         }
 
         if (file.IsMaterialFile && _activeProfile is { } profile)
@@ -456,7 +470,7 @@ public sealed partial class MainViewModel
                 }
                 else
                 {
-                    row.Apply(row.Compute(file.Document, index, template, ActiveEnums, Power, resolveImage,
+                    row.Apply(row.Compute(file.Document, index, template, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage,
                         columns: true, checks: true), file.Revision);
                 }
             }
@@ -472,7 +486,7 @@ public sealed partial class MainViewModel
     private void RefreshDependentEffects(EffectDependencies? before, Func<string, AssetSource?>? resolveImage)
     {
         foreach (var row in DependentEffects(before))
-            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+            row.RefreshTemplateColumns(_templateService, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage);
     }
 
     /// <summary>Leaves the same effects to the background checks.</summary>
@@ -511,7 +525,7 @@ public sealed partial class MainViewModel
             row.Entry.RendererNotes = profile.Shaders.CompareRenderers(row.Entry);
             // The caller refreshes the rows of the edited file.
             if (row.Entry.File != file && row.ShadowState != before)
-                row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+                row.RefreshTemplateColumns(_templateService, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage);
         }
     }
 

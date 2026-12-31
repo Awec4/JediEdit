@@ -36,7 +36,7 @@ public sealed partial class MainViewModel
     /// <summary>Creates a row for every entry. Rows of files that did not change since
     /// <paramref name="previous"/> keep their values. With <paramref name="checkNow"/>, changed
     /// rows are checked here; otherwise they wait for <see cref="StartRowChecks"/>.</summary>
-    private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, PowerProfile power,
+    private List<EntryRowViewModel> CreateRowViewModels(GameProfile? profile, AppSettings power,
         IReadOnlyList<EntryRowViewModel>? previous = null, bool assetsChanged = false, bool checkNow = true)
     {
         var rows = new List<EntryRowViewModel>();
@@ -61,7 +61,7 @@ public sealed partial class MainViewModel
             }
 
             var old = known.GetValueOrDefault((file, entry.BlockIndex));
-            if (old?.Revision != file.Revision) old = null;
+            if (old?.Revision != file.Revision || old.Entry.Weapons != entry.Weapons) old = null;
             var row = new EntryRowViewModel(entry, profile.Textures, profile.Vehicles, profile.WeaponItems,
                 () => profile.Effects(_templateService));
             rows.Add(row);
@@ -82,7 +82,7 @@ public sealed partial class MainViewModel
             bool checks = row.NeedsChecks && checkNow && old?.NeedsChecks != true;
             if (!columns && !checks) continue;
             blocks ??= new LoadErrorCheck.BlockIndex(file.Document, template);
-            row.Apply(row.Compute(file.Document, blocks, template, enums, power, resolveImage, columns, checks),
+            row.Apply(row.Compute(file.Document, blocks, template, enums, power.ForFormat(row.Extension), resolveImage, columns, checks),
                 file.Revision);
         }
 
@@ -166,7 +166,7 @@ public sealed partial class MainViewModel
         try
         {
             var enums = _templateService.Enums.ForGame(profile.Kind);
-            var power = Power;
+            var power = Settings;
             var resolveImage = profile.Textures.CreateScanProbe();
             var options = new ParallelOptions
             {
@@ -194,6 +194,7 @@ public sealed partial class MainViewModel
                     }
 
                     var weaponItems = profile.WeaponItems(enums);
+                    var weapons = batch.Exists(c => c.File.Extension == ".wpn") ? profile.Weapons : null;
                     var effects = batch.Exists(c => EffectDependencies.IsSource(c.File)) ? profile.Effects(_templateService) : null;
                     var results = new List<(EntryRowViewModel Row, RowValues Values)>[batch.Count];
                     await Task.Run(() => Parallel.For(0, batch.Count, options, i =>
@@ -205,7 +206,7 @@ public sealed partial class MainViewModel
                         foreach (var row in check.Rows)
                         {
                             token.ThrowIfCancellationRequested();
-                            values.Add((row, row.Compute(document, blocks, check.Template, enums, power, resolveImage,
+                            values.Add((row, row.Compute(document, blocks, check.Template, enums, power.ForFormat(row.Extension), resolveImage,
                                 columns: row.NeedsColumns, checks: true, weaponItems, effects)));
                         }
                         results[i] = values;
@@ -219,7 +220,7 @@ public sealed partial class MainViewModel
                         if (effectsChanged && EffectDependencies.IsSource(batch[i].File)) continue;
                         if (batch[i].File.Revision != batch[i].Revision) continue;
                         // An edited item file already updated these rows, or they are still waiting.
-                        if (batch[i].File.Extension == ".wpn" && profile.WeaponItems(enums) != weaponItems) continue;
+                        if (batch[i].File.Extension == ".wpn" && (profile.WeaponItems(enums) != weaponItems || profile.Weapons != weapons)) continue;
                         foreach (var (row, values) in results[i])
                         {
                             // An edit in another file already updated this row, or it is still waiting.

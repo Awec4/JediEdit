@@ -168,6 +168,24 @@ public sealed partial class GameFile
 
     private string DecodedText => Encoding.GetString(RawBytes, BomLength, RawBytes.Length - BomLength);
 
+    // A detached file keeps encoding and source priority without registering a live edit.
+    internal GameFile Snapshot(bool namedAttacks = false)
+    {
+        string? text;
+        byte[] bytes;
+        lock (DocumentLock)
+        {
+            bytes = RawBytes;
+            text = namedAttacks ? CurrentText : EditedText;
+        }
+        var copy = new GameFile(bytes, EntryPath, SourcePk3Path, LoosePath, AddOrder) { ArchiveIndex = ArchiveIndex };
+        if (namedAttacks)
+            copy._document = FaParser.Parse(text!, anonymousNestedBlocks: false, namedBlocks: true);
+        else if (text != null)
+            copy._document = copy.ParseText(text);
+        return copy;
+    }
+
     public void MarkEdited()
     {
         _document?.InvalidateOffsets();

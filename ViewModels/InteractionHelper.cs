@@ -130,7 +130,8 @@ public static class InteractionHelper
     /// preview (M11).</summary>
     public static async Task<(AppSettings Settings, ProfileSettings? ActiveProfile, IReadOnlyList<ProfileSettings> Profiles)?> ShowSettingsDialogAsync(
         AppSettings settings, IReadOnlyList<ProfileSettings> profiles, ProfileSettings? activeProfile,
-        Models.Fa.FaDocument? selectedEntry = null, Action<string>? reportError = null)
+        Models.Fa.FaDocument? selectedEntry = null, Action<string>? reportError = null, string? extension = null,
+        Models.Fa.FaBlockToken? targetBlock = null, Models.Game.AssetIndex? assets = null, WeaponCatalog? weapons = null)
     {
         var topLevel = GetTopLevelProvider?.Invoke();
         if (topLevel is not Window owner)
@@ -138,7 +139,7 @@ public static class InteractionHelper
             return null;
         }
 
-        var dialogViewModel = new SettingsDialogViewModel(settings, profiles, activeProfile, selectedEntry);
+        var dialogViewModel = new SettingsDialogViewModel(settings, profiles, activeProfile, selectedEntry, extension: extension, targetBlock: targetBlock, assets: assets, weapons: weapons);
         var dialog = new SettingsDialog { DataContext = dialogViewModel };
         bool confirmed = await dialog.ShowDialog<bool>(owner);
         if (!confirmed)

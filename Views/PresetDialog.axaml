@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterOwner">
   <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="10">
     <TabControl Name="Modes">
-      <TabItem Header="Apply preset">
+      <TabItem Name="ApplyTab" Header="Apply preset">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10" Margin="0,10,0,0">
           <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
             <TextBox Name="Search" PlaceholderText="Search by name" AutomationProperties.Name="Search presets" />
@@ -23,7 +23,31 @@
             <Button Grid.Column="3" Name="Delete" Content="Delete" />
           </Grid>
           <TextBlock Grid.Row="3" Name="Empty" TextWrapping="Wrap" />
-          <ScrollViewer Grid.Row="3">
+          <Grid Grid.Row="3" Name="GeneratorEditor" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6" IsVisible="False">
+            <WrapPanel>
+              <Button Name="Current" Content="New from checked fields" Margin="0,0,6,0" />
+              <Button Name="Duplicate" Content="Duplicate" Margin="0,0,6,0" />
+              <Button Name="ImportJson" Content="Import JSON" Margin="0,0,6,0" />
+              <Button Name="ExportJson" Content="Export JSON" />
+            </WrapPanel>
+            <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="Edit the rules below. Probability runs from 0 to 1. Set Mode to Required, Optional or Excluded. Give alternatives the same ExclusiveGroup. Use the name box above to rename." />
+            <Grid Grid.Row="2" ColumnDefinitions="2*,*,*,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="5">
+              <ComboBox Name="RuleField" AutomationProperties.Name="Generation field" HorizontalAlignment="Stretch" />
+              <TextBox Name="RuleMin" Grid.Column="1" PlaceholderText="Minimum" AutomationProperties.Name="Rule minimum" />
+              <TextBox Name="RuleMax" Grid.Column="2" PlaceholderText="Maximum" AutomationProperties.Name="Rule maximum" />
+              <TextBox Name="RuleStep" Grid.Column="3" PlaceholderText="Step" AutomationProperties.Name="Rule step" />
+              <Button Name="RemoveRule" Grid.Column="4" Content="Remove field" />
+              <ComboBox Name="Ability" Grid.Row="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Ability or field probability" />
+              <ComboBox Name="InclusionMode" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Ability inclusion" />
+              <TextBox Name="Chance" Grid.Row="1" Grid.Column="2" PlaceholderText="Probability" AutomationProperties.Name="Inclusion probability" />
+              <TextBox Name="Weight" Grid.Row="1" Grid.Column="3" PlaceholderText="Weight" AutomationProperties.Name="Choice weight" />
+              <Button Name="UpdateRule" Grid.Row="1" Grid.Column="4" Content="Update rule" />
+            </Grid>
+            <TextBox Grid.Row="3" Name="Rules" AcceptsReturn="True" FontFamily="Consolas, monospace"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     AutomationProperties.Name="Generation preset JSON" />
+          </Grid>
+          <ScrollViewer Name="FixedPreview" Grid.Row="3">
             <ItemsControl Name="Preview">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PresetChange">
@@ -38,7 +62,7 @@
           </DockPanel>
         </Grid>
       </TabItem>
-      <TabItem Header="Save as preset">
+      <TabItem Name="CaptureTab" Header="Save as preset">
         <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Margin="0,10,0,0">
           <Grid ColumnDefinitions="160,*,*" ColumnSpacing="8">
             <ComboBox Name="Format" HorizontalAlignment="Stretch" AutomationProperties.Name="Preset format" />

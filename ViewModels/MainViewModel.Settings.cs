@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
+using ReactiveUI;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.Services.Preview;
@@ -30,9 +31,14 @@ public sealed partial class MainViewModel
 
     private async Task OpenSettingsAsync()
     {
-        // The selected entry's document feeds the power editor's live preview (M11).
+        // An unresolved weapon still has useful source information for Balance.
+        var entry = _selectedRow?.Entry;
+        var selected = entry != null && !entry.File.IsUnavailable &&
+            (entry.Extension == ".wpn" || PowerEstimate.Estimate(entry, Settings) != null)
+            ? entry : null;
         var result = await InteractionHelper.ShowSettingsDialogAsync(
-            Settings, Profiles, _activeProfile?.Settings, _selectedRow?.Entry.File.Document, ShowTransientStatus);
+            Settings, Profiles, _activeProfile?.Settings, selected?.File.Document, ShowTransientStatus,
+            entry?.Extension, selected?.ResolveBlock(), _activeProfile?.Assets, selected?.Weapons);
         if (result == null)
         {
             return;
@@ -157,6 +163,8 @@ public sealed partial class MainViewModel
 
         Settings = updated;
         NormalizePowerProfile();
+        Form?.UpdatePower(Settings.ForFormat(Form.PresetTemplate.Format));
+        this.RaisePropertyChanged(nameof(EntryThemes));
         NormalizeGridColumnWidths();
         SaveSettings();
         if (profilesProvided)
@@ -189,7 +197,7 @@ public sealed partial class MainViewModel
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         foreach (var row in _allRows)
         {
-            row.RefreshTemplateColumns(_templateService, ActiveEnums, Power, resolveImage);
+            row.RefreshTemplateColumns(_templateService, ActiveEnums, Settings.ForFormat(row.Extension), resolveImage);
         }
 
         // The game may have changed, and with it the issues of both diagnostics lists.

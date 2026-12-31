@@ -510,9 +510,13 @@ change the document.
 
 ## Computed fields
 
-`Computed` entries name a `Field`, a `Kind`, and a `Label`. The implemented kind is
-`mbchPower`, which resolves `powerEstimate` for the grid/forms from
-`PowerEstimate`.
+Each grid column with `"Format": "computed"` needs a matching `Computed`
+entry. `Field` links the two, `Kind` selects the calculation and `Label`
+describes it. Missing, duplicate or unsupported mappings cause a template
+load error. The kinds
+`mbchPower`, `sclPower`, `npcPower`, `vehPower` and `wpnPower` resolve `powerEstimate` for the grid from
+`PowerEstimate`. The WPN grid also uses `mainDamage`, `mainFireTime` and
+`damagePerSecond` for resolved inputs and the independent damage rate.
 
 ## Dynamic fields
 

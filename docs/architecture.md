@@ -83,8 +83,42 @@ keep edits byte-stable.
     `.siege`, 32768-byte MB2 `.siege`, 4096-byte `.scl`, and 2048-byte `.team` parser limits.
   - `FileDiagnosticsService` scans a document for structural and value issues and
     applies explicit fixes.
-  - `PowerEstimate` computes the point-buy budget and heuristic score; `PowerProfile`
-    holds the tunable component definitions and defaults.
+  - `PowerEstimate.Estimate` dispatches MBCH, SCL, NPC, VEH and WPN scoring. Legacy
+    `Power` settings migrate into `PowerProfiles.mbch`. `SiegePower` uses
+    its own catalog under `PowerProfiles.scl`. `CombatPower` scores the selected
+    NPC or vehicle block with separate catalogs. Preview copies preserve the
+    block index, including duplicate names. Grid checks, settings preview,
+    generation and auto-fill share these calculations. MBCH point-buy
+    budgets remain separate. Settings create all five profiles before workers
+    run and normalize keys and formats to lowercase. Scores saturate at
+    the integer limits before conversion.
+  - `FieldStatistics` groups selected entries by format and template path.
+    `AnalyzeProfile` resolves profile, archive, team, map and predicate filters.
+    `Analyze` accepts an arbitrary row selection. Both default to winners.
+    Callers can supply known inherited values for omitted fields. Statistics
+    keep authored and effective samples separate and use linear interpolation
+    between adjacent sorted observations for percentiles.
+    `StatisticsReport` builds the two theme groups and their union from one
+    selection. Both exporters use the displayed fields and distribution bins.
+  - `HeuristicReview` compares stable groups within each format using the
+    largest relative mean gap or categorical total variation distance.
+    Near-zero means and signed or identified non-ratio scales need separate
+    review. Numeric outliers use 1.5 IQR fences. Flag combinations at or
+    below 5% and defaults or omissions at or above 50% are highlighted.
+    `FieldStatistics` supplies validated numeric values keyed by entry.
+    Pearson correlations use the distinct union of matching entries, omit
+    repeated values without an unambiguous pairing and flag absolute r of
+    at least 0.9. Aligned weighted contributions suggest double-counting.
+    Correlations describe associations across the sample, including group
+    effects. No profile settings are written.
+  - `AutoFill` uses authored peer values and candidate copies from
+    `EntryGeneration`. It ranks candidates by normalized dense ranks and
+    checks profile, theme, source revisions and field bindings before commit.
+    Numeric ranges of up to 200 steps are exhaustive. Wider ranges use
+    neighbors of the 45 most frequent observations and the median, endpoints
+    and a binary search around the target score.
+  - `EntryTheme` stores named conditions and explicit path overrides in app
+    settings. Grid membership is re-evaluated against parsed entry values.
   - `ResourceRegeneration` calculates a class's resource regeneration per movement state.
   - `DescriptionGenerator` builds `.mbch` descriptions.
   - `FileService` loads pk3 entries and loose files into a profile. `ProfileLoader` loads
@@ -118,11 +152,29 @@ keep edits byte-stable.
     The form matches each group by format and section title or block key and occurrence.
     It resolves canonical field names against the current editors, previews
     skips and differences, then commits once and rebuilds the composite editors.
-  - `ClassRandomizer` samples selected class fields on a `GameFile.ParseCopy`.
-    It scores up to 100 rolls with the form's power profile. Input changes
-    invalidate the preview. Apply checks the file revision, field identities
-    and estimate, commits once through the form, rebuilds it and checks the
-    resulting score against the preview and cap.
+  - `RosterDraft` edits detached copies of team and class documents.
+    TEAM uses SCL presets and checks serialized links through the last generated
+    slot, including gaps and strict byte limits. MBTC retains subclass links. Each
+    selected slot runs a preset with a seed derived from master, slot and
+    reroll count. Alias, membership, revision and settings checks guard
+    the preview across save confirmation. `RosterWriter` encodes all outputs,
+    stages classes before the team in a sibling directory and publishes by
+    one directory rename. Failed writes clean up only the staged outputs.
+  - `ClassRandomizer` compiles selected ranges and versioned sampling rules
+    before seeded draws. `GenerationSampler` handles weighted choices and
+    step multiples. Format rules provide fields and relationship checks.
+    `EntryGeneration` tries up to 100 candidates on parsed copies. Apply checks revisions,
+    field identities, equipment and the active format power profile. It
+    first commits to a detached form and reparses the result to check the
+    estimate and SCL size. Only a successful check reaches the live form
+    and its undo history.
+  - `GenerationPreset` stores sampler settings separately from fixed form
+    presets. `SavedGenerator` adds a profile ID or global scope in settings.
+    Import validates version, fields and rules against a disposable draft.
+    JSON exchange omits the local scope. Settings load skips structurally
+    invalid presets and themes, warns the user and backs up the original
+    settings before replacement. A failed settings save restores
+    the previous library. Weapon attack rules use main or alt as a prefix.
   - `ThemeManager` keeps the saved preference separate from the active palette.
     One `ThemeSession` per application listens for platform changes only in
     Follow System mode. `ThemePalette` validates solid brushes and derived Fluent
@@ -354,6 +406,18 @@ thread and hands it to the row checks. It parses its own copies, so workers can 
 `.wpn` files and `weapons.dat`. `WeaponNames` holds the game's lookup rules for the options, checks and references.
 `WeaponItems` lists the weapons that an `items.dat` or `.itm` item gives. `GameProfile` caches it by file
 `Revision`; background row checks take it on the UI thread, and editing an item file rechecks the `.wpn` rows.
+
+`WeaponCatalog` snapshots the winning main attacks in loaded .wpn files and
+weapons.dat. It uses `AssetReferences.FindEntry` for class lookup and the same
+FA parser with named blocks enabled for a read-only view of weapons.dat.
+Each file supplies its own snapshot under the document lock. The profile
+rechecks the file list and revisions before publishing the catalog and its
+source revisions together under the inventory lock.
+Each missing or zero input follows the base chain until resolved or unavailable.
+Form notes stay separate from editable values. Changes invalidate the snapshot
+and refresh weapon rows, including siblings. Workers discard results from an
+old snapshot. The grid, Balance, generation and auto-fill share unrounded
+main damage per second and `WeaponPower` contributions.
 
 ## Invariants
 

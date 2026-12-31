@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels" x:Class="JediEdit.Views.RosterDialog"
+        x:DataType="vm:RosterDraft" Title="Generate classes" Width="1120" Height="760"
+        MinWidth="790" MinHeight="530" WindowStartupLocation="CenterOwner" Icon="/Assets/jedi-logo.ico">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="9">
+    <TextBlock Text="Create a team copy and its classes in a new folder. Copies include unsaved edits. Unchecked links stay as they are." TextWrapping="Wrap"/>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,180,Auto,95" ColumnSpacing="8">
+      <Button Name="Browse" Content="Parent folder…"/>
+      <TextBox Grid.Column="1" Text="{Binding Parent}" AutomationProperties.Name="Parent folder"/>
+      <TextBlock Grid.Column="2" Text="Team and folder" VerticalAlignment="Center"/>
+      <TextBox Grid.Column="3" Text="{Binding Folder}" AutomationProperties.Name="New team and folder name"/>
+      <TextBlock Grid.Column="4" Text="Master seed" VerticalAlignment="Center"/>
+      <TextBox Grid.Column="5" Text="{Binding Master}" AutomationProperties.Name="Master seed" ToolTip.Tip="Master seed"/>
+    </Grid>
+    <TextBlock Grid.Row="2" Text="Slot / current link   ·   Source   ·   New name   ·   Filename   ·   Preset   ·   Cap (blank uses preset)   ·   Repeat copies the preset to checked slots" TextWrapping="Wrap"/>
+    <ScrollViewer Grid.Row="3" MaxHeight="276" HorizontalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Slots}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RosterSlot">
+            <Grid ColumnDefinitions="80,105,170,125,155,135,70,Auto,Auto" ColumnSpacing="5" Margin="0,2">
+              <CheckBox Content="{Binding Key}" IsChecked="{Binding Include}"/>
+              <TextBlock Grid.Column="1" Text="{Binding Current}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Current}"/>
+              <ComboBox Grid.Column="2" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Key, StringFormat='Source class for {0}'}" ToolTip.Tip="{Binding Source.Label}"/>
+              <TextBox Grid.Column="3" Text="{Binding Name}" AutomationProperties.Name="{Binding Key, StringFormat='Class name for {0}'}"/>
+              <TextBox Grid.Column="4" Text="{Binding Filename}" AutomationProperties.Name="{Binding Key, StringFormat='Class filename for {0}'}"/>
+              <ComboBox Grid.Column="5" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Key, StringFormat='Generation preset for {0}'}"/>
+              <TextBox Grid.Column="6" Text="{Binding Cap}" AutomationProperties.Name="{Binding Key, StringFormat='Power cap for {0}'}"/>
+              <Button Grid.Column="7" Content="Repeat" AutomationProperties.Name="{Binding Key, StringFormat='Repeat for {0}'}" Click="RepeatPreset"/>
+              <Button Grid.Column="8" Content="Reroll" AutomationProperties.Name="{Binding Key, StringFormat='Reroll for {0}'}" Click="RerollSlot" IsEnabled="{Binding Include}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="4">
+      <SelectableTextBlock Text="{Binding Result}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+    </ScrollViewer>
+    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="ShowPreview" Content="Preview"/>
+      <Button Name="CreateBatch" Content="Create and open" IsEnabled="{Binding CanCreate}"/>
+      <Button Name="Dismiss" Content="Cancel" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

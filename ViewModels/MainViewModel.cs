@@ -372,25 +372,12 @@ public sealed partial class MainViewModel : ViewModelBase
     public AppSettings Settings { get; private set; }
     public PresetStore Presets { get; }
 
-    /// <summary>Active power-heuristic weights (M11). Normalized on load/apply;
-    /// a null profile on a hand-built AppSettings self-heals to defaults.</summary>
-    public PowerProfile Power
-    {
-        get
-        {
-            if (Settings.Power == null)
-            {
-                Settings.Power = new PowerProfile();
-            }
-
-            return Settings.Power;
-        }
-    }
+    public PowerProfile Power => Settings.Power;
 
     private void NormalizePowerProfile()
     {
-        Settings.Power ??= new PowerProfile();
-        Settings.Power.Normalize();
+        foreach (string format in new[] { "mbch", "scl", "npc", "veh", "wpn" })
+            Settings.ForFormat(format).Normalize();
     }
 
     /// <summary>Known profiles; editable in the settings dialog (M5).</summary>

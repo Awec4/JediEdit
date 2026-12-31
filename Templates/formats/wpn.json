@@ -263,8 +263,18 @@
       "Description": "Alternate fire while using the scope."
     }
   ],
+  "Computed": [
+    { "Field": "mainDamage", "Kind": "mainDamage", "Label": "Main attack damage" },
+    { "Field": "mainFireTime", "Kind": "mainFireTime", "Label": "Main attack interval" },
+    { "Field": "damagePerSecond", "Kind": "damagePerSecond", "Label": "Damage/s (est.)" },
+    { "Field": "powerEstimate", "Kind": "wpnPower", "Label": "WPN power estimate" }
+  ],
   "Grid": {
     "Columns": [
+      { "Field": "mainDamage", "Header": "Damage (source)", "Format": "computed" },
+      { "Field": "mainFireTime", "Header": "Interval ms (source)", "Format": "computed" },
+      { "Field": "damagePerSecond", "Header": "Damage/s (est.)", "Format": "computed" },
+      { "Field": "powerEstimate", "Header": "WPN Power", "Format": "computed" },
       {
         "Field": "baseweapon",
         "Header": "Base Weapon",

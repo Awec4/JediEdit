@@ -127,6 +127,7 @@ public sealed partial class MainViewModel
                 // Another file can change the links without changing this revision.
                 // Only the UI thread may refresh the profile's cached snapshot.
                 var links = profile?.MapLinks;
+                var weapons = file.Extension == ".wpn" ? profile?.Weapons : null;
                 var form = await Task.Run(async () =>
                 {
                     if (FormBuildHookForTests is { } hook)
@@ -137,13 +138,14 @@ public sealed partial class MainViewModel
                     lock (file.DocumentLock)
                     {
                         if (file.Revision != revision || isStale()) return null;
-                        return BuildLockedForm(file, profile, links, targetBlock, entry.BlockPath, entry.BlockIndex);
+                        return BuildLockedForm(file, profile, links, targetBlock, entry.BlockPath, entry.BlockIndex, weapons);
                     }
                 });
 
                 if (isStale()) return null;
                 if (file.Revision == revision && ReferenceEquals(file.Document, document) &&
-                    ReferenceEquals(profile?.MapLinks, links)) return form;
+                    ReferenceEquals(profile?.MapLinks, links) &&
+                    (weapons == null || weapons == profile?.Weapons)) return form;
             }
 
             return null;
@@ -172,7 +174,7 @@ public sealed partial class MainViewModel
 
     private EntryFormViewModel? BuildLockedForm(
         GameFile file, GameProfile? profile, MapLink? links, FaBlockToken? targetBlock = null,
-        string? blockPath = null, int blockIndex = -1)
+        string? blockPath = null, int blockIndex = -1, WeaponCatalog? weapons = null)
     {
         System.Diagnostics.Debug.Assert(file.DocumentLock.IsHeldByCurrentThread);
         if (file.IsUnavailable) return null;
@@ -196,7 +198,7 @@ public sealed partial class MainViewModel
             targetBlock,
             blockPath,
             blockIndex,
-            OpenReferenceAsync, Power);
+            OpenReferenceAsync, Settings.ForFormat(file.Extension), weapons);
     }
 
     /// <summary>Selects a loaded file's row and opens it in the form view,

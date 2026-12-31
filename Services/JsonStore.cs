@@ -16,7 +16,8 @@ public static class JsonStore
 
     /// <summary>Returns null when the file is missing or unreadable. <paramref name="problem"/>
     /// explains the second case to the user.</summary>
-    public static T? Load<T>(string path, out string? problem, Action<T>? prepare = null) where T : class
+    public static T? Load<T>(string path, out string? problem, Action<T>? prepare = null,
+        Func<T, string?>? warning = null) where T : class
     {
         problem = null;
         if (!File.Exists(path))
@@ -29,21 +30,13 @@ public static class JsonStore
             var value = JsonSerializer.Deserialize<T>(File.ReadAllText(path))
                 ?? throw new InvalidDataException("The file contains no data.");
             prepare?.Invoke(value);
+            if (warning?.Invoke(value) is { } message) problem = message + "\n\n" + BackupNotice(path);
             return value;
         }
         catch (Exception ex)
         {
             problem = $"{path} could not be read, so JediEdit started without it.\n\n{ex.Message}\n\n";
-            if (TryBackUp(path))
-            {
-                problem += $"A copy was kept as {Path.GetFileName(BackupPath(path))}.";
-            }
-            else
-            {
-                NotBackedUp[path] = true;
-                problem += "It could not be copied either, so changes will not be saved over it.";
-            }
-
+            problem += BackupNotice(path);
             return null;
         }
     }
@@ -67,6 +60,13 @@ public static class JsonStore
         {
             return false;
         }
+    }
+
+    private static string BackupNotice(string path)
+    {
+        if (TryBackUp(path)) return $"A copy was kept as {Path.GetFileName(BackupPath(path))}.";
+        NotBackedUp[path] = true;
+        return "It could not be copied either, so changes will not be saved over it.";
     }
 
     private static string BackupPath(string path) => path + ".bad";

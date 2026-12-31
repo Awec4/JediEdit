@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.AutoFillDialog" Icon="/Assets/jedi-logo.ico"
+        Title="Auto-fill one field" Width="700" Height="560" MinHeight="440" MinWidth="580"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10" Margin="18">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="4">
+      <TextBlock Text="Field" /><TextBlock Grid.Column="1" Text="Matching theme" />
+      <ComboBox Grid.Row="1" Name="Field" AutomationProperties.Name="Field" HorizontalAlignment="Stretch" />
+      <ComboBox Grid.Row="1" Grid.Column="1" Name="ThemeChoice" AutomationProperties.Name="Peer theme" HorizontalAlignment="Stretch" />
+    </Grid>
+    <CheckBox Grid.Row="1" Name="Broaden" Content="Include all same-format winners, regardless of theme" />
+    <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="4">
+      <TextBlock Text="Ranking" /><TextBlock Grid.Column="1" Text="Numeric step" />
+      <TextBlock Grid.Column="2" Name="TargetLabel" Text="Target power" />
+      <ComboBox Grid.Row="1" Name="Mode" AutomationProperties.Name="Ranking" HorizontalAlignment="Stretch" />
+      <TextBox Grid.Row="1" Grid.Column="1" Name="Step" AutomationProperties.Name="Numeric step" />
+      <TextBox Grid.Row="1" Grid.Column="2" Name="Target" PlaceholderText="Peer median" AutomationProperties.Name="Target power" />
+    </Grid>
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <ComboBox Name="Steps" AutomationProperties.Name="Use step from generation preset" HorizontalAlignment="Stretch" />
+      <Button Grid.Column="1" Name="Suggest" Content="Preview alternatives" IsDefault="True" />
+    </Grid>
+    <TextBlock Grid.Row="4" Name="Summary" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+    <ListBox Grid.Row="5" Name="Alternatives" AutomationProperties.Name="Suggested changes" />
+    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Cancel" Content="Cancel" IsCancel="True" />
+      <Button Name="Accept" Content="Apply selected value" IsEnabled="False" />
+    </StackPanel>
+  </Grid>
+</Window>

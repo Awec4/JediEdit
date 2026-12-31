@@ -2,27 +2,27 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-Start with inherited SWGL values. The [weapon template](../../Templates/formats/wpn.json)
+SWGL weapon inheritance and damage estimates are available. The [weapon template](../../Templates/formats/wpn.json)
 already declares `attackDefinition` blocks. The [weapons.dat template](../../Templates/formats/weapons.json)
 is separate. The existing `.wpn` and `.itm` forms remain supported.
 
 [Weapon reference tests](../../JediEdit.Tests/WeaponReferenceTests.cs) cover
-`baseweapon` suggestions and unavailable weapons. Use the existing
-[resolver](../../Services/AssetReferences.cs) for FMT-01 and test the case
-where a `.wpn` definition takes precedence over `weapons.dat`.
+`baseweapon` suggestions and unavailable weapons. FMT-01 uses the existing
+[resolver](../../Services/AssetReferences.cs) to prefer a matching `.wpn`
+definition over `weapons.dat`.
 
 ## Weapons and help
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| FMT-01 | Ready | M | — | Display inherited base weapon values. Test a missing base, cycle and explicit override. Browsing must leave omitted values absent. |
-| FMT-02 | Blocked | M | FMT-01 | Estimate damage per second for `.wpn` weapons. The grid and settings agree for inherited and overridden values. See [details](#fmt-02-weapon-damage-estimate). |
+| FMT-01 | Done | M | — | Display inherited base weapon values. Test a missing base, cycle and explicit override. Browsing must leave omitted values absent. |
+| FMT-02 | Done | M | FMT-01 | Estimate damage per second for `.wpn` weapons. The grid and settings agree for inherited and overridden values. See [details](#fmt-02-weapon-damage-estimate). |
 | FMT-03 | Ready | S | — | Edit `attackDefinition` blocks in SWGL `weapons.dat` files through the form. See [details](#fmt-03-attacks-in-weaponsdat). |
 | HELP-01 | Ready | S | — | Show longer field help in an info panel. See [details](#help-01-longer-field-help). |
 | HELP-02 | Ready | M | — | Describe weapons, holdables, powerups and NPC classes for JA and SWGL. See [details](#help-02-value-descriptions). |
 
-Task details were checked against `43c0f14` on 29 December 2026 by reading the
-code. Nothing below has been implemented.
+The original task details were checked against `43c0f14` on 29 December 2026.
+The table records current status.
 
 ### FMT-01 Inherited weapon values
 
@@ -39,22 +39,43 @@ then compare original bytes. An explicit override changes only the edited field.
 
 ### FMT-02 Weapon damage estimate
 
-Waits for FMT-01, because `damage` and `fireTime` often come from the base weapon and
-a missing or zero value means "inherit". The [estimate code](../../Services/PowerEstimate.cs)
-only knows `.mbch` classes, and the settings preview assumes one too.
+Uses the resolved main attack from FMT-01. Damage and fire time each
+inherit independently when omitted or zero.
 
-- [ ] Add the formula to `PowerEstimate`: damage × 1000 ÷ fire time for the main attack,
+- [x] Add the formula to `PowerEstimate`: damage × 1000 ÷ fire time for the main attack,
   using the resolved values. Return no result when either is unknown or fire time is 0.
-- [ ] Add a computed grid column to [wpn.json](../../Templates/formats/wpn.json) labeled
+- [x] Add a computed grid column to [wpn.json](../../Templates/formats/wpn.json) labeled
   "Damage/s (est.)". Show "–" without a result.
-- [ ] Make the settings preview choose by format, so a selected weapon shows the same
+- [x] Make the settings preview choose by format, so a selected weapon shows the same
   number instead of a class score.
-- [ ] Refresh dependent rows when a base weapon changes.
-- [ ] Test an own value, an inherited one, a zero, a missing base and a cycle. Compare the
+- [x] Refresh dependent rows when a base weapon changes.
+- [x] Test an own value, an inherited one, a zero, a missing base and a cycle. Compare the
   grid with the settings preview. Browsing changes no bytes.
 
 Excluded: bursts, charging, splash, NPC damage and adjustable weights. The timing of
 `fireOptions` bursts has not been checked in the game.
+
+### Verification of weapon inheritance and damage estimates
+
+`WeaponPowerTests` checks three levels, case-insensitive matches, an
+override in a sibling block, .wpn priority over weapons.dat, zero sentinels,
+unavailable inputs, cycles and matching settings and grid results. Raw
+and form edits update dependent rows. `KeyboardAccessTests` focuses an
+inherited damage field and switches attacks without creating an override.
+The zero rules follow the field descriptions in the [attack template](../../Templates/blocks/wpn/attack.json).
+
+The full suite on Windows 10 x64 (.NET 10 Debug, working tree based on
+`e580904`) initially timed out in the asset-reference cancellation test.
+With `DOTNET_ThreadPool_ForceMinWorkerThreads=20` set for the rerun, all
+2,495 tests passed with no skips. UI coverage used headless Avalonia.
+Native desktop interaction and in-game firing behavior remain unverified.
+
+The [generation and analysis review](editor-improvements.md#generation-and-analysis-review)
+adds an earlier loose `.wpn` followed by a conflicting `weapons.dat`.
+The test checks their load order explicitly, so the format priority is
+decisive. It also checks that concurrent readers share the rebuilt catalog
+and the previous snapshot retains its values. Template tests cover the
+composed SCL and WPN schemas and report unsupported computed kinds.
 
 ### FMT-03 Attacks in weapons.dat
 

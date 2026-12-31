@@ -7,7 +7,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | --- | --- |
 | [Save integrity](save-integrity.md) | Make ordinary and mixed saves reject the same invalid edits without touching unrelated members |
 | [Editor improvements](editor-improvements.md) | Save form presets and create classes from existing entries |
-| [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
+| [Format coverage](format-coverage.md) | Edit SWGL weapons.dat attacks in the form |
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
 | [Audio support](audio-support.md) | Play WAV and MP3 files in the asset inspector and audition referenced sounds |

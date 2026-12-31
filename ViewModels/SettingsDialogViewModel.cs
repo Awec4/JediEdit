@@ -120,7 +120,8 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         IReadOnlyList<ProfileSettings> profiles,
         ProfileSettings? activeProfile,
         Models.Fa.FaDocument? selectedEntry = null,
-        Action<string, double>? applyPreview = null)
+        Action<string, double>? applyPreview = null, string? extension = null,
+        Models.Fa.FaBlockToken? targetBlock = null, Models.Game.AssetIndex? assets = null, WeaponCatalog? weapons = null)
     {
         _applyPreview = applyPreview ?? ApplyPreviewToApplication;
         _originalThemeId = ThemeManager.SettingsId(settings.Theme);
@@ -136,8 +137,16 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         ArchiveLimitMiB = settings.FileLimits.ArchiveMiB;
         Profiles = new ObservableCollection<ProfileListItemViewModel>(
             profiles.Select(p => new ProfileListItemViewModel(p, ReferenceEquals(p, activeProfile))));
+        _generators = settings.Generators;
+        _entryThemes = settings.EntryThemes;
+        _profilesByFormat = settings.PowerProfiles;
         _gridColumnWidths = settings.GridColumnWidths;
-        Power = new PowerSettingsViewModel(settings.Power ?? new PowerProfile(), selectedEntry);
+        Power = new(settings.Power, extension is null or ".mbch" ? selectedEntry : null);
+        Siege = new(settings.ForFormat("scl"), extension == ".scl" ? selectedEntry : null);
+        Npc = new(settings.ForFormat("npc"), extension == ".npc" ? selectedEntry : null, targetBlock, assets);
+        Vehicle = new(settings.ForFormat("veh"), extension == ".veh" ? selectedEntry : null, targetBlock, assets);
+        Weapon = new(settings.ForFormat("wpn"), extension == ".wpn" ? selectedEntry : null, targetBlock, assets, weapons);
+        BalanceIndex = extension switch { ".scl" => 1, ".npc" => 2, ".veh" => 3, ".wpn" => 4, _ => 0 };
         ResetToDefaultCommand = ReactiveCommand.Create(ResetToDefault);
     }
 
@@ -261,9 +270,26 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
 
     public ObservableCollection<ProfileListItemViewModel> Profiles { get; }
 
-    /// <summary>Power-heuristic editor (M11): weights/caps/levels per component,
-    /// live preview for the selected entry, reset to defaults.</summary>
+    private readonly SavedGenerator[] _generators;
+    private readonly EntryTheme[] _entryThemes;
+    private readonly Dictionary<string, PowerProfile> _profilesByFormat;
+
+    /// <summary>MBCH component editor with a live preview for the selected class.</summary>
     public PowerSettingsViewModel Power { get; }
+    public PowerSettingsViewModel Siege { get; }
+    public PowerSettingsViewModel Npc { get; }
+    public PowerSettingsViewModel Vehicle { get; }
+    public PowerSettingsViewModel Weapon { get; }
+    public PowerSettingsViewModel Balance => BalanceIndex switch { 1 => Siege, 2 => Npc, 3 => Vehicle, 4 => Weapon, _ => Power };
+    public int BalanceIndex
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(Balance));
+        }
+    }
 
     private ProfileListItemViewModel? _selectedProfile;
     public ProfileListItemViewModel? SelectedProfile
@@ -366,6 +392,15 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         AutoLoadLastProfile = AutoLoadLastProfile,
         EditorFontSize = EditorFontSize,
         LastProfileId = SelectedActiveProfile?.Id,
+        Generators = _generators,
+        EntryThemes = _entryThemes,
+        PowerProfiles = new(_profilesByFormat)
+        {
+            ["scl"] = Siege.BuildProfile(),
+            ["npc"] = Npc.BuildProfile(),
+            ["veh"] = Vehicle.BuildProfile(),
+            ["wpn"] = Weapon.BuildProfile()
+        },
         Power = Power.BuildProfile(),
         // The dialog does not edit grid widths; carry them over unchanged.
         GridColumnWidths = _gridColumnWidths ?? new Dictionary<string, Dictionary<string, double>>(),

@@ -20,7 +20,15 @@ namespace JediEdit.ViewModels;
 public sealed partial class EntryFormViewModel : ViewModelBase
 {
     private readonly GameFile _file;
-    private readonly PowerProfile? _power;
+    private PowerProfile? _power;
+    internal PowerProfile? ActivePower => _power;
+
+    internal void UpdatePower(PowerProfile power)
+    {
+        _power = power;
+        foreach (var section in Sections) section.Skills?.Refresh(_file.Document, power);
+    }
+
     private readonly FormatTemplate _template;
     private readonly EnumDataService _enums;
     private readonly AssetIndex _assets;
@@ -43,10 +51,11 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         string? blockPath = null,
         int blockIndex = -1,
         Func<AssetReference, Task>? openReference = null,
-        PowerProfile? power = null)
+        PowerProfile? power = null, WeaponCatalog? weapons = null)
     {
         _openReference = openReference;
         _file = file;
+        _weapons = file.Extension == ".wpn" ? weapons ?? profile?.Weapons ?? WeaponCatalog.Empty : null;
         _power = power;
         _template = template;
         _enums = profile == null ? enums : enums.ForGame(profile.Kind);

@@ -175,7 +175,13 @@
       <TabItem Header="Balance">
         <Grid Margin="12,10" RowDefinitions="Auto,*">
           <StackPanel Grid.Row="0" Spacing="2">
-            <TextBlock Text="Power balance" Classes="sectionTitle" />
+            <ComboBox AutomationProperties.Name="Balance format" SelectedIndex="{Binding BalanceIndex, Mode=TwoWay}">
+              <ComboBoxItem Content="MBCH power balance" />
+              <ComboBoxItem Content="SCL power balance" />
+              <ComboBoxItem Content="NPC power balance" />
+              <ComboBoxItem Content="VEH power balance" />
+              <ComboBoxItem Content="WPN power balance" />
+            </ComboBox>
             <TextBlock Text="Tune the heuristic used for the grid's Power column. Higher weight means a larger contribution."
                        Classes="sectionHint" />
           </StackPanel>
@@ -197,13 +203,15 @@
               <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                   <TextBlock Text="Selected entry:" Foreground="{DynamicResource FgSecondary}" />
-                  <TextBlock Text="{Binding Power.Preview}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Balance.Preview}" FontWeight="SemiBold" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="Reset to defaults"
-                        Command="{Binding Power.ResetToDefaultsCommand}" />
+                        Command="{Binding Balance.ResetToDefaultsCommand}" />
               </Grid>
               <ScrollViewer>
-                <ItemsControl ItemsSource="{Binding Power.Components}">
+                <StackPanel>
+                <TextBlock Text="{Binding Balance.Breakdown}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Balance.Components}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PowerComponentRowViewModel">
                       <Grid ColumnDefinitions="*,92,92,92" Margin="0,2,14,2">
@@ -221,6 +229,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </StackPanel>
               </ScrollViewer>
             </DockPanel>
           </Border>

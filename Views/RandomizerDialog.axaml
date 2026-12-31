@@ -2,50 +2,65 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:JediEdit.ViewModels"
         x:Class="JediEdit.Views.RandomizerDialog" x:DataType="vm:ClassRandomizer"
-        Icon="/Assets/jedi-logo.ico" Title="Randomize class"
-        Width="600" Height="620" MinWidth="495" MinHeight="380"
+        Icon="/Assets/jedi-logo.ico" Title="Randomize entry"
+        Width="710" Height="620" MinWidth="495" MinHeight="380"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="20" RowDefinitions="*,Auto" RowSpacing="14">
+  <Grid Margin="20" RowDefinitions="*,Auto,Auto" RowSpacing="12">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="10" Margin="0,0,12,0">
-        <TextBlock Text="{Binding CurrentScore, StringFormat='Current estimated power   {0}'}" FontWeight="SemiBold" />
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="10">
-          <TextBlock Text="Power cap" />
+        <TextBlock IsVisible="{Binding HasScore}" Text="{Binding ScoreLabel}" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="10">
+          <TextBlock IsVisible="{Binding HasScore}" Text="{Binding CapLabel}" />
           <TextBlock Grid.Column="1" Text="Seed" />
-          <TextBox Grid.Row="1" Name="CapInput" Text="{Binding Cap}" AutomationProperties.Name="Power cap" />
-          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Seed}" AutomationProperties.Name="Seed" />
+          <TextBox Grid.Row="1" Name="CapInput" Width="210" IsVisible="{Binding HasScore}" Text="{Binding Cap}" AutomationProperties.Name="Power cap" />
+          <TextBox Grid.Row="1" Grid.Column="1" Name="SeedInput" Text="{Binding Seed}" AutomationProperties.Name="Seed" />
         </Grid>
-        <Grid ColumnDefinitions="*,100,100" ColumnSpacing="8" Margin="0,8,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Name="ManageGenerators" Content="Generation presets..." />
+          <TextBlock Text="{Binding PresetLabel}" VerticalAlignment="Center" />
+        </StackPanel>
+        <CheckBox Content="Duelist weights for selected attributes and saber modifiers" IsVisible="{Binding IsMbch}" IsChecked="{Binding UseDuelist, Mode=TwoWay}" />
+        <TextBlock IsVisible="{Binding IsWeapon}" TextWrapping="Wrap"
+                   Text="Only checked fields override the base weapon. Zero uses the inherited value. Selecting a missing attack creates it. Shared ammo pools stay unchanged." />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBot}">
+          <TextBlock VerticalAlignment="Center" Text="Force side (1 light, 2 dark)" />
+          <TextBox Text="{Binding Side}" AutomationProperties.Name="Force side" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,90,90,80" ColumnSpacing="8" Margin="0,8,0,0">
           <TextBlock Text="Fields to replace" FontWeight="SemiBold" />
           <TextBlock Grid.Column="1" Text="Minimum" />
           <TextBlock Grid.Column="2" Text="Maximum" />
+          <TextBlock Grid.Column="3" Text="Step" />
         </Grid>
-        <ItemsControl ItemsSource="{Binding Fields}">
+        <ItemsControl ItemsSource="{Binding AllFields}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:RandomField">
-              <Grid ColumnDefinitions="*,100,100" ColumnSpacing="8" Margin="0,0,0,6">
+              <Grid ColumnDefinitions="*,90,90,80" ColumnSpacing="8" Margin="0,0,0,6">
                 <CheckBox Content="{Binding Label}" IsChecked="{Binding Selected, Mode=TwoWay}" />
-                <TextBox Grid.Column="1" Text="{Binding Minimum}" AutomationProperties.Name="{Binding MinimumName}" />
-                <TextBox Grid.Column="2" Text="{Binding Maximum}" AutomationProperties.Name="{Binding MaximumName}" />
+                <TextBox Grid.Column="1" IsVisible="{Binding Numeric}" Text="{Binding Minimum}" AutomationProperties.Name="{Binding MinimumName}" />
+                <TextBox Grid.Column="2" IsVisible="{Binding Numeric}" Text="{Binding Maximum}" AutomationProperties.Name="{Binding MaximumName}" />
+                <TextBox Grid.Column="3" IsVisible="{Binding Numeric}" Text="{Binding Step}" AutomationProperties.Name="{Binding Label, StringFormat='{}{0} step'}" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Grid ColumnDefinitions="*,100,100" ColumnSpacing="8" IsVisible="{Binding HasPowers}">
+        <Grid ColumnDefinitions="*,90,90,80" ColumnSpacing="8" IsVisible="{Binding HasPowers}">
           <TextBlock Text="Level per power" Margin="28,0,0,0" VerticalAlignment="Center" />
           <TextBox Grid.Column="1" Text="{Binding LevelMin}" AutomationProperties.Name="Minimum power level" />
           <TextBox Grid.Column="2" Text="{Binding LevelMax}" AutomationProperties.Name="Maximum power level" />
         </Grid>
         <CheckBox IsVisible="{Binding HasAll}" IsChecked="{Binding AllowAll, Mode=TwoWay}"
                   Content="Allow FP_ALL alone when the count is 1 (ignores levels)" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Name="Generate" Content="Preview" IsDefault="True" />
-          <Button Name="Retry" Content="Try again" />
-        </StackPanel>
-        <SelectableTextBlock Text="{Binding Result}" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+    <ScrollViewer Grid.Row="1" MaxHeight="145" HorizontalScrollBarVisibility="Disabled">
+      <SelectableTextBlock Text="{Binding Result}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+      <Button Name="Generate" Content="Preview" IsDefault="True" />
+      <Button Name="Retry" Content="Try again" />
+    </StackPanel>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Name="Cancel" Content="Cancel" IsCancel="True" />
       <Button Name="Apply" Content="Apply" IsEnabled="{Binding CanApply}" />
     </StackPanel>

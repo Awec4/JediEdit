@@ -109,10 +109,11 @@ public sealed class ClassRandomizerTests : TempFolderTests
             profile.Assets, () => { }, profile: profile, power: power);
         var draft = form.CreateRandomizer();
         Choose(draft, "maxarmor", "26", "26");
-        draft.Cap = (draft.CurrentScore + 9).ToString();
+        var current = Assert.IsType<int>(draft.CurrentScore);
+        draft.Cap = (current + 9).ToString();
         draft.Preview();
         Assert.False(draft.CanApply);
-        draft.Cap = (draft.CurrentScore + 10).ToString();
+        draft.Cap = (current + 10).ToString();
         draft.Preview();
         Assert.True(draft.CanApply);
         power.Components["maxarmor"].Weight = 11;

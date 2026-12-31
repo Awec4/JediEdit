@@ -19,6 +19,7 @@ public sealed class GameEntry
     }
 
     public GameFile File { get; }
+    internal WeaponCatalog Weapons { get; set; } = WeaponCatalog.Empty;
     public string? BlockPath { get; init; }
 
     /// <summary>Index among the top-level blocks, used to target the exact

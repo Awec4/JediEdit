@@ -12,6 +12,31 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class EntryFormViewModel
 {
+    private WeaponCatalog? _weapons;
+
+    internal void UpdateWeaponNotes(WeaponCatalog? weapons = null)
+    {
+        if (_weapons == null || _targetBlock == null) return;
+        _weapons = weapons ?? _weapons;
+        var main = Blocks.FirstOrDefault(b => b.Block.HeaderValue.Equals("main", StringComparison.OrdinalIgnoreCase));
+        if (main == null) return;
+        string name = FindFieldValue("weaponclass") ?? "";
+        var attack = _weapons.Preview(name, FindFieldValue("baseweapon") ?? "",
+            key => main.Fields.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value);
+        foreach (var field in main.Fields)
+        {
+            var value = field.Key switch
+            {
+                "damage" => attack.Damage,
+                "fireTime" => attack.FireTime,
+                "energypershot" => attack.Energy,
+                "spread" => attack.Spread,
+                _ => null
+            };
+            if (value != null) field.Note = name.Length == 0 ? "" : $"Effective {value.Display}";
+        }
+    }
+
     private void RefreshVehicleFields()
     {
         if (_file.Extension != ".veh" || _profile == null) return;
@@ -91,6 +116,7 @@ public sealed partial class EntryFormViewModel
         }
 
         RefreshResourceRates();
+        UpdateWeaponNotes();
         RefreshVisibleTabs();
     }
 

@@ -542,6 +542,10 @@
                   MinHeight="28" Padding="9,4" Margin="0,2,6,0" />
           <Button Name="FindSection" Content="Find section" MinHeight="28" Padding="9,4" Margin="0,2,6,0" />
           <Button Name="Presets" Content="Presets" MinHeight="28" Padding="9,4" Margin="0,2,0,0" />
+          <Button Name="GenerateClasses" Content="Generate classes…" IsVisible="{Binding ShowRoster}"
+                  MinHeight="28" Padding="9,4" Margin="6,2,0,0" />
+          <Button Name="SuggestValue" Content="Auto-fill..." IsVisible="{Binding ShowRandomizer}"
+                  MinHeight="28" Padding="9,4" Margin="6,2,0,0" />
           <Button Name="Randomize" Content="Randomize…" IsVisible="{Binding ShowRandomizer}"
                   MinHeight="28" Padding="9,4" Margin="6,2,0,0" />
         </WrapPanel>

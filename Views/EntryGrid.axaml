@@ -179,6 +179,35 @@
             </Flyout>
           </Button.Flyout>
         </Button>
+        <Button Name="Statistics" Content="Statistics..." Margin="0,4,6,0" IsEnabled="{Binding !HasNoProfile}" />
+        <Button Content="Entry themes" Margin="0,4,6,0">
+          <Button.Flyout>
+            <Flyout>
+              <ScrollViewer MaxHeight="500" Width="395" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="6" Margin="0,0,12,0">
+                  <ComboBox ItemsSource="{Binding EntryThemes}" SelectedItem="{Binding EditingTheme, Mode=TwoWay}"
+                            AutomationProperties.Name="Saved entry themes" HorizontalAlignment="Stretch" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="Apply saved" Command="{Binding ApplyEntryTheme}" />
+                    <Button Content="New" Command="{Binding NewEntryTheme}" />
+                  </StackPanel>
+                  <Grid ColumnDefinitions="*,110" ColumnSpacing="6">
+                    <TextBox Text="{Binding ThemeName}" PlaceholderText="Name" AutomationProperties.Name="Theme name" />
+                    <TextBox Grid.Column="1" Text="{Binding ThemeFormat}" PlaceholderText="Format" AutomationProperties.Name="Theme format" />
+                  </Grid>
+                  <TextBlock TextWrapping="Wrap" Text="Match all lines. Use =, has, &gt;= or &lt;= with spaces. For example, weapons has WP_SABER" />
+                  <TextBox Text="{Binding ThemeRules}" AcceptsReturn="True" MinHeight="66" AutomationProperties.Name="Field conditions" />
+                  <Button Content="Include selected row" Command="{Binding IncludeSelected}" />
+                  <TextBox Text="{Binding ThemeIncludes}" AcceptsReturn="True" PlaceholderText="Included paths" AutomationProperties.Name="Included members" />
+                  <Button Content="Exclude selected row" Command="{Binding ExcludeSelected}" />
+                  <TextBox Text="{Binding ThemeExcludes}" AcceptsReturn="True" PlaceholderText="Excluded paths" AutomationProperties.Name="Excluded members" />
+                  <TextBlock Text="{Binding ThemeMessage}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+                  <Button Content="Save and apply" Command="{Binding SaveEntryTheme}" />
+                </StackPanel>
+              </ScrollViewer>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
         <Button Content="Clear filters" Command="{Binding ClearFilters}" Margin="0,4,6,0"
                 IsVisible="{Binding HasActiveFilters}" />
         <ComboBox ItemsSource="{Binding RowCategories}" IsVisible="{Binding HasRowCategories}"

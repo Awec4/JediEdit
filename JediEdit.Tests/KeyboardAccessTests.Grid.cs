@@ -12,6 +12,30 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task EntryThemeAndUnscoredGeneratorAreKeyboardReachable() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("bot.jkb", "GeneralBotInfo\n{\n reflex 90\n}\n"));
+        var button = Find<Button>(window, b => Equals(b.Content, "Entry themes"));
+        button.Focus();
+        Press(window, PhysicalKey.Enter);
+        var content = Assert.IsType<ScrollViewer>(Assert.IsType<Flyout>(button.Flyout).Content);
+        var choices = Find<ComboBox>(content);
+        choices.SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Duelist", vm.ThemeName);
+        Press(window, PhysicalKey.Escape);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        var dialog = new RandomizerDialog(vm, vm.Form!);
+        dialog.Show(window);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Find<TextBox>(dialog, box => box.Name == "CapInput").IsVisible);
+        Assert.True(Find<TextBox>(dialog, box => box.Name == "SeedInput").IsFocused);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.False(dialog.IsVisible);
+        window.Close();
+    });
+
+    [Fact]
     public Task CombinedFilters_SearchSelectAndRemoveWithKeyboard() => Run(() =>
     {
         var (vm, window) = Open(Write(SampleClasses.DroneFile, SampleClasses.Drone),

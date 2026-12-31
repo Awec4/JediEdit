@@ -31,6 +31,27 @@ public sealed class AppSettings
 {
     /// <summary>Built-in or custom theme ID or the system appearance preference.</summary>
     public string Theme { get; set; } = ThemeManager.DefaultThemeId;
+    internal bool SkippedInvalidEntries { get; private set; }
+
+    public SavedGenerator[] Generators
+    {
+        get;
+        set
+        {
+            field = Array.FindAll(value ?? [], g => g?.Preset?.HasValidStructure() == true);
+            SkippedInvalidEntries |= field.Length != (value?.Length ?? 0);
+        }
+    } = [];
+    public EntryTheme[] EntryThemes
+    {
+        get;
+        set
+        {
+            field = Array.FindAll(value ?? [], t => t != null && t.Validate() == null);
+            SkippedInvalidEntries |= field.Length != (value?.Length ?? 0);
+        }
+    } = EntryTheme.Examples;
+
     public bool ReduceDecoration { get; set; }
 
     /// <summary>Folder prefilled as GameDirectory for new profiles.</summary>
@@ -53,7 +74,64 @@ public sealed class AppSettings
     /// pre-M11 hard-coded scores; a missing node in settings.json keeps it,
     /// and MainViewModel normalizes corrupt values back to defaults.
     /// </summary>
-    public PowerProfile Power { get; set; } = new PowerProfile();
+    public Dictionary<string, PowerProfile> PowerProfiles
+    {
+        get;
+        set => field = CreateProfiles(value, _legacyPower, out _hasMbch);
+    } = CreateProfiles(null, null, out _);
+
+    private bool _hasMbch;
+    private PowerProfile? _legacyPower;
+
+    private static Dictionary<string, PowerProfile> CreateProfiles(Dictionary<string, PowerProfile>? stored,
+        PowerProfile? legacy, out bool hasMbch)
+    {
+        var profiles = new Dictionary<string, PowerProfile>(StringComparer.OrdinalIgnoreCase);
+        if (stored != null)
+            foreach (var (key, profile) in stored)
+            {
+                if (profile == null) continue;
+                string format = key.TrimStart('.').ToLowerInvariant();
+                profile.Format = format;
+                profiles[format] = profile;
+            }
+        hasMbch = profiles.ContainsKey("mbch");
+        if (!hasMbch && legacy != null) profiles["mbch"] = legacy;
+        foreach (string format in new[] { "mbch", "scl", "npc", "veh", "wpn" })
+            if (!profiles.ContainsKey(format)) profiles.Add(format, PowerProfile.ForFormat(format));
+        return profiles;
+    }
+
+    public PowerProfile ForFormat(string extension)
+    {
+        string format = extension.TrimStart('.').ToLowerInvariant();
+        return format is "scl" or "npc" or "veh" or "wpn" ? PowerProfiles[format] : Power;
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PowerProfile Power
+    {
+        get => PowerProfiles["mbch"];
+        set
+        {
+            _hasMbch = true;
+            PowerProfiles["mbch"] = value ?? new();
+            PowerProfiles["mbch"].Format = "mbch";
+        }
+    }
+
+    [System.Text.Json.Serialization.JsonPropertyName("Power")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PowerProfile? LegacyPower
+    {
+        get => null;
+        set
+        {
+            if (value == null || _hasMbch) return;
+            value.Format = "mbch";
+            PowerProfiles["mbch"] = _legacyPower = value;
+        }
+    }
 
     /// <summary>Resized file-list column widths (EDIT-01), by file type tab id
     /// ("all" or an extension) and then by stable column id. A missing entry
@@ -74,8 +152,11 @@ public static class SettingsStore
 
     /// <summary>Loads the settings. <paramref name="problem"/> is set when the store
     /// exists but could not be read.</summary>
-    public static AppSettings Load(out string? problem) =>
-        JsonStore.Load<AppSettings>(StorePath, out problem) ?? new AppSettings();
+    public static AppSettings Load(out string? problem) => LoadFile(StorePath, out problem);
+
+    internal static AppSettings LoadFile(string path, out string? problem) =>
+        JsonStore.Load<AppSettings>(path, out problem, warning: settings => settings.SkippedInvalidEntries
+            ? "Some invalid generation presets or entry themes were skipped." : null) ?? new AppSettings();
 
     /// <summary>Deserializes settings text, falling back to defaults on corrupt input.</summary>
     public static AppSettings LoadFromText(string? json)

@@ -59,7 +59,8 @@ public sealed class FormBlockViewModel : IFormTab
         }
     }
 
-    public FaBlockToken Block { get; }
+    internal bool CreateOnEdit { get; init; }
+    public FaBlockToken Block { get; private set; }
     public string Title { get; }
     public ObservableCollection<FieldViewModel> Fields { get; }
     public ObservableCollection<FormBlockListViewModel> BlockLists { get; }
@@ -86,6 +87,13 @@ public sealed class FormBlockViewModel : IFormTab
         foreach (var list in BlockLists)
         {
             changed |= list.Commit(document, enums);
+        }
+
+        if (CreateOnEdit && changed && Block.Children.Count > 0 && !document.Tokens.Contains(Block))
+        {
+            var attached = document.AddBlock(Block.Key);
+            attached.Children.AddRange(Block.Children);
+            Block = attached;
         }
 
         if (_parent != null && Block.Children.Count > 0 && !_parent.Children.Contains(Block))

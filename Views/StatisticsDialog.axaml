@@ -1,0 +1,72 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:JediEdit.Services" x:Class="JediEdit.Views.StatisticsDialog"
+        Title="Field statistics" Icon="/Assets/jedi-logo.ico" Width="1050" Height="740" MinWidth="750" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <Window.DataTemplates>
+    <DataTemplate DataType="s:ReportCell" x:DataType="s:ReportCell">
+      <StackPanel Spacing="6" Margin="6">
+        <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
+        <SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Distribution}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="s:FrequencyBar">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,4">
+                <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{Binding Count}" Margin="6,0" />
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Height="6" Value="{Binding Percent}"
+                             AutomationProperties.Name="{Binding Value}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </Window.DataTemplates>
+  <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,2*,3*,Auto" RowSpacing="8">
+    <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="8">
+      <ComboBox Name="SourceRange" HorizontalAlignment="Stretch" AutomationProperties.Name="Report selection" SelectedIndex="0">
+        <ComboBoxItem Content="Visible rows" /><ComboBoxItem Content="Selected rows" /><ComboBoxItem Content="Entire profile" />
+      </ComboBox>
+      <ComboBox Grid.Column="1" Name="First" HorizontalAlignment="Stretch" AutomationProperties.Name="First theme" />
+      <ComboBox Grid.Column="2" Name="Second" HorizontalAlignment="Stretch" AutomationProperties.Name="Second theme" />
+      <Button Grid.Column="3" Name="RunReport" Content="Refresh" />
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+      <TextBox Name="Search" PlaceholderText="Search by format or field path" AutomationProperties.Name="Find report field" />
+      <CheckBox Grid.Column="1" Name="Effective" Content="Effective values" />
+      <CheckBox Grid.Column="2" Name="Shadows" Content="Include shadows" />
+    </Grid>
+    <TextBlock Grid.Row="2" Name="Summary" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="3" Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+    <Grid Grid.Row="4" ColumnDefinitions="1.1*,*,*,*" Margin="10,0,24,0">
+      <TextBlock Text="Field" FontWeight="Bold" />
+      <TextBlock Name="LeftTitle" Grid.Column="1" TextWrapping="Wrap" FontWeight="Bold" />
+      <TextBlock Name="RightTitle" Grid.Column="2" TextWrapping="Wrap" FontWeight="Bold" />
+      <TextBlock Name="CombinedTitle" Grid.Column="3" FontWeight="Bold" />
+    </Grid>
+    <ListBox Name="Fields" Grid.Row="5" AutomationProperties.Name="Field distributions" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="s:ReportField">
+          <Grid ColumnDefinitions="1.1*,*,*,*" Margin="0,3">
+            <TextBlock Text="{Binding Field}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding Left.Summary}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="2" Text="{Binding Right.Summary}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="3" Text="{Binding Combined.Summary}" TextWrapping="Wrap" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ScrollViewer Grid.Row="6" HorizontalScrollBarVisibility="Disabled">
+      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+        <ContentControl Name="LeftDetails" HorizontalContentAlignment="Stretch" />
+        <ContentControl Name="RightDetails" Grid.Column="1" HorizontalContentAlignment="Stretch" />
+        <ContentControl Name="CombinedDetails" Grid.Column="2" HorizontalContentAlignment="Stretch" />
+      </Grid>
+    </ScrollViewer>
+    <StackPanel Grid.Row="7" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+      <Button Name="Review" Content="Heuristic review…"/>
+      <Button Name="Csv" Content="Export CSV" /><Button Name="Json" Content="Export JSON" />
+      <Button Name="Dismiss" Content="Close" IsCancel="True" />
+    </StackPanel>
+  </Grid>
+</Window>

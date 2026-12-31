@@ -606,6 +606,44 @@ The grid on the left lists every loaded entry.
   filter from **All files**. **Changed only** shows unsaved edits. The **Type** column is
   hidden while a single file type is selected because the tab already identifies it.
   `items.dat` and `weapons.dat` each have their own tab, separate from other `.dat` files.
+- **Statistics...** starts with the visible rows or a multi-row selection.
+  You can also choose the entire profile. Choose one or two themes, then
+  **Refresh**. The combined column counts each entry once, even if both
+  themes match it. The first group defaults to all entries in the selection.
+  Shadows are excluded unless you enable them. Each repeated block counts
+  as a separate observation. Authored values omit unknowns. **Effective
+  values** uses known defaults. Select a field to see its frequency bars,
+  coverage, missing and invalid counts, and distribution details. Search
+  by field path to narrow the table. **Export CSV** and **Export JSON**
+  use the displayed fields, groups and counting rules. CSV prefixes text
+  that could be read as a spreadsheet formula with an apostrophe. Signed
+  numbers stay numeric. JSON preserves the original text.
+- **Statistics...** → **Heuristic review…** uses the same row selection,
+  shadow setting and value mode. Choose two or more themes for one format.
+  With no pair selected it starts with all saved themes. The default
+  thresholds require 20 valid samples and 80% coverage in each of at least
+  two stable groups. Numeric variation (standard deviation divided by mean)
+  must be at most 10%. A category must cover at least 90% of valid samples.
+  Edit those limits and choose **Review** to rerun the comparison.
+  Select a field to see counts, distributions and reasons for exclusion.
+  Higher percentages indicate larger differences between stable groups.
+  Check overlap and defining conditions before interpreting a difference.
+  A theme filtered by armor will tend to show an armor difference.
+  Weight suggestions are advisory. Review never updates a power profile.
+- **Entry themes** saves a named set of conditions for one extension. Pick
+  Duelist, Marksman, Heavy or Force user and choose **Apply saved**, or use
+  **New** to start a definition. Enter the format (for example `mbch`) and
+  one condition per line. Use spaces around `=`, `>=`, `<=` or `has`. For
+  example, `weapons has WP_SABER` and `maxarmor >= 100` together require
+  both a saber and at least 100 armor. Use `forcepowers has *` for any power
+  or `forcepowers has FP_PUSH` for one ability. Each entry can match several
+  themes. **Include selected row** and **Exclude selected row** override
+  those conditions. Remove a path from the box to restore automatic matching.
+  Switching definitions keeps each unsaved draft for this session. **New**
+  returns to the unfinished new definition. **Apply saved** uses the last
+  saved version. **Save and apply** updates it. Definitions are shared
+  across profiles. The flyout lists missing paths. Remove the active filter
+  chip to see all entries again.
 - Open **More filters** to search for a **Class**, **Model**, **Origin** or **Map**.
   Pick one value per list. Rows must match every active filter, including the tab,
   name and file status. Class and model require a matching grid value. Origin
@@ -931,6 +969,24 @@ no visible content are marked unavailable. A section with related files stays
 available. Press **Down** to reach the results. Press **Enter** or double-click a result. Field results
 move focus to the editor. **Esc** returns to the previous control.
 
+On an `.mbtc` or `.team` form, choose **Generate classes…**. Choose a parent
+folder and a new team name. The name also sets the new subfolder and
+team filename. MBTC has six MBCH slots. TEAM has 16 SCL slots and uses
+Infantry, Heavy or saved SCL presets. Fill gaps before a generated slot so
+Siege can reach it. TEAM must stay below 2048 bytes and each SCL below
+4096 bytes. Check the slots to fill or replace. For each slot choose
+a starter or loaded class, enter an independent name and filename,
+then select a built-in or saved preset. **Repeat** applies that preset to
+all checked slots. Blank caps use the preset's cap, if any.
+
+**Preview** shows the new links, file contents, slot seeds and power.
+The team total includes retained classes with unique winning matches.
+Unresolved links make the estimate partial. Subclasses are preserved and
+excluded from the sum. Change the master seed for a new batch or **Reroll**
+one checked slot. There is no automatic balancing. Copies include unsaved
+source edits. **Create and open** publishes the whole folder and opens
+the new team. The original files and map references stay unchanged.
+
 On a `.mbch` form, choose **Randomize…** to preview a class under a power cap.
 The cap starts at the current [power estimate](#power-estimate). Check the
 fields to replace and adjust the inclusive ranges suggested from loaded classes
@@ -939,11 +995,67 @@ and template limits. Health and armor change the maximum values only.
 and a level range. If you allow `FP_ALL`, a count of one can produce that
 standalone grant, which ignores the level range.
 
+**Step** restricts a range to multiples of that number. For example,
+83 through 105 with a step of 10 gives 90 or 100. Use a decimal point for
+fractional steps. **Duelist** favors saber attributes and higher damage
+modifiers when you select those fields. Ammunition rows belong to individual
+existing WeaponInfo blocks. Sampling weights leave scoring weights alone.
+
+**Generation presets...** opens a library separate from fixed form presets.
+Choose **Global** or the current profile. **New from checked fields** copies
+your selected fields, ranges and seed. You can also start from an editable
+Duelist, Marksman, Tank or Support copy on an MBCH form, or Infantry or
+Heavy on an SCL form. Search filters the list while retaining the draft
+and its original preset, even when the match disappears. Select a field to
+edit its range and step. Choose **Entire field** to set the probability of
+changing that field, or choose an ability to edit its weight, probability
+and inclusion. Click **Update rule** to update the JSON draft. Use the JSON
+editor for weighted ranges, mutually exclusive groups and the seed.
+**Save** stores the draft. **Duplicate** starts a new copy. **Import JSON**
+loads a `.json` draft up to 1 MiB into the chosen scope. **Export JSON** writes a portable
+version 1 file. **Load and preview** returns to the randomizer. Check the
+cap and preview before applying.
+
+The following formats also support **Randomize...**.
+
+- In `.scl`, select starting or maximum health and armor independently.
+  Omitted starts follow their maxima. A Force count of zero writes `0`.
+  Individual levels run from 0 to 5. The file must remain under 4096 bytes.
+  Leave the optional power cap blank for an unrestricted roll.
+- In `.veh`, the vehicle type suggests shield, acceleration, speed and
+  turning ranges. Minimum speed can be negative. Keep idle speed between
+  minimum and maximum and the malfunction threshold at or below armor.
+- In `.wpn`, choose the low-ammo warning or main and alternate attack
+  damage, firing interval and spread. Zero uses the base weapon value.
+  A cap requires a resolved main attack. Leave it blank to edit a weapon
+  whose damage or timing is unavailable. Selecting a missing attack field
+  creates that attack. Other inherited
+  fields and shared ammo pools stay untouched.
+- In `.npc`, only the selected definition changes. Select a saber field
+  to draw a hilt from the profile. SWGL profiles can also draw a loaded
+  weapon class. The other definitions, models, sounds and scripts stay intact.
+- In `.jkb`, select combat settings, personality, chat controls and weapon
+  weights independently. For Force powers choose a rank range from 0 to 7
+  and a side (1 light, 2 dark). The preview respects alignment and the
+  rank budget. Chat text and attachments stay intact.
+
 **Preview** tries up to 100 rolls with your seed. The same starting class,
 settings, ranges and seed repeat the preview. **Try again** changes the seed.
 If no roll fits, lower the ranges or raise the cap. Review the old and new
 values and estimated score before choosing **Apply**. **Cancel** discards
 the preview. If the class changes while the dialog is open, reopen it.
+
+**Auto-fill...** suggests a single field from at least two other winning
+entries in the same format and theme. If you lack peers, explicitly broaden
+to all winners of this format. **Typical value** favors the median for numbers
+or frequent categorical values. **Target power** minimizes the difference
+from a custom target or the median peer score. **Balanced** gives equal
+weight to each rank. MBCH, SCL, NPC, VEH and WPN have the two score-based options.
+Numeric suggestions stay in the observed range. For more than 200 steps
+the editor samples common values, the median, endpoints and values near
+the target score. Enter a step or take one
+from a saved generation preset. Preview up to 20 alternatives and choose
+**Apply selected value** to commit one change. Cancel leaves the entry alone.
 
 Use **Presets** in the form header to start from the current entry, or
 **Form presets…** on the empty Form tab to start without a file. Under
@@ -1224,7 +1336,12 @@ For SWGL `.wpn` files each weapon is one row. **Weapon**, **Scope**, **Ammo & So
 and **Scoped Alt Attack** each edit one `attackDefinition` block. A tab for an attack that the file
 does not have is empty, and its first value adds the block. To remove an attack, delete its block in
 **Raw**. An empty field usually means that the game takes the value from the **Base Weapon**.
-The form does not show inherited values. JediEdit does not save a weapon with an unknown attack name, a missing brace or no
+**Main Attack** shows the effective damage, fire interval, ammo per shot
+and spread below the authored fields. An omitted value or zero follows
+the loaded **Base Weapon** chain for that field. The grid shows damage
+and interval with their source classes. A missing base or cycle leaves
+unresolved fields unavailable. Browsing never copies values into the file.
+JediEdit does not save a weapon with an unknown attack name, a missing brace or no
 **Weapon Class**. SWGL's own `weapons.dat` can also contain `attackDefinition` blocks. Edit those in **Raw**.
 
 In SWGL profiles, other forms can use these weapons by their **Weapon Class**. NPC **Weapons**, the
@@ -1711,6 +1828,57 @@ of the same light or dark variant. The `colors` object accepts any subset of
 `BorderSubtle`. Values use opaque `#RRGGBB`. Unknown fields are rejected.
 
 ## Power estimate
+
+MBCH, SCL, NPC, VEH and WPN have separate estimates. In **Settings > Balance**, select
+the format to review component contributions, omitted inputs and settings.
+Reset restores only that format. Scores are editor estimates and should
+only be compared within the same format.
+
+NPC scores each named block independently. Defaults give 0.1 points per
+health or armor unit, 0.03 per run speed unit, 3 per reaction or aim rank,
+2 per movement, evasion or Force rank and 1 per aggression rank. Each
+distinct weapon or saber adds 6. The default caps are 600 health, 400
+armor, 500 run speed, 5 each for reactions, aim, movement, evasion and
+aggression, 24 combined Force ranks and 3 distinct weapons or sabers.
+Cosmetic fields add nothing. Omitted inputs contribute zero for NPC and VEH.
+
+VEH divides armor points, shield points, maximum speed in game units per
+second and distinct weapon count by the role baselines below. Each ratio
+is capped at 3 and weighted by 30, 15, 20 and 20 points respectively.
+
+| Role | Armor | Shields | Speed | Weapons |
+| --- | ---: | ---: | ---: | ---: |
+| Fighter | 1100 | 500 | 2950 | 2 |
+| Walker or deka | 3300 | 150 | 305 | 2 |
+| Speeder | 600 | 150 | 900 | 1 |
+| Animal or flier | 350 | 150 | 350 | 1 |
+| Other or missing | 1000 | 250 | 500 | 1 |
+
+Primary, secondary and turret mounts sharing a weapon count once. Link
+flags add no damage bonus. Both estimates count declared equipment by name
+even when an asset is unavailable. Balance lists unresolved references.
+Weapon damage and firing rate are outside these estimates.
+
+WPN uses primary, unscoped player fire. **Damage/s (est.)** is damage
+per shot × 1000 ÷ milliseconds between shots. It assumes continuous firing
+at that interval for all firing modes. Burst timing, input delays, charge,
+alternate and scoped attacks, splash and NPC damage are excluded. A dash
+means the damage or positive interval could not be resolved.
+
+**WPN Power** uses the unrounded damage rate once. It adds no separate
+damage or firing-speed points. The initial weights are 0.2 per damage/s
+up to 1,000 damage/s, 10 per shot per ammo unit (1 ÷ energy per shot),
+and 10 times the accuracy factor 1 ÷ (1 + spread in game units). Both
+factors are capped at 1. Unavailable energy or spread adds no points.
+Balance shows the resolved inputs, their sources and each contribution.
+Adjusting weights leaves **Damage/s (est.)** unchanged.
+
+SCL counts starting health and armor at full value and unused capacity at
+half value. The initial weights are 0.2 for health, 0.15 for armor, 10 per
+weapon, 4 per holdable, 6 per powerup, 3 per Force level, 4 per saber style
+and 2 per class flag. A bare power defaults to level 3, an explicit zero
+gives no points, and `FP_ALL` grants 18 powers at level 3. The result is
+rounded once.
 
 For classes with point buy, the grid compares the price of the skills with the points a player
 gets, for example `42/45 pts`. The price is that of the most expensive selection the class

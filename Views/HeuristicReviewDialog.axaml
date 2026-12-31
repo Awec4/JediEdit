@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:JediEdit.Services" x:Class="JediEdit.Views.HeuristicReviewDialog"
+        Title="Heuristic review" Icon="/Assets/jedi-logo.ico" Width="1080" Height="740" MinWidth="780" MinHeight="550"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="9">
+    <TextBlock Name="ScopeLabel" TextWrapping="Wrap"/>
+    <ScrollViewer Grid.Row="1" MaxHeight="90">
+      <WrapPanel Name="Themes"/>
+    </ScrollViewer>
+    <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+      <TextBlock Text="Min samples"/><TextBlock Grid.Column="1" Text="Min coverage %"/>
+      <TextBlock Grid.Column="2" Text="Min groups"/><TextBlock Grid.Column="3" Text="Max CV %"/>
+      <TextBlock Grid.Column="4" Text="Min dominance %"/>
+      <TextBox Name="Samples" Text="20" Grid.Row="1" AutomationProperties.Name="Minimum valid samples"/>
+      <TextBox Name="Coverage" Text="80" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="Minimum coverage percent"/>
+      <TextBox Name="Groups" Text="2" Grid.Row="1" Grid.Column="2" AutomationProperties.Name="Minimum groups"/>
+      <TextBox Name="Variation" Text="10" Grid.Row="1" Grid.Column="3" AutomationProperties.Name="Maximum coefficient of variation percent"/>
+      <TextBox Name="Dominance" Text="90" Grid.Row="1" Grid.Column="4" AutomationProperties.Name="Minimum categorical dominance percent"/>
+      <Button Name="Analyze" Grid.Row="1" Grid.Column="5" Content="Review"/>
+    </Grid>
+    <ScrollViewer Grid.Row="3" MaxHeight="105">
+      <SelectableTextBlock Name="Summary" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+    </ScrollViewer>
+    <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="14">
+      <Grid RowDefinitions="Auto,*" RowSpacing="6">
+        <TextBox Name="Search" PlaceholderText="Filter by field or finding" AutomationProperties.Name="Filter review"/>
+        <ListBox Grid.Row="1" Name="Results" AutomationProperties.Name="Fields ranked by separation">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="s:ReviewField">
+              <Grid ColumnDefinitions="75,*">
+                <TextBlock Text="{Binding Rank}" FontWeight="Bold"/>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{Binding Field}" FontWeight="Bold" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Finding}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+      <ScrollViewer Grid.Column="1" Name="DetailScroll">
+        <SelectableTextBlock Name="Details" TextWrapping="Wrap"/>
+      </ScrollViewer>
+    </Grid>
+    <Grid Grid.Row="5" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBlock Text="Separation compares stable groups by relative mean gap or categorical distance. A dash means insufficient stable groups. Review only. Weights stay unchanged." TextWrapping="Wrap"/>
+      <Button Grid.Column="1" Name="Dismiss" Content="Close" IsCancel="True"/>
+    </Grid>
+  </Grid>
+</Window>

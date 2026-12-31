@@ -104,7 +104,41 @@ public static class PowerEstimate
     /// Rough strength of a class for sorting and comparing. Weights, caps and default levels come
     /// from the profile, which users can edit in the settings.
     /// </summary>
-    public static int ComputeHeuristicScore(FaDocument document, PowerProfile? profile = null)
+    public static double? DamagePerSecond(double? damage, double? fireTime) =>
+        damage is > 0 && fireTime is > 0 ? damage.Value * 1000d / fireTime.Value : null;
+
+    public static int? Estimate(Models.Game.GameEntry entry, AppSettings settings) =>
+        entry.File.IsUnavailable || entry.File.Extension is not (".mbch" or ".scl" or ".npc" or ".veh" or ".wpn") ? null :
+            Estimate(entry.File.Extension, entry.File.Document, settings.ForFormat(entry.File.Extension), entry.ResolveBlock(), entry.Weapons);
+
+    public static int? Estimate(string format, FaDocument document, PowerProfile? profile = null,
+        FaBlockToken? targetBlock = null, WeaponCatalog? weapons = null)
+    {
+        format = format.TrimStart('.').ToLowerInvariant();
+        if (format == "wpn")
+        {
+            if (targetBlock == null && document.Tokens.OfType<FaBlockToken>().Take(2).ToArray() is [var only])
+                targetBlock = only;
+            return AssetReferences.WeaponClass(targetBlock) == null ? null :
+                WeaponPower.Score((weapons ?? WeaponCatalog.Empty).Resolve(targetBlock!), profile);
+        }
+        if (format is "npc" or "veh")
+        {
+            if (targetBlock == null && document.Tokens.OfType<FaBlockToken>().Take(2).ToArray() is [var single] &&
+                !single.Key.Equals("ClassInfo", StringComparison.OrdinalIgnoreCase)) targetBlock = single;
+            return targetBlock == null || targetBlock.IsAnonymous ? null :
+                CombatPower.Score(targetBlock, profile?.Format == format ? profile : PowerProfile.ForFormat(format));
+        }
+        return document.FindBlock("ClassInfo") == null ? null : format switch
+        {
+            "mbch" => ComputeHeuristicScore(document, profile?.Format == "mbch" ? profile : null),
+            "scl" => SiegePower.Score(document, profile?.Format == "scl" ? profile : PowerProfile.Siege()),
+            _ => null
+        };
+    }
+
+    public static int ComputeHeuristicScore(FaDocument document, PowerProfile? profile = null,
+        Action<string, double, bool>? contribution = null)
     {
         profile ??= new PowerProfile();
         var values = new ClassInfoValues(document);
@@ -115,19 +149,31 @@ public static class PowerEstimate
             double cap = setting.Cap ?? double.PositiveInfinity;
             string key = definition.Id;
             // The float cases round like the setting itself, which keeps scores stable.
-            score += definition.Kind switch
+            double amount = definition.Kind switch
             {
                 PowerComponentKind.Stat => Math.Min(values.Int(key), cap) * setting.Weight,
-                PowerComponentKind.StatFloat => Math.Min(Float(values[key]), (float)cap) * (float)setting.Weight,
+                PowerComponentKind.StatFloat => Regen(Float(values[key]), cap, setting.Weight),
                 PowerComponentKind.Count => Math.Min(values.List(key).Count(), cap) * setting.Weight,
                 PowerComponentKind.Levels => values.List(key).Aggregate(0.0,
                     (sum, entry) => sum + Math.Min(Level(entry.Level, setting.DefaultLevel), cap) * setting.Weight),
                 PowerComponentKind.Multiplier => (Math.Min(Float(values[key]), cap) - 1) * setting.Weight,
                 _ => 0
             };
+            score += amount;
+            contribution?.Invoke(key, amount, values[key].Length == 0);
         }
 
-        return (int)Math.Round(score);
+        return RoundScore(score);
+    }
+
+    // Opposing overflows can produce NaN. A cap must still reject an indeterminate score.
+    internal static int RoundScore(double score) =>
+        double.IsNaN(score) ? int.MaxValue : (int)Math.Clamp(Math.Round(score), int.MinValue, int.MaxValue);
+
+    private static double Regen(float value, double cap, double weight)
+    {
+        float units = Math.Min(value, (float)cap);
+        return weight <= float.MaxValue ? units * (float)weight : units * weight;
     }
 
     private static int Level(string text, int fallback) =>
@@ -135,5 +181,5 @@ public static class PowerEstimate
 
     // A missing multiplier counts as 1 in the game.
     private static float Float(string text) =>
-        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : 1f;
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) && float.IsFinite(value) ? value : 1f;
 }

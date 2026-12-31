@@ -394,10 +394,19 @@ public abstract class FieldViewModel : ViewModelBase
             return false;
         }
 
+        bool changed = WriteRepeated(document, blockKey, targetBlock, scope, Value);
+        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums, encoding: document.Encoding);
+        Error = issue?.Message ?? string.Empty;
+        return changed;
+    }
+
+    internal bool WriteRepeated(FaDocument document, string? blockKey, FaBlockToken? targetBlock,
+        List<FaToken> scope, string value)
+    {
         var existing = scope.OfType<FaKeyValueToken>()
             .Where(t => t.Key.Equals(Key, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var desired = Value
+        var desired = value
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
@@ -435,8 +444,6 @@ public abstract class FieldViewModel : ViewModelBase
             }
         }
 
-        var issue = MbchValidator.ValidateValue(Key, Value, FieldTemplate, enums, encoding: document.Encoding);
-        Error = issue?.Message ?? string.Empty;
         return changed;
     }
 
@@ -476,7 +483,7 @@ public abstract class FieldViewModel : ViewModelBase
     /// quoting (e.g. WeaponName "Sharp Claws"), otherwise use the template hint
     /// or the field type's required quoting. New unquoted string values that
     /// contain whitespace, closing braces or comment markers are quoted so they stay one token.</summary>
-    private bool ResolveQuotes(FaDocument document, string? blockKey, FaBlockToken? targetBlock = null)
+    internal bool ResolveQuotes(FaDocument document, string? blockKey, FaBlockToken? targetBlock = null, string? proposed = null)
     {
         var existing = FindToken(document, blockKey, targetBlock);
         if (existing?.IsValueQuoted == true)
@@ -486,7 +493,7 @@ public abstract class FieldViewModel : ViewModelBase
 
         if (FieldTemplate.Unquoted)
         {
-            return EndsUnquoted(Value);
+            return EndsUnquoted(proposed ?? Value);
         }
 
         if (FieldTemplate.Quoted ||
@@ -496,7 +503,7 @@ public abstract class FieldViewModel : ViewModelBase
             return true;
         }
 
-        return FieldTemplate.Type == "string" ? RequiresQuoting(Value) : EndsUnquoted(Value);
+        return FieldTemplate.Type == "string" ? RequiresQuoting(proposed ?? Value) : EndsUnquoted(proposed ?? Value);
     }
 
     private static bool MustQuoteType(string type) =>

@@ -98,13 +98,12 @@ public sealed partial class EntryFormViewModel
             var block = document.Tokens
                 .OfType<FaBlockToken>()
                 .FirstOrDefault(b => b.Key.Equals(blockName, StringComparison.OrdinalIgnoreCase));
-            if (block == null)
-            {
-                continue;
-            }
+            bool optionalWeights = _file.Extension == ".jkb" && blockName == "BotWeaponWeights";
+            if (block == null && !optionalWeights) continue;
 
-            AddTab(new FormBlockViewModel(_file, block, blockTemplate, _enums, _assets, _changed,
-                lastWins: _template.LastValueWins));
+            AddTab(new FormBlockViewModel(_file, block ?? new FaBlockToken { Key = blockName },
+                blockTemplate, _enums, _assets, _changed, lastWins: _template.LastValueWins)
+                { CreateOnEdit = block == null });
 
         }
 

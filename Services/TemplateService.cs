@@ -778,6 +778,20 @@ public sealed class TemplateService
             {
                 var template = TemplateComposer.Load(path, JsonOptions);
                 if (template?.Format == null) throw new JsonException("Expected a Format.");
+                if (template.Grid?.Columns == null || template.Computed == null ||
+                    template.Grid.Columns.Any(c => c == null) || template.Computed.Any(f => f == null))
+                    throw new JsonException("Invalid grid or computed field list.");
+                foreach (var column in template.Grid.Columns.Where(c => c.Format == "computed"))
+                {
+                    string? kind = template.Computed.SingleOrDefault(f => f.Field == column.Field)?.Kind;
+                    bool supported = kind switch
+                    {
+                        "mainDamage" or "mainFireTime" or "damagePerSecond" => template.Format == "wpn",
+                        "mbchPower" or "sclPower" or "npcPower" or "vehPower" or "wpnPower" => kind == template.Format + "Power",
+                        _ => false
+                    };
+                    if (!supported) throw new JsonException($"Unsupported computed kind '{kind}' for {column.Field}.");
+                }
                 _templates.Add(template);
             }
             catch (Exception ex) when (IsLoadFailure(ex))

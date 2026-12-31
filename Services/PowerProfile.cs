@@ -74,13 +74,33 @@ public sealed class PowerComponentSetting
 
 /// <summary>
 /// User-editable power heuristic weights (M11). Serialized in settings.json
-/// under "Power"; missing or corrupt values fall back to the catalog defaults,
+/// under PowerProfiles.mbch. Missing or corrupt values fall back to the catalog defaults,
 /// which reproduce the pre-M11 hard-coded scores exactly.
 /// </summary>
 public sealed class PowerProfile
 {
     public const int DefaultSlotsPerArchetype = 15;
     public const int DefaultMaxArchetypes = 3;
+
+    public string Format { get; set => field = value?.TrimStart('.').ToLowerInvariant() ?? "mbch"; } = "mbch";
+    internal IReadOnlyList<PowerComponentDefinition> Definitions =>
+        Format switch
+        {
+            "scl" => SiegePower.Definitions,
+            "npc" => CombatPower.Npc,
+            "veh" => CombatPower.Vehicle,
+            "wpn" => WeaponPower.Definitions,
+            _ => PowerComponentCatalog.Definitions
+        };
+
+    public static PowerProfile ForFormat(string format)
+    {
+        var profile = new PowerProfile { Format = format };
+        profile.Components = Defaults(profile.Definitions);
+        return profile;
+    }
+
+    public static PowerProfile Siege() => ForFormat("scl");
 
     public Dictionary<string, PowerComponentSetting> Components { get; set; } = CreateDefaultComponents();
 
@@ -91,7 +111,10 @@ public sealed class PowerProfile
     public static PowerProfile CreateDefault() => new();
 
     public static Dictionary<string, PowerComponentSetting> CreateDefaultComponents() =>
-        PowerComponentCatalog.Definitions.ToDictionary(
+        Defaults(PowerComponentCatalog.Definitions);
+
+    private static Dictionary<string, PowerComponentSetting> Defaults(IEnumerable<PowerComponentDefinition> definitions) =>
+        definitions.ToDictionary(
             d => d.Id,
             d => new PowerComponentSetting { Weight = d.Weight, Cap = d.Cap, DefaultLevel = d.DefaultLevel },
             StringComparer.Ordinal);
@@ -109,7 +132,7 @@ public sealed class PowerProfile
     /// component-by-component instead of throwing.</summary>
     public PowerComponentSetting EffectiveComponent(PowerComponentDefinition definition)
     {
-        if (Components.TryGetValue(definition.Id, out var setting) && IsValid(setting))
+        if (Components != null && Components.TryGetValue(definition.Id, out var setting) && IsValid(setting))
         {
             return setting!;
         }
@@ -128,7 +151,7 @@ public sealed class PowerProfile
     public void Normalize()
     {
         var normalized = new Dictionary<string, PowerComponentSetting>(StringComparer.Ordinal);
-        foreach (var definition in PowerComponentCatalog.Definitions)
+        foreach (var definition in Definitions)
         {
             normalized[definition.Id] = EffectiveComponent(definition);
         }

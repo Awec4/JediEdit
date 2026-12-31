@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 34 Ready tasks are listed here. Their prerequisites are satisfied.
+All 25 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -29,25 +29,28 @@ Completed duplicate review work is recorded in the editor plan under
 [EDIT-16](plans/editor-improvements.md#edit-16-similar-entries) and
 [EDIT-18](plans/editor-improvements.md#edit-18-near-duplicate-review).
 
-Start with shared generation, preset sampling and field statistics. Theme
-filters and MBCH scoring can proceed alongside them.
+[Generation and field analysis](plans/editor-improvements.md#generation-and-field-analysis)
+includes [generation presets](plans/editor-improvements.md#edit-31-generation-preset-editor),
+[statistics reports](plans/editor-improvements.md#edit-33-statistics-reports),
+[MBTC rosters](plans/editor-improvements.md#edit-26-mbtc-rosters),
+[heuristic review](plans/editor-improvements.md#edit-29-heuristic-review),
+[single-field auto-fill](plans/editor-improvements.md#edit-30-single-field-auto-fill),
+[SCL power](plans/editor-improvements.md#edit-35-scl-power-heuristic) and
+generation for [vehicles](plans/editor-improvements.md#edit-39-vehicle-generation)
+and [weapons](plans/editor-improvements.md#edit-40-weapon-generation).
 
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [EDIT-21](plans/editor-improvements.md#edit-21-siege-class-generation) | M | Extract shared generation logic and randomize `.scl` classes. |
-| [EDIT-22](plans/editor-improvements.md#edit-22-npc-generation) | M | Randomize one `.npc` definition and its optional equipment. |
-| [EDIT-23](plans/editor-improvements.md#edit-23-bot-generation) | M | Generate `.jkb` personalities and legal Force combinations. |
-| [EDIT-24](plans/editor-improvements.md#edit-24-vehicle-and-weapon-feasibility) | S | Prototype `.veh` and `.wpn` generation separately. |
-| [EDIT-25](plans/editor-improvements.md#edit-25-weighted-generation) | M | Sample abilities and values using preset weights and numeric steps. |
-| [EDIT-28](plans/editor-improvements.md#edit-28-field-statistics) | M | Compute reusable field distributions for selected entries. |
-| [EDIT-32](plans/editor-improvements.md#edit-32-theme-filters) | M | Define overlapping themes with filters and membership overrides. |
-| [EDIT-34](plans/editor-improvements.md#edit-34-mbch-power-heuristic) | M | Separate power profiles by format and preserve existing `.mbch` scoring. |
+[TEAM rosters](plans/editor-improvements.md#edit-27-team-rosters),
+[NPC power](plans/editor-improvements.md#edit-36-npc-power-heuristic),
+[vehicle power](plans/editor-improvements.md#edit-37-veh-power-heuristic) and
+[weapon power](plans/editor-improvements.md#edit-38-wpn-power-heuristic) are complete.
 
 ### Format coverage
 
+[Inherited weapon values](plans/format-coverage.md#fmt-01-inherited-weapon-values)
+and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damage-estimate) are complete.
+
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [FMT-01](plans/format-coverage.md#fmt-01-inherited-weapon-values) | M | Show inherited base weapon values without writing omitted values on browse. |
 | [FMT-03](plans/format-coverage.md#fmt-03-attacks-in-weaponsdat) | S | Edit `attackDefinition` blocks in SWGL `weapons.dat` files through the form. |
 | [HELP-01](plans/format-coverage.md#help-01-longer-field-help) | S | Show longer help for the focused field in an info panel. |
 | [HELP-02](plans/format-coverage.md#help-02-value-descriptions) | M | Describe weapons, holdables, powerups and NPC classes for JA and SWGL. |
@@ -136,9 +139,6 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 ### Blocked
 
-- [EDIT-31, EDIT-26–27](plans/editor-improvements.md#edit-31-generation-preset-editor) build the preset editor on EDIT-25, then generate MBTC and TEAM rosters. TEAM also uses SCL generation and scoring.
-- [EDIT-33, EDIT-29–30](plans/editor-improvements.md#edit-33-statistics-reports) use EDIT-28 and EDIT-32 for reports, heuristic review and auto-fill. Only review requires the report UI.
-- [EDIT-35–38](plans/editor-improvements.md#format-specific-power-estimates) extend EDIT-34 with SCL, NPC, VEH and WPN profiles. NPC, VEH and WPN use EDIT-29 for calibration. WPN also uses FMT-02.
 - [ASSET-07](plans/asset-authoring.md#asset-07-map-entity-picker) uses ASSET-41 for the BSP fallback.
 - [ASSET-33–38](plans/asset-authoring.md#unused-asset-audits) extend ASSET-32 with explanations, comparison, deeper scans and runtime checks.
 - [ASSET-17, ASSET-20–31](plans/asset-authoring.md#asset-17-asset-statistics) build on selection and measurements in ASSET-18 and ASSET-19.
@@ -154,7 +154,6 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 - [MV-52, ASSET-40, MV-54](plans/player-model-workflow.md#model-interchange) start with ASSET-39 import. Native export needs skeleton mapping and MV-50. Bolt editing also needs MV-48 and ASSET-43.
 - [MV-56–61, MV-63–68, MV-70](plans/player-model-workflow.md#reference-and-pose-checks) add reference views, measurements, pose checks, contact sheets, UV tools and skin editing.
 - [MV-72–75, MV-77](plans/player-model-workflow.md#automation-and-package-review) cover MCP capture after CAP-06, inspection, pose batches, JSON diagnostics and verified packaging.
-- [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) waits for FMT-01.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 
