@@ -89,7 +89,9 @@ public static class AssetReferences
     /// <summary>Splits text the way the game's effect and entity parsers do: words, quoted
     /// strings and single brackets, without comments. Empty strings count, because they hold the
     /// place of a value.</summary>
-    internal static IEnumerable<string> Words(string text)
+    internal static IEnumerable<string> Words(string text) => PositionedWords(text).Select(word => word.Text);
+
+    internal static IEnumerable<(string Text, int Start)> PositionedWords(string text)
     {
         int i = 0;
         while (i < text.Length)
@@ -113,19 +115,19 @@ public static class AssetReferences
             {
                 int end = text.IndexOf('"', i + 1);
                 if (end < 0) end = text.Length;
-                yield return text[(i + 1)..end];
+                yield return (text[(i + 1)..end], i + 1);
                 i = end + 1;
             }
             else if (IsBracket(c))
             {
-                yield return c.ToString();
+                yield return (c.ToString(), i);
                 i++;
             }
             else
             {
                 int start = i;
                 while (i < text.Length && !char.IsWhiteSpace(text[i]) && text[i] != '"' && !IsBracket(text[i])) i++;
-                yield return text[start..i];
+                yield return (text[start..i], start);
             }
         }
 

@@ -61,6 +61,7 @@ public partial class EditorPane : UserControl
         _shownSelection = vm.Editor.SelectionVersion;
         int offset = Math.Min(vm.SelectedRawOffset, EditorBox.Text?.Length ?? 0);
         EditorBox.SelectionStart = EditorBox.SelectionEnd = EditorBox.CaretIndex = offset;
+        if (vm.SelectedRawLength > 0) EditorBox.SelectionEnd = offset + vm.SelectedRawLength;
         scroll.Offset = new Vector(0, presenter.TextLayout.HitTestTextPosition(offset).Top);
     }
 

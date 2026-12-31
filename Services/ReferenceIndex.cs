@@ -10,7 +10,8 @@ namespace JediEdit.Services;
 
 /// <summary>A reference found in a file. <paramref name="BlockIndex"/> is the entry it belongs
 /// to in formats with one entry per block, otherwise -1.</summary>
-public sealed record FoundReference(int BlockIndex, string Location, AssetReference Reference);
+public sealed record FoundReference(int BlockIndex, string Location, AssetReference Reference,
+    int Start, int Length, int Revision);
 
 /// <summary>Finds which files refer to an entry. Files are read in the background once and
 /// again only after an edit or for another game. Call it from the UI thread.</summary>
@@ -64,7 +65,7 @@ public sealed class ReferenceIndex(TemplateService templates)
                 {
                     cancellation.ThrowIfCancellationRequested();
                     var (file, template, revision, text) = stale[i];
-                    results[i] = new Scanned(revision, Scan(file.Extension, template, file.ParseCopy(text), gameId)
+                    results[i] = new Scanned(revision, Scan(file.Extension, template, file.ParseCopy(text), gameId, revision)
                         .ToLookup(found => AssetReferences.KeyOf(found.Reference)));
                     FileScannedForTests?.Invoke(file);
                 }), cancellation);
@@ -94,29 +95,29 @@ public sealed class ReferenceIndex(TemplateService templates)
 
     /// <summary>All references to entries in one document.</summary>
     internal static List<FoundReference> Scan(string extension, FormatTemplate? template, FaDocument document,
-        string? gameId) => ScanAll(extension, template, document, gameId)
+        string? gameId, int revision = 0) => ScanAll(extension, template, document, gameId, revision)
             .Where(r => AssetReferences.PointsAtEntry(r.Reference.Kind)).ToList();
 
     internal static List<FoundReference> ScanAll(string extension, FormatTemplate? template, FaDocument document,
-        string? gameId)
+        string? gameId, int revision = 0)
     {
         var found = new List<FoundReference>();
         // Effects list their references in any block, and none of them needs a form field.
         if (template == null || extension == ".efx")
         {
-            ScanWords(extension, document.Serialize(), gameId, found);
+            ScanWords(extension, document.Serialize(), gameId, found, revision);
             return found;
         }
 
         if (template.IsBlockEntries)
         {
             var blocks = GameEntry.TopLevelBlocks(document);
-            for (int i = 0; i < blocks.Count; i++) ScanScope(blocks[i].Children, template.Fields, template, i, "", gameId, found);
+            for (int i = 0; i < blocks.Count; i++) ScanScope(blocks[i].Children, template.Fields, template, i, "");
             return found;
         }
 
         var header = template.HeaderBlock is { } name ? document.FindBlock(name)?.Children : document.Tokens;
-        if (header != null) ScanFields(header, template.Fields, template, -1, "", gameId, found);
+        if (header != null) ScanFields(header, template.Fields, template, -1, "");
         foreach (var field in template.Fields.Where(f => f.IsForGame(gameId)))
         {
             var blocks = field.Type switch
@@ -126,58 +127,70 @@ public sealed class ReferenceIndex(TemplateService templates)
                     b.Key.Equals(field.BlockName ?? field.Field, StringComparison.OrdinalIgnoreCase)).Take(1).ToList(),
                 _ => []
             };
-            foreach (var block in blocks) ScanScope(block.Children, field.Fields, null, -1, block.Key + " / ", gameId, found);
+            foreach (var block in blocks) ScanScope(block.Children, field.Fields, null, -1, block.Key + " / ");
         }
 
         return found;
-    }
 
-    private static void ScanScope(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
-        int blockIndex, string location, string? gameId, List<FoundReference> found)
-    {
-        ScanFields(scope, fields, template, blockIndex, location, gameId, found);
-        foreach (var named in TemplateBlocks.NamedBlocks(fields).Where(f => f.IsForGame(gameId)))
+        void ScanScope(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
+            int blockIndex, string location)
         {
-            foreach (var block in scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
-                ScanScope(block.Children, named.Fields, null, blockIndex, $"{location}{named.Label} / ", gameId, found);
-        }
-
-        foreach (var list in fields.Where(f => f.Type == "blockList" && f.IsForGame(gameId)))
-        {
-            foreach (var block in TemplateBlocks.FindInScope(scope, list))
-                ScanScope(block.Children, list.Fields, null, blockIndex, $"{location}{block.Key} / ", gameId, found);
-        }
-    }
-
-    /// <param name="template">Set for the main fields of an entry, which can also match dynamic fields.</param>
-    private static void ScanFields(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
-        int blockIndex, string location, string? gameId, List<FoundReference> found)
-    {
-        string? Sibling(string key) => FaDocument.FindEffective(scope, key, template?.LastValueWins == true)?.Value;
-        foreach (var token in scope.OfType<FaKeyValueToken>())
-        {
-            var field = template != null
-                ? template.ScalarFieldsByName.GetValueOrDefault(token.Key) ?? MbchValidator.FindField(template, token.Key)
-                : fields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase));
-            if (field?.IsForGame(gameId) != true) continue;
-
-            // The label of a dynamic field describes a group of keys.
-            string label = field.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase) && field.Label.Length > 0
-                ? field.Label : token.Key;
-            foreach (var reference in AssetReferences.Parse(field, token.Key, token.Value, Sibling, gameId))
+            ScanFields(scope, fields, template, blockIndex, location);
+            foreach (var named in TemplateBlocks.NamedBlocks(fields).Where(f => f.IsForGame(gameId)))
             {
-                found.Add(new FoundReference(blockIndex, location + label, reference));
+                foreach (var block in scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
+                    ScanScope(block.Children, named.Fields, null, blockIndex, $"{location}{named.Label} / ");
+            }
+
+            foreach (var list in fields.Where(f => f.Type == "blockList" && f.IsForGame(gameId)))
+            {
+                foreach (var block in TemplateBlocks.FindInScope(scope, list))
+                    ScanScope(block.Children, list.Fields, null, blockIndex, $"{location}{block.Key} / ");
+            }
+        }
+
+        // Only the main fields have a template for matching dynamic fields.
+        void ScanFields(List<FaToken> scope, List<FieldTemplate> fields, FormatTemplate? template,
+            int blockIndex, string location)
+        {
+            string? Sibling(string key) => FaDocument.FindEffective(scope, key, template?.LastValueWins == true)?.Value;
+            foreach (var token in scope.OfType<FaKeyValueToken>())
+            {
+                var field = template != null
+                    ? template.ScalarFieldsByName.GetValueOrDefault(token.Key) ?? MbchValidator.FindField(template, token.Key)
+                    : fields.FirstOrDefault(f => f.IsScalar && f.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase));
+                if (field?.IsForGame(gameId) != true) continue;
+
+                // The label of a dynamic field describes a group of keys.
+                string label = field.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase) && field.Label.Length > 0
+                    ? field.Label : token.Key;
+                if (AssetReferences.KindOf(field) == null) continue;
+                int start = document.OffsetOf(token) + token.Key.Length
+                    + (token.IsKeyQuoted ? 2 : 0) + token.KeySeparator.Length + (token.IsValueQuoted ? 1 : 0);
+                // Parse each list member separately so aliases and repeated names retain their source spelling.
+                bool list = field.RefKind == "skin" || field.RefKind == WeaponNames.RefKind && field.Type is "enum" or "enumFlags";
+                int offset = 0;
+                do
+                {
+                    int separator = list ? token.Value.IndexOf('|', offset) : -1;
+                    string part = token.Value[offset..(separator < 0 ? token.Value.Length : separator)];
+                    string value = part.Trim();
+                    foreach (var reference in AssetReferences.Parse(field, token.Key, value, Sibling, gameId))
+                        found.Add(new FoundReference(blockIndex, location + label, reference,
+                            start + offset + part.Length - part.TrimStart().Length, value.Length, revision));
+                    offset = separator + 1;
+                } while (offset > 0);
             }
         }
     }
 
     /// <summary>Effects and map entities have no template. Only keys with a known meaning count.</summary>
-    private static void ScanWords(string extension, string text, string? gameId, List<FoundReference> found)
+    private static void ScanWords(string extension, string text, string? gameId, List<FoundReference> found, int revision)
     {
-        var words = AssetReferences.Words(text).ToList();
+        var words = AssetReferences.PositionedWords(text).ToList();
         for (int i = 0; i + 1 < words.Count; i++)
         {
-            string key = words[i];
+            string key = words[i].Text;
             string? kind = (extension, key.ToLowerInvariant()) switch
             {
                 (".efx", "shader" or "shaders") => "shader",
@@ -190,19 +203,25 @@ public sealed class ReferenceIndex(TemplateService templates)
             if (kind == null)
             {
                 // Entities are pairs, so the value of an unknown key is not a key itself.
-                if (extension == ".ent" && !IsBrace(key) && !IsBrace(words[i + 1])) i++;
+                if (extension == ".ent" && !IsBrace(key) && !IsBrace(words[i + 1].Text)) i++;
                 continue;
             }
 
             // An effect lists its values as [ a b ], or writes a single one directly.
-            bool list = words[i + 1] == "[";
+            bool list = words[i + 1].Text == "[";
             i += list ? 2 : 1;
-            for (; i < words.Count && words[i] is not ("]" or "{" or "}"); i++)
+            for (; i < words.Count && words[i].Text is not ("]" or "{" or "}"); i++)
             {
+                var (value, start) = words[i];
                 if (kind == WeaponNames.RefKind)
-                    found.AddRange(AssetReferences.Weapons(WeaponNames.SpawnerClasses(words[i].Trim()))
-                        .Select(reference => new FoundReference(-1, key, reference)));
-                else if (words[i].Length > 0) found.Add(new FoundReference(-1, key, new AssetReference(kind, words[i])));
+                {
+                    foreach (var reference in AssetReferences.Weapons(WeaponNames.SpawnerClasses(value.Trim())))
+                        found.Add(new FoundReference(-1, key, reference, start, value.Length, revision));
+                }
+                else if (value.Length > 0)
+                {
+                    found.Add(new FoundReference(-1, key, new AssetReference(kind, value), start, value.Length, revision));
+                }
                 if (!list) break;
             }
         }

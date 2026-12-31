@@ -46,7 +46,15 @@
       <GridSplitter Grid.Column="1" Classes="mainSplit"
                     AutomationProperties.Name="Resize file list and editor"
                     ToolTip.Tip="Drag, or focus and press Left or Right" />
-      <TabControl Grid.Column="2" Name="EditorTabs" AutomationProperties.Name="Editor">
+      <DockPanel Grid.Column="2">
+      <WrapPanel DockPanel.Dock="Top" IsVisible="{Binding FollowingReferences}" Margin="6">
+        <TextBlock Text="{Binding ReferenceOrigin, StringFormat='References to {0}'}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding ReferencePosition}" VerticalAlignment="Center" Margin="6" />
+        <Button Content="Previous" Click="PreviousReference" ToolTip.Tip="Previous reference (Shift+F8)" />
+        <Button Content="Next" Click="NextReference" ToolTip.Tip="Next reference (F8)" Margin="6,0" />
+        <Button Content="Back" Click="BackToReferences" AutomationProperties.Name="Back to references" />
+      </WrapPanel>
+      <TabControl Name="EditorTabs" AutomationProperties.Name="Editor">
         <TabItem Name="FormTab" Header="Form" IsVisible="{Binding ShowFormTab}">
           <Panel>
             <Panel IsVisible="{Binding !ShowFormLoading}" IsHitTestVisible="{Binding !IsFormLoading}">
@@ -243,6 +251,7 @@
           <views:ReferencesPane />
         </TabItem>
       </TabControl>
+      </DockPanel>
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource BgPanel}"
             BorderBrush="{DynamicResource BorderSubtle}"

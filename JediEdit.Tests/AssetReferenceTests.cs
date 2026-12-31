@@ -24,6 +24,85 @@ public sealed class AssetReferenceTests : TempFolderTests
             k => siblings.FirstOrDefault(s => s.Key.Equals(k, StringComparison.OrdinalIgnoreCase)).Value).ToArray();
 
     [Fact]
+    public async Task ReferenceNavigation_SelectsEachValueAndRefreshesBeforeMoving()
+    {
+        const string text = "ClassInfo\r\n{\r\n\tname One\r\n\tsaber1 \"hilt\"\r\n\tsaber2 HILT\r\n}\r\n";
+        string path = WriteText("one.mbch", "\uFEFF" + text);
+        _vm.Open(WriteText("a.sab", "hilt\n{\n}\n"), path);
+        await ReferencesToAsync("hilt");
+        var items = _vm.ReferenceItems;
+        var matches = Assert.Single(items).Occurrences;
+        Assert.Equal(2, matches.Count);
+        await _vm.NavigateReferenceAsync(0, matches[0]);
+        Assert.Same(items, _vm.ReferenceItems);
+        Assert.Equal("hilt", Selected());
+        Assert.Contains("1 of 2", _vm.Announcement);
+        await _vm.NavigateReferenceAsync(1);
+        Assert.Equal("HILT", Selected());
+        Assert.Contains("2 of 2", _vm.Announcement);
+        Assert.Equal(File.ReadAllBytes(path), _vm.SelectedRow!.Entry.File.ToBytes());
+        Assert.False(_vm.HasUnsavedChanges);
+
+        _vm.Editor.Text = "// inserted\r\n" + text;
+        await _vm.NavigateReferenceAsync(-1);
+        Assert.Equal("hilt", Selected());
+        Assert.Equal(_vm.Editor.Text.IndexOf("hilt", StringComparison.Ordinal), _vm.SelectedRawOffset);
+        var beforeRefresh = _vm.ReferenceItems;
+        bool retained = false;
+        _vm.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(MainViewModel.ReferenceSummary) &&
+                _vm.ReferenceSummary.StartsWith("Outdated", StringComparison.Ordinal))
+                retained = ReferenceEquals(beforeRefresh, _vm.ReferenceItems) &&
+                    _vm.ReferencePosition == _vm.ReferenceSummary;
+        };
+        _vm.ApplyEditorText(text.Replace("HILT", "other"));
+        Assert.True(retained);
+        await _vm.NavigateReferenceAsync(1);
+        Assert.Equal("1 of 1", _vm.ReferencePosition);
+        Assert.Equal("hilt", Selected());
+        _vm.Editor.Text = text.Replace("hilt", "other").Replace("HILT", "other");
+        await _vm.NavigateReferenceAsync(1);
+        Assert.Empty(_vm.ReferenceItems);
+        Assert.Contains("no longer available", _vm.Announcement);
+        await _vm.BackToReferencesAsync();
+        Assert.Same(Row("hilt"), _vm.SelectedRow);
+        Assert.False(_vm.FollowingReferences);
+        Assert.Contains("References to", _vm.Announcement);
+
+        string Selected() => _vm.Editor.Text!.Substring(_vm.SelectedRawOffset, _vm.SelectedRawLength);
+    }
+
+    [Fact]
+    public async Task ReferenceNavigation_WrapsAcrossRowsAndEndsOnIndependentSelection()
+    {
+        _vm.Open(WriteText("a.sab", "hilt\n{\n}\nother\n{\n}\n"),
+            WriteText("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n}\n"),
+            WriteText("two.mbch", "ClassInfo\n{\n\tname Two\n\tsaber1 hilt\n}\n"));
+        await ReferencesToAsync("hilt");
+        await _vm.NavigateReferenceAsync(-1);
+        Assert.Same(Row("two"), _vm.SelectedRow);
+        await _vm.NavigateReferenceAsync(1);
+        Assert.Same(Row("one"), _vm.SelectedRow);
+        Assert.Equal("1 of 2", _vm.ReferencePosition);
+        await _vm.TrySelectRowAsync(Row("other"));
+        Assert.False(_vm.FollowingReferences);
+        Assert.Empty(_vm.ReferenceItems);
+        Assert.False(_vm.HasUnsavedChanges);
+    }
+
+    [Theory]
+    [InlineData(".efx", "playfx [ test /* test */ \"test\" ]")]
+    [InlineData(".ent", "{ \"fxfile\" \"test\" \"fxfile\" test }")]
+    public void WordReferences_ExcludeQuotesAndComments(string extension, string text)
+    {
+        var results = ReferenceIndex.Scan(extension, null, JediEdit.Models.Fa.FaParser.Parse(text), null);
+        Assert.Equal([text.IndexOf("test", StringComparison.Ordinal), text.LastIndexOf("test", StringComparison.Ordinal)],
+            results.Select(r => r.Start));
+        Assert.All(results, r => Assert.Equal(4, r.Length));
+    }
+
+    [Fact]
     public async Task ReferencesTab_FindsEveryFormatThatNamesTheEntry()
     {
         _vm.Open(

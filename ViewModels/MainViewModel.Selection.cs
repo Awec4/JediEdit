@@ -28,7 +28,7 @@ public sealed partial class MainViewModel
         }
 
         int selection = ++_formGeneration;
-        _diagnosticRawOffset = null;
+        SetRawSelection(null);
         _diagnosticReturnIssue = null;
         _diagnosticReturnProfileIssue = null;
         SelectedRow = row;
@@ -59,10 +59,15 @@ public sealed partial class MainViewModel
         return BuildFormForSelectionAsync(row, file, profile, selection);
     }
 
-    /// <summary>Where the raw-text caret starts: the exact occurrence a
-    /// diagnostic jump landed on (EDIT-02), else where the selected block
-    /// starts; 0 for rows that stand for a whole file.</summary>
-    public int SelectedRawOffset => _diagnosticRawOffset ?? EntryRawOffset();
+    private int? _rawOffset;
+    public int SelectedRawOffset => _rawOffset ?? EntryRawOffset();
+    public int SelectedRawLength { get; private set; }
+
+    private void SetRawSelection(int? offset, int length = 0)
+    {
+        _rawOffset = offset;
+        SelectedRawLength = length;
+    }
 
     private int EntryRawOffset()
     {

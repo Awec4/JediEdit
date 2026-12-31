@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-13. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-13 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -206,7 +206,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | EDIT-09 | Done | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
 | EDIT-10 | Done | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
 | EDIT-11 | Done | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
-| EDIT-13 | Ready | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
+| EDIT-13 | Done | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
 | EDIT-14 | Proposed | S | EDIT-07 | Import and export `.mbwo` weapon overrides. Split from EDIT-07. See [open questions](#split-off-work). |
 | EDIT-15 | Proposed | M | EDIT-07 | Apply a preset to several entries at once. Split from EDIT-07. See [open questions](#split-off-work). |
 | EDIT-17 | Done | M | — | [Index structured content](#edit-17-structural-similarity). |
@@ -345,23 +345,30 @@ Excluded: weapons, themes such as sniper or grenades, and presets as inputs.
 
 ### EDIT-13 Reference occurrences
 
-[ReferenceIndex](../../Services/ReferenceIndex.cs) keeps a label per match, and the pane
-joins the labels per entry. Following a result selects its row, which starts a new search
-for that row and loses the list. Next and previous need a list that survives selection.
+[ReferenceIndex](../../Services/ReferenceIndex.cs) records a decoded range and revision for each
+match. The References tab groups numbered buttons by entry. Jumps retain the original search.
 
-- [ ] Record the start and length of each match with the scanned revision. Use the cached
+- [x] Record the start and length of each match with the scanned revision. Use the cached
   `OffsetOf` map from [PERF-02](platform-maintenance.md#perf-02-block-positions). Return positions
-  from `AssetReferences.Words` for effects and entities.
-- [ ] List the occurrences under each entry, each with its own button.
-- [ ] On a jump, keep the origin entry, the list and the current position. Show
+  from `AssetReferences.PositionedWords` for effects and entities.
+- [x] List the occurrences under each entry, each with its own button.
+- [x] On a jump, keep the origin entry, the list and the current position. Show
   "2 of 5" with **Previous**, **Next** and **Back** above the editor. Use F8 and Shift+F8.
-- [ ] Jump to the span in **Raw** with the caret logic from EDIT-02. When the revision
+- [x] Jump to the span in **Raw** with the caret logic from EDIT-02. When the revision
   differs, search again before moving.
-- [ ] While refreshing the same entry, keep the old list and mark it outdated. Clear it
+- [x] While refreshing the same entry, keep the old list and mark it outdated. Clear it
   when another entry is selected.
-- [ ] Test two references in one block, two in one value, effects and entities, a CRLF
+- [x] Test two references in one block, two in one value, effects and entities, a CRLF
   file with a BOM, an edit before the target, and a removed reference. Check the
   announcements and that browsing changes no bytes.
+
+[AssetReferenceTests](../../JediEdit.Tests/AssetReferenceTests.cs) covers byte preservation,
+refreshes, removals, word positions, announcements and cross-entry navigation.
+[WeaponReferenceTests](../../JediEdit.Tests/WeaponReferenceTests.cs) checks repeated names in
+one value. The headless `KeyboardAccessTests.GoToButton_ReachesEntriesAndReferencesTabLeadsBack`
+checks Enter, Raw focus and selection, both F8 directions and Back.
+The full suite passed 2,338 tests. After refining the refresh notice and Back behavior,
+the focused Reference run passed all 64 tests. UI verification was headless.
 
 Excluded: jumping to the form field and canceling outdated scans
 ([PERF-04](platform-maintenance.md#perf-04-searches)).

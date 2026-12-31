@@ -285,7 +285,7 @@ Excluded: comparing more than two copies at once and changing the load order.
   without a sound device, and add the package and its native library to the
   [notices](../../THIRD-PARTY-NOTICES.md). The first version needs play, stop, position and volume in the inspector.
 - **ASSET-12** — the [reference index](../../Services/ReferenceIndex.cs) finds references to entries such as classes and
-  shaders, not to models, images and sounds. It does not read `.skin` files. EDIT-13 will supply exact
+  shaders, not to models, images and sounds. It does not read `.skin` files. EDIT-13 supplies exact
   positions. Decide which formats count as covered, how to say that the search is incomplete, and
   whether updates become unsaved text or staged changes.
 

@@ -791,8 +791,14 @@ compare again before opening its text.
 ### Find what refers to an entry
 
 Open **References** to list every entry that names the selected class, team, saber, NPC,
-vehicle, vehicle weapon, SWGL weapon, material or effect. Each result shows the fields that contain the
-name. **Go to file** selects that entry and clears filters that hide it. Unsaved edits count.
+vehicle, vehicle weapon, SWGL weapon, material or effect. Each entry lists a numbered button
+for every occurrence. Choose one to select the exact text in **Raw**. This clears filters that
+hide the entry. Unsaved edits count.
+
+Use **Next** (F8) and **Previous** (Shift+F8) to step through the original results. At either
+end, navigation wraps around. **Back** returns to the original entry and its **References** tab.
+Selecting a different row yourself ends navigation. After an edit, the list is marked outdated
+until the search finishes. Navigation waits for the refreshed positions.
 
 The search covers the text files in the profile that have a form, plus `.ent` map entities. Fields that the profile's game does not read are left out, as in the form. It does not read skins, models or compiled maps, so an entry without results can
 still be in use. All copies of an entry with the same name share the same results.

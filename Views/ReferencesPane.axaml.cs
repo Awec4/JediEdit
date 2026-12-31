@@ -8,9 +8,9 @@ public partial class ReferencesPane : UserControl
 {
     public ReferencesPane() => InitializeComponent();
 
-    private async void OnGoToFile(object? sender, RoutedEventArgs e)
+    private async void OnOccurrence(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is MainViewModel vm && sender is Button { DataContext: ReferenceItem item })
-            await vm.OpenEntryAsync(item.Row);
+        if (DataContext is MainViewModel vm && sender is Button { DataContext: ReferenceOccurrence item })
+            await vm.NavigateReferenceAsync(0, item);
     }
 }

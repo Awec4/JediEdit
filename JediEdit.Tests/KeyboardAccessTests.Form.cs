@@ -129,7 +129,7 @@ public sealed partial class KeyboardAccessTests
     public Task GoToButton_ReachesEntriesAndReferencesTabLeadsBack() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.sab", "hilt\n{\n}\n"),
-            Write("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n}\nWeaponInfo0\n{\n\tIcon \"gfx/x\"\n}\n"));
+            Write("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n\tsaber2 HILT\n}\nWeaponInfo0\n{\n\tIcon \"gfx/x\"\n}\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
         Dispatcher.UIThread.RunJobs();
 
@@ -152,10 +152,23 @@ public sealed partial class KeyboardAccessTests
         Assert.True(vm.ReferencesActive);
         await vm.ReferenceSearch;
         Dispatcher.UIThread.RunJobs();
-        Find<Button>(window, b => Equals(b.Content, "Go to file") && b.IsEffectivelyVisible).Focus();
+        Find<Button>(window, b => b.DataContext is JediEdit.ViewModels.ReferenceOccurrence { Number: 1 } && b.IsEffectivelyVisible).Focus();
         Press(window, PhysicalKey.Enter);
         for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
         Assert.Equal(".mbch", vm.SelectedRow!.Extension);
+        Dispatcher.UIThread.RunJobs();
+        var raw = Find<TextBox>(window, t => t.Name == "EditorBox");
+        Assert.True(raw.IsFocused);
+        Assert.Equal("hilt", raw.SelectedText);
+        Press(window, PhysicalKey.F8);
+        Assert.Equal("HILT", raw.SelectedText);
+        Press(window, PhysicalKey.F8, RawInputModifiers.Shift);
+        Assert.Equal("hilt", raw.SelectedText);
+        Find<Button>(window, b => Equals(b.Content, "Back") && b.IsEffectivelyVisible).Focus();
+        Press(window, PhysicalKey.Enter);
+        for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
+        Assert.True(vm.ReferencesActive);
+        Assert.Equal("hilt", vm.SelectedRow!.Entry.BlockPath);
         Assert.False(vm.HasUnsavedChanges);
         window.Close();
 

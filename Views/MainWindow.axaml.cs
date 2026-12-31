@@ -77,6 +77,8 @@ public partial class MainWindow : Window
                 if (Main.GetVisualDescendants().OfType<EntryFormPane>().FirstOrDefault(p => p.IsEffectivelyVisible) is { } pane)
                     await pane.FindSectionAsync();
                 break;
+            case ShortcutAction.NextReference: await vm.NavigateReferenceAsync(1); break;
+            case ShortcutAction.PreviousReference: await vm.NavigateReferenceAsync(-1); break;
             case ShortcutAction.NextPane: MovePane(1); break;
             case ShortcutAction.PreviousPane: MovePane(-1); break;
             case ShortcutAction.ReturnToDiagnostics: Main.ReturnToDiagnostics(); break;

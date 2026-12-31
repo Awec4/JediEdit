@@ -40,6 +40,17 @@ public sealed class WeaponReferenceTests : TempFolderTests
         FaParser.Parse(text), TestApp.Templates().FindForFile(file)!, TestApp.Enums().ForGame(game)).ToList();
 
     [Fact]
+    public async Task RepeatedWeaponInOneValue_HasSeparateSourceSpans()
+    {
+        const string text = "trooper\n{\n\tweapon \"weapon_dlt_19 | weapon_DLT_19\"\n}\n";
+        await Load(GameKind.SWGL, ("a.npc", text), ("dlt.wpn", Dlt));
+        await ReferencesTo("weapon_DLT_19", ".wpn");
+        var occurrences = Assert.Single(_vm.ReferenceItems).Occurrences;
+        Assert.Equal(["weapon_dlt_19", "weapon_DLT_19"],
+            occurrences.Select(o => text.Substring(o.Match.Start, o.Match.Length)));
+    }
+
+    [Fact]
     public async Task Npc_OffersLoadedWeaponsAndKeepsUntouchedLines()
     {
         var profile = await Load(GameKind.SWGL, ("a.npc", Npc), ("dlt.wpn", Dlt),

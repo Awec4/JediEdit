@@ -261,7 +261,7 @@ public sealed partial class MainViewModel
 
         file.RestoreHistoryText(restored, target);
         if (!redo) DropUndoneBatchStep(file, entry);
-        _diagnosticRawOffset = null;
+        SetRawSelection(null);
 
         if (structural)
         {

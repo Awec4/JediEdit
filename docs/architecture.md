@@ -259,11 +259,17 @@ source, which the view shows in the asset browser.
 data, including the projected winners, while `SaveService.PrepareAssets` still validates and writes it.
 
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
-their own copy of each document. Changing the selection or leaving the tab cancels
+their own copy of each document. Outside occurrence navigation, changing the selection or leaving the tab cancels
 queued searches and stops workers between files. Completed scans survive cancellation.
 Results are kept per file and `Revision`, so later searches read only edited files. Fields for other games are skipped as in the form, so changing the
 profile's game reads all files again. `.efx` effects and `.ent` files are searched for a few
 known keys.
+
+Each occurrence carries the scanned revision and a character range in decoded Raw text.
+Template values use the document offset map. Effect and entity words keep their source
+positions as the scanner skips comments and quotes. During navigation the view model
+retains the origin row and ordered matches across deliberate jumps. It applies pending Raw
+edits and waits for refreshed matches before requesting a selection from the editor.
 
 `EffectDependencies` finds missing assets and cycles behind effects. `GameProfile.Effects` creates it on the UI
 thread and hands it to the row checks. It parses its own copies, so workers can share it. After an edit,

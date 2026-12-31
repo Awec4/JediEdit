@@ -94,6 +94,8 @@ and press **Enter** to return to the asset browser.
 | Ctrl+J | Find a section or field in the open form |
 | F6 | Next pane: toolbar, file list, editor |
 | Shift+F6 | Previous pane |
+| F8 | Next reference occurrence |
+| Shift+F8 | Previous reference occurrence |
 | Tab / Shift+Tab | Next or previous control |
 
 Ctrl+F returns from the related files view first, because the filter is hidden there.

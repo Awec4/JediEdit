@@ -9,16 +9,12 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 14 Ready tasks are listed here. Thirteen have no prerequisite task.
-EDIT-13 depends only on completed tasks. No task is currently
-marked In progress. Continue editor work with EDIT-13.
+All 13 Ready tasks are listed here. None has a prerequisite task.
+No task is currently marked In progress.
 
 ### Editor improvements
 
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [EDIT-13](plans/editor-improvements.md#edit-13-reference-occurrences) | M | Step through every occurrence of a reference, including two in one block. |
-
+[Reference navigation](plans/editor-improvements.md#edit-13-reference-occurrences) is complete.
 The [class randomizer](plans/editor-improvements.md#edit-11-randomizer),
 [combined filters](plans/editor-improvements.md#edit-10-combined-filters),
 [sort indicator](plans/editor-improvements.md#edit-05-sort-indicator),

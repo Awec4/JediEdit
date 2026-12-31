@@ -290,6 +290,7 @@ public partial class MainView : UserControl
             _vm.AssetRequested -= OnAssetRequested;
             _vm.AssetOpened -= OnAssetOpened;
             _vm.DiagnosticNavigationRequested -= OnDiagnosticNavigationRequested;
+            _vm.ReferenceNavigationRequested -= OnReferenceNavigation;
         }
 
         _vm = DataContext as MainViewModel;
@@ -299,8 +300,40 @@ public partial class MainView : UserControl
             _vm.AssetRequested += OnAssetRequested;
             _vm.AssetOpened += OnAssetOpened;
             _vm.DiagnosticNavigationRequested += OnDiagnosticNavigationRequested;
+            _vm.ReferenceNavigationRequested += OnReferenceNavigation;
             _vm.ModelPreview.Target = ModelViewport.Target;
         }
+    }
+
+    private async void PreviousReference(object? sender, RoutedEventArgs e)
+    {
+        if (_vm != null) await _vm.NavigateReferenceAsync(-1);
+    }
+
+    private async void NextReference(object? sender, RoutedEventArgs e)
+    {
+        if (_vm != null) await _vm.NavigateReferenceAsync(1);
+    }
+
+    private async void BackToReferences(object? sender, RoutedEventArgs e)
+    {
+        if (_vm != null) await _vm.BackToReferencesAsync();
+    }
+
+    private void OnReferenceNavigation(bool back)
+    {
+        if (back)
+        {
+            EditorTabs.SelectedItem = ReferencesTab;
+            ReferencesTab.Focus(NavigationMethod.Tab);
+        }
+        else ShowRawSelection();
+    }
+
+    private void ShowRawSelection()
+    {
+        if (RawTab.IsVisible) EditorTabs.SelectedItem = RawTab;
+        Dispatcher.UIThread.Post(RawEditor.FocusText, DispatcherPriority.Background);
     }
 
     /// <summary>After a diagnostic jump (EDIT-02) show the form field or the
@@ -319,9 +352,7 @@ public partial class MainView : UserControl
         }
         else if (kind == DiagnosticJumpKind.RawText)
         {
-            if (RawTab.IsVisible) EditorTabs.SelectedItem = RawTab;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => RawEditor.FocusText(),
-                Avalonia.Threading.DispatcherPriority.Background);
+            ShowRawSelection();
         }
     }
 

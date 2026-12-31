@@ -352,7 +352,7 @@ public sealed partial class MainViewModel : ViewModelBase
         row.Entry.File.LabelNextEdit($"Fix {issue.Location}", null);
         row.Entry.File.MarkEdited();
         RefreshFileRows(row.Entry.File);
-        _diagnosticRawOffset = null;
+        SetRawSelection(null);
         _formGeneration++;
         IsFormLoading = false;
         Form = BuildFormCore(row.Entry, _activeProfile);
@@ -558,7 +558,7 @@ public sealed partial class MainViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(CanCreateClass));
             SelectionPreview.SetContext(_activeProfile, value?.Entry);
             RefreshDuplicateDetails();
-            RefreshReferences();
+            RefreshReferences(selectionChanged: true);
             RaiseEditorState();
             RefreshUndoState();
         }

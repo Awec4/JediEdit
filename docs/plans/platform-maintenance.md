@@ -147,7 +147,7 @@ Cancellation during the final read discards the result, including for pooled rea
 ### PERF-02 Block positions
 
 [OffsetOf](../../Models/Fa/FaDocument.cs) now indexes tokens once for all jumps,
-including future [EDIT-13](editor-improvements.md#edit-13-reference-occurrences)
+including [EDIT-13](editor-improvements.md#edit-13-reference-occurrences)
 queries. Looking up every block allocated 49,900,088 → 166,328 bytes for 500 blocks,
 199,800,088 → 343,752 for 1,000 and 799,600,088 → 471,752 for 2,000.
 [TokenOffsetTests](../../JediEdit.Tests/TokenOffsetTests.cs) compares serialized

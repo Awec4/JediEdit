@@ -9,7 +9,7 @@ namespace JediEdit.Views;
 
 public enum ShortcutAction
 {
-    None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
+    None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane, NextReference, PreviousReference,
     FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics,
     Undo, Redo, FieldNotes, FindSection
 }
@@ -68,6 +68,8 @@ public static class Shortcuts
         new(Move, "Ctrl+J", "Find a section or field in the open form", ShortcutAction.FindSection, Key.J, KeyModifiers.Control),
         new(Move, "F6", "Next pane: toolbar, file list, editor", ShortcutAction.NextPane, Key.F6),
         new(Move, "Shift+F6", "Previous pane", ShortcutAction.PreviousPane, Key.F6, KeyModifiers.Shift),
+        new(Move, "F8", "Next reference occurrence", ShortcutAction.NextReference, Key.F8),
+        new(Move, "Shift+F8", "Previous reference occurrence", ShortcutAction.PreviousReference, Key.F8, KeyModifiers.Shift),
         new(Move, "Tab / Shift+Tab", "Next or previous control"),
         new(Tabs, "Ctrl+1", "Form", ShortcutAction.FormTab, Key.D1, KeyModifiers.Control),
         new(Tabs, "Ctrl+2", "Raw", ShortcutAction.RawTab, Key.D2, KeyModifiers.Control),

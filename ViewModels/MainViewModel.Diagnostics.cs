@@ -69,7 +69,6 @@ public sealed partial class MainViewModel
     /// move focus (the view models own no controls).</summary>
     public event Action<DiagnosticJumpKind, FieldViewModel?>? DiagnosticNavigationRequested;
 
-    private int? _diagnosticRawOffset;
     private DiagnosticIssue? _diagnosticReturnIssue;
 
     internal DiagnosticJumpKind NavigateToDiagnostic(DiagnosticIssue issue)
@@ -97,16 +96,16 @@ public sealed partial class MainViewModel
         if (Form is { } form && issue.Key != null &&
             FindVisibleFieldTarget(form, file, template, issue) is { } target)
         {
-            _diagnosticRawOffset = null;
+            SetRawSelection(null);
             form.SelectedTab = target.Tab;
             Announce($"Showing {target.Field.AccessibleName} ({issue.Location})");
             DiagnosticNavigationRequested?.Invoke(DiagnosticJumpKind.FormField, target.Field);
             return DiagnosticJumpKind.FormField;
         }
 
-        _diagnosticRawOffset = ResolveDiagnosticRawOffset(file, template, issue);
+        SetRawSelection(ResolveDiagnosticRawOffset(file, template, issue));
         Editor.NotifySelected();
-        Announce(_diagnosticRawOffset != null
+        Announce(_rawOffset != null
             ? $"Showing raw text at {issue.Location}"
             : $"{issue.Location} has no exact position. Showing raw text.");
         DiagnosticNavigationRequested?.Invoke(DiagnosticJumpKind.RawText, null);
