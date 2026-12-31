@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-09, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-10. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-10, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-11. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -204,7 +204,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | EDIT-07 | Done | M | — | Save selected fields across sections as a named preset, with or without a file. Apply to one entry and verify only those fields change after reopening. See [details](#edit-07-form-presets). |
 | EDIT-08 | Done | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
 | EDIT-09 | Done | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
-| EDIT-10 | Ready | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
+| EDIT-10 | Done | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
 | EDIT-11 | Ready | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
 | EDIT-13 | Ready | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
 | EDIT-14 | Proposed | S | EDIT-07 | Import and export `.mbwo` weapon overrides. Split from EDIT-07. See [open questions](#split-off-work). |
@@ -299,18 +299,19 @@ remember individual paths, not the folder.
 
 ### EDIT-10 Combined filters
 
-The tab strip, name box and [RowFilter](../../ViewModels/MainViewModel.Filters.cs) list
-already combine. Format is covered by the tabs. Add class, model, origin and map.
+- [x] **More filters** offers searchable class, model, origin and map lists.
+  All choices intersect with the tab, name, category and file status. The map
+  query uses `GameProfile.MapLinks` on the UI thread and follows winning copies.
+- [x] Each active filter can be removed individually. **Clear filters**, hidden
+  entry navigation, duplicate review and canceled close share one reset. Navigation
+  retains a typed tab by switching to the target format. Canceled close shows all changes.
+- [x] Edits keep their previous class, model and map matches until filters change.
+- [x] `CombinedFilterTests` checks 21 pairs across the four lists, tab, name and
+  status, missing values on reload, archive copies, map links, edits, canceled close
+  and hidden References targets. `KeyboardAccessTests.CombinedFilters_SearchSelectAndRemoveWithKeyboard`
+  exercises the flyout, search, choice and removal in headless Avalonia.
 
-- [ ] Add a **More filters** button with one searchable list per filter, filled from the
-  loaded rows. All active filters must match. Class and model apply to rows with those
-  values. Map uses `GameProfile.MapLinks`, read on the UI thread.
-- [ ] Show each active filter with its own remove button, plus **Clear filters**.
-- [ ] Clear all filters in one method. Use it in `OpenEntryAsync` and `ShowAllDuplicates`,
-  which reset them one by one, and after a canceled close, so no changed file stays hidden.
-- [ ] Keep an edited row listed until a filter changes, as **Major issues** does.
-- [ ] Test every pair of filters, a value that disappears after a reload, two same-named
-  files from different pk3s, and opening a hidden entry from **References**.
+All 2,328 tests passed on Windows with no skips. UI verification was headless.
 
 Excluded: saved filters and similar entries (EDIT-16).
 

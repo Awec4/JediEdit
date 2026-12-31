@@ -133,7 +133,7 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <Grid Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto"
+    <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto"
           Margin="4,6,4,4" IsVisible="{Binding !IsShowingRelated}">
       <TextBox Grid.Column="0" Name="FilterBox" AutomationProperties.Name="Filter by name"
                PlaceholderText="Filter by name…" Text="{Binding FilterText, Mode=TwoWay}" />
@@ -152,16 +152,57 @@
       <Button Grid.Column="3" Name="ColumnsButton" Content="Columns" Click="OnColumnsMenu"
               IsEnabled="{Binding !HasNoProfile}" ToolTip.Tip="Show, hide or reorder columns"
               VerticalAlignment="Stretch" Margin="6,0,0,0" />
-      <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="6">
+      <WrapPanel Grid.Row="1" Grid.ColumnSpan="4">
+        <Button Content="More filters" Margin="0,4,6,0">
+          <Button.Flyout>
+            <Flyout>
+              <TabControl Width="345" Height="325" ItemsSource="{Binding MoreFilters}" SelectedIndex="0">
+                <TabControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GridValueFilter">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </TabControl.ItemTemplate>
+                <TabControl.ContentTemplate>
+                  <DataTemplate x:DataType="vm:GridValueFilter">
+                    <Grid RowDefinitions="Auto,*">
+                      <TextBox PlaceholderText="{Binding SearchLabel}" AutomationProperties.Name="{Binding SearchLabel}"
+                               Text="{Binding Search, Mode=TwoWay}" />
+                      <ListBox Grid.Row="1" AutomationProperties.Name="{Binding Label}"
+                               ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+                    </Grid>
+                  </DataTemplate>
+                </TabControl.ContentTemplate>
+              </TabControl>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <Button Content="Clear filters" Command="{Binding ClearFilters}" Margin="0,4,6,0"
+                IsVisible="{Binding HasActiveFilters}" />
         <ComboBox ItemsSource="{Binding RowCategories}" IsVisible="{Binding HasRowCategories}"
                   SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
-                  AutomationProperties.Name="Asset category" Margin="0,4,0,0" />
+                  AutomationProperties.Name="Asset category" Margin="0,4,6,0" />
         <NumericUpDown IsVisible="{Binding ShowSimilarityThreshold}" Minimum="70" Maximum="99"
-                       FormatString="0'%'" Increment="1" Width="84" Margin="0,4,0,0"
+                       FormatString="0'%'" Increment="1" Width="84" Margin="0,4,6,0"
                        AutomationProperties.Name="Minimum similarity percent"
                        ToolTip.Tip="Minimum similarity for near duplicates across the profile"
                        Value="{Binding SimilarityThreshold, Mode=TwoWay}" />
-      </StackPanel>
+      </WrapPanel>
+      <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" ItemsSource="{Binding ActiveFilters}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ActiveFilter">
+            <Button Command="{Binding Remove}" Margin="0,4,4,0" Padding="6,2"
+                    AutomationProperties.Name="{Binding RemoveLabel}" ToolTip.Tip="{Binding RemoveLabel}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock MaxWidth="175" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                <TextBlock Text="×" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6" IsVisible="{Binding IsShowingRelated}">
       <TextBlock Text="{Binding RelatedTitle}" TextTrimming="CharacterEllipsis"

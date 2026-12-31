@@ -9,19 +9,19 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 16 Ready tasks are listed here. Fifteen have no prerequisite task.
+All 15 Ready tasks are listed here. Fourteen have no prerequisite task.
 EDIT-13 depends only on completed tasks. No task is currently
-marked In progress. Continue editor work with EDIT-10.
+marked In progress. Continue editor work with EDIT-11.
 
 ### Editor improvements
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [EDIT-10](plans/editor-improvements.md#edit-10-combined-filters) | M | Combine filters for class, model, origin and map. |
 | [EDIT-11](plans/editor-improvements.md#edit-11-randomizer) | M | Preview random class values under a power cap; cancel without changes. |
 | [EDIT-13](plans/editor-improvements.md#edit-13-reference-occurrences) | M | Step through every occurrence of a reference, including two in one block. |
 
-The [sort indicator](plans/editor-improvements.md#edit-05-sort-indicator),
+The [combined filters](plans/editor-improvements.md#edit-10-combined-filters),
+[sort indicator](plans/editor-improvements.md#edit-05-sort-indicator),
 [section finder](plans/editor-improvements.md#edit-12-section-finder) and
 [form presets](plans/editor-improvements.md#edit-07-form-presets) are complete.
 Completed duplicate review work is recorded in the editor plan under

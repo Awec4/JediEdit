@@ -6,6 +6,9 @@ using JediEdit.Models.Fa;
 
 namespace JediEdit.Models.Game;
 
+public sealed record MapFiles(GameFile Map, IReadOnlySet<GameFile> Teams, IReadOnlySet<GameFile> Classes,
+    IReadOnlyList<string> MissingTeams, IReadOnlyList<string> MissingClasses);
+
 public sealed record MapTeamLink(string MapName, string TeamName, string SourceDescription);
 
 public sealed record TeamClassLink(string TeamName, string ClassName, string SourceDescription);
@@ -23,7 +26,8 @@ public sealed class MapLink
     // Neither name can contain a NUL, so the joined key is unambiguous.
     private readonly HashSet<string> _linkKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _teamClassKeys = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<GameFile> _siegeFiles = new();
+    private readonly Dictionary<GameFile, HashSet<string>> _teamsByMap = new();
+    private readonly Dictionary<GameFile, IReadOnlyList<string>> _teamAliases = new();
     private readonly Dictionary<GameFile, HashSet<string>> _classesByTeamFile = new();
 
     public IReadOnlyList<MapTeamLink> Links
@@ -154,7 +158,7 @@ public sealed class MapLink
         var wanted = new HashSet<string>(mapNames, StringComparer.OrdinalIgnoreCase);
         lock (_gate)
         {
-            return OnePerPath(_siegeFiles.Where(f => wanted.Contains(EntryPaths.Stem(f.EntryPath))));
+            return OnePerPath(_teamsByMap.Keys.Where(f => wanted.Contains(EntryPaths.Stem(f.EntryPath))));
         }
     }
 
@@ -178,14 +182,14 @@ public sealed class MapLink
 
     public void AddFromSiegeDocument(GameFile file, FaDocument document)
     {
-        lock (_gate) _siegeFiles.Add(file);
+        lock (_gate) _teamsByMap[file] = new(StringComparer.OrdinalIgnoreCase);
         string mapName = EntryPaths.Stem(file.EntryPath);
 
         foreach (var kv in document.Tokens.OfType<FaKeyValueToken>())
         {
             if (string.Equals(kv.Key, "UseTeam", StringComparison.OrdinalIgnoreCase) && kv.Value.Length > 0)
             {
-                AddMapTeam(mapName, kv.Value.Trim(), file.OriginDescription);
+                AddMapTeam(file, mapName, kv.Value.Trim(), file.OriginDescription);
             }
         }
 
@@ -195,7 +199,7 @@ public sealed class MapLink
                 .FirstOrDefault(k => string.Equals(k.Key, "UseTeam", StringComparison.OrdinalIgnoreCase));
             if (useTeam != null && useTeam.Value.Length > 0)
             {
-                AddMapTeam(mapName, useTeam.Value.Trim(), file.OriginDescription);
+                AddMapTeam(file, mapName, useTeam.Value.Trim(), file.OriginDescription);
             }
         }
     }
@@ -204,6 +208,7 @@ public sealed class MapLink
     public void AddFromTeamDocument(GameFile file, FaDocument document)
     {
         var aliases = FileAliases(file, document);
+        lock (_gate) _teamAliases[file] = aliases;
         var classes = document.FindBlock("Classes");
         if (classes == null)
         {
@@ -226,6 +231,7 @@ public sealed class MapLink
     public void AddFromMbtcDocument(GameFile file, FaDocument document)
     {
         var aliases = FileAliases(file, document);
+        lock (_gate) _teamAliases[file] = aliases;
 
         var classes = document.Tokens.OfType<FaBlockToken>()
             .FirstOrDefault(b => b.Key.Equals("Classes", StringComparison.OrdinalIgnoreCase));
@@ -253,10 +259,47 @@ public sealed class MapLink
         }
     }
 
-    private void AddMapTeam(string mapName, string teamName, string source)
+    /// <summary>Follow the winning map and team copies using captured aliases, without reading documents.</summary>
+    public MapFiles FilesForMap(GameFile map, IEnumerable<(GameFile File, IReadOnlyList<string> Names)> classes)
     {
         lock (_gate)
         {
+            var winner = DuplicateResolver.Winner(_teamsByMap.Keys.Where(f => f.NormalizedPath == map.NormalizedPath))
+                ?? throw new ArgumentException("Unknown map", nameof(map));
+            var teams = new HashSet<GameFile>();
+            var found = new HashSet<GameFile>();
+            var missingTeams = new List<string>();
+            var missingClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var aliases = classes.ToDictionary(c => c.File, c => c.Names);
+            var byName = OnePerPath(aliases.Keys).SelectMany(f => aliases[f].Select(name => (f, name)))
+                .ToLookup(c => c.f.Extension + "/" + c.name, c => c.f, StringComparer.OrdinalIgnoreCase);
+            var candidates = OnePerPath(_teamAliases.Keys);
+            foreach (string name in _teamsByMap[winner])
+            {
+                var team = DuplicateResolver.Winner(candidates.Where(f =>
+                    _teamAliases[f].Contains(name, StringComparer.OrdinalIgnoreCase)));
+                if (team == null)
+                {
+                    missingTeams.Add(name);
+                    continue;
+                }
+                if (!teams.Add(team) || !_classesByTeamFile.TryGetValue(team, out var names)) continue;
+                string prefix = team.Extension == ".mbtc" ? ".mbch/" : ".scl/";
+                foreach (string value in names)
+                {
+                    if (DuplicateResolver.Winner(byName[prefix + value]) is { } file) found.Add(file);
+                    else missingClasses.Add(value);
+                }
+            }
+            return new(winner, teams, found, missingTeams, missingClasses.ToList());
+        }
+    }
+
+    private void AddMapTeam(GameFile file, string mapName, string teamName, string source)
+    {
+        lock (_gate)
+        {
+            _teamsByMap[file].Add(teamName);
             if (_linkKeys.Add($"{mapName}\0{teamName}"))
             {
                 _links.Add(new MapTeamLink(mapName, teamName, source));

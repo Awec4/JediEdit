@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(ActiveGridColumns));
             this.RaisePropertyChanged(nameof(ShowTypeColumn));
-            ApplyFilter();
+            ChangeFilter();
         }
     }
 
@@ -244,7 +244,8 @@ public sealed partial class MainViewModel
         }
 
         RebuildFileTypeTabs();
-        ApplyFilter();
+        LoadFilterValues();
+        ChangeFilter();
         Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
         Editor.IsEnabled = IsRawEditableFor(_selectedRow);
         RefreshDiagnostics();
@@ -260,7 +261,7 @@ public sealed partial class MainViewModel
         {
             if (value == null || value == _selectedCategory) return;
             this.RaiseAndSetIfChanged(ref _selectedCategory, value);
-            ApplyFilter();
+            ChangeFilter();
         }
     }
 
@@ -309,11 +310,14 @@ public sealed partial class MainViewModel
                 : categories.Effect(AssetReferences.EffectName(r.Entry.File))));
         }
 
+        if (_valueMatches != null) rows = rows.Where(_valueMatches.Contains);
         return _rowFilter == RowFilter.All ? rows : rows.Where(_rowFilter.Matches);
     }
 
     private void ApplyFilter()
     {
+        this.RaisePropertyChanged(nameof(ActiveFilters));
+        this.RaisePropertyChanged(nameof(HasActiveFilters));
         if (IsShowingRelated) IsSorted = false;
         else SetSortedRows(null);
         ReplaceVisibleRows(FilteredRows());
@@ -517,8 +521,9 @@ public sealed partial class MainViewModel
         get => _filterText;
         set
         {
+            if (_filterText == value) return;
             this.RaiseAndSetIfChanged(ref _filterText, value);
-            ApplyFilter();
+            ChangeFilter();
         }
     }
 }

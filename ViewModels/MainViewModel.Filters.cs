@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
 
@@ -45,7 +46,7 @@ public sealed partial class MainViewModel
             this.RaiseAndSetIfChanged(ref _rowFilter, value);
             this.RaisePropertyChanged(nameof(ShowSimilarityThreshold));
             this.RaisePropertyChanged(nameof(ChangedOnlyFilter));
-            ApplyFilter();
+            ChangeFilter();
         }
     }
 
@@ -62,21 +63,96 @@ public sealed partial class MainViewModel
         private set => this.RaiseAndSetIfChanged(ref _duplicateRowCount, value);
     }
 
-    public void ShowAllDuplicates()
+    public IReadOnlyList<GridValueFilter> MoreFilters { get; }
+    private GridValueFilter ClassFilter => MoreFilters[0];
+    private GridValueFilter ModelFilter => MoreFilters[1];
+    private GridValueFilter OriginFilter => MoreFilters[2];
+    private GridValueFilter MapFilter => MoreFilters[3];
+
+    private readonly Dictionary<GameFile, string> _origins = new();
+    private readonly Dictionary<string, GameFile> _maps = new(StringComparer.OrdinalIgnoreCase);
+    // Rechecking issues and duplicates must not evict a row whose class or model just changed.
+    private HashSet<EntryRowViewModel>? _valueMatches;
+
+    private void LoadFilterValues()
     {
+        _origins.Clear();
+        _maps.Clear();
+        foreach (var group in _allRows.Select(r => r.Entry.File).Distinct()
+                     .GroupBy(f => f.OriginDescription, StringComparer.OrdinalIgnoreCase))
+        {
+            bool ambiguous = group.Select(f => f.SourcePk3Path ?? f.LoosePath).Distinct(ProfileSettings.PathComparer).Skip(1).Any();
+            foreach (var file in group)
+                _origins[file] = ambiguous ? file.SourcePk3Path ?? file.LoosePath ?? group.Key : group.Key;
+        }
+        foreach (var group in _allRows.Where(r => r.Extension == ".siege" && !r.IsShadowed)
+                     .GroupBy(r => EntryPaths.Stem(r.Entry.File.EntryPath), StringComparer.OrdinalIgnoreCase))
+            foreach (var row in group)
+                _maps[group.Count() == 1 ? group.Key : row.Entry.File.EntryPath] = row.Entry.File;
+
+        foreach (var filter in MoreFilters) filter.Reload();
+    }
+
+    private void ChangeFilter()
+    {
+        MapFiles? files = null;
+        if (MapFilter.Selected is { } map && _activeProfile != null)
+            files = _activeProfile.MapLinks.FilesForMap(_maps[map],
+                _allRows.Where(r => r.ClassAliases != null).Select(r => (r.Entry.File, r.ClassAliases!)));
+
+        bool Matches(EntryRowViewModel row)
+        {
+            var file = row.Entry.File;
+            return ClassFilter.Matches(row.ClassLabel) && ModelFilter.Matches(row.Model) &&
+                OriginFilter.Matches(_origins[file]) &&
+                (files == null || file == files.Map || files.Teams.Contains(file) || files.Classes.Contains(file));
+        }
+
+        _valueMatches = MoreFilters.Any(f => f.Selected != null) ? _allRows.Where(Matches).ToHashSet() : null;
+        ApplyFilter();
+    }
+
+    public IEnumerable<ActiveFilter> ActiveFilters
+    {
+        get
+        {
+            if (_selectedFileTypeTab is { Id: not "all" } tab)
+                yield return new(tab.Label, () => SelectedFileTypeTab = FileTypeTabs.First());
+            if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
+                yield return new(_extensionFilter, () => ExtensionFilter = "All");
+            if (_filterText.Length > 0) yield return new($"Name: {_filterText}", () => FilterText = "");
+            if (_rowFilter != RowFilter.All) yield return new(_rowFilter.Label, () => SelectedRowFilter = RowFilter.All);
+            if (_selectedCategory != AssetCategory.Any) yield return new(_selectedCategory.Label, () => SelectedCategory = AssetCategory.Any);
+            foreach (var filter in MoreFilters)
+                if (filter.Selected != null) yield return new($"{filter.Label}: {filter.Selected}", filter.Remove);
+        }
+    }
+
+    public bool HasActiveFilters => ActiveFilters.Any();
+
+    public void ClearFilters() => ResetFilters(RowFilter.All);
+    public void ShowAllDuplicates() => ResetFilters(RowFilter.Duplicates);
+
+    private void ResetFilters(RowFilter filter, FileTypeTab? tab = null)
+    {
+        foreach (var value in MoreFilters) value.Reset();
         EndRelatedView();
         _filterText = string.Empty;
         _extensionFilter = "All";
-        _selectedFileTypeTab = FileTypeTabs.FirstOrDefault();
+        _selectedFileTypeTab = tab ?? FileTypeTabs.FirstOrDefault();
+        _selectedCategory = AssetCategory.Any;
+        this.RaisePropertyChanged(nameof(SelectedCategory));
+        this.RaisePropertyChanged(nameof(ActiveGridColumns));
+        this.RaisePropertyChanged(nameof(ShowTypeColumn));
         UpdateCategories();
-        _rowFilter = RowFilter.Duplicates;
+        _rowFilter = filter;
         this.RaisePropertyChanged(nameof(ShowSimilarityThreshold));
         this.RaisePropertyChanged(nameof(FilterText));
         this.RaisePropertyChanged(nameof(ExtensionFilter));
         this.RaisePropertyChanged(nameof(SelectedFileTypeTab));
         this.RaisePropertyChanged(nameof(SelectedRowFilter));
         this.RaisePropertyChanged(nameof(ChangedOnlyFilter));
-        ApplyFilter();
+        ChangeFilter();
     }
 
     private EntryRowViewModel? _relatedAnchor;

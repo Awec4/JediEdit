@@ -54,6 +54,13 @@ public sealed partial class MainViewModel : ViewModelBase
         Func<string, string, Task<CloseChoice>>? confirmClose = null,
         PresetStore? presets = null)
     {
+        MoreFilters =
+        [
+            new("Class", () => _allRows.Select(r => r.ClassLabel), ChangeFilter),
+            new("Model", () => _allRows.Select(r => r.Model), ChangeFilter),
+            new("Origin", () => _origins.Values, ChangeFilter),
+            new("Map", () => _maps.Keys, ChangeFilter)
+        ];
         ModelPreview = new() { CurrentEditors = () => (Editor, Form) };
         SelectionPreview = new(ModelPreview) { CurrentForm = () => Form };
         FileDiagnostics = new(this, isProfile: false);
@@ -534,7 +541,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _extensionFilter, value);
             this.RaisePropertyChanged(nameof(ShowTypeColumn));
-            ApplyFilter();
+            ChangeFilter();
         }
     }
 
@@ -1039,9 +1046,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return true;
         }
 
-        if (IsShowingRelated) EndRelatedView();
-        if (ChangedOnlyFilter) ApplyFilter();
-        else ChangedOnlyFilter = true;
+        ResetFilters(RowFilter.Changed);
         return false;
     }
 

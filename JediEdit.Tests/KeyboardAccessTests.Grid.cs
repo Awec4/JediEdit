@@ -12,6 +12,34 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task CombinedFilters_SearchSelectAndRemoveWithKeyboard() => Run(() =>
+    {
+        var (vm, window) = Open(Write(SampleClasses.DroneFile, SampleClasses.Drone),
+            Write(SampleClasses.KnightFile, SampleClasses.Knight));
+        var button = Find<Button>(window, b => Equals(b.Content, "More filters"));
+        button.Focus();
+        Press(window, PhysicalKey.Enter);
+        var tabs = Assert.IsType<TabControl>(Assert.IsType<Flyout>(button.Flyout).Content);
+        Assert.Equal(4, tabs.ItemCount);
+        tabs.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        var search = Find<TextBox>(tabs);
+        search.SetCurrentValue(TextBox.TextProperty, "RON");
+        Dispatcher.UIThread.RunJobs();
+        var list = Find<ListBox>(tabs);
+        Assert.Equal(1, list.ItemCount);
+        Find<ListBoxItem>(list).Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Equal("drone", Assert.Single(vm.Rows).Model);
+        Press(window, PhysicalKey.Escape);
+        Find<Button>(window, b => AutomationProperties.GetName(b) == "Remove Model: drone").Focus();
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(2, vm.Rows.Count);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task GridColumns_ProfileSwitchRestoresTemplateVisibilityAndOrder() => Run(() =>
     {
         var path = Write(SampleClasses.DroneFile, SampleClasses.Drone);

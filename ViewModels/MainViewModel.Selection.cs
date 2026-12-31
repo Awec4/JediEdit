@@ -213,34 +213,10 @@ public sealed partial class MainViewModel
 
         if (!Rows.Contains(row))
         {
-            EndRelatedView();
-            if (_filterText.Length > 0)
-            {
-                FilterText = string.Empty;
-            }
-
-            if (!string.IsNullOrEmpty(_extensionFilter) && _extensionFilter != "All")
-            {
-                ExtensionFilter = "All";
-            }
-
-            SelectedRowFilter = RowFilter.All;
-            SelectedCategory = AssetCategory.Any;
-
-            if (_selectedFileTypeTab is { Id: not "all" })
-            {
-                var targetTab = FileTypeTabs.FirstOrDefault(t =>
-                    t.Id.Equals(row.FileTypeId, StringComparison.OrdinalIgnoreCase));
-                if (targetTab != null && !ReferenceEquals(targetTab, _selectedFileTypeTab))
-                {
-                    SelectedFileTypeTab = targetTab;
-                }
-            }
-
-            if (!Rows.Contains(row))
-            {
-                ApplyFilter();
-            }
+            var tab = _selectedFileTypeTab is { Id: not "all" }
+                ? FileTypeTabs.FirstOrDefault(t => t.Id.Equals(row.FileTypeId, StringComparison.OrdinalIgnoreCase))
+                : null;
+            ResetFilters(RowFilter.All, tab);
         }
 
         bool selected = await TrySelectRowAsync(row);

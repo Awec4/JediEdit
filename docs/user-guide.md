@@ -526,6 +526,15 @@ The grid on the left lists every loaded entry.
   filter from **All files**. **Changed only** shows unsaved edits. The **Type** column is
   hidden while a single file type is selected because the tab already identifies it.
   `items.dat` and `weapons.dat` each have their own tab, separate from other `.dat` files.
+- Open **More filters** to search for a **Class**, **Model**, **Origin** or **Map**.
+  Pick one value per list. Rows must match every active filter, including the tab,
+  name and file status. Class and model require a matching grid value. Origin
+  distinguishes archives and loose files. A map includes the winning `.siege`
+  file, its teams and their classes and subclasses.
+- Select a filter's **×** to remove it or **Clear filters** to start over.
+  Editing a class or model keeps the row in view until you change a filter.
+  Reloading drops choices that no longer exist. Canceling a close with unsaved
+  edits switches to **Changed only** across all file types.
 - An empty grid shows a hint when no profile is loaded or when no rows match the
   current filters.
 - A row with diagnostics shows a badge in the grid: `N!` for N hard errors, or `!`

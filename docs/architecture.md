@@ -24,6 +24,9 @@ keep edits byte-stable.
     Read it on the UI thread and pass the result to workers, which must not read other files' documents.
   - `MapLink` tracks `.siege` `UseTeam` → `.mbtc`/`.team` → `.mbch`/`.scl`
     references and resolves the maps that use a selected entry.
+    `FilesForMap` follows the winning copies using per-file team and class names
+    and the class aliases captured by linked diagnostics. It returns missing names
+    alongside resolved teams and classes without reading live documents.
   - `GameFile` holds original bytes, encoding/BOM, a lazily parsed `FaDocument`,
     and the dirty flag. `RevertToOriginal()` drops the document so the next access
     reparses the original bytes. It also holds the per-file undo history (AUD-18):
@@ -118,7 +121,10 @@ keep edits byte-stable.
     messages, diagnostics, and the close flow.
   - `SaveCoordinator` checks files, asks the save and overwrite questions, and calls
     `SaveService`. `MainViewModel` commits pending edits first and shows the result.
-    `MainViewModel.NewClass` checks both proposed identities against `MapLink.FileAliases`
+  - `MainViewModel.Filters` snapshots class, model, origin and map matches when
+    filters or loaded rows change. Issue and duplicate refreshes reuse those matches
+    so editing a field does not hide its row.
+  - `MainViewModel.NewClass` checks both proposed identities against `MapLink.FileAliases`
     and edits a separate parse of the current class. The copy uses the source bytes
     as its encoding baseline. After an atomic write with overwrite disabled,
     `OpenPathsAsync` loads the loose file and `OpenEntryAsync` reveals its row.

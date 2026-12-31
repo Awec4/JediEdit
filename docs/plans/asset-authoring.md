@@ -176,19 +176,14 @@ Excluded: converting files, and the game's renderer-specific size limits.
 
 ### ASSET-06 Files used by a map
 
-[MapLink](../../Models/Game/MapLink.cs) links `.siege` to `.mbtc` or `.team` and on to `.mbch` or
-`.scl`, but only answers "which maps use this file". It also merges links from shadowed copies
-of the same map.
-
-- [ ] Add the opposite query: for one `.siege` file, its teams, their classes and the names that match no
-  loaded file. Record team names per `.siege` file, as is done for classes per team file, so
-  that no document is read on a worker. Use the winning copy of each file.
+- [x] [MapLink.FilesForMap](../../Models/Game/MapLink.cs) resolves the winning map,
+  teams and classes and reports missing names using captured aliases.
 - [ ] Add **Show files used by this map** to the row menu of `.siege` files. Reuse the temporary list
   behind **Show related files**, which returns with **Esc**. Group the map, teams and classes and
   name what is missing.
-- [ ] [EDIT-10](editor-improvements.md#edit-10-combined-filters) adds a map filter to the grid. Both must use this
-  query. Whichever task comes first adds it.
-- [ ] Test a `.mbtc` and a `.team` map, `SubclassesForClass` blocks, a class found by its internal name,
+- [x] [EDIT-10](editor-improvements.md#edit-10-combined-filters) uses this query in the grid.
+  Reuse it in the row menu.
+- [x] `CombinedFilterTests` covers a `.mbtc` and a `.team` map, `SubclassesForClass` blocks, a class found by its internal name,
   a missing team and class, two copies of a map with different teams, and an edit to `UseTeam`.
 
 Excluded: a list of BSPs without a `.siege` file. The asset browser already finds those with the filter `.bsp`.
