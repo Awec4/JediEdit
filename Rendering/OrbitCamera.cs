@@ -27,6 +27,14 @@ public sealed class OrbitCamera
 
     private Quaternion Rotation => Quaternion.CreateFromYawPitchRoll(_yaw, -_pitch, 0);
 
+    internal void SetAngles(float yaw, float pitch)
+    {
+        if (!float.IsFinite(yaw) || !float.IsFinite(pitch) || Math.Abs(pitch) > 90)
+            throw new ArgumentException("Expected finite angles and pitch between -90 and 90 degrees.");
+        _yaw = (yaw % 360) * (MathF.PI / 180);
+        _pitch = pitch * (MathF.PI / 180);
+    }
+
     public void Orbit(float dx, float dy)
     {
         _yaw = MathF.IEEERemainder(_yaw - dx * 0.01f, MathF.Tau);
@@ -55,7 +63,7 @@ public sealed class OrbitCamera
 
     public Matrix4x4 ViewProjection(float aspect)
     {
-        var view = Matrix4x4.CreateLookAt(Eye, _target, Vector3.UnitY);
+        var view = Matrix4x4.CreateLookAt(Eye, _target, Up);
         var projection = Matrix4x4.CreatePerspectiveFieldOfView(
             FitWidth ? 2 * MathF.Atan(HalfHeight(aspect)) : FieldOfView, aspect, 0.05f, 100);
         return view * projection;

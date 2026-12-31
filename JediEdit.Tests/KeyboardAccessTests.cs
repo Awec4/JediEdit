@@ -475,6 +475,14 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         else
         {
             slider.Value = .5;
+            var capture = Find<Button>(window, c => c.Name == "CaptureButton");
+            Assert.True(capture.IsEffectivelyEnabled);
+            capture.Focus();
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(capture.Flyout!.IsOpen);
+            capture.Flyout.Hide();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => viewport.CaptureAsync(false));
             Assert.Equal(.5, viewport.Timeline.Frame);
             Assert.False(viewport.Timeline.IsPlaying);
         }

@@ -77,6 +77,7 @@ public sealed class PreviewSession
     private PreviewShape? _shape;
     private bool _tile;
     private IGraphicsBackend? _backend;
+    internal bool IsOpen => _backend != null;
 
     public PreviewSession(ReadOnlyMemory<PreviewVertex> vertices) => _vertices = _mesh = vertices;
 
@@ -217,10 +218,8 @@ public sealed class PreviewSession
         }
     }
 
-    public void Render(int width, int height)
+    internal PreviewFrame BuildFrame(int width, int height)
     {
-        if (_backend == null || width < 1 || height < 1) return;
-
         float aspect = (float)width / height;
         var (vertices, material) = (_vertices, Material);
         if (_effect != null)
@@ -232,10 +231,15 @@ public sealed class PreviewSession
         var frame = new PreviewFrame(width, height, Camera.ViewProjection(aspect),
             new Vector4(0.045f, 0.065f, 0.105f, 1), vertices, material, SampleTime, ModelTransform)
             { Eye = Camera.Eye, Light = Light, Tangents = _effect == null ? Tangents() : default };
+        return _combined?.Build(frame, Camera, aspect) ?? frame;
+    }
+
+    public void Render(int width, int height)
+    {
+        if (_backend == null || width < 1 || height < 1) return;
         try
         {
-            if (_combined != null) frame = _combined.Build(frame, Camera, aspect);
-            _backend.Draw(frame);
+            _backend.Draw(BuildFrame(width, height));
         }
         catch (Exception ex)
         {

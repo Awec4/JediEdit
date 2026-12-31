@@ -157,6 +157,10 @@ Press **Tab** until the view has focus.
 | + / - | Zoom |
 | Home | Reset the camera |
 
+In the model preview, Tab to **Capture** and press Enter. Use Space to toggle
+visible markers and labels, then Tab to the PNG or clipboard action and press
+Enter. Esc closes the menu.
+
 ## Easier reading
 
 Both options are under **Settings…** → **Appearance** and preview immediately.

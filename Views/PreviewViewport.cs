@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.IO;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 using Avalonia;
 using Avalonia.Automation;
@@ -204,6 +207,24 @@ public sealed class PreviewViewport : Border
     }
 
     private readonly PreviewSession _session = new(PrototypeMesh.Create());
+    private readonly OpenGlPreviewSurface _surface;
+
+    internal async Task<byte[]> CaptureAsync(bool overlays)
+    {
+        var png = await _surface.CaptureAsync();
+        if (!overlays || Markers.IsEmpty) return png;
+        using var source = new Bitmap(new MemoryStream(png));
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        using var result = new RenderTargetBitmap(source.PixelSize, new Vector(96 * scale, 96 * scale));
+        using (var context = result.CreateDrawingContext())
+        {
+            context.DrawImage(source, new Rect(result.Size));
+            _overlay.Render(context);
+        }
+        using var stream = new MemoryStream();
+        result.Save(stream, PngBitmapEncoderOptions.Default);
+        return stream.ToArray();
+    }
     private readonly Action _requestFrame;
     private readonly VehicleOverlay _overlay;
     private Point _last;
@@ -211,13 +232,13 @@ public sealed class PreviewViewport : Border
 
     public PreviewViewport()
     {
-        var surface = new OpenGlPreviewSurface(_session) { IsHitTestVisible = false };
+        _surface = new OpenGlPreviewSurface(_session) { IsHitTestVisible = false };
         Background = Brushes.Transparent;
         _overlay = new VehicleOverlay(this, _session.Camera) { IsHitTestVisible = false, ClipToBounds = true };
-        Child = new Grid { Children = { surface, _overlay } };
+        Child = new Grid { Children = { _surface, _overlay } };
         _requestFrame = () =>
         {
-            surface.RequestNextFrameRendering();
+            _surface.RequestNextFrameRendering();
             _overlay.InvalidateVisual();
         };
         _session.TargetChanged += _requestFrame;

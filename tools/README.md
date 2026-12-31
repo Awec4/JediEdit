@@ -94,7 +94,7 @@ Use the template tests to validate schema changes.
 
 ## Looking at the UI
 
-`screenshot.ps1` draws the real views on Avalonia's headless platform and saves PNGs under
+Without `-Model`, `screenshot.ps1` draws the real views on Avalonia's headless platform and saves PNGs under
 `obj/agent/screenshots/`. It prints each path and size. It never opens a window or reads
 or writes the user's settings and profiles, and it does not save the files it opens.
 
@@ -114,9 +114,26 @@ or writes the user's settings and profiles, and it does not save the files it op
 - Each view replaces its last PNG. Copy it first to compare before and after a change.
 - An unavailable view, row or section returns 1 and an unknown view or theme returns 2.
 
-There is no OpenGL, so 3D viewports stay empty and say "Starting OpenGL…". Run the app to check
-what they draw. Playback runs in real time, so the timeline differs between captures.
+Headless UI screenshots leave OpenGL viewports empty. Playback runs in real time,
+so the timeline differs between captures.
 Add new windows to `CreateWindow` in `Screenshots/Program.cs`.
+
+## Textured GLM screenshots
+
+```powershell
+./tools/screenshot.ps1 -Profile "My profile" -Model models/players/pilot/model.glm `
+    -Skin models/players/pilot/model_blue.skin -Frame 15 -Yaw 90 -Pitch 5 `
+    -Width 640 -Height 800 -Transparent -Output obj/agent/screenshots/pilot.png
+```
+
+Use a saved profile name or GUID, PK3 paths via `-Path`, or both. Only an explicit
+`-Profile` reads saved profiles. No settings are written. Use game-relative paths.
+Skin defaults to Automatic. Frame is a zero-based GLA index. Yaw and pitch are
+degrees around the model, with positive pitch looking down. All three default
+to zero. The Classic renderer samples materials at time zero. Omit `-Transparent`
+for the preview background. The default output is `obj/agent/screenshots/model.png`.
+Use `-Force` to replace an image. Missing required assets, invalid poses and
+unavailable EGL/OpenGL return a failure without writing a fallback image.
 
 ## Giving agents a focused task
 

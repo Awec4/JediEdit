@@ -16,6 +16,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="JediEdit.Tests" />
     <InternalsVisibleTo Include="AssetCategoryBench" />
+    <InternalsVisibleTo Include="Screenshots" />
     <Compile Remove="JediEdit.Tests\**;tools\**" />
   </ItemGroup>
 

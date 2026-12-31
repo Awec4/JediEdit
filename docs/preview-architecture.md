@@ -352,6 +352,16 @@ the glow mask so occluders and cutouts still apply. The viewport clock drives
 material animation independently of pose selection. Damage colours bypass
 material passes.
 
+Model capture uses the same physical viewport size and `PreviewSession` frame.
+While the GL context is current, the backend draws into a temporary RGBA
+framebuffer with its own depth buffer. Black and white draws of the same
+sample recover coverage without repurposing destination alpha in shaders.
+The least transmitted channel sets opacity so additive glow survives over
+black. A single PNG cannot reproduce additive blending over every backdrop.
+Readback flips rows and converts to straight alpha. Optional marker drawing
+runs at the window scale before saving or copying the same PNG pixels.
+The screenshot helper uses a standalone EGL context and an exact GLA sample.
+
 For equipment, the scene appends rigid surfaces before material preparation
 so both models share the texture and triangle budgets. The character alone
 sets the camera fit. MD3 uses the interpolated tag transform. GLM skins the

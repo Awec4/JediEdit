@@ -28,6 +28,26 @@ hex pages and text editing for any plausible text. The
 [text allowlist](../../Models/Game/KnownFormats.cs) admits 19 extensions. Other members have
 no document. Vehicle [model edits](../user-guide.md#editing-a-vehicle-model-in-place) can be staged with them.
 
+### Player model authoring
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| ASSET-13 | Blocked | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |
+| ASSET-14 | Proposed | L | ASSET-03, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison), MV-46, MV-47 | Stage player mesh edits with undo, redo and revert. Start with selected vertex positions, normals, UVs and existing bone weights on one LOD. Preview the result across poses. Test a shoulder following the arm, a beard root moved closer to the face and a corrected forehead UV. Verify normalized packed weights, unchanged bolts and byte-identical untouched regions. |
+| ASSET-15 | Blocked | M | ASSET-03, ASSET-14, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Rebuild a player PK3 from reviewed staged edits through the existing asset save workflow. Validate the generated GLM, write a fresh temporary archive, reopen it and verify the intended member and all unchanged payloads before publishing atomically to a new path. Test duplicate names, a changed source, invalid offsets, cancellation and retry. Preserve the original and pending edits on failure. |
+
+Use the same decoded model and staged revision for preview, export and save.
+Keep binary layout knowledge in the model reader and writer so each workflow
+can run without a separate script, interpreter environment or temporary build.
+For ASSET-13, document units, axis conversion and treatment of attachment
+points. Confirm replacements and write GLBs atomically.
+
+Before promoting ASSET-14, decide how users select vertices across UV seams
+and how edits to one LOD affect the others. Keep topology changes and GLB
+import outside the first editing pass. ASSET-15 should offer the verified
+output to [MV-51](model-viewer-enhancements.md#model-validation-and-revision-comparison)
+when available, without changing the active profile.
+
 ### ASSET-01 Open in the right editor
 
 The [browser](../../Views/AssetBrowserDialog.axaml.cs) is a modal window that loses its

@@ -10,7 +10,7 @@ primitive, test a change in context and compare it with the original view.
 1. Ship MV-01 and MV-02 first. Use the same selection for visibility,
    geometry diagnostics, skin parts and attachment targets.
 2. Build a playable character with MV-15–17, then test contact effects with
-   MV-18. In parallel, start with MV-10 for animation and MV-23 for capture.
+   MV-18. In parallel, start with MV-10 for animation. MV-23 and MV-44 shipped together.
 3. Finish the inspection, animation and rendering tasks in dependency order.
    Add scene restoration once the relevant controls exist. Use MV-26 to
    check the combined model workflow. Promote each unblocked task on the roadmap.
@@ -72,7 +72,7 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| MV-23 | Ready | M | — | Render a transparent offscreen frame and offer PNG export and clipboard copy with optional overlay suppression. Test orientation, alpha at hair edges, glow, DPI and identical pixels for both outputs. Confirm file replacement, write atomically and handle cancelled saves or unavailable clipboard without changing the viewport. |
+| MV-23 | Done | M | — | Render a transparent offscreen frame and offer PNG export and clipboard copy with optional overlay suppression. Test orientation, alpha at hair edges, glow, DPI and identical pixels for both outputs. Confirm file replacement, write atomically and handle cancelled saves or unavailable clipboard without changing the viewport. |
 | MV-24 | Blocked | S | MV-23, MV-27 | Add always-on-top to the detached window, distinguish recent models by parent folder and expose viewer shortcuts within viewport focus. Verify window reopen, unsupported hosts and that text copy and search still work in editors. |
 | MV-25 | Blocked | L | MV-03, MV-04, MV-09, MV-13, MV-16, MV-17, MV-19 | Automatically restore camera, LOD, skin parts, visibility, entity colour, animation tracks, frame, equipment tree and saber settings per profile and model. Support explicit save, load and reset of local scenes. Test two same-named models, changed winners, missing children and malformed or newer state. |
 | MV-26 | Blocked | M | MV-06, MV-07, MV-14, MV-18, MV-20, MV-21, MV-22, MV-24, MV-25 | Run the combined workflow below. Record results for each task, platform limitations and remaining visual discrepancies. Link evidence before marking the workflow complete. |
@@ -116,12 +116,38 @@ textures, animations and PK3s for the checks below so no game files are needed.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| MV-44 | Blocked | M | MV-23 | Extend the screenshot tool to render a textured GLM to PNG without opening the editor. Accept a profile, model path, skin, exact GLA frame, camera angles, output size and transparent background. Verify a known pose, skin colour and alpha. Report missing assets, invalid frames or unavailable rendering instead of silently returning the untextured thumbnail. |
+| MV-44 | Done | M | MV-23 | Extend the screenshot tool to render a textured GLM to PNG without opening the editor. Accept a profile, model path, skin, exact GLA frame, camera angles, output size and transparent background. Verify a known pose, skin colour and alpha. Report missing assets, invalid frames or unavailable rendering instead of silently returning the untextured thumbnail. |
 | MV-45 | Blocked | S | MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-04 preset groups through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name, reload changed assets and flag missing skins or fallback frames. Test a coat change visible only at the raised knee. Keep preset storage and batch replay in CAP-04. |
 | MV-46 | Blocked | M | MV-33 | Show the picked triangle and its three UV coordinates over the winning texture atlas. Highlight the matching corners on the posed mesh. Test a seam with shared positions and different UVs, a triangle sampling a background patch and a missing texture. Refresh the overlay on skin or LOD changes. |
 | MV-47 | Blocked | S | MV-06 | Add a continuous heat map and numeric legend to the selected bone's influence view. Verify zero, half and full weights on a coat spanning two moving legs. Keep the colours tied to vertex weights while scrubbing and restore normal materials on exit. |
 | MV-48 | Blocked | S | MV-01 | Draw labelled local X, Y and Z axes at the selected bolt before attaching equipment. Verify origin and orientation against the attachment transform for both hands across two poses. Clear the axes when the bolt disappears and warn on a degenerate bolt triangle. |
 | MV-49 | Blocked | M | MV-04 | Add a read-only player package report using the effective skin mappings. List visible surfaces, missing portraits and textures per skin, resolved GLA and bone count, and both hand bolts. Compare embedded visibility with the default skin and flag possible overlapping alternatives by name. Test a helmet hiding hair via `*off`, a missing icon, an unresolved texture, a mismatched skeleton and a missing hand bolt. |
+
+### Model validation and revision comparison
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MV-50 | Ready | M | — | Add **Validate model** to the asset browser and preview. Reuse the GLM and GLA readers for loose, archived and staged bytes. Check every LOD, hierarchy, geometry ranges, weights and animation compatibility before rendering or exporting. Report the member, field, byte offset, observed value and expected bounds. Test corrupt hierarchy, LOD and end offsets independently, a truncated mesh and a bad later frame. A valid model must still open after each failure. |
+| MV-51 | Blocked | M | MV-50, MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Compare two model revisions side by side in JediEdit. Select a source and a staged or rebuilt candidate, replay a named pose group and export paired PNGs with a local comparison page. Test opposite running strides, a side view of the beard and a close view of the forehead. Verify unchanged inputs give identical pixels and a changed model cannot shift the camera fit. |
+
+MV-50 covers binary integrity. MV-49 owns the skin and package inventory.
+Use one validation result in the app and screenshot tool. Keep the last valid
+preview on a failed check. Show a copyable diagnostic inline and return a
+nonzero exit code with the same detail on the command line. Test missing
+assets and unavailable graphics without a crash dialog or partial output.
+Binary checks must work without a GPU.
+
+For MV-51, use the preset storage and replay logic from CAP-04. MV-45 owns
+command-line access. Keep frame, skin, renderer, lighting, camera, crop and
+pixel dimensions fixed for each pair. Resolve the two packages independently,
+including archives with identical filenames. Identify shared profile assets
+and flag missing or substituted inputs. Reload a rebuilt PK3 at the same path
+and confirm that a missing candidate texture cannot come from the original.
+Use synthetic fixtures for automated tests. Gimli frames 12310 and 12318 are
+optional manual references.
+
+See [player model authoring](asset-authoring.md#player-model-authoring)
+for editable GLB export, mesh changes and rebuilding a PK3.
 
 ## Effect inspection
 
@@ -167,6 +193,22 @@ inspection. Preserve the real preceding passes when explaining a composite.
       closing a detached window mid-load. Record results by task below.
 
 ## Combined verification
+
+**MV-23 and MV-44** — `ModelCaptureTests` checks synthetic PK3 skin pixels,
+exact frames, invalid inputs, orientation, fractional coverage, additive glow,
+150% scaling, cancelled replacement and missing clipboard. `KeyboardAccessTests`
+opens Capture and checks that an unavailable renderer leaves the paused pose intact.
+
+On Windows, the [screenshot helper](../../tools/README.md#textured-glm-screenshots)
+rendered Gimli using ANGLE with a saved profile and with explicit archives.
+Inspected six transparent 640 × 800 images at default 14651, wanderer 15068,
+guard 13052, smith 20442, red 12310 and blue 12318. Helmet, cape and team
+colours changed as expected. Small armour patches show through the team shoulders
+in the running poses. All six PNGs matched the decoded pixels from Avalonia's
+headless clipboard. In a Windows OpenGL ES 3.0 viewport, two clean 500 × 500
+captures were byte-identical and enabling a synthetic marker changed 1,112
+pixels. Missing skin, missing GLA and frame 99999 failed explicitly.
+Native clipboard integration and Linux/macOS rendering remain unverified.
 
 Follow the [definition of done](README.md#definition-of-done) for every task.
 Use synthetic ModelFixtures, temporary loose files and PK3s, TestApp and

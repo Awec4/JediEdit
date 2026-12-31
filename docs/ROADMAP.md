@@ -65,14 +65,15 @@ Completed duplicate review work is recorded in the editor plan under
 ### Model, effect and shader previews
 
 Start with the model inspector, effect timeline or shader stage controls.
-Warning navigation benefits both effects and shaders.
+Warning navigation benefits both effects and shaders. Model capture is available
+in the [preview](user-guide.md#3d-preview) and the [screenshot tool](../tools/README.md#textured-glm-screenshots).
 
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [MV-01](plans/model-viewer-enhancements.md#model-inspection) | M | Search a model's surfaces, bones and attachment points and highlight the selection. |
 | [MV-02](plans/model-viewer-enhancements.md#model-inspection) | S | Switch GLM detail levels without losing the current pose. |
 | [MV-10](plans/model-viewer-enhancements.md#animation-and-events) | S | Step through exact poses with interpolation off and choose playback rates. |
-| [MV-23](plans/model-viewer-enhancements.md#capture-and-reopening) | M | Save or copy a transparent model image without editor overlays. |
+| [MV-50](plans/model-viewer-enhancements.md#model-validation-and-revision-comparison) | M | Validate a GLM and its animation before rendering or exporting, with actionable diagnostics for bad offsets. |
 | [MV-27](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Open and pin a model in the separate preview window. |
 | [MV-28](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Jump from a warning to its shader stage or effect primitive. |
 | [MV-29](plans/model-viewer-enhancements.md#effect-inspection) | M | See when each primitive spawns and step between effect events. |
@@ -96,7 +97,8 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 - [Audio inspection and playback](plans/audio-support.md#inspection-and-comparison) (AUDIO-01, AUDIO-02, AUDIO-04 and AUDIO-05) wait for the shared player.
 - [AI audio integration](plans/ai-audio.md#first-integrated-release) (AIA-02, AIA-04–06, AIA-08–11) needs the benchmark decision or worker support. Comparing and staging candidates also needs ASSET-11, AUDIO-03 and AUDIO-04.
 - [Shader tools](plans/model-viewer-enhancements.md#shader-inspection) MV-40–42 build on stage inspection and surface picking.
-- [Player model checks](plans/model-viewer-enhancements.md#player-model-checks) MV-44–49 cover textured screenshots, pose comparisons, UVs, bone weights, bolt axes and package validation. They depend on capture or model inspection. MV-45 also needs [CAP-04](plans/renderer-compatibility.md#game-renderer-compatibility).
+- [Player model checks](plans/model-viewer-enhancements.md#player-model-checks) MV-45–49 cover pose comparisons, UVs, bone weights, bolt axes and package validation. MV-45 needs [CAP-04](plans/renderer-compatibility.md#game-renderer-compatibility).
+- [Model revision comparison](plans/model-viewer-enhancements.md#model-validation-and-revision-comparison) (MV-51) needs MV-50 and CAP-04. [Editable GLB export and verified PK3 rebuilds](plans/asset-authoring.md#player-model-authoring) (ASSET-13 and ASSET-15) need MV-50. Rebuilding also needs staged mesh editing.
 
 - [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) (weapon damage estimate) waits for FMT-01.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
@@ -114,6 +116,7 @@ Scope or approach still needs review before these can become Ready:
 - [Audio support](plans/audio-support.md#delivery-order) starts with evaluating WAV and MP3 playback (ASSET-11). Conversion, reference search, audits, editing and contextual previews remain proposed (AUDIO-03 and AUDIO-06–13).
 - [AI audio extensions](plans/ai-audio.md#optional-extensions) (AIA-03, AIA-07, AIA-12–14) cover installation, voice design, voice packs, editing and additional hardware or providers.
 - [Asset renames](plans/asset-authoring.md#split-off-asset-work) (ASSET-12) need a coverage and review policy for updating references, including sounds.
+- [Player mesh editing](plans/asset-authoring.md#player-model-authoring) (ASSET-14) needs decisions on vertex selection at UV seams and edits across detail levels.
 - [Renderer comparisons](plans/renderer-compatibility.md#game-renderer-compatibility) against matched game frames (R5, CAP-01 to CAP-04).
 - EmBeeMap phases MAP-01 to MAP-07; see [below](#embeemap-integration).
 

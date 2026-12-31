@@ -19,6 +19,12 @@ models appear in the picker by filename and have no editable text row.
 In a short window the skin, pose, playback and overlay controls wait behind **Options**,
 so that the model keeps most of the room. A taller window shows them all the time.
 
+Choose **Capture** beside **Reset camera** to save a transparent PNG or copy
+the current model image. The image uses the viewport's physical pixel size.
+Pause playback first for a specific pose. Enable **Include visible markers and
+labels** to keep tag and muzzle annotations. The controls stay out of the image.
+Saving asks before replacing an existing PNG.
+
 The Preview tab follows the selected row, including unsaved form and raw edits.
 Browsing leaves the model, skins, shaders and referring text untouched. A missing
 or malformed model clears the previous mesh.

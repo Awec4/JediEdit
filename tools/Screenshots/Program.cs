@@ -10,6 +10,8 @@ using JediEdit.Services;
 using JediEdit.ViewModels;
 using JediEdit.Views;
 
+if (args.FirstOrDefault() == "--model") return await ModelShot.RunAsync(args);
+
 string[] tabs = ["form", "raw", "preview", "diagnostics", "duplicates", "references"];
 string[] windows = ["window", "compare", "settings", "shortcuts", "profile-diagnostics", "presets"];
 
