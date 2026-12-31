@@ -221,6 +221,23 @@ while queued, and a profile change. Canceled queued searches never enumerate
 the files. Selections without reference targets skip the scan. Delayed filter errors
 appear in the browser status, and the next filter can still run.
 
+The original cancellation test blocked scan workers and gave the first
+scan five seconds to start. Under full-suite load it could time out before
+testing cancellation. Separate tests now cancel a queued search during
+the active search's enumeration and cancel a running search from its
+first completed scan. Neither needs a worker to wait for the test runner.
+
+The queued test exposed a race under load. A semaphore release could let
+a canceled waiter reach the first file before the loop checked its token.
+[ReferenceIndex](../../Services/ReferenceIndex.cs) now checks again as
+soon as it acquires the gate and releases the gate on every exit.
+
+Before the gate check, all 17 focused tests passed but the queued
+search enumerated its input in the full run. On Windows 10 x64 with
+.NET 10 Debug (SDK 10.0.405, working tree based on `7ed01e8`), the
+fix passed two consecutive full runs with the default thread pool.
+Both runs passed all 2,526 tests with no skips.
+
 A separate 100-sample Release run measured 0.002 ms at p95 for typing and
 5.28 ms at p95 to apply the final filter to all 50,000 members (111 matches).
 These are view model timings and exclude layout and painting.

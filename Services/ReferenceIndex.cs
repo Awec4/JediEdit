@@ -33,10 +33,12 @@ public sealed class ReferenceIndex(TemplateService templates)
         cancellation.ThrowIfCancellationRequested();
         if (targets.Count == 0) return [];
 
-        // Do not enumerate a profile for a search canceled while waiting.
         await _gate.WaitAsync(cancellation);
         try
         {
+            // A release can win the race with cancellation of a queued wait.
+            // Check before even the first MoveNext on the profile's files.
+            cancellation.ThrowIfCancellationRequested();
             var keys = targets.Select(AssetReferences.KeyOf).Distinct().ToList();
             var sources = new List<GameFile>();
             // Workers parse their own copy, because the user can edit the document meanwhile.

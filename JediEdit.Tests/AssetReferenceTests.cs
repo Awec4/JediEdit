@@ -318,35 +318,51 @@ public sealed class AssetReferenceTests : TempFolderTests
     }
 
     [Fact]
-    public async Task CanceledSearchKeepsCompletedFilesAndReleasesWaitingSearches()
+    public async Task CancelingQueuedSearchSkipsEnumerationAndLeavesActiveSearchRunning()
+    {
+        var index = new ReferenceIndex(TestApp.Templates());
+        var file = EffectFixtures.File("test", "Particle;{;shader mark;}");
+        AssetReference[] targets = [new("shader", "mark")];
+        using var waiting = new CancellationTokenSource();
+        Task? queued = null;
+        bool enumerated = false;
+
+        IEnumerable<GameFile> QueuedFiles()
+        {
+            enumerated = true;
+            yield return file;
+        }
+
+        IEnumerable<GameFile> ActiveFiles()
+        {
+            // FindAsync holds the gate throughout enumeration, before it schedules any scans.
+            queued = index.FindAsync(QueuedFiles(), targets, null, waiting.Token);
+            waiting.Cancel();
+            yield return file;
+        }
+
+        Assert.Single(await index.FindAsync(ActiveFiles(), targets, null, TestContext.Current.CancellationToken));
+        Assert.NotNull(queued);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queued);
+        Assert.False(enumerated);
+    }
+
+    [Fact]
+    public async Task CanceledSearchKeepsCompletedFilesForRetry()
     {
         var index = new ReferenceIndex(TestApp.Templates());
         var files = Enumerable.Range(0, 100).Select(i => EffectFixtures.File($"fx{i}", "Particle;{;shader mark;}")).ToArray();
         AssetReference[] targets = [new("shader", "mark")];
         using var cancel = new CancellationTokenSource();
-        using var waiting = new CancellationTokenSource();
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var scans = new System.Collections.Concurrent.ConcurrentBag<GameFile>();
         index.FileScannedForTests = file =>
         {
             scans.Add(file);
-            started.TrySetResult();
-            cancel.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5));
+            // Cancel from the worker that recorded a result, without blocking the other workers.
+            cancel.Cancel();
         };
-        var first = index.FindAsync(files, targets, null, cancel.Token);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        int enumerated = 0;
-        IEnumerable<GameFile> QueuedFiles()
-        {
-            enumerated++;
-            foreach (var file in files) yield return file;
-        }
-        var queued = index.FindAsync(QueuedFiles(), targets, null, waiting.Token);
-        waiting.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queued);
-        cancel.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
-        Assert.Equal(0, enumerated);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => index.FindAsync(files, targets, null, cancel.Token));
         Assert.InRange(scans.Count, 1, files.Length - 1);
         index.FileScannedForTests = scans.Add;
         Assert.Equal(files.Length, (await index.FindAsync(files, targets, null, TestContext.Current.CancellationToken)).Count);
