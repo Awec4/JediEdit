@@ -153,6 +153,11 @@ public static class InteractionHelper
         return true;
     }
 
+    internal static Task<bool?> IncludeSubfoldersAsync(FolderScan scan) =>
+        GetTopLevelProvider?.Invoke() is Window owner
+            ? new FolderScopeDialog(scan).ShowDialog<bool?>(owner)
+            : Task.FromResult<bool?>(null);
+
     public static async Task<bool> ConfirmAsync(string title, string message) =>
         GetTopLevelProvider?.Invoke() is Window owner &&
         await CreateConfirmation(title, message).ShowDialog<bool>(owner);

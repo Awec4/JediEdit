@@ -233,7 +233,18 @@ Use the ribbon buttons:
 - **Open File(s)…** — add loose files. Choose the all-files filter for other
   formats. Files without rows are available under **Assets…**.
 - **Open Folder…** — add the recognized text files and compiled maps (`.bsp`) in
-  the chosen folder (top level only, not recursive).
+  the chosen folder. If subfolders also contain recognized files, JediEdit shows
+  both counts. Choose **This folder only**, **Include subfolders** or **Cancel**.
+  The scan skips inaccessible folders and links and reports how many it skipped.
+
+The status bar shows progress while opening loose files. Choose **Cancel** during
+the scan or while reading to leave the profile unchanged. The profile remembers
+the individual files. It does not rescan the folder on startup.
+
+New files from a folder load in full-path order. Most loose files use only the
+file name for duplicate matching, even across unrelated folders. For example,
+if you open a folder containing both `a/hero.txt` and `z/hero.txt` for the first
+time, the later file `z/hero.txt` wins.
 
 Opening the same path again refreshes it from disk. For a pk3, this includes
 new, changed, and removed entries. If any files being refreshed have unsaved

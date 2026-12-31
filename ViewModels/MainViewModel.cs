@@ -114,6 +114,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OpenFilesCommand = ReactiveCommand.CreateFromTask(OpenFilesAsync);
         OpenFolderCommand = ReactiveCommand.CreateFromTask(OpenFolderAsync);
         SaveEntryCommand = ReactiveCommand.CreateFromTask(SaveSelectedAsync);
+        CancelOpenCommand = ReactiveCommand.Create(() => { _opening?.Cancel(); });
         CancelSaveCommand = ReactiveCommand.Create(CancelCurrentSave);
         OverwriteLooseCommand = ReactiveCommand.CreateFromTask(OverwriteSelectedAsync);
         OpenSettingsCommand = ReactiveCommand.CreateFromTask(OpenSettingsAsync);
@@ -391,6 +392,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public ReactiveCommand<RxVoid, RxVoid> NewProfileCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenPk3sCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenFilesCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> CancelOpenCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenFolderCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> SaveEntryCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OverwriteLooseCommand { get; }

@@ -43,6 +43,11 @@ While a pk3 save runs, the status bar shows the progress and a reachable
 once the finished file is being moved into place). Cancelling keeps your edits.
 The start, finish and a cancel are announced politely, not every progress step.
 
+After **Ctrl+Shift+O**, if JediEdit finds recognized files in subfolders,
+**Enter** defaults to **This folder only**. Use **Tab** to reach **Include
+subfolders** or press **Esc** to cancel. During scanning and reading, the
+status bar offers **Cancel**.
+
 **Compare PK3…** is on the toolbar after **Compare changes**. In its dialog,
 **Tab** moves between the two archive fields, **Browse…**, **Compare**,
 **Show unchanged**, the differences list (**Up/Down** to select and read the

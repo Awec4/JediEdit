@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-08, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-09. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-09, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-10. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -203,7 +203,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | --- | --- | --- | --- | --- |
 | EDIT-07 | Done | M | — | Save selected fields across sections as a named preset, with or without a file. Apply to one entry and verify only those fields change after reopening. See [details](#edit-07-form-presets). |
 | EDIT-08 | Done | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
-| EDIT-09 | Ready | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
+| EDIT-09 | Done | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
 | EDIT-10 | Ready | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
 | EDIT-11 | Ready | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
 | EDIT-13 | Ready | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
@@ -280,23 +280,22 @@ Excluded: other formats, bundled starter classes and adding the class to a team.
 
 ### EDIT-09 Recursive folders
 
-`FileService.EnumerateLooseTextFiles` reads the top level only and returns an empty list
-for any error. One unreadable subfolder would hide everything in a recursive search.
+- [x] Walk folders in isolation, count skipped links and inaccessible folders,
+  and sort recognized files by full path.
+- [x] Offer both counts and a scope choice only when subfolders add files.
+- [x] Show progress and Cancel while reading. Stage files and asset registrations
+  until the final cancellation check.
+- [x] Verify nested and empty results, unreadable folders, a link loop,
+  cancellation, unsaved edits and deterministic duplicate winners.
 
-- [ ] Search subfolders with inaccessible folders skipped and links not followed. Report
-  how many were skipped. Sort by full path so the load order is the same every time.
-- [ ] The system folder picker has no room for an option. After picking, ask whether to
-  include subfolders only when they contain recognized files, and give both counts.
-- [ ] Report "Opening files: 120 of 900" in the status bar and offer **Cancel** while
-  reading. A canceled load leaves the profile unchanged. `LoadLooseFiles` registers some
-  assets while it reads, so move that to the final install step.
-- [ ] Test nested, empty and unreadable folders, a link loop, cancellation, and reopening
-  with unsaved edits. Two files with the same name in different folders must follow the
-  documented rule that the later one wins, with the same result on every load.
-
-Most loose files are identified by file name alone, so equal names in unrelated folders
-count as duplicates. Recursive loading makes this more visible. Mention it in the user
-guide and leave the identity rule unchanged here. Excluded: remembering the folder.
+`FolderOpeningTests` used synthetic files, a simulated access denial and a
+Windows junction loop. Headless `KeyboardAccessTests` exercised the scope
+dialog and canceled through the status bar. The native picker was bypassed.
+With `DOTNET_PROCESSOR_COUNT=4`, `./tools/test.ps1 -Full` passed all 2,323
+tests with no skips. After correcting the scan label, all seven focused
+tests passed again, including an assertion on both progress labels.
+Existing loose-file identity and reload priority are unchanged. Profiles
+remember individual paths, not the folder.
 
 ### EDIT-10 Combined filters
 

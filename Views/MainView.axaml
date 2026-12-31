@@ -255,6 +255,9 @@
         <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Text="{Binding OpenProgressText}" IsVisible="{Binding CanCancelOpen}" VerticalAlignment="Center" />
+          <Button Content="Cancel" Command="{Binding CancelOpenCommand}" IsVisible="{Binding CanCancelOpen}"
+                  AutomationProperties.Name="Cancel opening files" />
           <TextBlock Text="{Binding SaveProgressText}" IsVisible="{Binding ShowSaveProgress}" VerticalAlignment="Center" />
           <ProgressBar Width="140" Minimum="0" Maximum="100" Value="{Binding SaveProgressPercent}"
                        IsVisible="{Binding ShowSaveProgress}" AutomationProperties.Name="Save progress" VerticalAlignment="Center" />

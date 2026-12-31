@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using ReactiveUI;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 
@@ -92,31 +94,79 @@ public sealed partial class MainViewModel
     {
         if (IsBusy || !await EnsureProfileAsync()) return;
         string? folder = await InteractionHelper.PickFolderAsync("Open folder of text files and maps");
-        if (folder == null) return;
+        if (folder != null) await OpenFolderAsync(folder, InteractionHelper.IncludeSubfoldersAsync);
+    }
 
-        var profile = _activeProfile;
-        IsBusy = true;
-        IReadOnlyList<string> paths;
+    private CancellationTokenSource? _opening;
+    public bool CanCancelOpen => _opening != null;
+    private string _openProgressText = "";
+    public string OpenProgressText
+    {
+        get => _openProgressText;
+        private set => this.RaiseAndSetIfChanged(ref _openProgressText, value);
+    }
+
+    private async Task<T?> ReadCancelableAsync<T>(string initial,
+        Func<CancellationToken, Action<string>, T> read) where T : class
+    {
+        using var source = new CancellationTokenSource();
+        _opening = source;
+        OpenProgressText = initial;
+        this.RaisePropertyChanged(nameof(CanCancelOpen));
         try
         {
-            paths = await Task.Run(() => FileService.EnumerateLooseTextFiles(folder));
+            IProgress<string> progress = new Progress<string>(message =>
+            {
+                if (_opening == source) OpenProgressText = message;
+            });
+            var result = await Task.Run(() => read(source.Token, progress.Report));
+            // A click queued after the last read still precedes installation on the UI thread.
+            source.Token.ThrowIfCancellationRequested();
+            return result;
+        }
+        catch (OperationCanceledException) when (source.IsCancellationRequested)
+        {
+            ShowTransientStatus("Opening files canceled.");
+            return null;
+        }
+        finally
+        {
+            _opening = null;
+            this.RaisePropertyChanged(nameof(CanCancelOpen));
+            OpenProgressText = "";
+        }
+    }
+
+    internal async Task OpenFolderAsync(string folder, Func<FolderScan, Task<bool?>> chooseScope)
+    {
+        if (IsBusy || _activeProfile is not { } profile) return;
+        IsBusy = true;
+        IReadOnlyList<string> paths;
+        FolderScan? scan;
+        try
+        {
+            scan = await ReadCancelableAsync("Scanning folders…", (token, _) => FolderScan.Read(folder, token));
+            if (scan == null || profile != _activeProfile) return;
+            bool? include = scan.NestedCount > 0 ? await chooseScope(scan) : false;
+            if (include == null || profile != _activeProfile) return;
+            paths = include.Value ? scan.All : scan.TopLevel;
+            if (paths.Count == 0)
+            {
+                ShowTransientStatus($"{scan.SkipMessage} No text or map files found in {folder}".TrimStart());
+                return;
+            }
         }
         finally
         {
             IsBusy = false;
         }
-
-        if (!ReferenceEquals(profile, _activeProfile)) return;
-        if (paths.Count == 0)
-        {
-            StatusText = $"No text or map files found in {folder}";
-            Announce(StatusText);
-            return;
-        }
-        await OpenPathsAsync([], paths);
+        await OpenPathsAsync([], paths, scan.SkipMessage);
     }
 
-    public async Task OpenPathsAsync(IEnumerable<string> archives, IEnumerable<string> looseFiles)
+    public Task OpenPathsAsync(IEnumerable<string> archives, IEnumerable<string> looseFiles) =>
+        OpenPathsAsync(archives, looseFiles, "");
+
+    private async Task OpenPathsAsync(IEnumerable<string> archives, IEnumerable<string> looseFiles, string skipMessage)
     {
         if (IsBusy || _activeProfile is not { } profile) return;
 
@@ -146,8 +196,29 @@ public sealed partial class MainViewModel
             var loadedArchives = new List<string>();
             var loadedLoose = new List<string>();
             await StopRowChecksAsync();
-            var failures = await Task.Run(() =>
-                _loader.LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
+            var failures = new List<string>();
+            if (pk3Paths.Count == 0)
+            {
+                string ProgressText(int count) => $"Opening files: {count} of {loosePaths.Count}";
+                var batch = await ReadCancelableAsync(ProgressText(0), (token, report) =>
+                {
+                    long last = Environment.TickCount64;
+                    return FileService.ReadLooseFiles(loosePaths, failures, loadedLoose, cancellation: token,
+                        report: count =>
+                        {
+                            if (Environment.TickCount64 - last < 50 && count != loosePaths.Count) return;
+                            last = Environment.TickCount64;
+                            report(ProgressText(count));
+                        });
+                });
+                if (batch == null || profile != _activeProfile) return;
+                await Task.Run(() => profile.InstallTogether(() => batch.Install(profile)));
+            }
+            else
+            {
+                failures = await Task.Run(() =>
+                    _loader.LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
+            }
             if (!ReferenceEquals(profile, _activeProfile)) return;
 
             if (loadedArchives.Count > 0 || loadedLoose.Count > 0)
@@ -165,7 +236,11 @@ public sealed partial class MainViewModel
             }
             if (failures.Count > 0)
             {
-                ShowTransientStatus($"Failed to open {failures.Count} item(s): {string.Join("; ", failures)}");
+                ShowTransientStatus($"{skipMessage} Failed to open {failures.Count} item(s): {string.Join("; ", failures)}".TrimStart());
+            }
+            else if (skipMessage.Length > 0)
+            {
+                ShowTransientStatus(skipMessage);
             }
         }
         finally

@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.FolderScopeDialog"
+        Icon="/Assets/jedi-logo.ico" Title="Include subfolders?"
+        Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="18" Spacing="16">
+    <TextBlock x:Name="Counts" TextWrapping="Wrap" LineHeight="19" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="TopOnly" Content="This folder only" IsDefault="True" />
+      <Button x:Name="Include" Content="Include subfolders" />
+      <Button x:Name="Cancel" Content="Cancel" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

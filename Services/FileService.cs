@@ -191,23 +191,39 @@ public sealed class FileService
     public IReadOnlyList<GameFile> LoadLooseFiles(
         GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null,
         List<string>? accepted = null) =>
-        LoadLooseFilesCore(profile, filePaths, failures, accepted, MaxTextEntryBytes);
+        ReadLooseFiles(filePaths, failures, accepted).Install(profile);
 
     internal IReadOnlyList<GameFile> LoadLooseFiles(
         GameProfile profile, IEnumerable<string> filePaths, List<string>? failures,
         List<string>? accepted, int maxTextBytes) =>
-        LoadLooseFilesCore(profile, filePaths, failures, accepted, maxTextBytes);
+        ReadLooseFiles(filePaths, failures, accepted, maxTextBytes).Install(profile);
 
-    private IReadOnlyList<GameFile> LoadLooseFilesCore(
-        GameProfile profile, IEnumerable<string> filePaths, List<string>? failures,
-        List<string>? accepted, int maxTextBytes)
+    internal sealed class LooseBatch(List<GameFile> files, HashSet<string> readPaths, List<string> assets)
+    {
+        internal IReadOnlyList<GameFile> Install(GameProfile profile)
+        {
+            foreach (string path in assets) profile.RegisterLooseAsset(path);
+            profile.InstallLooseFiles(files, readPaths);
+            return files;
+        }
+    }
+
+    internal static LooseBatch ReadLooseFiles(IEnumerable<string> filePaths, List<string>? failures,
+        List<string>? accepted, int maxTextBytes = MaxTextEntryBytes,
+        CancellationToken cancellation = default, Action<int>? report = null)
     {
         var loaded = new List<GameFile>();
         var readPaths = new HashSet<string>(ProfileSettings.PathComparer);
+        var assets = new List<string>();
+        int completed = 0;
         foreach (string path in ProfileSettings.UniquePaths(filePaths))
         {
+            if (completed > 0) report?.Invoke(completed);
+            cancellation.ThrowIfCancellationRequested();
+            completed++;
             if (!File.Exists(path))
             {
+                failures?.Add($"{Path.GetFileName(path)}: file not found");
                 continue;
             }
 
@@ -237,7 +253,7 @@ public sealed class FileService
 
             if (!KnownFormats.IsTextFormat(path))
             {
-                profile.RegisterLooseAsset(path);
+                assets.Add(path);
                 accepted?.Add(path);
                 continue;
             }
@@ -274,7 +290,7 @@ public sealed class FileService
                 // As with a pk3 member, a binary .dat past the limit is not an entry.
                 if (binary)
                 {
-                    profile.RegisterLooseAsset(path);
+                    assets.Add(path);
                     accepted?.Add(path);
                     readPaths.Add(path);
                     continue;
@@ -297,15 +313,16 @@ public sealed class FileService
             var file = new GameFile(bytes, LooseEntryName(path), null, path, 0);
             if (ShouldSkipUnsupportedDat(file))
             {
-                profile.RegisterLooseAsset(path);
+                assets.Add(path);
                 continue;
             }
 
             loaded.Add(file);
         }
 
-        profile.InstallLooseFiles(loaded, readPaths);
-        return loaded;
+        report?.Invoke(completed);
+        cancellation.ThrowIfCancellationRequested();
+        return new LooseBatch(loaded, readPaths, assets);
     }
 
     /// <summary>The game path of a loose file: below <c>models/</c> when there is one,

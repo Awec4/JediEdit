@@ -88,6 +88,12 @@ keep edits byte-stable.
     them as contents. Only members that are read count toward the archive limit. A `.bsp`
     member instead becomes a browsable binary placeholder (`IsUnloadedBinary`): listed for
     browsing with its declared size, never read, parsed or edited, and not an error.
+  - `FolderScan` walks each directory separately, skips reparse points and
+    inaccessible directories, and sorts recognized paths before scope selection.
+    For interactive loose-file opens, `FileService.ReadLooseFiles` stages text,
+    maps and asset paths. After checking cancellation and profile identity on
+    the UI thread, `MainViewModel` installs the batch on a worker and persists
+    accepted paths. Reloads retain each source's original `AddOrder`.
   - `SaveService` writes loose copies/overwrites atomically and builds new pk3s. It throws
     when an edited file has no entry in the source pk3 or has text its encoding cannot
     store. Archive writes accept a token and `ArchiveProgress` (uncompressed bytes), one

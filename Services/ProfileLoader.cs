@@ -43,18 +43,7 @@ internal sealed class ProfileLoader
             }
         }
 
-        var loosePaths = new List<string>();
-        foreach (string path in looseFiles)
-        {
-            if (!File.Exists(path))
-            {
-                failures.Add($"{Path.GetFileName(path)}: file not found");
-                continue;
-            }
-
-            loosePaths.Add(path);
-        }
-
+        var loosePaths = looseFiles.ToList();
         if (loosePaths.Count > 0)
         {
             try
