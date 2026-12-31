@@ -27,6 +27,8 @@
           <Border Width="1" Height="20" Background="{DynamicResource BorderSubtle}"
                   VerticalAlignment="Center" Margin="0,0,6,0" />
         </StackPanel>
+        <Button Click="OnNewClass" Content="New class from selection…"
+                IsEnabled="{Binding CanCreateClass}" MinHeight="30" Margin="0,2,6,2" />
         <Button Name="SaveButton" Click="OnSave" Content="Save…"
                 Classes.accent="{Binding HasUnsavedFiles}"
                 MinHeight="30" Margin="0,2,6,2">

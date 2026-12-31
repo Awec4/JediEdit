@@ -106,6 +106,24 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         root.GetVisualDescendants().OfType<T>().First(c => match?.Invoke(c) != false);
 
     [Fact]
+    public Task NewClass_FocusesNameAndEscapeKeepsSourceSelected() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("source.mbch", "ClassInfo\n{\n name Old\n}\n"));
+        var row = Assert.Single(vm.Rows);
+        await vm.TrySelectRowAsync(row);
+        Dispatcher.UIThread.RunJobs();
+        var button = Find<Button>(window, b => b.Content as string == "New class from selection…");
+        button.Focus();
+        Press(window, PhysicalKey.Enter);
+        var dialog = Assert.IsType<NewClassDialog>(Assert.Single(window.OwnedWindows));
+        Assert.True(Find<TextBox>(dialog).IsFocused);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Empty(window.OwnedWindows);
+        Assert.Same(row, vm.SelectedRow);
+        window.Close();
+    });
+
+    [Fact]
     public Task PackagePreview_TogglingDependenciesByKeyboardRefreshesManifest() => Run(async () =>
     {
         var vm = TestApp.CreateViewModel();

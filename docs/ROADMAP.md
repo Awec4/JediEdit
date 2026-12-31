@@ -9,15 +9,14 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 18 Ready tasks are listed here. Seventeen have no prerequisite task.
+All 17 Ready tasks are listed here. Sixteen have no prerequisite task.
 EDIT-13 depends only on completed tasks. No task is currently
-marked In progress. Continue editor work with EDIT-08.
+marked In progress. Continue editor work with EDIT-09.
 
 ### Editor improvements
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [EDIT-08](plans/editor-improvements.md#edit-08-new-class-from-an-existing-one) | M | Create a class from a loaded one with a unique identity; the source stays unchanged. |
 | [EDIT-09](plans/editor-improvements.md#edit-09-recursive-folders) | M | Open nested folders with progress and cancellation, verifying duplicate winners. |
 | [EDIT-10](plans/editor-improvements.md#edit-10-combined-filters) | M | Combine filters for class, model, origin and map. |
 | [EDIT-11](plans/editor-improvements.md#edit-11-randomizer) | M | Preview random class values under a power cap; cancel without changes. |

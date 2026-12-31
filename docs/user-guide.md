@@ -1378,6 +1378,18 @@ The code identifies the kind of problem, so the same problem keeps the same code
 in the form, Diagnostics, the save check and MCP results. See
 [Diagnostic codes](diagnostic-codes.md) for the full list.
 
+## Create a class from an existing one
+
+Select a loose or archived `.mbch` and choose **New class from selection…**.
+Enter the new `ClassInfo` name, then choose a new loose `.mbch` file. Both the
+class name and the filename without its extension must be unique across the
+names and filenames of loaded `.mbch` and `.scl` files. Case differences do
+not count. The new name and filename can match each other.
+
+The copy includes unsaved edits and keeps the source encoding. JediEdit runs
+the usual save checks, then opens and selects the new file. The source keeps
+its unsaved changes. Add the new class to a team separately if needed.
+
 ## Unsaved changes and saving
 
 Edited files are tracked in memory. The status bar shows how many unsaved files

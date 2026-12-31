@@ -22,6 +22,12 @@ public partial class Ribbon : UserControl
         await new AssetChecksDialog(main, search).ShowDialog(owner);
     }
 
+    private async void OnNewClass(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && TopLevel.GetTopLevel(this) is Window owner)
+            await vm.CreateClassAsync(message => new NewClassDialog { Message = message }.ShowDialog<string?>(owner));
+    }
+
     private async void OnSave(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this) is MainWindow owner) await owner.OpenSaveAsync();

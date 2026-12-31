@@ -6,6 +6,10 @@ work well yet.
 **Press F1 in the main window for the shortcut list**, or choose **Help → Keyboard
 shortcuts** at the right of the toolbar. Toolbar tooltips also show their shortcuts.
 
+With an `.mbch` selected, tab to **New class from selection…** and press Enter.
+Focus starts in the name field. Its help text announces whether the copy includes
+unsaved edits. Press Enter to choose a file or Escape to cancel.
+
 ## Keyboard shortcuts
 
 On macOS, use **Cmd** instead of **Ctrl** for the shortcuts in the first three tables.

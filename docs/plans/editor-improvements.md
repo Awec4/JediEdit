@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-07, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-08. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-08, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-09. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -202,7 +202,7 @@ Excluded: searching other files, which has no task yet. [AUD-01](platform-mainte
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | EDIT-07 | Done | M | — | Save selected fields across sections as a named preset, with or without a file. Apply to one entry and verify only those fields change after reopening. See [details](#edit-07-form-presets). |
-| EDIT-08 | Ready | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
+| EDIT-08 | Done | M | — | Create a class from a loaded one with a unique identity. The source stays unchanged. See [details](#edit-08-new-class-from-an-existing-one). |
 | EDIT-09 | Ready | M | — | Open nested folders with progress and cancellation. Verify duplicate winners. See [details](#edit-09-recursive-folders). |
 | EDIT-10 | Ready | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
 | EDIT-11 | Ready | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
@@ -258,20 +258,23 @@ Excluded: `.mbwo` files (EDIT-14) and several entries at once (EDIT-15).
 
 ### EDIT-08 New class from an existing one
 
-The app has no way to create a file. Start from a loaded `.mbch` and write a new loose
-file, which avoids inventing a blank baseline and adding unsaved files to a profile.
-
-- [ ] Ask for the class name and the target file. Compare the name and file stem with
+- [x] Ask for the class name and the target file. Compare the name and file stem with
   `MapLink.FileAliases` of all loaded `.mbch` and `.scl` files, ignoring case. Refuse a
   match and an existing target path.
-- [ ] Build the content from the source's current text with `ParseCopy`, change only
+- [x] Build the content from the source's current text with `ParseCopy`, change only
   `name` in `ClassInfo` and keep the encoding and BOM. State in the dialog when unsaved
   edits are included.
-- [ ] Run the same save checks as **Save**, write atomically, open the file through
+- [x] Run the same save checks as **Save**, write atomically, open the file through
   `OpenPathsAsync` and select it.
-- [ ] Test identity clashes by name and by stem, a character the encoding cannot store,
+- [x] Test identity clashes by name and by stem, a character the encoding cannot store,
   a source inside a pk3, cancellation and a failed write. Assert that the source's bytes,
   revision and unsaved flag stay the same and that only the name token differs.
+
+`NewClassTests` verified loose and edited pk3 sources, byte preservation, alias
+collisions, encoding refusal, cancellation, failed writes and a target created
+during validation. Headless keyboard tests verified focus and Escape. The native
+file picker was simulated. With `DOTNET_PROCESSOR_COUNT=4`, `./tools/test.ps1 -Full`
+passed all 2,316 tests with no skips.
 
 Excluded: other formats, bundled starter classes and adding the class to a team.
 

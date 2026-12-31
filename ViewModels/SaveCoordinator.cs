@@ -64,6 +64,19 @@ internal sealed class SaveCoordinator(
         return await RefuseUnsafeFilesAsync([file]) ? null : await ConfirmAndOverwriteAsync(file);
     }
 
+    internal Task<string?> PickClassTargetAsync(GameFile source) =>
+        pickSaveTarget("Create new class", $"{Path.GetFileNameWithoutExtension(source.FileName)}_copy.mbch", false);
+
+    internal async Task<bool> WriteNewClassAsync(GameFile copy)
+    {
+        if (await RefuseUnsafeFilesAsync([copy]) || !await ConfirmErrorsAsync([copy])) return false;
+
+        string target = copy.LoosePath!;
+        byte[] bytes = copy.ToBytes();
+        return await WriteAsync(target, (_, _) => () =>
+            SaveService.WriteAtomically(target, false, temp => File.WriteAllBytes(temp, bytes)), lockPanes: true);
+    }
+
     private async Task<string?> SaveLooseCopyAsync(GameFile file)
     {
         // Loose files: "Save as copy" is the default flow (feature 12).
@@ -206,7 +219,7 @@ internal sealed class SaveCoordinator(
     /// <c>endArchiveSave</c> instead of a failure dialog.</summary>
     private async Task<bool> WriteAsync(string target,
         Func<CancellationToken, IProgress<ArchiveProgress>?, Action> prepare,
-        Func<Task>? afterwards = null, bool archiveSave = false)
+        Func<Task>? afterwards = null, bool archiveSave = false, bool lockPanes = false)
     {
         bool written = false;
         bool canceled = false;
@@ -235,7 +248,7 @@ internal sealed class SaveCoordinator(
 
                 written = true;
                 if (afterwards != null) await afterwards();
-            }, afterwards != null);
+            }, lockPanes || afterwards != null);
         }
         finally
         {

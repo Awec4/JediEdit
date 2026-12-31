@@ -510,7 +510,7 @@ public abstract class FieldViewModel : ViewModelBase
     private static bool EndsUnquoted(string value) =>
         value.StartsWith('{') || value.Contains('}') || value.Contains("//", StringComparison.Ordinal) || value.Contains("/*", StringComparison.Ordinal);
 
-    protected static bool RequiresQuoting(string value)
+    protected internal static bool RequiresQuoting(string value)
     {
         if (value.Length == 0)
         {

@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.NewClassDialog"
+        Icon="/Assets/jedi-logo.ico" Title="New class from selection"
+        Width="440" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="18" Spacing="12">
+    <TextBlock Name="Description" TextWrapping="Wrap" />
+    <TextBox Name="ClassName" PlaceholderText="New class name" AutomationProperties.Name="New class name" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Choose" Content="Choose file…" Classes="accent" IsDefault="True" />
+      <Button Name="Cancel" Content="Cancel" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

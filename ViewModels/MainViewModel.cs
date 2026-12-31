@@ -546,6 +546,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (_selectedRow != value) _searchCancellation?.Cancel();
             this.RaiseAndSetIfChanged(ref _selectedRow, value);
+            this.RaisePropertyChanged(nameof(CanCreateClass));
             SelectionPreview.SetContext(_activeProfile, value?.Entry);
             RefreshDuplicateDetails();
             RefreshReferences();
