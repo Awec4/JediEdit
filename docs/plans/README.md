@@ -11,6 +11,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
+| [Model viewer enhancements](model-viewer-enhancements.md) | Inspect a character's surfaces, bones and bolts at each detail level |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
 | [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |

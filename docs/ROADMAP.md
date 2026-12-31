@@ -9,7 +9,7 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 11 Ready tasks are listed here. None has a prerequisite task.
+All 15 Ready tasks are listed here. None has a prerequisite task.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -56,6 +56,17 @@ Completed duplicate review work is recorded in the editor plan under
 | --- | --- | --- |
 | [MENU-01](plans/menu-hud-editor.md#delivery-sequence) | S | Register `.menu` across loading, filters and selector; open a standalone loose file and a PK3 member losslessly. |
 
+### Model viewer enhancements
+
+Start with the inspector and LOD selector. Playback and transparent capture can ship independently.
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [MV-01](plans/model-viewer-enhancements.md#model-inspection) | M | Search a model's surfaces, bones and attachment points and highlight the selection. |
+| [MV-02](plans/model-viewer-enhancements.md#model-inspection) | S | Switch GLM detail levels without losing the current pose. |
+| [MV-10](plans/model-viewer-enhancements.md#animation-and-events) | S | Step through exact poses with interpolation off and choose playback rates. |
+| [MV-23](plans/model-viewer-enhancements.md#capture-and-reopening) | M | Save or copy a transparent model image without editor overlays. |
+
 ### Platform and maintenance
 
 Waves 0–2 are complete. The [audit follow-ups](plans/platform-maintenance.md#audit-follow-ups)
@@ -67,6 +78,8 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 ## Not ready yet
 
 ### Blocked
+
+- [Model viewer follow-ups](plans/model-viewer-enhancements.md#delivery-order) MV-03–09, MV-11–22 and MV-24–26 depend on the viewer tasks listed in the plan.
 
 - [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) (weapon damage estimate) waits for FMT-01.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
