@@ -20,19 +20,31 @@ installation, existing UI editor or renderer should be required for this test.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MENU-01 | Ready | S | — | Register .menu across loading, filters and selector. Open a standalone loose file and a PK3 member. Verify exact bytes after browsing and saving. |
-| MENU-02 | Proposed | M | MENU-01 | Identify menu and item spans with balanced scripts. Preserve unknown text and recover safely from malformed input. |
-| MENU-03 | Proposed | S | MENU-02 | Find a named item and jump to its source. Resolve duplicate names by position. |
-| MENU-04 | Proposed | S | MENU-02 | Change one literal rect coordinate. Assert only that token differs. |
-| MENU-05 | Proposed | M | MENU-03 | Draw a basic HUD outline and check virtual coordinates against source. |
-| MENU-12 | Proposed | M | MENU-04 | Add an explicit change history before keyboard movement. Store the token span, expected revision and prior spelling for each coordinate change. Test undo after a raw edit and exact restoration of a fractional coordinate. |
-| MENU-06 | Proposed | M | MENU-04, MENU-05, MENU-12 | Move the focused item by keyboard through MENU-12 and verify source and layout agree. |
-| MENU-07 | Proposed | M | MENU-06 | Undo, redo through MENU-12 and reopen a fresh PK3. Run the first deliverable above. |
-| MENU-08 | Proposed | M | MENU-01 | Resolve manifests and includes. Test cycles, shadowing and repeated loads. |
-| MENU-09 | Proposed | M | MENU-08 | Trace preprocessor origins and reject ambiguous edits. |
-| MENU-10 | Proposed | M | MENU-02, MENU-09 | Diagnose scripts without executing commands. Verify unknown actions remain intact. |
-| MENU-11 | Proposed | L | MENU-07, MENU-09, ASSET-43 | Expand resource previews and menu creation. Undo and redo staged creation, then reopen a new menu with its references. |
+| MENU-02 | Blocked | M | MENU-01 | Parse standalone JA multiplayer menu and item ranges including quoted braces, duplicate names and balanced scripts. Preserve malformed tails as opaque text. |
+| MENU-03 | Blocked | S | MENU-02 | Search by literal name and jump by document and occurrence. Recheck the range after a raw edit and test two identical names. |
+| MENU-04 | Blocked | S | MENU-02 | Patch one signed decimal rect operand. Keep unchanged spelling, reject expressions and assert only the selected token differs. |
+| MENU-05 | Blocked | M | MENU-03 | Outline items on a 640 × 480 canvas. Verify border and parent offsets, fractional coordinates and inverse hit tests at two zoom levels. |
+| MENU-12 | Blocked | M | MENU-04, AUD-18 | Use document text history for coordinate changes. Store generation, span and old spelling. Refuse stale handles after a raw edit. Undo a fractional change to exact bytes and redo. |
+| MENU-06 | Blocked | M | MENU-04, MENU-05, MENU-12 | Move the focused item one virtual unit per arrow press through coordinate history. Verify focus, layout and source after four presses. |
+| MENU-07 | Blocked | M | MENU-06 | Run the first deliverable. Reopen the new archive after undo and redo. Compare member bytes and verify canceled saves leave edits pending. |
+| MENU-08 | Blocked | M | MENU-01 | Resolve multiplayer manifests and literal includes against the profile in load order. Test cycles, limits, missing files, shadowing and repeated loads. |
+| MENU-09 | Blocked | M | MENU-08 | Trace simple defines and conditional origins. Mark unresolved and shared expansions source-only. Test two uses of one definition. |
+| MENU-10 | Blocked | M | MENU-02, MENU-09 | Check known JA multiplayer action signatures and links without executing commands. Jump to an invalid argument and preserve unknown actions. |
+| MENU-11 | Blocked | M | MENU-07, MENU-09, ASSET-43 | Stage a new standalone menu and its manifest reference as one reviewed change. Undo, redo and reopen both in a new archive. |
+| MENU-13 | Blocked | M | MENU-07 | Drag or resize one literal rectangle. Commit once on release, cancel with Escape and undo at two zoom levels. |
+| MENU-14 | Blocked | M | MENU-05, MENU-08 | Preview fonts, shaders, models, sounds and translated labels. Check a shadowed asset, missing resources and an unknown localization key. |
+| MENU-15 | Blocked | M | MENU-07, MENU-09 | Add, duplicate, reorder and delete items in an existing menu. Review comment and reference changes. Restore original indentation and bytes on undo. |
+| MENU-16 | Blocked | M | MENU-10, MENU-05 | Simulate a bounded set of visibility and focus states in memory. Trace a mock click and stop a cycle without touching user bindings. |
+| MENU-17 | Blocked | M | MENU-13, MENU-15 | Add guides, snapping, alignment, multi-selection and aspect presets. Undo a grouped alignment and flag clipping at two aspect ratios. |
 
 The first milestone uses a standalone HUD with literal coordinates. Manifest support can proceed independently. Apply the detailed requirements below as their corresponding tasks land.
+
+Use the JA multiplayer dialect first. A resolved item in an included file is
+editable only at a unique literal source. Cap include nesting at 32, expanded
+text at 8 MiB and macro substitutions at 10,000 per root. At a limit report
+the origin and retain Raw access. Test the boundary and one step beyond.
+The keyboard milestone ends at MENU-07. Pointer editing and resource previews
+can ship separately.
 
 ### MENU-01 Register menu files
 
@@ -106,10 +118,13 @@ and an unfamiliar script. Browsing and switching tabs leave every byte intact.
   raw edits and invalidate stale handles. Disable unsafe visual edits on
   malformed or macro-derived rectangles while keeping source editable.
 
-**Exit test** — pass the first deliverable, plus drag at two zoom levels,
+**MENU-13 exit test** — pass the first deliverable, plus drag at two zoom levels,
 cancel, undo to byte identity and raw edits while an item is selected.
 
 ### MENU-11 Author menus and preview resources
+
+MENU-11 owns creation. MENU-14 covers resources, MENU-15 existing items
+and MENU-17 layout tools. Review each independently.
 
 - Add, duplicate, reorder and delete items and menus. Insert using adjacent
   indentation and line endings. Show a diff for comment ownership, new files,
@@ -128,7 +143,7 @@ cancel, undo to byte identity and raw edits while an item is selected.
 - Index open/close links, groups, cvars, bindings, focus events, actions,
   feeders and owner-draw IDs. Check argument counts and broken references
   with profile-specific tables. Preserve unknown mod commands with a warning.
-- Offer mock health, ammo, team, cvar, language, hover and focus states.
+- Under MENU-16, offer mock health, ammo, team, cvar, language, hover and focus states.
   Simulate only supported visibility and navigation transitions in memory
   with a step limit. Label engine-painted regions and unsupported transitions.
   Never send console commands, run scripts or change user bindings from preview.

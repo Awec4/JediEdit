@@ -11,11 +11,13 @@ namespace JediEdit.Tests;
 internal static partial class PlanChecker
 {
     private static readonly string[] Statuses =
-        ["Proposed", "Ready", "In progress", "Blocked", "Done", "Deferred"];
+        ["Proposed", "Ready", "In progress", "Blocked", "Done", "Deferred", "Rejected"];
 
     private const string ArchivePlanPath = "docs/archive/model-viewer-plan.md";
 
     private sealed record TaskRow(string Id, string Status, string Size, string[] Dependencies, string Reason, string Path, int Line);
+
+    private static bool IsOpen(TaskRow task) => task.Status is not ("Done" or "Rejected");
 
     /// <param name="linkedMarkdown">Files outside <c>docs</c> that links may point into. Only their
     /// headings are read.</param>
@@ -143,9 +145,12 @@ internal static partial class PlanChecker
             {
                 if (!known.Contains(dep) && !(IsNumeric(dep) && known.Contains(dep.PadLeft(2, '0'))))
                     problems.Add($"Unknown dependency {dep} of {task.Id} in {task.Path}:{task.Line}");
-                if (task.Status == "Ready" && defined.TryGetValue(dep, out var needed) && needed.Status != "Done")
+                var needed = defined.GetValueOrDefault(dep);
+                if (IsOpen(task) && needed?.Status == "Rejected")
+                    problems.Add($"Task {task.Id} depends on rejected task {dep} in {task.Path}:{task.Line}");
+                else if (task.Status == "Ready" && needed is { Status: not "Done" })
                     problems.Add($"Ready task {task.Id} depends on {dep} which is {needed.Status} in {task.Path}:{task.Line}");
-                else if (task.Status == "Ready" && !defined.ContainsKey(dep) && openSteps.Contains(dep))
+                else if (task.Status == "Ready" && needed is null && openSteps.Contains(dep))
                     problems.Add($"Ready task {task.Id} depends on {dep} which is not ticked in {task.Path}:{task.Line}");
             }
             if (task.Status == "Blocked" && task.Dependencies.Length == 0 && !HasReason(task.Reason))

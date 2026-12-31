@@ -47,6 +47,30 @@ public sealed class PlanCheckerTests
     }
 
     [Fact]
+    public void RejectedTask_ReservesItsIdOutsideTheRoadmapAndRemainingWork()
+    {
+        var docs = new Dictionary<string, string>
+        {
+            ["docs/plans/a.md"] = Table(Row("AAA-01", "Rejected", "—", "Obsolete format."),
+                Row("AAA-02", "Done", "—")),
+            ["docs/ROADMAP.md"] = "## Ready to progress\n\nAll 0 Ready tasks are listed here."
+        };
+        Assert.Empty(PlanChecker.Check(docs, docs.Keys.ToHashSet(), null, out var report));
+        Assert.Contains("1 Rejected", report);
+        Assert.DoesNotContain("AAA-01", report);
+    }
+
+    [Theory]
+    [InlineData("Blocked")]
+    [InlineData("Ready")]
+    public void OpenTask_CannotDependOnRejectedWork(string status)
+    {
+        var problems = Check(("docs/plans/a.md", Table(Row("AAA-01", "Rejected", "—"),
+            Row("AAA-02", status, "AAA-01"))));
+        Assert.Contains("AAA-02 depends on rejected task AAA-01", Assert.Single(problems));
+    }
+
+    [Fact]
     public void UnknownDependency_IsReported()
     {
         var problems = Check(("docs/plans/a.md", Table(Row("AAA-01", "Proposed", "ZZ-99"))));

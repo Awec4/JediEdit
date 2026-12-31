@@ -207,13 +207,13 @@ Excluded: searching other files (EDIT-19). [AUD-01](platform-maintenance.md#aud-
 | EDIT-10 | Done | M | — | Combine filters for class, model, origin and map. See [details](#edit-10-combined-filters). |
 | EDIT-11 | Done | M | — | Preview random class values under a power cap. Cancel without changes and verify the cap on apply. See [details](#edit-11-randomizer). |
 | EDIT-13 | Done | M | EDIT-02 | Step through every occurrence of a reference. Two in one block must be reachable separately. See [details](#edit-13-reference-occurrences). |
-| EDIT-14 | Proposed | S | EDIT-07 | Import and export `.mbwo` weapon overrides. Split from EDIT-07. See [open questions](#split-off-work). |
-| EDIT-15 | Proposed | M | EDIT-07 | Apply a preset to several entries at once. Split from EDIT-07. See [open questions](#split-off-work). |
+| EDIT-14 | Rejected | S | EDIT-07 | The standalone weapon override format is deprecated. Keep its ID retired. No registration, import or export. |
+| EDIT-15 | Ready | M | EDIT-07, AUD-06, AUD-18 | Preview and apply one preset as a reversible batch across selected entries. |
 | EDIT-17 | Done | M | — | [Index structured content](#edit-17-structural-similarity). |
 | EDIT-16 | Done | M | EDIT-17 | [Rank similar entries](#edit-16-similar-entries). |
 | EDIT-18 | Done | M | EDIT-17 | [Review near duplicates](#edit-18-near-duplicate-review). |
-| EDIT-19 | Proposed | M | EDIT-12, EDIT-13 | Search field names and values across profile files. Distinguish winners and shadows, include dirty text and test repeated fields, cancellation and stale results. |
-| EDIT-20 | Proposed | M | EDIT-13 | Jump from a reference span to its exact form field. Test repeated blocks, hidden fields and obsolete revisions. Fall back to the raw occurrence without committing edits. |
+| EDIT-19 | Ready | M | EDIT-12, EDIT-13, PERF-04 | Search literal field names and values across the profile and jump to exact matches. |
+| EDIT-20 | Ready | M | EDIT-13 | Focus the exact control for a reference or select its current Raw range. |
 
 ### EDIT-07 Form presets
 
@@ -256,7 +256,7 @@ The section selection follow-up passed all 2,301 tests under the same settings.
 by keyboard, including the selection count, retained draft values and selections
 in another block. A headless screenshot confirmed both controls sit above the field list.
 
-Excluded: `.mbwo` files (EDIT-14) and several entries at once (EDIT-15).
+Multi-entry application belongs to EDIT-15.
 
 ### EDIT-08 New class from an existing one
 
@@ -411,14 +411,46 @@ The cutoff lasts for the session. Verification for EDIT-17, EDIT-16 and EDIT-18
 with `./tools/test.ps1 -Full` passed all 2,146 tests with no skips. UI checks
 ran in Avalonia headless mode. No manual desktop check was performed.
 
-### Split-off work
+### EDIT-15 Batch presets
 
-- **EDIT-14** — the four `.mbwo` samples in the local MB2 assets hold the body of a
-  `WeaponInfo` block without its braces. Decide whether to register the format or only
-  import and export it. Check the full key list against the `WeaponInfo` template and
-  whether the game reads these files itself.
-- **EDIT-15** — decide how to preview many entries, what happens to entries that fail
-  validation and how to undo the whole operation.
+Extend [single-entry presets](#edit-07-form-presets) to explicitly selected
+entries of one template. Preview per-entry changes, skipped hidden or missing
+fields, unchanged values and validation failures on copies of current text.
+Identify each source and shadow. No implicit inclusion of filtered-out rows.
+
+- [ ] Group patches per physical file. Recheck all revisions and pending input
+  before applying. An invalid patch, stale file or cancellation changes nothing.
+- [ ] Reuse [batch undo](platform-maintenance.md#aud-06-batch-fixes) for one
+  all-or-nothing restore. Refuse stale undo. Refresh form, grid, Raw and diagnostics.
+  Leave files unsaved and binary staging alone.
+- [ ] Test two entries in one file and one in a second file, one invalid value,
+  a prior raw edit, an unchanged flag spelling and byte-exact undo.
+
+### EDIT-19 Profile field search
+
+Search parsed field keys, values or both by literal ordinal case-insensitive
+substring. Use the current edited document for every loaded source, including
+shadowed copies. Label source, winner, block, field and occurrence. List skipped
+files. Exclude comments, binary members, regex and replacement.
+
+- [ ] Reuse the cancellable search pattern in [References](../../ViewModels/MainViewModel.References.cs).
+  Discard superseded results. Recheck the file revision before selecting the
+  matched range in Raw. Never force a pending form edit to commit for a search.
+- [ ] Test repeated keys, dirty text, a shadow containing the same value, a
+  mid-search profile change and an edit before the target. Browsing stays clean.
+
+### EDIT-20 Exact reference field
+
+[ReferenceIndex](../../Services/ReferenceIndex.cs) already returns the scanned
+revision and range. Resolve that range to a single field through the owning
+block and token occurrence. A key alone cannot distinguish repeated blocks.
+
+- [ ] Revalidate or rescan first. Focus and scroll to a visible bound control.
+  For hidden, ambiguous or unmapped controls, retain the current Raw selection.
+  If the occurrence disappeared, report it and leave the caret alone.
+- [ ] Exercise keyboard navigation, Back, two equal references in different
+  blocks, a hidden field and a stale result. Never reveal a hidden value by
+  modifying its condition. Verify no dirty or rejected input is committed.
 
 ## Generation and field analysis
 

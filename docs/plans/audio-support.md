@@ -11,18 +11,17 @@ does not guarantee that the full recording decodes or plays in the game.
 
 ## Delivery order
 
-1. Evaluate AUDIO-14 decoding independently of ASSET-11 playback. After playback,
-   prioritize inline audition (AUDIO-02), comparison (AUDIO-04)
-   and sound sets (AUDIO-05). Each can use the same player independently.
-2. Investigate conversion (AUDIO-03) and reference coverage (AUDIO-06) in
-   parallel with playback. Neither needs an output device. Start
-   [MV-38](model-viewer-enhancements.md#effect-inspection) when ASSET-11 and
-   MV-29 are complete. It can ship before waveform or editing tools.
-3. Build audits and single-file edits before batch repair. Split the larger
-   voice, contextual preview and spatial tasks by profile or event type
-   before implementation. Leave spectral analysis until basic inspection works.
+1. Run AUDIO-17, AUDIO-18 and AUDIO-19 independently. A library may pass
+   one trial and fail another. Record a decision per capability. Keep
+   ASSET-11 playback independent of the AUDIO-14 analysis API.
+2. After playback, prioritize field audition, comparison and sets. Timed
+   effects use MV-38 and the same player. Reference work starts with
+   [ASSET-42](asset-authoring.md#asset-42-literal-asset-occurrences).
+3. Test one conversion and one reversible sample edit before batch repair.
+   Start contextual playback with saber events. Later event types and spatial
+   controls have independent checks.
 
-This plan owns ASSET-11 and AUDIO-01 through AUDIO-16. The asset plan owns
+This plan owns ASSET-11 and the AUDIO series. The asset plan owns
 [ASSET-12](asset-authoring.md#split-off-asset-work) for confirmed reference
 updates. The viewer plan owns MV-38 for timed effect playback. Record
 verification in each owning plan using the [shared checks](README.md#definition-of-done).
@@ -31,24 +30,53 @@ The [optional AI audio plugin](ai-audio.md#audio-dependencies) consumes these
 tools. Its model trials can run independently. Keep playback, editing and
 conversion available without the plugin, a model download or a Python runtime.
 
+## Backend trials
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| AUDIO-17 | Ready | M | — | Verify device playback, licensing and native deployment on Windows and Linux. |
+| AUDIO-18 | Ready | S | — | Compare bounded WAV and MP3 decoding without audio hardware. |
+| AUDIO-19 | Ready | S | ASSET-05 | Test an encoder for destination presets, distribution terms and failure isolation. |
+
+Use temporary harnesses and synthetic speech-free clips. Record pinned versions,
+transitive and native dependencies, license and redistribution requirements,
+OS, architecture, results and untested cases. Record a go/no-go per trial.
+A negative result keeps the consumer blocked until an alternative passes.
+Add the chosen library and native components to the
+[notices](../../THIRD-PARTY-NOTICES.md) before promoting integration.
+
+### AUDIO-17 Playback trial
+
+Start with SoundFlow 1.4.2 as an unverified candidate. Exercise WAV and MP3
+startup, explicit play, stop, rapid switching and release in a published build
+on Windows and Linux. Disconnect output and start with no device. A crash,
+missing runtime or failure to release a device rules out that configuration.
+Record actual listening separately. Do not require hardware for automated tests.
+
+### AUDIO-18 Decoder trial
+
+Feed known samples, variable-bitrate MP3, truncated frames and an oversized
+declared duration into a device-free stream reader. Measure peak memory at
+two durations with the same buffer size. Require bounded streaming, stable
+sample count and levels, cancellation and no device initialization. Record
+any delay or padding correction before selecting a decoder.
+
+### AUDIO-19 Encoder trial
+
+Use the [destination presets](#initial-openjk-presets) and synthetic PCM.
+Check mono and stereo, resampling, malformed input, missing encoder and an
+interrupted write in a temporary directory. Reopen independently and record
+duration error, headers and deployment terms. No tool or package is selected
+until these checks pass.
+
 ## ASSET-11 Inspector playback
 
 | Task | Status | Size | Requires |
 | --- | --- | --- | --- |
-| ASSET-11 | Proposed | M | none |
+| ASSET-11 | Blocked | M | AUDIO-17 |
 
-Split from ASSET-08. Avalonia supplies no player here. The first candidate
-is SoundFlow 1.4.2, previously identified as MIT with native libraries for
-Windows, Linux and macOS. It has not been tried in JediEdit.
-
-Before marking Ready
-
-- [ ] Verify package dependencies, licensing and native deployment. Try WAV
-      and MP3 on Windows and Linux and startup and playback without an audio
-      device. Record the results, decision and any untested platforms.
-- [ ] Add the chosen package and native library to the
-      [third-party notices](../../THIRD-PARTY-NOTICES.md). Check whether
-      decoding works independently of playback. Evaluate encoding separately.
+Use the verified playback configuration. If playback needs a separate decoder,
+reuse the chosen stream reader and record that dependency before promotion.
 
 First usable version
 
@@ -71,10 +99,10 @@ First usable version
 | AUDIO-02 | Blocked | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
 | AUDIO-04 | Blocked | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Blocked | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
-| AUDIO-13 | Proposed | M | AUDIO-01 | Choose a frequency scale and window size for a spectrogram linked to the waveform selection. Verify a known tone and silence, cancel on selection change and cap cached data. |
-| AUDIO-14 | Proposed | M | — | Choose a bounded device-independent WAV and MP3 decoder shared with ASSET-26. Return metadata, samples, peak and RMS. Test known samples, variable bitrate, truncated frames, cancellation and absent audio hardware. |
+| AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
+| AUDIO-14 | Blocked | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
-| AUDIO-16 | Proposed | M | MV-14, ASSET-11 | Dispatch verified AEV_SOUND records using the animation clock. Test skipped frames, reverse, looping, muted markers and missing clips. Seeking and hiding must leave no lingering voices. |
+| AUDIO-16 | Blocked | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
 
 Use existing staged rename review for AUDIO-05. Keep reference updates
 optional and route them through ASSET-12. A numbering gap alone cannot prove
@@ -84,9 +112,16 @@ that the game expects another variant.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-03 | Proposed | M | ASSET-05 | Select and license an encoder. Convert between WAV and MP3, resample and downmix. Offer **Fix compatibility** with a destination-based preset and an output summary. Reopen generated files, check headers and decoded duration, and test unavailable encoders and malformed input. |
-| AUDIO-08 | Proposed | M | AUDIO-01, AUDIO-03 | Preview trims, leading and trailing silence removal, fades, loop boundaries and normalization. Choose level targets and silence thresholds before implementation. Test exact sample ranges, silent input, clipping protection and cancel. |
-| AUDIO-09 | Proposed | M | AUDIO-03, AUDIO-07, AUDIO-08 | Apply reviewed conversions and repairs to selected files or directories. Show destination, size, conflicts and skipped files before staging. Define cancellation and retry behavior. Test duplicate paths, mixed valid and corrupt inputs, partial failure and reopening the saved output. |
+| AUDIO-03 | Blocked | M | ASSET-05, AUDIO-19, AUDIO-14 | Convert WAV and MP3 using the approved encoder and destination presets. Show resampling, downmix and lossy changes before staging. Reopen to verify headers and decoded duration. Test corrupt input and a missing encoder. |
+| AUDIO-08 | Blocked | M | AUDIO-01, AUDIO-03 | Preview trim, edge-silence removal, fades, loop bounds and peak normalization on one clip. Use half-open sample ranges. Check exact boundaries, silence, clipping prevention, undo and cancel. |
+| AUDIO-09 | Blocked | M | AUDIO-03, AUDIO-07, AUDIO-08, ASSET-43 | Review destination, size, collisions and exclusions per file or folder. Stage one validated group per source. Cancel the pending group and keep prior groups. Retry failed inputs without duplicating successes. Reopen mixed outputs. |
+
+For AUDIO-08 start with an editable peak ceiling of −1 dBFS and edge silence
+below −60 dBFS for at least 100 ms. Preserve wholly silent input. Do not
+rewrite interior pauses. Preview from the original samples and encode once
+after confirmation. AUDIO-07 can use the same thresholds as labeled hints.
+Calibrate level spread, loop discontinuity and size warnings with named
+synthetic boundary cases. No heuristic alone authorizes a change.
 
 ### Initial OpenJK presets
 
@@ -109,23 +144,29 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-06 | Proposed | M | EDIT-13, ASSET-42 | Define covered formats and sound lookup rules. List exact uses, missing targets, overrides and sounds with no known uses. Navigate both ways and export selected sounds with dependent definitions. Test repeated tokens, sound lists, ambiguous names, incomplete scans and a reopened bundle. |
-| AUDIO-07 | Proposed | M | ASSET-05, AUDIO-05, AUDIO-06 | Scan a profile with progress, cancellation and filters. Separate loader failures and missing references from possible clipping, excess silence, loop clicks, inconsistent set levels, duplicate content, large files and unknown usage. Calibrate thresholds on synthetic fixtures and verify skipped or unreadable files are reported. |
+| AUDIO-06 | Blocked | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
+| AUDIO-20 | Blocked | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
+| AUDIO-07 | Blocked | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
 
 Build on [EDIT-13](editor-improvements.md#edit-13-reference-occurrences).
 Use ASSET-42 for the shared coverage agreement with ASSET-12 before
 implementing AUDIO-06. Read-only search can ship independently. Show skipped
 sources and unresolved dynamic names. Never infer safe deletion from zero
-matches. ASSET-12 owns confirmation per occurrence and the decision about
-staging versus unsaved text.
+matches. ASSET-12 confirms each occurrence and applies accepted document
+changes as unsaved text. AUDIO-20 owns export.
 
 ## Voice packs and contextual previews
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-10 | Proposed | L | AUDIO-05 | Verify one profile's `sounds.cfg`, voice folders, slots and fallback order before enabling writes. List missing slots, audition individual or random category sounds and compare packs. Then import and export a pack. Test fallback cycles, missing files and lossless reopen. |
-| AUDIO-11 | Proposed | L | ASSET-11, AUDIO-05, MV-14, MV-38, AUDIO-16 | Start with saber activation, hum, swings, impacts and shutdown. Extend to weapon charge, fire, empty and reload, vehicle engine transitions and destruction, siege announcements and character reactions. Verify each event mapping per profile. Test rapid transitions, absent cues and stopping loops when leaving preview. |
-| AUDIO-12 | Proposed | L | AUDIO-11 | Move a listener and sources in a preview scene. Model attenuation, stereo positioning, Doppler, relative levels, concurrent voices and loop transitions. Enable pitch variation only where supported. Test stationary and moving sources, voice limits and repeatable results. Label approximations until compared with the game. |
+| AUDIO-10 | Blocked | M | AUDIO-05, ASSET-61 | Inspect one verified profile’s voice slots, folders and fallback order. Audition one slot or seeded category and compare packs. Test a fallback cycle, unknown and missing slots. |
+| AUDIO-11 | Blocked | M | ASSET-11, AUDIO-05 | Audition one profile’s verified saber activation, hum, swing, impact and shutdown with manual controls. Test rapid transitions, missing cues and cleanup on exit. Timed animation and effect events stay separate. |
+| AUDIO-12 | Blocked | M | AUDIO-11 | Preview one listener and one source. Label linear distance falloff and stereo panning as approximations. Test centered, left, right and out-of-range stationary and moving sources. |
+| AUDIO-21 | Blocked | M | AUDIO-10, ASSET-43 | Import or export one reviewed voice pack. Preserve fallbacks, unknown slots and existing takes. Check collisions, cancellation and lossless reopen. |
+| AUDIO-22 | Blocked | M | AUDIO-11, MV-38 | Add verified weapon charge, fire, empty and reload events. Test effect overlap and an interrupted charge without double playback. |
+| AUDIO-23 | Blocked | M | AUDIO-11 | Add verified vehicle engine transitions and destruction. Verify crossfades and loop cleanup after switching vehicles. |
+| AUDIO-24 | Blocked | M | AUDIO-10, AUDIO-16, MV-38 | Resolve siege announcements and character reactions from verified events. Check slot fallbacks, muted markers and seeks with no stale voices. |
+| AUDIO-25 | Blocked | M | AUDIO-12 | Add bounded concurrent voices, relative levels, Doppler and loop transitions. Gate pitch variation on profile evidence. Test repeatability, limits and stationary pitch. |
 
 For animation-triggered audio, AUDIO-16 extends [MV-14](model-viewer-enhancements.md#animation-and-events)
 frame dispatch after verifying sound records for the profile. Test skipped

@@ -76,15 +76,26 @@ Test the review path with synthetic candidates while model work proceeds.
 
 ## Optional extensions
 
-Resolve the open choices below and split L tasks before marking them Ready.
+Keep user-configured local installations as the first release path. The worker
+and review flow can ship without managed downloads. AIA-03 is a local manifest
+preview only. Before AIA-15, the maintainer must choose whether JediEdit will
+offer managed installs at all and approve the distribution source and terms.
+If declined, keep manual installation and close the installer follow-ups.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AIA-03 | Proposed | L | AIA-02 | Decide how to distribute the isolated runtime and approved model manifests. Show license, source, size and device needs before download. Verify integrity, handle interruption and low disk space, then test offline restart, upgrade, rollback and removal. |
-| AIA-07 | Proposed | M | AIA-04 | Evaluate Qwen3-TTS VoiceDesign for original voices described in text. Audition alternatives and explicitly save a reusable voice profile. Test consistency across lines, deletion and unavailable controls. |
-| AIA-12 | Proposed | L | AIA-07, AIA-08, AIA-10, AUDIO-10 | Start with one verified profile's dialogue slots. Assign a voice and script, generate, review and retry per slot, then reopen an exported pack. Preserve fallbacks and existing takes. Flag nonverbal reactions for manual review. Add designed voices after AIA-07. |
-| AIA-13 | Proposed | M | AIA-06, AIA-10, AUDIO-01, AUDIO-08 | Evaluate inpainting, continuation and ambient loops. Select a region, listen across joins and compare the loop boundary. Verify unchanged samples outside the edited interval before final encoding. Reject invalid ranges and label unsupported modes. |
-| AIA-14 | Proposed | L | AIA-02, AIA-04 | Select additional providers and device backends from benchmark evidence. Repeat AIA-01 on Linux, Apple Silicon and other accelerators in separate increments. Test explicit device selection, unavailable acceleration and user-approved CPU fallback. |
+| AIA-03 | Blocked | S | AIA-02 | Read a versioned local manifest for an isolated runtime and model. Show source, license, size and device requirements offline. Reject unsupported versions and unapproved sources without downloading. |
+| AIA-07 | Blocked | M | AIA-04 | Evaluate the local VoiceDesign candidate on three original lines. Compare identity across lines. Save a chosen profile only by explicit action. Test unavailable controls, deletion and an unsupported provider. |
+| AIA-12 | Blocked | M | AIA-08, AIA-10, AUDIO-10 | Assign one authorized reference voice and a script to verified dialogue slots. Review and retry per slot. Preserve accepted takes, fallbacks and nonverbal slots marked for manual review. |
+| AIA-13 | Blocked | M | AIA-06, AIA-10, AUDIO-01, AUDIO-08 | Trial inpainting inside one selected sample range. Compare both joins. Assert exact samples outside it before encoding and reject invalid ranges or unsupported modes. |
+| AIA-14 | Blocked | M | AIA-01, AIA-02, AIA-04 | Repeat the benchmark on Linux with one candidate chosen from the measurements. Check explicit device selection, unavailable acceleration and consent before CPU fallback. |
+| AIA-15 | Blocked | M | AIA-03, pending distribution decision | With explicit consent, install an approved runtime and model from the previewed manifest. Test failed integrity checks, interrupted transfers, low space and offline restart. |
+| AIA-16 | Blocked | M | AIA-15 | Upgrade or remove a managed installation. Restore the previous runnable version on failure. Preserve manually installed runtimes and user takes. |
+| AIA-17 | Blocked | S | AIA-12, AIA-07 | Select a saved designed voice for dialogue slots. Recheck identity after retry and refuse an unavailable profile without overwriting takes. |
+| AIA-18 | Blocked | S | AIA-12, AUDIO-21 | Publish reviewed slots through the pack exporter. Reopen and compare fallbacks, accepted takes and unchanged nonverbal slots. |
+| AIA-19 | Blocked | M | AIA-13 | Evaluate continuation and ambient loop joins independently. Compare untouched source samples, loop seams and cancellation. Disable unsupported modes. |
+| AIA-20 | Blocked | M | AIA-01, AIA-02, AIA-04 | Repeat the device benchmark on Apple Silicon. Record memory, latency, quality and unavailable paths separately from Linux. |
+| AIA-21 | Blocked | M | AIA-14 | Add one additional provider or accelerator only if supported by a measured result. Reuse the worker protocol, isolate optional dependencies and verify failure and explicit fallback. |
 
 ## Audio dependencies
 
@@ -95,7 +106,7 @@ run in one direction. Ordinary audio work must remain independent of AI.
 | --- | --- |
 | First review | [ASSET-11](audio-support.md#asset-11-inspector-playback) plays candidates. [AUDIO-04](audio-support.md#inspection-and-comparison) compares temporary takes against the original before staging. [AUDIO-03](audio-support.md#conversion-and-editing) converts for the destination. Recheck the resulting file with [ASSET-05](asset-authoring.md#asset-05-image-and-sound-checks). |
 | Reference selection | Allow whole clips first. AUDIO-01 adds waveform regions, AUDIO-02 adds an entry point at a sound field and AUDIO-06 shows affected uses. Route optional rename updates through [ASSET-12](asset-authoring.md#split-off-asset-work). |
-| Sets and packs | AUDIO-05 supplies grouping for AIA-11. [AUDIO-10](audio-support.md#voice-packs-and-contextual-previews) supplies slots and fallbacks for AIA-12. AUDIO-07 adds profile audits, AUDIO-08 adds trimming and leveling, and AUDIO-09 adds batch conversion and repair. |
+| Sets and packs | AUDIO-05 supplies grouping for AIA-11. [AUDIO-10](audio-support.md#voice-packs-and-contextual-previews) supplies slots and fallbacks for AIA-12. AUDIO-21 handles AIA-18 pack publication. AUDIO-07 adds profile audits, AUDIO-08 adds trimming and leveling, and AUDIO-09 adds batch conversion and repair. |
 | In-game context | Use AUDIO-11 for contextual audition and [MV-38](model-viewer-enhancements.md#effect-inspection) for synchronized effect events once available. Neither blocks standalone generation or review. |
 
 ## Worker and data boundaries

@@ -6,18 +6,18 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | Plan | First useful outcome |
 | --- | --- |
 | [Save integrity](save-integrity.md) | Make ordinary and mixed saves reject the same invalid edits without touching unrelated members |
-| [Editor improvements](editor-improvements.md) | Save form presets and create classes from existing entries |
+| [Editor improvements](editor-improvements.md) | Apply presets to several entries and search across files |
 | [Format coverage](format-coverage.md) | Edit SWGL weapons.dat attacks in the form |
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
-| [Audio support](audio-support.md) | Play WAV and MP3 files in the asset inspector and audition referenced sounds |
+| [Audio support](audio-support.md) | Trial playback, decoding and encoding independently, then audition the selected sound |
 | [Optional AI audio plugin](ai-audio.md) | Benchmark local sound variations and dialogue, then audition and stage a generated clip |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
 | [Model, effect and shader previews](model-viewer-enhancements.md) | Inspect model surfaces, step through effect events and isolate shader passes |
-| [Player model workflow](player-model-workflow.md) | Render textured poses over MCP and check imported characters before packaging |
+| [Player model workflow](player-model-workflow.md) | Inspect an embedded skinned GLB and export a skin portrait |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
-| [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
-| [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
+| [EmBeeMap](embeemap/README.md) | Establish a linked fixture and headless core, then build and play a custom class |
+| [Platform and maintenance](platform-maintenance.md) | Reconcile hosted test discovery and verify live screen-reader navigation |
 
 ## Finding an ID
 
@@ -50,8 +50,9 @@ phases use the numbered checkboxes and the phase exit check.
 | Blocked | Waiting on a named dependency or decision |
 | Done | Acceptance checks verified |
 | Deferred | Intentionally postponed |
+| Rejected | Closed by decision. Keep the ID and rationale in its owning plan. Exclude it from the work queue. |
 
-For unstarted work, explicit deferral wins. Keep unsettled scope Proposed
+For open work, explicit deferral wins. Keep unsettled scope Proposed
 even with open dependencies. Once defined, use Blocked until the required
 work or decision is complete, then Ready. List prerequisites in Requires
 even after completion. Use separate rows for independently shippable steps.
@@ -77,8 +78,9 @@ Use a single status row per ID. Link every Ready row to a heading starting
 with its ID in the owning file, copy the size and update the Ready count.
 Under Blocked, Proposed, Deferred or In progress, begin each bullet with
 one link listing its own IDs or ranges. Mention prerequisites after the link.
-Remove completed work from those lists. Keep numbering continuous across
-files and leave historical evidence in place.
+Remove completed and rejected work from those lists. Never reuse a rejected
+ID or make open work depend on it. Keep numbering continuous across files
+and leave historical evidence in place.
 
 Run `./tools/test.ps1 PlanCheckerTests`. The checker recognizes direct
 statements like “AIA-11 needs AUDIO-05”, “AUD-02 before TPL-01” and
@@ -89,8 +91,10 @@ move its checks and update every consumer of the extracted capability.
 The repository check also generates `obj/agent/dependencies.md` after
 validation succeeds. It counts only direct Blocked dependents with one
 outstanding ID, then lists the remaining gates for other work. Tasks with
-no remaining ID need review before promotion. Regenerate after edits.
-The last successful report stays in place on validation failure.
+no remaining ID need review before promotion. Record trials and their
+outcomes in the owning plan. A completed evaluation can reject a candidate.
+Require a positive outcome before promoting work that relies on it.
+Regenerate after edits. The last successful report stays in place on validation failure.
 
 ## Definition of done
 

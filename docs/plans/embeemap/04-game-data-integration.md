@@ -2,7 +2,9 @@
 
 [Overview and dependencies](README.md#phase-sequence) · [Previous](03-map-editor.md) · [Next](05-dependencies.md)
 
-Requires phases 2 and 3 for the embedded flow. Test conversion independently.
+Use MAP-11 for conversion and MAP-13 for standalone entity export. The
+embedded flow integrates both results with the session and approved host.
+The weather checks remain optional and do not block the migration check.
 
 - [ ] **MAP-04.01** Inventory fields in EmBeeMap's `projectFile.ts`, `siegeExport.ts` and
   `mbtc.ts` against JediEdit templates. Cover objectives, round messages,

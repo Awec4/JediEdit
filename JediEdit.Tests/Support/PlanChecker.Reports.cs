@@ -8,7 +8,7 @@ internal static partial class PlanChecker
         IReadOnlyDictionary<string, string> documents)
     {
         var byId = tasks.ToDictionary(t => t.Id, StringComparer.Ordinal);
-        var active = tasks.Where(t => t.Status != "Done").OrderBy(t => t.Id, StringComparer.Ordinal).ToArray();
+        var active = tasks.Where(IsOpen).OrderBy(t => t.Id, StringComparer.Ordinal).ToArray();
         var remaining = active.ToDictionary(t => t.Id, t => t.Dependencies
             .Where(id => openSteps.Contains(id) || byId.TryGetValue(id, out var dep) && dep.Status != "Done")
             .Order(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);

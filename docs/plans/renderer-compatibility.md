@@ -11,13 +11,14 @@ See [preview architecture](../preview-architecture.md) and [screen layouts](../u
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| R5 | Proposed | M | R2, S7, P2 | Compare Classic and Vulkan game output. Implement only observed shader and particle differences, with settings documented. Compare matched frames for stage order, glow, alpha and depth. Record identical behaviour where applicable. |
-| CAP-01 | Proposed | M | R3, R4 | Check Rend2 pass order, glow, alpha cutouts and HDR fog against matched game frames. |
-| CAP-02 | Proposed | M | [archived steps 10–13](../archive/model-viewer-plan.md#10-evaluate-and-display-skeletal-poses-05-08-09), [C1–C3](../archive/model-viewer-plan.md#combined-previews) | Check poses against ModView, then grips, blade color and combined effects against game captures. Record platform gaps. |
-| CAP-03 | Proposed | S | — | Expose preview confidence beside the playback controls: game target, actual backend and fallback reason, copyable by the user. Simulate failed initialization and verify that editing and retry remain available. |
+| R5 | Blocked | M | R2, S7, P2, CAP-07 | Compare matched Classic and Vulkan frames with fixed stage order, glow, alpha, depth and particle probes. Record differences or agreement. Only reproduced differences justify follow-up changes. |
+| CAP-01 | Blocked | M | R3, R4, CAP-07 | Match Rend2 game frames against the same fixture. Check pass order, glow, alpha cutouts and HDR fog. Record target, backend and unsupported passes separately. |
+| CAP-02 | Blocked | M | [archived steps 10–13](../archive/model-viewer-plan.md#10-evaluate-and-display-skeletal-poses-05-08-09), [C1–C3](../archive/model-viewer-plan.md#combined-previews), CAP-07 | Compare bind and bent poses with ModView, then grips, blade color and combined effects with game frames. Report missing reference sources by platform. |
+| CAP-03 | Ready | S | — | Show and copy selected game target, actual backend and fallback or failure reason beside playback controls. |
 | CAP-04 | Ready | M | — | Save and restore named local view presets. See [storage checks](#cap-04-local-view-presets). |
 | CAP-05 | Blocked | M | CAP-04, MV-44 | Replay a preset group against a selected revision. Preserve order, report missing inputs per view and flag newly substituted materials or fallback rendering after a rebuild. Compare two runs on the same backend. |
 | CAP-06 | Ready | M | MV-44 | Share offscreen GL capture between tools. See [context checks](#cap-06-offscreen-capture). |
+| CAP-07 | Ready | M | MV-44 | Fix a reproducible comparison scene, camera and measurement procedure for renderer and pose checks. |
 | R6 | Deferred | M | R1 | Prototype a native Vulkan editor backend independently of game targets. Evaluate Avalonia presentation, device selection, shader compilation, depth targets and swapchain lifetime. Render the 02 mesh on supported hosts. Record Windows, Linux and macOS portability requirements, DPI, resize, device loss, licensing and packaging costs. |
 | R7 | Blocked | L | R6, S5 | If viable, implement native Vulkan submission for shared material passes with explicit backend reporting and OpenGL fallback. Compare identical scenes with the game target held fixed. Exercise missing drivers and failed initialization. Document the decision if deferred. |
 
@@ -28,6 +29,33 @@ Keep synthetic regressions runnable without game files. Record manual capture ga
 
 R6–R7 do not block game renderer comparisons. Keep a target labelled
 experimental until there is reference evidence.
+
+### CAP-03 Preview status
+
+[PreviewSession](../../Rendering/PreviewSession.cs) already emits backend and
+failure messages. Pass separate target, backend and reason values to the
+[playback bar](../../Views/PlaybackBar.axaml.cs) instead of parsing that text.
+Keep status keyboard-copyable. Show unavailable while no backend exists.
+
+- [ ] Simulate an initialization exception, a no-frame timeout and context loss.
+  Verify editing remains usable and a successful retry clears the old reason.
+- [ ] Change target on the same backend. Check copied and displayed status
+  agree and a Vulkan target never implies native Vulkan rendering.
+
+### CAP-07 Comparison fixture
+
+Prepare a synthetic two-joint pose and a deterministic material and effect
+scene with an opaque depth marker, alpha cutout, emissive patch and fog ramp.
+Record viewport, camera, lights, frame, seed, target and actual backend in a
+local comparison sheet. Keep game files and reference captures outside git.
+
+- [ ] Reproduce the same scene twice. Reject mismatched settings before
+  comparing. Check stage order and masks exactly, log per-channel deltas
+  for the patch and ramp, and flag joint or grip drift above one screen pixel.
+- [ ] Exercise a deliberate stage reversal, shifted bolt and mismatched frame.
+  For game and ModView comparisons record build and renderer settings, and
+  classify visual differences separately from missing reference evidence.
+  Keep the comparison tasks open until their named references are available.
 
 ### CAP-04 Local view presets
 

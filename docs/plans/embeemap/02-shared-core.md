@@ -2,7 +2,8 @@
 
 [Overview and dependencies](README.md#phase-sequence) · [Previous](01-linked-workflow.md) · [Next](03-map-editor.md)
 
-Start core extraction independently. Only MAP-02.03 needs MAP-01.01 and MAP-01.02. The host trial can run in parallel.
+MAP-09 owns independent extraction and the headless smoke test. Only
+MAP-02.03 needs MAP-01.01 and MAP-01.02. The host trial can run in parallel.
 
 - [ ] **MAP-02.01** Create a core library in `JediEdit.sln`. Exclude its sources from the
   root app's recursive compile glob and reference the library from app and tests.

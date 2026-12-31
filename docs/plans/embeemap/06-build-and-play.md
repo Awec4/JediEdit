@@ -2,7 +2,8 @@
 
 [Overview and dependencies](README.md#phase-sequence) · [Previous](05-dependencies.md) · [Next](07-release.md)
 
-Requires migrated ownership and dependency resolution.
+Use MAP-14 for compilation, MAP-15 for verified packaging and MAP-06 for
+deployment and the play check. Keep the output of each independently testable.
 
 - [ ] **MAP-06.01** Freeze a validated revision after resolving unsaved edits. Export map
   source to staging and run a configured external q3map2 with captured logs,

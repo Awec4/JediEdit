@@ -1,8 +1,9 @@
 # EmBeeMap integration plan
 
-Proposed, Windows first. See the [roadmap](../../ROADMAP.md#embeemap-integration)
-and [workspace design](../../ui-design.md#planned-map-workspace). All seven phases
-are proposed. File names and contracts introduced here are proposals.
+Windows first. See the [roadmap](../../ROADMAP.md#embeemap-integration)
+and [workspace design](../../ui-design.md#planned-map-workspace). Start with
+the linked fixture and independent core extraction. The embedded editor
+remains conditional on the host trial and a maintainer decision.
 
 **First playable milestone.** Open a map project, create a custom character,
 assign it to a team, validate the references, compile the map, build a new
@@ -13,32 +14,75 @@ before making the embedded viewport a release dependency.
 
 ## Phase sequence
 
-MAP-01.01 through MAP-01.04 deliver the linked workflow. Run the host trial
-independently. Each numbered checkbox identifies a task within its phase.
+The seven original phases retain their numbered checkboxes and exit checks.
+The smaller tasks below own the specified steps in the linked files. Check
+each step in one place. A phase consumes the completed work without repeating
+it. Leave optional experiments out of its acceptance decision.
 
-| Phase | Status | Requires |
-| --- | --- | --- |
-| [MAP-01 Linked workflow and feasibility checks](01-linked-workflow.md) | Proposed | Baseline repositories and fixture selection |
-| [MAP-02 Extract the shared .NET core](02-shared-core.md) | Proposed | MAP-01.01 and MAP-01.02 for the project session only |
-| [MAP-03 Host the map editor](03-map-editor.md) | Proposed | MAP-02 and a successful MAP-01.05 host trial |
-| [MAP-04 Unify map and game-data editing](04-game-data-integration.md) | Proposed | MAP-02 and MAP-03 for embedded edits |
-| [MAP-05 Resolve and inspect dependencies](05-dependencies.md) | Proposed | MAP-02 for indexing, MAP-04 for links |
-| [MAP-06 Build, package and play](06-build-and-play.md) | Proposed | MAP-04 and MAP-05 |
-| [MAP-07 Workspace and release](07-release.md) | Proposed | MAP-06 for final acceptance |
+| Phase | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| [MAP-08 Fixture and manifest](01-linked-workflow.md) | Ready | M | — | MAP-01.01–02. Record both baselines and validate a relocatable project fixture. |
+| [MAP-01 Linked workflow](01-linked-workflow.md) | Blocked | M | MAP-08 | MAP-01.03–04. Relocate, rebuild and play one project with its custom class through linked apps. |
+| [MAP-09 Independent core](02-shared-core.md) | Ready | M | — | MAP-02.01–02 and the headless checks in MAP-02.05. Exercise parser and services outside Avalonia. |
+| [MAP-02 Project session](02-shared-core.md) | Blocked | M | MAP-08, MAP-09 | MAP-02.03–04. Check revision conflicts, project overrides and loose-file ordering. |
+| [MAP-10 Host trial](01-linked-workflow.md) | Blocked | M | MAP-01.01 | MAP-01.05. Compare the same fixture with standalone. Record measurements and a recommendation even if the host fails. |
+| [MAP-03 Host the map editor](03-map-editor.md) | Blocked | M | MAP-02, MAP-10, pending embedding approval | Require a successful trial and a recorded host choice. Verify the offline bridge and recovery through the phase exit check. |
+| [MAP-11 Standalone conversion](04-game-data-integration.md) | Blocked | M | MAP-08 | MAP-04.01–02 and standalone checks in MAP-04.05. Verify two migrations and cancellation in a new directory. |
+| [MAP-12 Dependency index](05-dependencies.md) | Blocked | M | MAP-02 | MAP-05.01–02. Check cycles, missing targets and source provenance without the viewport. |
+| [MAP-13 Entity export](04-game-data-integration.md) | Blocked | S | ASSET-41, ENT-01 | MAP-04.12. Export and reopen an entity lump in a new document. Refuse a corrupt lump. |
+| [MAP-04 Embedded edits](04-game-data-integration.md) | Blocked | M | MAP-02, MAP-03, MAP-11, MAP-13 | Connect authoritative documents and entities. Reject conflicting edits and pass the integrated migration and export checks. |
+| [MAP-05 Dependency navigation](05-dependencies.md) | Blocked | M | MAP-12, MAP-04 | MAP-05.03–04. Repair a class and a texture and observe refreshed package selection. |
+| [MAP-14 Compile a saved revision](06-build-and-play.md) | Blocked | M | MAP-04, MAP-05 | MAP-06.01. Freeze inputs, run the configured compiler and reject stale results on cancellation or source change. |
+| [MAP-15 Package review](06-build-and-play.md) | Blocked | M | MAP-14 | MAP-06.02–04. Verify paths and payloads against an expected manifest before publishing a new archive. |
+| [MAP-06 Deploy and play](06-build-and-play.md) | Blocked | M | MAP-15 | MAP-06.05. Play both teams and exercise safe removal and failed launch. |
+| [MAP-07 Workspace and release](07-release.md) | Blocked | M | MAP-06 | Verify a fresh offline installation and separate text-only use without optional tooling. |
+
+### MAP-08 Fixture and manifest
+
+Planning references are JediEdit `367f270` and EmBeeMap `125d553`. Record
+the actual tested revisions, licenses and commands in MAP-01.01. Create a
+small original two-team fixture with a custom class, stock class reference,
+NPC and texture. Never redistribute installed assets. Use manifest version 1
+with project-relative paths and local tool settings. Test relocation, an
+escaping path and an unknown version. Skip writes on either error.
+
+### MAP-09 Independent core
+
+Follow [core extraction](02-shared-core.md) in order. First move the parser
+and profile types, then inject template roots and file access into validation
+and save planning. Run the console smoke test without initializing Avalonia.
+Check the existing solution, Windows-1252 initialization, mixed line endings,
+unknown tokens, failed validation and winner ties. No map session is needed.
+
+### Host decision
+
+Use one scene and the same machine for three cold starts and a repeatable
+60-second navigation pass in each host. Record median startup, 95th percentile
+frame time, peak memory and all input and recovery checks in MAP-01.05.
+Any lost edit, escaped bridge operation, broken pointer capture or unrecoverable
+crash rules out that host. Present the measurements and packaging cost to the
+maintainer. Keep linked mode by default until embedding is approved. A failed
+trial does not prevent MAP-01 acceptance.
 
 ```mermaid
 flowchart TD
-    A["MAP-01 Fixture and manifest"] --> B["Linked build and play"]
+    A["MAP-08 Fixture and manifest"] --> B["MAP-01 Linked play"]
     A --> C["MAP-02 Project session"]
-    K["Independent core extraction"] --> C
-    D["MAP-01.05 host approved"] --> E["MAP-03 Embedded editor"]
+    K["MAP-09 Independent core"] --> C
+    T["MAP-01.01 Fixture"] --> D["MAP-10 Host trial"]
+    D -->|Approved| E["MAP-03 Embedded editor"]
     C --> E
-    C --> F["MAP-05 Start indexing"]
-    E --> G["MAP-04 Integrated editing"]
-    G --> H["MAP-05 Complete map links"]
+    C --> F["MAP-12 Dependency index"]
+    A --> M["MAP-11 Conversion"]
+    M --> G["MAP-04 Integrated editing"]
+    E --> G
+    X["MAP-13 Entity export"] --> G
+    G --> H["MAP-05 Navigation"]
     F --> H
-    H --> I["MAP-06 Package and play"]
-    I --> J["MAP-07 Release"]
+    H --> I["MAP-14 Compile"]
+    I --> P["MAP-15 Package"]
+    P --> L["MAP-06 Deploy and play"]
+    L --> J["MAP-07 Release"]
 ```
 
 ## Architecture and ownership

@@ -207,7 +207,7 @@ the renderer. Inspection must not draw fresh random values or change the
 | MV-36 | Blocked | M | MV-35 | Add an adjustable wall and sloped plane to the floor test. Use the nearest valid hit consistently for traces, bounce, decals and impact children. Check a grazing hit, competing planes and unchanged floor-only results. |
 | MV-37 | Blocked | M | MV-15, MV-29 | Attach a selected effect to any animated bolt or tag and preview bursts or continuous emission. Distinguish particles left in world space from those following the emitter. Test a moving hand, a missing bolt, rewind and detach alongside existing weapon tests. |
 | MV-38 | Blocked | M | ASSET-11, MV-29 | Reuse the [asset audio player](audio-support.md#asset-11-inspector-playback) for opt-in sound events. Show markers while muted. Test deterministic selection, no retrigger on seek, bounded simultaneous voices and silence on pause, hide or profile change. |
-| MV-39 | Proposed | M | MV-35 | Evaluate wind and paper motion against measured trajectories before selecting a simulation step. Require reproducible scrubbing across playback rates and clearly label any approximation. |
+| MV-39 | Blocked | M | MV-35 | Record reference trajectories for one wind-driven and one tumbling paper particle. Compare fixed simulation steps at 60 and 120 Hz against sampled positions and angles. Retain the cheaper step within one projected pixel at the reference view. Label approximations and require identical seeded scrubs across rates. |
 
 ## Shader inspection
 
@@ -227,7 +227,7 @@ inspection. Preserve the real preceding passes when explaining a composite.
 | MV-40 | Blocked | M | MV-30 | Inspect RGB, alpha and individual channels of the selected stage input. Decode normal, roughness, metalness and occlusion using the active Rend2 packing. Test distinct channel values in ORM and RMO, animated frames, inferred maps and a neutral fallback. |
 | MV-41 | Blocked | M | MV-30 | Overlay a numbered UV grid and show base versus transformed coordinates at a picked point. Freeze time or step animated maps. Test scroll, rotation, scale, clamp and repeat outside 0–1 on a plane and a model seam. Flag unsupported coordinate sources. |
 | MV-42 | Blocked | M | MV-33, MV-30 | Apply the shader being edited to selected surfaces of a posed model. Preserve other skin assignments and hidden surfaces. Test a moving character, unsaved stage edits, changing LOD and clearing the override without writing a skin or model. |
-| MV-43 | Proposed | M | MV-30 | Evaluate a synthetic lightmap and vertex-colour test mesh for map materials. Decide how to label generated inputs and isolate them from real assets. Compare a known gradient with the current white fallback and document which map effects remain unsupported. |
+| MV-43 | Blocked | M | MV-30 | Offer a preview-only gradient lightmap and a vertex-color test mesh behind an explicit synthetic-input toggle. Compare known corners and stage order against the white fallback. Disable to restore the original frame. Never insert generated inputs into the asset resolver. Document unsupported map effects. |
 
 ### Cross-preview checks
 

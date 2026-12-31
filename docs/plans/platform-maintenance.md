@@ -14,15 +14,42 @@ Keep the dependency migration separate from optional UI changes.
 | PLAT-03 | Deferred | M | — | Test themed controls for keyboard focus, contrast and layout across supported scales. |
 | PLAT-04 | Done | S | — | Check links, task IDs and dependencies in these plans. See [details](#plat-04-plan-checker). |
 | PLAT-05 | Done | M | — | Run the suite on Linux and offer a run without game files. See [details](#plat-05-test-environments). |
-| PLAT-06 | Proposed | S | PLAT-01, PLAT-05 | Record hosted CI run links, SDK, OS, test discovery and outcomes for the migrated suite. Investigate skipped or missing tests against local results. |
-| PLAT-07 | Proposed | M | EDIT-02, EDIT-04, EDIT-05, EDIT-06 | Verify live screen-reader announcements for navigation, selection, sorting, errors and focus return. Record reader, OS, steps and observed speech including a keyboard-only retry. |
-| PLAT-08 | Proposed | M | MV-23, MV-44 | Verify Linux and macOS offscreen capture and native clipboard separately. Record backend, display server, driver and unsupported paths. Compare pose, alpha and orientation with a synthetic fixture and test unavailable GL. Repeat for CAP-06 when available. |
+| PLAT-06 | Ready | S | PLAT-01, PLAT-05 | Reconcile migrated suite discovery and results with hosted Windows and Linux jobs at the same revision. |
+| PLAT-07 | Ready | M | EDIT-02, EDIT-04, EDIT-05, EDIT-06 | Check navigation and focus announcements with Windows Narrator and record actual speech. |
+| PLAT-08 | Blocked | M | MV-23, MV-44, pending Linux and macOS graphics sessions | Verify offscreen capture and native clipboard separately on each host. Record unsupported paths and missing environments. |
 
 - **Avalonia DevTools** — `Avalonia.Diagnostics` was removed in Avalonia 12. The
   paid `AvaloniaUI.DiagnosticsSupport` package is optional and not currently used.
 - **Theme chrome** — the [editor theme plan](../archive/editor-themes.md) records per-theme
   styling and checks for changed controls. PLAT-03 retains the broader audit
   across scales, including controls unaffected by those changes.
+
+### PLAT-06 Hosted test discovery
+
+Use the [CI workflow](../../.github/workflows/ci.yml) and the
+[run records](../../tools/README.md#verification-history). Match revision,
+configuration, selection, SDK and OS before comparing totals and test names.
+Link one hosted run per job in the [ledger](../verification.md). Explain
+corpus skips separately. Investigate a missing test even when CI is green.
+If artifacts or logs are unavailable, leave that check open.
+
+### PLAT-07 Live screen reader
+
+Use Narrator on Windows with a synthetic two-entry profile, a repeated
+reference and an invalid value. Navigate by keyboard from the grid to Raw,
+sort, select a different row, trigger validation and close a dialog. Record
+reader and OS versions, expected and observed speech for name, state and
+error, and where focus returns. Repeat a missed announcement using keyboard
+only. Keep headless assertions separate from the live result.
+
+### PLAT-08 Platform graphics checks
+
+Use the [two-joint capture](renderer-compatibility.md#cap-06-offscreen-capture)
+and an asymmetric alpha corner. Check PNG orientation, pose and transparency,
+then paste into a native application on each host. Test unavailable GL and
+record driver, display server, backend, success or precise limitation per
+operation. Repeat after context extraction when available. Preserve the
+existing Windows clipboard follow-up as a separate observation.
 
 ### PLAT-01 xUnit v3
 
@@ -109,6 +136,15 @@ ranked MV-01 first with six direct dependents across 288 task rows.
 These local runs leave hosted verification open under PLAT-06. Compare the
 Windows and Linux [run records](../../tools/README.md#verification-history)
 for the same commit and check the skip counts before closing it.
+
+The planning pass on a modified checkout based on `367f270` retained all
+80 proposal IDs. Of those, 20 became Ready, 59 became Blocked and EDIT-14
+was rejected. The 58 additional tasks include seven Ready steps. The checker
+counts rejected IDs separately, excludes them from active work and rejects
+open dependencies on them. The [roadmap](../ROADMAP.md) reconciled with
+52 Ready tasks across 392 rows. On Windows 10 x64 with SDK 10.0.405, all
+35 plan tests and the full Debug suite of 2,529 tests passed with zero skips.
+These local results leave hosted and live platform checks open.
 
 ### PLAT-05 Test environments
 

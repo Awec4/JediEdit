@@ -2,7 +2,8 @@
 
 [Overview and dependencies](README.md#phase-sequence) · [Previous](04-game-data-integration.md) · [Next](06-build-and-play.md)
 
-Start indexing after phase 2. Complete map links after phase 4.
+MAP-12 owns the index and traversal below. MAP-05 connects incremental
+refresh and navigation to the embedded edits from phase 4.
 
 - [ ] **MAP-05.01** Extend `MapLink` and `AssetIndex` with forward and reverse edges carrying
   source field or entity, target path, resolved origin and required/optional

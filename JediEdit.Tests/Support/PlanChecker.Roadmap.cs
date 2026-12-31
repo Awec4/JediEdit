@@ -115,7 +115,7 @@ internal static partial class PlanChecker
         }
 
         foreach (var task in tasks.Values)
-            if (task.Status != "Done" && !listed.Contains(task.Id))
+            if (IsOpen(task) && !listed.Contains(task.Id))
                 problems.Add($"Missing {task.Status} task {task.Id} in {Roadmap}");
 
         int ready = tasks.Values.Count(t => t.Status == "Ready");

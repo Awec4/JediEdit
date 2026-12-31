@@ -20,8 +20,9 @@
   startup, frame times and memory against standalone on the same scene.
   Test GPU rendering, pointer capture, keyboard focus, DPI, resize, menus,
   tab suspension and recovery after a renderer crash. Record a separate
-  embed or retain-linked decision. Only an approved host unlocks MAP-03.
+  embed or retain-linked decision. MAP-10 records the trial. Only an approved host unlocks MAP-03.
 
 **Exit check.** Reopen the project from a different folder, rebuild and
-play the fixture. Record measurements and decide whether to embed, change
-host or retain linked mode. A failed viewport trial must leave linked mode usable.
+play the fixture. Verify the custom class spawns on the expected team.
+The [host trial](README.md#host-decision) has a separate decision and exit.
+A failed or incomplete viewport trial must leave linked mode usable.

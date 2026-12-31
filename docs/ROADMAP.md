@@ -3,7 +3,7 @@
 Use the [plan index](plans/README.md) for task status, acceptance checks,
 [shared safeguards](plans/README.md#definition-of-done) and the
 [reconciliation baseline](plans/README.md#reconciliation-baseline).
-Completed tasks are cleared out below; their records stay in the owning
+Completed and rejected tasks leave this queue. Their records stay in the owning
 plans and [evidence and history](plans/README.md#evidence-and-history).
 Independent tasks can proceed in parallel.
 
@@ -13,10 +13,23 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 25 Ready tasks are listed here. Their prerequisites are satisfied.
+All 52 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
+For a focused editor change, start with [exact field navigation](plans/editor-improvements.md#edit-20-exact-reference-field).
+For shared infrastructure, start with [asset references](plans/asset-authoring.md#asset-42-literal-asset-occurrences),
+[staged history](plans/asset-authoring.md#asset-43-staged-asset-history) or
+[the model tree](plans/model-viewer-enhancements.md#mv-01-model-tree).
+The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
+See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
+
 ### Editor improvements
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [EDIT-15](plans/editor-improvements.md#edit-15-batch-presets) | M | Preview, apply and undo a preset across selected entries as one batch. |
+| [EDIT-19](plans/editor-improvements.md#edit-19-profile-field-search) | M | Search field names and values across dirty, winning and shadowed files. |
+| [EDIT-20](plans/editor-improvements.md#edit-20-exact-reference-field) | M | Jump from a reference to its exact form control with a Raw fallback. |
 
 [Reference navigation](plans/editor-improvements.md#edit-13-reference-occurrences) is complete.
 The [class randomizer](plans/editor-improvements.md#edit-11-randomizer),
@@ -76,12 +89,39 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [ASSET-19](plans/asset-authoring.md#asset-19-file-measurements) | M | Measure file sizes and GLM and MD3 vertex and triangle counts. |
 | [ASSET-32](plans/asset-authoring.md#asset-32-scan-resilience-and-coverage-reporting) | M | Report unused scan coverage, recover from unreadable inputs and retry failures. |
 | [ASSET-41](plans/asset-authoring.md#asset-41-bsp-entity-lump-reader) | S | Read a bounded BSP entity lump for the siege picker and export. |
+| [ASSET-42](plans/asset-authoring.md#asset-42-literal-asset-occurrences) | S | Track exact literal asset references, winners and coverage gaps. |
+| [ASSET-43](plans/asset-authoring.md#asset-43-staged-asset-history) | M | Undo and redo staged asset changes independently per source. |
+
+### Asset formats and tools
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [ASSET-45](plans/asset-authoring.md#asset-45-swgl-player-definitions) | M | Edit SWGL player definition fields and resolve their references. |
+| [ASSET-46](plans/asset-authoring.md#asset-46-configuration-dispatch) | M | Dispatch modeldata.cfg by profile and filename. |
+| [ASSET-47](plans/asset-authoring.md#asset-47-arena-maps) | M | Edit one map declaration in a multi-block .arena. |
+| [ASSET-49](plans/asset-authoring.md#asset-49-animation-ranges) | M | Edit animation ranges, loop counts and rates in place. |
+| [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
+| [ASSET-52](plans/asset-authoring.md#asset-52-script-source) | M | Edit ICARUS source with location diagnostics. |
+| [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) | M | Check font metrics against a texture atlas. |
+| [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) | S | Check cinematic headers against profile evidence. |
+| [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) | M | Preview a map build recipe and reject stale output. |
+| [ASSET-68](plans/asset-authoring.md#asset-68-camera-motion-interchange) | M | Round-trip a ROFF camera path with verified axes and timing. |
 
 ### Map files
 
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [ENT-01](plans/embeemap/04-game-data-integration.md#ent-01-standalone-entity-form) | M | Add ent.json with unknown-key preservation and reference tests independently of the embedded editor. |
+| [MAP-08](plans/embeemap/README.md#map-08-fixture-and-manifest) | M | Create a relocatable two-team fixture and validate the versioned manifest. |
+| [MAP-09](plans/embeemap/README.md#map-09-independent-core) | M | Extract and test the parser and core services without the map host. |
+
+### Audio support
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [AUDIO-17](plans/audio-support.md#audio-17-playback-trial) | M | Trial playback and native deployment on Windows and Linux. |
+| [AUDIO-18](plans/audio-support.md#audio-18-decoder-trial) | S | Measure WAV and MP3 decoding without an audio device. |
+| [AUDIO-19](plans/audio-support.md#audio-19-encoder-trial) | S | Check encoder licensing, destination presets and failure handling. |
 
 ### Optional AI audio plugin
 
@@ -112,12 +152,22 @@ in the [preview](user-guide.md#3d-preview) and the [screenshot tool](../tools/RE
 | [MV-30](plans/model-viewer-enhancements.md#mv-30-stage-inspection) | M | Inspect the composite through a shader stage or mute individual passes. |
 | [MV-50](plans/model-viewer-enhancements.md#mv-50-binary-validation) | M | Validate a GLM and its animation before rendering or exporting, with actionable diagnostics for bad offsets. |
 
+### Player model workflow
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [ASSET-39](plans/player-model-workflow.md#asset-39-embedded-mesh-inspection) | M | Inspect a bounded, embedded skinned GLB against a two-joint fixture. |
+| [MV-71](plans/player-model-workflow.md#mv-71-skin-portraits) | S | Export a cropped skin portrait from the current textured preview. |
+| [MV-81](plans/player-model-workflow.md#mv-81-run-note-validation) | S | Validate player run notes and evidence by build and integration mode. |
+
 ### Renderer and capture
 
 | Task | Size | Outcome |
 | --- | --- | --- |
+| [CAP-03](plans/renderer-compatibility.md#cap-03-preview-status) | S | Show and copy the game target, actual backend and fallback reason. |
 | [CAP-04](plans/renderer-compatibility.md#cap-04-local-view-presets) | M | Save named local views without changing game files. |
 | [CAP-06](plans/renderer-compatibility.md#cap-06-offscreen-capture) | M | Extract a shared offscreen context for textured capture. |
+| [CAP-07](plans/renderer-compatibility.md#cap-07-comparison-fixture) | M | Prepare repeatable reference scenes for game, renderer and pose checks. |
 
 ### Editor appearance
 
@@ -129,11 +179,31 @@ remain a prototype. PLAT-03 tracks native checks. Generation filters belong to E
 
 ### Platform and maintenance
 
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [PLAT-06](plans/platform-maintenance.md#plat-06-hosted-test-discovery) | S | Compare hosted Windows and Linux test discovery with matching local runs. |
+| [PLAT-07](plans/platform-maintenance.md#plat-07-live-screen-reader) | M | Record live Narrator speech, errors and focus return on Windows. |
+
 Waves 0–2 are complete. The [audit follow-ups](plans/platform-maintenance.md#audit-follow-ups)
 record the results for AUD-01 through AUD-23. Wave 2 delivered the
 [field reference](user-guide.md#form-tab), [save table](user-guide.md#unsaved-changes-and-saving),
 [conflict search](user-guide.md#conflict-search), [pinned winners](user-guide.md#pinned-winners)
 and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
+
+## Decisions and external checks
+
+The editor and the linked map workflow can proceed without these choices.
+
+- **Managed AI installation.** The first release uses a manually configured local
+  runtime. Before [AIA-15](plans/ai-audio.md#optional-extensions), decide whether
+  JediEdit should also download and manage runtimes and models. Keep this off
+  unless the distribution source and terms are approved.
+- **Embedded map editor.** Keep linked mode as the default. Review the
+  [host trial](plans/embeemap/README.md#host-decision) measurements before
+  approving an embedded host for MAP-03.
+- **Evidence.** Record actual device, host, game and renderer results separately
+  in the [ledger](verification.md). A trial can rule out a candidate. Recheck
+  the recorded outcome before starting an integration.
 
 ## Not ready yet
 
@@ -146,8 +216,8 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 - [MV-03–09, MV-11–22, MV-24–26](plans/model-viewer-enhancements.md#delivery-order) extend inspection, animation, equipment and scenes.
 - [MV-31–33](plans/model-viewer-enhancements.md#shared-preview-tools) add capture, comparison and picking.
 - [MV-34–38](plans/model-viewer-enhancements.md#effect-inspection) extend the timeline. MV-38 needs MV-29 and ASSET-11.
-- [AUDIO-01, AUDIO-02, AUDIO-04–05, AUDIO-15](plans/audio-support.md#inspection-and-comparison) separate waveform analysis on AUDIO-14 from playback on ASSET-11.
-- [AIA-02, AIA-04–06, AIA-08–11](plans/ai-audio.md#first-integrated-release) depend on benchmark and worker decisions. Candidate review uses ASSET-11, AUDIO-03 and AUDIO-04. AIA-11 needs AUDIO-05 for sets.
+- [ASSET-11, AUDIO-01–16, AUDIO-20–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, references, packs and timed events. Start with the three independent backend trials.
+- [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
 - [MV-40–42](plans/model-viewer-enhancements.md#shader-inspection) build on stage inspection and picking.
 - [CAP-05](plans/renderer-compatibility.md#game-renderer-compatibility) replays CAP-04 presets using MV-44.
 - [MV-45–49, MV-51](plans/model-viewer-enhancements.md#player-model-checks) cover pose batches, UVs, weights, bolts, packages and revision comparisons. MV-45 and MV-51 need CAP-05.
@@ -156,23 +226,21 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 - [MV-72–75, MV-77](plans/player-model-workflow.md#automation-and-package-review) cover MCP capture after CAP-06, inspection, pose batches, JSON diagnostics and verified packaging.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
+- [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
+- [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
+- [ASSET-12, ASSET-44](plans/asset-authoring.md#split-off-asset-work) extend literal occurrence tracking to reviewed renames and skin changes.
+- [ASSET-14, ASSET-57–58](plans/asset-authoring.md#player-model-authoring) stage positions, surface attributes and weights with validation and undo.
+- [ASSET-48, ASSET-50, ASSET-53, ASSET-59–67, ASSET-69–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [MV-39, MV-43](plans/model-viewer-enhancements.md#effect-inspection) compare particle motion and synthetic lighting after the corresponding inspection tools.
+- [MV-53, MV-55, MV-82–83](plans/player-model-workflow.md#model-interchange) cover alignment, local glTF resources and reduction trials before LOD publication.
+- [MV-62, MV-69, MV-76, MV-78–80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend posed checks, textures, reload, sequences and class previews.
+- [R5, CAP-01–02](plans/renderer-compatibility.md#game-renderer-compatibility) compare the CAP-07 scene with matched game and ModView captures.
+- [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.
+- [MAP-01–07, MAP-10–15](plans/embeemap/README.md#phase-sequence) cover linked play, hosting, sessions, conversion, indexing, export, packaging and release.
 
 ### Proposed
 
-- [MV-39, MV-43](plans/model-viewer-enhancements.md#effect-inspection) explore wind, paper and synthetic lighting.
-- [MENU-02–12](plans/menu-hud-editor.md#delivery-sequence) cover HUD movement with MENU-12 history, MENU-07 reopen checks and MENU-11 creation.
-- [TPL-02–05](plans/template-editing.md#overlay-loading-and-editing) cover enums, reload, editing and recoverable migrations.
-- [EDIT-14–15, EDIT-19–20](plans/editor-improvements.md#authoring-workflows) cover weapon imports, multi-entry presets, cross-file search and exact field navigation.
-- [ASSET-11, AUDIO-03, AUDIO-06–14, AUDIO-16](plans/audio-support.md#delivery-order) cover playback, decoding, conversion, search, audits, editing and contextual sound.
-- [AIA-03, AIA-07, AIA-12–14](plans/ai-audio.md#optional-extensions) extend installation, voices, packs, editing and providers.
-- [ASSET-12, ASSET-42–44](plans/asset-authoring.md#split-off-asset-work) cover occurrence identity, rename review, staged undo and skin references.
-- [ASSET-45–56](plans/asset-authoring.md#additional-authoring-work) cover configuration, motion, scripts, media and compiled assets.
-- [ASSET-14](plans/asset-authoring.md#player-model-authoring) needs mesh selection and LOD rules.
-- [ASSET-39, MV-53, MV-55](plans/player-model-workflow.md#model-interchange) need import limits, alignment rules and reduction tolerances.
-- [MV-62, MV-69, MV-71, MV-76, MV-78–81](plans/player-model-workflow.md) cover clipping, variants, portraits, reload, motion capture, class previews, gameplay bounds and playtesting.
-- [R5, CAP-01–03](plans/renderer-compatibility.md#game-renderer-compatibility) compare game targets and explain backend confidence.
-- [PLAT-06–08](plans/platform-maintenance.md#platform-decisions) track hosted CI, live screen readers and non-Windows capture evidence.
-- [MAP-01–07](plans/embeemap/README.md#phase-sequence) cover linked and embedded map workflows.
+No tasks are currently marked Proposed.
 
 ### Deferred
 
@@ -182,11 +250,11 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 ## EmBeeMap integration
 
-All seven integration phases are Proposed. ENT-01 is independent of them.
-Start with the [linked workflow](plans/embeemap/01-linked-workflow.md).
-Build a map with a custom character and team, package it and verify the spawn.
-Use the [phase sequence](plans/embeemap/README.md#phase-sequence) to decide
-whether to embed the editor. The [entity form](plans/embeemap/04-game-data-integration.md#map-entity-and-weather-files)
-can proceed separately as ENT-01. ASSET-41 supplies BSP data for ASSET-07.
+Start the [fixture](plans/embeemap/README.md#map-08-fixture-and-manifest)
+and [core extraction](plans/embeemap/README.md#map-09-independent-core)
+independently. Use the [linked workflow](plans/embeemap/01-linked-workflow.md)
+to build a map, package a custom class and verify the spawn. Embedded work
+depends on the host decision. The [entity form](plans/embeemap/04-game-data-integration.md#ent-01-standalone-entity-form)
+remains independent. ASSET-41 supplies BSP data for both ASSET-07 and MAP-13.
 
 See [evidence and history](plans/README.md#evidence-and-history) for completed work.
