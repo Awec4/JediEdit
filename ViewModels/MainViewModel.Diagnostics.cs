@@ -270,7 +270,7 @@ public sealed partial class MainViewModel
     }
 
     private sealed record FieldCandidate(
-        object Tab, FieldViewModel Field, FaBlockToken? ScopeBlock, string? ScopeBlockKey);
+        IFormTab Tab, FieldViewModel Field, FaBlockToken? ScopeBlock, string? ScopeBlockKey);
 
     /// <summary>Finds the visible form field an issue refers to, or null when
     /// there is none, it is hidden, or it does not show the exact occurrence

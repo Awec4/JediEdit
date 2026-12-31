@@ -11,7 +11,7 @@ public enum ShortcutAction
 {
     None, ShowShortcuts, ShowGlossary, OpenFiles, OpenFolder, Save, Filter, NextPane, PreviousPane,
     FormTab, RawTab, PreviewTab, DiagnosticsTab, DuplicatesTab, ReferencesTab, ReturnToDiagnostics,
-    Undo, Redo, FieldNotes
+    Undo, Redo, FieldNotes, FindSection
 }
 
 /// <summary>One row of the keyboard list. Rows with an action are app-wide shortcuts;
@@ -65,6 +65,7 @@ public static class Shortcuts
         new(General, "Ctrl+Z", "Undo the last edit (a focused text box keeps its own undo first)", ShortcutAction.Undo, Key.Z, KeyModifiers.Control),
         new(General, "Ctrl+Y", "Redo the last undone edit (a focused text box keeps its own redo first)", ShortcutAction.Redo, Key.Y, KeyModifiers.Control),
         new(Move, "Ctrl+F", "Filter the file list by name", ShortcutAction.Filter, Key.F, KeyModifiers.Control),
+        new(Move, "Ctrl+J", "Find a section or field in the open form", ShortcutAction.FindSection, Key.J, KeyModifiers.Control),
         new(Move, "F6", "Next pane: toolbar, file list, editor", ShortcutAction.NextPane, Key.F6),
         new(Move, "Shift+F6", "Previous pane", ShortcutAction.PreviousPane, Key.F6, KeyModifiers.Shift),
         new(Move, "Tab / Shift+Tab", "Next or previous control"),

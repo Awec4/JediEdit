@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -10,7 +11,7 @@ using ReactiveUI.Primitives;
 namespace JediEdit.ViewModels;
 
 
-public sealed class FormSectionViewModel : ViewModelBase
+public sealed class FormSectionViewModel : ViewModelBase, IFormTab
 {
     public FormSectionViewModel(string title)
     {
@@ -56,6 +57,7 @@ public sealed class FormSectionViewModel : ViewModelBase
     public SkillTableViewModel? Skills { get; internal set; }
 
     public ObservableCollection<FieldViewModel> Fields { get; }
+    public IEnumerable<FieldViewModel> TabFields => Fields;
 
     public ObservableCollection<FormRelatedFileViewModel> RelatedFiles { get; }
 

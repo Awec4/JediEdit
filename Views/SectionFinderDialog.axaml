@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.SectionFinderDialog"
+        Icon="/Assets/jedi-logo.ico" Title="Find section"
+        Width="480" Height="400" MinWidth="280" MinHeight="200"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="14" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+    <TextBox Name="Search" PlaceholderText="Section, field label or key"
+             AutomationProperties.Name="Section, field label or key" />
+    <ListBox Grid.Row="1" Name="Results" AutomationProperties.Name="Sections and fields"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:SectionMatch">
+          <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+          <Setter Property="IsEnabled" Value="{Binding Available}" />
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SectionMatch">
+          <StackPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Details}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Grid.Row="1" Name="Empty" Text="No matches" Margin="12" IsHitTestVisible="False" />
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Go" Content="Go to" IsDefault="True" />
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+    </StackPanel>
+  </Grid>
+</Window>

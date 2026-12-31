@@ -8,7 +8,7 @@ using ReactiveUI.Primitives;
 namespace JediEdit.ViewModels;
 
 /// <summary>Grid of class/subclass icon previews built from the class list.</summary>
-public sealed class FormPreviewViewModel : ViewModelBase
+public sealed class FormPreviewViewModel : ViewModelBase, IFormTab
 {
     private readonly ClassIconResolver _resolver;
     private readonly Func<string, Task>? _openClass;

@@ -818,6 +818,13 @@ lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 `ForceInfo0`, …; `.siege` team blocks also contain their own nested `Objective1..N`
 instance lists). Fields labeled **(Deprecated)** are old keys that the game no longer
 reads. Existing lines are kept, and the description names a replacement if there is one.
+Choose **Find section** (Ctrl+J, Cmd+J on macOS) to see edited, invalid and
+hidden field counts for each section, including nested blocks. Type a section
+title, field label or key to narrow the list. Hidden fields and sections with
+no visible content are marked unavailable. A section with related files stays
+available. Press **Down** to reach the results. Press **Enter** or double-click a result. Field results
+move focus to the editor. **Esc** returns to the previous control.
+
 Field editors depend on the field type:
 
 | Field type | Editor |
@@ -1103,8 +1110,8 @@ and through the team→class chain for `.mbch`/`.scl` files. These links include
   The header says **Unsaved changes** or **No unsaved changes** for the whole
   file, even after reopening the form. Saving a copy leaves the original's
   changes pending. The form header also shows **Validation errors** or
-  **Warnings** badges, the byte count, and the active section tabs wrap so every
-  section remains visible. In a small window, forms with many sections show a **Section**
+  **Warnings** badges and the byte count. Section tabs wrap and scroll to keep
+  the selection in view. In a small window, forms with many sections show a **Section**
   list instead.
 - `.mbch` classes get a warning when an ability such as `MB_ATT_BARGE` or
   `MB_ATT_SELFEXPLODE` has no class special binding. Set one of `special1`–`special4`

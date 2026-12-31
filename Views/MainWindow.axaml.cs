@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -72,6 +73,10 @@ public partial class MainWindow : Window
             case ShortcutAction.Undo: if (!IsTextBoxFocused()) vm.Undo(); break;
             case ShortcutAction.Redo: if (!IsTextBoxFocused()) vm.Redo(); break;
             case ShortcutAction.Filter: await Main.FocusFilterAsync(); break;
+            case ShortcutAction.FindSection:
+                if (Main.GetVisualDescendants().OfType<EntryFormPane>().FirstOrDefault(p => p.IsEffectivelyVisible) is { } pane)
+                    await pane.FindSectionAsync();
+                break;
             case ShortcutAction.NextPane: MovePane(1); break;
             case ShortcutAction.PreviousPane: MovePane(-1); break;
             case ShortcutAction.ReturnToDiagnostics: Main.ReturnToDiagnostics(); break;

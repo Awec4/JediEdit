@@ -252,11 +252,19 @@ public class ConditionalFieldTests : TempFolderTests
         var custom = form.Sections.Single(s => s.Title == "Custom");
 
         Assert.Equal(["Gate"], VisibleTitles(form));
-        Assert.Equal(["Gate", "Custom"], form.AllTabs.Select(t =>
-            t.GetType().GetProperty("Title")!.GetValue(t) as string ?? "").ToArray());
+        Assert.Equal(["Gate", "Custom"], form.AllTabs.Select(t => t.Title));
+        var unavailable = Assert.Single(form.FindSections("custom"), m => m.Tab == custom && m.Field == null);
+        Assert.False(unavailable.Available);
+        Assert.Contains("all fields hidden", unavailable.Details);
+        Assert.Contains("1 hidden", unavailable.Details);
+        Assert.False(Assert.Single(form.FindSections("mb points")).Available);
 
         gate.Value = "1";
         Assert.Equal(["Gate", "Custom"], VisibleTitles(form));
+
+        Assert.Same(custom.Fields.Single(), Assert.Single(form.FindSections("MBPOINTS")).Field);
+        Assert.Contains("1 edited", Assert.Single(form.FindSections("Gate")).Details);
+        Assert.Contains("0 hidden", Assert.Single(form.FindSections(""), m => m.Tab == custom).Details);
 
         // Hiding the selected tab moves selection to the remaining tab.
         form.SelectedTab = custom;
@@ -359,6 +367,7 @@ public class ConditionalFieldTests : TempFolderTests
         var identity = form.Sections.Single(s => s.Title == "Identity");
         Assert.False(identity.Fields.Single().IsVisible);
         Assert.True(identity.HasRelatedFiles);
+        Assert.True(Assert.Single(form.FindSections("Identity")).Available);
         Assert.Contains("Identity", VisibleTitles(form));
     }
 

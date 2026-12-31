@@ -210,6 +210,20 @@ public class SiegeEditorTests : TempFolderTests
     }
 
     [Fact]
+    public void SectionFinder_CountsNestedObjectiveEditsAndErrors()
+    {
+        var profile = LoadText(Write("search.siege", SampleSiege));
+        var form = BuildForm(profile, profile.Files.Single());
+        var teams = form.BlockLists.Single(b => b.BlockName == "Team");
+        var objective = teams.Instances[0].BlockLists.Single(b => b.BlockName == "Objective").Instances.Single();
+        var target = objective.Fields.Single(f => f.Key == "target");
+        target.Value = "renamed";
+        target.Error = "Unknown target";
+        Assert.Contains("1 edited, 1 invalid", Assert.Single(form.FindSections(""), m => m.Tab == teams).Details);
+        Assert.Same(teams, Assert.Single(form.FindSections("target"), m => m.Field == target).Tab);
+    }
+
+    [Fact]
     public void SiegeForm_EditsMapTeamAndObjectiveFields()
     {
         string path = Write("edit.siege", SampleSiege);

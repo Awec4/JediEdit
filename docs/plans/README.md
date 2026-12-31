@@ -6,7 +6,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | Plan | First useful outcome |
 | --- | --- |
 | [Save integrity](save-integrity.md) | Make ordinary and mixed saves reject the same invalid edits without touching unrelated members |
-| [Editor improvements](editor-improvements.md) | Add a section finder and authoring workflows |
+| [Editor improvements](editor-improvements.md) | Save form presets and create classes from existing entries |
 | [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Suggest assets from the game folder and check images and sounds |

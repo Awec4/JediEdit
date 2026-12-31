@@ -12,8 +12,12 @@ namespace JediEdit.ViewModels;
 
 /// <summary>One named block or one exact anonymous child in authored order. A block that is not in its
 /// <c>parent</c> yet is added there with the first value.</summary>
-public sealed class FormBlockViewModel
+public sealed class FormBlockViewModel : IFormTab
 {
+    public IEnumerable<FieldViewModel> TabFields => Fields
+        .Concat(Groups.SelectMany(group => group.TabFields))
+        .Concat(BlockLists.SelectMany(list => list.TabFields));
+
     private readonly FaBlockToken? _parent;
 
     public FormBlockViewModel(GameFile file, FaBlockToken block, FieldTemplate template, EnumDataService enums,
@@ -94,8 +98,11 @@ public sealed class FormBlockViewModel
 }
 
 /// <summary>Instance list for a blockList template (WeaponInfo0..N, ForceInfo0..N).</summary>
-public sealed class FormBlockListViewModel : ViewModelBase
+public sealed class FormBlockListViewModel : ViewModelBase, IFormTab
 {
+    public IEnumerable<FieldViewModel> TabFields => Instances.SelectMany(instance =>
+        instance.Fields.Concat(instance.BlockLists.SelectMany(list => list.TabFields)));
+
     private readonly GameFile _file;
     private readonly FieldTemplate _template;
     private readonly EnumDataService _enums;

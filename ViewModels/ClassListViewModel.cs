@@ -19,7 +19,7 @@ namespace JediEdit.ViewModels;
 /// key numbers address fixed template slots so missing slots can be added and
 /// subclasses can be dragged between classes.
 /// </summary>
-public sealed partial class FormClassListViewModel : ViewModelBase
+public sealed partial class FormClassListViewModel : ViewModelBase, IFormTab
 {
     private static readonly Regex NumberedKeyRegex =
         new(@"^(.*?)(\d+)$", RegexOptions.Compiled | RegexOptions.CultureInvariant);

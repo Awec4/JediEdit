@@ -341,10 +341,10 @@ public sealed partial class KeyboardAccessTests
                     continue;
                 }
 
-                foreach (object section in vm.Form!.AllTabs)
+                foreach (var section in vm.Form!.AllTabs)
                 {
                     vm.Form.SelectedTab = section;
-                    Check($"{row.DisplayName}, {section.GetType().GetProperty("Title")?.GetValue(section)}");
+                    Check($"{row.DisplayName}, {section.Title}");
                 }
             }
         }

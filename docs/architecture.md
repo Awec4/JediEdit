@@ -110,6 +110,10 @@ keep edits byte-stable.
     `MainWindow` waits for `MainViewModel.Saving` before it closes.
   - `EntryFormViewModel` builds and commits typed field editors, block lists,
     conditional visibility, validation summaries, and description regeneration.
+    Each `IFormTab` exposes a title and recursively enumerates its `TabFields`.
+    The section finder searches `AllTabs` and checks `VisibleTabs` for availability
+    so related-file sections follow the same rules as the strip. It reads field
+    state on opening and filtering without creating editors or changing selection.
   - Dialog view models drive profile and settings dialogs.
 - **`Views/` — Avalonia XAML.** Views use compiled bindings and keep code-behind
   limited to view concerns (dialog wiring, focus/lost-focus hooks, window closing).

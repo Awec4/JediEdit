@@ -143,17 +143,17 @@ public sealed partial class EntryFormViewModel : ViewModelBase
         _template.Extensions.Contains(".mbch", StringComparer.OrdinalIgnoreCase);
 
     /// <summary>All form tabs: template sections, single block fields, and blockList instance lists.</summary>
-    public ObservableCollection<object> AllTabs { get; }
+    public ObservableCollection<IFormTab> AllTabs { get; }
 
     /// <summary>The tabs shown in the strip: every tab except a section whose
     /// content is all hidden (EDIT-03). Logic that must see hidden fields
     /// (commit, visibility rules) reads <see cref="AllTabs"/> instead.</summary>
-    public ObservableCollection<object> VisibleTabs { get; }
+    public ObservableCollection<IFormTab> VisibleTabs { get; }
 
-    private object? _selectedTab;
+    private IFormTab? _selectedTab;
 
     /// <summary>Currently displayed form tab (bound by the section strip).</summary>
-    public object? SelectedTab
+    public IFormTab? SelectedTab
     {
         get => _selectedTab;
         set

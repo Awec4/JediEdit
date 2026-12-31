@@ -80,7 +80,7 @@ public sealed class EffectEditorTests : TempFolderTests
     {
         await Open(archive: archive);
         Assert.Equal(["Particle 1", "Sound 2"], Form.Blocks.Select(b => b.Title));
-        foreach (object tab in Form.AllTabs)
+        foreach (var tab in Form.AllTabs)
         {
             Form.SelectedTab = tab;
             Form.Commit();

@@ -78,6 +78,7 @@ and press **Enter** to return to the asset browser.
 | Keys | Action |
 |---|---|
 | Ctrl+F | Filter the file list by name |
+| Ctrl+J | Find a section or field in the open form |
 | F6 | Next pane: toolbar, file list, editor |
 | Shift+F6 | Previous pane |
 | Tab / Shift+Tab | Next or previous control |

@@ -15,7 +15,7 @@ namespace JediEdit.ViewModels;
 /// chat groups and EmotionalAttachments). Each block's inner text is edited as
 /// one multiline string; untouched blocks keep their original tokens.
 /// </summary>
-public sealed class FormRawBlockListViewModel : ViewModelBase
+public sealed class FormRawBlockListViewModel : ViewModelBase, IFormTab
 {
     public FormRawBlockListViewModel(GameFile file, FieldTemplate template)
     {

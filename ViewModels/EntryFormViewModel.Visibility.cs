@@ -105,7 +105,7 @@ public sealed partial class EntryFormViewModel
             .Where(tab => tab is not FormSectionViewModel section || section.HasVisibleContent)
             .ToList();
 
-        object? replacement = SelectedTab;
+        IFormTab? replacement = SelectedTab;
         if (SelectedTab != null && !desired.Contains(SelectedTab))
         {
             replacement = null;
@@ -362,45 +362,8 @@ public sealed partial class EntryFormViewModel
         return false;
     }
 
-    private IEnumerable<(object Tab, FieldViewModel Field)> AllFormFields()
-    {
-        foreach (var tab in AllTabs)
-        {
-            switch (tab)
-            {
-                case FormSectionViewModel section:
-                    foreach (var field in section.Fields)
-                    {
-                        yield return (tab, field);
-                    }
-
-                    break;
-                case FormBlockViewModel block:
-                    foreach (var field in BlockFieldsRecursive(block))
-                    {
-                        yield return (tab, field);
-                    }
-
-                    break;
-                case FormBlockListViewModel list:
-                    foreach (var field in BlockListFieldsRecursive(list))
-                    {
-                        yield return (tab, field);
-                    }
-
-                    break;
-            }
-        }
-    }
-
-    private static IEnumerable<FieldViewModel> BlockFieldsRecursive(FormBlockViewModel block) =>
-        block.Fields
-            .Concat(block.Groups.SelectMany(BlockFieldsRecursive))
-            .Concat(block.BlockLists.SelectMany(BlockListFieldsRecursive));
-
-    private static IEnumerable<FieldViewModel> BlockListFieldsRecursive(FormBlockListViewModel list) =>
-        list.Instances.SelectMany(instance => instance.Fields
-            .Concat(instance.BlockLists.SelectMany(BlockListFieldsRecursive)));
+    private IEnumerable<(IFormTab Tab, FieldViewModel Field)> AllFormFields() =>
+        AllTabs.SelectMany(tab => tab.TabFields, (tab, field) => (tab, field));
 
     private void EvaluateBlockListVisibility(FormBlockListViewModel blockList)
     {

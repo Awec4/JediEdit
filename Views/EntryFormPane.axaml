@@ -802,41 +802,42 @@
       <StackPanel>
         <TextBlock Text="{Binding BlockPath}" IsVisible="{Binding ShowStages}" Margin="10,4"
                    FontWeight="SemiBold" TextWrapping="Wrap" />
-        <ListBox Name="SectionTabs" AutomationProperties.Name="Form sections"
-                 ItemsSource="{Binding VisibleTabs}"
-                 SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
-                 x:CompileBindings="False"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel Orientation="Horizontal" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:CompileBindings="False">
-              <TextBlock Text="{Binding Title}" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <!-- Replaces the strip when its rows would leave little room for the fields. -->
-        <Grid Name="SectionPicker" ColumnDefinitions="Auto,*" Margin="10,5" IsVisible="False">
-          <TextBlock Text="Section" VerticalAlignment="Center" Margin="0,0,10,0" />
-          <ComboBox Grid.Column="1" Name="SectionList" HorizontalAlignment="Stretch" MaxDropDownHeight="320"
-                    ItemsSource="{Binding VisibleTabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
-                    x:CompileBindings="False"
-                    AutomationProperties.Name="{Binding SelectedTab.Title, StringFormat='Form section, {0}', FallbackValue='Form section'}">
-            <ComboBox.Styles>
-              <Style Selector="ComboBoxItem">
-                <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-              </Style>
-            </ComboBox.Styles>
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:CompileBindings="False">
-                <TextBlock Text="{Binding Title}" />
+        <Grid ColumnDefinitions="*,Auto">
+          <Button Grid.Column="1" Name="FindSection" Content="Find section" Margin="4" VerticalAlignment="Top" />
+          <ListBox Name="SectionTabs" MaxHeight="90" AutoScrollToSelectedItem="True" AutomationProperties.Name="Form sections"
+                   ItemsSource="{Binding VisibleTabs}"
+                   SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:IFormTab">
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
               </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <!-- Replaces the strip when its rows would leave little room for the fields. -->
+          <Grid Name="SectionPicker" ColumnDefinitions="Auto,*" Margin="10,5" IsVisible="False">
+            <TextBlock Text="Section" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <ComboBox Grid.Column="1" Name="SectionList" HorizontalAlignment="Stretch" MaxDropDownHeight="320"
+                      ItemsSource="{Binding VisibleTabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding SelectedTab.Title, StringFormat='Form section, {0}', FallbackValue='Form section'}">
+              <ComboBox.Styles>
+                <Style Selector="ComboBoxItem" x:DataType="vm:IFormTab">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                </Style>
+              </ComboBox.Styles>
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:IFormTab">
+                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
         </Grid>
         <WrapPanel Margin="8,2,8,6" IsVisible="{Binding ShowStages}">
           <Button Content="Add stage" Command="{Binding AddStage}" Margin="2" />

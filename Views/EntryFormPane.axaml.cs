@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -32,8 +33,29 @@ public partial class EntryFormPane : UserControl
         // Bubbling lets text boxes show their own menu.
         AddHandler(ContextRequestedEvent, OnFormContextRequested, RoutingStrategies.Bubble);
         RegenerateButton.Click += OnRegenerateDescription;
+        FindSection.Click += async (_, _) => await FindSectionAsync();
         SizeChanged += (_, _) => UpdateSectionPicker();
         SectionTabs.Items.CollectionChanged += (_, _) => UpdateSectionPicker();
+    }
+
+    internal async Task FindSectionAsync()
+    {
+        if (DataContext is not EntryFormViewModel form || TopLevel.GetTopLevel(this) is not Window owner) return;
+        var previous = owner.FocusManager?.GetFocusedElement();
+        var match = await new SectionFinderDialog { DataContext = form }.ShowDialog<SectionMatch?>(owner);
+        if (match == null || DataContext != form || !form.VisibleTabs.Contains(match.Tab))
+        {
+            previous?.Focus();
+            return;
+        }
+
+        form.SelectedTab = match.Tab;
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (match.Field != null && FocusField(match.Field)) return;
+            if (SectionPicker.IsVisible) SectionList.Focus();
+            else (SectionTabs.ContainerFromIndex(SectionTabs.SelectedIndex) ?? SectionTabs).Focus();
+        }, DispatcherPriority.Loaded);
     }
 
     private void UpdateSectionPicker()

@@ -200,14 +200,10 @@ public sealed partial class EntryFormViewModel
 
     /// <summary>True when the last commit refused a value, which therefore exists
     /// only in this form.</summary>
-    internal bool HasRejectedValue => AllTabs.Any(tab => tab switch
-    {
-        FormSectionViewModel section => section.Fields.Any(f => f.IsRejected),
-        FormBlockViewModel block => BlockFieldsRecursive(block).Any(f => f.IsRejected),
-        FormBlockListViewModel list => BlockListFieldsRecursive(list).Any(f => f.IsRejected),
-        FormClassListViewModel classes => classes.Classes.Any(c => c.IsRejected || c.Subclasses.Any(s => s.IsRejected)),
-        _ => false
-    });
+    internal bool HasRejectedValue => AllTabs.Any(tab =>
+        tab.TabFields.Any(f => f.IsRejected) ||
+        tab is FormClassListViewModel classes && classes.Classes.Any(c =>
+            c.IsRejected || c.Subclasses.Any(s => s.IsRejected)));
 
     private static string? FindBlockError(FormBlockViewModel block)
     {

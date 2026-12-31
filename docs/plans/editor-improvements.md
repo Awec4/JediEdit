@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-06 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-12. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+FIX-01, EDIT-01 to EDIT-06, EDIT-12 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Continue with EDIT-07. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 
@@ -105,7 +105,7 @@ waiting behind stale work.
 | EDIT-04 | Done | S | — | Show edited, error and unsaved states in words in the form. Check contrast in all nine themes. See [details](#edit-04-field-and-file-state). |
 | EDIT-05 | Done | S | — | Show the sort direction in the column header. Verify it after pointer and keyboard sorting, filtering and edits. See [details](#edit-05-sort-indicator). |
 | EDIT-06 | Done | M | — | Save column visibility and order per profile and file type. Round-trip a layout across profile changes. See [details](#edit-06-column-layout). |
-| EDIT-12 | Ready | M | EDIT-03 | Give dense forms a section finder with counts for changed, invalid and hidden fields. See [details](#edit-12-section-finder). |
+| EDIT-12 | Done | M | EDIT-03 | Give dense forms a section finder with counts for changed, invalid and hidden fields. See [details](#edit-12-section-finder). |
 
 Task details were checked against `fee6d51` on 28 December 2026 by reading the
 code. Completed tasks record subsequent verification below.
@@ -177,24 +177,23 @@ Excluded: named layouts and export.
 
 ### EDIT-12 Section finder
 
-The class template has 17 sections and the vehicle template 12, before block tabs. The
-strip in the [form](../../Views/EntryFormPane.axaml) wraps with both scrollbars off, so
-it takes height from the fields.
+**Find section** (Ctrl+J or Cmd+J) lists all tabs with edited, invalid and hidden
+field counts. Searching matches titles, labels and keys. Unavailable results explain
+why they cannot be selected. Selecting a field calls `EntryFormPane.FocusField`.
+The wrapping strip scrolls within 90 logical pixels and the compact picker remains
+available in short windows.
 
-- [ ] Give all tab types a common title and field list. Count edited fields (`IsEdited`
-  from EDIT-04), fields with errors and fields
-  hidden by visibility rules. Include nested blocks.
-- [ ] Add a **Find section** button that opens a searchable list of `AllTabs`. Match
-  section titles, field labels and keys. List a fully hidden section as unavailable
-  with the reason.
-- [ ] Choosing a section selects it. Choosing a field also focuses it through
-  `EntryFormPane.FocusField`. **Esc** returns focus to where it was.
-- [ ] Limit the strip's height and let it scroll. Keep the selected tab in view.
-- [ ] Register the shortcut in [Shortcuts](../../Views/Shortcuts.cs) and
-  [accessibility.md](../accessibility.md), which a test compares.
-- [ ] Test counts after an edit and a visibility change, related-file tabs, and opening
-  the list without changing any bytes. Check by hand at 840 × 540, at 200% scaling and
-  with long labels.
+[ConditionalFieldTests](../../JediEdit.Tests/ConditionalFieldTests.cs) cover
+visibility transitions, edits and related files. [SiegeEditorTests](../../JediEdit.Tests/SiegeEditorTests.cs)
+cover nested objective counts and matches. [KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Design.cs)
+exercise the button and shortcut, Esc focus restoration, unchanged bytes, field
+focus, long titles and scrolling to the selected section. The shortcut table in
+[accessibility.md](../accessibility.md) is checked against `Shortcuts`.
+
+Visually inspected headless Skia renders at 840 × 540 and a narrow finder with a
+long section title at 200% scaling in the dark theme. Keyboard input used the
+headless driver, including Down followed by Enter in the results. The full suite
+passed all 2,291 tests with no skips.
 
 Excluded: searching other files, which has no task yet. [AUD-01](platform-maintenance.md#aud-01-profile-wide-problems) lists problems only.
 
