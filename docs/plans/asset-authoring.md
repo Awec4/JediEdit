@@ -125,7 +125,8 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 | ASSET-08 | Ready | S | — | Show images in the inspector. Verify each format, a staged replacement and unsupported input. See [details](#asset-08-image-view). |
 | ASSET-09 | Ready | S | — | Page backwards in the inspector without restarting decompression each time. See [details](#asset-09-inspector-page-cache). |
 | ASSET-10 | Ready | M | — | Explain which duplicate wins and why, and jump to it. Test equal basenames and duplicates inside one archive. See [details](#asset-10-duplicate-review). |
-| ASSET-11 | Proposed | M | — | Play WAV and MP3 files. Split from ASSET-08. See [open questions](#split-off-asset-work). |
+
+The [audio plan](audio-support.md#asset-11-inspector-playback) owns ASSET-11, split from ASSET-08.
 
 ### ASSET-04 Game folder suggestions
 
@@ -289,15 +290,12 @@ Excluded: comparing more than two copies at once and changing the load order.
 
 ### Split-off asset work
 
-- **ASSET-11** — decide on an audio dependency. Avalonia has none. SoundFlow 1.4.2 is the first candidate: MIT
-  license, no further packages, and native files for Windows, Linux and macOS. It has not been run
-  here. Before this task is Ready, try WAV and MP3 playback on Windows and Linux and a machine
-  without a sound device, and add the package and its native library to the
-  [notices](../../THIRD-PARTY-NOTICES.md). The first version needs play, stop, position and volume in the inspector.
 - **ASSET-12** — the [reference index](../../Services/ReferenceIndex.cs) finds references to entries such as classes and
   shaders, not to models, images and sounds. It does not read `.skin` files. EDIT-13 supplies exact
   positions. Decide which formats count as covered, how to say that the search is incomplete, and
-  whether updates become unsaved text or staged changes.
+  whether updates become unsaved text or staged changes. Share occurrence data with
+  [AUDIO-06](audio-support.md#references-and-audits). Test two sound references in one block,
+  declining one update and preserving an unrelated path with the same basename.
 
 ## Additional authoring work
 
@@ -311,5 +309,5 @@ formats and give other grammars their own views over preserved source.
 | Maps and bots | Edit `.arena` blocks, `maps.info` lists and bot definitions and extend existing .jkb personality support. Resolve map, model and bot references. Keep generated navigation under the existing map proposal. |
 | Model and motion | Pair the planned skin editor with `.surf` visibility, MD3 tags and surface/material reassignment. Edit `animation.cfg` ranges, FPS and loops alongside `animevents*.cfg` and `animsounds.cfg`. Compare, extract and assemble clips, check bone compatibility and remap events. Support `.car` and XSI builds to GLM/GLA and ROFF motion interchange. Reopen outputs in preview. |
 | Scenes | Extend ICARUS work to `.icarus` and script `.txt` source, inspect compiled `.ibi` where supported and link build diagnostics to source. Scrub camera, actor, sound and effect tracks with explicit markers for unsimulated commands. |
-| Images, fonts and sound | Beyond playback and conversion, edit alpha, crop and dimensions, trim and loop audio, and pair font glyph metrics with atlas textures and localization coverage. Validate output against the target loader. Support video/cinematic replacement and external transcoding after checking profile codecs. |
+| Images, fonts and sound | Edit alpha, crop and dimensions, follow the [audio plan](audio-support.md) for sound editing, and pair font glyph metrics with atlas textures and localization coverage. Validate output against the target loader. Support video/cinematic replacement and external transcoding after checking profile codecs. |
 | Compiled and unfamiliar assets | Associate BSP, navigation, scripts and game modules with optional source/build recipes. Import verified outputs as staged replacements. Keep unknown binaries available for export and reimport without promising source recovery. |

@@ -9,7 +9,7 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 15 Ready tasks are listed here. None has a prerequisite task.
+All 20 Ready tasks are listed here. None has a prerequisite task.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -50,15 +50,22 @@ Completed duplicate review work is recorded in the editor plan under
 | [ASSET-09](plans/asset-authoring.md#asset-09-inspector-page-cache) | S | Page backwards in the inspector without restarting decompression each time. |
 | [ASSET-10](plans/asset-authoring.md#asset-10-duplicate-review) | M | Explain which duplicate wins and why, and jump to it. |
 
+### Optional AI audio plugin
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [AIA-01](plans/ai-audio.md#aia-01-local-inference-benchmarks) | M | Test local sound variations and reference-based dialogue outside JediEdit. Record quality, resource use and licensing before choosing providers. |
+
 ### Game menus and HUDs
 
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [MENU-01](plans/menu-hud-editor.md#delivery-sequence) | S | Register `.menu` across loading, filters and selector; open a standalone loose file and a PK3 member losslessly. |
 
-### Model viewer enhancements
+### Model, effect and shader previews
 
-Start with the inspector and LOD selector. Playback and transparent capture can ship independently.
+Start with the model inspector, effect timeline or shader stage controls.
+Warning navigation benefits both effects and shaders.
 
 | Task | Size | Outcome |
 | --- | --- | --- |
@@ -66,6 +73,10 @@ Start with the inspector and LOD selector. Playback and transparent capture can 
 | [MV-02](plans/model-viewer-enhancements.md#model-inspection) | S | Switch GLM detail levels without losing the current pose. |
 | [MV-10](plans/model-viewer-enhancements.md#animation-and-events) | S | Step through exact poses with interpolation off and choose playback rates. |
 | [MV-23](plans/model-viewer-enhancements.md#capture-and-reopening) | M | Save or copy a transparent model image without editor overlays. |
+| [MV-27](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Open and pin a model in the separate preview window. |
+| [MV-28](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Jump from a warning to its shader stage or effect primitive. |
+| [MV-29](plans/model-viewer-enhancements.md#effect-inspection) | M | See when each primitive spawns and step between effect events. |
+| [MV-30](plans/model-viewer-enhancements.md#shader-inspection) | M | Inspect the composite through a shader stage or mute individual passes. |
 
 ### Platform and maintenance
 
@@ -80,6 +91,12 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 ### Blocked
 
 - [Model viewer follow-ups](plans/model-viewer-enhancements.md#delivery-order) MV-03–09, MV-11–22 and MV-24–26 depend on the viewer tasks listed in the plan.
+- [Capture, comparison and picking](plans/model-viewer-enhancements.md#shared-preview-tools) MV-31–33 build on model inspection and window support.
+- [Effect tools](plans/model-viewer-enhancements.md#effect-inspection) MV-34–37 need timeline or attachment support. MV-38 needs both MV-29 and [ASSET-11](plans/audio-support.md#asset-11-inspector-playback).
+- [Audio inspection and playback](plans/audio-support.md#inspection-and-comparison) (AUDIO-01, AUDIO-02, AUDIO-04 and AUDIO-05) wait for the shared player.
+- [AI audio integration](plans/ai-audio.md#first-integrated-release) (AIA-02, AIA-04–06, AIA-08–11) needs the benchmark decision or worker support. Comparing and staging candidates also needs ASSET-11, AUDIO-03 and AUDIO-04.
+- [Shader tools](plans/model-viewer-enhancements.md#shader-inspection) MV-40–42 build on stage inspection and surface picking.
+- [Player model checks](plans/model-viewer-enhancements.md#player-model-checks) MV-44–49 cover textured screenshots, pose comparisons, UVs, bone weights, bolt axes and package validation. They depend on capture or model inspection. MV-45 also needs [CAP-04](plans/renderer-compatibility.md#game-renderer-compatibility).
 
 - [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) (weapon damage estimate) waits for FMT-01.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
@@ -89,10 +106,14 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 Scope or approach still needs review before these can become Ready:
 
+- [Wind and paper motion](plans/model-viewer-enhancements.md#effect-inspection) (MV-39) and [synthetic lighting inputs](plans/model-viewer-enhancements.md#shader-inspection) (MV-43).
+
 - [Menu and HUD sequence](plans/menu-hud-editor.md#delivery-sequence) from MENU-02 onward, reaching a movable HUD item.
 - [Template editing](plans/template-editing.md#overlay-loading-and-editing) beyond file-based overrides: enum overlays, reload and a visual editor (TPL-02 to TPL-04).
 - [Editor split-offs](plans/editor-improvements.md#split-off-work): weapon override import/export and applying a preset to several entries (EDIT-14, EDIT-15).
-- [Asset split-offs](plans/asset-authoring.md#split-off-asset-work): audio playback and updating references to a renamed asset (ASSET-11, ASSET-12).
+- [Audio support](plans/audio-support.md#delivery-order) starts with evaluating WAV and MP3 playback (ASSET-11). Conversion, reference search, audits, editing and contextual previews remain proposed (AUDIO-03 and AUDIO-06–13).
+- [AI audio extensions](plans/ai-audio.md#optional-extensions) (AIA-03, AIA-07, AIA-12–14) cover installation, voice design, voice packs, editing and additional hardware or providers.
+- [Asset renames](plans/asset-authoring.md#split-off-asset-work) (ASSET-12) need a coverage and review policy for updating references, including sounds.
 - [Renderer comparisons](plans/renderer-compatibility.md#game-renderer-compatibility) against matched game frames (R5, CAP-01 to CAP-04).
 - EmBeeMap phases MAP-01 to MAP-07; see [below](#embeemap-integration).
 

@@ -1,9 +1,9 @@
-# Model viewer enhancements
+# Model, effect and shader previews
 
 [Roadmap](../ROADMAP.md) · [Plan index](README.md) · [Preview architecture](../preview-architecture.md)
 
-Extend JediEdit’s model preview so authors can inspect geometry, test
-animations and equipment together, and capture a scene they can reopen.
+Help authors trace a visible problem to a surface, shader stage or effect
+primitive, test a change in context and compare it with the original view.
 
 ## Delivery order
 
@@ -13,7 +13,10 @@ animations and equipment together, and capture a scene they can reopen.
    MV-18. In parallel, start with MV-10 for animation and MV-23 for capture.
 3. Finish the inspection, animation and rendering tasks in dependency order.
    Add scene restoration once the relevant controls exist. Use MV-26 to
-   check the combined workflow. Promote each unblocked task on the roadmap.
+   check the combined model workflow. Promote each unblocked task on the roadmap.
+4. Start MV-27–30 independently of the model work. For the first editing
+   workflow, use MV-28 with MV-29 or MV-30 to jump from a visible issue
+   to its source. Follow with [cross-preview checks](#cross-preview-checks).
 
 Keep temporary controls in the model preview and share them between the tab
 and detached window. Start with the [current preview defaults](../user-guide.md#3d-preview).
@@ -70,7 +73,7 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MV-23 | Ready | M | — | Render a transparent offscreen frame and offer PNG export and clipboard copy with optional overlay suppression. Test orientation, alpha at hair edges, glow, DPI and identical pixels for both outputs. Confirm file replacement, write atomically and handle cancelled saves or unavailable clipboard without changing the viewport. |
-| MV-24 | Blocked | S | MV-23 | Add always-on-top to the detached window, distinguish recent models by parent folder and expose viewer shortcuts within viewport focus. Verify window reopen, unsupported hosts and that text copy and search still work in editors. |
+| MV-24 | Blocked | S | MV-23, MV-27 | Add always-on-top to the detached window, distinguish recent models by parent folder and expose viewer shortcuts within viewport focus. Verify window reopen, unsupported hosts and that text copy and search still work in editors. |
 | MV-25 | Blocked | L | MV-03, MV-04, MV-09, MV-13, MV-16, MV-17, MV-19 | Automatically restore camera, LOD, skin parts, visibility, entity colour, animation tracks, frame, equipment tree and saber settings per profile and model. Support explicit save, load and reset of local scenes. Test two same-named models, changed winners, missing children and malformed or newer state. |
 | MV-26 | Blocked | M | MV-06, MV-07, MV-14, MV-18, MV-20, MV-21, MV-22, MV-24, MV-25 | Run the combined workflow below. Record results for each task, platform limitations and remaining visual discrepancies. Link evidence before marking the workflow complete. |
 
@@ -83,6 +86,85 @@ silently reapply stale indices to a changed mesh. Keep local paths out of
 shared files. Reuse the scene representation for future named presets.
 [CAP-02 and CAP-04](renderer-compatibility.md#game-renderer-compatibility)
 retain ownership of matched game comparisons and batch preset replay.
+
+## Shared preview tools
+
+The [separate window](../user-guide.md#preview-window) currently follows
+effects and materials only. A pinned effect still picks up material edits.
+Keep that behaviour and give a frozen comparison its own command.
+Use the [preview workspace guidance](../ui-design.md#planned-preview-workspace)
+for compact layouts and keyboard access.
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MV-27 | Ready | M | — | Enable Open in window and Pin for models in PreviewPane and PreviewWindow. Preserve pose, equipment, skin and camera on opening. Test changing rows while pinned, closing during a load and clearing the pin on profile switch. Avoid double playback and duplicate GPU ownership. |
+| MV-28 | Ready | M | — | Link a preview warning to the offending shader stage or effect primitive in the form and its raw span. Preserve source identity through skipped passes and nested effects. Test repeated names, reordered blocks and stale or missing targets. Never jump to a different occurrence or commit an edit on navigation. |
+| MV-31 | Blocked | M | MV-23, MV-27 | Extend transparent PNG and clipboard capture to EffectPlayer and MaterialPlayer. Freeze the current sample during readback. Verify repeatable pixels at a fixed seed and time, including additive particles, cutouts, optional floor and hidden controls. Resume only if previously playing. |
+| MV-32 | Blocked | M | MV-31 | Add a frozen reference image and draggable before/after divider for all three previews. Hold camera, viewport, time, light and seed fixed for the live side while editing. Test shader edits under a pinned effect, resize, reset and profile change. Label a mismatched view and allow recapture. |
+| MV-33 | Blocked | M | MV-01 | Pick a visible posed triangle in the viewport and reveal its surface, skin mapping, shader and winning texture source. Offer the same path from the tree. Test overlapping surfaces, hidden meshes, missing textures and switching LOD without reusing a stale hit. |
+
+MV-32 compares one captured frame during editing. [CAP-04](renderer-compatibility.md#game-renderer-compatibility)
+owns saved presets and batch replay. Leave backend confidence to CAP-03.
+
+## Player model checks
+
+The Gimli model exposed issues that a bind-pose thumbnail missed. The boots
+sampled the sheet background, the mail stretched along the sleeves and a thigh
+passed through the coat during a run. Checking the fixes required a separate
+textured renderer and manual checks across six skins. Use synthetic models,
+textures, animations and PK3s for the checks below so no game files are needed.
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MV-44 | Blocked | M | MV-23 | Extend the screenshot tool to render a textured GLM to PNG without opening the editor. Accept a profile, model path, skin, exact GLA frame, camera angles, output size and transparent background. Verify a known pose, skin colour and alpha. Report missing assets, invalid frames or unavailable rendering instead of silently returning the untextured thumbnail. |
+| MV-45 | Blocked | S | MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-04 preset groups through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name, reload changed assets and flag missing skins or fallback frames. Test a coat change visible only at the raised knee. Keep preset storage and batch replay in CAP-04. |
+| MV-46 | Blocked | M | MV-33 | Show the picked triangle and its three UV coordinates over the winning texture atlas. Highlight the matching corners on the posed mesh. Test a seam with shared positions and different UVs, a triangle sampling a background patch and a missing texture. Refresh the overlay on skin or LOD changes. |
+| MV-47 | Blocked | S | MV-06 | Add a continuous heat map and numeric legend to the selected bone's influence view. Verify zero, half and full weights on a coat spanning two moving legs. Keep the colours tied to vertex weights while scrubbing and restore normal materials on exit. |
+| MV-48 | Blocked | S | MV-01 | Draw labelled local X, Y and Z axes at the selected bolt before attaching equipment. Verify origin and orientation against the attachment transform for both hands across two poses. Clear the axes when the bolt disappears and warn on a degenerate bolt triangle. |
+| MV-49 | Blocked | M | MV-04 | Add a read-only player package report using the effective skin mappings. List visible surfaces, missing portraits and textures per skin, resolved GLA and bone count, and both hand bolts. Compare embedded visibility with the default skin and flag possible overlapping alternatives by name. Test a helmet hiding hair via `*off`, a missing icon, an unresolved texture, a mismatched skeleton and a missing hand bolt. |
+
+## Effect inspection
+
+Build on [existing playback](../user-guide.md#effects), including Solo,
+Repeat, Seed and floor impacts. Read the same sampled events that feed
+the renderer. Inspection must not draw fresh random values or change the
+[simulation limits](../preview-architecture.md#effect-preview).
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MV-29 | Ready | M | — | Add a timeline lane per primitive showing delay, spawn times and lifetimes. Step to the previous or next event and select its primitive. Test a delayed burst, zero-duration events, identical timestamps, looping and backward scrubbing at a fixed seed. Bound the visible interval for repeat. |
+| MV-34 | Blocked | M | MV-29, MV-28 | Expand a spawn into child effects, sampled values, chosen asset paths and impact or death triggers. Show live and omitted counts with the reason for truncation. Test two parents calling the same child, recursion limits and navigation to a missing shader reference. |
+| MV-35 | Blocked | M | MV-29 | Draw optional spawn origins, directions, trajectories, trace endpoints, collision normals and light radii at the paused time. Verify a bounced particle, a missed trace and a decal. Hiding a primitive must hide its overlays and disabling overlays must restore the same frame. |
+| MV-36 | Blocked | M | MV-35 | Add an adjustable wall and sloped plane to the floor test. Use the nearest valid hit consistently for traces, bounce, decals and impact children. Check a grazing hit, competing planes and unchanged floor-only results. |
+| MV-37 | Blocked | M | MV-15, MV-29 | Attach a selected effect to any animated bolt or tag and preview bursts or continuous emission. Distinguish particles left in world space from those following the emitter. Test a moving hand, a missing bolt, rewind and detach alongside existing weapon tests. |
+| MV-38 | Blocked | M | ASSET-11, MV-29 | Reuse the [asset audio player](audio-support.md#asset-11-inspector-playback) for opt-in sound events. Show markers while muted. Test deterministic selection, no retrigger on seek, bounded simultaneous voices and silence on pause, hide or profile change. |
+| MV-39 | Proposed | M | MV-35 | Evaluate wind and paper motion against measured trajectories before selecting a simulation step. Require reproducible scrubbing across playback rates and clearly label any approximation. |
+
+## Shader inspection
+
+The [material player](../user-guide.md#form-tab) already offers Solo, 2× UVs,
+glow and a model in a fixed pose. Solo changes equal-depth testing for
+inspection. Preserve the real preceding passes when explaining a composite.
+
+| Task | Status | Size | Requires | Deliverable and acceptance check |
+| --- | --- | --- | --- | --- |
+| MV-30 | Ready | M | — | Add a cumulative “through stage” view and temporary per-stage mute alongside Solo. List actual pass order, blend factors, depth test and writes. Verify an equal-depth overlay with its base present and muted, skipped source numbers, and restoration of the full composite. |
+| MV-40 | Blocked | M | MV-30 | Inspect RGB, alpha and individual channels of the selected stage input. Decode normal, roughness, metalness and occlusion using the active Rend2 packing. Test distinct channel values in ORM and RMO, animated frames, inferred maps and a neutral fallback. |
+| MV-41 | Blocked | M | MV-30 | Overlay a numbered UV grid and show base versus transformed coordinates at a picked point. Freeze time or step animated maps. Test scroll, rotation, scale, clamp and repeat outside 0–1 on a plane and a model seam. Flag unsupported coordinate sources. |
+| MV-42 | Blocked | M | MV-33, MV-30 | Apply the shader being edited to selected surfaces of a posed model. Preserve other skin assignments and hidden surfaces. Test a moving character, unsaved stage edits, changing LOD and clearing the override without writing a skin or model. |
+| MV-43 | Proposed | M | MV-30 | Evaluate a synthetic lightmap and vertex-colour test mesh for map materials. Decide how to label generated inputs and isolate them from real assets. Compare a known gradient with the current white fallback and document which map effects remain unsupported. |
+
+### Cross-preview checks
+
+- [ ] Scrub a delayed burst to an impact, identify the child responsible for
+      a missing image and navigate to its source. Fix the path in memory,
+      return to the same seed and time and compare against the frozen image.
+- [ ] Pick a character surface, inspect its shader through successive passes,
+      check alpha and UVs, then preview an edit on that surface alone.
+      Clear all overrides and verify the original skin and scene return.
+- [ ] Repeat with a loose asset and a shadowed PK3 member. Confirm the named
+      source matches the rendered asset. Test keyboard-only navigation and
+      closing a detached window mid-load. Record results by task below.
 
 ## Combined verification
 

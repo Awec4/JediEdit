@@ -10,8 +10,10 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Format coverage](format-coverage.md) | Show inherited weapon values without writing them |
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
+| [Audio support](audio-support.md) | Play WAV and MP3 files in the asset inspector and audition referenced sounds |
+| [Optional AI audio plugin](ai-audio.md) | Benchmark local sound variations and dialogue, then audition and stage a generated clip |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
-| [Model viewer enhancements](model-viewer-enhancements.md) | Inspect a character's surfaces, bones and bolts at each detail level |
+| [Model, effect and shader previews](model-viewer-enhancements.md) | Inspect model surfaces, step through effect events and isolate shader passes |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
 | [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
