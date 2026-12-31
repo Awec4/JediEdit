@@ -20,25 +20,26 @@ Returning to a diagnostic is **Cmd+[** there, because Option+Left moves the care
 | Ctrl+Shift+N | Open profile notes for the focused field |
 | Ctrl+O | Open files |
 | Ctrl+Shift+O | Open a folder |
-| Ctrl+S | Save the selected file as a copy or new pk3 |
+| Ctrl+S | Open save options for selected or changed files |
 | Ctrl+Z | Undo the last edit (a focused text box keeps its own undo first) |
 | Ctrl+Y | Redo the last undone edit (a focused text box keeps its own redo first) |
 
-Ctrl+S includes the field or text you are still typing in. It never overwrites
-the original. **Overwrite** has no shortcut: press **F6** until you reach the
-toolbar, then **Tab** to it. It asks for confirmation.
+Use **Shift+Up/Down** in the grid to select a range. **Ctrl+S** includes
+the field or text you are still typing in. **Tab** to **Select all changed**
+to replace the selection with every changed file in the profile. **Restore
+selection** returns to the grid selection. Choose the output in **Save as**.
+**Overwrite loose originals** asks for confirmation for each file.
 
-To preview a new package, select a row, press **F6** to reach the toolbar,
-**Tab** to **Export PK3…** and press **Enter**. Use **Space** on the
-dependency checkbox. **Tab** to the file list and use **Up/Down** to review
-it. Choose **Choose destination…** to continue or **Escape** to cancel.
+Use **Space** on the dependency checkbox and **Up/Down** in the preview to
+review the files. Choose **Choose destination…** to continue or **Escape**
+to cancel.
 
 While a pk3 save runs, the status bar shows the progress and a reachable
 **Cancel save** button (operable by keyboard and pointer; it becomes unavailable
 once the finished file is being moved into place). Cancelling keeps your edits.
 The start, finish and a cancel are announced politely, not every progress step.
 
-**Compare PK3…** is on the toolbar after **Export PK3…**. In its dialog,
+**Compare PK3…** is on the toolbar after **Compare changes**. In its dialog,
 **Tab** moves between the two archive fields, **Browse…**, **Compare**,
 **Show unchanged**, the differences list (**Up/Down** to select and read the
 details) and **Open text comparison**. While comparing, **Cancel comparison**

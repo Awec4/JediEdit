@@ -162,6 +162,41 @@ internal sealed class PackageBundle
     internal void Save(string target, CancellationToken token = default, IProgress<ArchiveProgress>? progress = null) =>
         SaveService.SaveNewPackage(target, _payload, token, progress);
 
+    internal void SaveFolder(string folder)
+    {
+        // Check every destination before publishing the first file. Never follow
+        // an existing link inside the destination tree out of the chosen folder.
+        string Target(string path)
+        {
+            string current = folder;
+            foreach (string part in ArchivePaths.Destination(path).Split('/'))
+            {
+                current = Path.Combine(current, part);
+                if (new DirectoryInfo(current).LinkTarget != null || File.Exists(current))
+                    throw new IOException($"Choose another folder. A file or link already exists at {current}.");
+            }
+            if (Directory.Exists(current)) throw new IOException($"A directory already exists at {current}.");
+            return current;
+        }
+
+        foreach (string path in _payload.Keys) Target(path);
+        int written = 0;
+        try
+        {
+            foreach (var (path, bytes) in _payload)
+            {
+                string target = Target(path);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                SaveService.WriteAtomically(target, false, temp => File.WriteAllBytes(temp, bytes));
+                written++;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"Wrote {written} of {_payload.Count} files. {ex.Message}", ex);
+        }
+    }
+
     private void Add(string path, byte[] bytes, string source, string? parent)
     {
         _paths.Register(path);

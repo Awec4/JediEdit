@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,6 +26,27 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
     }
 
+    internal async Task OpenSaveAsync()
+    {
+        if (DataContext is not MainViewModel { IsBusy: false } vm) return;
+        // Committing raw text can rebuild the grid. Capture file identities first.
+        var files = Main.FileList.EntriesGrid.SelectedItems.OfType<EntryRowViewModel>()
+            .Select(row => row.Entry.File).Distinct().ToList();
+        if (files.Count == 0 && vm.SelectedRow is { } row) files.Add(row.Entry.File);
+        vm.CommitPendingEditorEdits();
+        if (vm.GridProfile?.Files.Any() != true)
+        {
+            vm.ShowTransientStatus("Open files before saving.");
+            return;
+        }
+
+        var focused = FocusManager?.GetFocusedElement();
+        var dialog = new PackageDialog(vm, files);
+        if (await dialog.ShowDialog<SaveRequest?>(this) is { } request)
+            await vm.SaveFilesAsync(request);
+        else focused?.Focus();
+    }
+
     private async void OnShortcut(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainViewModel vm ||
@@ -44,7 +66,7 @@ public partial class MainWindow : Window
             case ShortcutAction.FieldNotes: await FieldNotesDialog.OpenAsync(this, EntryFormPane.FieldOf(e.Source)); break;
             case ShortcutAction.OpenFiles: Execute(vm.OpenFilesCommand); break;
             case ShortcutAction.OpenFolder: Execute(vm.OpenFolderCommand); break;
-            case ShortcutAction.Save: Execute(vm.SaveEntryCommand); break;
+            case ShortcutAction.Save: await OpenSaveAsync(); break;
             // A focused text box keeps its own undo first (AUD-18): the key
             // has already bubbled past it, so only claim it outside one.
             case ShortcutAction.Undo: if (!IsTextBoxFocused()) vm.Undo(); break;

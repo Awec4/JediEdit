@@ -160,7 +160,7 @@
       <TextBlock Name="RowAnnouncer" Text="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
                  AutomationProperties.LiveSetting="Polite" Opacity="0" IsHitTestVisible="False"
                  HorizontalAlignment="Left" VerticalAlignment="Top" Width="1" Height="1" />
-      <DataGrid Name="EntriesGrid" AutomationProperties.Name="Files"
+      <DataGrid Name="EntriesGrid" SelectionMode="Extended" AutomationProperties.Name="Files"
                 AutomationProperties.HelpText="{Binding SelectedRow.AccessibleName, FallbackValue=''}"
                 ItemsSource="{Binding Rows}"
                 SelectedItem="{Binding SelectedRow, Mode=OneWay}"

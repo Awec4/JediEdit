@@ -72,6 +72,52 @@ public sealed class SaveSafetyTests : TempFolderTests
         return new(vm, vm.Rows[0].Entry.File, notices, confirms, events);
     }
 
+    [Fact]
+    public async Task SelectedFilesShareOneSnapshotAcrossPackageAndLooseExports()
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(Write("one.efx", "// one\r\n"), Write("other.efx", "// skip\n"));
+        var loose = profile.Files.Single(f => f.FileName == "one.efx");
+        var archived = new GameFile("// two\n"u8.ToArray(), "effects/nested/two.efx", "source.pk3", null, 0);
+        profile.AddFile(archived);
+        archived.ReplaceDocument(archived.ParseText("// changed\n"));
+        var plan = await vm.PreviewPackageAsync([(loose, vm.PackagePath(loose)), (archived, vm.PackagePath(archived))],
+            false, TestContext.Current.CancellationToken);
+        archived.ReplaceDocument(archived.ParseText("// later\n"));
+        string target = Path.Combine(_dir, "selected.pk3");
+        plan.Save(target, TestContext.Current.CancellationToken);
+        using var zip = ZipFile.OpenRead(target);
+        Assert.Equal(2, zip.Entries.Count);
+        string folder = Path.Combine(_dir, "export");
+        plan.SaveFolder(folder);
+        foreach (var entry in zip.Entries)
+        {
+            using var stream = entry.Open();
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            Assert.Equal(bytes.ToArray(), File.ReadAllBytes(Path.Combine(folder, entry.FullName)));
+        }
+        Assert.Equal("// changed\n", File.ReadAllText(Path.Combine(folder, archived.EntryPath)));
+        Assert.True(archived.HasPendingEdits);
+        Assert.Equal("// one\r\n", File.ReadAllText(loose.LoosePath!));
+    }
+
+    [Fact]
+    public async Task LooseExportChecksEveryPathBeforeWriting()
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(Write("a.efx", "// a"), Write("b.efx", "// b"));
+        var a = profile.Files.Single(f => f.FileName == "a.efx");
+        var b = profile.Files.Single(f => f.FileName == "b.efx");
+        var token = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            vm.PreviewPackageAsync([(a, "effects/a.efx"), (a, "EFFECTS/a.efx")], false, token));
+        var plan = await vm.PreviewPackageAsync([(a, "nested/a.efx"), (b, "b.efx")], false, token);
+        Assert.Throws<IOException>(() => plan.SaveFolder(_dir));
+        Assert.False(Directory.Exists(Path.Combine(_dir, "nested")));
+        Assert.Equal("// b", File.ReadAllText(b.LoosePath!));
+    }
+
     private static Task Overwrite(MainViewModel vm) => Run(vm.OverwriteLooseCommand);
 
     private static async Task Run(ReactiveUI.ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> command)
@@ -294,6 +340,23 @@ public sealed class SaveSafetyTests : TempFolderTests
         Assert.Equal($"Saved new pk3: {target}", session.Vm.StatusText);
         Assert.Equal(2, session.Vm.Rows.Count(r => r.IsModified));
         Assert.Empty(session.Notices);
+    }
+
+    [Fact]
+    public async Task FullArchiveOptionAppliesOnlySelectedEdits()
+    {
+        string target = Path.Combine(_dir, "selected.pk3");
+        var session = await Open(WritePk3("one", "two"), saveTarget: target);
+        var files = session.Vm.GridProfile!.Files;
+        foreach (var file in files)
+            file.ReplaceDocument(file.ParseText(ClassText("edited")));
+
+        await session.Vm.SaveFilesAsync(new SaveRequest(SaveMode.Archive,
+            [files.Single(f => f.FileName == "one.mbch")], null));
+
+        Assert.Equal(ClassText("edited"), ReadEntry(target, "one"));
+        Assert.Equal(ClassText("two"), ReadEntry(target, "two"));
+        Assert.All(files, file => Assert.True(file.HasPendingEdits));
     }
 
     [Fact]

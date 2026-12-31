@@ -777,19 +777,41 @@ public sealed partial class MainViewModel : ViewModelBase
 
     internal Task<PackageBundle> PreviewPackageAsync(GameFile file, string path, bool includeDependencies,
         CancellationToken cancellation = default)
+        => PreviewPackageAsync([(file, path)], includeDependencies, cancellation);
+
+    internal Task<PackageBundle> PreviewPackageAsync(IEnumerable<(GameFile File, string Path)> files,
+        bool includeDependencies, CancellationToken cancellation = default)
     {
         if (cancellation.IsCancellationRequested) return Task.FromCanceled<PackageBundle>(cancellation);
         var profile = _activeProfile ?? throw new InvalidOperationException("Open a profile before exporting.");
-        path = ArchivePaths.Destination(path);
-        if (!Path.GetFileName(path).Equals(file.FileName, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"Choose the game folder for {file.FileName}. Keep the original filename.");
-        var root = new GameFile(file.ToBytes(), path, "export.pk3", null, 0);
-        return Task.Run(() => PackageBundle.Plan(profile, _templateService, [root], includeDependencies, cancellation), cancellation);
+        var roots = new List<GameFile>();
+        var paths = new ArchivePaths();
+        foreach (var (file, destination) in files)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            string path = ArchivePaths.Destination(destination);
+            paths.Register(path);
+            if (!Path.GetFileName(path).Equals(file.FileName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Choose the game folder for {file.FileName}. Keep the original filename.");
+            roots.Add(new GameFile(file.ToBytes(), path, "export.pk3", null, 0));
+        }
+        return Task.Run(() => PackageBundle.Plan(profile, _templateService, roots, includeDependencies, cancellation), cancellation);
     }
 
-    internal async Task ExportPackageAsync(PackageBundle preview)
+    internal Task ExportPackageAsync(PackageBundle preview) =>
+        SaveFilesAsync(new SaveRequest(SaveMode.Package, preview.TextFiles, preview));
+
+    internal async Task SaveFilesAsync(SaveRequest request)
     {
-        if (await _saves.ExportPackageAsync(preview) is { } message)
+        var files = request.Files;
+        string? message = request.Mode switch
+        {
+            SaveMode.Package => await _saves.ExportPackageAsync(request.Preview!),
+            SaveMode.Folder => await _saves.ExportFolderAsync(request.Preview!),
+            SaveMode.Overwrite => await _saves.OverwriteSelectionAsync(files),
+            _ => await _saves.SaveAsync(files[0], files)
+        };
+        if (message != null)
         {
             ShowTransientStatus(message);
             UpdateStatus();

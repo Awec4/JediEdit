@@ -91,8 +91,8 @@ The [ribbon](../Views/Ribbon.axaml) wraps the following commands in order,
 with the help and settings group on the right.
 
 - New Profile, Open pk3(s), Open File(s)…, Open Folder…
-- Save, Overwrite, Undo, Redo, Compare changes
-- Export PK3…, Compare PK3…, Assets…, Diagnostics…
+- Save…, Undo, Redo, Compare changes
+- Compare PK3…, Assets…, Diagnostics…
 - Help (Glossary…, Keyboard shortcuts), Settings…
 
 [MainView](../Views/MainView.axaml) starts with equal panes. Drag the
@@ -105,7 +105,7 @@ and keyboard focus fills the strip with `Accent`.
 | Busy | The ribbon and split panes disable while the status bar shows **Working…** |
 | Form loading | The previous form stays visible briefly. After 250 ms the pane shows **Loading file data…** |
 | Background checks | Editing remains available. Issue counts, badges and filters can change as checks finish. |
-| Unsaved | A dot marks modified rows. Save takes the accent for a modified selection. The status bar counts changed files once each. Changed only filters the grid. |
+| Unsaved | A dot marks modified rows. Save takes the accent while any file has changes. The status bar counts changed files once each. Changed only filters the grid. |
 | Saving | Background copies allow further edits. New PK3 and Assets copy progress includes Cancel save until finalisation. |
 | Overrides | Winner and shadowed labels mark precedence. Selecting a shadowed copy adds a status warning. |
 
@@ -175,8 +175,9 @@ The editor uses OpenGL. Keep approximations and missing resources visible.
 - **Compare changes** shows the original on the left and edits on the right.
   Compare files offers a field summary and aligned Raw lines. Revert actions
   apply to the user's changes. **Compare PK3…** compares archives.
-- **Export PK3…** previews the selected file and optional dependencies.
-  Export creates a new package and leaves edits pending.
+- **Save…** starts with the grid selection and can select all changed files.
+  Preview a new package or loose folder with optional dependencies, copy a
+  source archive with selected edits, or copy or overwrite loose originals.
 - **Glossary…** explains values. **Shortcuts** lists keyboard commands.
   See [accessibility notes](accessibility.md) for keyboard workflows.
 
@@ -191,7 +192,7 @@ Follow the [repository rules](../AGENTS.md) and
 2. Commit changed values only. Form updates Raw. Raw edits rebuild the
    form and refresh grid values. Keep the selected source identifiable.
 3. Save loose files as copies by default. Confirm overwrites. PK3 saves
-   create a new archive from the source with all its edited files. Never
+   create a new package or a source copy with selected edits. Never
    overwrite an existing PK3. Write atomically and explain blocked saves.
 4. On close with pending changes offer **Save…**, **Discard** and **Cancel**.
    Cancel close before awaiting the prompt. Re-close only after resolution.

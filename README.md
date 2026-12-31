@@ -54,9 +54,9 @@ Built with C#, .NET 10, Avalonia, and ReactiveUI. Tested with xUnit.
   description generator.
 - **Power estimate** for MB2 classes using the point-buy budget plus a
   configurable heuristic profile for non-custom classes.
-- **Save flows**: loose files save as copies by default (overwrite requires explicit
-  confirmation); files loaded from pk3s are written into a new pk3, never into the
-  source archive.
+- **Save…** exports selected or changed files together to a new PK3 or a folder.
+  Loose files default to copies. Overwriting originals requires confirmation.
+  A full archive copy preserves unselected members from the source PK3.
 - **Unsaved-changes visibility**: status-bar indicator, "Changed only" filter, and a
   close-time dialog that can save, discard or cancel.
 
@@ -78,8 +78,9 @@ dotnet run --project JediEdit.csproj
 [Connect an MCP client to JediEdit](docs/mcp.md) to search a saved profile,
 trace references, explain file priority, preview field edits, text, textures and models, inspect templates, check dependencies
 across the profile and proposed assets, and export new text assets to a PK3.
-Both MCP and the desktop **Export PK3…** command can preview and include
-dependencies recursively.
+The desktop [Save dialog](docs/user-guide.md#unsaved-changes-and-saving) combines
+selected or changed files in a new PK3 or exports them as loose files.
+Both MCP and the desktop can preview and include dependencies recursively.
 
 ## Tests
 

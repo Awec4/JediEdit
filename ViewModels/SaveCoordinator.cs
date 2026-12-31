@@ -85,6 +85,28 @@ internal sealed class SaveCoordinator(
             : null;
     }
 
+    internal async Task<string?> OverwriteSelectionAsync(IReadOnlyList<GameFile> files)
+    {
+        if (files.Any(f => f.LoosePath == null) || await RefuseUnsafeFilesAsync(files)) return null;
+        int written = 0;
+        foreach (var file in files)
+        {
+            if (await ConfirmAndOverwriteAsync(file) == null) break;
+            written++;
+        }
+        return $"Overwritten {written} of {files.Count} files.";
+    }
+
+    internal async Task<string?> ExportFolderAsync(PackageBundle preview)
+    {
+        if (await RefuseUnsafeFilesAsync(preview.TextFiles) || !await ConfirmErrorsAsync(preview.TextFiles))
+            return null;
+        string? folder = await InteractionHelper.PickFolderAsync("Export loose files into folder");
+        if (folder == null) return null;
+        return await WriteAsync(folder, (_, _) => () => preview.SaveFolder(folder))
+            ? $"Exported {preview.Members.Count} loose file(s) to {folder}" : null;
+    }
+
     internal async Task<string?> ExportPackageAsync(PackageBundle preview)
     {
         if (await RefuseUnsafeFilesAsync(preview.TextFiles) || !await ConfirmErrorsAsync(preview.TextFiles))
@@ -241,7 +263,7 @@ internal sealed class SaveCoordinator(
 
         return await confirm(
             "Save anyway",
-            "Validation errors in the files going into the pk3:\n\n" +
+            "Validation errors in the selected files:\n\n" +
             SavePreflight.FormatErrorCounts(errors) +
             "\n\nSelect a file to see them in the Diagnostics tab.");
     }

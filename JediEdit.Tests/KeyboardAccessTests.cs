@@ -111,8 +111,9 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         var vm = TestApp.CreateViewModel();
         var profile = vm.Open(WriteText("base/effects/light.efx", "Particle\n{\n shader gfx/glow\n}\n"),
             WriteText("base/gfx/glow.tga", "pixels"));
-        var dialog = new PackageDialog(vm, profile.Files.Single());
+        var dialog = new PackageDialog(vm, [profile.Files.Single()]);
         dialog.Show();
+        dialog.FindControl<ComboBox>("Mode")!.SelectedIndex = (int)SaveMode.Package;
         Dispatcher.UIThread.RunJobs();
         try
         {
@@ -149,8 +150,9 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     {
         var vm = TestApp.CreateViewModel();
         var profile = vm.Open(WriteText("base/effects/light.efx", "Particle\n{\n shader gfx/glow\n}\n"));
-        var dialog = new PackageDialog(vm, profile.Files.Single());
+        var dialog = new PackageDialog(vm, [profile.Files.Single()]);
         dialog.Show();
+        dialog.FindControl<ComboBox>("Mode")!.SelectedIndex = (int)SaveMode.Package;
         var summary = Find<TextBlock>(dialog, t => t.Name == "Summary");
         // Let the plan finish while its result still waits for the dispatcher.
         Thread.Sleep(300);
@@ -665,6 +667,33 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task SaveOptions_StartWithGridSelectionAndCanSelectOnlyChangedFiles() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("a.efx", "// a"), Write("b.efx", "// b"), Write("c.efx", "// c"));
+        await vm.TrySelectRowAsync(vm.Rows[0]);
+        var grid = Find<DataGrid>(window, g => g.Name == "EntriesGrid");
+        grid.Focus();
+        Press(window, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
+        Assert.Equal(2, grid.SelectedItems.Count);
+        var changed = vm.Rows[2].Entry.File;
+        changed.ReplaceDocument(changed.ParseText("// changed"));
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        var dialog = Assert.IsType<PackageDialog>(Assert.Single(window.OwnedWindows));
+        var files = dialog.FindControl<ListBox>("Files")!;
+        Assert.Equal(2, files.SelectedItems!.Count);
+        dialog.FindControl<Button>("Changed")!.Focus();
+        Press(dialog, PhysicalKey.Space);
+        Assert.Same(changed, Assert.Single(files.SelectedItems.Cast<SaveFileItem>()).File);
+        dialog.FindControl<Button>("Reset")!.Focus();
+        Press(dialog, PhysicalKey.Space);
+        Assert.Equal(2, files.SelectedItems.Count);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Empty(window.OwnedWindows);
+        changed.RevertToOriginal();
+        window.Close();
+    });
+
+    [Fact]
     public Task SaveShortcut_CommitsTextStillBeingTyped() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.mbtc", "name \"x\"\r\nclasses\r\n{\r\n\tclass1 \"_c\"\r\n}\r\n"));
@@ -679,12 +708,17 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         var editor = Find<TextBox>(window, t => t.Name == "EditorBox");
         editor.Focus();
         Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.IsType<PackageDialog>(Assert.Single(window.OwnedWindows)).Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(editor.IsFocused);
         Assert.False(vm.HasUnsavedChanges);
         editor.CaretIndex = "name \"".Length;
         window.KeyTextInput("typed");
         var file = vm.SelectedRow!.Entry.File;
         Assert.DoesNotContain("typed", file.CurrentText);
         Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.IsType<PackageDialog>(Assert.Single(window.OwnedWindows)).Close();
+        Dispatcher.UIThread.RunJobs();
         Assert.StartsWith("name \"typedx\"", file.CurrentText);
         Assert.True(editor.IsFocused);
         vm.ApplyEditorText(vm.Editor.Text!.Replace("typed", ""));

@@ -175,8 +175,11 @@ keep edits byte-stable.
    documents included in the output. For renames and duplicates that carry editor
    changes, the asset writer parses the captured bytes under each destination name
    and checks them before asking for confirmation. `SaveService` writes copies, overwrites loose
-   files, or rebuilds a new pk3 with all edited files from the source archive,
-   refusing edits whose normalized member name is ambiguous.
+   files, or rebuilds a new pk3 with the selected edits from one source archive,
+   refusing edits whose normalized member name is ambiguous. The close flow still
+   groups all edits by source. For selected files across sources, the Save dialog
+   uses one reviewed `PackageBundle` snapshot for a new PK3 or a loose folder.
+   Folder export checks for collisions before writing each file atomically.
 
 ### Profile checks and diagnostic examples
 

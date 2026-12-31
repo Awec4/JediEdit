@@ -1,7 +1,6 @@
 using System.Linq;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using JediEdit.Services;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -23,14 +22,9 @@ public partial class Ribbon : UserControl
         await new AssetChecksDialog(main, search).ShowDialog(owner);
     }
 
-    private async void OnExportPackage(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void OnSave(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || TopLevel.GetTopLevel(this) is not Window owner) return;
-        vm.CommitPendingEditorEdits();
-        if (vm.SelectedRow?.Entry.File is not { } file) return;
-        var dialog = new PackageDialog(vm, file);
-        if (await dialog.ShowDialog<PackageBundle?>(owner) is { } preview)
-            await vm.ExportPackageAsync(preview);
+        if (TopLevel.GetTopLevel(this) is MainWindow owner) await owner.OpenSaveAsync();
     }
 
     private async void OnBrowseAssets(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

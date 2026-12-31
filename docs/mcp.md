@@ -262,5 +262,5 @@ an error. Restart to read the new contents. Loose images, sounds, models and
 skeletons are not kept in memory. Each call reads their current contents.
 
 The preview holds up to 512 MiB of uncompressed content. Individual resolved
-binary assets use the 64 MiB preview limit. The desktop **Export PK3…**
-command uses the same planner with the current editor contents.
+binary assets use the 64 MiB preview limit. The desktop **Save…**
+preview uses the same planner with the current editor contents.

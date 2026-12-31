@@ -556,7 +556,7 @@ the same filename count as the same source, as do loose copies at the same game 
 Reload changed packages in the profile, then choose **Check pinned assets**.
 Winner changes, content changes, missing or resolved references and removed
 assets appear separately. Text checks cover the entire winning file, including
-other entries and current edits, as in Export PK3. Material names follow Classic
+other entries and current edits, as in the selected-files PK3 option. Material names follow Classic
 for shader files and Rend2 for MTR files. **Accept selected** or **Accept all**
 updates the saved expectations. Accepting a removal unpins that asset. Failed
 checks keep their previous state. **Unpin selected** forgets one expectation.
@@ -1342,19 +1342,37 @@ Edited files are tracked in memory. The status bar shows how many unsaved files
 exist (a file with many rows counts once), and **Changed only** filters the grid to them.
 Copies and exports leave the original edited.
 
-**Save** (Ctrl+S) includes the field you are typing in. A text check blocks game
+Select rows with **Ctrl+click** or **Shift+click** and choose **Save…** (Ctrl+S).
+The dialog starts with those files, counting multiple entries from one file once.
+Click files to add or remove them. **Select all changed** replaces the selection
+with every edited file in the profile, even on other tabs or hidden by filters.
+**Restore selection** returns to the original list. Saving includes the field
+you are typing in.
+
+Choose **New PK3 · selected files** to combine files from different sources,
+or **Loose files in a folder** to write the same paths as separate files.
+Both show a preview. If two files have the same game path, deselect one.
+For loose exports choose a folder where none of the output files exist.
+Each file is written atomically. If a later write fails, earlier files remain.
+
+**New PK3 · full source archive** is available for files from one archive.
+It copies all members, applying just the selected edits. **Single loose copy**
+lets you rename one loose file. **Overwrite loose originals** confirms each
+replacement separately. Cancel stops the remaining writes.
+
+A text check blocks game
 load errors and unencodable edits, and asks before continuing with other errors.
-Direct **Overwrite** uses only the blocking checks and its overwrite prompt.
+**Overwrite loose originals** uses only the blocking checks and its overwrite prompt.
 The checks cover every entry in each affected file.
 
 | Action | What gets written | Checks | If the source changed | What stays unsaved |
 | --- | --- | --- | --- | --- |
 | Save a loose copy | Current file, suggested as `name_edited.ext` | Text check | Uses the editor snapshot. Choosing the original path switches to Overwrite. | Original stays edited |
 | **Overwrite** | Original loose file | Blocking text checks and explicit overwrite confirmation | Warns about changed, missing or unreadable originals. A further change before writing blocks the save. | Clears edits to this file |
-| Save a new PK3 | Entire source archive with all its edited files replaced | Text checks on the selected file and edits, unambiguous edited paths and checksums | Missing or changed edited members block saving. Confirm other changes to include them. Further changes during confirmation block saving. | All original edits |
+| Full source archive | Entire source archive with selected edits applied | Text checks on the selected file and edits, unambiguous edited paths and checksums | Missing or changed edited members block saving. Confirm other changes to include them. Further changes during confirmation block saving. | All original edits |
 | Assets mixed save | Loose copy or new archive with staged changes and text edits | Review conflicts, replacement sources and text in its destination format | Reload changed sources before retrying | Text edits remain. Successful saves clear that source’s staging. |
 | Model editor **Save new PK3** | A new PK3 containing the source archive with the GLM replaced or, for a loose model, only the GLM under `models/` | Applied change, valid path and unique archived model | Changed or missing archived GLM blocks export. Other members come from disk. Loose models use the editor snapshot. | The model editor closes after export. Text edits stay unsaved. |
-| **Export PK3…** | Reviewed snapshot of the selected file and optional dependencies | Text checks, paths, size limits and dependency warnings | Uses current editor text for the root. Preview verifies archived dependencies, checks unedited loose text and reads loose binaries afresh. | All edits |
+| Selected files to PK3 or folder | Reviewed snapshot of selected files and optional dependencies | Text checks, paths, size limits and dependency warnings | Uses current editor text for the root. Preview verifies archived dependencies, checks unedited loose text and reads loose binaries afresh. | All edits |
 
 New archives require an unused filename. Unedited members copy unchanged.
 Plain ASCII uses Windows-1252. Invalid original bytes can be copied intact,
@@ -1362,7 +1380,7 @@ but editing such a file can block saving. Overwrite checks the confirmed bytes
 again just before replacing the file. A concurrent write in that final instant
 can still be lost.
 
-For **Export PK3…**, check the path inside the archive and choose **Update preview**
+For a single file in a package or folder, check the game path and choose **Update preview**
 after changing it. **Include referenced dependencies from this profile** is off by
 default. It follows recognized links recursively and adds each whole file once,
 including other entries and their edits. Review sources, sizes and referring paths
@@ -1396,7 +1414,7 @@ no closing brace. These are the same problems the **MAJOR** tag marks.
 
 Closing the window with unsaved edits offers three choices:
 
-- **Save…** saves every edited file as **Save** does, asking where to put each loose file
+- **Save…** groups every edited file by source, asking where to put each loose file
   and each new pk3, then closes. The window stays open if you cancel a save, a save fails,
   or you edit a file while saving. Files already saved stay saved.
 - **Discard** reverts all edits and closes.
