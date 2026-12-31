@@ -1,5 +1,8 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
+using Avalonia.Controls.Templates;
+using JediEdit.Models.Game;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -38,9 +41,35 @@ public sealed class FilterableDropdown : AutoCompleteBox
         set => SetValue(CategorySourceProperty, value);
     }
 
+    public static readonly StyledProperty<IReadOnlyList<string>?> OpenedNamesProperty =
+        AvaloniaProperty.Register<FilterableDropdown, IReadOnlyList<string>?>(nameof(OpenedNames));
+    public static readonly StyledProperty<FolderNames?> FolderNamesProperty =
+        AvaloniaProperty.Register<FilterableDropdown, FolderNames?>(nameof(FolderNames));
+
+    public IReadOnlyList<string>? OpenedNames
+    {
+        get => GetValue(OpenedNamesProperty);
+        set => SetValue(OpenedNamesProperty, value);
+    }
+
+    public FolderNames? FolderNames
+    {
+        get => GetValue(FolderNamesProperty);
+        set => SetValue(FolderNamesProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == OpenedNamesProperty || change.Property == FolderNamesProperty)
+        {
+            var merged = FolderNames?.Merge(OpenedNames ?? []);
+            // Keep the actual items as strings so picking one never writes the label.
+            if (merged == null) ClearValue(ItemTemplateProperty);
+            else ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                new TextBlock { Text = merged.Additional.Contains(name) ? $"{name} (not opened in this profile)" : name });
+            ItemsSource = merged?.Items ?? OpenedNames;
+        }
         if (change.Property != CategorySourceProperty) return;
         if (CategorySource != null && _categoryButton == null)
         {

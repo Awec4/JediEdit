@@ -35,6 +35,10 @@ keep edits byte-stable.
     the raw-edit path. Reloading replaces the `GameFile`, clearing the history.
   - `AssetIndex` indexes model, skin, shader, sound, effect, saber, class, map, team,
     and other asset names from archives and loaded files for autocomplete.
+    The optional `GameFolderScan` uses the same path rules without adding names
+    or sources to this index. A separate `FolderSuggestions` instance survives
+    index rebuilds. Reference and list pickers merge its snapshots with opened
+    names for display only. Profile changes cancel pending scans.
   - `DuplicateResolver` and `Pk3Ordering` implement the game's load-priority rules.
   - `KnownFormats` lists editable text extensions, browsable binary extensions
     (`.bsp`, listed as read-only rows without loading their bytes), the structured

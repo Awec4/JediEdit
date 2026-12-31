@@ -23,7 +23,7 @@
                  Foreground="{DynamicResource FgSecondary}" />
     </StackPanel>
 
-    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
       <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" Margin="0,0,10,10" />
       <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name}"
                Classes="nameField" Classes.error="{Binding ShowValidationError}"
@@ -44,6 +44,8 @@
       <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" FontSize="12" TextWrapping="Wrap"
                  Text="Detected from the folder or pk3 names. You can override it."
                  Foreground="{DynamicResource FgSecondary}" />
+      <CheckBox Grid.Row="4" Grid.ColumnSpan="3" Margin="0,8,0,0"
+                Content="Suggest assets from the game folder" IsChecked="{Binding SuggestGameAssets, Mode=TwoWay}" />
     </Grid>
 
     <TextBlock Grid.Row="2" Text="{Binding VisibleValidationError}" AutomationProperties.LiveSetting="Polite"

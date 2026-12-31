@@ -9,9 +9,11 @@ namespace JediEdit.ViewModels;
 public sealed class ProfileDialogViewModel : ViewModelBase
 {
     private bool _kindUserChosen;
+    public bool SuggestGameAssets { get; set; }
 
     public ProfileDialogViewModel(ProfileSettings? existing, string? defaultRootFolder = null, GameKind defaultKind = GameKind.JA)
     {
+        SuggestGameAssets = existing?.SuggestGameAssets ?? false;
         _name = existing?.Name ?? string.Empty;
         _gameDirectory = existing?.GameDirectory ?? defaultRootFolder ?? string.Empty;
         // Assign the field directly: only a user interaction (public setter)
@@ -120,6 +122,7 @@ public sealed class ProfileDialogViewModel : ViewModelBase
             {
                 Name = name,
                 GameDirectory = gameDirectory,
+                SuggestGameAssets = SuggestGameAssets,
                 Kind = Kind
             };
         }
@@ -133,6 +136,7 @@ public sealed class ProfileDialogViewModel : ViewModelBase
             ColumnLayouts = Existing.CopyLayouts(),
             Name = name,
             GameDirectory = gameDirectory,
+            SuggestGameAssets = SuggestGameAssets,
             Kind = Kind,
             Pk3Paths = Existing.Pk3Paths?.ToList() ?? new List<string>(),
             LoosePaths = Existing.LoosePaths?.ToList() ?? new List<string>()

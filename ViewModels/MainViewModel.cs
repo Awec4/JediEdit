@@ -116,6 +116,7 @@ public sealed partial class MainViewModel : ViewModelBase
             }
         }
 
+        RefreshSuggestionsCommand = ReactiveCommand.CreateFromTask(() => StartSuggestionScan(true));
         NewProfileCommand = ReactiveCommand.CreateFromTask(NewProfileAsync);
         OpenPk3sCommand = ReactiveCommand.CreateFromTask(OpenPk3sAsync);
         OpenFilesCommand = ReactiveCommand.CreateFromTask(OpenFilesAsync);
@@ -142,7 +143,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         // Unhandled command exceptions previously crashed the app (no observer);
         // surface them in the status bar instead.
-        foreach (var command in new[] { NewProfileCommand, OpenPk3sCommand, OpenFilesCommand, OpenFolderCommand, SaveEntryCommand, OverwriteLooseCommand, OpenSettingsCommand })
+        foreach (var command in new[] { RefreshSuggestionsCommand, NewProfileCommand, OpenPk3sCommand, OpenFilesCommand, OpenFolderCommand, SaveEntryCommand, OverwriteLooseCommand, OpenSettingsCommand })
         {
             command.ThrownExceptions.Subscribe(ex => ShowTransientStatus($"Error: {ex.Message}"));
         }
@@ -396,6 +397,7 @@ public sealed partial class MainViewModel : ViewModelBase
     internal TemplateService Templates => _templateService;
     internal GameProfile? GridProfile => _activeProfile;
 
+    public ReactiveCommand<RxVoid, RxVoid> RefreshSuggestionsCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> NewProfileCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenPk3sCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenFilesCommand { get; }

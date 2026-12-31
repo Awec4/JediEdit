@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-ASSET-01 to ASSET-03 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
+ASSET-01 to ASSET-04 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
 
 Task details were checked on 28 December 2026 by reading the code at `fee6d51` and
 OpenJK's public multiplayer source. Loader rules are OpenJK's. MBII and SWGL may differ and
@@ -118,7 +118,7 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-04 | Ready | M | — | Suggest assets from the whole game folder, not only from opened files. Compare both modes for the same assets. See [details](#asset-04-game-folder-suggestions). |
+| ASSET-04 | Done | M | — | Suggest assets from the whole game folder, not only from opened files. Compare both modes for the same assets. See [details](#asset-04-game-folder-suggestions). |
 | ASSET-05 | Ready | M | — | Flag images and sounds that the game's loader would reject, without blocking export. See [details](#asset-05-image-and-sound-checks). |
 | ASSET-06 | Ready | M | — | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
 | ASSET-07 | Ready | M | — | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
@@ -129,25 +129,24 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 
 ### ASSET-04 Game folder suggestions
 
-Suggestions come from [AssetIndex](../../Models/Game/AssetIndex.cs), which only knows opened
-sources. The original plan was a cache in `asset-index.json`. A quick measurement does not
-justify one: listing 60,000 names in 20 synthetic PK3s took about 0.25 seconds. Scan into memory instead.
+**Suggest assets from the game folder** is a per-profile option, off by default.
+[GameFolderScan](../../Services/GameFolderScan.cs) reads names in the background
+from PK3 directories and known loose asset folders under the game folder, `base`
+and mod folders. **Profile tools → Refresh game folder suggestions** rescans and
+reports skipped files and folders. Changing profiles cancels the previous scan.
 
-- [ ] Add a per-profile option, off by default: **Suggest assets from the game folder**. Carry it
-  through `ProfileDialogViewModel.BuildSettings`, which copies properties by hand.
-- [ ] Scan in the background when the profile opens, with a **Refresh** command. Read only names from
-  PK3s and the known asset folders, in `GameDirectory` and in its `base` and mod folders.
-  Skip unreadable files and report how many.
-- [ ] Limit it to kinds that follow from the path: player models, skins, models, images, sounds,
-  effects and maps. Share the path rules with `AddFromArchiveEntry`.
-- [ ] Keep these names separate from `AssetIndex`. Previews, missing-file checks and winners must
-  still use opened sources only. Mark such suggestions "not opened in this profile".
-- [ ] Free text stays allowed. An open form gets the new names without being rebuilt.
-- [ ] Test the same assets opened and scanned, a refresh after adding and removing a PK3, a corrupt
-  PK3, a missing folder, a profile switch during the scan, and unchanged diagnostics.
+The scanner shares the path rules in [AssetIndex](../../Models/Game/AssetIndex.cs)
+for player models, skins, models, images, sounds, effects and maps. It keeps results
+separate from opened names and source resolution. Pickers mark additional choices
+“not opened in this profile” and accept free text. The scan excludes names defined
+inside files, such as shaders, NPCs and sabers.
 
-Excluded: names inside files, such as shaders, NPCs and sabers, and a cache on disk. Reconsider
-the cache if a scan of a real installation takes more than two seconds.
+**Evidence.** [GameFolderScanTests and keyboard checks](../../JediEdit.Tests/GameFolderScanTests.cs)
+cover profile settings, equivalent opened and scanned names, corrupt archives,
+a missing folder, unchanged missing-sound diagnostics, switching profiles during
+a scan, and adding and removing a PK3 while a picker is open. Headless UI checks
+exercise the refresh menu, label and keyboard selection. No manual game installation
+check was performed. Reconsider a disk cache if a real scan takes over two seconds.
 
 ### ASSET-05 Image and sound checks
 

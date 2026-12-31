@@ -91,6 +91,8 @@ public sealed class AssetIndex
         }
     }
 
+    internal FolderSuggestions Suggestions { get; init; } = new();
+
     public ShaderResolver Shaders { get; } = new();
 
     private readonly Dictionary<AssetKind, SortedSet<string>> _names = new();
@@ -321,55 +323,33 @@ public sealed class AssetIndex
             IndexSource(_archiveSources, path, source);
         }
 
-        if (path.StartsWith("models/players/") && path.EndsWith(".glm"))
-        {
-            // models/players/<model>/<file>.glm
-            var parts = path.Split('/');
-            if (parts.Length >= 4)
-            {
-                Add(AssetKind.PlayerModel, parts[2]);
-                return;
-            }
+        if (PathName(path) is not { } asset) return;
+        Add(asset.Kind, asset.Name);
+        if (asset.Kind == AssetKind.Image && source != null)
+            IndexSource(_imageSources, NormalizeImageKey(path), source);
+    }
 
-            // A malformed shorter path is not a player model; fall through so
-            // it can still be indexed as a generic model.
-        }
-
-        if (path.StartsWith("models/players/") && path.EndsWith(".skin"))
+    internal static (AssetKind Kind, string Name)? PathName(string path)
+    {
+        string ext = Path.GetExtension(path);
+        if (path.StartsWith("models/players/", StringComparison.Ordinal) && ext is ".glm" or ".skin")
         {
             var parts = path.Split('/');
             if (parts.Length >= 4)
-            {
-                Add(AssetKind.Skin, $"{parts[2]}/{System.IO.Path.GetFileNameWithoutExtension(parts[^1])}");
-            }
-
-            return;
+                return ext == ".glm"
+                    ? (AssetKind.PlayerModel, parts[2])
+                    : (AssetKind.Skin, $"{parts[2]}/{Path.GetFileNameWithoutExtension(parts[^1])}");
         }
 
-        string ext = System.IO.Path.GetExtension(path);
-        switch (ext)
+        return ext switch
         {
-            case ".md3" or ".glm":
-                Add(AssetKind.Model, path);
-                break;
-            case ".bsp":
-                Add(AssetKind.Map, System.IO.Path.GetFileNameWithoutExtension(path));
-                break;
-            case ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx" or ".bmp":
-                Add(AssetKind.Image, path);
-                if (source != null)
-                {
-                    IndexSource(_imageSources, NormalizeImageKey(path), source);
-                }
-
-                break;
-            case ".wav" or ".mp3":
-                Add(AssetKind.Sound, path);
-                break;
-            case ".efx":
-                // Effects are named by their path below effects/, without the extension.
-                if (path.StartsWith("effects/")) Add(AssetKind.Effect, path["effects/".Length..^ext.Length]);
-                break;
-        }
+            ".md3" or ".glm" => (AssetKind.Model, path),
+            ".bsp" => (AssetKind.Map, Path.GetFileNameWithoutExtension(path)),
+            ".tga" or ".jpg" or ".jpeg" or ".png" or ".pcx" or ".bmp" => (AssetKind.Image, path),
+            ".wav" or ".mp3" => (AssetKind.Sound, path),
+            ".efx" when path.StartsWith("effects/", StringComparison.Ordinal) =>
+                (AssetKind.Effect, path["effects/".Length..^ext.Length]),
+            _ => null
+        };
     }
 }

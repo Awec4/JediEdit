@@ -266,6 +266,7 @@ public sealed partial class MainViewModel
     {
         profile.Assets.Catalog = _templateService.Categories;
         _activeProfile = profile;
+        _ = StartSuggestionScan();
         UnhookUndoHistory();
         ClearBatchUndo();
         SelectedRow = null;
@@ -341,6 +342,7 @@ public sealed partial class MainViewModel
         var profile = new GameProfile(settings);
         profile.Assets.Catalog = _templateService.Categories;
         _activeProfile = profile;
+        _ = StartSuggestionScan();
         UnhookUndoHistory();
         ClearBatchUndo();
         SelectedRow = null;
@@ -371,6 +373,55 @@ public sealed partial class MainViewModel
         }
     }
 
+    private CancellationTokenSource? _suggestionScan;
+    internal Task SuggestionScan { get; private set; } = Task.CompletedTask;
+    public bool SuggestGameAssets => _activeProfile?.Settings.SuggestGameAssets == true;
+
+    internal Task StartSuggestionScan(bool refresh = false)
+    {
+        _suggestionScan?.Cancel();
+        this.RaisePropertyChanged(nameof(SuggestGameAssets));
+        var profile = _activeProfile;
+        if (!refresh) profile?.Assets.Suggestions.Publish(null);
+        if (profile == null || !SuggestGameAssets)
+            return SuggestionScan = Task.CompletedTask;
+
+        if (string.IsNullOrWhiteSpace(profile.Settings.GameDirectory))
+        {
+            ShowTransientStatus("Set a game folder in the profile to get asset suggestions.");
+            return SuggestionScan = Task.CompletedTask;
+        }
+
+        _suggestionScan = new();
+        return SuggestionScan = ScanAsync(profile, profile.Settings.GameDirectory, _suggestionScan, refresh);
+    }
+
+    private async Task ScanAsync(GameProfile profile, string folder, CancellationTokenSource scan, bool refresh)
+    {
+        try
+        {
+            var result = await Task.Run(() => GameFolderScan.Read(folder, scan.Token), scan.Token);
+            if (scan.IsCancellationRequested || profile != _activeProfile) return;
+            profile.Assets.Suggestions.Publish(result);
+            if (refresh || result.Skipped != 0)
+            {
+                int count = result.Count;
+                ShowTransientStatus($"Found {count} asset {(count == 1 ? "name" : "names")} in the game folder. " +
+                    $"Skipped {result.Skipped} unreadable files or folders.");
+            }
+        }
+        catch (OperationCanceledException) when (scan.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!scan.IsCancellationRequested) ShowTransientStatus($"Could not scan game folder: {ex.Message}");
+        }
+        finally
+        {
+            if (_suggestionScan == scan) _suggestionScan = null;
+            scan.Dispose();
+        }
+    }
+
     private bool _startupInitialized;
     private readonly string _storeProblems;
 
@@ -384,6 +435,7 @@ public sealed partial class MainViewModel
         }
 
         _startupInitialized = true;
+        _ = StartSuggestionScan();
         if (_storeProblems.Length > 0)
         {
             await _notify("Settings could not be read", _storeProblems);

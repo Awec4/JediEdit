@@ -13,6 +13,7 @@ public sealed class ProfileSettings
     public string Name { get; set; } = string.Empty;
     public GameKind Kind { get; set; } = GameKind.JA;
     public string? GameDirectory { get; set; }
+    public bool SuggestGameAssets { get; set; }
     public List<string> Pk3Paths { get; set; } = new();
     public List<string> LoosePaths { get; set; } = new();
     public Dictionary<string, GridColumnLayout> ColumnLayouts { get; set; } = new(StringComparer.OrdinalIgnoreCase);

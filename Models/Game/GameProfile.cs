@@ -254,7 +254,7 @@ public sealed class GameProfile
         if (_deferIndexes) return;
 
         ClearModelCaches();
-        Assets = new(Files, _fileGate) { Catalog = Assets.Catalog };
+        Assets = new(Files, _fileGate) { Catalog = Assets.Catalog, Suggestions = Assets.Suggestions };
         foreach (var (path, entries) in _archives)
         {
             foreach (var entry in entries)

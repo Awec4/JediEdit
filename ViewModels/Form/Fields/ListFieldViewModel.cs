@@ -49,6 +49,7 @@ public sealed class ListFieldViewModel : FieldViewModel
         : base(template, string.Join(Separator, Tokens(scope, template).Select(Text)), false, changed)
     {
         var kind = template.RefKind ?? AssetReferences.KindOf(template);
+        FolderChoices = assets.Suggestions.For(kind);
         CategorySource = AssetCategorySource.For(assets, kind);
         Suggestions = RefFieldViewModel.BuildSuggestions(kind, assets);
         Rows = new(Tokens(scope, template).Select(t => new ListRowViewModel(this, t, Text(t))));
@@ -58,6 +59,7 @@ public sealed class ListFieldViewModel : FieldViewModel
     }
 
     public ObservableCollection<ListRowViewModel> Rows { get; }
+    public FolderChoices FolderChoices { get; }
     public AssetCategorySource? CategorySource { get; }
     public IReadOnlyList<string> Suggestions { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddCommand { get; }

@@ -13,6 +13,7 @@ public sealed class RefFieldViewModel : FieldViewModel
         : base(template, value, isTopLevel, changed)
     {
         var kind = template.RefKind ?? AssetReferences.KindOf(template);
+        FolderChoices = assets.Suggestions.For(kind);
         CategorySource = AssetCategorySource.For(assets, kind);
         Suggestions = BuildSuggestions(kind, assets);
         if (enums?.GetEnum(template.EnumRef) is { } known)
@@ -47,6 +48,8 @@ public sealed class RefFieldViewModel : FieldViewModel
             "model" => assets.GetNames(AssetKind.PlayerModel),
             "modelPath" => assets.GetNames(AssetKind.Model),
             "skin" => assets.GetNames(AssetKind.Skin),
+            "image" => assets.GetNames(AssetKind.Image),
+            "map" => assets.GetNames(AssetKind.Map),
             "shader" => assets.GetShaderNames(),
             "sound" => assets.GetNames(AssetKind.Sound),
             "effect" => assets.GetNames(AssetKind.Effect),
@@ -60,6 +63,7 @@ public sealed class RefFieldViewModel : FieldViewModel
             _ => []
         };
 
+    public FolderChoices FolderChoices { get; }
     public AssetCategorySource? CategorySource { get; }
     public IReadOnlyList<string> Suggestions { get; }
 

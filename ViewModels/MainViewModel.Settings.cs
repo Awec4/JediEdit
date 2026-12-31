@@ -154,6 +154,7 @@ public sealed partial class MainViewModel
         _rowGeneration++;
         _formGeneration++;
         _activeProfile = null;
+        _ = StartSuggestionScan();
         ClearBatchUndo();
         SelectedRow = null;
         IsFormLoading = false;
@@ -185,7 +186,10 @@ public sealed partial class MainViewModel
     {
         if (settings != null && _activeProfile != null && !ReferenceEquals(settings, _activeProfile.Settings))
         {
+            var old = _activeProfile.Settings;
             _activeProfile.UpdateSettings(settings);
+            if (old.SuggestGameAssets != settings.SuggestGameAssets || old.GameDirectory != settings.GameDirectory)
+                _ = StartSuggestionScan();
             // The profile may now be for another game, which reads other fields.
             RefreshReferences();
         }

@@ -219,8 +219,18 @@ pk3 and loose files you opened.
   start with no profile). If the saved selection is missing, the most recently
   used profile is restored instead.
 
-If the profile has a game directory, its files are loaded when the profile becomes
-active. Additional files can be added at any time.
+Activating a profile reopens its saved files. To see more choices in asset fields,
+set **Game folder** and turn on **Suggest assets from the game folder** in the
+profile dialog. This option is off by default. JediEdit scans PK3 names and
+loose asset paths in that folder, `base` and mod folders in the background.
+It can suggest player models, skins, other models, images, sounds, effects and maps.
+
+Choices marked **not opened in this profile** come from the scan. Selecting one
+inserts just the name. You can also type your own value. Suggestions do not open
+files or change previews, missing asset checks or which duplicate wins.
+After adding or removing files, choose **Profile tools → Refresh game folder
+suggestions**. The status bar reports the number of names found and unreadable
+files or folders skipped.
 
 ## Opening files
 

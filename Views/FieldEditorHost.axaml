@@ -72,7 +72,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ListRowViewModel">
               <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                <views:FilterableDropdown Text="{Binding Text, Mode=TwoWay}" ItemsSource="{Binding Owner.Suggestions}" CategorySource="{Binding Owner.CategorySource}"
+                <views:FilterableDropdown Text="{Binding Text, Mode=TwoWay}" OpenedNames="{Binding Owner.Suggestions}" FolderNames="{Binding Owner.FolderChoices.Names}" CategorySource="{Binding Owner.CategorySource}"
                                           AutomationProperties.Name="{Binding AccessibleName}" />
                 <Button Grid.Column="1" Content="Remove" Margin="6,0,0,0"
                         Command="{Binding Owner.RemoveCommand}" CommandParameter="{Binding}"
@@ -87,7 +87,7 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
       <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}" CategorySource="{Binding CategorySource}"
-                                ItemsSource="{Binding Suggestions}"
+                                OpenedNames="{Binding Suggestions}" FolderNames="{Binding FolderChoices.Names}"
                                 AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BoolFieldViewModel}">

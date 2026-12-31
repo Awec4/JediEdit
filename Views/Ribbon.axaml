@@ -70,6 +70,8 @@
         <Button Content="Profile tools" MinHeight="30" IsEnabled="{Binding ActiveProfileSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Button.Flyout>
             <MenuFlyout>
+              <MenuItem Header="Refresh game folder suggestions" Command="{Binding RefreshSuggestionsCommand}"
+                        IsVisible="{Binding SuggestGameAssets}" />
               <MenuItem Header="Conflict search…" Click="OnConflict" />
               <MenuItem Header="Check pinned assets…" Click="OnPins" />
             </MenuFlyout>
