@@ -30,6 +30,12 @@ no document. Vehicle [model edits](../user-guide.md#editing-a-vehicle-model-in-p
 
 ### Player model authoring
 
+The [player model workflow](player-model-workflow.md#model-interchange) owns
+glTF import, native GLM creation, bolt editing and generated LODs. Use its
+[skin editor and portrait tasks](player-model-workflow.md#textures-and-skins)
+for player variants and [MV-77](player-model-workflow.md#automation-and-package-review)
+for CLI and MCP packaging.
+
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ASSET-13 | Blocked | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |

@@ -9,7 +9,7 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 23 Ready tasks are listed here. None has a prerequisite task.
+All 24 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -80,6 +80,7 @@ in the [preview](user-guide.md#3d-preview) and the [screenshot tool](../tools/RE
 | [MV-02](plans/model-viewer-enhancements.md#model-inspection) | S | Switch GLM detail levels without losing the current pose. |
 | [MV-10](plans/model-viewer-enhancements.md#animation-and-events) | S | Step through exact poses with interpolation off and choose playback rates. |
 | [MV-50](plans/model-viewer-enhancements.md#model-validation-and-revision-comparison) | M | Validate a GLM and its animation before rendering or exporting, with actionable diagnostics for bad offsets. |
+| [MV-72](plans/player-model-workflow.md#automation-and-package-review) | M | Render a textured GLM pose over MCP using the existing screenshot renderer. |
 | [MV-27](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Open and pin a model in the separate preview window. |
 | [MV-28](plans/model-viewer-enhancements.md#shared-preview-tools) | M | Jump from a warning to its shader stage or effect primitive. |
 | [MV-29](plans/model-viewer-enhancements.md#effect-inspection) | M | See when each primitive spawns and step between effect events. |
@@ -107,6 +108,10 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 - [Shader tools](plans/model-viewer-enhancements.md#shader-inspection) MV-40–42 build on stage inspection and surface picking.
 - [Player model checks](plans/model-viewer-enhancements.md#player-model-checks) MV-45–49 cover pose comparisons, UVs, bone weights, bolt axes and package validation. MV-45 needs [CAP-04](plans/renderer-compatibility.md#game-renderer-compatibility).
 - [Model revision comparison](plans/model-viewer-enhancements.md#model-validation-and-revision-comparison) (MV-51) needs MV-50 and CAP-04. [Editable GLB export and verified PK3 rebuilds](plans/asset-authoring.md#player-model-authoring) (ASSET-13 and ASSET-15) need MV-50. Rebuilding also needs staged mesh editing.
+- [Model interchange](plans/player-model-workflow.md#model-interchange) (MV-52, ASSET-40, MV-54) connects skeleton mapping, native GLM export and bolt editing.
+- [Reference and pose checks](plans/player-model-workflow.md#reference-and-pose-checks) (MV-56, MV-57, MV-59, MV-61, MV-63, MV-64) need camera, animation or attachment controls.
+- [UV tools and skin editing](plans/player-model-workflow.md#textures-and-skins) (MV-66–68, MV-70) build on texture inspection and skin mappings.
+- [Player model automation](plans/player-model-workflow.md#automation-and-package-review) (MV-73, MV-74, MV-77) brings inspection, pose batches and verified packaging to tools. See [consolidated proposals](plans/player-model-workflow.md#consolidated-proposals) for measurements, synchronized views, contact sheets and validation reports.
 
 - [FMT-02](plans/format-coverage.md#fmt-02-weapon-damage-estimate) (weapon damage estimate) waits for FMT-01.
 - [AUD-24](plans/platform-maintenance.md#aud-24-unconfirmed-mb2-values) waits for values read from the MB2 .dlls.
@@ -125,6 +130,8 @@ Scope or approach still needs review before these can become Ready:
 - [AI audio extensions](plans/ai-audio.md#optional-extensions) (AIA-03, AIA-07, AIA-12–14) cover installation, voice design, voice packs, editing and additional hardware or providers.
 - [Asset renames](plans/asset-authoring.md#split-off-asset-work) (ASSET-12) need a coverage and review policy for updating references, including sounds.
 - [Player mesh editing](plans/asset-authoring.md#player-model-authoring) (ASSET-14) needs decisions on vertex selection at UV seams and edits across detail levels.
+- [GLB and glTF import, alignment and automatic LODs](plans/player-model-workflow.md#model-interchange) (ASSET-39, MV-53, MV-55) need import limits, transform rules and reduction tolerances.
+- [Clipping checks](plans/player-model-workflow.md#reference-and-pose-checks) (MV-62), [team masks and portraits](plans/player-model-workflow.md#textures-and-skins) (MV-69, MV-71) and [automatic reload](plans/player-model-workflow.md#automation-and-package-review) (MV-76) need decisions on contact tolerances, output formats and edit conflicts.
 - [Renderer comparisons](plans/renderer-compatibility.md#game-renderer-compatibility) against matched game frames (R5, CAP-01 to CAP-04).
 - EmBeeMap phases MAP-01 to MAP-07; see [below](#embeemap-integration).
 

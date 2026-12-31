@@ -17,6 +17,9 @@ primitive, test a change in context and compare it with the original view.
 4. Start MV-27–30 independently of the model work. For the first editing
    workflow, use MV-28 with MV-29 or MV-30 to jump from a visible issue
    to its source. Follow with [cross-preview checks](#cross-preview-checks).
+5. Use the [player model workflow](player-model-workflow.md) for model
+   interchange, reference overlays, pose diagnostics, skins and automation.
+   MV-72 can use the shipped MV-44 capture path immediately.
 
 Keep temporary controls in the model preview and share them between the tab
 and detached window. Start with the [current preview defaults](../user-guide.md#3d-preview).
@@ -37,7 +40,7 @@ GPU resource lifetimes in Rendering, and commands in the preview view models.
 | MV-05 | Blocked | M | MV-01, MV-02 | Add wireframe, posed vertex normals, vertex and triangle indices and actual tag triangles. Limit dense labels to the selected surface. Verify indices against a tiny known mesh before and after an LOD change. |
 | MV-06 | Blocked | M | MV-05 | Show surface bone references and per-vertex influences. Highlight vertices affected by the selected bone with an adjustable weight threshold. Test known two-bone weights, equality at the cutoff and a moving joint. |
 | MV-07 | Blocked | M | MV-05 | Offer forced-white textures, forced two-sided drawing and an experimental crack overlay. Flag candidate gaps and surfaces unsuitable for shadow volumes using edge adjacency. Test a closed mesh, an open edge, split UV seams and non-manifold edges. Explain false positives and restore original culling. |
-| MV-08 | Blocked | M | MV-01 | Draw model axes, origin lines, posed bounds, height ruler and a floor with numeric height or snap to the primary mesh's lowest point. Test a translated pose and ensure attached equipment cannot move the floor. |
+| MV-08 | Blocked | M | MV-01 | Draw axes, origin, posed dimensions, height ruler and a fixed or snapped floor. Measure joint distances and compare limb-to-height ratios in bind pose with a reference skeleton. Test a translated pose, a shorter leg, a missing joint and equipment excluded from floor placement and measurements. |
 | MV-09 | Blocked | S | MV-08 | Add background colour, field of view including 10°, 80° and 90°, and camera reset. Verify framing and floor alignment across resize, extreme zoom and switching between the tab and window. |
 
 ## Animation and events
@@ -117,7 +120,7 @@ textures, animations and PK3s for the checks below so no game files are needed.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | MV-44 | Done | M | MV-23 | Extend the screenshot tool to render a textured GLM to PNG without opening the editor. Accept a profile, model path, skin, exact GLA frame, camera angles, output size and transparent background. Verify a known pose, skin colour and alpha. Report missing assets, invalid frames or unavailable rendering instead of silently returning the untextured thumbnail. |
-| MV-45 | Blocked | S | MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-04 preset groups through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name, reload changed assets and flag missing skins or fallback frames. Test a coat change visible only at the raised knee. Keep preset storage and batch replay in CAP-04. |
+| MV-45 | Blocked | M | MV-44, [CAP-04](renderer-compatibility.md#game-renderer-compatibility) | Expose CAP-04 preset groups through the screenshot tool. Replay standing, running and saber poses from fixed angles before and after a PK3 rebuild. Match outputs by preset name and generate an optional contact sheet labelled by clip, frame and view. Test a changed coat at the raised knee and preserve cell order when a missing skin or fallback frame needs a warning. Keep preset storage and batch replay in CAP-04. |
 | MV-46 | Blocked | M | MV-33 | Show the picked triangle and its three UV coordinates over the winning texture atlas. Highlight the matching corners on the posed mesh. Test a seam with shared positions and different UVs, a triangle sampling a background patch and a missing texture. Refresh the overlay on skin or LOD changes. |
 | MV-47 | Blocked | S | MV-06 | Add a continuous heat map and numeric legend to the selected bone's influence view. Verify zero, half and full weights on a coat spanning two moving legs. Keep the colours tied to vertex weights while scrubbing and restore normal materials on exit. |
 | MV-48 | Blocked | S | MV-01 | Draw labelled local X, Y and Z axes at the selected bolt before attaching equipment. Verify origin and orientation against the attachment transform for both hands across two poses. Clear the axes when the bolt disappears and warn on a degenerate bolt triangle. |
@@ -137,7 +140,15 @@ nonzero exit code with the same detail on the command line. Test missing
 assets and unavailable graphics without a crash dialog or partial output.
 Binary checks must work without a GPU.
 
-For MV-51, use the preset storage and replay logic from CAP-04. MV-45 owns
+Expose MV-50 diagnostics as versioned JSON in the CLI and MCP. Include stable
+codes, severity, member, field, offset and expected and actual values where
+available. MV-49 adds skin and dependency findings to the same report.
+Compare both interfaces on a malformed LOD and a missing portrait. Verify
+that binary validation works independently of package inspection.
+
+For MV-51, synchronize orbit, zoom and frame scrubbing across the two live
+views. Test that rotating one view updates the other without refitting either
+model. Use the preset storage and replay logic from CAP-04. MV-45 owns
 command-line access. Keep frame, skin, renderer, lighting, camera, crop and
 pixel dimensions fixed for each pair. Resolve the two packages independently,
 including archives with identical filenames. Identify shared profile assets

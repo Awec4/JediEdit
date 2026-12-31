@@ -14,6 +14,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Optional AI audio plugin](ai-audio.md) | Benchmark local sound variations and dialogue, then audition and stage a generated clip |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
 | [Model, effect and shader previews](model-viewer-enhancements.md) | Inspect model surfaces, step through effect events and isolate shader passes |
+| [Player model workflow](player-model-workflow.md) | Render textured poses over MCP and check imported characters before packaging |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
 | [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
