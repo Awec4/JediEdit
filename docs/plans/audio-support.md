@@ -33,7 +33,9 @@ conversion available without the plugin, a model download or a Python runtime.
 
 ## ASSET-11 Inspector playback
 
-Status — Proposed · Size — M · Requires — none
+| Task | Status | Size | Requires |
+| --- | --- | --- | --- |
+| ASSET-11 | Proposed | M | none |
 
 Split from ASSET-08. Avalonia supplies no player here. The first candidate
 is SoundFlow 1.4.2, previously identified as MIT with native libraries for

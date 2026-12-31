@@ -89,7 +89,7 @@ keep edits byte-stable.
   - `DescriptionGenerator` builds `.mbch` descriptions.
   - `FileService` loads pk3 entries and loose files into a profile. `ProfileLoader` loads
     many sources at once and collects what failed. A text member that cannot be loaded
-    (16 MiB each, 512 MiB per archive) becomes an unavailable `GameFile` placeholder
+    (default limits of 16 MiB each and 512 MiB per archive in `AppSettings.FileLimits`) becomes an unavailable `GameFile` placeholder
     (JE5014) reported in `Pk3LoadResult.Failures`; it keeps its duplicate place but is
     never indexed or edited. Its bytes are empty, so check `IsUnavailable` before treating
     them as contents. Only members that are read count toward the archive limit. A `.bsp`
@@ -270,6 +270,37 @@ distinguish WAV music's fixed chunk positions from the effect loader's chunk
 search. The destination path selects the music rules for WAV and MP3.
 The browser discards stale results when an edit changes and cancels scans on
 close. These warnings are independent of save validation and the preview decoder.
+
+`AssetBrowserViewModel.Usage` runs a cancellable inventory scan on request.
+It groups reads by source, using staged payloads and pending editor text ahead
+of original bytes. Inventory refresh pairs BSP and siege rows by case-insensitive
+stem. `AssetUsage` indexes names from tokenized text, FA declarations and
+printable strings in BSP, model, script and game module binaries. It also checks
+loose modules beside inventory sources and in profile roots without executing
+them. Each name retains its sole source path or a marker for multiple paths,
+so a file's own declarations cannot keep it alive. This is a conservative
+file-level search for incoming names. It does not prove reachability from game
+entry points. JE4026 is confined to the browser and has no automatic fix.
+
+`GameAssetNames` loads embedded [virtual names](../Services/GameAssets)
+for partial inventories. OpenJK multiplayer names apply to every profile.
+Jedi Academy and SWGL also load the shared single-player catalog.
+MB2 and SWGL each load their own additional registrations. A session
+without a profile uses only the common catalog.
+Each module's strings are buffered
+until its identity is known. Outside MB2, a module containing the Movie
+Battles II product string contributes no names, even when renamed or
+packed alongside base modules. Outside SWGL, SWGL module filenames, embedded
+DLL names and SP/MP version banners identify modules to skip. Other modules
+can still establish their own references. Numeric and letter placeholders match within one filename.
+The scanner never treats an arbitrary `%s` as a wildcard. Map, skybox and
+weapon variants use specific rules in [AssetUsage](../Services/AssetUsage.cs).
+The scanner streams readable map source lines independently of the inspector
+limit. Unavailable profile text and failed reads count toward the incomplete
+scan warning. A staged replacement takes precedence over unavailable text.
+The browser publishes results only after the scan finishes.
+It resolves bot routes relative to the map path and joins `dms.dat` level
+tracks with their transition names using the FA parser.
 
 `ReferenceIndex` scans files on workers when the References tab is first opened. Workers parse
 their own copy of each document. Outside occurrence navigation, changing the selection or leaving the tab cancels

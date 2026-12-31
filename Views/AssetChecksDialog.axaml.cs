@@ -14,6 +14,7 @@ namespace JediEdit.Views;
 public sealed partial class AssetChecksDialog : Window
 {
     private readonly GameProfile _profile = null!;
+    private readonly FileSizeLimits _limits = FileSizeLimits.Default;
     private readonly TemplateService _templates = null!;
     private readonly ModelPreviewViewModel _models = new();
     private bool _closed;
@@ -28,6 +29,7 @@ public sealed partial class AssetChecksDialog : Window
     {
         _pins = pins;
         _profile = main.GridProfile!;
+        _limits = main.Settings.FileLimits;
         _templates = main.Templates;
         Title = search ? "Conflict search" : "Check pinned assets";
         var targets = new List<WinnerTarget>();
@@ -136,7 +138,7 @@ public sealed partial class AssetChecksDialog : Window
         _models.SetContext(null, null, active: false);
         var trial = await Task.Run(() =>
         {
-            var profile = search.Load(_profile.Settings, out var failures);
+            var profile = search.Load(_profile.Settings, out var failures, _limits);
             return (profile, failures);
         });
         if (_closed) return;

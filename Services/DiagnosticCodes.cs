@@ -107,6 +107,7 @@ public static class DiagnosticCodes
     public const string WingHitSurfacesSameSide = "JE4023";
     public const string NoFighterHitSurfaces = "JE4024";
     public const string AsymmetricWingHitSurfaces = "JE4025";
+    public const string UnreferencedAsset = "JE4026";
 
     // Load error: the game stops or crashes, the file cannot be saved, or a
     // file, block or value reaches a loader size or encoding limit.
@@ -225,6 +226,7 @@ public static class DiagnosticCodes
         new(WingHitSurfacesSameSide, "Reference", "Left and right wing hit surfaces lie on the same side of the model centerline."),
         new(NoFighterHitSurfaces, "Reference", "No mesh names match fighter hit regions for regional health."),
         new(AsymmetricWingHitSurfaces, "Reference", "Only one side has recognized fighter wing hit surfaces."),
+        new(UnreferencedAsset, "Reference", "No incoming references found in the scanned assets or game modules."),
 
         new(Utf16File, "Load error", "The file is UTF-16, which the game probably cannot read."),
         new(SizeLimitExceeded, "Load error", "A file, block or value reaches or passes its size limit."),

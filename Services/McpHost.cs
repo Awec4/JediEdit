@@ -30,7 +30,7 @@ internal static class McpHost
 
             string root = Path.Combine(AppContext.BaseDirectory, "Templates");
             var templates = LoadTemplates(root, matches[0].Kind);
-            var options = Options(new McpTools(matches[0], templates, output));
+            var options = Options(new McpTools(matches[0], templates, output, SettingsStore.Load(out _).FileLimits));
             await using var server = McpServer.Create(new StdioServerTransport(options), options);
             await server.RunAsync();
             return 0;

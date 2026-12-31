@@ -12,6 +12,7 @@ namespace JediEdit.Services;
 public sealed class AssetInspector : IDisposable
 {
     public const int PageSize = 4096;
+    private readonly int _textLimitMiB;
     private AssetEdit _asset;
     private readonly AssetEdit? _openingChange;
     private string? _openingText;
@@ -24,7 +25,8 @@ public sealed class AssetInspector : IDisposable
     private long _position;
     private DetectedEncoding? _encoding;
 
-    internal AssetInspector(AssetMember member, AssetEdit? change, GameKind? kind, bool canReplace, Action<AssetEdit?> stage)
+    internal AssetInspector(AssetMember member, AssetEdit? change, GameKind? kind, bool canReplace,
+        FileSizeLimits limits, Action<AssetEdit?> stage)
     {
         _openingChange = change;
         _asset = change ?? new AssetEdit(member, member.GamePath);
@@ -32,9 +34,11 @@ public sealed class AssetInspector : IDisposable
         _game = kind;
         _editable = canReplace;
         _stage = stage;
+        _textLimitMiB = Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) ? limits.MapMiB : limits.TextMiB;
     }
 
     public string Path => _asset.Destination!;
+    private int TextLimit => _textLimitMiB * FileSizeLimits.MiB;
     public long Length => _asset.Payload?.Length ?? _member.Size;
     public long LastPage => Math.Max(0, Length - 1) / PageSize;
     public bool CanEdit { get; private set; }
@@ -131,7 +135,7 @@ public sealed class AssetInspector : IDisposable
         string format = KnownFormats.IsTextFormat(Path) && KnownFormats.AllowsRawEditing(Path)
             ? $"{_game?.DisplayName() ?? "Known"} text format" : "Unrecognized format";
         Hint = !_editable ? "Read only. Resolve duplicate names or pending editor changes first."
-            : Length > FileService.MaxTextEntryBytes ? "Above the 16 MiB text limit."
+            : Length > TextLimit ? $"Above the {_textLimitMiB} MiB text limit."
             : !KnownFormats.AllowsRawEditing(Path) ? "Read-only DAT file."
             : !EncodingDetector.IsTextContent(detected.Encoding, detected.BomLength, sample)
                 ? "Binary content." : "";
@@ -176,8 +180,8 @@ public sealed class AssetInspector : IDisposable
         if (text != _openingText)
         {
             int count = encoding.GetByteCount(text);
-            if (count > FileService.MaxTextEntryBytes - bom)
-                throw new InvalidDataException("Edited text exceeds the 16 MiB limit.");
+            if (count > TextLimit - bom)
+                throw new InvalidDataException($"Edited text exceeds the {_textLimitMiB} MiB limit.");
             var bytes = new byte[bom + count];
             if (bom > 0) encoding.GetBytes("\uFEFF", bytes);
             encoding.GetBytes(text, bytes.AsSpan(bom));

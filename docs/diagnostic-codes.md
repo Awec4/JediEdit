@@ -110,6 +110,7 @@ Codes are grouped by kind: JE1xxx syntax, JE2xxx structure, JE3xxx value, JE4xxx
 | JE4023 | Left and right wing hit surfaces lie on the same side of the model centerline. |
 | JE4024 | No mesh names match fighter hit regions for regional health. |
 | JE4025 | Only one side has recognized fighter wing hit surfaces. |
+| JE4026 | No incoming references found in the scanned assets or game modules. |
 
 ## Load error
 

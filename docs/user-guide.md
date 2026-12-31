@@ -282,8 +282,8 @@ file. Its bytes are not loaded or edited, and it is not reported as an error;
 saving copies it unchanged. Use **Assets…** to export, replace or inspect the
 original bytes, or choose **Open in editor** there to select its row.
 
-A text member over 16 MiB, past the 512 MiB of text read from one archive, or damaged
-does not stop the rest of the archive from loading. It appears as a **Not loaded**
+A damaged text member or one that exceeds the file or archive limit in
+**Settings… → Defaults** does not stop the rest of the archive from loading. It appears as a **Not loaded**
 row (diagnostic JE5014) with the reason, keeps winning over copies in other archives
 exactly as the game would use it, and cannot be edited until you repair the source and
 reload. Saving other files still copies it unchanged; a damaged member that cannot be
@@ -328,6 +328,47 @@ profile, even extensionless files, binary data and assets without a preview.
 Use **Browse PK3…** or **Browse loose file…** to open a file just for this
 session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
+
+Choose **Find unused assets** to show files with no incoming references detected
+in the current inventory. **0 references only** combines with path and type
+filters. Clear it to see all matching rows again. **Include player models**
+adds candidates under `models/players/` without rescanning. Changes to the
+inventory or staged edits clear results. Run the scan again after changes.
+
+The scan skips WPN, weapons.dat, NPC, vehicle, map and game module files as
+candidates, but checks them for references. Select a BSP or siege file to see
+its partner in Details. Both files must share a directory and filename stem.
+A paired siege file stays out of the results.
+
+Choose the correct game in the profile before scanning. All profiles recognize
+shared OpenJK assets, including localized dialogue, numbered animation sounds,
+lower-detail models, levelshots and external lightmaps for installed maps.
+**Jedi Academy** and **SWGL** also recognize single-player assets such as
+map weather, victory sounds and alternate dialogue. Only **Jedi Academy**
+recognizes the stock force feedback configuration and device libraries.
+Only **Movie Battles II** uses MB2's built-in
+names, second levelshots, HUD variants and MB2 game modules. Only **SWGL**
+includes SWGL-specific registrations, mission previews,
+item definitions in `ext_data/` and character configurations such as
+`ext_data/characters/faction_code_variant_def.cfg`. When another game is
+selected, these assets need an independent reference to stay out of the
+results. A session without a profile uses the shared rules.
+
+An **Incomplete scan** reports the number of skipped inputs. These can include
+unavailable profile files, oversized text, unreadable archive members and loose
+modules. An inaccessible module directory counts once. Any skipped input could
+reference a listed asset. Resolve the problem, reload changed sources and scan
+again before deleting. Canceling a retry keeps the previous results.
+
+The scanner reads large `.map` sources line by line, including references
+beyond the asset inspector's configured editing limit.
+
+**Info · 0 refs** (JE4026) is optional and never blocks saving. Check the
+module count and load all relevant packages before reviewing candidates.
+The scan recognizes literal paths in available game modules, text references
+and some embedded binary names. Runtime-generated names and files outside
+the inventory can be missed. An unrelated matching name can also hide an
+unused file. Review each candidate before using **Delete…**.
 
 The browser checks image and sound headers in the background. Choose **Check
 format only** to show warnings, then select a row to see which OpenJK rule
@@ -479,7 +520,9 @@ The inspector uses staged replacements when present and otherwise reads
 the source bytes. Pending edits in the main editor stay separate.
 Choose **Edit as text…** for plausible text, including unfamiliar extensions
 and extensionless files. JediEdit checks the entire file before opening it.
-Binary data, files over 16 MiB, ambiguous rows, members with pending editor
+By default, opening and staging text allows 64 MiB for `.map` sources and
+16 MiB for other files, including any BOM. Adjust these limits in **Settings… → Defaults**.
+Binary data, larger files, ambiguous rows, members with pending editor
 changes and DAT files other than items.dat and weapons.dat stay read-only.
 
 **Stage text** keeps the detected encoding and BOM. Plain ASCII uses
@@ -1564,6 +1607,12 @@ When the window stays open, **Changed only** turns on so you can find the edited
   and a 13 pt editor font.
 - **Defaults** — default root folder, default game kind for new profiles, and
   whether to re-open the last used profile at startup (enabled by default).
+  **File size limits** sets the maximum for individual text files (default 16 MiB),
+  `.map` sources in the asset inspector (64 MiB), and total uncompressed text
+  loaded per PK3 (512 MiB). Choose 1–256 MiB per file and 1–4096 MiB per archive.
+  Higher limits can increase memory use. Reopen files or reload the profile to
+  apply new limits to existing rows. Profile loading uses the general text limit
+  for `.map` files. The CLI and MCP server read the saved profile limits at startup.
 - **Balance** — tune the weights, caps, and default levels used by the power
   estimate heuristic, with a live preview of the selected entry. **Reset to
   defaults** restores the built-in values.

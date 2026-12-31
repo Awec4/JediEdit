@@ -6,13 +6,21 @@
         Width="970" Height="710" MinWidth="760" MinHeight="550">
   <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="10">
     <Grid Name="Workspace" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="9">
-      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-        <TextBlock Text="Profile and session assets" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <CheckBox Grid.Column="1" Content="Check format only" IsChecked="{Binding FormatOnly, Mode=TwoWay}"
-                  ToolTip.Tip="Show only images and sounds with OpenJK format warnings" />
-        <Button Grid.Column="2" Content="Browse PK3…" Click="OnArchive" />
-        <Button Grid.Column="3" Content="Browse loose file…" Click="OnLoose" />
-      </Grid>
+      <StackPanel Spacing="4">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Text="Profile and session assets" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <CheckBox Grid.Column="1" Content="Check format only" IsChecked="{Binding FormatOnly, Mode=TwoWay}"
+                    ToolTip.Tip="Show only images and sounds with OpenJK format warnings" />
+          <Button Grid.Column="2" Content="Browse PK3…" Click="OnArchive" />
+          <Button Grid.Column="3" Content="Browse loose file…" Click="OnLoose" />
+        </Grid>
+        <WrapPanel ItemSpacing="12">
+          <Button Content="Find unused assets" Click="OnFindUnused"
+                  ToolTip.Tip="Look for zero incoming references in the current inventory. Runtime uses can be missed." />
+          <CheckBox Content="0 references only" IsChecked="{Binding UnusedOnly, Mode=TwoWay}" IsEnabled="{Binding HasUsage}" />
+          <CheckBox Content="Include player models" IsChecked="{Binding IncludePlayers, Mode=TwoWay}" />
+        </WrapPanel>
+      </StackPanel>
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
         <TextBox Name="Search" PlaceholderText="Filter by game path or source" AutomationProperties.Name="Filter assets"
                  Text="{Binding Filter, Mode=TwoWay}" />

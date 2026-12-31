@@ -9,7 +9,7 @@ Independent tasks can proceed in parallel.
 
 ## Ready to progress
 
-All 20 Ready tasks are listed here. None has a prerequisite task.
+All 23 Ready tasks are listed here. None has a prerequisite task.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -42,6 +42,9 @@ Completed duplicate review work is recorded in the editor plan under
 
 ### Asset authoring
 
+[Unused asset review](plans/asset-authoring.md#asset-16-assets-with-zero-references)
+(ASSET-16) is available in the asset browser.
+
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [ASSET-06](plans/asset-authoring.md#asset-06-files-used-by-a-map) | M | Show the teams and classes a map uses, for both team formats. |
@@ -49,6 +52,9 @@ Completed duplicate review work is recorded in the editor plan under
 | [ASSET-08](plans/asset-authoring.md#asset-08-image-view) | S | Show images in the inspector. |
 | [ASSET-09](plans/asset-authoring.md#asset-09-inspector-page-cache) | S | Page backwards in the inspector without restarting decompression each time. |
 | [ASSET-10](plans/asset-authoring.md#asset-10-duplicate-review) | M | Explain which duplicate wins and why, and jump to it. |
+| [ASSET-18](plans/asset-authoring.md#selection-and-comparison) | S | Select statistics inputs by file list or filter and identify duplicate sources. |
+| [ASSET-19](plans/asset-authoring.md#selection-and-comparison) | M | Measure file sizes and GLM and MD3 vertex and triangle counts. |
+| [ASSET-32](plans/asset-authoring.md#asset-32-scan-resilience-and-coverage-reporting) | M | Report unused scan coverage, recover from unreadable inputs and retry failures. |
 
 ### Optional AI audio plugin
 
@@ -91,6 +97,8 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 ### Blocked
 
+- [Unused asset audits](plans/asset-authoring.md#unused-asset-audits) start with ASSET-32. ASSET-33–38 add reference explanations, export and comparison, source and binary scanning, custom exclusions, caching, then runtime verification and dependency chains.
+- [Asset statistics](plans/asset-authoring.md#asset-17-asset-statistics) (ASSET-17) starts with ASSET-18 and ASSET-19. ASSET-20–31 build the comparisons, app, CLI, MCP, additional measurements, saved baselines and CI checks.
 - [Model viewer follow-ups](plans/model-viewer-enhancements.md#delivery-order) MV-03–09, MV-11–22 and MV-24–26 depend on the viewer tasks listed in the plan.
 - [Capture, comparison and picking](plans/model-viewer-enhancements.md#shared-preview-tools) MV-31–33 build on model inspection and window support.
 - [Effect tools](plans/model-viewer-enhancements.md#effect-inspection) MV-34–37 need timeline or attachment support. MV-38 needs both MV-29 and [ASSET-11](plans/audio-support.md#asset-11-inspector-playback).

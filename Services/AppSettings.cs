@@ -6,6 +6,22 @@ using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
 
+public sealed record FileSizeLimits
+{
+    internal const int MiB = 1024 * 1024;
+    internal const int DefaultTextMiB = 16;
+    internal const int DefaultMapMiB = 64;
+    internal const int DefaultArchiveMiB = 512;
+    public static FileSizeLimits Default { get; } = new();
+
+    public int TextMiB { get; init => field = value is >= 1 and <= 256 ? value : DefaultTextMiB; } = DefaultTextMiB;
+    public int MapMiB { get; init => field = value is >= 1 and <= 256 ? value : DefaultMapMiB; } = DefaultMapMiB;
+    public int ArchiveMiB { get; init => field = value is >= 1 and <= 4096 ? value : DefaultArchiveMiB; } = DefaultArchiveMiB;
+
+    internal int TextBytes => TextMiB * MiB;
+    internal long ArchiveBytes => (long)ArchiveMiB * MiB;
+}
+
 /// <summary>
 /// App-level settings (M5): theme, defaults for new profiles, editor options.
 /// Persisted as JSON in %AppData%/JediEdit/settings.json; a missing or corrupt
@@ -28,6 +44,8 @@ public sealed class AppSettings
     public Guid? LastProfileId { get; set; }
 
     public double EditorFontSize { get; set; } = 13;
+
+    public FileSizeLimits FileLimits { get; set => field = value ?? FileSizeLimits.Default; } = FileSizeLimits.Default;
 
     /// <summary>
     /// Power-heuristic weights (M11). The initializer default reproduces the

@@ -205,6 +205,343 @@ headless Avalonia. No manual game compatibility check was performed.
 
 Excluded: converting files, and the game's renderer-specific size limits.
 
+### ASSET-16 Assets with zero references
+
+| Task | Status | Size | Requires |
+| --- | --- | --- | --- |
+| ASSET-16 | Done | M | none |
+
+**Find unused assets** in [Assets](../user-guide.md#asset-browser) reports
+JE4026 at Information severity. The user chooses which files to remove.
+[AssetUsage](../../Services/AssetUsage.cs) checks excluded files as sources
+and protects game module literals. The [browser](../../ViewModels/AssetBrowserViewModel.Usage.cs)
+links same-name BSP and siege files in the same directory. Weapons, NPCs, vehicles and maps are
+excluded. Player models require opt-in.
+
+- [x] [Synthetic archive tests](../../JediEdit.Tests/AssetBrowserTests.cs) cover exclusions,
+  extension aliases, narrow and wide module strings, map pairing, self-declarations
+  and rescanning after a staged deletion.
+- [x] [Headless Avalonia](../../JediEdit.Tests/KeyboardAccessTests.cs) verified keyboard
+  activation and the accessible row announcement. No manual in-game check.
+- [x] Documented coverage and static search limits. Missing modules and paths
+  built at runtime can leave false positives. A name match can hide a candidate.
+
+#### Game code checks
+
+[GameAssetNames](../../Services/GameAssetNames.cs) uses four sets of virtual
+asset names for profiles that omit the game binaries. To refresh them, compare
+paths from the installed inventory with quoted paths in both OpenJK and
+OpenJK-SWGL source trees (exclude comments) and printable strings in MB2's client, server and UI
+DLLs. Normalize case, slashes, image and sound extensions, effect paths and
+`%i` to `%d`. Keep numeric and letter formats. Check font registrations
+separately because the renderer supplies the folder. Put shared names in
+[OpenJK](../../Services/GameAssets/OpenJK.txt), campaign registrations used by
+JA and SWGL in [SinglePlayer](../../Services/GameAssets/SinglePlayer.txt)
+and only additional names in
+[MB2](../../Services/GameAssets/MB2.txt) or [SWGL](../../Services/GameAssets/SWGL.txt).
+The checked versions are OpenJK
+`e0d2d8ed` and MB2 R22.7.00.
+
+OpenJK checks used `codemp/cgame/cg_main.c` for numbered sounds, crosshairs
+and unavailable weapon icons, `cg_weaponinit.c` for hand and barrel models,
+`ui/ui_gameinfo.c` and `ui/ui_main.c` for map previews and menu fonts,
+`rd-common/tr_font.cpp` for font atlases, `rd-rend2/tr_bsp.cpp` and
+`tr_shader.cpp` for external lightmaps and companion images, and
+`icarus/GameInterface.cpp` for script paths. The MB2 modules also request
+`levelshots/%s2`, `fonts/%s.mbfont`, HUD variants and UI configuration files.
+The synthetic profile tests cover both shared and exclusive names with the
+same mixed packages in JA, MB2 and SWGL.
+
+Read-only verification used the browser scanner on 99 installed MB2 PK3s
+and four base PK3s (109,287 rows including duplicate copies). MB2 candidates
+fell from 22,843 to 17,405. The same inventory under JA yielded 18,207
+candidates. All seven MB2 modules (three DLLs and four Linux libraries)
+were excluded from that JA scan. Its 802 extra rows included the Amban
+shock effect and numbered perfect-block images. No remaining MB2 candidate
+matched a checked literal or numeric/letter pattern in either catalog.
+Counts describe this inventory only. No files were deleted or tested in-game.
+
+#### SWGL verification
+
+Checked OpenJK-SWGL `0e9216ac0` against OpenJK multiplayer `e0d2d8ed` and
+the installed SWGL modules. Use both SWGL source trees when refreshing the
+catalog. `code/ui/ui_main.cpp` supplies the character filename variants,
+mission table and stance graphics. `code/game/g_itemLoad.cpp` reads
+`ext_data/items.dat` and enumerates `.itm` files. `code/game/g_target.cpp`
+uses the map name for victory sounds. `codemp/ui/ui_saber.c` and
+`codemp/rd-vanilla/tr_init.cpp` register saber cores and splash images.
+The SWGL profile includes both campaigns and multiplayer. Other profiles
+ignore SWGL modules and the additional catalog, including when a DLL is
+renamed but retains its exported name.
+
+Shared lookups came from OpenJK `codemp/game/ai_wpnav.c` (bot routes),
+`cgame/cg_players.c` and `game/bg_misc.c` (fallback voices),
+`qcommon/msg.cpp` (field overrides), `qcommon/RoffSystem.cpp` (script
+paths) and `client/snd_music.cpp` (level tracks and exit transitions).
+The [browser tests](../../JediEdit.Tests/AssetBrowserTests.cs) cover mixed
+modules, the three profile kinds, a session without a profile, unrelated
+filenames and a reference past the default 16 MiB text limit in a map source.
+
+The original scan stopped at an oversized map. After streaming map lines,
+the baseline on 254 SWGL and five base packages was 20,740 flags across
+121,239 entries. The lookup fixes cleared 2,255, including 1,433 character
+defaults. The same archive inventory then yielded 18,485 candidates in
+SWGL, 20,163 in JA and 20,147 in MB2. SWGL counted 15 modules. Both other
+profiles counted nine, skipping the six SWGL DLLs. No SWGL candidate
+matched a catalog path or numbered pattern. The remaining source match
+`ui/menudef.h` was a compile-time include. This was a read-only archive
+check with default player-model filtering, without in-game deletion tests.
+
+#### Jedi Academy verification
+
+Checked both OpenJK trees at `e0d2d8ed`. Moved 37 names previously listed
+for both mods into the common catalog and 255 campaign registrations from
+SWGL into the single-player catalog. The MB2 and SWGL scans above predate
+this pass. Stock executable strings also confirmed `productid.txt` and the
+JA force feedback loader. Only JA follows configured device folders under
+`fffx/`.
+
+Both `client/snd_mem.cpp` implementations substitute German, Spanish and
+French voice paths. Multiplayer `client/snd_ambient.cpp`, `game/bg_panimate.c`,
+`client/snd_dma.cpp`, `ui/ui_main.c` and `rd-vanilla/tr_model.cpp` account for
+ambient subwaves, random animation sounds, map acoustics, force presets,
+nested levelshots and MD3 detail variants. Single-player `game/Q3_Interface.cpp`,
+`game/g_target.cpp`, `cgame/cg_weapons.cpp` and `rd-vanilla/tr_WorldEffects.cpp`
+account for gendered dialogue, victory sounds, weapon models and map weather.
+
+Read-only scans of the same four stock PK3s covered 22,789 rows and 12
+modules per profile with default player filtering. JA flags fell from
+9,199 to 71, MB2 from 9,180 to 1,017 and SWGL from 9,003 to 151. No new
+flags appeared. No remaining JA path matched a normalized OpenJK source
+literal. The 71 candidates still need runtime review before removal.
+[Browser tests](../../JediEdit.Tests/AssetBrowserTests.cs) exercise the
+profile boundaries and unrelated files alongside recognized assets.
+
+### Unused asset audits
+
+Extend [Find unused assets](#asset-16-assets-with-zero-references) in the
+order below. Keep JE4026 informational, preserve the default player-model
+filter and keep removal manual. Use synthetic packages and logs for the
+checks so the tests run without an installed game.
+
+| Task | Status | Size | Requires | Deliverable |
+| --- | --- | --- | --- | --- |
+| ASSET-32 | Ready | M | — | Scan resilience and coverage reporting |
+| ASSET-33 | Blocked | M | ASSET-32 | Reference provenance and exclusion explanations |
+| ASSET-34 | Blocked | M | ASSET-33 | CSV and JSON export and scan comparison |
+| ASSET-35 | Blocked | L | ASSET-34 | Configurable game source and binary scanning |
+| ASSET-36 | Blocked | M | ASSET-35 | Custom profile-specific exclusion rules |
+| ASSET-37 | Blocked | L | ASSET-36 | Incremental scanning and caching |
+| ASSET-38 | Blocked | L | ASSET-37 | Runtime usage verification and unused dependency chains |
+
+#### ASSET-32 Scan resilience and coverage reporting
+
+- [ ] Show progress by archive and file. Report scanned, skipped and failed
+  inputs, including loose modules, with paths, reasons and retry actions.
+  Stream large inputs where the format permits.
+- [x] Continue past recoverable read failures. Show the skipped count and warn
+  that references may be missing. Preserve the previous results on cancellation.
+  [Browser tests](../../JediEdit.Tests/AssetBrowserTests.cs) cover oversized
+  inputs, missing sources, changed archives, retry and cancellation.
+  [Unreadable member tests](../../JediEdit.Tests/UnreadableMemberTests.cs)
+  cover a profile member with a damaged checksum.
+- [ ] Test a change during an active read and cancellation after progress.
+  Compare a successful retry with a fresh scan.
+
+#### ASSET-33 Reference provenance and exclusion explanations
+
+- [ ] Let users inspect any asset, including those omitted from the results.
+  Show incoming references, source package and member, module or built-in
+  rule, and each step of a derived lookup. Distinguish exclusions from uses.
+- [ ] Trace a localized voice back to a script. Check a numbered DLL
+  registration, a profile-specific exclusion and an unrelated file with
+  the same basename.
+
+#### ASSET-34 CSV and JSON export and scan comparison
+
+- [ ] Export package and member identity, path, size, reference count,
+  evidence, exclusions, profile, scan settings and coverage. Support a
+  saved JSON baseline and compare runs or profiles in the browser.
+- [ ] Separate newly flagged and resolved findings from added or removed
+  files and changes in coverage or rules. Test duplicate members, CSV
+  quoting and formula safety, JSON round trips and incomplete baselines.
+
+#### ASSET-35 Configurable game source and binary scanning
+
+- [ ] Allow optional source directories and additional game modules per
+  profile. Extract literal registrations and supported filename patterns
+  without executing binaries. Record source lines or module names.
+- [ ] Compare discoveries with built-in rules and report unsupported
+  dynamic lookups for review. Test comments, missing roots, renamed modules
+  and shared versus game-specific registrations across JA, MB2 and SWGL.
+
+#### ASSET-36 Custom profile-specific exclusion rules
+
+- [ ] Support exact paths and patterns with explanations, scoped to one
+  profile or explicitly shared. Preview matches, temporarily disable rules
+  and include active rules and their origins in reports.
+- [ ] Verify persistence, invalid patterns, overlapping rules and profile
+  switching. Disabling a rule must reveal candidates it alone suppressed.
+
+#### ASSET-37 Incremental scanning and caching
+
+- [ ] Reuse reference data from unchanged archives, loose files, source
+  trees and modules. Refresh affected results after staged edits, reverts,
+  profile or rule changes and scanner updates. Offer a full rescan.
+- [ ] Compare incremental and full reports after replacing a package,
+  removing the last reference and changing an exclusion. Measure avoided
+  reads and verify cancellation or corrupt cache data cannot hide findings.
+
+#### ASSET-38 Runtime usage verification and unused dependency chains
+
+- [ ] Import game filesystem access logs and show observed loads alongside
+  static evidence. Absence from a play session cannot establish non-use.
+- [ ] Use the reference graph to identify groups with internal references
+  but no path from known entry points. Show the chain and its evidence
+  separately from individual zero-reference findings.
+- [ ] Test a cycle, a disconnected chain, a runtime load that makes the
+  chain reachable, malformed logs and incomplete scan coverage.
+
+### ASSET-17 Asset statistics
+
+Use the same read-only report to compare a candidate against similar game
+assets in the asset browser, CLI and MCP. A player model can have a typical
+triangle count yet be twice the usual file size. Show which measurements
+need review and the peers behind each guideline. Never block editing or
+saving. All rows below are required for ASSET-17, including the extensions.
+
+| Task | Status | Size | Requires | Deliverable |
+| --- | --- | --- | --- | --- |
+| ASSET-18 | Ready | S | — | Select files and resolve sources. |
+| ASSET-19 | Ready | M | — | Measure one file and its model geometry. |
+| ASSET-20 | Blocked | M | ASSET-18, ASSET-19 | Aggregate peers and compare candidates. |
+| ASSET-21 | Blocked | S | ASSET-20 | Serialize reports to JSON and CSV. |
+| ASSET-22 | Blocked | S | ASSET-21 | Run statistics from the CLI. |
+| ASSET-23 | Blocked | M | ASSET-21 | Page through reports over MCP. |
+| ASSET-24 | Blocked | M | ASSET-21 | Inspect and export results in the app. |
+| ASSET-25 | Blocked | S | ASSET-19 | Measure images and GLA animations. |
+| ASSET-26 | Blocked | M | ASSET-19 | Measure WAV and MP3 audio. |
+| ASSET-27 | Blocked | S | ASSET-19 | Rank surfaces and compare detail levels. |
+| ASSET-28 | Blocked | M | ASSET-19 | Measure model packages and missing dependencies. |
+| ASSET-29 | Blocked | M | ASSET-21 | Save named baselines and compare releases. |
+| ASSET-30 | Blocked | S | ASSET-22, ASSET-29 | Check submissions in CI. |
+| ASSET-31 | Blocked | M | ASSET-22, ASSET-23, ASSET-24, ASSET-29 | Share baseline workflows across interfaces. |
+| ASSET-17 | Blocked | S | ASSET-25, ASSET-26, ASSET-27, ASSET-28, ASSET-30, ASSET-31 | Verify the complete feature across interfaces. |
+
+Start ASSET-18 and ASSET-19 independently. Their boundary is one file with
+a stable source identity, virtual path, optional archive member index,
+known sizes and a cancellable content reader. ASSET-19 returns typed
+measurements with units and scope (file, level, surface or package) plus
+issues. Consumers must accept additional metrics without format-specific
+branches. Use synthetic fixtures for every check below.
+
+#### Selection and comparison
+
+- [ ] **ASSET-18** Accept either explicit identities or a case-insensitive
+  virtual path glob (`*` within a segment, `**` across directories) with
+  optional extension and source filters. Apply filters to profile winners
+  by default. Allow all copies and preserve explicitly selected shadows.
+  Test loose and PK3 duplicates, repeated member names, repeated selections
+  and no matches. Return each identity once in stable path and source order
+  with winner status. Report missing selections individually. Resolve
+  candidates separately, allowing loose files only in the CLI and app.
+- [ ] **ASSET-19** Report uncompressed bytes for all files and compressed
+  member bytes separately when available. Reuse [GlmReader](../../Services/Preview/GlmReader.cs)
+  and [Md3Reader](../../Services/Preview/Md3Reader.cs). Sum stored vertices
+  and triangles across all surfaces, including hidden surfaces and seam
+  splits. Verify separate GLM levels, one MD3 topology across frames and one
+  file size. Unknown or corrupt input retains known bytes and a reason for
+  unavailable metrics. Test cancellation and existing read limits.
+- [ ] **ASSET-20** Exclude every candidate identity before grouping by format,
+  user-supplied role and metric scope. Default to highest detail. Report valid
+  count, median (average middle pair), nearest-rank P90, P95 and maximum.
+  Flag only values strictly above the chosen percentile (default P95).
+  Default to insufficient data below 20 valid peers, with a configurable
+  minimum. For peers 1–20 verify median 10.5, P90 18, P95 19, equality passing
+  and 20 flagged. Test missing versus zero, unrelated roles, empty groups,
+  partial scans and a candidate exceeding only one metric. Keep incomplete
+  comparisons inconclusive and show their available measurements.
+- [ ] **ASSET-21** Emit versioned JSON and UTF-8 CSV with row kinds for
+  measurements, summaries, comparisons and issues. Include selection,
+  identities, units, thresholds and completeness. Parse both exports back
+  and compare values under two locales, including quoted paths, missing
+  values and a partial scan. Keep ordering deterministic.
+
+#### First usable interfaces
+
+- [ ] **ASSET-22** Extend [CommandLine](../../Services/CommandLine.cs) with
+  `--stats <profile>`, repeated `--file` or `--glob`, optional `--candidate`
+  for loose files, and text, JSON and CSV output. Document filter and
+  threshold options in help. Verify list and equivalent glob produce the
+  same measurements, invalid combinations fail and JSON stdout stays clean.
+- [ ] **ASSET-23** Register a read-only `asset_statistics` [MCP tool](../mcp.md)
+  for profile identities and filters only. Reject external paths. Page rows
+  within existing response limits, compute summaries over all matches and
+  distinguish more pages from incomplete scans. Test registration, two
+  pages without gaps, a failed member and cancellation.
+- [ ] **ASSET-24** Add **Asset statistics** for selected rows or all filter
+  matches in the asset browser. Allow a loose candidate without installing
+  it. Show sortable results, peer counts, thresholds and issues. Support
+  source navigation, cancellation and JSON/CSV export. Use TestApp to check
+  keyboard access, selection versus filtering, an empty result and a
+  cancelled scan leaving no stale comparison.
+
+All three interfaces must expose role, percentile, minimum sample count,
+detail level and optional skin selection. Use the same defaults and units.
+Keep file-level metrics separate from surface and package breakdowns.
+
+#### Additional measurements
+
+- [ ] **ASSET-25** Reuse [image decoding](../../Services/GameImageDecoder.cs)
+  and [GlaReader](../../Services/Preview/GlaReader.cs) for width, height,
+  pixel count, frames and bones. Verify a 4 × 8 image reports 32 pixels,
+  a known skeleton and clip report exact counts and truncated files keep
+  their byte sizes.
+- [ ] **ASSET-26** Read duration in seconds, channels and sample rate in Hz
+  without playback. Reuse [format checks](../../Services/AssetFormatCheck.cs)
+  where applicable. Test mono PCM WAV and variable-rate stereo MP3 against
+  known sample counts within one audio frame. Mark indeterminate durations
+  unavailable. Verify truncated headers and bounded reads.
+- [ ] **ASSET-27** Rank surfaces by triangle count within each level, breaking
+  ties by surface index. Report vertex and triangle reductions relative to
+  highest detail. Verify 100 to 40 triangles gives 60% savings, increases
+  remain negative, zero denominators are unavailable and single-level
+  models have no invented savings.
+- [ ] **ASSET-28** For a model and selected skin, reuse [SkinResolver](../../Services/Preview/SkinResolver.cs)
+  and profile material resolution to list model, skin and referenced texture
+  bytes. Sum unique resolved files per package. Test two surfaces sharing a
+  texture, a shadowed texture, a hidden surface and a missing shader image.
+  List unresolved references and label partial totals. Exclude incomplete
+  packages from package guidelines.
+
+#### Baselines and automation
+
+- [ ] **ASSET-29** Save a named, versioned JSON baseline containing game
+  and release, selection, peer identities and measurements, units and
+  threshold settings. Reload without rescanning. Compare compatible releases
+  by virtual path and role, reporting added, removed and changed files and
+  percentile deltas. Verify a round trip, a changed winner, unknown schema,
+  incompatible units and refusal to silently replace an existing baseline.
+- [ ] **ASSET-30** Add opt-in CLI `--fail-on-exceed` against a saved baseline.
+  Return 0 for pass, 1 for an exceeded threshold and 2 for invalid input,
+  incomplete measurements or insufficient peers, with errors taking priority.
+  Test each exit and machine-readable reasons, including a mixed batch.
+  Ordinary reporting remains advisory. Document a reproducible CI example.
+- [ ] **ASSET-31** Expose save, reload and release comparison in the CLI and
+  app. Let MCP return baseline data and accept bounded inline snapshots
+  without server filesystem writes or external reads. Verify an app export
+  produces identical deltas and flags through CLI and MCP. Reject oversized
+  snapshots explicitly and show the active baseline name and release.
+
+#### Completion check
+
+- [ ] **ASSET-17** Run the same mixed synthetic profile through all three
+  interfaces. Compare every metric, surface ranking, package total, issue
+  and candidate flag after collecting all pages. Verify unchanged input
+  bytes and a passing and failing CI submission. Record the full suite,
+  manual keyboard check and equivalent examples in the user guide, CLI and
+  MCP docs. Update architecture notes and record remaining gaps here.
+
 ### ASSET-06 Files used by a map
 
 - [x] [MapLink.FilesForMap](../../Models/Game/MapLink.cs) resolves the winning map,

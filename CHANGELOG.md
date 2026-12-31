@@ -15,10 +15,14 @@ All notable changes to JediEdit are documented here.
   matching/changed/added fields, and **Show similar entries** in the row menu (best matches first,
   at least 70%, up to 20; Esc returns to the previous list). These suggestions never change which
   file wins or what gets saved.
-- Unreadable text members (over 16 MiB, past 512 MiB of text per archive, or damaged) no longer lose
-  the whole archive: they load as a **Not loaded** placeholder that still wins duplicates, is listed
-  in the load message, Assets browser and MCP responses, and copies unchanged (or refuses the save
-  when damaged) on save.
+- **Find unused assets** flags files with no detected incoming references (JE4026).
+  Incomplete scans report skipped inputs. Review candidates for runtime uses before deleting.
+- **Settings → Defaults** lets you adjust text limits for the desktop app, CLI and MCP
+  (16 MiB per file and 512 MiB per archive by default). The asset inspector has a separate
+  limit for editing `.map` sources (64 MiB by default).
+- Damaged text members and those over either profile limit load as a **Not loaded**
+  placeholder. It still wins duplicates and appears in the load message, Assets browser
+  and MCP responses. Saving copies the member unchanged or refuses to save damaged data.
 - PK3 and asset saves show uncompressed progress with a working **Cancel** until the finished file
   is moved into place; canceling keeps edits and staged changes.
 - **Compare PK3…** compares two archives by game path (added/removed/changed, duplicates in order

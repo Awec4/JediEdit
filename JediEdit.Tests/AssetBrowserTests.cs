@@ -11,6 +11,278 @@ public sealed class AssetBrowserTests : TempFolderTests
 {
     private readonly GameProfile _profile = new(new ProfileSettings());
 
+    [Theory]
+    [InlineData(GameKind.SWGL)]
+    [InlineData(GameKind.MB2)]
+    [InlineData(GameKind.JA)]
+    [InlineData(null)]
+    public async Task SwglOnlyRegistrationsAndConfigLookupsFollowTheProfile(GameKind? kind)
+    {
+        var token = TestContext.Current.CancellationToken;
+        string[] exclusive =
+        [
+            "ext_data/characters/ASE_Ajunta_default_def.cfg", "ext_data/characters/test_name_variant_NPC.cfg",
+            "ext_data/characters/test_name_custom.cfg", "ext_data/characters/default.cfg",
+            "ext_data/test.itm", "levelshots_sav/kejim_post.jpg",
+            "gfx/menus/stance_switch_on.jpg", "gfx/menus/missions/Ep3_ORK/background.png",
+            "menu/splash2.jpg", "gfx/effects/sabers/rgb_line.tga",
+            "gfx/from_client.png", "gfx/from_server.tga", "gfx/from_ui.jpg"
+        ];
+        string[] unused =
+        [
+            "ext_data/characters/test_name_custom_def - Copy.cfg", "ext_data/other/test.itm",
+            "ext_data/characters/notes.cfg", "sound/chars/tiervictory/absent.mp3", "menu/splash99.jpg"
+        ];
+        var files = exclusive.Concat(unused).Select(path => (path, Array.Empty<byte>())).ToList();
+        files.AddRange([
+            ("maps/test.bsp", []), ("menu/splash.jpg", []), ("gfx/shared.png", []),
+            ("renamed.dll", "gfx/from_client\0swglcgamex86_64.dll\0"u8.ToArray()),
+            ("server.dll", "gfx/from_server\0SWGL SP: v1\0"u8.ToArray()),
+            ("swgluix86.dll", "gfx/from_ui\0"u8.ToArray()),
+            ("custom.dll", "gfx/shared\0"u8.ToArray())
+        ]);
+        var browser = new AssetBrowserViewModel(kind == null ? null : new GameProfile(new() { Kind = kind.Value }));
+        await browser.BrowseAsync(Pack("mixed.pk3", files.ToArray()), true, token);
+        await browser.FindUnusedAsync(token);
+        var expected = kind == GameKind.SWGL ? unused : unused.Concat(exclusive);
+        Assert.Equal(expected.Order(StringComparer.OrdinalIgnoreCase), browser.Rows.Select(r => r.GamePath));
+    }
+
+    [Fact]
+    public async Task StockGameRegistrationsAndSinglePlayerLookupsRespectProfileBoundaries()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string[] campaign =
+        [
+            "ext_data/items.dat", "maps/test.weather", "sound/chars/tiervictory/test.mp3", "gfx/menus/hex_pattern_3_gold.jpg",
+            "sound/chr_e/tiervictory/test.mp3", "sound/chr_f/jaden_fmle/line.mp3",
+            "sound/chars/jaden_fmle/line.mp3", "sound/chars/kyle/ms_line.mp3",
+            "sound/chr_d/kyle/ms_line.mp3", "models/weapons2/test/rifle_w.glm", "effects/atst/shot.efx"
+        ];
+        string[] feedback = ["fffx/fffx.cfg", "fffx/joystick/weapons.ifr"];
+        string[] unused = ["fffx/other/weapons.ifr", "sound/chr_e/jaden_fmle/unused.mp3", "maps/unused.weather"];
+        var files = campaign.Concat(unused).Select(path => (path, Array.Empty<byte>())).ToList();
+        files.AddRange([
+            ("maps/test.bsp", []), ("fffx/fffx.cfg", "ffsets\n{\nfffx/joystick\n{\n}\n}"u8.ToArray()),
+            ("fffx/joystick/weapons.ifr", []),
+            ("ext_data/test.wpn", "model models/weapons2/test/rifle.md3"u8.ToArray()),
+            ("scripts/scene.ibi", "sound/chars/jaden_male/line.wav\0sound/chars/kyle/mr_line.mp3\0"u8.ToArray()),
+            ("effects/env/mini_flamejet.efx", []), ("sound/interface/secret_area.mp3", []),
+            ("mpdefault.cfg", []), ("productid.txt", [])
+        ]);
+        string pack = Pack("campaign.pk3", files.ToArray());
+        foreach (var kind in Enum.GetValues<GameKind>())
+        {
+            var browser = new AssetBrowserViewModel(new GameProfile(new() { Kind = kind }));
+            await browser.BrowseAsync(pack, true, token);
+            await browser.FindUnusedAsync(token);
+            var expected = unused.Append("scripts/scene.ibi");
+            if (kind != GameKind.JA) expected = expected.Concat(feedback);
+            if (kind == GameKind.MB2) expected = expected.Concat(campaign);
+            Assert.Equal(expected.Order(StringComparer.OrdinalIgnoreCase), browser.Rows.Select(r => r.GamePath));
+        }
+    }
+
+    [Theory]
+    [InlineData(GameKind.JA)]
+    [InlineData(GameKind.MB2)]
+    [InlineData(GameKind.SWGL)]
+    public async Task SharedLookupsFollowReferencesWithoutHidingUnrelatedNeighbors(GameKind kind)
+    {
+        var token = TestContext.Current.CancellationToken;
+        byte[] model = new byte[136];
+        "2LGM"u8.CopyTo(model);
+        "models/rig/skeleton"u8.CopyTo(model.AsSpan(72));
+        var browser = new AssetBrowserViewModel(new GameProfile(new() { Kind = kind }));
+        await browser.BrowseAsync(Pack("shared.pk3",
+            ("maps/mp/test.bsp", "models/prop.md3\0models/rig/body.glm\0sound/chars/pilot/line.wav\0intro.roq\0"u8.ToArray()),
+            ("levelshots/mp/test.jpg", []), ("levelshots/mp/test_small.png", []), ("levelshots/mp/other.jpg", []),
+            ("eagle/mp/test.eal", []), ("eagle/mp/other.eal", []), ("forcecfg/light/skill.fcf", []),
+            ("video/intro.roq", []), ("models/prop_1.md3", []), ("models/prop_2.md3", []), ("models/prop_3.md3", []),
+            ("models/rig/body.glm", model), ("models/rig/animation.cfg", []),
+            ("sound/chr_d/pilot/line.mp3", []), ("sound/chr_e/pilot/line.mp3", []), ("sound/chr_f/pilot/line.wav", []),
+            ("sound/chr_f/pilot/other.mp3", []), ("sound/chr_x/pilot/line.mp3", []),
+            ("sound/sound.txt", "subWaves movers/doors open close // unused"u8.ToArray()),
+            ("sound/movers/doors/open.wav", []), ("sound/movers/doors/close.mp3", []), ("sound/movers/doors/unused.wav", []),
+            ("models/players/test/animevents.cfg", "walk AEV_SOUND 1 sound/chars/pilot/walk0%d.wav 1 2 0\nrun AEV_SOUNDCHAN 3 CHAN_AUTO sound/test%i.wav 2 4 0"u8.ToArray()),
+            ("sound/chr_e/pilot/walk02.mp3", []), ("sound/chr_e/pilot/walk03.mp3", []),
+            ("sound/test1.wav", []), ("sound/test3.mp3", [])), true, token);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal(["eagle/mp/other.eal", "levelshots/mp/other.jpg", "models/prop_3.md3",
+            "sound/chr_e/pilot/walk03.mp3", "sound/chr_f/pilot/other.mp3", "sound/chr_x/pilot/line.mp3",
+            "sound/movers/doors/unused.wav", "sound/test1.wav"], browser.Rows.Select(r => r.GamePath));
+    }
+
+    [Fact]
+    public async Task MapSourcesCanExceedTheDefaultTextLimitAndSharedLoadersResolveDerivedNames()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string path = Path.Combine(_dir, "source.pk3");
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            foreach (var name in new[] { "textures/final.tga", "scripts/scene/path.rof", "maps/test.bsp",
+                         "botroutes/test.wnt", "botroutes/absent.wnt", "music/test/theme.mp3", "music/other/theme.mp3",
+                         "maps/mp/arena.bsp", "botroutes/mp/arena.wnt", "music/test/transition.mp3",
+                         "ext_data/MP/netf_overrides.txt", "sound/chars/mp_generic_male/misc/choke1.mp3" })
+                zip.CreateEntry(name);
+            using (var writer = new StreamWriter(zip.CreateEntry("ext_data/dms.dat").Open()))
+                writer.Write("musicfiles\n{\n theme\n {\n exit\n {\n nextfile transition\n }\n }\n}\n" +
+                    "levelmusic\n{\n test\n {\n explore theme\n }\n}\n");
+            using var map = new StreamWriter(zip.CreateEntry("maps/test.map").Open());
+            string comment = "//" + new string(' ', 4096);
+            for (int i = 0; i <= FileService.MaxTextEntryBytes / 4096; i++) map.WriteLine(comment);
+            map.WriteLine("textures/final\n\"roff\" \"scene/path\"");
+        }
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, true, token);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal(["botroutes/absent.wnt", "music/other/theme.mp3"], browser.Rows.Select(r => r.GamePath));
+    }
+
+    [Theory]
+    [InlineData(GameKind.MB2)]
+    [InlineData(GameKind.JA)]
+    [InlineData(GameKind.SWGL)]
+    public async Task CodeReferencesRespectTheSelectedProfileEvenWithMixedPackages(GameKind kind)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var profile = new GameProfile(new ProfileSettings { Kind = kind });
+        File.WriteAllBytes(Path.Combine(_dir, "game.so"), "gfx/loose\0Movie Battles II R22.7.00\0"u8.ToArray());
+        new FileService().LoadPk3(profile, Pack("renamed.pk3",
+            ("cgamex86.dll", "gfx/variant%d.png\0effects/blaster/deflect.efx\0Movie Battles II R22.7.00\0"u8.ToArray()),
+            ("ui.dll", "gfx/other%i.tga\0sound/%s/%s\0"u8.ToArray()),
+            ("gfx/other1.jpg", []), ("gfx/variant2.png", []), ("gfx/loose.tga", []),
+            ("sound/weapons/saber/saberhup3.mp3", []), ("effects/blaster/deflect.efx", []),
+            ("gfx/2d/crosshairb.tga", []), ("menu/splash.jpg", []),
+            ("maps/arena.bsp", []), ("levelshots/arena2.jpg", []), ("levelshots/arena_small.tga", []),
+            ("ui/cfg/layout/default.cfg", []), ("ui/hudvariants/custom.txt", []),
+            ("fonts/ocr_a.fontdat", []), ("fonts/ocr_a.mbfont", []), ("fonts/primejedi.fontdat", []),
+            ("sound/player/footsteps/concrete_walk1.mp3", []), ("sound/player/footsteps/dirt_run2.mp3", []),
+            ("gfx/hud/perfectblock12.tga", []), ("effects/amban/ambanshock.efx", []),
+            ("sound/announcer/victory3.mp3", []), ("sound/announcer/victory_old.mp3", [])));
+        var browser = new AssetBrowserViewModel(profile);
+        await browser.LoadAsync(token);
+        await browser.FindUnusedAsync(token);
+        string[] expected = kind == GameKind.MB2 ? ["sound/announcer/victory_old.mp3"] :
+            ["effects/amban/ambanshock.efx", "fonts/ocr_a.mbfont", "fonts/primejedi.fontdat",
+             "gfx/hud/perfectblock12.tga", "gfx/loose.tga", "gfx/variant2.png", "levelshots/arena2.jpg",
+             "sound/announcer/victory3.mp3", "sound/announcer/victory_old.mp3", "sound/player/footsteps/concrete_walk1.mp3",
+             "ui/cfg/layout/default.cfg", "ui/hudvariants/custom.txt"];
+        Assert.Equal(expected, browser.Rows.Select(r => r.GamePath));
+    }
+
+    [Fact]
+    public async Task OpenJKDerivedFilesRequireTheCorrespondingMapOrReference()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("implicit.pk3",
+            ("maps/Test.bsp", "test/intro\0"u8.ToArray()), ("scripts/test/intro.ibi", []),
+            ("maps/test/dm_0000.tga", []), ("levelshots/test.jpg", []),
+            ("maps/other/dm_0000.tga", []), ("maps/test/dm_old.tga", []), ("levelshots/other.jpg", []),
+            ("ext_data/sabers/collection.sab", []), ("strings/english/test.str", []),
+            ("scripts/test.arena", []), ("scripts/test.bot", []),
+            ("ui/test.menu", "smallFont \"custom\" 12"u8.ToArray()), ("fonts/custom.fontdat", []),
+            ("fonts/custom.tga", []), ("fonts/jap_16_1024_2.tga", []), ("fonts/polish.fontdat", []),
+            ("test.wpn", "icon gfx/hud/test\nmodel models/weapons2/test.md3\nskyparms env/test 512 -"u8.ToArray()),
+            ("gfx/hud/test_na.png", []), ("models/weapons2/test_hand.md3", []), ("env/test_up.jpg", []),
+            ("gfx/hud/other_na.png", [])), true, token);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal(["gfx/hud/other_na.png", "levelshots/other.jpg", "maps/other/dm_0000.tga", "maps/test/dm_old.tga",
+            "ui/test.menu"],
+            browser.Rows.Select(r => r.GamePath));
+    }
+
+    [Fact]
+    public async Task UnusedScanRetriesChangedArchivesAndClearsTheWarning()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string archive = Pack("retry.pk3", ("one.npc", "model gfx/used"u8.ToArray()),
+            ("two.npc", []), ("gfx/used.png", []));
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(archive, true, token);
+        var original = File.GetLastWriteTimeUtc(archive);
+        File.SetLastWriteTimeUtc(archive, original.AddMinutes(-1));
+        await browser.FindUnusedAsync(token);
+        Assert.Contains("Incomplete scan. Skipped 2", browser.Status);
+        Assert.Equal("gfx/used.png", Assert.Single(browser.Rows).GamePath);
+        File.SetLastWriteTimeUtc(archive, original);
+        await browser.FindUnusedAsync(token);
+        Assert.DoesNotContain("Incomplete", browser.Status);
+        Assert.Empty(browser.Rows);
+    }
+
+    [Fact]
+    public async Task UnusedScanSkipsOversizedMembersAndMissingSourcesAndRetries()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string archive = Pack("refs.pk3", ("big.npc", new byte[FileSizeLimits.MiB + 1]),
+            ("other.npc", "model gfx/used"u8.ToArray()), ("gfx/used.png", []), ("gfx/free.png", []));
+        string loose = WriteText("missing.npc", "model gfx/free");
+        var browser = new AssetBrowserViewModel(null, fileLimits: new FileSizeLimits { TextMiB = 1 });
+        await browser.BrowseAsync(archive, true, token);
+        await browser.BrowseAsync(loose, false, token);
+        string moved = loose + ".bak";
+        File.Move(loose, moved);
+        await browser.FindUnusedAsync(token);
+        Assert.Contains("Incomplete scan. Skipped 2", browser.Status);
+        Assert.Equal("gfx/free.png", Assert.Single(browser.Rows).GamePath);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => browser.FindUnusedAsync(new CancellationToken(true)));
+        Assert.Equal("gfx/free.png", Assert.Single(browser.Rows).GamePath);
+        Assert.Contains("Skipped 2", browser.UsageWarning);
+        File.Move(moved, loose);
+        await browser.FindUnusedAsync(token);
+        Assert.Contains("Skipped 1", browser.Status);
+        Assert.Empty(browser.Rows);
+    }
+
+    [Fact]
+    public async Task UnusedAssetsProtectMapPairsCodeLiteralsAndReferencesFromExcludedFiles()
+    {
+        var token = TestContext.Current.CancellationToken;
+        File.WriteAllBytes(Path.Combine(_dir, "jampgamex86.dll"),
+            [.. "\0sound/code.wav\0\0"u8, .. System.Text.Encoding.Unicode.GetBytes("gfx/wide\0")]);
+        new FileService().LoadPk3(_profile, Pack("usage.pk3",
+            ("maps/A.BSP", "textures/wall\0"u8.ToArray()), ("maps/a.siege", []), ("maps/b.siege", []), ("maps/mp/b.bsp", []),
+            ("maps/test.map", []), ("ext_data/test.veh", []), ("ext_data/test.vwp", []),
+            ("ext_data/test.WPN", "sound sound/shot.wav"u8.ToArray()),
+            ("ext_data/test.npc", "model hero\n// gfx/free"u8.ToArray()),
+            ("models/players/hero/model.glm", []), ("models/players/spare/model.glm", []),
+            ("textures/wall.tga", []), ("sound/code.wav", []), ("sound/shot.mp3", []), ("gfx/wide.tga", []),
+            ("scripts/set.shader", "textures/wall\n{\n}\n"u8.ToArray()),
+            ("gfx/free.png", []), ("vm/cgame.qvm", "\0gfx/used\0"u8.ToArray()), ("gfx/used.jpg", [])));
+        var browser = new AssetBrowserViewModel(_profile);
+        await browser.LoadAsync(token);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal(["gfx/free.png", "maps/b.siege"], browser.Rows.Select(r => r.GamePath));
+        Assert.All(browser.Rows, r => Assert.Equal(DiagnosticSeverity.Information, r.UsageIssue?.Severity));
+        browser.IncludePlayers = true;
+        Assert.Equal("models/players/spare/model.glm", Assert.Single(browser.Rows, r => r.GamePath.EndsWith(".glm")).GamePath);
+        browser.UnusedOnly = false;
+        Assert.Null(browser.Rows.Single(r => r.GamePath == "maps/mp/b.bsp").MapPartner);
+        Assert.Null(browser.Rows.Single(r => r.GamePath == "maps/a.siege").UsageIssue);
+        Assert.Contains("maps/A.BSP", browser.Rows.Single(r => r.GamePath == "maps/a.siege").Details);
+        Assert.Contains("maps/a.siege", browser.Rows.Single(r => r.GamePath == "maps/A.BSP").Details);
+        Assert.False(browser.HasChanges);
+    }
+
+    [Fact]
+    public async Task UnusedScanIgnoresSelfDeclarationsAndInvalidatesAfterStaging()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("stage.pk3",
+            ("scripts/one.shader", "gfx/solo\n{\n {\n map gfx/icon\n }\n}\n"u8.ToArray()),
+            ("gfx/icon.png", [])), true, token);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal("scripts/one.shader", Assert.Single(browser.Rows).GamePath);
+        browser.Delete();
+        Assert.False(browser.HasUsage);
+        Assert.False(browser.UnusedOnly);
+        await browser.FindUnusedAsync(token);
+        Assert.Equal("gfx/icon.png", Assert.Single(browser.Rows).GamePath);
+    }
+
     private string Pack(string name, params (string Path, byte[] Data)[] entries)
     {
         string path = Path.Combine(_dir, name);
@@ -401,6 +673,68 @@ public sealed class AssetBrowserTests : TempFolderTests
         Assert.Equal(original, asset.ReadText(TestContext.Current.CancellationToken));
         Assert.Equal(priorChanges, browser.HasChanges);
         Assert.Equal(details, browser.Selected!.Details);
+    }
+
+    [Fact]
+    public void ProfileLoaderHonorsCustomLooseAndArchiveLimits()
+    {
+        var limits = new FileSizeLimits { TextMiB = 1, ArchiveMiB = 1 };
+        string loose = WriteText("large.txt", new string('a', limits.TextBytes + 1));
+        string archive = Pack("text.pk3", ("first.txt", "x"u8.ToArray()),
+            ("second.txt", Enumerable.Repeat((byte)'x', limits.TextBytes).ToArray()));
+        new ProfileLoader(limits).LoadPaths(_profile, [archive], [loose]);
+        Assert.False(_profile.Files.Single(f => f.EntryPath == "first.txt").IsUnavailable);
+        Assert.True(_profile.Files.Single(f => f.EntryPath == "second.txt").IsUnavailable);
+        Assert.True(_profile.Files.Single(f => f.LoosePath == loose).IsUnavailable);
+    }
+
+    [Theory]
+    [InlineData("source.MAP", 2)]
+    [InlineData("other.txt", 1)]
+    public async Task InspectorAppliesIndependentLimitsToEncodedBytes(string name, int limit)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var browser = new AssetBrowserViewModel(null, fileLimits: new FileSizeLimits { TextMiB = 1, MapMiB = 2 });
+        await browser.BrowseAsync(WriteText(name, "\uFEFFtest"), false, token);
+        using var asset = browser.Inspect();
+        asset.Page(0, token);
+        asset.ReadText(token);
+        string exact = new('x', limit * FileSizeLimits.MiB - 3);
+        Assert.True(asset.StageText(exact));
+        Assert.Throws<InvalidDataException>(() => asset.StageText(exact + "x"));
+    }
+
+    [Fact]
+    public async Task MapSourceCanStageAndReopenTextAboveTheDefaultLimit()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("map.pk3", ("maps/test.MAP", "{}"u8.ToArray())), true, token);
+        using (var asset = browser.Inspect())
+        {
+            asset.Page(0, token);
+            asset.ReadText(token);
+            Assert.True(asset.StageText(new string('x', FileService.MaxTextEntryBytes + 1)));
+        }
+        using var reopened = browser.Inspect();
+        reopened.Page(0, token);
+        Assert.Equal(FileService.MaxTextEntryBytes + 1, reopened.ReadText(token).Length);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task MapSourceTextLimitIsInclusive(int extraBytes, bool editable)
+    {
+        string path = WriteText("test.map", new string('x', AssetInspector.PageSize));
+        using (var stream = File.OpenWrite(path))
+            stream.SetLength(64 * 1024 * 1024 + extraBytes);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(path, false, TestContext.Current.CancellationToken);
+        using var asset = browser.Inspect();
+        asset.Page(0, TestContext.Current.CancellationToken);
+        Assert.Equal(editable, asset.CanEdit);
+        if (!editable) Assert.Contains("64 MiB", asset.Hint);
     }
 
     [Fact]

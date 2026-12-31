@@ -22,11 +22,11 @@ public sealed class FileService
     /// <summary>Upper bound for a single text entry read from a pk3. Real
     /// text assets are far smaller; this prevents a corrupt or hostile archive
     /// from exhausting memory via an oversized/lying declared length.</summary>
-    public const int MaxTextEntryBytes = 16 * 1024 * 1024;
+    public const int MaxTextEntryBytes = FileSizeLimits.DefaultTextMiB * FileSizeLimits.MiB;
 
     /// <summary>Upper bound for all text read from one pk3 (AUD-07). Members past it
     /// stay in the asset list as unavailable placeholders instead of being read.</summary>
-    public const long MaxArchiveTextBytes = 512L * 1024 * 1024;
+    public const long MaxArchiveTextBytes = (long)FileSizeLimits.DefaultArchiveMiB * FileSizeLimits.MiB;
 
     /// <summary>
     /// Indexes a pk3: every recognized text entry becomes a GameFile (bytes only;
@@ -186,7 +186,7 @@ public sealed class FileService
 
     /// <summary>Loads editable text and records other assets without reading their contents.
     /// With <paramref name="failures"/>, a file that cannot be read is listed there and the
-    /// others still load. A text file over the same 16 MiB limit as pk3 members becomes an
+    /// others still load. A text file over the same size limit as pk3 members becomes an
     /// unavailable placeholder (and a listed failure) instead of being read.</summary>
     public IReadOnlyList<GameFile> LoadLooseFiles(
         GameProfile profile, IEnumerable<string> filePaths, List<string>? failures = null,

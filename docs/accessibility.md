@@ -68,6 +68,11 @@ change folders. **Enter** applies the path and **Esc** cancels. An invalid
 path keeps focus in the field for correction. The error is a polite live
 region and is also available as the destination field's help text.
 
+From the asset search box, use **Shift+Tab** to reach **Find unused assets**
+and press **Enter**. Use **Space** on **0 references only** or **Include player
+models** to change the results. Screen readers announce zero references as
+information alongside the file's current status.
+
 In a model, effect or shader picker, press **Alt+C** to open the category menu.
 Use **Up/Down** and **Enter** to choose a category, then **F4** or **Alt+Down**
 to browse its suggestions. Choose **All categories** to clear the filter.

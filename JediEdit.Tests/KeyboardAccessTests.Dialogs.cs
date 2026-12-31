@@ -33,6 +33,12 @@ public sealed partial class KeyboardAccessTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("renamed, JA, active, No game folder", AccessibleName(items[1]));
         Assert.Equal("Dark", vm.Themes.Single(t => t.Id == "dark").ToString());
+        Find<TabControl>(window).SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        var mapLimit = Find<NumericUpDown>(window, n => AccessibleName(n) == "Inspector map source limit in MiB");
+        Assert.Equal(64m, mapLimit.Value);
+        mapLimit.SetCurrentValue(NumericUpDown.ValueProperty, (decimal?)96m);
+        Assert.Equal(96, vm.BuildSettings().FileLimits.MapMiB);
         window.Close();
         return Task.CompletedTask;
     });

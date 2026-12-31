@@ -15,7 +15,7 @@ internal static class CommandLine
     private sealed record Entry(string Path, string Source, string Name, int? ArchiveIndex, string Status);
     private sealed record Issue(string Source, string Code, string Severity, string Location, string Message);
 
-    internal static int Run(string[] args, TextWriter output, string? profileStore = null)
+    internal static int Run(string[] args, TextWriter output, string? profileStore = null, FileSizeLimits? limits = null)
     {
         bool json = args.Contains("--json");
         var failures = new List<string>();
@@ -30,7 +30,7 @@ internal static class CommandLine
             var settings = Parse(options, profileStore);
             var templates = McpHost.LoadTemplates(Path.Combine(AppContext.BaseDirectory, "Templates"), settings.Kind);
             var profile = new GameProfile(settings);
-            failures.AddRange(new ProfileLoader().LoadSavedPaths(profile));
+            failures.AddRange(new ProfileLoader(limits).LoadSavedPaths(profile));
             var rows = profile.BuildEntries(templates);
             if (options[0] == "--list")
             {

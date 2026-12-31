@@ -22,7 +22,9 @@ No provider has been selected or benchmarked in JediEdit.
 
 ## AIA-01 Local inference benchmarks
 
-Status — Ready · Size — M · Requires — none
+| Task | Status | Size | Requires |
+| --- | --- | --- | --- |
+| AIA-01 | Ready | M | none |
 
 Run a standalone experiment. Keep weights, environments, reference clips
 and generated files outside the repository. Do not add runtime dependencies

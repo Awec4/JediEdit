@@ -7,8 +7,9 @@ using JediEdit.Models.Game;
 namespace JediEdit.Services;
 
 /// <summary>Reads pk3 and loose files into a profile. One unreadable source does not stop the others.</summary>
-internal sealed class ProfileLoader
+internal sealed class ProfileLoader(FileSizeLimits? limits = null)
 {
+    private readonly FileSizeLimits _limits = limits ?? FileSizeLimits.Default;
     private readonly FileService _fileService = new();
 
     /// <summary>Loads the paths stored in the profile and returns what failed.</summary>
@@ -33,7 +34,7 @@ internal sealed class ProfileLoader
         {
             try
             {
-                var result = _fileService.LoadPk3(profile, path);
+                var result = _fileService.LoadPk3(profile, path, _limits.TextBytes, _limits.ArchiveBytes);
                 loadedArchives?.Add(path);
                 failures.AddRange(result.Failures.Select(f => $"{Path.GetFileName(path)}: {f}"));
             }
@@ -48,7 +49,7 @@ internal sealed class ProfileLoader
         {
             try
             {
-                _fileService.LoadLooseFiles(profile, loosePaths, failures, loadedLoose);
+                _fileService.LoadLooseFiles(profile, loosePaths, failures, loadedLoose, _limits.TextBytes);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {

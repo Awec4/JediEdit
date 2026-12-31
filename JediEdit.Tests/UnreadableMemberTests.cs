@@ -143,6 +143,21 @@ public sealed class UnreadableMemberTests : TempFolderTests
     }
 
     [Fact]
+    public async Task UnusedScanReportsUnavailableProfileMembers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string pk3 = Pack("broken.pk3", ("bad.npc", "model gfx/free"), ("gfx/free.png", ""));
+        CorruptCrc(pk3, "bad.npc");
+        var profile = new GameProfile(new ProfileSettings());
+        Assert.Single(new FileService().LoadPk3(profile, pk3).Failures);
+        var browser = new AssetBrowserViewModel(profile);
+        await browser.LoadAsync(token);
+        await browser.FindUnusedAsync(token);
+        Assert.Contains("Incomplete scan. Skipped 1", browser.Status);
+        Assert.Equal("gfx/free.png", Assert.Single(browser.Rows).GamePath);
+    }
+
+    [Fact]
     public void DamagedMember_OthersLoadAndSavingCopiesNothing()
     {
         string pk3 = Pack("a.pk3",

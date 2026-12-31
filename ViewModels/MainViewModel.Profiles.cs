@@ -67,7 +67,7 @@ public sealed partial class MainViewModel
     {
         CommitPendingEditorEdits();
         return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm,
-            CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)));
+            CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)), Settings.FileLimits);
     }
 
     /// <summary>Raised after <see cref="OpenAssetAsync"/> so that the view shows the right tab.</summary>
@@ -203,7 +203,7 @@ public sealed partial class MainViewModel
                 var batch = await ReadCancelableAsync(ProgressText(0), (token, report) =>
                 {
                     long last = Environment.TickCount64;
-                    return FileService.ReadLooseFiles(loosePaths, failures, loadedLoose, cancellation: token,
+                    return FileService.ReadLooseFiles(loosePaths, failures, loadedLoose, Settings.FileLimits.TextBytes, cancellation: token,
                         report: count =>
                         {
                             if (Environment.TickCount64 - last < 50 && count != loosePaths.Count) return;
@@ -217,7 +217,7 @@ public sealed partial class MainViewModel
             else
             {
                 failures = await Task.Run(() =>
-                    _loader.LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
+                    Loader.LoadPaths(profile, pk3Paths, loosePaths, loadedArchives, loadedLoose));
             }
             if (!ReferenceEquals(profile, _activeProfile)) return;
 
@@ -319,7 +319,7 @@ public sealed partial class MainViewModel
     public void ActivateProfile(ProfileSettings settings)
     {
         var profile = new GameProfile(settings);
-        var failures = _loader.LoadSavedPaths(profile);
+        var failures = Loader.LoadSavedPaths(profile);
         SetActiveProfile(profile);
         RememberActiveProfile(settings);
 
@@ -355,7 +355,7 @@ public sealed partial class MainViewModel
             RebuildRows();
             RememberActiveProfile(settings);
 
-            var failures = await Task.Run(() => _loader.LoadSavedPaths(profile));
+            var failures = await Task.Run(() => Loader.LoadSavedPaths(profile));
             if (!ReferenceEquals(profile, _activeProfile))
             {
                 return;
@@ -468,7 +468,7 @@ public sealed partial class MainViewModel
         IsBusy = true;
         try
         {
-            var failures = await Task.Run(() => _loader.LoadSavedPaths(profile));
+            var failures = await Task.Run(() => Loader.LoadSavedPaths(profile));
             if (!ReferenceEquals(profile, _activeProfile))
             {
                 return;

@@ -56,7 +56,7 @@ public static class Pk3Comparison
         Compare(leftPath, rightPath, token, progress, afterIndexing: null);
 
     internal static Pk3ComparisonResult Compare(string leftPath, string rightPath, CancellationToken token,
-        IProgress<Pk3ComparisonProgress>? progress, Action? afterIndexing)
+        IProgress<Pk3ComparisonProgress>? progress, Action? afterIndexing, int textLimit = FileService.MaxTextEntryBytes)
     {
         token.ThrowIfCancellationRequested();
         var leftStamp = AssetStamp.Read(leftPath);
@@ -78,7 +78,7 @@ public static class Pk3Comparison
             results.Add(ComparePath(keys[i],
                 left.TryGetValue(keys[i], out var l) ? l : [],
                 right.TryGetValue(keys[i], out var r) ? r : [],
-                leftArchive, rightArchive, token));
+                leftArchive, rightArchive, token, textLimit));
             progress?.Report(new Pk3ComparisonProgress(i + 1, keys.Count));
         }
 
@@ -114,7 +114,7 @@ public static class Pk3Comparison
     }
 
     private static Pk3PathComparison ComparePath(string key, List<Pk3MemberInfo> left,
-        List<Pk3MemberInfo> right, ZipArchive leftArchive, ZipArchive rightArchive, CancellationToken token)
+        List<Pk3MemberInfo> right, ZipArchive leftArchive, ZipArchive rightArchive, CancellationToken token, int textLimit)
     {
         var leftWinner = left.LastOrDefault(m => m.IsWinner);
         var rightWinner = right.LastOrDefault(m => m.IsWinner);
@@ -141,8 +141,8 @@ public static class Pk3Comparison
         {
             change = null;
         }
-        else if (sameSize && isText && leftWinner.Size <= FileService.MaxTextEntryBytes &&
-                 rightWinner.Size <= FileService.MaxTextEntryBytes)
+        else if (sameSize && isText && leftWinner.Size <= textLimit &&
+                 rightWinner.Size <= textLimit)
         {
             // Both match on size (and usually checksum): the bytes decide for text.
             // A damaged member is reported here instead of failing the comparison.
@@ -182,7 +182,7 @@ public static class Pk3Comparison
         error = null;
         try
         {
-            return FileService.ReadEntryBytes(archive.Entries[winner.Index], FileService.MaxTextEntryBytes, token);
+            return FileService.ReadEntryBytes(archive.Entries[winner.Index], checked((int)winner.Size), token);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {

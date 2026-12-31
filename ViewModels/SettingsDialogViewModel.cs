@@ -129,6 +129,9 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         DefaultRootFolder = settings.DefaultRootFolder ?? string.Empty;
         SelectedDefaultKind = settings.ParsedDefaultGameKind;
         AutoLoadLastProfile = settings.AutoLoadLastProfile;
+        TextLimitMiB = settings.FileLimits.TextMiB;
+        MapLimitMiB = settings.FileLimits.MapMiB;
+        ArchiveLimitMiB = settings.FileLimits.ArchiveMiB;
         Profiles = new ObservableCollection<ProfileListItemViewModel>(
             profiles.Select(p => new ProfileListItemViewModel(p, ReferenceEquals(p, activeProfile))));
         _gridColumnWidths = settings.GridColumnWidths;
@@ -320,8 +323,18 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     public ProfileSettings? SelectedActiveProfile =>
         Profiles.FirstOrDefault(p => p.IsActive)?.Settings;
 
+    public int TextLimitMiB { get; set; }
+    public int MapLimitMiB { get; set; }
+    public int ArchiveLimitMiB { get; set; }
+
     public AppSettings BuildSettings() => new()
     {
+        FileLimits = new FileSizeLimits
+        {
+            TextMiB = TextLimitMiB,
+            MapMiB = MapLimitMiB,
+            ArchiveMiB = ArchiveLimitMiB
+        },
         Theme = ThemeManager.Resolve(ThemeId).Id,
         DefaultRootFolder = string.IsNullOrWhiteSpace(DefaultRootFolder) ? null : DefaultRootFolder.Trim(),
         DefaultGameKind = SelectedDefaultKind.ToString(),

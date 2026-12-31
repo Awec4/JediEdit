@@ -12,7 +12,7 @@ using ReactiveUI;
 namespace JediEdit.ViewModels;
 
 /// <summary>One row of the pk3 comparison dialog (AUD-19).</summary>
-public sealed class Pk3ComparisonRow(Pk3PathComparison comparison)
+public sealed class Pk3ComparisonRow(Pk3PathComparison comparison, int textLimit = FileService.MaxTextEntryBytes)
 {
     public Pk3PathComparison Comparison { get; } = comparison;
     public string GamePath => Comparison.GamePath;
@@ -25,7 +25,7 @@ public sealed class Pk3ComparisonRow(Pk3PathComparison comparison)
 
     public bool CanOpenText => Comparison.Change == Pk3MemberChange.Changed && Comparison.Error == null &&
         IsText && Comparison.LeftWinner != null && Comparison.RightWinner != null &&
-        Comparison.LeftSize <= FileService.MaxTextEntryBytes && Comparison.RightSize <= FileService.MaxTextEntryBytes;
+        Comparison.LeftSize <= textLimit && Comparison.RightSize <= textLimit;
 
     public string Details
     {
@@ -62,7 +62,7 @@ public sealed class Pk3ComparisonRow(Pk3PathComparison comparison)
 
 /// <summary>State for comparing two pk3 archives in the background (AUD-19).
 /// Neither archive is added to any profile.</summary>
-public sealed class Pk3ComparisonViewModel : ReactiveObject
+public sealed class Pk3ComparisonViewModel(int textLimit = FileService.MaxTextEntryBytes) : ReactiveObject
 {
     private string _leftPath = string.Empty;
     public string LeftPath
@@ -148,7 +148,7 @@ public sealed class Pk3ComparisonViewModel : ReactiveObject
             var progress = new Progress<Pk3ComparisonProgress>(p =>
                 ProgressPercent = p.PathsTotal > 0 ? (int)(100L * p.PathsDone / p.PathsTotal) : 0);
             var result = await Task.Run(
-                () => Pk3Comparison.Compare(LeftPath, RightPath, token, progress), token);
+                () => Pk3Comparison.Compare(LeftPath, RightPath, token, progress, null, textLimit), token);
             _result = result;
             int added = result.Paths.Count(p => p.Change == Pk3MemberChange.Added);
             int removed = result.Paths.Count(p => p.Change == Pk3MemberChange.Removed);
@@ -186,7 +186,7 @@ public sealed class Pk3ComparisonViewModel : ReactiveObject
                      .OrderBy(p => p.Change is { } change ? (int)change : 3)
                      .ThenBy(p => p.NormalizedPath, StringComparer.Ordinal))
         {
-            Rows.Add(new Pk3ComparisonRow(path));
+            Rows.Add(new Pk3ComparisonRow(path, textLimit));
         }
 
         Selected = Rows.FirstOrDefault();
@@ -212,7 +212,7 @@ public sealed class Pk3ComparisonViewModel : ReactiveObject
             stamp.Verify(pk3);
             using var archive = ZipFile.OpenRead(pk3);
             byte[] bytes = FileService.ReadEntryBytes(archive.Entries[winner.Index],
-                FileService.MaxTextEntryBytes, token);
+                textLimit, token);
             stamp.Verify(pk3);
             return new GameEntry(new GameFile(bytes, winner.Name, pk3, null, 0));
         }

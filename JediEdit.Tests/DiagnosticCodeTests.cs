@@ -31,7 +31,7 @@ public sealed class DiagnosticCodeTests
 
     /// <summary>The last number given out in each group. Raise it when adding a code. Never lower
     /// it: a removed code moves to <see cref="DiagnosticCodes.Retired"/>.</summary>
-    private static readonly int[] LastIssued = [1011, 2014, 3037, 4025, 5014];
+    private static readonly int[] LastIssued = [1011, 2014, 3037, 4026, 5014];
 
     [Fact]
     public void CatalogCodes_AreUniqueAndGrouped()

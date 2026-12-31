@@ -81,7 +81,7 @@ public sealed partial class AssetBrowserDialog : Window
             if (Browser.Status == description || Browser.Status == BusyClose)
                 Browser.Status = "Browse files for this session or select a profile asset. Save writes a new file per source.";
         }
-        catch (OperationCanceledException) { Browser.Status = "Operation canceled."; }
+        catch (OperationCanceledException) { Browser.Status = Browser.UsageWarning + "Operation canceled."; }
         catch (Exception ex) { Browser.Status = ex.Message; }
         finally
         {
@@ -90,6 +90,9 @@ public sealed partial class AssetBrowserDialog : Window
             _operation = null;
         }
     }
+
+    private async void OnFindUnused(object? sender, RoutedEventArgs e) =>
+        await RunAsync("Checking incoming references…", Browser.FindUnusedAsync);
 
     private async Task<string?> PickAsync(string title, bool archive = false)
     {

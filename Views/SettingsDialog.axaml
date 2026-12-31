@@ -142,6 +142,25 @@
                       IsChecked="{Binding AutoLoadLastProfile}" />
             <TextBlock Text="When enabled, JediEdit restores the last active profile and its saved pk3 and loose-file paths."
                        Classes="sectionHint" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="File size limits (MiB)" Classes="sectionTitle" />
+              <TextBlock Text="Applies when you next open or reload files. Higher limits use more memory."
+                         TextWrapping="Wrap" Classes="sectionHint" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Text="Text file (default 16)" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Minimum="1" Maximum="256" FormatString="0"
+                             AutomationProperties.Name="Text file limit in MiB"
+                             Value="{Binding TextLimitMiB, Mode=TwoWay}" />
+              <TextBlock Grid.Row="1" Text="Inspector only (.map, default 64)" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="256" FormatString="0"
+                             AutomationProperties.Name="Inspector map source limit in MiB"
+                             Value="{Binding MapLimitMiB, Mode=TwoWay}" />
+              <TextBlock Grid.Row="2" Text="Total text per PK3 (default 512)" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="4096" FormatString="0"
+                             AutomationProperties.Name="Total text per PK3 in MiB"
+                             Value="{Binding ArchiveLimitMiB, Mode=TwoWay}" />
+            </Grid>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

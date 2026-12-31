@@ -16,9 +16,9 @@ namespace JediEdit.Services;
 
 internal sealed record McpAsset(string Path, string Text);
 
-internal sealed partial class McpTools(ProfileSettings settings, TemplateService templates, string output)
+internal sealed partial class McpTools(ProfileSettings settings, TemplateService templates, string output, FileSizeLimits? limits = null)
 {
-    private readonly Lazy<McpCatalog> _catalog = new(() => new McpCatalog(settings));
+    private readonly Lazy<McpCatalog> _catalog = new(() => new McpCatalog(settings, limits));
     private readonly EnumDataService _enums = templates.Enums.ForGame(settings.Kind);
 
     [McpServerTool(Name = "search_assets", ReadOnly = true)]

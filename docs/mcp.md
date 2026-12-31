@@ -118,8 +118,9 @@ delete the `jediedit` entry from the JSON file.
 
 1. `search_assets` accepts either slash style in virtual paths. Set `contents` to true to also
    search editable text. Use `offset` and `limit` for pages. Check load failures
-   before assuming an asset is absent: a text member over 16 MiB, past 512 MiB of
-   text per archive, or damaged loads as unavailable, is reported in `Failures` and
+   before assuming an asset is absent. MCP reads the saved **Settings → Defaults**
+   text limits at startup (16 MiB per file and 512 MiB per archive by default).
+   A damaged or over-limit member loads as unavailable, appears in `Failures` and
    carries `UnavailableReason` on its match (it can still be the winner), and
    `preview_asset` refuses it. Known length and checksum failures include
    a short explanation. Other read failures omit system exception details.

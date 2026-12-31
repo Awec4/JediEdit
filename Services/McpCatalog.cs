@@ -94,10 +94,10 @@ internal sealed class McpCatalog
     internal List<string> Failures { get; }
     internal GameProfile Profile { get; }
 
-    internal McpCatalog(ProfileSettings settings)
+    internal McpCatalog(ProfileSettings settings, FileSizeLimits? limits)
     {
         Profile = new GameProfile(settings);
-        Failures = new ProfileLoader().LoadSavedPaths(Profile);
+        Failures = new ProfileLoader(limits).LoadSavedPaths(Profile);
         // Binary members can share a name with a text file but have no GameFile.
         var files = Profile.Files.ToDictionary(f => (f.SourcePk3Path ?? f.LoosePath!, f.ArchiveIndex));
         var winners = new Dictionary<string, Item>(StringComparer.OrdinalIgnoreCase);

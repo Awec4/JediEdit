@@ -30,7 +30,7 @@ public partial class Pk3ComparisonDialog : Window
     public Pk3ComparisonDialog(MainViewModel editor) : this()
     {
         _editor = editor;
-        DataContext = new Pk3ComparisonViewModel();
+        DataContext = new Pk3ComparisonViewModel(editor.Settings.FileLimits.TextBytes);
     }
 
     private Pk3ComparisonViewModel ViewModel => (Pk3ComparisonViewModel)DataContext!;

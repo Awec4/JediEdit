@@ -88,14 +88,14 @@ internal sealed class ConflictSearch
         Finished = Found = true;
     }
 
-    internal GameProfile Load(ProfileSettings source, out List<string> failures)
+    internal GameProfile Load(ProfileSettings source, out List<string> failures, FileSizeLimits? limits = null)
     {
         var trial = new GameProfile(new ProfileSettings
         {
             Name = "Conflict search", Kind = source.Kind, GameDirectory = source.GameDirectory,
             Pk3Paths = Current.ToList(), LoosePaths = source.LoosePaths.ToList()
         });
-        failures = new ProfileLoader().LoadSavedPaths(trial);
+        failures = new ProfileLoader(limits).LoadSavedPaths(trial);
         return trial;
     }
 }

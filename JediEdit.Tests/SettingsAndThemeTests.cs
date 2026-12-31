@@ -35,6 +35,23 @@ public class SettingsAndThemeTests : TempFolderTests
     // ---- Settings store -------------------------------------------------------
 
     [Fact]
+    public void FileLimitsAreDetachedAndPersistAcrossSettingsDialogs()
+    {
+        var settings = new AppSettings();
+        var vm = new SettingsDialogViewModel(settings, [], null)
+        {
+            TextLimitMiB = 32, MapLimitMiB = 128, ArchiveLimitMiB = 4096
+        };
+        Assert.Equal(FileSizeLimits.Default, settings.FileLimits);
+        var json = System.Text.Json.JsonSerializer.Serialize(vm.BuildSettings());
+        var saved = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!;
+        var next = new SettingsDialogViewModel(saved, [], null);
+        Assert.Equal((32, 128, 4096), (next.TextLimitMiB, next.MapLimitMiB, next.ArchiveLimitMiB));
+        Assert.Equal(4096L * 1024 * 1024, saved.FileLimits.ArchiveBytes);
+        Assert.Equal(FileSizeLimits.Default, new FileSizeLimits { TextMiB = -1, MapMiB = 257, ArchiveMiB = 0 });
+    }
+
+    [Fact]
     public void SettingsStore_RoundTrips()
     {
         var settings = new AppSettings

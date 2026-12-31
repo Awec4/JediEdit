@@ -231,6 +231,22 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
     });
 
     [Fact]
+    public Task AssetBrowser_FindUnusedByKeyboard() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Write("unused.skin", "surface,gfx/body"), false, default);
+        var window = new AssetBrowserDialog { DataContext = browser };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Find<Button>(window, b => Equals(b.Content, "Find unused assets")).Focus());
+        Press(window, PhysicalKey.Enter);
+        for (int i = 0; i < 200 && !browser.HasUsage; i++) await Task.Delay(10);
+        Assert.True(browser.UnusedOnly, browser.Status);
+        Assert.Contains("zero references", Assert.Single(browser.Rows).AccessibleDescription);
+        window.Close();
+    });
+
+    [Fact]
     public Task AssetBrowser_JumpToLastHexPageByKeyboard() => Run(async () =>
     {
         var browser = new AssetBrowserViewModel(null);

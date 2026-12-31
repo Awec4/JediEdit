@@ -174,7 +174,7 @@ public sealed partial class SaveService
 
     private static bool EntryMatchesBaseline(ZipArchiveEntry entry, byte[] baseline) =>
         entry.Length == baseline.Length &&
-        FileService.ReadEntryBytes(entry, FileService.MaxTextEntryBytes).AsSpan().SequenceEqual(baseline);
+        FileService.ReadEntryBytes(entry, baseline.Length).AsSpan().SequenceEqual(baseline);
 
     internal static void WriteBytesAtomically(string targetPath, byte[] bytes)
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));

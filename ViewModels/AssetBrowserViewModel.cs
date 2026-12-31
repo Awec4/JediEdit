@@ -33,8 +33,29 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public string? LoadError { get; internal set; }
 
     public string? FormatWarning { get; private set; }
-    public string RowStatus => FormatWarning == null ? State : $"{State}\nCheck format";
-    public string AccessibleDescription => FormatWarning == null ? Description : $"{Description}, Check format";
+    public DiagnosticIssue? UsageIssue { get; private set; }
+    internal string? MapPartner { get; private set; }
+
+    internal void SetMapPartner(string? path)
+    {
+        if (MapPartner == path) return;
+        MapPartner = path;
+        this.RaisePropertyChanged(nameof(Details));
+    }
+    public string RowStatus => State + (FormatWarning == null ? "" : "\nCheck format") +
+        (UsageIssue == null ? "" : "\nInfo · 0 refs");
+    public string AccessibleDescription => Description + (FormatWarning == null ? "" : ", Check format") +
+        (UsageIssue == null ? "" : ", Information, zero references");
+
+    internal void SetUnused(bool unused)
+    {
+        if (unused == (UsageIssue != null)) return;
+        UsageIssue = unused ? AssetUsage.Issue(GamePath) : null;
+        this.RaisePropertyChanged(nameof(UsageIssue));
+        this.RaisePropertyChanged(nameof(RowStatus));
+        this.RaisePropertyChanged(nameof(AccessibleDescription));
+        this.RaisePropertyChanged(nameof(Details));
+    }
 
     internal void SetFormatWarning(string message)
     {
@@ -75,6 +96,8 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             _ => " (replacement)"
         };
     public string Details => $"{Member.Source}  ·  {Priority}" +
+        (MapPartner == null ? "" : $"\nLinked map file: {MapPartner}") +
+        (UsageIssue is { } issue ? $"\n{issue.Severity} {issue.Code} · {issue.Message} {issue.Suggestion}" : "") +
         (FormatWarning == null ? "" : $"\n{FormatWarning}") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
@@ -124,7 +147,8 @@ public sealed partial class AssetBrowserViewModel(
     Func<GameFile, int>? countErrors = null,
     Func<string, string, Task<bool>>? confirm = null,
     Func<GameFile, CancellationToken, FileComparison>? compare = null,
-    Func<GameFile, bool>? hasEntry = null) : ViewModelBase
+    Func<GameFile, bool>? hasEntry = null,
+    FileSizeLimits? fileLimits = null) : ViewModelBase
 {
     private readonly TemplateService _templates = templates ?? TemplateService.Default.Value;
 
@@ -245,6 +269,7 @@ public sealed partial class AssetBrowserViewModel(
         row.Member.Source.Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
     private bool Visible(AssetRow row) => (!FormatOnly || row.FormatWarning != null) &&
+        (!UnusedOnly || row.UsageIssue != null) &&
         (!StagedOnly || row.Change != null) &&
         (!row.IsRoot || !ChangesFor(row.Member.Source).Any()) && (Filter.Length == 0 || MatchesFilter(row));
 
@@ -358,6 +383,7 @@ public sealed partial class AssetBrowserViewModel(
 
     private void Add(IEnumerable<AssetMember> members, CancellationToken token)
     {
+        ClearUsage();
         LearnLoadErrors();
         int first = _all.Count;
         foreach (var member in members)
@@ -383,6 +409,7 @@ public sealed partial class AssetBrowserViewModel(
     private void RefreshInventory()
     {
         ResetCategoryCaches();
+        LinkMapFiles();
         _all.Sort((a, b) =>
         {
             int result = StringComparer.OrdinalIgnoreCase.Compare(a.GamePath, b.GamePath);
@@ -508,6 +535,7 @@ public sealed partial class AssetBrowserViewModel(
         ResetCategoryCaches();
         // Keep a corrected replacement selected so it can still be reviewed and saved.
         if (FormatOnly) FormatOnly = false;
+        ClearUsage();
         row.SetChange(change);
         CheckFormats([row]);
         if (added) _all.Add(row);
@@ -599,7 +627,7 @@ public sealed partial class AssetBrowserViewModel(
         if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
         var row = Selected!;
         var expected = row.Change;
-        return new(row.Member, expected, profile?.Kind, CanReplace && !HasTextConflict(row), change =>
+        return new(row.Member, expected, profile?.Kind, CanReplace && !HasTextConflict(row), fileLimits ?? FileSizeLimits.Default, change =>
         {
             if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
                 throw new InvalidOperationException("Asset changed. Reopen the inspector.");
@@ -710,6 +738,7 @@ public sealed partial class AssetBrowserViewModel(
 
     private void ClearChanges(IEnumerable<AssetRow> rows)
     {
+        ClearUsage();
         var restored = new List<AssetRow>();
         foreach (var row in rows)
         {

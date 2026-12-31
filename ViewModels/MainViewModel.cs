@@ -17,7 +17,7 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class MainViewModel : ViewModelBase
 {
-    private readonly ProfileLoader _loader = new();
+    private ProfileLoader Loader => new(Settings.FileLimits);
     private readonly TemplateService _templateService;
     private EnumDataService ActiveEnums => _activeProfile is { } profile
         ? _templateService.Enums.ForGame(profile.Kind)

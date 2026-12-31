@@ -19,6 +19,22 @@ public sealed class CommandLineTests : TempFolderTests
     }
 
     [Fact]
+    public void CheckAndMcpRespectConfiguredProfileLimits()
+    {
+        var limits = new FileSizeLimits { TextMiB = 1 };
+        string path = WriteText("large.txt", new string('x', limits.TextBytes + 1));
+        using var writer = new StringWriter();
+        Assert.Equal(2, CommandLine.Run(["--check", path, "--game", "ja"], writer, Store, limits));
+        Assert.Contains("large.txt", writer.ToString());
+        var settings = new ProfileSettings();
+        settings.LoosePaths.Add(path);
+        var tools = new McpTools(settings, TestApp.Templates(), _dir, limits);
+        using var result = JsonDocument.Parse(tools.Search("large.txt"));
+        Assert.Contains(result.RootElement.GetProperty("Failures").EnumerateArray(),
+            failure => failure.GetString()!.Contains("large.txt"));
+    }
+
+    [Fact]
     public void Check_FolderUsesSaveChecksAndLeavesFilesAlone()
     {
         const string text = "ClassInfo\r\n{\r\nname \"\"\r\n}\r\n";
