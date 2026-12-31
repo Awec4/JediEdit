@@ -48,7 +48,7 @@ public partial class App : Application
     private void ApplyStartupSettings(MainViewModel vm)
     {
         // Apply the saved theme and editor font before the first window shows.
-        if (ThemeManager.Apply(this, vm.Settings.Theme, vm.Settings.ReduceDecoration) is { } error)
+        if (ThemeManager.Session(this).ApplyStartup(vm.Settings) is { } error)
             vm.ShowTransientStatus(error);
         Resources["EditorFontSize"] = vm.Settings.EditorFontSize;
     }

@@ -17,17 +17,17 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | [Player model workflow](player-model-workflow.md) | Render textured poses over MCP and check imported characters before packaging |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Build and play a linked map with a custom class |
-| [Editor themes](editor-themes.md) | Group Standard and Fun themes, then build distinctive styles and a custom theme editor |
 | [Platform and maintenance](platform-maintenance.md) | xUnit v3 with the same tests and a checked plan set, then make templates stricter through the [audit follow-ups](platform-maintenance.md#suggested-order) |
 
 ## Finding an ID
 
 Tables follow delivery or feature order. Search for the full ID including
-its leading zero. Each ID has one task row across the active plans.
+its leading zero. Each ID has one task row. Archived task tables retain
+completed IDs for dependencies and the verification ledger.
 
 | IDs | Owner |
 | --- | --- |
-| THEME | [Editor themes](editor-themes.md) |
+| THEME | [Editor themes archive](../archive/editor-themes.md) |
 | MV-01–51 | [Viewer](model-viewer-enhancements.md) |
 | MV-52 onward and ASSET-39–40 | [Player workflow](player-model-workflow.md), including [photo guide](../photo-to-player-model.md) verification |
 | ASSET-11 and AUDIO | [Audio](audio-support.md) |
@@ -131,6 +131,7 @@ Historical snapshot at `ec19841`. The table describes that review. The review us
 
 ## Evidence and history
 
+- [Editor theme catalogue, gallery and custom theme editor](../archive/editor-themes.md)
 - [Code and plan review, 27 December 2026](../research/code-and-plans-audit-2026-12-27.md) — save findings, measurements and proposed improvements
 - [Viewer implementation record](../archive/model-viewer-plan.md) and [preview architecture](../preview-architecture.md)
 - [Asset tool research](../research/asset-tool-review.md) and [UI design](../ui-design.md)

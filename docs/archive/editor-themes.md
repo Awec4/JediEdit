@@ -1,6 +1,6 @@
 # Editor themes
 
-[Roadmap](../ROADMAP.md#editor-appearance) · [Plan conventions](README.md#working-on-a-task) · [Current design rules](../ui-design.md)
+[Roadmap](../ROADMAP.md#editor-appearance) · [Plan conventions](../plans/README.md#working-on-a-task) · [Current design rules](../ui-design.md)
 
 Deliver in three phases. Start with grouping, prove the styling system on one
 dark and one light Fun theme, then let users make and share their own themes.
@@ -397,36 +397,36 @@ Dark. Headless samples do not measure monitor brightness or native performance.
 
 ## Phase 3 Personalisation
 
-The gallery and file loader can start once their foundation tasks land.
-Use the full catalogue for final acceptance. Keep custom themes local to the
-user and independent of game profiles, archives and project files.
+The gallery and file loader share the built-in catalogue and validation rules.
+Custom themes stay local to the user and independent of game profiles,
+archives and project files.
 
 | Task | Status | Size | Requires | Deliverable |
 | --- | --- | --- | --- | --- |
-| THEME-31 | Ready | M | THEME-01, THEME-04 | Browse miniatures with keyboard and live preview. |
-| THEME-32 | Ready | M | THEME-04 | Load versioned local themes with safe fallback. |
-| THEME-33 | Blocked | M | THEME-32 | Import, export, duplicate, rename and delete. |
-| THEME-34 | Blocked | L | THEME-31, THEME-33 | Create and edit a palette visually. |
-| THEME-35 | Blocked | M | THEME-34 | Verify end-to-end recovery, accessibility and sharing. |
-| THEME-36 | Proposed | L | THEME-35 | Evaluate advanced controls for built-in styling options. |
+| THEME-31 | Done | M | THEME-01, THEME-04 | Browse miniatures with keyboard and live preview. |
+| THEME-32 | Done | M | THEME-04 | Load versioned local themes with safe fallback. |
+| THEME-33 | Done | M | THEME-32 | Import, export, duplicate, rename and delete. |
+| THEME-34 | Done | L | THEME-31, THEME-33 | Create and edit a palette visually. |
+| THEME-35 | Done | M | THEME-34 | Verify end-to-end recovery, accessibility and sharing. |
+| THEME-36 | Done | L | THEME-35 | Evaluate advanced controls for built-in styling options. |
 
 ### THEME-31 Gallery
 
-- [ ] Replace the grouped picker with tiles using a common sample header,
+- [x] Replace the grouped picker with tiles using a common sample header,
   field, selection and status label. Render from local resources without
   switching the active application theme to generate thumbnails. Cache by
   ID, revision and reduced mode. Invalidate changed entries only.
-- [ ] Preserve named groups, Follow System and the current selection. Announce
+- [x] Preserve named groups, Follow System and the current selection. Announce
   name, variant and selected state. Arrow keys navigate, Space selects and
   previews, Escape cancels. Keep focus visible on scroll and when resizing.
-- [ ] Test a long name, empty My themes group, 100 synthetic entries, high
+- [x] Test a long name, empty My themes group, 100 synthetic entries, high
   scaling and a missing preview. Browsing must leave the document untouched.
 
 ### THEME-32 Local theme files
 
 Store one UTF-8 JSON file per theme under a themes directory beside settings.
 Use a generated UUID for the filename and a reserved custom/ prefix for the
-settings ID. The display name never determines a path. Proposed v1 example follows.
+settings ID. The display name never determines a path. The v1 example follows.
 
 ```json
 {
@@ -442,54 +442,54 @@ settings ID. The display name never determines a path. Proposed v1 example follo
 }
 ```
 
-- [ ] Resolve a built-in base and its variant, overlay sparse #RRGGBB values,
+- [x] Resolve a built-in base and its variant, overlay sparse #RRGGBB values,
   select a compatible bundled style and derive Fluent states last. Omitted
   style inherits the base. Allow a plain preset. Disallow custom parents,
   executable markup, external assets and arbitrary resource keys.
-- [ ] Load before resolving the saved ID at startup. Refresh on explicit reload
+- [x] Load before resolving the saved ID at startup. Refresh on explicit reload
   and library changes. Validate version, size, UUID, name, keys, colour syntax,
   base, style and contrast. Report the file and failing field. Isolate malformed,
   duplicate or unsupported files without rewriting them or hiding valid entries.
-- [ ] Test sparse inheritance, conflicting IDs, incompatible styles, unknown
+- [x] Test sparse inheritance, conflicting IDs, incompatible styles, unknown
   versions, unavailable directories and a removed active file. Retain the
   saved choice on fallback until the user explicitly chooses a replacement.
   Document the schema, directory and a tested example in the user guide.
 
 ### THEME-33 Library and sharing
 
-- [ ] Import into a preview draft, validate before saving and offer a new ID
+- [x] Import into a preview draft, validate before saving and offer a new ID
   for collisions. Require confirmation for replacement. Export a portable file
   with resolved colours and bundled style ID. Confirm overwrites. Reimport
   into an empty library and compare all effective brushes and style.
-- [ ] Duplicate any theme into an independent custom entry. Rename by display
+- [x] Duplicate any theme into an independent custom entry. Rename by display
   name while keeping its ID. Protect built-ins. Confirm deletion, select Dark
   when deleting the active entry and preserve selection if deletion fails.
-- [ ] Make library actions explicit. Explain that saved files persist if the
+- [x] Make library actions explicit. Explain that saved files persist if the
   outer Settings dialog is cancelled. Restore the prior selected ID on Cancel,
   reloading its saved definition or falling back if deleted. Write via a
   temporary sibling and atomic move. Test read-only storage and failed writes.
 
 ### THEME-34 Visual editor
 
-- [ ] Create from the selected theme or edit a custom copy. Group the twelve
+- [x] Create from the selected theme or edit a custom copy. Group the twelve
   colours by surfaces, text, actions and states. Pair accessible pickers with
   hex input, inherited values, per-colour reset and reset all. Offer a bundled
   style selector and a plain option. Keep drafts in memory.
-- [ ] Show live controls for normal, hover, disabled, selected, edited, warning
+- [x] Show live controls for normal, hover, disabled, selected, edited, warning
   and error states. Show computed ratios and affected pairs. Keep invalid input
   editable and the last readable preview visible. Block invalid saves and
   provide a keyboard-accessible return to the starting palette.
-- [ ] Save explicitly through the library. Cancel the editor to discard the
+- [x] Save explicitly through the library. Cancel the editor to discard the
   draft. Settings OK persists the selected ID. Test nested cancellation,
   unsaved close, reset, failed save with draft retained and profile-switch
   cancellation in [MainViewModel](../../ViewModels/MainViewModel.Settings.cs).
 
 ### THEME-35 Release checks
 
-- [ ] Create Ocean from Dark, use Sith styling, change one colour, save,
+- [x] Create Ocean from Dark, use Sith styling, change one colour, save,
   restart, export, import into a clean directory, rename and delete. Repeat
   using only the keyboard. Compare normal and reduced previews with the app.
-- [ ] Simulate a corrupt active theme and a missing base on upgrade. Verify
+- [x] Simulate a corrupt active theme and a missing base on upgrade. Verify
   readable startup, a useful message and recovery by restoring the file.
   Exercise [shared checks](#shared-checks) on the complete catalogue and a
   custom theme in each variant. Update architecture, accessibility and user
@@ -506,6 +506,67 @@ patterns, glow strength and selection styling. Keep font choices bundled and
 preserve editor preferences. Review layout limits and schema migration before
 splitting into implementation tasks. Test extreme values, v1 imports, missing
 presets and reduced mode. Preserve a plain fallback.
+
+**Decision.** Keep compatible bundled presets and Plain in v1. The
+[control prototype](../../JediEdit.Tests/KeyboardAccessTests.ThemePrototype.cs)
+exercises a 0–10 DIP panel radius, 1–2 DIP border, bundled heading and button
+style, a six-DIP pattern strip, 0–4 DIP shadow blur and inverted selection.
+Extreme inputs clamp within the sample. Missing prototype presets and reduced
+mode fall back to plain controls. File validation still rejects unknown styles.
+Keep the editor font independent. A thicker border changes available content
+space, glow can extend beyond clipped panels and global selection changes need
+all hovered and unfocused states checked. Leave these overrides experimental.
+A future v2 would need optional bounded fields, v1 defaults, variant checks
+and a fresh layout and contrast review before accepting overrides.
+
+### Phase 3 review
+
+[Review regressions](../../JediEdit.Tests/KeyboardAccessTests.ThemeReview.cs)
+cover the following cases.
+
+- THEME-31 refreshes Follow System on platform changes while Settings is open.
+  Browsing keeps focus and the current preview. A missing custom preference
+  highlights Dark without replacing the saved ID.
+- THEME-32 reports the problem for the saved UUID at startup, even with other
+  broken files in the directory. Restoring the file recovers the preference.
+- THEME-33 detects an externally changed file before deletion. Confirmation
+  defaults to Cancel for deletions and replacements. Cancelling Settings after
+  a nested save or deletion restores the latest definition or falls back.
+- THEME-34 reports all failing contrast pairs and enforces 7:1 primary text
+  against the four main high contrast surfaces. Local samples use the draft
+  variant, including a plain Light preview over a decorated Dark application.
+- THEME-35 exercises the startup path with a temporary library and simulated
+  appearance notifications. Native checks remain separate.
+- THEME-36 keeps the prototype pattern in a separate strip so the Apply
+  button retains its label. Tests exercise light and dark presets.
+
+The Windows 10 x64 headless review at `cad19b0-dirty` passed 55 focused
+tests (run `ebbc500e6d6d482d8c71f207c1f7bc33`). The subsequent full Debug run
+`fa2d5642bf674f2e8d227113008a457e` passed all 2,443 tests without skips on
+six logical processors. The 106 captures in `obj/agent/phase3-review/` cover
+Settings, the editor, form and raw views across all 26 built-ins plus two
+reduced Sith views. Spot checks included Dark, High Contrast Light and
+both Sith editor modes. The [verification ledger](../verification.md) keeps
+native checks separate.
+
+### Phase 3 verification
+
+The [library and editor tests](../../JediEdit.Tests/KeyboardAccessTests.ThemeLibrary.cs)
+exercise Ocean, sparse imports, both variants, malformed neighbours, recovery,
+failed mutations and the gallery with 100 local files. Keyboard actions use
+the real dialogs with injected local paths in place of native pickers. Restart
+is simulated with a fresh library. The [profile-switch tests](../../JediEdit.Tests/UnsavedChangesBehaviorTests.cs)
+cover declining a switch with a pending edit and a saved custom preference.
+The Windows 10 x64 Debug run at `cad19b0-dirty` passed 49 theme-filtered
+tests. The final full run (`9a0001abf0e04cf19ac26862434a16ba`, six logical
+processors) passed 2,437 tests with no failures or skips. The headless
+gallery checks cover 100%, 150% and 200% scaling. The screenshot helper
+now accepts `-View settings,theme-editor` alongside the form and raw views.
+All 26 built-ins rendered in all four views (104 captures in
+`obj/agent/phase3/`). Spot checks included Light, Sith and both High Contrast
+variants. The revised gallery keeps its instructions visible at 660 × 720.
+See the [verification ledger](../verification.md) for native checks still
+assigned to PLAT-03. Earlier results below describe the previous catalogue.
 
 ## Shared checks
 
@@ -532,4 +593,4 @@ asset-search timeout on the first run.
   `./tools/test.ps1 -Full` before finishing code changes. Record the tested
   revision, OS, scale, result and remaining Windows, Linux or macOS checks
   in the [verification ledger](../verification.md). The wider
-  [PLAT-03 audit](platform-maintenance.md#platform-decisions) stays separate.
+  [PLAT-03 audit](../plans/platform-maintenance.md#platform-decisions) stays separate.

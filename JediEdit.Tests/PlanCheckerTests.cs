@@ -143,6 +143,15 @@ public sealed class PlanCheckerTests
     }
 
     [Fact]
+    public void ArchivedTaskTables_KeepCompletedIdsAndRejectUnfinishedWork()
+    {
+        var problems = Check(("docs/archive/completed.md", Table(Row("AAA-01", "Done", "—"),
+                Row("AAA-02", "Ready", "AAA-01"))),
+            ("docs/plans/b.md", Table(Row("BBB-01", "Ready", "AAA-01"))));
+        Assert.Contains("Archived task AAA-02 must be Done", Assert.Single(problems));
+    }
+
+    [Fact]
     public void ArchiveRow_CannotRedefineAnActiveTask()
     {
         var problems = Check(("docs/plans/a.md", Table(Row("R5", "Proposed", "—"))),

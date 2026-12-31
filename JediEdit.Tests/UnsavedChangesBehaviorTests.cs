@@ -140,15 +140,20 @@ public class UnsavedChangesBehaviorTests : TempFolderTests
         Assert.False(vm.HasUnsavedChanges);
     }
 
-    [Fact]
-    public async Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfirmProfileSwitch_CommitsPendingEditsAndHonorsDecline(bool fromThemeSettings)
     {
         string loosePath = WriteDrone();
         bool prompted = false;
 
-        var vm = TestApp.CreateViewModel(new AppSettings { AutoLoadLastProfile = false },
+        string? restored = null;
+        var original = new AppSettings { AutoLoadLastProfile = false, Theme = $"custom/{Guid.NewGuid():D}" };
+        var vm = TestApp.CreateViewModel(original,
             [],
             profileSaver: _ => true,
+            applyAppearance: settings => { restored = settings.Theme; return null; },
             confirm: (_, _) =>
             {
                 prompted = true;
@@ -164,10 +169,15 @@ public class UnsavedChangesBehaviorTests : TempFolderTests
         var nameField = vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "name");
         nameField.Value = "pending_switch";
 
-        bool allowed = await vm.ConfirmProfileSwitchAsync();
+        if (fromThemeSettings)
+        {
+            await vm.AcceptSettingsAsync(new AppSettings { Theme = "light" }, null, []);
+            Assert.Equal(original.Theme, restored);
+            Assert.Equal(original.Theme, vm.Settings.Theme);
+        }
+        else Assert.False(await vm.ConfirmProfileSwitchAsync());
 
         Assert.True(prompted);
-        Assert.False(allowed);
         Assert.Same(settings, vm.ActiveProfileSettings);
         Assert.True(vm.HasUnsavedChanges, "declining the switch must keep the edited file dirty");
         Assert.Contains(

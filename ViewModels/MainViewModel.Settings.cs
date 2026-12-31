@@ -38,14 +38,20 @@ public sealed partial class MainViewModel
             return;
         }
 
-        bool switchingProfile = result.Value.ActiveProfile?.Id != _activeProfile?.Settings.Id;
+        await AcceptSettingsAsync(result.Value.Settings, result.Value.ActiveProfile, result.Value.Profiles);
+    }
+
+    internal async Task AcceptSettingsAsync(AppSettings updated, ProfileSettings? activeProfile,
+        IReadOnlyList<ProfileSettings> profiles)
+    {
+        bool switchingProfile = activeProfile?.Id != _activeProfile?.Settings.Id;
         if (switchingProfile && !await ConfirmProfileSwitchAsync())
         {
             RestoreAppearance("Profile switch cancelled - settings changes were not applied.");
             return;
         }
 
-        await ApplySettingsAsync(result.Value.Settings, result.Value.ActiveProfile, result.Value.Profiles);
+        await ApplySettingsAsync(updated, activeProfile, profiles);
     }
 
     /// <summary>Applies updated settings (theme, font, defaults, power profile,

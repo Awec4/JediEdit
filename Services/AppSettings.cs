@@ -29,7 +29,7 @@ public sealed record FileSizeLimits
 /// </summary>
 public sealed class AppSettings
 {
-    /// <summary>Built-in theme ID or the system appearance preference.</summary>
+    /// <summary>Built-in or custom theme ID or the system appearance preference.</summary>
     public string Theme { get; set; } = ThemeManager.DefaultThemeId;
     public bool ReduceDecoration { get; set; }
 

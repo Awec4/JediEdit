@@ -49,6 +49,12 @@ Follow System selects Light or Dark. Each Fun preset in
 corner radii and heading typography. Keep ornaments inside the bottom
 padding of the ribbon and form header.
 
+The [theme gallery](user-guide.md#custom-themes) separates keyboard focus
+from the previewed choice. Repeat the group and variant on each tile and
+label the current preview. Render samples from local resources. Keep the
+draft editor controls readable in the active theme while its sample uses
+the last validated palette.
+
 Use `SelectedText` on `SelectionFill` and its hovered and inactive variants.
 Both high contrast themes invert the selection foreground and use a separate
 focus stroke. Aim for 7:1 primary text in these palettes, 4.5:1 text across

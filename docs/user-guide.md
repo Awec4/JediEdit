@@ -1658,6 +1658,58 @@ Settings are stored in `%AppData%/JediEdit/settings.json`. A missing or corrupt
 settings file falls back to defaults; the application reports when settings cannot
 be saved.
 
+### Custom themes
+
+Open **Settings → Appearance**. Click a tile or browse with the arrows and
+press **Space** to preview. **New copy** starts from the previewed palette.
+Follow System copies the current Light or Dark palette. Name the copy, choose
+a style and expand **Pick RGB** or type a hex value. **Reset** shows the
+inherited value. **Reset all** returns to the base and **Restore start**
+undoes the draft, including its name. Check **Contrast ratios** for the
+tested pairs. Each pair below its minimum is marked **Fails**. High contrast
+bases require 7:1 for primary text on the main surfaces. Invalid input keeps
+the last readable sample and blocks saving.
+
+**Save theme** writes a local file. Select a custom tile to **Edit / rename**
+or **Delete** it. Names can repeat. Check the file ID when confirming.
+If the file changed elsewhere, reload before deleting. Deleting the selected
+theme previews Dark.
+**OK** saves the selection. Cancelling Settings restores the previous choice
+using its latest saved colours. Files saved or deleted remain changed.
+
+**Export** writes all twelve colours and the bundled style ID to a portable
+JSON file outside the library. **Import** opens a draft for review. If the ID
+already exists, choose **Save with new ID** to keep both or **Save theme** to
+confirm replacement on save. Use **Reload** after external changes. Missing
+or invalid choices use Dark until restored or replaced. Check the filenames
+and errors in Appearance, repair the file and reload.
+
+Each local file is UTF-8 JSON up to 64 KiB in the `themes` directory beside
+`settings.json`. Use a lowercase UUID plus `.json` as the filename. Settings
+stores `custom/<uuid>`. For example, save the following as
+`85ccbe2a-e13c-4024-9496-a16ec55deb29.json` or import it from elsewhere.
+
+```json
+{
+  "version": 1,
+  "id": "85ccbe2a-e13c-4024-9496-a16ec55deb29",
+  "name": "Ocean",
+  "baseTheme": "dark",
+  "style": "sith",
+  "colors": {
+    "BgWindow": "#081822",
+    "Accent": "#36D9C4"
+  }
+}
+```
+
+Use a printable name of 1–80 characters and a built-in palette ID as
+`baseTheme`. Omit `style` to inherit it, choose `plain`, or use a Fun ID
+of the same light or dark variant. The `colors` object accepts any subset of
+`BgWindow`, `BgPanel`, `BgSurface`, `BgField`, `FgPrimary`, `FgSecondary`,
+`Accent`, `AccentForeground`, `Danger`, `Warning`, `EditedTint` and
+`BorderSubtle`. Values use opaque `#RRGGBB`. Unknown fields are rejected.
+
 ## Power estimate
 
 For classes with point buy, the grid compares the price of the skills with the points a player

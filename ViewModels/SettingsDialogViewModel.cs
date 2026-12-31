@@ -107,7 +107,7 @@ public sealed class ProfileListItemViewModel : ViewModelBase
 /// in-memory state; persistence and application happen through
 /// MainViewModel.ApplySettings after OK.
 /// </summary>
-public sealed class SettingsDialogViewModel : ViewModelBase
+public sealed partial class SettingsDialogViewModel : ViewModelBase
 {
     private readonly Action<string, double> _applyPreview;
     private readonly string _originalThemeId;
@@ -123,7 +123,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         Action<string, double>? applyPreview = null)
     {
         _applyPreview = applyPreview ?? ApplyPreviewToApplication;
-        _originalThemeId = ThemeManager.Resolve(settings.Theme).Id;
+        _originalThemeId = ThemeManager.SettingsId(settings.Theme);
         _originalFontSize = Math.Clamp(settings.EditorFontSize, MinFontSize, MaxFontSize);
         _themeId = _originalThemeId;
         _reduceDecoration = _originalReduceDecoration = settings.ReduceDecoration;
@@ -147,8 +147,6 @@ public sealed class SettingsDialogViewModel : ViewModelBase
 
     public ReactiveCommand<RxVoid, RxVoid> ResetToDefaultCommand { get; }
 
-    public IReadOnlyList<ThemeInfo> Themes => ThemeManager.Choices;
-
     public string? ThemeError { get; private set; }
     public bool HasThemeError => ThemeError != null;
 
@@ -160,6 +158,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
         {
             if (_reduceDecoration == value) return;
             this.RaiseAndSetIfChanged(ref _reduceDecoration, value);
+            RefreshGallery(true);
             ApplyPreview();
         }
     }
@@ -176,6 +175,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
             }
 
             _themeId = value;
+            RefreshGallery();
             this.RaisePropertyChanged();
             ApplyPreview();
         }
@@ -236,15 +236,17 @@ public sealed class SettingsDialogViewModel : ViewModelBase
     }
 
     private void ApplyPreview() =>
-        _applyPreview(ThemeManager.Resolve(ThemeId).Id, EditorFontSize);
+        _applyPreview(ThemeManager.SettingsId(ThemeId), EditorFontSize);
 
     /// <summary>Restores the theme and font size that were active when the dialog opened.</summary>
     public void RevertPreview()
     {
+        if (_originalThemeId.StartsWith("custom/")) Library.Reload();
         _themeId = _originalThemeId;
         _reduceDecoration = _originalReduceDecoration;
         this.RaisePropertyChanged(nameof(ReduceDecoration));
         _editorFontSize = _originalFontSize;
+        RefreshGallery(true);
         this.RaisePropertyChanged(nameof(ThemeId));
         this.RaisePropertyChanged(nameof(EditorFontSize));
         _applyPreview(_originalThemeId, _originalFontSize);
@@ -357,7 +359,7 @@ public sealed class SettingsDialogViewModel : ViewModelBase
             MapMiB = MapLimitMiB,
             ArchiveMiB = ArchiveLimitMiB
         },
-        Theme = ThemeManager.Resolve(ThemeId).Id,
+        Theme = ThemeManager.SettingsId(ThemeId),
         ReduceDecoration = ReduceDecoration,
         DefaultRootFolder = string.IsNullOrWhiteSpace(DefaultRootFolder) ? null : DefaultRootFolder.Trim(),
         DefaultGameKind = SelectedDefaultKind.ToString(),

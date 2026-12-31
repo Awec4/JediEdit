@@ -136,6 +136,19 @@ keep edits byte-stable.
     setting on platform changes. Settings checks the theme before saving or
     switching profiles and reports failures, including failed restores, in
     the status bar.
+  - Each application session owns a `ThemeLibrary` beside its settings.
+    Startup and explicit reload validate each v1 file independently. Only
+    built-in IDs reach the AXAML loader. `ThemeFile.Build` overlays twelve
+    allowed roles, derives control states, checks contrast and applies the
+    compatible style. Missing UUIDs resolve visually to Dark while retaining
+    the saved preference. Startup reports the error for the requested file.
+    Gallery samples cache unchanged revisions by ID
+    and reduced mode. Settings listens for system appearance changes until
+    it closes. A local variant scope separates the draft sample from the
+    active palette. Contrast evaluation collects every pair before rejecting
+    a draft, leaving the last readable sample in place.
+    Atomic sibling moves commit library saves and exports independently of
+    Settings. Cancelling the dialog or a profile switch restores appearance.
   - `AppSettings` / `SettingsStore`, `ThemeManager`, and `Pk3Ordering` cover
     persistence and presentation.
 - **`ViewModels/` — presentation state.**

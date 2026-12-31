@@ -25,16 +25,20 @@ public sealed partial class KeyboardAccessTests
             var vm = new SettingsDialogViewModel(saved, [], null, applyPreview: (_, _) => { });
             var window = new SettingsDialog { DataContext = vm };
             window.Show();
-            var picker = Find<ComboBox>(window, c => AccessibleName(c) == "Theme");
-            Assert.Equal(id, picker.SelectedValue);
+            var picker = Find<ListBox>(window, c => AccessibleName(c) == "Theme");
+            Assert.Equal(id, Assert.IsType<ThemeTile>(picker.SelectedItem).Theme.Id);
             Assert.Equal(id, vm.BuildSettings().Theme);
             Assert.Equal(id.ToUpperInvariant(), saved.Theme);
             vm.ThemeId = "midnight";
-            picker.Focus();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(picker.Focus());
             Press(window, PhysicalKey.ArrowDown);
+            Assert.Equal("midnight", vm.ThemeId);
+            Assert.Equal("starwars", Assert.IsType<ThemeTile>(picker.SelectedItem).Theme.Id);
+            Press(window, PhysicalKey.Space);
             Assert.Equal("starwars", vm.ThemeId);
             vm.RevertPreview();
-            Assert.Equal(id, picker.SelectedValue);
+            Assert.Equal(id, Assert.IsType<ThemeTile>(picker.SelectedItem).Theme.Id);
             window.Close();
         }
         return Task.CompletedTask;

@@ -174,9 +174,18 @@ Enter. Esc closes the menu.
 These options are under **Settings…** → **Appearance** and preview immediately.
 
 - **Theme** — use the arrow keys to move between choices across Standard
-  and Fun. Follow System responds to system light and dark changes.
+  and Fun into My themes. Press **Space** to preview the focused tile. The
+  selected label marks the active preview. Follow System responds to system
+  light and dark changes, including in the open gallery. **Escape** cancels
+  Settings. In theme deletion and replacement prompts, Enter defaults to
+  Cancel. Focus the named action and press Space to confirm.
   Choose **High Contrast Dark** for yellow focus and cyan selection on black,
   or **High Contrast Light** for purple focus and navy selection on white.
+- **New copy** and **Edit / rename** open a draft. Tab through the name,
+  style, hex fields and reset buttons. Expand **Pick RGB** with Space and
+  adjust sliders with arrows. **Restore start** undoes draft changes. Escape
+  discards the draft. **Save theme** writes immediately, even if you later
+  cancel Settings. Import and Export use the system file chooser.
 - **Reduce decoration** — use plain controls and headings without changing
   your colours. The setting also applies when switching themes.
 - **Editor font size** — 9 to 20 pt. It changes the Raw tab only. For larger text

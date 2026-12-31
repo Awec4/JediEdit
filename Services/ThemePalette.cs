@@ -55,22 +55,24 @@ internal sealed record ThemePalette(
             resources.TryGetValue(nameof(HighContrast), out var flag) && flag is true);
     }
 
-    internal static void Prepare(ResourceDictionary resources)
+    internal static void Prepare(ResourceDictionary resources, Action<string, double, double>? measure = null)
     {
         var palette = Read(resources);
         ThemeControlColors.AddTo(resources, palette);
 
+        string? failure = null;
         void Check(string foreground, string background, double minimum = ThemeControlColors.MinimumTextContrast)
         {
             Color Brush(string key) => ((ISolidColorBrush)resources[key]!).Color;
             double ratio = ThemeControlColors.Contrast(Brush(foreground), Brush(background));
+            measure?.Invoke($"{foreground} on {background}", ratio, minimum);
             if (ratio < minimum)
-                throw new InvalidOperationException($"{foreground} on {background} has {ratio:F2}:1 contrast. Minimum {minimum}:1.");
+                failure ??= $"{foreground} on {background} has {ratio:F2}:1 contrast. Minimum {minimum}:1.";
         }
 
         foreach (var surface in new[] { nameof(BgWindow), nameof(BgPanel), nameof(BgSurface), nameof(BgField) })
         foreach (var text in new[] { nameof(FgPrimary), nameof(FgSecondary), nameof(Accent), nameof(Danger), nameof(Warning) })
-            Check(text, surface);
+            Check(text, surface, palette.HighContrast && text == nameof(FgPrimary) ? 7 : ThemeControlColors.MinimumTextContrast);
         foreach (var state in new[] { "", "PointerOver", "Pressed" })
         {
             Check("ButtonForeground" + state, "ButtonBackground" + state);
@@ -91,6 +93,7 @@ internal sealed record ThemePalette(
             Check("TextControlBorderBrush", surface, 3);
             Check("TextControlBorderBrushFocused", surface, 3);
         }
+        if (failure != null) throw new InvalidOperationException(failure);
         resources[ThemeManager.PaletteMarkerKey] = true;
     }
 }

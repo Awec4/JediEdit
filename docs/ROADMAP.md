@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 36 Ready tasks are listed here. Their prerequisites are satisfied.
+All 34 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 ### Editor improvements
@@ -118,14 +118,11 @@ in the [preview](user-guide.md#3d-preview) and the [screenshot tool](../tools/RE
 
 ### Editor appearance
 
-The [theme catalogue](plans/editor-themes.md#phase-2-visual-identity) now
-has seven Standard and nineteen Fun themes. The next steps are the gallery
-and local theme files. Generation filters belong to EDIT-32.
-
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [THEME-31](plans/editor-themes.md#theme-31-gallery) | M | Browse the gallery by keyboard with live preview. |
-| [THEME-32](plans/editor-themes.md#theme-32-local-theme-files) | M | Load and validate versioned local theme files. |
+The [Phase 3 review](archive/editor-themes.md#phase-3-review) tightened
+startup recovery, gallery focus, deletion checks and preview contrast.
+The gallery includes seven Standard and nineteen Fun palettes. Users can
+[edit and share local themes](user-guide.md#custom-themes). Advanced controls
+remain a prototype. PLAT-03 tracks native checks. Generation filters belong to EDIT-32.
 
 ### Platform and maintenance
 
@@ -139,7 +136,6 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 ### Blocked
 
-- [THEME-33–35](plans/editor-themes.md#phase-3-personalisation) add sharing, visual editing and recovery after local theme loading.
 - [EDIT-31, EDIT-26–27](plans/editor-improvements.md#edit-31-generation-preset-editor) build the preset editor on EDIT-25, then generate MBTC and TEAM rosters. TEAM also uses SCL generation and scoring.
 - [EDIT-33, EDIT-29–30](plans/editor-improvements.md#edit-33-statistics-reports) use EDIT-28 and EDIT-32 for reports, heuristic review and auto-fill. Only review requires the report UI.
 - [EDIT-35–38](plans/editor-improvements.md#format-specific-power-estimates) extend EDIT-34 with SCL, NPC, VEH and WPN profiles. NPC, VEH and WPN use EDIT-29 for calibration. WPN also uses FMT-02.
@@ -164,7 +160,6 @@ and [diagnostic examples](user-guide.md#export-a-diagnostic-example).
 
 ### Proposed
 
-- [THEME-36](plans/editor-themes.md#theme-36-advanced-styling) explores advanced controls for custom styling after the colour editor.
 - [MV-39, MV-43](plans/model-viewer-enhancements.md#effect-inspection) explore wind, paper and synthetic lighting.
 - [MENU-02–12](plans/menu-hud-editor.md#delivery-sequence) cover HUD movement with MENU-12 history, MENU-07 reopen checks and MENU-11 creation.
 - [TPL-02–05](plans/template-editing.md#overlay-loading-and-editing) cover enums, reload, editing and recoverable migrations.

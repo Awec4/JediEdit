@@ -44,8 +44,7 @@ public sealed partial class KeyboardAccessTests
             var motif = motifs[0];
             var rawFont = app.Resources["EditorFontFamily"];
             var radius = button.CornerRadius;
-            var picker = Find<ComboBox>(dialog, c => AccessibleName(c) == "Theme");
-            picker.IsDropDownOpen = true;
+            var picker = Find<ListBox>(dialog, c => AccessibleName(c) == "Theme");
             Dispatcher.UIThread.RunJobs();
             foreach (var theme in ThemeManager.All.Where(t => t.Category == ThemeCategory.Fun))
             {
@@ -77,10 +76,8 @@ public sealed partial class KeyboardAccessTests
                 Assert.False(motif.IsHitTestVisible);
                 Assert.NotNull(motif.Data);
                 Assert.True(motif.StrokeThickness > 0);
-                Assert.True(picker.IsDropDownOpen);
-                // The popup recycles off-screen items as the selection moves.
-                var option = Assert.IsType<ComboBoxItem>(picker.ContainerFromIndex(picker.SelectedIndex));
-                Assert.Equal(expected, option.FindResource(option.ActualThemeVariant, "ThemeTabRadius"));
+                Assert.Equal(theme.Id, Assert.IsType<ThemeTile>(picker.SelectedItem).Theme.Id);
+                Assert.Equal(ActivePalette(app)["ThemePanelRadius"], vm.SelectedTile.Radius);
                 var accent = ((ISolidColorBrush)ActivePalette(app)["Accent"]!).Color;
                 vm.ReduceDecoration = true;
                 Dispatcher.UIThread.RunJobs();
@@ -92,7 +89,6 @@ public sealed partial class KeyboardAccessTests
                 Assert.Equal(accent, ((ISolidColorBrush)ActivePalette(app)["Accent"]!).Color);
                 vm.ReduceDecoration = false;
             }
-            picker.IsDropDownOpen = false;
             var help = Find<Button>(main, b => b.Name == "HelpButton");
             var menu = Assert.IsType<MenuFlyout>(help.Flyout);
             menu.ShowAt(help);

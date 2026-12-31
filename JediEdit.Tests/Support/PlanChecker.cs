@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace JediEdit.Tests;
 
-/// <summary>Checks the plan documents under <c>docs</c>: task tables in <c>docs/plans</c>
+/// <summary>Checks the plan documents under <c>docs</c>: task tables in <c>docs/plans</c> and <c>docs/archive</c>
 /// (unreadable rows, repeated IDs, unknown statuses, unknown dependencies, cycles, Ready tasks with
 /// unfinished dependencies and Blocked tasks without a dependency or reason) and relative links with
 /// heading anchors. Links from <c>docs/archive</c> and <c>docs/research</c> only need their files to exist.
@@ -46,7 +46,8 @@ internal static partial class PlanChecker
     {
         var tasks = new List<TaskRow>();
         foreach (var (path, text) in markdownByPath
-                     .Where(p => p.Key.StartsWith("docs/plans/", StringComparison.Ordinal))
+                     .Where(p => p.Key.StartsWith("docs/plans/", StringComparison.Ordinal) ||
+                                 p.Key.StartsWith("docs/archive/", StringComparison.Ordinal))
                      .OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var lines = text.Split('\n');
@@ -92,6 +93,8 @@ internal static partial class PlanChecker
                             // Phase tables have no deliverable column, so a reason can also be in Requires.
                             string size = sizeCol >= 0 && sizeCol < row.Length ? row[sizeCol] : "";
                             var dependencies = ExpandIds(row[requiresCol]).Distinct(StringComparer.Ordinal).ToArray();
+                            if (path.StartsWith("docs/archive/", StringComparison.Ordinal) && row[statusCol] != "Done")
+                                problems.Add($"Archived task {id} must be Done in {path}:{i + 1}");
                             tasks.Add(new TaskRow(id, row[statusCol], size, dependencies,
                                 $"{row[requiresCol]} | {deliverable}", path, i + 1));
                         }

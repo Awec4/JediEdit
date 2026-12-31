@@ -1,0 +1,82 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels" x:Class="JediEdit.Views.ThemeEditorDialog"
+        x:DataType="vm:ThemeEditorViewModel" Icon="/Assets/jedi-logo.ico" Title="Theme editor" Width="610" Height="720"
+        MinWidth="460" MinHeight="450" WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+    <Grid ColumnDefinitions="*,155" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+      <TextBlock Text="{Binding BaseLabel}" />
+      <TextBlock Grid.Column="1" Text="Style" />
+      <TextBox Grid.Row="1" Text="{Binding Name}" AutomationProperties.Name="Theme name" />
+      <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Styles}" SelectedItem="{Binding Style}"
+                HorizontalAlignment="Stretch" AutomationProperties.Name="Bundled style" />
+    </Grid>
+    <ThemeVariantScope Grid.Row="1" RequestedThemeVariant="{Binding Variant}">
+      <Border x:Name="Sample" Background="{DynamicResource BgPanel}" Padding="10"
+              BorderThickness="1" BorderBrush="{DynamicResource ThemeFrame}" CornerRadius="{DynamicResource ThemePanelRadius}">
+        <StackPanel Spacing="6">
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <Button Content="Normal" />
+            <Button Content="Hover" Background="{DynamicResource ButtonBackgroundPointerOver}"
+                    Foreground="{DynamicResource ButtonForegroundPointerOver}" />
+            <Button Classes="accent" Content="Action" />
+            <Button Content="Disabled" IsEnabled="False" />
+          </WrapPanel>
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+            <TextBlock Text=" Field " Background="{DynamicResource BgField}" Foreground="{DynamicResource FgPrimary}" />
+            <TextBlock Text=" Selected " Background="{DynamicResource SelectionFill}" Foreground="{DynamicResource SelectedText}" />
+            <TextBlock Text=" Edited " Background="{DynamicResource EditedTint}" Foreground="{DynamicResource FgPrimary}" />
+            <TextBlock Text=" Warning " Foreground="{DynamicResource Warning}" />
+            <TextBlock Text=" Error " Foreground="{DynamicResource Danger}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </ThemeVariantScope>
+    <ScrollViewer Grid.Row="2">
+      <StackPanel Spacing="8" Margin="0,0,12,0">
+        <ItemsControl ItemsSource="{Binding Colors}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ThemeColorViewModel">
+              <StackPanel Spacing="4" Margin="0,3">
+                <TextBlock Text="{Binding Group}" IsVisible="{Binding StartsGroup}" FontWeight="Bold" Margin="0,8,0,2" />
+                <Grid ColumnDefinitions="*,106,Auto" ColumnSpacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border BorderBrush="{DynamicResource TextControlBorderBrush}" BorderThickness="1" Background="{Binding Swatch}" Width="26" Height="26" CornerRadius="4" />
+                    <TextBlock Text="{Binding Key}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBox Grid.Column="1" Text="{Binding Hex}" AutomationProperties.Name="{Binding Key}" />
+                  <Button Grid.Column="2" Content="{Binding Inherited, StringFormat='Reset {0}'}" Click="OnReset"
+                          AutomationProperties.Name="{Binding Key, StringFormat='Reset {0}'}" />
+                </Grid>
+                <Expander Header="Pick RGB" AutomationProperties.Name="{Binding Key, StringFormat='Pick {0}'}"
+                          HorizontalAlignment="Stretch">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Text="Red" />
+                    <Slider Grid.Row="0" Grid.Column="1" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                            Value="{Binding Red}" AutomationProperties.Name="{Binding Key, StringFormat='Channel {0} Red'}" />
+                    <TextBlock Grid.Row="1" Text="Green" />
+                    <Slider Grid.Row="1" Grid.Column="1" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                            Value="{Binding Green}" AutomationProperties.Name="{Binding Key, StringFormat='Channel {0} Green'}" />
+                    <TextBlock Grid.Row="2" Text="Blue" />
+                    <Slider Grid.Row="2" Grid.Column="1" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                            Value="{Binding Blue}" AutomationProperties.Name="{Binding Key, StringFormat='Channel {0} Blue'}" />
+                  </Grid>
+                </Expander>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Expander Header="Contrast ratios" HorizontalAlignment="Stretch">
+          <TextBlock Text="{Binding Ratios}" TextWrapping="Wrap" />
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock Grid.Row="3" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Polite" />
+    <WrapPanel Grid.Row="4" ItemSpacing="6" LineSpacing="4">
+      <Button Content="Reset all" Click="OnResetAll" />
+      <Button Content="Restore start" Click="OnRestore" />
+      <Button x:Name="SaveCopy" Content="Save with new ID" IsVisible="False" IsEnabled="{Binding CanSave}" Click="OnSave" />
+      <Button Content="Save theme" Classes="accent" IsEnabled="{Binding CanSave}" Click="OnSave" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancel" />
+    </WrapPanel>
+  </Grid>
+</Window>

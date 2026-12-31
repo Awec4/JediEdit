@@ -7,8 +7,7 @@
         x:Class="JediEdit.Views.SettingsDialog"
         Icon="/Assets/jedi-logo.ico"
         Title="Settings"
-        Width="560" Height="560"
-        CanResize="False"
+        Width="660" Height="720" MinWidth="490" MinHeight="390"
         x:DataType="vm:SettingsDialogViewModel"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
@@ -34,20 +33,57 @@
           <StackPanel Margin="12,10" Spacing="12">
             <StackPanel Spacing="2">
               <TextBlock Text="Appearance" Classes="sectionTitle" />
-              <TextBlock Text="Choose a color palette and the raw editor's text size." Classes="sectionHint" />
+              <TextBlock Text="Preview a palette and raw editor text size. Choose OK to keep them." Classes="sectionHint" />
             </StackPanel>
 
             <Border Background="{DynamicResource BgSurface}"
                     BorderBrush="{DynamicResource ThemeFrame}"
                     BorderThickness="1" CornerRadius="{DynamicResource ThemePanelRadius}" Padding="12">
               <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Theme" VerticalAlignment="Center" Margin="0,0,10,10" />
-                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Themes}"
-                          AutomationProperties.Name="Theme"
-                          SelectedValue="{Binding ThemeId}"
-                          SelectedValueBinding="{Binding Id}"
-                          DisplayMemberBinding="{Binding PickerLabel}"
-                          MinWidth="254" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                <StackPanel Grid.ColumnSpan="2" Spacing="6">
+                  <TextBlock Text="Theme  ·  Browse with arrows, press Space to preview" Classes="sectionHint" />
+                  <ListBox x:Name="Gallery" Focusable="True" Height="220" ItemsSource="{Binding Tiles}"
+                           SelectedItem="{Binding SelectedTile, Mode=OneWay}" AutomationProperties.Name="Theme"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.Styles>
+                      <Style Selector="ListBoxItem" x:DataType="vm:ThemeTile">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                      </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ThemeTile">
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" Tapped="OnTileTapped" Background="Transparent">
+                          <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                          <TextBlock Grid.Column="1" Text="✓ Selected" IsVisible="{Binding Active}" />
+                          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding !Available}"
+                                     Text="Preview unavailable" />
+                          <Border Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding Available}" Background="{Binding Panel}" CornerRadius="{Binding Radius}"
+                                  BorderBrush="{Binding Frame}" BorderThickness="1" Padding="8,3" Margin="0,3,0,0">
+                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                              <TextBlock Text="Header" FontWeight="Bold" Foreground="{Binding Text}" />
+                              <TextBlock Grid.Column="1" Text=" Field" Background="{Binding Field}" Foreground="{Binding Text}" />
+                              <TextBlock Grid.Column="2" Text=" Selected" Background="{Binding Selection}" Foreground="{Binding SelectedText}" />
+                              <TextBlock Grid.Column="3" Text="Warning" Foreground="{Binding Warning}" />
+                            </Grid>
+                          </Border>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock Text="{Binding SelectedTile.Theme.DisplayName, StringFormat='Previewing · {0}'}"
+                             TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Button Content="New copy" IsEnabled="{Binding SelectedTile.Available}" Click="OnNewTheme" />
+                    <Button Content="Edit / rename" Click="OnEditTheme" IsEnabled="{Binding CanEditTheme}" />
+                    <Button Content="Import" Click="OnImport" />
+                    <Button Content="Export" IsEnabled="{Binding SelectedTile.Available}" Click="OnExport" />
+                    <Button Content="Delete" Click="OnDelete" IsEnabled="{Binding CanEditTheme}" />
+                    <Button Content="Reload" Click="OnReload" />
+                  </WrapPanel>
+                  <TextBlock Text="Cancelling Settings keeps saved files and deletions." Classes="sectionHint" />
+                  <TextBlock Text="{Binding LibraryStatus}" TextWrapping="Wrap" />
+                </StackPanel>
                 <CheckBox Grid.Row="1" Grid.Column="1" Content="Reduce decoration" Margin="0,0,0,6"
                           AutomationProperties.Name="Reduce decoration"
                           AutomationProperties.HelpText="Keep the theme colors and use plain controls and headings."
@@ -65,47 +101,13 @@
 
             <TextBlock Text="{Binding ThemeError}" IsVisible="{Binding HasThemeError}"
                        TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
-            <StackPanel Spacing="6">
-              <TextBlock Text="Theme preview" FontSize="12" FontWeight="SemiBold" />
-              <Border Background="{DynamicResource BgPanel}"
-                      BorderBrush="{DynamicResource ThemeFrame}"
-                      BorderThickness="1" CornerRadius="{DynamicResource ThemePanelRadius}" Padding="12">
-                <StackPanel Spacing="8">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Width="18" Height="18" CornerRadius="9"
-                            Background="{DynamicResource Accent}" />
-                    <TextBlock Text="Primary text" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Text="Secondary text" VerticalAlignment="Center"
-                               Foreground="{DynamicResource FgSecondary}" />
-                  </StackPanel>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Background="{DynamicResource BgWindow}" BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1" CornerRadius="4" Padding="8,4">
-                      <TextBlock Text="Window" FontSize="12" />
-                    </Border>
-                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1" CornerRadius="4" Padding="8,4">
-                      <TextBlock Text="Surface" FontSize="12" />
-                    </Border>
-                    <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1" CornerRadius="4" Padding="8,4">
-                      <TextBlock Text="Field" FontSize="12" />
-                    </Border>
-                    <Border Background="{DynamicResource EditedTint}" BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1" CornerRadius="4" Padding="8,4">
-                      <TextBlock Text="Edited" FontSize="12" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="Error" FontSize="12" Foreground="{DynamicResource Danger}" />
-                    <TextBlock Text="Warning" FontSize="12" Foreground="{DynamicResource Warning}" />
-                    <TextBlock Text="Accent" FontSize="12" Foreground="{DynamicResource Accent}" />
-                  </StackPanel>
-                </StackPanel>
-              </Border>
-              <TextBlock Text="Theme and font size preview instantly. Click OK to keep them."
-                         FontSize="11" Foreground="{DynamicResource FgSecondary}" />
-            </StackPanel>
+            <WrapPanel ItemSpacing="12" LineSpacing="4">
+              <TextBlock Text="Sample text" FontSize="{DynamicResource EditorFontSize}" />
+              <TextBlock Text=" Edited " Background="{DynamicResource EditedTint}" />
+              <TextBlock Text="Error" Foreground="{DynamicResource Danger}" />
+              <TextBlock Text="Warning" Foreground="{DynamicResource Warning}" />
+              <TextBlock Text="Accent" Foreground="{DynamicResource Accent}" />
+            </WrapPanel>
 
             <Button Content="Reset to Default" HorizontalAlignment="Right"
                     Command="{Binding ResetToDefaultCommand}" />

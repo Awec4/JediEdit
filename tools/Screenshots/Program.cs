@@ -13,7 +13,7 @@ using JediEdit.Views;
 if (args.FirstOrDefault() == "--model") return await ModelShot.RunAsync(args);
 
 string[] tabs = ["form", "raw", "preview", "diagnostics", "duplicates", "references"];
-string[] windows = ["window", "compare", "settings", "shortcuts", "profile-diagnostics", "presets"];
+string[] windows = ["window", "compare", "settings", "theme-editor", "shortcuts", "profile-diagnostics", "presets"];
 
 if (args.Length < 7 || !int.TryParse(args[3], out int width) || !int.TryParse(args[4], out int height))
 {
@@ -130,6 +130,9 @@ static Window? CreateWindow(string view, MainViewModel vm, GameProfile profile, 
             return new ProfileDiagnosticsWindow(vm);
         case "presets":
             return new PresetDialog(vm, vm.Form);
+        case "theme-editor":
+            var appearance = new SettingsDialogViewModel(settings, [], null);
+            return new ThemeEditorDialog(appearance, new ThemeEditorViewModel(appearance.CurrentFile, settings.ReduceDecoration));
         case "settings":
             return new SettingsDialog
             {

@@ -72,9 +72,15 @@ public static class ThemeManager
         Choices.FirstOrDefault(t => t.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
         ?? All.First(t => t.Id == DefaultThemeId);
 
+    internal static ThemeSession Session(Application app) =>
+        Sessions.GetValue(app, a => new ThemeSession(a, new PlatformAppearance(a), LoadPalette));
+
+    internal static string SettingsId(string? id) =>
+        id?.StartsWith("custom/", StringComparison.OrdinalIgnoreCase) == true &&
+        Guid.TryParseExact(id[7..], "D", out var guid) ? $"custom/{guid:D}" : Resolve(id).Id;
+
     public static string? Apply(Application app, string? themeId, bool reduceDecoration = false) =>
-        Sessions.GetValue(app, a => new ThemeSession(a, new PlatformAppearance(a), LoadPalette))
-            .Apply(themeId, reduceDecoration);
+        Session(app).Apply(themeId, reduceDecoration);
 
     internal static ResourceDictionary LoadPalette(string id) =>
         AvaloniaXamlLoader.Load(new Uri($"avares://JediEdit/Themes/Themes/{id}.axaml")) as ResourceDictionary

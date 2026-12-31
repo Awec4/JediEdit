@@ -29,12 +29,26 @@ internal sealed class ThemeSession(Application app, ISystemAppearance appearance
     internal (ThemeInfo Choice, bool ReduceDecoration) Selection { get; private set; } =
         (ThemeManager.Resolve(ThemeManager.DefaultThemeId), false);
 
+    internal ThemeLibrary Library { get; set; } = new(System.IO.Path.Combine(SettingsStore.StoreDirectory, "themes"));
+
     private bool Following => Selection.Choice.Id == ThemeManager.SystemThemeId;
+
+    internal string? ApplyStartup(AppSettings settings)
+    {
+        Library.Reload();
+        string id = ThemeManager.SettingsId(settings.Theme);
+        var error = Apply(id, settings.ReduceDecoration);
+        if (error != null || !id.StartsWith("custom/", StringComparison.Ordinal) || Library.Find(id) != null)
+            return error;
+
+        string file = id[7..] + ".json";
+        return $"Using Dark. Restore {file} and reload in Settings. {Library.ProblemFor(file)}";
+    }
 
     internal string? Apply(string? id, bool reduceDecoration = false)
     {
         bool wasFollowing = Following;
-        Selection = (ThemeManager.Resolve(id), reduceDecoration);
+        Selection = (Library.Find(ThemeManager.SettingsId(id))?.Info ?? ThemeManager.Resolve(id), reduceDecoration);
         if (wasFollowing != Following)
         {
             if (Following) appearance.Changed += OnAppearanceChanged;
@@ -60,9 +74,14 @@ internal sealed class ThemeSession(Application app, ISystemAppearance appearance
         string? error = null;
         try
         {
-            candidate = load(theme.Id);
-            ThemePalette.Prepare(candidate);
-            ThemeStyling.AddTo(candidate, reduceDecoration ? ThemeStyle.Plain : theme.Style);
+            if (Library.Find(theme.Id) is { } custom)
+                candidate = custom.Build(reduceDecoration);
+            else
+            {
+                candidate = load(theme.Id);
+                ThemePalette.Prepare(candidate);
+                ThemeStyling.AddTo(candidate, reduceDecoration ? ThemeStyle.Plain : theme.Style);
+            }
         }
         catch (Exception e)
         {
