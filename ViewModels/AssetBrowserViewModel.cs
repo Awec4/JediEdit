@@ -742,7 +742,7 @@ public sealed partial class AssetBrowserViewModel(
             if (change == null) RevertRow(row);
             else Stage(row, change);
             expected = change;
-        });
+        }) { Profile = profile };
     }
 
     public async Task ReplaceAsync(string path, CancellationToken token)

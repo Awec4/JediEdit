@@ -1004,7 +1004,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
-| ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
+| ASSET-54 | In progress | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
@@ -1132,6 +1132,9 @@ adjustments inside the decoder limits. Test transparent pixels, cancel,
 staging, undo and reopening the output.
 
 ### ASSET-54 Font atlas inspection
+
+Checked codemp qcommon/qfiles.h and rd-common/tr_font.cpp. The 7180-byte layout uses 256 glyphs, five shorts and tail padding. Inspector checks direct image atlases and Latin-1 slots. Shader indirection and other loaders remain unverified.
+
 
 Start read-only with one verified .fontdat layout and a synthetic atlas.
 Use bounded table reads and the existing asset resolver. Check metric bounds,

@@ -45,6 +45,7 @@ public sealed class AssetInspector : IDisposable
         _textLimitMiB = Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) ? limits.MapMiB : limits.TextMiB;
     }
 
+    internal GameProfile? Profile { get; init; }
     public string Path => _asset.Destination!;
     private int TextLimit => _textLimitMiB * FileSizeLimits.MiB;
     public long Length => _asset.Payload?.Length ?? _member.Size;
@@ -156,6 +157,8 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Hint.Length == 0) Probe(data);
         if (data.Length == 0) return "(Empty asset)";
         var lines = new StringBuilder();
+        if (page == 0 && Path.EndsWith(".fontdat", StringComparison.OrdinalIgnoreCase))
+            lines.AppendLine(FontAtlas.Inspect(Length == FontAtlas.Size ? ReadAll(token) : [], Path, Profile, token));
         if (page == 0 && Path.EndsWith(".ibi", StringComparison.OrdinalIgnoreCase))
         {
             try
