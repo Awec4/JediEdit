@@ -7,6 +7,17 @@ namespace JediEdit.Tests;
 public sealed class PositionalTests
 {
     [Fact]
+    public void MapNamesArePathScopedAndRetainLineNumbers()
+    {
+        Assert.False(KnownFormats.IsTextFormat("other/maps.info"));
+        Assert.True(KnownFormats.IsTextFormat("EXT_DATA/MB2/maps.info"));
+        var fields = AnimationRange.Maps("a\r\n\n A", new GameProfile(new ProfileSettings { Kind = GameKind.MB2 }), []);
+        Assert.Equal("Line 3 / A (repeated)", fields[1].Name);
+        Assert.Contains("Missing BSP", fields[0].Hint);
+        Assert.Equal(5, fields[1].Offset);
+    }
+
+    [Fact]
     public void SoundFieldsPreserveMixedTerminators()
     {
         const string source = "  hero \r\n\n f\r";

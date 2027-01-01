@@ -1010,7 +1010,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | In progress | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
-| ASSET-62 | Ready | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
+| ASSET-62 | In progress | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
 | ASSET-63 | Ready | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Ready | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
@@ -1284,6 +1284,9 @@ could then have no effect.
   the control checks and none plays the test cue.
 
 ### ASSET-62 Map information
+
+Raw supports edits and line labels show resolution and repeats. BSP and arena buttons open the winning rows. Raw diagnostics use source offsets.
+
 
 MB2 reads `ext_data/mb2/maps.info`. The sample is a plain list with one map
 basename per line, 316 names without repeats. Register .info for this exact

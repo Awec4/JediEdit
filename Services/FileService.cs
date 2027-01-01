@@ -251,7 +251,7 @@ public sealed class FileService
                 continue;
             }
 
-            if (!KnownFormats.IsTextFormat(path))
+            if (!KnownFormats.IsTextFormat(LooseEntryName(path)))
             {
                 assets.Add(path);
                 accepted?.Add(path);
@@ -332,6 +332,8 @@ public sealed class FileService
     {
         string entryName = Path.GetFileName(path);
         string fullPath = Path.GetFullPath(path).Replace('\\', '/');
+        if (fullPath.EndsWith("/" + KnownFormats.MapList, StringComparison.OrdinalIgnoreCase))
+            return fullPath[^KnownFormats.MapList.Length..];
         int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
         if (models >= 0)
         {

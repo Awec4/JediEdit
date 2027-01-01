@@ -42,9 +42,12 @@ public static class KnownFormats
         ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".arena", ".icarus", ".cfg", ".txt"
     ];
 
+    internal const string MapList = "ext_data/mb2/maps.info";
+
     public static bool IsTextFormat(string entryName)
     {
-        return TextExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
+        return entryName.Replace('\\', '/').Equals(MapList, StringComparison.OrdinalIgnoreCase) ||
+            TextExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Binary extensions listed as read-only rows so maps can be browsed
@@ -58,7 +61,7 @@ public static class KnownFormats
     }
 
     /// <summary>Extensions that never expose a structured form in the editor.</summary>
-    public static readonly string[] FormlessExtensions = [".txt", ".icarus", ".dat", ".bsp"];
+    public static readonly string[] FormlessExtensions = [".info", ".txt", ".icarus", ".dat", ".bsp"];
 
     /// <summary>Structured file names that opt back into forms and raw editing
     /// even though their extension is formless/read-only by default.</summary>

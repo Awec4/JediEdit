@@ -21,9 +21,24 @@ public sealed partial class MainViewModel
         {
             this.RaiseAndSetIfChanged(ref _range, value);
             this.RaisePropertyChanged(nameof(OperandHint));
+            this.RaisePropertyChanged(nameof(HasMapTarget));
+            this.RaisePropertyChanged(nameof(HasArenaTarget));
             RangeOperands = value?.Operands ?? "";
             RangeError = "";
         }
+    }
+
+    public bool HasMapTarget => SelectedRange?.MapTarget != null;
+    public bool HasArenaTarget => SelectedRange?.ArenaTarget != null;
+
+    public async System.Threading.Tasks.Task OpenMapTarget()
+    {
+        if (SelectedRange?.MapTarget is { } map) await OpenFileInFormAsync(map);
+    }
+
+    public async System.Threading.Tasks.Task OpenArenaTarget()
+    {
+        if (SelectedRange?.ArenaTarget is { } arena) await OpenEntryAsync(arena);
     }
 
     public string OperandHint => SelectedRange?.Hint ?? "Start frame, frame count, loop frames, frames per second";
@@ -60,6 +75,8 @@ public sealed partial class MainViewModel
                 profile.Kind is GameKind.MB2 or GameKind.SWGL && name.StartsWith("sounds_", StringComparison.OrdinalIgnoreCase))
                 AnimationRanges = AnimationRange.Sounds(Editor.Text ?? "", profile.Assets);
         }
+        if (file?.NormalizedPath == KnownFormats.MapList && _activeProfile is { Kind: GameKind.MB2 } mb2)
+            AnimationRanges = AnimationRange.Maps(Editor.Text ?? "", mb2, _allRows);
         var matches = AnimationRanges.Where(r => r.Name.Equals(previous?.Name, StringComparison.OrdinalIgnoreCase)).ToList();
         var selected = matches.Count == 1 ? matches[0] :
             matches.FirstOrDefault(r => r.Occurrence == previous?.Occurrence && r.Operands == previous.Operands)
@@ -112,6 +129,9 @@ public sealed partial class MainViewModel
 
 public sealed record AnimationRange(int Occurrence, string Source, string Name, int Offset, string Operands)
 {
+    internal GameFile? MapTarget { get; init; }
+    internal EntryRowViewModel? ArenaTarget { get; init; }
+    internal string? MapWarning { get; init; }
     public string? Hint { get; init; }
     internal string? Pattern { get; init; }
     internal bool Accepts(string value) => Pattern != null
@@ -124,6 +144,35 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
     private static AnimationRange Field(int index, string text, Match line, string label, string hint, string pattern)
         => new(index, text, label, line.Index + line.Length - line.Value.TrimStart().Length, line.Value.Trim())
             { Hint = hint, Pattern = pattern };
+
+    internal static List<AnimationRange> Maps(string text, GameProfile profile, IEnumerable<EntryRowViewModel> rows)
+    {
+        var arenas = rows.Where(r => r.Extension == ".arena" && !r.Entry.IsShadowed)
+            .ToLookup(r => r.Entry.ResolveBlock() is { } block
+                ? FaDocument.FindEffective(block.Children, "map", true)?.Value : null, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<AnimationRange>();
+        int number = 0;
+        foreach (Match line in Regex.Matches(text, @"[^\r\n]*(?:\r\n?|\n|$)"))
+        {
+            number++;
+            string name = line.Value.Trim();
+            if (!Regex.IsMatch(name, @"^[\w.-]+$")) continue;
+            var map = profile.ArenaMap(name);
+            var declaration = arenas[name].FirstOrDefault();
+            string bsp = map?.EntryPath ?? "Missing BSP";
+            string arena = declaration?.Entry.File.EntryPath ?? "Missing arena";
+            string repeated = seen.Add(name) ? "" : " (repeated)";
+            result.Add(Field(result.Count, text, line, $"Line {number} / {name}{repeated}", $"{bsp} / {arena}", @"[\w.-]+") with
+            {
+                MapTarget = map,
+                ArenaTarget = declaration,
+                MapWarning = map == null || declaration == null || repeated.Length != 0
+                    ? $"{name}{repeated} / {bsp} / {arena}" : null
+            });
+        }
+        return result;
+    }
 
     internal static List<AnimationRange> Sounds(string text, AssetIndex assets)
     {

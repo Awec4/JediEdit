@@ -14,6 +14,10 @@
       <StackPanel IsVisible="{Binding HasAnimationRanges}" IsEnabled="{Binding Editor.IsEnabled}" Spacing="4">
         <ComboBox ItemsSource="{Binding AnimationRanges}" SelectedItem="{Binding SelectedRange, Mode=TwoWay}"
                   AutomationProperties.Name="Source field" HorizontalAlignment="Stretch" />
+        <WrapPanel>
+          <Button Content="Open BSP" Command="{Binding OpenMapTarget}" IsVisible="{Binding HasMapTarget}" />
+          <Button Content="Open arena" Command="{Binding OpenArenaTarget}" IsVisible="{Binding HasArenaTarget}" />
+        </WrapPanel>
         <TextBlock Text="{Binding OperandHint}" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,Auto">
           <TextBox Text="{Binding RangeOperands, Mode=TwoWay}" AutomationProperties.Name="Field value" />

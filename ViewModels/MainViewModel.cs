@@ -297,7 +297,12 @@ public sealed partial class MainViewModel : ViewModelBase
             DiagnosticIssues = row.Entry.File.IsUnavailable
                 ? [FileService.UnavailableIssue(file)]
                 : (file.Extension == ".icarus" || file.TreatAsIcarus) && file.IsTextContent
-                    ? IcarusDiagnostics.Scan(file.CurrentText) : [];
+                    ? IcarusDiagnostics.Scan(file.CurrentText)
+                    : file.NormalizedPath == KnownFormats.MapList
+                        ? AnimationRanges.Where(r => r.MapWarning != null).Select(r => new DiagnosticIssue(
+                            DiagnosticSeverity.Warning, r.Name, r.MapWarning!, "map-list", null, DiagnosticFixKind.None,
+                            null, null, null, SourceOffset: r.Offset)).ToList()
+                        : [];
             FileDiagnostics.Rebuild();
             RefreshProfileDiagnosticIssues();
             return;
