@@ -49,14 +49,16 @@ public sealed partial class AssetBrowserViewModel
         {
             // Finish publishing the inventory before even a small scan can update a row.
             await Task.Yield();
-            var warnings = await Task.Run(() => ReadHeaders(requests, token), token);
+            var warnings = await Task.Run(() => ReadHeaders(requests, profile?.Kind, token), token);
             token.ThrowIfCancellationRequested();
-            foreach (var (request, message) in warnings)
+            foreach (var (request, message, observed) in warnings)
             {
                 // A replacement, rename or revert may have finished before the inventory scan.
                 if (ReferenceEquals(request.Row.Change, request.Edit))
-                    request.Row.SetFormatWarning(message);
+                    request.Row.SetFormatWarning(message, observed);
             }
+            this.RaisePropertyChanged(nameof(CanReplace));
+            this.RaisePropertyChanged(nameof(CanDuplicate));
             if (FormatOnly) ApplyFilter();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -66,9 +68,9 @@ public sealed partial class AssetBrowserViewModel
         }
     }
 
-    private static List<(Request, string)> ReadHeaders(Request[] requests, CancellationToken token)
+    private static List<(Request, string, bool)> ReadHeaders(Request[] requests, GameKind? game, CancellationToken token)
     {
-        var warnings = new List<(Request, string)>();
+        var warnings = new List<(Request, string, bool)>();
         byte[] buffer = new byte[AssetFormatCheck.Limit];
         foreach (var group in requests.GroupBy(r => r.Row.Member.Source, ProfileSettings.PathComparer))
         {
@@ -86,8 +88,15 @@ public sealed partial class AssetBrowserViewModel
                     try
                     {
                         using var input = OpenInput(request, archive);
-                        if (AssetFormatCheck.Read(request.Path, input, buffer, request.Size) is { } message)
-                            warnings.Add((request, message));
+                        if (AssetFormatCheck.IsCinematic(request.Path))
+                        {
+                            int count = input.ReadAtLeast(buffer.AsSpan(0, request.Size), request.Size, false);
+                            var probe = AssetFormatCheck.ProbeMovie(request.Path, buffer.AsSpan(0, count),
+                                request.Edit?.Payload?.Length ?? request.Row.Member.Size, game);
+                            warnings.Add((request, probe.Message, probe.Observed));
+                        }
+                        else if (AssetFormatCheck.Read(request.Path, input, buffer, request.Size) is { } message)
+                            warnings.Add((request, message, false));
                     }
                     catch (Exception ex) when (Unreadable(ex)) { } // An unreadable member proves no format mismatch.
                 }

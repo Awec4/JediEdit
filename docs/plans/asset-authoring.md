@@ -1005,7 +1005,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Done | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Done | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
-| ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
+| ASSET-55 | Done | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | Done | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
@@ -1019,7 +1019,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | Done | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
-| ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
+| ASSET-71 | Ready | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
@@ -1144,13 +1144,13 @@ target loader and mark unverified layouts unsupported.
 
 ### ASSET-55 Cinematic compatibility
 
-OpenJK codemp client/cl_cin.cpp checks RoQ marker 0x1084 and limits chunk payloads to 65536. CinematicTests checked recognized, truncated, malformed and unknown headers. Profile playback and installed codec inventory remain unverified.
+OpenJK codemp client/cl_cin.cpp checks RoQ marker 0x1084 and limits chunk payloads to 65536. CinematicTests checked recognized, truncated, malformed and unknown headers. Read the first 16 bytes of each archived cinematic in GameData and the selected game folder, including shadowed members. All 86 RoQ members used the 30 fps marker. The first chunk was either an 8-byte video info record or a 11776-byte stereo record. No playback test was performed. Header matching is evidence only.
 
 | Profile | Container and codec evidence | Limits |
 | --- | --- | --- |
-| JA | RoQ reference decoder, shipped client unverified | Reference chunk maximum 64 KiB |
-| MB2 | Unknown client codec support | Unknown |
-| SWGL | Unknown client codec support | Unknown |
+| JA | 4 PK3s, 14 RoQ files, 13 stereo first | Reference chunk maximum 64 KiB |
+| MB2 | 99 PK3s, 63 RoQ files, 1 stereo first | Unknown |
+| SWGL | 254 PK3s, 9 RoQ files, all video info first | Unknown |
 
 Build a per-profile evidence table for container, codec and known limits.
 Use [AssetFormatCheck](../../Services/AssetFormatCheck.cs) for a bounded probe.
@@ -1393,3 +1393,7 @@ IbiTests checked the supported version, malformed header, alternate version, neg
 ### ASSET-66 Clip extraction
 
 Extract one clip and verify joint order, endpoints and unchanged inputs after reopening.
+
+### ASSET-71 Cinematic replacement
+
+Stage a compatible cinematic and verify cancellation, undo and archive reopen.

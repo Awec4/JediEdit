@@ -58,8 +58,11 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         this.RaisePropertyChanged(nameof(Details));
     }
 
-    internal void SetFormatWarning(string message)
+    internal bool MovieHeaderObserved { get; private set; }
+
+    internal void SetFormatWarning(string message, bool observed = false)
     {
+        MovieHeaderObserved = observed;
         FormatWarning = message;
         this.RaisePropertyChanged(nameof(RowStatus));
         this.RaisePropertyChanged(nameof(AccessibleDescription));
@@ -111,6 +114,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     {
         _stagedText = null;
         Change = change;
+        MovieHeaderObserved = false;
         FormatWarning = null;
         this.RaisePropertyChanged(nameof(GamePath));
         this.RaisePropertyChanged(nameof(SizeText));
@@ -264,7 +268,8 @@ public sealed partial class AssetBrowserViewModel(
     public bool CanExport => Selected is { IsNew: false, IsRoot: false };
     public bool CanInspect => Selected is { Deleted: false, IsRoot: false };
     public bool CanAdd => Selected?.Member.Archived == true;
-    public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
+    public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false } row &&
+        (!AssetFormatCheck.IsCinematic(row.GamePath) || row.MovieHeaderObserved);
     public bool CanValidateModel => CanInspect && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditModel => CanReplace && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
@@ -754,6 +759,15 @@ public sealed partial class AssetBrowserViewModel(
         if (!CanReplace) throw new InvalidOperationException("Select an active asset to replace.");
         CheckTextConflict(row);
         var change = await Task.Run(() => SaveService.Stage(row.Member, path, token), token);
+        if (AssetFormatCheck.IsCinematic(row.GamePath))
+        {
+            using var input = File.OpenRead(path);
+            byte[] header = new byte[16];
+            int count = await input.ReadAtLeastAsync(header, header.Length, false, token);
+            var probe = AssetFormatCheck.ProbeMovie(row.GamePath, header.AsSpan(0, count), input.Length, profile?.Kind);
+            if (!probe.Observed) throw new InvalidDataException(probe.Message);
+            if (Selected != row || !CanReplace) throw new InvalidOperationException("Select the cinematic again.");
+        }
         Stage(row, row.Change is { } edit ? edit with { Payload = change } : new AssetEdit(row.Member, row.GamePath, change));
     }
 

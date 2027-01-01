@@ -47,7 +47,7 @@ internal static class AssetFormatCheck
         {
             ".tga" => Tga(data),
             ".png" => Png(data),
-            ".roq" or ".bik" => Cinematic(data),
+            ".roq" or ".bik" => ProbeMovie(path, data, null, null).Message,
             ".jpeg" => "OpenJK registers .jpg for JPEG images. The .jpeg extension has no loader.",
             ".jpg" => data.StartsWith(jpeg) ? null :
                 "OpenJK expects JPEG data. The JPEG signature is missing or incomplete.",
@@ -58,15 +58,26 @@ internal static class AssetFormatCheck
         };
     }
 
-    private static string Cinematic(ReadOnlySpan<byte> data)
+    internal static bool IsCinematic(string path) => EntryPaths.Extension(path).ToLowerInvariant() is ".roq" or ".bik";
+
+    internal static (bool Observed, string Message) ProbeMovie(string path, ReadOnlySpan<byte> data,
+        long? length, GameKind? game)
     {
-        if (data.Length < 16) return "Truncated cinematic header.";
+        if (data.Length < 16) return (false, "Truncated cinematic header.");
         if (ReadUInt16LittleEndian(data) != 0x1084)
-            return "Unknown cinematic codec. Profile compatibility is unverified.";
-        int size = data[10] | data[11] << 8 | data[12] << 16;
-        if (size > 65536 || ReadUInt16LittleEndian(data[8..]) == 0x1084)
-            return "Malformed RoQ chunk header.";
-        return "RoQ header recognized. Profile playback is unverified.";
+            return (false, "Unknown cinematic codec. Profile compatibility is unverified.");
+        uint size = ReadUInt32LittleEndian(data[10..]);
+        int chunk = ReadUInt16LittleEndian(data[8..]);
+        if (size > 65536 || chunk == 0x1084 || chunk == 0x1001 && size != 8)
+            return (false, "Malformed RoQ chunk header.");
+        if (length < 16L + size) return (false, "Truncated first RoQ chunk.");
+        string target = game?.DisplayName() ?? "unknown profile";
+        bool observed = game != null && path.EndsWith(".roq", StringComparison.OrdinalIgnoreCase) &&
+            ReadUInt32LittleEndian(data[2..]) == uint.MaxValue && ReadUInt16LittleEndian(data[6..]) == 30 &&
+            (chunk == 0x1001 || chunk == 0x1021 && size == 11776 && game is GameKind.JA or GameKind.MB2);
+        return (observed, observed
+            ? $"RoQ 30 fps header matches samples for {target}. Playback unverified."
+            : $"RoQ header recognized. Compatibility unknown for {target}.");
     }
 
     private static bool IsMusic(string path) =>
