@@ -1018,7 +1018,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | Ready | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
-| ASSET-70 | Ready | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
+| ASSET-70 | In progress | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
@@ -1352,6 +1352,9 @@ folder, run without a shell and bound the run time and captured output.
   real compiler separately. ASSET-78 owns staging.
 
 ### ASSET-70 Compiled script inspection
+
+Inspector validates version 1.57, reports numeric IDs, offsets and member previews. Command names remain unverified.
+
 
 All 2,935 files read use version 1.57. 2,933 start with `IBI` and a zero byte
 and split exactly into little-endian records. The header is four bytes and a

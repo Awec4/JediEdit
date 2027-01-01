@@ -156,6 +156,14 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Hint.Length == 0) Probe(data);
         if (data.Length == 0) return "(Empty asset)";
         var lines = new StringBuilder();
+        if (page == 0 && Path.EndsWith(".ibi", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                lines.AppendLine(Length > IbiReader.Limit ? "IBI exceeds inspection limit." : IbiReader.Inspect(ReadAll(token)));
+            }
+            catch (InvalidDataException ex) { lines.AppendLine(ex.Message); }
+        }
         for (int i = 0; i < data.Length; i += 16)
         {
             if (i > 0) lines.AppendLine();
