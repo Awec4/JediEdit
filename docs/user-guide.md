@@ -2416,3 +2416,5 @@ Balance**.
   (`.bsp`) can be browsed as read-only rows, but there is no
   "show only classes used on this map" filter yet.
 
+
+In MB2 profiles, modeldata.cfg exposes recognized breath and impact fields. Sound sets and unfamiliar records remain in Raw.

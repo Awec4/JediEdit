@@ -44,7 +44,7 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Extensions` | Extensions matched case-insensitively to entries. |
 | `FileNames` | Optional file names (for example `["items.dat"]`) that scope a template when several formats share an extension. Matched case-insensitively against the entry's file name; templates without `FileNames` keep extension-only matching. |
 | `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`; with `FileNames`, anonymous blocks too, e.g. `items.dat`, `weapons.dat`). |
-| `AnonymousEntries` | Marks a `block` format whose rows are anonymous top-level blocks (`.wpn`, `.itm`). Formats with `FileNames` always work this way. |
+| `AnonymousEntries` | Marks a `block` format whose rows are anonymous top-level blocks (`.wpn`, `.itm`). Block formats with `FileNames` always work this way. File formats such as MB2 `modeldata.cfg` use one top-level form. |
 | `EntryNameField` | Key inside the header block (or entry block) used as the grid display name; block entries default to the block key. |
 | `EntryNameFields` | Additional entry-name keys tried in order when `EntryNameField` is unset or empty (for example `weapons.dat` checks `weapontype`, `ammo`, then `weaponclass`). |
 | `LastValue` | For `file` formats: the game uses the last of several equal keys (`.efx`). `Leading` fields still use the first. |

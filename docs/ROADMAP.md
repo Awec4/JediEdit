@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 42 Ready tasks are listed here. Their prerequisites are satisfied.
+All 44 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -75,7 +75,9 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [ASSET-45](plans/asset-authoring.md#asset-45-swgl-player-definitions) | M | Edit SWGL player definition fields and resolve their references. |
-| [ASSET-46](plans/asset-authoring.md#asset-46-configuration-dispatch) | M | Dispatch modeldata.cfg by profile and filename. |
+| [ASSET-59](plans/asset-authoring.md#asset-59-holster-configuration) | M | Dispatch holster*.cfg. |
+| [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Dispatch saberauth.cfg. |
+| [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | M | Dispatch sounds.cfg. |
 | [ASSET-47](plans/asset-authoring.md#asset-47-arena-maps) | M | Edit one map declaration in a multi-block .arena. |
 | [ASSET-49](plans/asset-authoring.md#asset-49-animation-ranges) | M | Edit animation ranges, loop counts and rates in place. |
 | [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
@@ -193,7 +195,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-50, ASSET-59–67, ASSET-69–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-50, ASSET-62–67, ASSET-69–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [R5, CAP-01–02](plans/renderer-compatibility.md#game-renderer-compatibility) compare the CAP-07 scene with matched game and ModView captures.

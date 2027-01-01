@@ -996,7 +996,7 @@ formats and give other grammars their own views over preserved source.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ASSET-45 | Ready | M | — | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
-| ASSET-46 | Ready | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
+| ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
 | ASSET-47 | Ready | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Ready | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
@@ -1007,9 +1007,9 @@ formats and give other grammars their own views over preserved source.
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
-| ASSET-59 | Blocked | M | ASSET-46 | Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen. |
-| ASSET-60 | Blocked | S | ASSET-46 | Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit. |
-| ASSET-61 | Blocked | M | ASSET-46 | Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback. |
+| ASSET-59 | Ready | M | ASSET-46 | Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen. |
+| ASSET-60 | Ready | S | ASSET-46 | Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit. |
+| ASSET-61 | Ready | M | ASSET-46 | Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback. |
 | ASSET-62 | Blocked | M | ASSET-47 | Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions. |
 | ASSET-63 | Blocked | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Blocked | M | ASSET-49 | Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event. |
@@ -1052,6 +1052,7 @@ Start with one verified modeldata.cfg shape. Use the existing template
 Never classify by a substring in the document. Use the existing FA parser
 for compatible blocks and preserve unrecognized syntax as raw text. Check both discovery orders, a different .cfg and a malformed
 file. Each later dialect must pass a separate byte-preserving edit fixture.
+Verified locally. ModelDataTests checks MB2 scalar fields, raw fallback, discovery order and an isolated quoted path edit.
 
 ### ASSET-47 Arena maps
 
@@ -1121,3 +1122,15 @@ Use a synthetic two-key path with translation and rotation. Record the axis,
 angle and time conversion in the reader and writer. Reopen a fresh output,
 compare both endpoints and duration, and reject a truncated record or
 non-finite transform without touching the source.
+
+### ASSET-59 Holster configuration
+
+Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen.
+
+### ASSET-60 Saber authorization
+
+Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit.
+
+### ASSET-61 Sound configuration
+
+Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback.

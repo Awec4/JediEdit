@@ -1,0 +1,56 @@
+{
+  "Format": "modeldata",
+  "Games": [
+    "mb2"
+  ],
+  "Extensions": [
+    ".cfg"
+  ],
+  "FileNames": [
+    "modeldata.cfg"
+  ],
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "breathes",
+      "Label": "Breathes (0 or 1)",
+      "Type": "int",
+      "Min": 0,
+      "Max": 1
+    },
+    {
+      "Field": "hitPersonShotEffect",
+      "Label": "Shot effect",
+      "Type": "string"
+    },
+    {
+      "Field": "hitPersonBladeEffect",
+      "Label": "Blade effect",
+      "Type": "string"
+    },
+    {
+      "Field": "hitPersonShotShader",
+      "Label": "Shot shader",
+      "Type": "string"
+    },
+    {
+      "Field": "g2MarksBladeShader",
+      "Label": "Blade mark shader",
+      "Type": "string"
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Model",
+      "Fields": [
+        "breathes",
+        "hitPersonShotEffect",
+        "hitPersonBladeEffect",
+        "hitPersonShotShader",
+        "g2MarksBladeShader"
+      ]
+    }
+  ]
+}

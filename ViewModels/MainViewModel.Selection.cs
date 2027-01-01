@@ -181,7 +181,8 @@ public sealed partial class MainViewModel
         System.Diagnostics.Debug.Assert(file.DocumentLock.IsHeldByCurrentThread);
         if (file.IsUnavailable) return null;
 
-        var template = _templateService.FindForFile(file.EntryPath);
+        var template = _templateService.FindForFile(file.EntryPath, profile?.Kind);
+        if (template?.Format == "modeldata" && !template.MatchesModelData(file.Document)) return null;
         if (template == null || profile == null)
         {
             return null;

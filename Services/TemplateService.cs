@@ -9,7 +9,7 @@ using JediEdit.Models.Game;
 namespace JediEdit.Services;
 
 // ---------------------------------------------------------------------------
-// Template schema v1 (plan §3.2). One file per format in Templates/formats/.
+// Template schema v1 (plan Â§3.2). One file per format in Templates/formats/.
 // ---------------------------------------------------------------------------
 
 public sealed class FormatTemplate
@@ -21,6 +21,16 @@ public sealed class FormatTemplate
     public IReadOnlyDictionary<string, FieldTemplate> ScalarFieldsByName =>
         _scalarFields ??= Fields.Where(f => f.IsScalar)
             .ToDictionary(f => f.Field, StringComparer.OrdinalIgnoreCase);
+
+    internal bool MatchesModelData(JediEdit.Models.Fa.FaDocument document)
+    {
+        var fields = document.Tokens.OfType<JediEdit.Models.Fa.FaKeyValueToken>()
+            .Where(t => Fields.Any(f => f.Field.Equals(t.Key, StringComparison.OrdinalIgnoreCase))).ToList();
+        return fields.Count > 0 && fields.DistinctBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Count() == fields.Count &&
+            fields.All(t => t.HasClosingQuote && (t.Key.Equals("breathes", StringComparison.OrdinalIgnoreCase)
+                ? t.Value is "0" or "1"
+                : t.Value.Length > 0 && !t.Value.Any(char.IsWhiteSpace) && !t.Value.Contains('"')));
+    }
 
     public string Format { get; set; } = string.Empty;
     public string? Source { get; set; }
@@ -35,13 +45,13 @@ public sealed class FormatTemplate
     public List<string>? FileNames { get; set; }
 
     /// <summary>Marks a block-entry format whose rows are anonymous top-level blocks (.wpn).
-    /// Formats scoped with <see cref="FileNames"/> always work this way.</summary>
+    /// Block formats scoped with <see cref="FileNames"/> always work this way.</summary>
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool AnonymousEntries { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool HasAnonymousEntries => AnonymousEntries || FileNames is { Count: > 0 };
+    public bool HasAnonymousEntries => AnonymousEntries || IsBlockEntries && FileNames is { Count: > 0 };
 
     public string EntryType { get; set; } = "file";
     public string? EntryNameField { get; set; }
@@ -626,7 +636,7 @@ public sealed record EnumValue(
         foreach (var level in Levels ?? [])
         {
             if (!string.IsNullOrWhiteSpace(level.Effect))
-                yield return $"{level.Name ?? $"Level {level.Level}"} — {level.Effect}";
+                yield return $"{level.Name ?? $"Level {level.Level}"} â€” {level.Effect}";
         }
     }
 }
@@ -827,14 +837,25 @@ public sealed class TemplateService
     /// <c>FileNames</c> only match their declared file names, so formats that
     /// share an extension resolve by file name. Other templates match by
     /// extension alone, preserving behavior for existing formats.</summary>
-    public FormatTemplate? FindForFile(string entryPath)
+    public FormatTemplate? FindForFile(string entryPath, GameKind? game = null)
     {
         string ext = EntryPaths.Extension(entryPath);
         string fileName = EntryPaths.FileName(entryPath);
-        return _templates.FirstOrDefault(t =>
-            t.Extensions.Any(e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase)) &&
-            (t.FileNames is not { Count: > 0 } ||
-             t.FileNames.Any(n => string.Equals(n, fileName, StringComparison.OrdinalIgnoreCase))));
+        FormatTemplate? fallback = null;
+        foreach (var template in _templates)
+        {
+            if (!template.Extensions.Contains(ext, StringComparer.OrdinalIgnoreCase)) continue;
+            if (template.FileNames is not { Count: > 0 } names)
+            {
+                fallback ??= template;
+                continue;
+            }
+            if (names.Contains(fileName, StringComparer.OrdinalIgnoreCase) &&
+                (game == null || template.Games.Count == 0 ||
+                 template.Games.Contains(game.Value.TemplateId(), StringComparer.OrdinalIgnoreCase)))
+                return template;
+        }
+        return fallback;
     }
 
     public EnumData? ResolveEnum(string? enumRef) => _enums.GetEnum(enumRef);
