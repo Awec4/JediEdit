@@ -69,6 +69,7 @@ public sealed partial class MainViewModel
         return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm,
             CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)), Settings.FileLimits,
             files => RefreshAfterBatch(files, structural: false)) {
+                CinematicTool = Settings.CinematicTool,
                 RuleProfiles = Profiles, MapBuildTool = Settings.MapBuildTool, MapBuildInputs = Settings.MapBuildInputs ?? []
             };
     }

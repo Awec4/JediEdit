@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 37 Ready tasks are listed here. Their prerequisites are satisfied.
+All 36 Ready tasks are listed here. Their prerequisites are satisfied.
 See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -74,7 +74,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-72](plans/asset-authoring.md#asset-72-cinematic-transcoding) | M | Transcode through a configured local tool and validate the result before staging. |
 | [ASSET-77](plans/asset-authoring.md#asset-77-navigation-output-staging) | M | Stage navigation data against the current map revision. |
 | [ASSET-78](plans/asset-authoring.md#asset-78-script-output-staging) | M | Stage verified compiler outputs and preserve previous edits on failure. |
 | [ASSET-79](plans/asset-authoring.md#asset-79-module-output-linking) | M | Link opaque module builds by profile and revision. |

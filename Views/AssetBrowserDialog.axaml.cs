@@ -249,6 +249,12 @@ public sealed partial class AssetBrowserDialog : Window
         await new AssetInspectorDialog { DataContext = asset }.ShowDialog(this);
     }
 
+    private async void OnTranscode(object? sender, RoutedEventArgs e)
+    {
+        if (await PickAsync("Choose local video to convert") is { } input)
+            await RunAsync("Converting video...", token => Browser.TranscodeAsync(input, token));
+    }
+
     private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
         await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
 

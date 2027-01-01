@@ -78,6 +78,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         _ when GamePath != Member.GamePath => "Move/rename",
         { Payload: TextReplacement } => "Edit text",
         { Payload: PngReplacement } => "Edit PNG",
+        { Payload: BuildReplacement build } => build.Label,
         { Payload: ModelReplacement } => "Edit model",
         _ => "Replace"
     };
@@ -98,6 +99,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         {
             TextReplacement => " (text edit)",
             PngReplacement => " (PNG edit)",
+            BuildReplacement build => $" ({build.Label})",
             ModelReplacement => " (model edit)",
             _ => " (replacement)"
         };
@@ -108,7 +110,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         (FormatWarning == null ? "" : $"\n{FormatWarning}") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
-        $"\n{(file is FileReplacement input ? input.Path : file is PngReplacement ? "Edited PNG" : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
+        $"\n{(file is FileReplacement input ? input.Path : file is BuildReplacement build ? build.Label : file is PngReplacement ? "Edited PNG" : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
     internal void SetChange(AssetEdit? change)
     {
@@ -296,6 +298,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanReviewReferences));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
+        this.RaisePropertyChanged(nameof(CanTranscode));
         this.RaisePropertyChanged(nameof(CanBuildMap));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));

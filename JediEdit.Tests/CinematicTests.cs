@@ -8,6 +8,48 @@ namespace JediEdit.Tests;
 public sealed class CinematicTests : TempFolderTests
 {
     [Fact]
+    public async Task TranscodeChecksToolCancellationAndProfileBeforeStaging()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string tool = Path.Combine(_dir, "ffmpeg"), input = Path.Combine(_dir, "source.mp4");
+        File.WriteAllBytes(input, [1, 2, 3]);
+        byte[] movie = [0x84, 0x10, 255, 255, 255, 255, 30, 0, 1, 16, 8, 0, 0, 0, 0, 0,
+            16, 0, 16, 0, 8, 0, 4, 0, 0x11, 16, 2, 0, 0, 0, 0, 0, 0, 0];
+        string target = Path.Combine(_dir, "movie.roq");
+        File.WriteAllBytes(target, movie);
+        var browser = new AssetBrowserViewModel(new GameProfile(new ProfileSettings { Kind = GameKind.SWGL }))
+            { CinematicTool = tool };
+        await browser.BrowseAsync(target, false, token);
+        browser.Selected = browser.Rows.Single();
+        await browser.FormatChecks;
+        await Assert.ThrowsAsync<FileNotFoundException>(() => browser.TranscodeAsync(input, token));
+        File.WriteAllText(tool, "");
+        using var cancel = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => browser.TranscodeAsync(input, cancel.Token, (start, ct) =>
+        {
+            cancel.Cancel();
+            return Task.FromResult((0, ""));
+        }));
+        byte[] result = [.. movie[..8], 0x21, 16, 0, 46, 0, 0, 0, 0, .. new byte[11776], .. movie[8..]];
+        Task<(int, string)> Run(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
+        {
+            Assert.False(start.UseShellExecute);
+            Assert.Contains(input, start.ArgumentList);
+            File.WriteAllBytes(start.ArgumentList.Last(), result);
+            return Task.FromResult((0, ""));
+        }
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.TranscodeAsync(input, token, Run));
+        Assert.False(browser.HasChanges);
+        result = movie.ToArray();
+        result[16] = 32;
+        await browser.TranscodeAsync(input, token, Run);
+        string copy = Path.Combine(_dir, "copy.roq");
+        await browser.SaveAsync(copy, token);
+        Assert.Equal(result, File.ReadAllBytes(copy));
+        Assert.Equal(movie, File.ReadAllBytes(target));
+    }
+
+    [Fact]
     public async Task StageUndoAndReopenShortMovie()
     {
         var token = TestContext.Current.CancellationToken;

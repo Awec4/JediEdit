@@ -58,6 +58,7 @@ public sealed partial class AssetBrowserViewModel
                     request.Row.SetFormatWarning(message, observed);
             }
             this.RaisePropertyChanged(nameof(CanReplace));
+            this.RaisePropertyChanged(nameof(CanTranscode));
             this.RaisePropertyChanged(nameof(CanDuplicate));
             if (FormatOnly) ApplyFilter();
         }

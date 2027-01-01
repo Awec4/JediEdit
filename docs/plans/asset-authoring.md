@@ -1020,7 +1020,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-69 | Done | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Done | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
-| ASSET-72 | Ready | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
+| ASSET-72 | Done | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Done | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Done | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
@@ -1427,6 +1427,8 @@ for editing and the shadowed copy stays untouched. The return link restores
 the second declaration and the edited personality resolves again on reopen.
 
 ### ASSET-72 Cinematic transcoding
+
+Verified with CinematicTests covering a missing executable, interrupted conversion, unsupported SWGL header and exact saved copy using a simulated FFmpeg runner. No FFmpeg executable was available for playback checks.
 
 Transcode through a configured local tool and validate the result before staging.
 
