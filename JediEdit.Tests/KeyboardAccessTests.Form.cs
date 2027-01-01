@@ -205,7 +205,7 @@ public sealed partial class KeyboardAccessTests
     public Task GoToButton_ReachesEntriesAndReferencesTabLeadsBack() => Run(async () =>
     {
         var (vm, window) = Open(Write("a.sab", "hilt\n{\n}\n"),
-            Write("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n\tsaber2 HILT\n}\nWeaponInfo0\n{\n\tIcon \"gfx/x\"\n}\n"));
+            Write("one.mbch", "ClassInfo\n{\n\tname One\n\tsaber1 hilt\n\tsaber2 HILT\n\tsaber1_2 \"HiLt\"\n}\nWeaponInfo0\n{\n\tIcon \"gfx/x\"\n}\n"));
         await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".mbch"));
         Dispatcher.UIThread.RunJobs();
 
@@ -233,13 +233,16 @@ public sealed partial class KeyboardAccessTests
         for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
         Assert.Equal(".mbch", vm.SelectedRow!.Extension);
         Dispatcher.UIThread.RunJobs();
+        Assert.Equal("saber1", EntryFormPane.FieldOf(Focused(window))?.Key);
+        Press(window, PhysicalKey.F8);
+        Assert.Equal("saber2", EntryFormPane.FieldOf(Focused(window))?.Key);
+        Press(window, PhysicalKey.F8, RawInputModifiers.Shift);
+        Assert.Equal("saber1", EntryFormPane.FieldOf(Focused(window))?.Key);
+        Press(window, PhysicalKey.F8, RawInputModifiers.Shift);
         var raw = Find<TextBox>(window, t => t.Name == "EditorBox");
         Assert.True(raw.IsFocused);
-        Assert.Equal("hilt", raw.SelectedText);
-        Press(window, PhysicalKey.F8);
-        Assert.Equal("HILT", raw.SelectedText);
-        Press(window, PhysicalKey.F8, RawInputModifiers.Shift);
-        Assert.Equal("hilt", raw.SelectedText);
+        Assert.Equal("HiLt", raw.SelectedText);
+        Assert.False(vm.Form!.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "saber1_2").IsVisible);
         Find<Button>(window, b => Equals(b.Content, "Back") && b.IsEffectivelyVisible).Focus();
         Press(window, PhysicalKey.Enter);
         for (int i = 0; i < 200 && vm.IsFormLoading; i++) await Task.Delay(10);
@@ -250,6 +253,32 @@ public sealed partial class KeyboardAccessTests
 
         static Button GoTo(Window window, string key) => Find<Button>(window, b =>
             b.Classes.Contains("goToAsset") && b.DataContext is JediEdit.ViewModels.FieldViewModel f && f.Key == key);
+    });
+
+    [Fact]
+    public Task ShadowedReferenceUsesRawAndRemovalKeepsTheCaret() => Run(async () =>
+    {
+        const string text = "ClassInfo\n{\n name One\n saber1 other\n saber1 \"hilt\"\n}\n";
+        var (vm, window) = Open(Write("a.sab", "hilt\n{\n}\n"), Write("one.mbch", text));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".sab"));
+        Press(window, PhysicalKey.Digit6, RawInputModifiers.Control);
+        await vm.ReferenceSearch;
+        var occurrence = Assert.Single(Assert.Single(vm.ReferenceItems).Occurrences);
+        await vm.NavigateReferenceAsync(0, occurrence);
+        Dispatcher.UIThread.RunJobs();
+        var raw = Find<TextBox>(window, t => t.Name == "EditorBox");
+        Assert.True(raw.IsFocused);
+        Assert.Equal("hilt", raw.SelectedText);
+        Assert.False(vm.HasUnsavedChanges);
+
+        raw.Text = text.Replace("hilt", "gone");
+        raw.SelectionStart = raw.SelectionEnd = raw.CaretIndex = 3;
+        await vm.NavigateReferenceAsync(0, occurrence);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("no longer available", vm.Announcement);
+        Assert.True(raw.IsFocused);
+        Assert.Equal(3, raw.CaretIndex);
+        window.Close();
     });
 
     [Fact]

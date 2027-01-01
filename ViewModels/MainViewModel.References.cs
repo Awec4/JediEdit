@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using ReactiveUI;
@@ -42,7 +43,7 @@ public sealed partial class MainViewModel
         _matches.Count == 0 ? "No references" :
         _position < 0 ? $"{_matches.Count} remaining" : $"{_position + 1} of {_matches.Count}";
     public string? ReferenceOrigin => _origin?.DisplayName;
-    public event Action<bool>? ReferenceNavigationRequested;
+    public event Action<bool, FieldViewModel?>? ReferenceNavigationRequested;
 
     public bool ShowReferencesTab => (_origin ?? SelectedRow) is { } row &&
         AssetReferences.To(row.Entry, _activeProfile?.Kind.TemplateId()).Count > 0;
@@ -148,9 +149,43 @@ public sealed partial class MainViewModel
         _matches.FindIndex(o => o.Row == occurrence.Row && o.Number == occurrence.Number &&
             o.Match.Location == occurrence.Match.Location);
 
+    private FieldCandidate? ReferenceField(GameFile file, FoundReference match)
+    {
+        if (Form is not { } form) return null;
+        var template = _templateService.FindForFile(file.EntryPath);
+        var document = file.Document;
+        FieldCandidate? result = null;
+        foreach (var candidate in FormFieldCandidates(form, file, template))
+        {
+            var field = candidate.Field;
+            if (!field.IsVisible || !field.IsReference || !form.VisibleTabs.Contains(candidate.Tab)) continue;
+            if (candidate.ScopeBlock == null && candidate.ScopeBlockKey != null) continue;
+            // Compare the live binding with the scanner's range. A shadowed scalar
+            // has the same key but its value lies outside the editor's token.
+            var scope = candidate.ScopeBlock?.Children ?? document.Tokens;
+            var token = field.FieldTemplate.PerOccurrence ? field.OccurrenceToken
+                : FaDocument.FindEffective(scope, field.Key, field.LastValueWins);
+            if (token == null) continue;
+            int offset = document.OffsetOf(token);
+            if (offset < 0) continue;
+            int start = ReferenceIndex.ValueStart(offset, token);
+            if (match.Start < start || match.Start + match.Length > start + token.Value.Length) continue;
+            if (result != null) return null;
+            result = candidate;
+        }
+        return result;
+    }
+
+    private bool CanLeaveReferenceField()
+    {
+        if (Form is not ({ HasPendingEdits: true } or { HasRejectedValue: true })) return true;
+        Announce("Finish or correct the current form edit before navigating references.");
+        return false;
+    }
+
     public async Task NavigateReferenceAsync(int direction, ReferenceOccurrence? occurrence = null)
     {
-        if (_moving || _origin is not { } origin) return;
+        if (_moving || _origin is not { } origin || !CanLeaveReferenceField()) return;
         _moving = true;
         try
         {
@@ -159,7 +194,7 @@ public sealed partial class MainViewModel
             if (_matches.Any(o => o.Row.Entry.File.Revision != o.Match.Revision) && ReferenceSearch.IsCompleted)
                 RefreshReferences();
             await ReferenceSearch;
-            if (_origin != origin || !ReferenceSearch.IsCompleted) return;
+            if (_origin != origin || !ReferenceSearch.IsCompleted || !CanLeaveReferenceField()) return;
             int index = occurrence != null ? IndexOf(occurrence) :
                 _position < 0 ? (direction > 0 ? 0 : _matches.Count - 1) : _position + direction;
             if (occurrence == null && _matches.Count > 0) index = (index + _matches.Count) % _matches.Count;
@@ -174,12 +209,18 @@ public sealed partial class MainViewModel
             _position = index;
             this.RaisePropertyChanged(nameof(FollowingReferences));
             this.RaisePropertyChanged(nameof(ReferencePosition));
-            if (!await OpenEntryAsync(target.Row) || SelectedRow != target.Row || _origin != origin ||
-                target.Row.Entry.File.Revision != target.Match.Revision) return;
+            if (!await OpenEntryAsync(target.Row) || SelectedRow != target.Row || _origin != origin) return;
+            if (target.Row.Entry.File.Revision != target.Match.Revision)
+            {
+                Announce("Reference no longer available");
+                return;
+            }
             SetRawSelection(target.Match.Start, target.Match.Length);
             Editor.NotifySelected();
+            var candidate = ReferenceField(target.Row.Entry.File, target.Match);
+            if (candidate != null) Form!.SelectedTab = candidate.Tab;
             Announce($"Reference {ReferencePosition}, {target.Row.DisplayName}, {target.Match.Location}");
-            ReferenceNavigationRequested?.Invoke(false);
+            ReferenceNavigationRequested?.Invoke(false, candidate?.Field);
         }
         finally
         {
@@ -189,7 +230,7 @@ public sealed partial class MainViewModel
 
     public async Task BackToReferencesAsync()
     {
-        if (_moving || !FollowingReferences || _origin is not { } origin) return;
+        if (_moving || !FollowingReferences || _origin is not { } origin || !CanLeaveReferenceField()) return;
         ApplyEditorText(Editor.Text);
         if (_origin != origin) return;
         _destination = origin;
@@ -198,7 +239,7 @@ public sealed partial class MainViewModel
         _destination = null;
         this.RaisePropertyChanged(nameof(FollowingReferences));
         Announce($"References to {origin.DisplayName}");
-        ReferenceNavigationRequested?.Invoke(true);
+        ReferenceNavigationRequested?.Invoke(true, null);
     }
 
     /// <summary>Raised for models, skins, sounds and images, which only the Assets window lists.</summary>

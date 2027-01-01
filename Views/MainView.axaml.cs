@@ -357,12 +357,24 @@ public partial class MainView : UserControl
         }
     }
 
-    private void OnReferenceNavigation(bool back)
+    private void OnReferenceNavigation(bool back, FieldViewModel? field)
     {
         if (back)
         {
             EditorTabs.SelectedItem = ReferencesTab;
             ReferencesTab.Focus(NavigationMethod.Tab);
+        }
+        else if (field != null && FormTab.IsVisible && _vm?.Form is { } form)
+        {
+            EditorTabs.SelectedItem = FormTab;
+            var tab = form.SelectedTab;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_vm?.Form != form || form.SelectedTab != tab || EditorTabs.SelectedItem != FormTab ||
+                    form.HasPendingEdits || form.HasRejectedValue) return;
+                var pane = this.GetVisualDescendants().OfType<EntryFormPane>().FirstOrDefault();
+                if (pane?.FocusField(field, editorOnly: true) != true) ShowRawSelection();
+            }, DispatcherPriority.Background);
         }
         else ShowRawSelection();
     }

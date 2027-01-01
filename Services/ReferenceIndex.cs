@@ -17,6 +17,10 @@ public sealed record FoundReference(int BlockIndex, string Location, AssetRefere
 /// again only after an edit or for another game. Call it from the UI thread.</summary>
 public sealed partial class ReferenceIndex(TemplateService templates)
 {
+    internal static int ValueStart(int offset, FaKeyValueToken token) =>
+        offset + token.Key.Length + (token.IsKeyQuoted ? 2 : 0)
+        + token.KeySeparator.Length + (token.IsValueQuoted ? 1 : 0);
+
     private sealed record Scanned(int Revision, ILookup<(string Kind, string Name), FoundReference> References);
 
     private readonly SemaphoreSlim _gate = new(1);
@@ -171,8 +175,7 @@ public sealed partial class ReferenceIndex(TemplateService templates)
                 string label = field.Field.Equals(token.Key, StringComparison.OrdinalIgnoreCase) && field.Label.Length > 0
                     ? field.Label : token.Key;
                 if (AssetReferences.KindOf(field) == null) continue;
-                int start = document.OffsetOf(token) + token.Key.Length
-                    + (token.IsKeyQuoted ? 2 : 0) + token.KeySeparator.Length + (token.IsValueQuoted ? 1 : 0);
+                int start = ValueStart(document.OffsetOf(token), token);
                 if (literalPaths && field.RefKind is "image" or "images" && field.IsReferenceForGame(gameId))
                 {
                     var words = AssetReferences.PositionedWords(token.Value);

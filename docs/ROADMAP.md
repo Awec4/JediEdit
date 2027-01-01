@@ -13,10 +13,9 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 43 Ready tasks are listed here. Their prerequisites are satisfied.
+All 42 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
-For a focused editor change, start with [exact field navigation](plans/editor-improvements.md#edit-20-exact-reference-field).
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -26,9 +25,9 @@ See [decisions and external checks](#decisions-and-external-checks) before integ
 | --- | --- | --- |
 | [EDIT-15](plans/editor-improvements.md#edit-15-batch-presets) | M | Preview, apply and undo a preset across selected entries as one batch. |
 | [EDIT-19](plans/editor-improvements.md#edit-19-profile-field-search) | M | Search field names and values across dirty, winning and shadowed files. |
-| [EDIT-20](plans/editor-improvements.md#edit-20-exact-reference-field) | M | Jump from a reference to its exact form control with a Raw fallback. |
 
-[Reference navigation](plans/editor-improvements.md#edit-13-reference-occurrences) is complete.
+[Reference navigation](plans/editor-improvements.md#edit-13-reference-occurrences) and
+[exact field navigation](plans/editor-improvements.md#edit-20-exact-reference-field) are complete.
 The [class randomizer](plans/editor-improvements.md#edit-11-randomizer),
 [combined filters](plans/editor-improvements.md#edit-10-combined-filters),
 [sort indicator](plans/editor-improvements.md#edit-05-sort-indicator),

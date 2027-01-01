@@ -515,6 +515,11 @@ Template values use the document offset map. Effect and entity words keep their 
 positions as the scanner skips comments and quotes. During navigation the view model
 retains the origin row and ordered matches across deliberate jumps. It applies pending Raw
 edits and waits for refreshed matches before requesting a selection from the editor.
+Reference and diagnostic jumps share the form's block and field enumeration.
+A reference range must lie inside the value of one visible field's bound token.
+The view scrolls that editor into focus and falls back to the prepared Raw selection
+if the control cannot take focus. Pending or rejected form input stops the jump
+before focus loss can commit it.
 
 `EffectDependencies` finds missing assets and cycles behind effects. `GameProfile.Effects` creates it on the UI
 thread and hands it to the row checks. It parses its own copies, so workers can share it. After an edit,

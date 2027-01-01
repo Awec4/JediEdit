@@ -74,6 +74,54 @@ public sealed class AssetReferenceTests : TempFolderTests
     }
 
     [Fact]
+    public async Task ReferenceNavigation_UsesTheOwningAttackAndRejectsStaleResults()
+    {
+        const string text = "{\n weaponclass gun\n attackDefinition main\n {\n  muzzleEffect test/flash\n }\n" +
+            " attackDefinition alt\n {\n  muzzleEffect test/flash\n }\n}\n";
+        _vm.Open(WriteText("effects/test/flash.efx", "Particle\n{\n}\n"), WriteText("gun.wpn", text));
+        await ReferencesToAsync("flash");
+        var matches = Assert.Single(_vm.ReferenceItems).Occurrences;
+        Assert.Equal(2, matches.Count);
+        var jumps = new List<FieldViewModel?>();
+        _vm.ReferenceNavigationRequested += (_, field) => jumps.Add(field);
+        foreach (var match in matches)
+        {
+            await _vm.NavigateReferenceAsync(0, match);
+            var block = Assert.IsType<FormBlockViewModel>(_vm.Form!.SelectedTab);
+            Assert.Equal(match.Number == 1 ? "Main Attack" : "Alt Attack", block.Title);
+            Assert.Same(block.Fields.Single(f => f.Key == "muzzleEffect"), jumps.Last());
+        }
+        Assert.False(_vm.HasUnsavedChanges);
+        _vm.Editor.Text = text.Remove(text.LastIndexOf("test/flash", StringComparison.Ordinal), 10);
+        await _vm.NavigateReferenceAsync(0, matches[1]);
+        Assert.Contains("no longer available", _vm.Announcement);
+        Assert.Equal(2, jumps.Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReferenceNavigation_LeavesUnfinishedFormInputAlone(bool rejected)
+    {
+        const string text = "ClassInfo\n{\n name One\n saber1 hilt\n saber2 hilt\n}\n";
+        _vm.Open(WriteText("a.sab", "hilt\n{\n}\n"), WriteText("one.mbch", text));
+        await ReferencesToAsync("hilt");
+        await _vm.NavigateReferenceAsync(1);
+        var form = _vm.Form!;
+        var field = form.Sections.SelectMany(s => s.Fields).Single(f => f.Key == "saber1");
+        if (rejected) field.SetInputError("Incomplete");
+        else field.Value = "draft";
+        await _vm.NavigateReferenceAsync(1);
+        await _vm.BackToReferencesAsync();
+        Assert.Same(form, _vm.Form);
+        Assert.Equal("1 of 2", _vm.ReferencePosition);
+        Assert.Equal(rejected, field.IsRejected);
+        Assert.Equal(rejected ? "hilt" : "draft", field.Value);
+        Assert.Equal(text, _vm.Editor.Text);
+        Assert.False(_vm.HasUnsavedChanges);
+    }
+
+    [Fact]
     public async Task ReferenceNavigation_WrapsAcrossRowsAndEndsOnIndependentSelection()
     {
         _vm.Open(WriteText("a.sab", "hilt\n{\n}\nother\n{\n}\n"),

@@ -260,22 +260,20 @@ public partial class EntryFormPane : UserControl
     /// jump (EDIT-02), preferring its text/combo editor over the auxiliary
     /// buttons beside it. Returns false when the field has no visible
     /// focusable editor (for example a composite flags editor).</summary>
-    public bool FocusField(FieldViewModel field)
+    public bool FocusField(FieldViewModel field, bool editorOnly = false)
     {
         var controls = this.GetVisualDescendants().OfType<Control>()
-            .Where(c => c.IsEffectivelyVisible && c.Focusable && BelongsToField(c, field))
+            .Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable && BelongsToField(c, field))
             .ToList();
         var control = controls.FirstOrDefault(c => c is TextBox)
             ?? controls.FirstOrDefault(c => c is ComboBox)
             ?? controls.FirstOrDefault(c => c is NumericUpDown)
-            ?? controls.FirstOrDefault(c => c is not Button)
-            ?? controls.FirstOrDefault();
-        if (control == null)
+            ?? (editorOnly ? null : controls.FirstOrDefault(c => c is not Button) ?? controls.FirstOrDefault());
+        if (control == null || !control.Focus(NavigationMethod.Tab))
         {
             return false;
         }
 
-        control.Focus(NavigationMethod.Tab);
         control.BringIntoView();
         if (control is TextBox textBox)
         {

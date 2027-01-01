@@ -171,6 +171,9 @@ and press **Enter** to return to the asset browser.
 
 Ctrl+F returns from the related files view first, because the filter is hidden there.
 
+F8 and Shift+F8 focus the matching form field. When there is no single visible
+editor for the occurrence, focus moves to the exact text in Raw.
+
 ### Editor tabs
 
 | Keys | Action |

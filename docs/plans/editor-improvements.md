@@ -213,7 +213,7 @@ Excluded: searching other files (EDIT-19). [AUD-01](platform-maintenance.md#aud-
 | EDIT-16 | Done | M | EDIT-17 | [Rank similar entries](#edit-16-similar-entries). |
 | EDIT-18 | Done | M | EDIT-17 | [Review near duplicates](#edit-18-near-duplicate-review). |
 | EDIT-19 | Ready | M | EDIT-12, EDIT-13, PERF-04 | Search literal field names and values across the profile and jump to exact matches. |
-| EDIT-20 | Ready | M | EDIT-13 | Focus the exact control for a reference or select its current Raw range. |
+| EDIT-20 | Done | M | EDIT-13 | Focus the exact control for a reference or select its current Raw range. |
 
 ### EDIT-07 Form presets
 
@@ -441,16 +441,23 @@ files. Exclude comments, binary members, regex and replacement.
 
 ### EDIT-20 Exact reference field
 
-[ReferenceIndex](../../Services/ReferenceIndex.cs) already returns the scanned
-revision and range. Resolve that range to a single field through the owning
-block and token occurrence. A key alone cannot distinguish repeated blocks.
+[Reference navigation](../../ViewModels/MainViewModel.References.cs) resolves the
+current range against the owning block and the token each visible editor displays.
 
-- [ ] Revalidate or rescan first. Focus and scroll to a visible bound control.
+- [x] Revalidate or rescan first. Focus and scroll to a visible bound control.
   For hidden, ambiguous or unmapped controls, retain the current Raw selection.
   If the occurrence disappeared, report it and leave the caret alone.
-- [ ] Exercise keyboard navigation, Back, two equal references in different
+- [x] Exercise keyboard navigation, Back, two equal references in different
   blocks, a hidden field and a stale result. Never reveal a hidden value by
   modifying its condition. Verify no dirty or rejected input is committed.
+
+[AssetReferenceTests](../../JediEdit.Tests/AssetReferenceTests.cs) covers equal
+muzzle effects in main and alternate attacks, stale results and pending or rejected input.
+[KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Form.cs) exercises
+Enter, both F8 directions, Back, hidden variants and shadowed scalar values headlessly.
+Removing a reference in Raw left the caret in place. On Windows 10 x64, the
+Reference filter passed 82 tests and the full Debug suite passed 2,723 with
+no skips. UI verification was headless only.
 
 ## Generation and field analysis
 

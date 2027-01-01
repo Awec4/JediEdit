@@ -277,7 +277,7 @@ public sealed partial class MainViewModel
     private FieldCandidate? FindVisibleFieldTarget(
         EntryFormViewModel form, GameFile file, FormatTemplate? template, DiagnosticIssue issue)
     {
-        var candidates = DiagnosticFieldCandidates(form, file, template)
+        var candidates = FormFieldCandidates(form, file, template)
             .Where(c => issue.Key != null &&
                         (c.Field.Key.Equals(issue.Key, StringComparison.OrdinalIgnoreCase) ||
                          c.Field.FieldTemplate.Matches(issue.Key)) &&
@@ -326,7 +326,7 @@ public sealed partial class MainViewModel
             ? string.Equals(candidate.ScopeBlockKey, issue.BlockKey, StringComparison.OrdinalIgnoreCase)
             : candidate.ScopeBlock == null;
 
-    private static IEnumerable<FieldCandidate> DiagnosticFieldCandidates(
+    private static IEnumerable<FieldCandidate> FormFieldCandidates(
         EntryFormViewModel form, GameFile file, FormatTemplate? template)
     {
         FaBlockToken? sectionBlock = null;
