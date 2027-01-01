@@ -12,7 +12,7 @@ does not guarantee that the full recording decodes or plays in the game.
 ## Delivery order
 
 1. All three backend trials have passed and ASSET-11 plays sounds in the
-   inspector. AUDIO-14 is next for analysis. Keep
+   inspector. AUDIO-14 measures decoded samples for analysis. Keep
    ASSET-11 playback independent of the AUDIO-14 analysis API.
 2. After playback, prioritize field audition, comparison and sets. Timed
    effects use MV-38 and the same player. Reference work starts with
@@ -166,19 +166,19 @@ end of stream, seeking, rapid switching, duplicate members, staged replacements,
 input, device loss and a missing device. `KeyboardAccessTests.AssetInspector_PlaysSoundByKeyboardAndStopsWhenHiddenOrClosed`
 checks the controls. A muted run of the same player on real devices, on Windows 10 and Ubuntu under
 WSL, gave exact durations for 30 and 300 second clips, seeked during playback and ended cleanly.
-Playback decodes to 48,000 Hz stereo. AUDIO-14 still has to report the source rate and channels.
+Playback decodes to 48,000 Hz stereo. AUDIO-14 reads the source rate and channels.
 Listening through the finished inspector is unverified.
 
 ## Inspection and comparison
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-01 | Blocked | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
+| AUDIO-01 | Ready | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
 | AUDIO-02 | Done | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
 | AUDIO-04 | Done | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Ready | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
-| AUDIO-14 | Ready | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
+| AUDIO-14 | Done | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
 | AUDIO-16 | Ready | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
 
@@ -220,20 +220,43 @@ Listening is unverified.
 Use the decoder chosen in [AUDIO-18](#audio-18-decoder-trial) and its four conditions. Extend
 `SoundClip`, which ASSET-11 added for playback at a fixed rate.
 
-- [ ] Stream PCM blocks with the source rate, channels and decoded sample count.
-- [ ] Accumulate peak and RMS in the same pass.
-- [ ] Test silence, known samples, variable bitrate, corruption, a failing source,
+- [x] Stream PCM blocks with the source rate, channels and decoded sample count.
+- [x] Accumulate peak and RMS in the same pass.
+- [x] Test silence, known samples, variable bitrate, corruption, a failing source,
   cancellation and a system with no audio device.
+
+**Evidence.** [SoundSamplesTests](../../JediEdit.Tests/SoundSamplesTests.cs) covers these with synthetic clips.
+`SoundSamples` reads the rate and channels from the WAV format chunk or the first MP3 frame, because the
+decoder only reports the format it was asked for. Resampling also distorts levels: a constant 0.5 peaked
+at 0.58 after conversion to 48,000 Hz. The trial clips gave exact counts on Windows and Ubuntu under WSL, where
+30 minutes of MP3 took about 2 s and 64 KB beyond the file. No system audio library was loaded.
+In the archives of local game installations, 1,042 distinct sounds decoded with the duration that playback uses.
+This found valid MP3s of up to 11 frames that the decoder refused because of an ID3v1 tag at the end.
+The tag is now left out, which also fixes their playback. An 8-bit WAV reads up to 0.1 dB off. Nothing in the interface shows these values yet.
 
 Use existing staged rename review for AUDIO-05. Keep reference updates
 optional and route them through ASSET-12. A numbering gap alone cannot prove
 that the game expects another variant.
 
+### AUDIO-01 Waveform and levels
+
+Read one pass of `SoundSamples` and keep only the peaks that the view can show.
+
+- [ ] Show the format, duration and levels of the inspected copy.
+- [ ] Zoom and select a range without opening an audio device.
+- [ ] Test known peaks, silence, selection boundaries and long clips.
+
 ## Conversion and editing
+
+### AUDIO-03 Sound conversion
+
+- [ ] Review resampling, downmix and lossy changes before staging.
+- [ ] Reopen the result and compare its header and decoded duration.
+- [ ] Test corrupt input and a missing encoder.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-03 | Blocked | M | ASSET-05, AUDIO-19, AUDIO-14 | Convert WAV and MP3 using the approved encoder and destination presets. Show resampling, downmix and lossy changes before staging. Reopen to verify headers and decoded duration. Test corrupt input and a missing encoder. |
+| AUDIO-03 | Ready | M | ASSET-05, AUDIO-19, AUDIO-14 | Convert WAV and MP3 using the approved encoder and destination presets. Show resampling, downmix and lossy changes before staging. Reopen to verify headers and decoded duration. Test corrupt input and a missing encoder. |
 | AUDIO-08 | Blocked | M | AUDIO-01, AUDIO-03 | Preview trim, edge-silence removal, fades, loop bounds and peak normalization on one clip. Use half-open sample ranges. Check exact boundaries, silence, clipping prevention, undo and cancel. |
 | AUDIO-09 | Blocked | M | AUDIO-03, AUDIO-07, AUDIO-08, ASSET-43 | Review destination, size, collisions and exclusions per file or folder. Stage one validated group per source. Cancel the pending group and keep prior groups. Retry failed inputs without duplicating successes. Reopen mixed outputs. |
 

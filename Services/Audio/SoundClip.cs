@@ -1,15 +1,14 @@
 using System;
 using System.IO;
 using System.Threading;
-using SoundFlow.Backends.MiniAudio;
 using SoundFlow.Enums;
-using SoundFlow.Exceptions;
 using SoundFlow.Interfaces;
 using SoundFlow.Structs;
 
 namespace JediEdit.Services.Audio;
 
-/// <summary>A decoded sound that streams from its encoded bytes. Needs no audio device. Not thread-safe.</summary>
+/// <summary>A sound for playback at a fixed format. <see cref="SoundSamples"/> keeps the format of the file.
+/// It streams from its encoded bytes. Needs no audio device. Not thread-safe.</summary>
 internal sealed class SoundClip : IDisposable
 {
     internal const int Rate = 48_000;
@@ -35,10 +34,7 @@ internal sealed class SoundClip : IDisposable
         ISoundDecoder? decoder = null;
         try
         {
-            // The native decoder crashes the process on a stream that cannot seek, so it always gets memory.
-            decoder = new MiniAudioCodecFactory().CreateDecoder(new MemoryStream(bytes, false),
-                bytes.AsSpan().StartsWith("RIFF"u8) ? "wav" : "mp3", Format)
-                ?? throw new InvalidDataException("This sound cannot be decoded.");
+            decoder = SoundSamples.CreateDecoder(bytes, Format);
             // Headers can declare any length. Only decoding gives the real one.
             var buffer = new float[16_384];
             long samples = 0;
@@ -50,10 +46,6 @@ internal sealed class SoundClip : IDisposable
             clip.Seek(0);
             decoder = null;
             return clip;
-        }
-        catch (BackendException ex)
-        {
-            throw new InvalidDataException("This sound cannot be decoded.", ex);
         }
         finally { decoder?.Dispose(); }
     }

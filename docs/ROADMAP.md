@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 50 Ready tasks are listed here. Their prerequisites are satisfied.
+All 52 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -103,7 +103,9 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [AUDIO-05](plans/audio-support.md#audio-05-numbered-variants) | M | Group, audition and check numbered sound variants. |
-| [AUDIO-14](plans/audio-support.md#audio-14-sample-stream) | M | Stream decoded samples with peak and RMS levels. |
+| [AUDIO-01](plans/audio-support.md#audio-01-waveform-and-levels) | M | Show the waveform, format and levels of a sound. |
+| [AUDIO-03](plans/audio-support.md#audio-03-sound-conversion) | M | Convert WAV and MP3 for a destination preset. |
+| [ASSET-26](plans/asset-authoring.md#asset-26-audio-measurements) | M | Measure the duration and format of sounds in asset statistics. |
 | [AUDIO-16](plans/audio-support.md#audio-16-animation-sounds) | M | Play mapped animation sounds once per forward crossing. |
 | [MV-38](plans/model-viewer-enhancements.md#mv-38-effect-sounds) | M | Play effect sounds on request with the preview. |
 | [AUDIO-20](plans/audio-support.md#audio-20-sound-bundle) | M | Export selected sounds with the definitions that use them. |
@@ -185,9 +187,9 @@ The editor and the linked map workflow can proceed without these choices.
 
 ### Blocked
 
-- [ASSET-17, ASSET-26](plans/asset-authoring.md#asset-17-asset-statistics) need audio measurements after AUDIO-14.
+- [ASSET-17](plans/asset-authoring.md#asset-17-asset-statistics) needs the audio measurements of ASSET-26.
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
-- [AUDIO-01, AUDIO-03, AUDIO-07–13, AUDIO-15, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events. Analysis waits for AUDIO-14.
+- [AUDIO-07–13, AUDIO-15, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
 - [CAP-05](plans/renderer-compatibility.md#game-renderer-compatibility) replays CAP-04 presets using MV-44.
 - [MV-45, MV-51](plans/model-viewer-enhancements.md#player-model-checks) cover pose batches and revision comparisons after CAP-05.
