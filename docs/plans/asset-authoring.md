@@ -1023,7 +1023,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-72 | Ready | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Done | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
-| ASSET-75 | Ready | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
+| ASSET-75 | Done | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Ready | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Ready | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
@@ -1422,7 +1422,9 @@ Run a configured local map build and stage a verified fresh BSP.
 
 ### ASSET-75 Bot personality navigation
 
-Open the winning personality from a bot and return to the same declaration.
+BotTests verifies that a missing personality has no link, the winning copy opens
+for editing and the shadowed copy stays untouched. The return link restores
+the second declaration and the edited personality resolves again on reopen.
 
 ### ASSET-72 Cinematic transcoding
 

@@ -24,7 +24,7 @@ public sealed class PlayerDefinitionTests
         await vm.TrySelectRowAsync(Assert.Single(vm.Rows));
         Assert.Equal("ui_weaponOne", Assert.Single(vm.DiagnosticIssues, d => d.Code == "player-missing").Key);
         vm.Form!.Field("ui_health").Value = "99";
-        vm.Form.Commit();
+        vm.Form!.Commit();
         var reopened = new GameFile(Encoding.UTF8.GetBytes(vm.Editor.Text!), path, "test.pk3", null, 0);
         Assert.Equal(text.Replace("90", "99"), reopened.CurrentText);
     }

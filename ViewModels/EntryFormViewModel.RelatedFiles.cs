@@ -24,7 +24,7 @@ public sealed partial class EntryFormViewModel
     /// <summary>Renaming a class or team changes which files refer to it.</summary>
     private void RefreshLinksAfterRename()
     {
-        if (_file.Extension == ".arena")
+        if (_file.Extension == ".arena" || _template.Format == "bot")
         {
             foreach (var section in Sections) PopulateRelatedFiles(section);
             return;
@@ -46,7 +46,20 @@ public sealed partial class EntryFormViewModel
         section.RelatedFiles.Clear();
         section.RelatedSiegeFiles.Clear();
         string? teamExtension = Edits(".mbch") ? ".mbtc" : Edits(".scl") ? ".team" : null;
-        if (Edits(".arena") && section.Fields.Any(f => f.Key.Equals("map", StringComparison.OrdinalIgnoreCase)) &&
+        if (_template.Format == "bot" && _targetBlock != null &&
+            section.Fields.Any(f => f.Key.Equals("personality", StringComparison.OrdinalIgnoreCase)))
+        {
+            section.RelatedHeading = "Winning personality";
+            if (FaDocument.FindEffective(_targetBlock.Children, "personality", true) is not { } token ||
+                _profile?.BotPersonality(token.Value) is not { } personality) return;
+            section.RelatedFiles.Add(new FormRelatedFileViewModel(personality,
+                () => _openFile?.Invoke(personality) ?? Task.CompletedTask));
+        }
+        else if (_template.Format == "jkb")
+        {
+            section.RelatedHeading = "Return to bot";
+        }
+        else if (Edits(".arena") && section.Fields.Any(f => f.Key.Equals("map", StringComparison.OrdinalIgnoreCase)) &&
             _targetBlock != null)
         {
             section.RelatedHeading = "Map file";

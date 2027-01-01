@@ -199,7 +199,7 @@ public sealed partial class MainViewModel
             () => OnFormChanged(file, blockIndex),
             links,
             profile,
-            OpenFileInFormAsync,
+            template.Format == "bot" ? target => OpenPersonalityAsync(file, blockIndex, target) : OpenFileInFormAsync,
             targetBlock,
             blockPath,
             blockIndex,
@@ -214,6 +214,17 @@ public sealed partial class MainViewModel
                   ?? _allRows.FirstOrDefault(r =>
                       r.Entry.File.NormalizedPath.Equals(file.NormalizedPath, StringComparison.OrdinalIgnoreCase));
         return row != null && await OpenEntryAsync(row);
+    }
+
+    private async Task OpenPersonalityAsync(GameFile bot, int index, GameFile personality)
+    {
+        if (!await OpenFileInFormAsync(personality) || SelectedRow?.Entry.File != personality ||
+            Form?.Sections.FirstOrDefault() is not { } general) return;
+        general.RelatedFiles.Add(new FormRelatedFileViewModel(bot, async () =>
+        {
+            var origin = _allRows.FirstOrDefault(r => r.Entry.File == bot && r.Entry.BlockIndex == index);
+            if (origin != null) await OpenEntryAsync(origin);
+        }));
     }
 
     public Task<bool> OpenEntryAsync(EntryRowViewModel row) => OpenEntryAsync(row, null);
