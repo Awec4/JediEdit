@@ -9,10 +9,24 @@ namespace JediEdit.Tests;
 public sealed class CompilerTests
 {
     [Fact]
+    public void SettingsRetainCompilerArgumentsWithSpaces()
+    {
+        var vm = new ViewModels.SettingsDialogViewModel(new AppSettings
+        {
+            IcarusCompiler = "tool path", IcarusArguments = ["one argument", "{input}", "{output}"]
+        }, [], null);
+        var saved = vm.BuildSettings();
+        Assert.Equal("tool path", saved.IcarusCompiler);
+        Assert.Equal(new[] { "one argument", "{input}", "{output}" }, saved.IcarusArguments);
+    }
+
+    [Fact]
     public void CompilerLocationsRespectMixedLineEndings()
     {
         var issue = Assert.Single(IcarusCompiler.Messages("a\r\nb\nc", "note\nline 3 bad\nline 9 unknown"));
         Assert.Equal(5, issue.SourceOffset);
+        var ibize = Assert.Single(IcarusCompiler.Messages("one\ntwo", @"temp\script.icarus (2) : error: command"));
+        Assert.Equal(4, ibize.SourceOffset);
     }
 
     [Theory]

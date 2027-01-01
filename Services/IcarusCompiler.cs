@@ -17,7 +17,7 @@ internal static class IcarusCompiler
         foreach (Match newline in Regex.Matches(source, @"\r\n?|\n")) starts.Add(newline.Index + newline.Length);
         foreach (string line in output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
-            var match = Regex.Match(line, @"(?:\bline\s+|script\.icarus[:(])(\d+)\b", RegexOptions.IgnoreCase);
+            var match = Regex.Match(line, @"(?:\bline\s+|script\.icarus[ \t]*[:(])(\d+)\b", RegexOptions.IgnoreCase);
             if (int.TryParse(match.Groups[1].Value, out int number) && number > 0 && number <= starts.Count)
                 yield return new(DiagnosticSeverity.Warning, $"Line {number}", line, "icarus-compiler", null,
                     DiagnosticFixKind.None, null, null, null, SourceOffset: starts[number - 1]);

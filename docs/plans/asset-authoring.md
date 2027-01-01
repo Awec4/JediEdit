@@ -1017,7 +1017,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-66 | Ready | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
-| ASSET-69 | In progress | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
+| ASSET-69 | Done | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
@@ -1358,7 +1358,7 @@ give `bots.txt` a form by exact path. Other .txt files must stay formless.
 
 ### ASSET-69 Script compilation
 
-Raw compilation uses local IcarusCompiler and IcarusArguments with {input} and {output} placeholders. Line-number messages link to Raw. CompilerTests checked line numbers, cancellation, timeout, stale revisions, nonzero exits and missing or truncated output. Real tool evidence remains.
+Raw compilation uses local IcarusCompiler and IcarusArguments with {input} and {output} placeholders. Line-number messages link to Raw. CompilerTests checked line numbers, cancellation, timeout, stale revisions, nonzero exits and missing or truncated output. An isolated Windows probe built IBIze from the OpenJK Amiga tools at b64a4446 with MSVC 14.44 Win32, NOT_USING_MODULES and /wd4430. The runner compiled a single print statement with the default input argument, returned exit code zero and validated a 31-byte IBI 1.57 output. No compiler or output is bundled. SettingsDialogViewModel retains the path and separate argument lines.
 
 Keep the compiler path and arguments in local settings. Never read them from a
 profile or an archive. Copy the current script text to a private temporary
@@ -1367,7 +1367,7 @@ folder, run without a shell and bound the run time and captured output.
 - [x] Accept output only after exit code 0, a fresh .ibi and a valid header
   (see ASSET-70). Recheck the script revision and discard stale results.
 - [x] Link messages with a line number to Raw. Show others as plain text.
-- [ ] Test with a fake compiler. Cover a nonzero exit, a timeout, cancellation,
+- [x] Test with a fake compiler. Cover a nonzero exit, a timeout, cancellation,
   missing and truncated output and an edit during the run. Record a run with a
   real compiler separately. ASSET-78 owns staging.
 
