@@ -1,5 +1,6 @@
 {
   "Format": "arena",
+  "PartialFields": true,
   "Extensions": [
     ".arena"
   ],
@@ -27,18 +28,18 @@
     },
     {
       "Field": "bots",
-      "Label": "Bots",
+      "Label": "Bot names",
       "Type": "string"
     },
     {
       "Field": "fraglimit",
       "Label": "Frag limit",
-      "Type": "string"
+      "Type": "int"
     },
     {
       "Field": "timelimit",
       "Label": "Time limit",
-      "Type": "string"
+      "Type": "int"
     }
   ],
   "Sections": [

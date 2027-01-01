@@ -98,7 +98,7 @@ public sealed partial class MainViewModel
                 return [];
             }
 
-            return _templateService.FindForFile(ext)?.Grid.Columns ?? [];
+            return _templateService.FindForFile(ext, _activeProfile?.Kind)?.Grid.Columns ?? [];
         }
     }
 
@@ -352,6 +352,7 @@ public sealed partial class MainViewModel
             {
                 SelectedRow = null;
                 Editor.Text = null;
+                RefreshAnimationRanges();
                 Editor.IsEnabled = false;
                 Form = null;
                 RefreshDiagnostics();
@@ -449,7 +450,7 @@ public sealed partial class MainViewModel
             RefreshRendererNotes(profile, file, editedBlock, resolveImage);
         if (file.IsMaterialFile || EffectDependencies.IsSource(file)) RefreshDependentEffects(_activeProfile?.LastEffects, resolveImage);
 
-        var template = _templateService.FindForFile(file.EntryPath);
+        var template = _templateService.FindForFile(file.EntryPath, _activeProfile?.Kind);
         if (template != null) index ??= new(file.Document, template);
         // Refresh every row backed by this file, not only the visible ones:
         // rows hidden by a filter otherwise keep a stale IsModified=false

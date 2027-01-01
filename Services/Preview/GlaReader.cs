@@ -22,26 +22,40 @@ public static class GlaReader
         return ReadOwned(data.ToArray(), cancellation);
     }
 
-    internal static GlaAnimation ReadOwned(byte[] data, CancellationToken cancellation)
+    internal static int FrameCount(Stream stream, long length)
     {
-        if (data.Length < Header || data.Length > AssetResolver.MaxAssetBytes)
-            throw Invalid("GLA file size", 0, data.Length, $"{Header}–{AssetResolver.MaxAssetBytes} bytes");
-        if (!data.AsSpan().StartsWith("2LGA"u8)) throw Invalid("GLA signature", 0, Int(data, 0), "2LGA");
+        Span<byte> header = stackalloc byte[Header];
+        stream.ReadExactly(header);
+        return ReadHeader(header, checked((int)length)).Frames;
+    }
+
+    private static (int Frames, int Indices, int Count, int Pool, int Skeleton) ReadHeader(
+        ReadOnlySpan<byte> data, int length)
+    {
+        if (length < Header || length > AssetResolver.MaxAssetBytes)
+            throw Invalid("GLA file size", 0, length, $"{Header}–{AssetResolver.MaxAssetBytes} bytes");
+        if (!data.StartsWith("2LGA"u8)) throw Invalid("GLA signature", 0, Int(data, 0), "2LGA");
         if (Int(data, 4) != 6) throw Invalid("GLA version", 4, Int(data, 4), "6");
-        if (Int(data, 96) != data.Length) throw Invalid("GLA end offset", 96, Int(data, 96), $"{data.Length}");
+        if (Int(data, 96) != length) throw Invalid("GLA end offset", 96, Int(data, 96), $"{length}");
 
         int frames = Int(data, 76), indices = Int(data, 80), count = Int(data, 84);
         int pool = Int(data, 88), skeleton = Int(data, 92);
         if (count is < 1 or > 4096) throw Invalid("GLA bone count", 84, count, "1–4096");
-        if (skeleton < Header + 4 * count || skeleton > data.Length - count * BoneSize)
-            throw Invalid("GLA skeleton offset", 92, skeleton, $"{Header + 4 * count}–{data.Length - count * BoneSize}");
-        if (indices < skeleton + count * BoneSize || indices > data.Length - RecordSize)
-            throw Invalid("GLA frame offset", 80, indices, $"{skeleton + count * BoneSize}–{data.Length - RecordSize}");
-        if (pool < indices || pool > data.Length - RecordSize)
-            throw Invalid("GLA pool offset", 88, pool, $"{indices}–{data.Length - RecordSize}");
+        if (skeleton < Header + 4 * count || skeleton > length - count * BoneSize)
+            throw Invalid("GLA skeleton offset", 92, skeleton, $"{Header + 4 * count}–{length - count * BoneSize}");
+        if (indices < skeleton + count * BoneSize || indices > length - RecordSize)
+            throw Invalid("GLA frame offset", 80, indices, $"{skeleton + count * BoneSize}–{length - RecordSize}");
+        if (pool < indices || pool > length - RecordSize)
+            throw Invalid("GLA pool offset", 88, pool, $"{indices}–{length - RecordSize}");
         if (frames < 1 || (long)frames * count * 3 > pool - indices)
             throw Invalid("GLA frame count", 76, frames, $"1–{(pool - indices) / (3 * count)}");
 
+        return (frames, indices, count, pool, skeleton);
+    }
+
+    internal static GlaAnimation ReadOwned(byte[] data, CancellationToken cancellation)
+    {
+        var (frames, indices, count, pool, skeleton) = ReadHeader(data, data.Length);
         var bones = ImmutableArray.CreateBuilder<GlaBone>(count);
         var starts = new int[count];
         int end = skeleton;

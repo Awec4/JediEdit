@@ -31,7 +31,7 @@ public sealed partial class MainViewModel
 
         SetRawSelection(null);
         var document = file.ParseText(text);
-        bool blocksChanged = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
+        bool blocksChanged = _templateService.FindForFile(file.EntryPath, _activeProfile?.Kind)?.IsBlockEntries == true &&
             IsStructuralChange(file.Document, document,
                 file.Extension == ".mtr" ? file.CurrentText : string.Empty, text, file.Extension);
         int? movedIndex = blocksChanged ? MovedBlockIndex(file.Document, document, row!.Entry.BlockIndex) : null;

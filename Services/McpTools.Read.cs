@@ -48,11 +48,11 @@ internal sealed partial class McpTools
         if (catalog.Resolve(id).File is not { IsUnavailable: false, IsTextContent: true } file)
             throw new McpException("Choose a loaded text result.");
         string game = settings.Kind.TemplateId();
-        List<GameEntry> entries = templates.FindForFile(file.EntryPath)?.IsBlockEntries == true
+        List<GameEntry> entries = templates.FindForFile(file.EntryPath, settings.Kind)?.IsBlockEntries == true
             ? GameEntry.ForBlocks(file, includeEmpty: true, includeAnonymous: true) : [new GameEntry(file)];
         var targets = entries.SelectMany(e => AssetReferences.To(e, game)).Distinct().ToList();
         var sources = catalog.Items.Where(i => i.File is { IsUnavailable: false, IsTextContent: true } f &&
-            ReferenceIndex.IsScannable(f, templates.FindForFile(f.EntryPath))).ToDictionary(i => i.File!);
+            ReferenceIndex.IsScannable(f, templates.FindForFile(f.EntryPath, settings.Kind))).ToDictionary(i => i.File!);
         var found = await _references.FindAsync(sources.Keys, targets, game, cancellation);
         return JsonSerializer.Serialize(new
         {
@@ -90,6 +90,7 @@ internal sealed partial class McpTools
         if (Hash(file) != contentHash) throw new McpException("Content hash mismatch.");
         if (edits is not { Length: > 0 and <= 128 }) throw new McpException("Supply 1-128 edits.");
         var template = Template(item.Member.GamePath);
+        if (!template.MatchesShape(file.Document)) throw new McpException("Unsupported record layout.");
         string original = file.CurrentText;
         if (original.Length > 16384 || !Encoding.UTF8.GetBytes(original).AsSpan().SequenceEqual(file.RawBytes))
             throw new McpException("Expected at most 16384 characters of round-trippable UTF-8 text.");
@@ -111,7 +112,7 @@ internal sealed partial class McpTools
         if (text.Length > 16384 || Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text)) != text)
             throw new McpException("Result exceeds the preview limit or is invalid UTF-8.");
         var result = file.ParseCopy(text);
-        if (edits.Any(e => Resolve(result, e).Value != e.NewValue))
+        if (!template.MatchesShape(result) || edits.Any(e => Resolve(result, e).Value != e.NewValue))
             throw new McpException("Value would change the file structure.");
         var after = Issues(result);
         string[] oldLines = original.ReplaceLineEndings("\n").Split('\n');

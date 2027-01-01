@@ -52,7 +52,7 @@ public sealed partial class ReferenceIndex(TemplateService templates)
             foreach (var file in files.Distinct())
             {
                 cancellation.ThrowIfCancellationRequested();
-                var template = templates.FindForFile(file.EntryPath);
+                var template = templates.FindForGame(file.EntryPath, gameId);
                 if (!IsScannable(file, template)) continue;
                 sources.Add(file);
                 if (known.TryGetValue(file, out var scanned) && scanned.Revision == file.Revision) current[file] = scanned;

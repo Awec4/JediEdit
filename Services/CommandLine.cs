@@ -119,7 +119,7 @@ internal static partial class CommandLine
                     IEnumerable<DiagnosticIssue> scan = [];
                     if (file.IsUnavailable)
                         scan = [FileService.UnavailableIssue(file)];
-                    else if (templates.FindForFile(file.EntryPath) is { } template)
+                    else if (templates.FindForFile(file.EntryPath, profile.Kind) is { } template)
                     {
                         var fileRows = byFile[file].Select(e => new EntryRowViewModel(e, profile.Textures,
                             profile.Vehicles, profile.WeaponItems, () => profile.Effects(templates)));

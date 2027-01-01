@@ -254,7 +254,7 @@ internal sealed class PackageBundle
     private void Follow(string path, GameFile file)
     {
         _cancellation.ThrowIfCancellationRequested();
-        var template = _templates.FindForFile(path);
+        var template = _templates.FindForFile(path, _profile.Kind);
         if (file.IsMaterialFile)
         {
             string other = Path.ChangeExtension(path, file.Extension == ".mtr" ? ".shader" : ".mtr");
@@ -293,7 +293,7 @@ internal sealed class PackageBundle
             _entries[reference.Kind] = entries = [];
             foreach (var file in _active.Values.Where(f => AssetReferences.TargetKind(f) == reference.Kind))
             {
-                var template = _templates.FindForFile(file.EntryPath);
+                var template = _templates.FindForFile(file.EntryPath, _profile.Kind);
                 if (template?.IsBlockEntries == true)
                     entries.AddRange(GameEntry.ForBlocks(file, false, template.HasAnonymousEntries));
                 else entries.Add(new GameEntry(file));

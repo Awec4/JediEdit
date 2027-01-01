@@ -183,7 +183,7 @@ public sealed partial class MainViewModel
         if (file.IsUnavailable) return null;
 
         var template = _templateService.FindForFile(file.EntryPath, profile?.Kind);
-        if (template?.Format == "modeldata" && !template.MatchesModelData(file.Document)) return null;
+        if (template != null && !template.MatchesShape(file.Document)) return null;
         if (template == null || profile == null)
         {
             return null;
@@ -255,6 +255,7 @@ public sealed partial class MainViewModel
         if (SelectedRow != null && ReferenceEquals(SelectedRow.Entry.File, file))
         {
             Editor.Text = file.RawDisplayText;
+            RefreshAnimationRanges();
             SelectionPreview.RefreshEditor();
         }
 

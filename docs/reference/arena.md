@@ -8,5 +8,5 @@ map | — | string | All | — | — | — | — | — | —
 longname | — | string | All | — | — | — | — | — | —
 type | — | string | All | — | — | — | — | — | —
 bots | — | string | All | — | — | — | — | — | —
-fraglimit | — | string | All | — | — | — | — | — | —
-timelimit | — | string | All | — | — | — | — | — | —
+fraglimit | — | int | All | — | — | — | — | — | —
+timelimit | — | int | All | — | — | — | — | — | —

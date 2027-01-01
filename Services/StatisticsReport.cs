@@ -48,7 +48,7 @@ public sealed record StatisticsReport(string Selection, string Mode, string Coun
         string selection, EntryTheme? left, EntryTheme? right, bool effective, bool shadows)
     {
         var entries = source.Where(e => (shadows || !e.IsShadowed) && !e.File.IsUnavailable &&
-            templates.FindForFile(e.File.EntryPath) != null).DistinctBy(e => (e.File, e.BlockIndex, e.BlockPath)).ToArray();
+            templates.FindForFile(e.File.EntryPath, enums.Game) != null).DistinctBy(e => (e.File, e.BlockIndex, e.BlockPath)).ToArray();
         var first = left == null ? entries : entries.Where(left.Matches).ToArray();
         var second = right == null ? [] : entries.Where(right.Matches).ToArray();
         var combined = first.Union(second).ToArray();

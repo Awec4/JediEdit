@@ -23,6 +23,11 @@ internal static class IcarusDiagnostics
             char next = i + 1 < source.Length ? source[i + 1] : '\0';
             if (c is '\r' or '\n')
             {
+                if (quote is { } opening && !escaped)
+                {
+                    Report(opening, "Unclosed string.");
+                    quote = null;
+                }
                 if (c == '\r' && next == '\n') i++;
                 start = i + 1;
                 line++;

@@ -61,7 +61,7 @@ public sealed class FormSectionViewModel : ViewModelBase, IFormTab
 
     public ObservableCollection<FormRelatedFileViewModel> RelatedFiles { get; }
 
-    public string RelatedHeading => Title == "Arena" ? "Map file" : "Referenced in .mbtc files";
+    public string RelatedHeading { get; internal set; } = "Referenced in .mbtc files";
     public bool HasRelatedFiles => RelatedFiles.Count > 0;
 
     public ObservableCollection<FormRelatedFileViewModel> RelatedSiegeFiles { get; }

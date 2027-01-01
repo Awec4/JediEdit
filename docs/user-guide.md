@@ -325,6 +325,13 @@ at the clip's default setting. Some clips play an introduction once and
 repeat only the last few frames. Choose **Raw frames** to browse the whole
 GLA again. Missing or unusable clip data leaves raw playback available.
 
+To edit `animation.cfg`, select a named clip in **Raw**. The number beside
+each name distinguishes repeated entries. Enter start frame, frame count,
+loop frames and frames per second, then choose **Apply range**. A negative
+rate plays backward. The editor checks the frame range against a single
+readable GLA header in the same folder. If it cannot determine the bounds,
+it reports that after applying the edit. Preview skips out-of-range clips.
+
 **Raw MD3 and non-vehicle GLM playback** starts paused on frame 1. For a model with multiple frames, press
 **Play** to see the poses blend at 10 frames per second at **1×**. Use the
 speed menu to slow down or speed up the preview. **Loop** blends the last
@@ -1495,6 +1502,13 @@ The field reference lists keys, defaults, limits and enum values by format.
   [items.dat](reference/items.md), [weapons.dat](reference/weapons.md)
 - Visuals — [efx](reference/efx.md), [shader and mtr](reference/shader.md)
 
+In MB2 profiles, open [`modeldata.cfg`](reference/modeldata.md) to edit quoted breath and impact
+values. Unsupported layouts, sound sets and unfamiliar keys stay in **Raw**.
+
+Each [`.arena`](reference/arena.md) declaration has a grid row. The section containing **Map** links
+to the winning loaded BSP. Enter whole numbers for frag and time limits.
+Diagnostics flag missing maps and repeated names in the same file.
+
 For formats with a template, the form is split into section tabs plus instance
 lists for block-list fields (`WeaponInfo0`, `WeaponInfo1`, … and
 `ForceInfo0`, …; `.siege` team blocks also contain their own nested `Objective1..N`
@@ -2113,6 +2127,11 @@ switching between tabs does not overwrite one with the other. Selecting a row th
 stands for one block of a file, such as an NPC, material or item, scrolls the text
 to that block.
 
+Open `.icarus` sources in **Raw**. For a `.txt` script, check **Treat this
+text file as ICARUS** for the loaded file. Click a delimiter diagnostic to
+jump to its line and column. An unclosed string ends at the first unescaped
+line break so checking can resume. The editor never executes scripts.
+
 For `.dat` files other than `items.dat` and `weapons.dat`, the raw tab is read-only so text edits cannot corrupt a format
 that is not edited as text. Non-text `.dat` files (binary payloads) are not loaded
 as editable entries, and malformed deeply nested input is preserved verbatim
@@ -2522,12 +2541,3 @@ Balance**.
 - Map linkage is shown as **Used by maps** in the form, and compiled maps
   (`.bsp`) can be browsed as read-only rows, but there is no
   "show only classes used on this map" filter yet.
-
-
-In MB2 profiles, modeldata.cfg exposes recognized breath and impact fields. Sound sets and unfamiliar records remain in Raw.
-
-For animation.cfg, select a named clip in Raw, enter start, count, loop frames and frames per second, then choose Apply range. Negative rates play backward. Preview checks the range against the skeleton.
-
-Each .arena declaration has a grid row. The Arena section links to the winning loaded BSP. Diagnostics report missing maps and repeated names in the same file.
-
-Open .icarus sources in Raw. For a .txt script, check Treat this text file as ICARUS for the loaded file. Click a delimiter diagnostic to jump to its line and column. The editor never executes scripts.

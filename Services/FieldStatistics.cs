@@ -58,7 +58,7 @@ public sealed class FieldStatistics(TemplateService templates)
         foreach (var entry in profile.BuildEntries(templates))
         {
             var file = entry.File;
-            if (format != null && !format.TrimStart('.').Equals(templates.FindForFile(file.EntryPath)?.Format, StringComparison.OrdinalIgnoreCase) ||
+            if (format != null && !format.TrimStart('.').Equals(templates.FindForFile(file.EntryPath, profile.Kind)?.Format, StringComparison.OrdinalIgnoreCase) ||
                 archive != null && !ProfileSettings.PathComparer.Equals(file.SourcePk3Path, archive) ||
                 filter != null && !filter(entry)) continue;
             if (team != null || map != null)
@@ -86,7 +86,7 @@ public sealed class FieldStatistics(TemplateService templates)
         foreach (var entry in selection.DistinctBy(e => (e.File, e.BlockIndex, e.BlockPath)))
         {
             if (!includeShadows && entry.IsShadowed || entry.File.IsUnavailable ||
-                templates.FindForFile(entry.File.EntryPath) is not { } template) continue;
+                templates.FindForFile(entry.File.EntryPath, enums?.Game) is not { } template) continue;
             using var guard = entry.File.DocumentLock.EnterScope();
             var document = entry.File.Document;
             var target = entry.ResolveBlock();

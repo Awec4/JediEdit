@@ -9,15 +9,15 @@ namespace JediEdit.ViewModels;
 public sealed partial class MainViewModel
 {
     public FileComparison CompareChanges(GameFile file, CancellationToken token = default) =>
-        FileComparison.CompareOriginal(file, token).WithTemplate(file, _templateService, token);
+        FileComparison.CompareOriginal(file, token).WithTemplate(file, _templateService, token, _activeProfile?.Kind);
 
     public FileComparison CompareEntries(GameEntry left, GameEntry right, CancellationToken token = default)
     {
         var result = FileComparison.Create(left, right, token);
-        var leftTemplate = _templateService.FindForFile(left.File.EntryPath);
-        var rightTemplate = _templateService.FindForFile(right.File.EntryPath);
+        var leftTemplate = _templateService.FindForFile(left.File.EntryPath, _activeProfile?.Kind);
+        var rightTemplate = _templateService.FindForFile(right.File.EntryPath, _activeProfile?.Kind);
         return leftTemplate != null && leftTemplate == rightTemplate
-            ? result.WithTemplate(left.File, _templateService, token) : result;
+            ? result.WithTemplate(left.File, _templateService, token, _activeProfile?.Kind) : result;
     }
 
     public async Task ApplyComparisonRevertAsync(FileComparison comparison, string? restoredText = null)
@@ -43,7 +43,7 @@ public sealed partial class MainViewModel
             file.ReplaceDocument(file.ParseText(afterText));
 
         // Structural edits can change row identity, including shader priority.
-        if (_templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
+        if (_templateService.FindForFile(file.EntryPath, _activeProfile?.Kind)?.IsBlockEntries == true &&
             IsStructuralChange(before, file.Document, comparison.Current, afterText, file.Extension))
         {
             await ReplaceRowsAsync(_allRows, assetsChanged: false);
@@ -56,6 +56,7 @@ public sealed partial class MainViewModel
             _formGeneration++;
             IsFormLoading = false;
             Editor.Text = file.RawDisplayText;
+            RefreshAnimationRanges();
             Editor.IsEnabled = IsRawEditableFor(row);
             Form = BuildFormCore(row.Entry, _activeProfile);
             SelectionPreview.RefreshEditor();

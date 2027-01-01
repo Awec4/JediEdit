@@ -116,7 +116,7 @@ public sealed partial class MainViewModel
             .Select(g => (File: g.Key, Rows: g.ToList())).ToList();
         foreach (var (file, rows) in files)
         {
-            if (_templateService.FindForFile(file.EntryPath) is not { } template) continue;
+            if (_templateService.FindForFile(file.EntryPath, _activeProfile?.Kind) is not { } template) continue;
             var document = file.Document;
             int revision = file.Revision;
             string? text = null;
@@ -182,7 +182,7 @@ public sealed partial class MainViewModel
 
         if ((token == null) != (wanted.Token == null) || (target == null) != (wanted.TargetBlock == null)) return null;
         var row = state.Rows.FirstOrDefault(r => r.Entry.BlockIndex == item.BlockIndex);
-        if (row == null || _templateService.FindForFile(item.File.EntryPath) is not { } template) return null;
+        if (row == null || _templateService.FindForFile(item.File.EntryPath, _activeProfile?.Kind) is not { } template) return null;
 
         var candidates = ScanRow(row, template, BatchIndex(item.File, template))
             .Where(i => i.FixKind == wanted.FixKind && i.Code == wanted.Code &&
@@ -436,6 +436,7 @@ public sealed partial class MainViewModel
                 Form = BuildFormCore(row.Entry, _activeProfile);
                 Editor.IsEnabled = IsRawEditableFor(row);
                 Editor.Text = row.Entry.File.RawDisplayText;
+                RefreshAnimationRanges();
                 SelectionPreview.RefreshEditor();
             }
         }

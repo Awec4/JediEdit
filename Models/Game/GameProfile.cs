@@ -314,7 +314,8 @@ public sealed class GameProfile
 
     internal GameFile? ArenaMap(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." ||
+            name.Any(c => char.IsControl(c) || c is '/' or '\\' or ':' or '"')) return null;
         string path = $"maps/{name}.bsp";
         return DuplicateResolver.Winner(Files.Where(f => f.Extension == ".bsp" &&
             (f.NormalizedPath.Equals(path, StringComparison.OrdinalIgnoreCase) ||
@@ -327,7 +328,7 @@ public sealed class GameProfile
         bool materialRows = templates?.FindForExtension(".shader")?.IsBlockEntries == true;
         foreach (var file in Files)
         {
-            var template = templates?.FindForFile(file.EntryPath);
+            var template = templates?.FindForFile(file.EntryPath, Kind);
             if (file.IsMaterialFile && materialRows)
             {
                 // Includes one ranked whole-file row for an unavailable placeholder.
