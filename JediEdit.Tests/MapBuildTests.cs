@@ -4,8 +4,36 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public sealed class MapBuildTests
+public sealed class MapBuildTests : TempFolderTests
 {
+    [Fact]
+    public void AdditionalInputsSurviveSettingsAndInvalidateTheSnapshot()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string tool = Path.GetFullPath("tool");
+        var settings = new ViewModels.SettingsDialogViewModel(new AppSettings
+        {
+            MapBuildTool = tool, MapBuildInputs = ["scripts/a.shader", "unknown.bin"]
+        }, [], null).BuildSettings();
+        var profile = new Models.Game.GameProfile(new Models.Game.ProfileSettings { GameDirectory = _dir });
+        Directory.CreateDirectory(Path.Combine(_dir, "scripts"));
+        File.WriteAllText(Path.Combine(_dir, "scripts", "a.shader"), "sample");
+        string binary = Path.Combine(_dir, "unknown.bin");
+        File.WriteAllBytes(binary, [0, 255]);
+        var recipe = MapBuildRecipe.Create(settings.MapBuildTool, "src/test.map", [1]);
+        var frozen = recipe.WithInputs(settings.MapBuildInputs, profile, token);
+        Assert.Contains("scripts/a.shader", frozen.Preview);
+        Assert.Contains("unknown.bin", frozen.Preview);
+        Assert.Equal(new byte[] { 0, 255 }, File.ReadAllBytes(binary));
+        frozen.Validate(recipe.WithInputs(["unknown.bin", "scripts/a.shader"], profile, token), recipe.Output, [1]);
+        File.WriteAllBytes(binary, [0, 254]);
+        Assert.Throws<InvalidDataException>(() => frozen.Validate(
+            recipe.WithInputs(settings.MapBuildInputs, profile, token), recipe.Output, [1]));
+        foreach (string path in new[] { "../bad", "MAPS/test.bsp", "src/test.map", "a//b" })
+            Assert.Throws<InvalidDataException>(() => recipe.WithInputs([path], profile, token));
+        Assert.Throws<InvalidDataException>(() => recipe.WithInputs(["unknown.bin", "UNKNOWN.BIN"], profile, token));
+    }
+
     [Fact]
     public void RecipeBindsOutputToFrozenInput()
     {

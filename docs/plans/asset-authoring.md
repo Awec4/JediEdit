@@ -1006,7 +1006,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-53 | Done | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Done | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Done | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
-| ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
+| ASSET-56 | Done | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | Done | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | Done | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
@@ -1021,7 +1021,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Ready | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
-| ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
+| ASSET-73 | Ready | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Blocked | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
@@ -1159,7 +1159,7 @@ header, a truncated stream and an unknown codec. Keep export available.
 
 ### ASSET-56 Local build recipes
 
-Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. The SHA-256 revision covers the current map only. MapBuildTests rejected changed input, missing output and unexpected paths. Dependency expansion and execution remain separate.
+Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. Settings retain the tool and up to 64 explicit additional game paths. Each input has a SHA-256 revision. MapBuildTests also cover changed binary dependencies, path collisions and read-only handling. MapBuildTests rejected changed input, missing output and unexpected paths. Dependency expansion and execution remain separate.
 
 For a single BSP, preview the configured tool, snapshot of relative inputs,
 revisions, expected output and destination. Keep tool paths in local settings.
@@ -1397,3 +1397,7 @@ Extract one clip and verify joint order, endpoints and unchanged inputs after re
 ### ASSET-71 Cinematic replacement
 
 Stage a compatible cinematic and verify cancellation, undo and archive reopen.
+
+### ASSET-73 Map build staging
+
+Run a configured local map build and stage a verified fresh BSP.

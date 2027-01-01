@@ -734,6 +734,7 @@ public sealed partial class AssetBrowserViewModel(
         .Any(field => field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) &&
             path.Equals($"models/players/{field.Value}/model.glm", StringComparison.OrdinalIgnoreCase));
 
+    internal string[] MapBuildInputs { get; init; } = [];
     internal string? MapBuildTool { get; init; }
 
     public AssetInspector Inspect()
@@ -749,7 +750,7 @@ public sealed partial class AssetBrowserViewModel(
             if (change == null) RevertRow(row);
             else Stage(row, change);
             expected = change;
-        }) { Profile = profile, MapBuildTool = MapBuildTool };
+        }) { Profile = profile, MapBuildTool = MapBuildTool, MapBuildInputs = MapBuildInputs };
     }
 
     public async Task ReplaceAsync(string path, CancellationToken token)

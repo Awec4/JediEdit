@@ -146,6 +146,13 @@
             </Border>
 
             <TextBlock Text="Local tools" Classes="sectionTitle" />
+            <TextBlock Text="Map build tool (preview only)" />
+            <TextBox Text="{Binding MapBuildTool, Mode=TwoWay}" AutomationProperties.Name="Map build tool path"
+                     PlaceholderText="Absolute path to q3map2" />
+            <TextBlock Text="Additional map inputs from the active profile, one relative path per line."
+                       TextWrapping="Wrap" Classes="sectionHint" />
+            <TextBox Text="{Binding MapBuildInputs, Mode=TwoWay}" AcceptsReturn="True" MinHeight="56"
+                     AutomationProperties.Name="Additional map build inputs" />
             <TextBlock Text="Trusted ICARUS compiler executable" />
             <TextBox Text="{Binding CompilerPath, Mode=TwoWay}" AutomationProperties.Name="ICARUS compiler path"
                      PlaceholderText="Absolute path to the compiler" />

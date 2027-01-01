@@ -45,6 +45,7 @@ public sealed class AssetInspector : IDisposable
         _textLimitMiB = Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) ? limits.MapMiB : limits.TextMiB;
     }
 
+    internal string[] MapBuildInputs { get; init; } = [];
     internal string? MapBuildTool { get; init; }
     internal GameProfile? Profile { get; init; }
     public string Path => _asset.Destination!;
@@ -170,8 +171,15 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrEmpty(MapBuildTool) && Length <= TextLimit)
         {
-            try { lines.AppendLine(MapBuildRecipe.Create(MapBuildTool, Path, ReadAll(token)).Preview); }
-            catch (InvalidDataException ex) { lines.AppendLine(ex.Message); }
+            try
+            {
+                var recipe = MapBuildRecipe.Create(MapBuildTool, Path, ReadAll(token));
+                lines.AppendLine(recipe.WithInputs(MapBuildInputs, Profile, token).Preview);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {
+                lines.AppendLine($"Cannot preview map recipe. {ex.Message}");
+            }
         }
         if (page == 0 && Path.EndsWith(".fontdat", StringComparison.OrdinalIgnoreCase))
             lines.AppendLine(FontAtlas.Inspect(Length == FontAtlas.Size ? ReadAll(token) : [], Path, Profile, token));

@@ -29,6 +29,7 @@ public sealed record FileSizeLimits
 /// </summary>
 public sealed class AppSettings
 {
+    public string[] MapBuildInputs { get; set; } = [];
     public string MapBuildTool { get; set; } = "";
     public string IcarusCompiler { get; set; } = "";
     public string[] IcarusArguments { get; set; } = ["{input}"];
