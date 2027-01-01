@@ -13,6 +13,18 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class AssetBrowserViewModel
 {
+    internal AppSettings ScriptSettings { get; init; } = new();
+    public bool CanCompileScript => CanAdd && CanReplace && !string.IsNullOrWhiteSpace(ScriptSettings.IcarusCompiler) &&
+        Selected!.GamePath.EndsWith(".icarus", StringComparison.OrdinalIgnoreCase);
+
+    internal Task CompileScriptAsync(CancellationToken token,
+        Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null)
+    {
+        if (!CanCompileScript) throw new InvalidOperationException("Select an archived .icarus and configure a compiler.");
+        return BuildSiblingAsync(".ibi", "Compile ICARUS", (fileLimits ?? FileSizeLimits.Default).TextBytes,
+            async source => (await IcarusCompiler.CompileAsync(ScriptSettings, source, token, runner)).Bytes, token);
+    }
+
     public bool CanStageNavigation => CanAdd && CanReplace &&
         Selected!.GamePath.StartsWith("maps/", StringComparison.OrdinalIgnoreCase) &&
         Selected.GamePath.EndsWith(".bsp", StringComparison.OrdinalIgnoreCase);

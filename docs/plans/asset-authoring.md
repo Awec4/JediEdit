@@ -1026,7 +1026,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-75 | Done | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Done | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
-| ASSET-78 | Ready | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
+| ASSET-78 | Done | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
 | ASSET-79 | Ready | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
 | ASSET-80 | Done | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
 
@@ -1439,6 +1439,8 @@ Verified with NavigationOutputTests for game checksum compatibility, a stale BSP
 Stage navigation data against the current map revision.
 
 ### ASSET-78 Script output staging
+
+Verified with IcarusTests and CompilerTests covering compiler failures, previous output retention, stale input checks and byte-exact IBI reopen with a simulated compiler.
 
 Stage verified compiler outputs and preserve previous edits on failure.
 

@@ -300,6 +300,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanReplace));
         this.RaisePropertyChanged(nameof(CanTranscode));
         this.RaisePropertyChanged(nameof(CanStageNavigation));
+        this.RaisePropertyChanged(nameof(CanCompileScript));
         this.RaisePropertyChanged(nameof(CanBuildMap));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));

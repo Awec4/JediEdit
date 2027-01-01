@@ -12,6 +12,47 @@ namespace JediEdit.Tests;
 public sealed class IcarusTests : TempFolderTests
 {
     [Fact]
+    public async Task FailedRebuildKeepsLastVerifiedScript()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string input = Path.Combine(_dir, "scripts.pk3"), output = Path.Combine(_dir, "saved.pk3");
+        using (var zip = ZipFile.Open(input, ZipArchiveMode.Create))
+        using (var stream = zip.CreateEntry("scripts/task.icarus").Open()) stream.Write("print ( 1 );"u8);
+        var browser = new AssetBrowserViewModel(null)
+        {
+            ScriptSettings = new AppSettings
+            {
+                IcarusCompiler = Path.GetFullPath("compiler"), IcarusArguments = ["{input}", "{output}"]
+            }
+        };
+        await browser.BrowseAsync(input, true, token);
+        var source = browser.Selected = browser.Rows.Single();
+        var bytes = new byte[17];
+        "IBI\0"u8.CopyTo(bytes);
+        System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(4), 1.57f);
+        int exit = 0;
+        Task<(int, string)> Run(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
+        {
+            Assert.Equal("print ( 1 );", File.ReadAllText(start.ArgumentList[0]));
+            File.WriteAllBytes(start.ArgumentList[1], exit == 0 ? bytes : [1]);
+            return Task.FromResult((exit, "test"));
+        }
+        await browser.CompileScriptAsync(token, Run);
+        var compiled = browser.Rows.Single(r => r.GamePath == "scripts/task.ibi");
+        var previous = compiled.Change;
+        browser.Selected = source;
+        exit = 2;
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.CompileScriptAsync(token, Run));
+        Assert.Same(previous, compiled.Change);
+        await browser.SaveAsync(output, token);
+        using var result = ZipFile.OpenRead(output);
+        using var streamOut = result.GetEntry("scripts/task.ibi")!.Open();
+        using var buffer = new MemoryStream();
+        await streamOut.CopyToAsync(buffer, token);
+        Assert.Equal(bytes, buffer.ToArray());
+    }
+
+    [Fact]
     public async Task TextRequiresExplicitOptInAndJumpsToSource()
     {
         string path = Path.Combine(_dir, "plain.txt");

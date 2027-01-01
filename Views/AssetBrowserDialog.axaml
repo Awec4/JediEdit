@@ -73,6 +73,7 @@
         <Button Content="Add file…" Click="OnAdd" IsEnabled="{Binding CanAdd}" />
         <Button Content="Transcode..." Click="OnTranscode" IsVisible="{Binding CanTranscode}" />
         <Button Content="Stage NAV..." Click="OnStageNavigation" IsVisible="{Binding CanStageNavigation}" />
+        <Button Content="Compile and stage IBI" Click="OnCompileScript" IsVisible="{Binding CanCompileScript}" />
         <Button Content="Build BSP" Click="OnBuildMap" IsVisible="{Binding CanBuildMap}" />
         <Button Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />

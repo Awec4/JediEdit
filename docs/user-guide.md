@@ -2455,5 +2455,7 @@ Balance**.
 
 - Select an archived maps/*.bsp and use **Stage NAV** to choose its JNV5 output. The editor checks the map checksum and node layout and stages a sibling .nav. Changing the BSP before saving requires new navigation data.
 
+- Select an archived .icarus and choose **Compile and stage IBI** to build its sibling .ibi using the local compiler settings. Stage any source edits in the asset browser first. A failed build keeps the last staged output. Rebuild after changing the script.
+
 - For a map recipe preview, set a map build tool path and optional relative input paths under Defaults. Inspect a .map to review SHA-256 revisions of the map and resolved profile files. Additional inputs share a 64 MiB limit. The preview never launches the tool.
 - Settings > Defaults > Local tools accepts an absolute ICARUS compiler path and one argument per line. For IBIze, keep the default input argument. Choose Check with local compiler in Raw. Select a line-number diagnostic to locate the error. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.

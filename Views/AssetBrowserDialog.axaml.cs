@@ -261,6 +261,11 @@ public sealed partial class AssetBrowserDialog : Window
             await RunAsync("Checking navigation...", token => Browser.StageNavigationAsync(path, token));
     }
 
+    private async void OnCompileScript(object? sender, RoutedEventArgs e)
+    {
+        await RunAsync("Compiling script...", token => Browser.CompileScriptAsync(token));
+    }
+
     private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
         await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
 

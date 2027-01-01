@@ -28,6 +28,15 @@ internal static class IcarusCompiler
         CancellationToken cancellation, Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null,
         TimeSpan? limit = null)
     {
+        var result = await CompileAsync(settings, source, cancellation, runner, limit);
+        if (!current()) throw new InvalidDataException("Script changed. Output discarded.");
+        return $"Validated {result.Bytes.Length} bytes. {result.Log}";
+    }
+
+    internal static async Task<(byte[] Bytes, string Log)> CompileAsync(AppSettings settings, byte[] source,
+        CancellationToken cancellation, Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null,
+        TimeSpan? limit = null)
+    {
         if (!Path.IsPathFullyQualified(settings.IcarusCompiler))
             throw new InvalidOperationException("Set an absolute IcarusCompiler path in local settings.");
         var directory = Directory.CreateTempSubdirectory("JediEdit-");
@@ -55,8 +64,9 @@ internal static class IcarusCompiler
             byte[] bytes = new byte[file.Length];
             await stream.ReadExactlyAsync(bytes, timeout.Token);
             IbiReader.Inspect(bytes);
-            if (!current()) throw new InvalidDataException("Script changed. Output discarded.");
-            return $"Validated {bytes.Length} bytes. {log}";
+            if (!File.ReadAllBytes(input).AsSpan().SequenceEqual(source))
+                throw new InvalidDataException("Compiler changed the script.");
+            return (bytes, log);
         }
         finally { directory.Delete(true); }
     }
