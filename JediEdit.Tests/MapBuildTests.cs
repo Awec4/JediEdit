@@ -16,7 +16,10 @@ public sealed class MapBuildTests : TempFolderTests
         var original = File.ReadAllBytes(input);
         string tool = Path.Combine(_dir, "compiler");
         File.WriteAllText(tool, "");
-        var browser = new ViewModels.AssetBrowserViewModel(null) { MapBuildTool = tool };
+        var profile = new Models.Game.GameProfile(new Models.Game.ProfileSettings { GameDirectory = _dir });
+        WriteText("dependency.bin", "original");
+        var browser = new ViewModels.AssetBrowserViewModel(profile)
+            { MapBuildTool = tool, MapBuildInputs = ["dependency.bin"] };
         await browser.BrowseAsync(input, true, token);
         browser.Selected = browser.Rows.Single();
         byte[] bsp = new byte[155];
@@ -26,13 +29,14 @@ public sealed class MapBuildTests : TempFolderTests
         bsp[12] = 3;
         "{}"u8.CopyTo(bsp.AsSpan(152));
         int exit = 1;
-        bool mutate = false;
+        bool mutate = false, changeDependency = false;
         Task<(int, string)> Run(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
         {
             Assert.False(start.UseShellExecute);
             string path = start.ArgumentList.Last();
             Assert.Equal("{}", File.ReadAllText(path));
             if (mutate) File.WriteAllText(path, "changed");
+            if (changeDependency) File.WriteAllText(Path.Combine(start.WorkingDirectory, "dependency.bin"), "modified");
             File.WriteAllBytes(Path.ChangeExtension(path, ".bsp"), bsp);
             return Task.FromResult((exit, ""));
         }
@@ -41,6 +45,9 @@ public sealed class MapBuildTests : TempFolderTests
         mutate = true;
         await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
         mutate = false;
+        changeDependency = true;
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
+        changeDependency = false;
         bsp[12] = 4;
         await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
         Assert.False(browser.HasChanges);

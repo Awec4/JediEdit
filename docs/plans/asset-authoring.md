@@ -1419,7 +1419,7 @@ Stage a compatible cinematic and verify cancellation, undo and archive reopen.
 
 ### ASSET-73 Map build staging
 
-Verified with MapBuildTests using an injected compiler for nonzero exits, invalid lump bounds, source changes before save and exact archive reopen, plus revision and path checks. A real compiler was not exercised.
+Verified with MapBuildTests using an injected compiler for nonzero exits, modified temporary dependencies, invalid lump bounds, source changes before save and exact archive reopen, plus revision and path checks. A real compiler was not exercised.
 
 Run a configured local map build and stage a verified fresh BSP.
 

@@ -95,9 +95,17 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
                 throw new InvalidDataException($"Missing or invalid BSP. {log}");
             byte[] result = new byte[file.Length];
             using (var stream = file.OpenRead()) await stream.ReadExactlyAsync(result, timeout.Token);
-            if (!File.ReadAllBytes(Path.Combine(root, Input)).AsSpan().SequenceEqual(source))
-                throw new InvalidDataException("Compiler changed the source map.");
-            frozen.Validate(WithInputs(inputs, profile, token), Output, result);
+            void VerifyCopy(string path, byte[] original)
+            {
+                var copy = new FileInfo(Path.Combine(root, path));
+                if (!copy.Exists || copy.LinkTarget != null || copy.Length != original.Length)
+                    throw new InvalidDataException($"Compiler changed {path}.");
+                using var stream = copy.OpenRead();
+                if (!SHA256.HashData(stream).AsSpan().SequenceEqual(SHA256.HashData(original)))
+                    throw new InvalidDataException($"Compiler changed {path}.");
+            }
+            VerifyCopy(Input, source);
+            frozen.Validate(WithInputs(inputs, profile, token, VerifyCopy), Output, result);
             CheckBsp(result);
             return result;
         }
