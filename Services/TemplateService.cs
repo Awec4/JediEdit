@@ -816,6 +816,8 @@ public sealed class TemplateService
                     };
                     if (!supported) throw new JsonException($"Unsupported computed kind '{kind}' for {column.Field}.");
                 }
+                if (template.FileNames?.Any(InvalidPattern) == true)
+                    throw new JsonException("Use one wildcard at a basename boundary or before the extension.");
                 _templates.Add(template);
             }
             catch (Exception ex) when (IsLoadFailure(ex))
@@ -839,6 +841,14 @@ public sealed class TemplateService
 
     public IReadOnlyList<FormatTemplate> Templates => _templates;
 
+    private static bool InvalidPattern(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name.IndexOfAny(['/', '\\', '?']) >= 0) return true;
+        int star = name.IndexOf('*');
+        return star >= 0 && (star != name.LastIndexOf('*') ||
+            star != 0 && star != name.Length - 1 && star != name.LastIndexOf('.') - 1);
+    }
+
     public FormatTemplate? FindForExtension(string extension)
     {
         string ext = extension.ToLowerInvariant();
@@ -859,6 +869,8 @@ public sealed class TemplateService
         string ext = EntryPaths.Extension(entryPath);
         string fileName = EntryPaths.FileName(entryPath);
         FormatTemplate? fallback = null;
+        int longest = -1;
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
         foreach (var template in _templates)
         {
             if (!template.Extensions.Contains(ext, StringComparer.OrdinalIgnoreCase)) continue;
@@ -867,11 +879,20 @@ public sealed class TemplateService
                 fallback ??= template;
                 continue;
             }
-            if (!names.Contains(fileName, StringComparer.OrdinalIgnoreCase)) continue;
-            // Without a profile only universal named formats (such as items.dat) are safe.
+            // Without a profile only universal named formats are safe.
             bool Supports(string id) => template.Games.Contains(id, StringComparer.OrdinalIgnoreCase);
-            if (template.Games.Count == 0 || (gameId != null ? Supports(gameId) :
-                Enum.GetValues<GameKind>().All(kind => Supports(kind.TemplateId())))) return template;
+            if (template.Games.Count > 0 && !(gameId != null ? Supports(gameId) :
+                Enum.GetValues<GameKind>().All(kind => Supports(kind.TemplateId())))) continue;
+            foreach (string name in names)
+            {
+                int star = name.IndexOf('*');
+                if (name.Equals(fileName, comparison)) return template;
+                if (star < 0 || name.Length <= longest || fileName.Length < name.Length - 1 ||
+                    !fileName.StartsWith(name[..star], comparison) ||
+                    !fileName.EndsWith(name[(star + 1)..], comparison)) continue;
+                longest = name.Length;
+                fallback = template;
+            }
         }
         return fallback;
     }

@@ -10,6 +10,26 @@ namespace JediEdit.Tests;
 
 public sealed class ModelDataTests : TempFolderTests
 {
+    [Fact]
+    public void PatternsAreRankedWithinProfile()
+    {
+        foreach (var (format, pattern) in new[] { ("short", "a*.cfg"), ("long", "*_def.cfg"),
+                     ("exact", "a_def.cfg"), ("bad", "a*b.cfg"), ("double", "**.cfg") })
+            File.WriteAllText(Path.Combine(_dir, format + ".json"),
+                $$"""{"Format":"{{format}}","Extensions":[".cfg"],"FileNames":["{{pattern}}"],"Games":["mb2"]}""");
+        var service = new TemplateService(_dir, TestApp.Enums());
+        Assert.Equal(2, service.LoadProblems.Count);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal("exact", service.FindForFile("a_def.cfg", GameKind.MB2)?.Format);
+            Assert.Equal("long", service.FindForFile("dir/AB_DEF.CFG", GameKind.MB2)?.Format);
+            Assert.Equal("short", service.FindForFile("abc.cfg", GameKind.MB2)?.Format);
+            Assert.Null(service.FindForFile("abc.cfg", GameKind.JA));
+            Assert.Null(service.FindForFile("other.cfg", GameKind.MB2));
+            ((List<FormatTemplate>)service.Templates).Reverse();
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

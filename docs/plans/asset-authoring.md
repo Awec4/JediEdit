@@ -995,7 +995,7 @@ formats and give other grammars their own views over preserved source.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-45 | Blocked | M | ASSET-80 | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
+| ASSET-45 | Ready | M | ASSET-80 | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
 | ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
 | ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
@@ -1007,7 +1007,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
-| ASSET-59 | Blocked | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
+| ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | Ready | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | Ready | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | Ready | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
@@ -1028,7 +1028,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
 | ASSET-79 | Blocked | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
-| ASSET-80 | Ready | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
+| ASSET-80 | Done | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
 
 ### ASSET-76 MD3 tag inspection
 
@@ -1171,16 +1171,18 @@ trim each line and skip blank lines.
 
 ### ASSET-80 Filename patterns
 
-[TemplateService](../../Services/TemplateService.cs) matches `FileNames`
-exactly. Allow one `*` at the start or end of the basename, such as
+ModelDataTests passed all four cases including reversed discovery and invalid wildcard placement.
+
+
+[TemplateService](../../Services/TemplateService.cs) accepts exact names and patterns. Allow one `*` at the start or end of the basename, such as
 `*_def.cfg` or `holster_*.cfg`. Order matches by exact name, then longest
 literal pattern, then generic extension. Reject other wildcard positions when
 loading templates. Apply `Games` as exact names do today. Keep this order when
 TPL-01 adds overlays. Whichever lands second extends the shared precedence tests.
 
-- [ ] Test both discovery orders, two overlapping patterns, a different
+- [x] Test both discovery orders, two overlapping patterns, a different
   profile, letter case and an unrelated .cfg. Existing formats must resolve unchanged.
-- [ ] Document the syntax in the [template guide](../../Templates/formats/README.md).
+- [x] Document the syntax in the [template guide](../../Templates/formats/README.md).
 
 ### ASSET-59 Holster configuration
 
