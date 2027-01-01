@@ -1007,7 +1007,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-54 | Done | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Done | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Done | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
-| ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
+| ASSET-59 | Done | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | Done | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | Done | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | Done | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
@@ -1235,15 +1235,17 @@ TPL-01 adds overlays. Whichever lands second extends the shared precedence tests
 
 ### ASSET-59 Holster configuration
 
+Verified with HolsterTests for both filename forms, repeated custom slots, a single component edit, missing fields and RTF fallback.
+
 Add an MB2 template for anonymous blocks with `holsterType`, `boneIndex`,
 `posOffset` and `angOffset`. Offsets are quoted, comma-separated triples.
 Two sampled blocks also use `quatOffset` with four values. Name grid rows by
 `holsterType`. Offer sampled names as suggestions and accept others. Match
 `holster.cfg` exactly and `holster_*.cfg` by pattern.
 
-- [ ] Edit one component of `posOffset` and verify that only that token changes.
+- [x] Edit one component of `posOffset` and verify that only that token changes.
   Test an unknown type, `HOLSTER_NONE`, a missing field, a repeated type and comments.
-- [ ] Keep a file that is not plain text, such as one saved as RTF, in Raw
+- [x] Keep a file that is not plain text, such as one saved as RTF, in Raw
   with a diagnostic. One such file exists in the sample.
 
 ### ASSET-60 Saber authorization

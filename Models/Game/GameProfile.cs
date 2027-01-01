@@ -360,7 +360,7 @@ public sealed class GameProfile
             }
             // One whole-file row: the placeholder takes part in duplicate resolution
             // (it can be the winner the game uses) but has no blocks.
-            else if (file.IsUnavailable)
+            else if (file.IsUnavailable || template?.Format == "holster" && file.IsRichText)
             {
                 entries.Add(new GameEntry(file));
             }

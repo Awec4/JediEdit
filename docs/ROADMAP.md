@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 38 Ready tasks are listed here. Their prerequisites are satisfied.
+All 37 Ready tasks are listed here. Their prerequisites are satisfied.
 See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -74,7 +74,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-59](plans/asset-authoring.md#asset-59-holster-configuration) | M | Edit MB2 holster offsets. |
 | [ASSET-66](plans/asset-authoring.md#asset-66-clip-extraction) | M | Extract one clip and verify joint order, endpoints and unchanged inputs after reopening. |
 | [ASSET-71](plans/asset-authoring.md#asset-71-cinematic-replacement) | M | Stage a compatible cinematic and verify cancellation, undo and archive reopen. |
 | [ASSET-73](plans/asset-authoring.md#asset-73-map-build-staging) | M | Run a configured local map build and stage a verified fresh BSP. |

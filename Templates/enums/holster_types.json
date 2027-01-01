@@ -1,0 +1,74 @@
+{
+  "Id": "holster_types",
+  "Source": "MB2 holster configurations",
+  "Values": [
+    {
+      "Value": "HLR_SINGLESABER_1",
+      "Label": "HLR_SINGLESABER_1"
+    },
+    {
+      "Value": "HLR_SINGLESABER_2",
+      "Label": "HLR_SINGLESABER_2"
+    },
+    {
+      "Value": "HLR_STAFFSABER",
+      "Label": "HLR_STAFFSABER"
+    },
+    {
+      "Value": "HLR_PISTOL_L",
+      "Label": "HLR_PISTOL_L"
+    },
+    {
+      "Value": "HLR_PISTOL_R",
+      "Label": "HLR_PISTOL_R"
+    },
+    {
+      "Value": "HLR_BLASTER_L",
+      "Label": "HLR_BLASTER_L"
+    },
+    {
+      "Value": "HLR_BLASTER_R",
+      "Label": "HLR_BLASTER_R"
+    },
+    {
+      "Value": "HLR_BOWCASTER",
+      "Label": "HLR_BOWCASTER"
+    },
+    {
+      "Value": "HLR_REPEATER",
+      "Label": "HLR_REPEATER"
+    },
+    {
+      "Value": "HLR_FLECHETTE",
+      "Label": "HLR_FLECHETTE"
+    },
+    {
+      "Value": "HLR_DISRUPTOR",
+      "Label": "HLR_DISRUPTOR"
+    },
+    {
+      "Value": "HLR_T21",
+      "Label": "HLR_T21"
+    },
+    {
+      "Value": "HLR_PROJ",
+      "Label": "HLR_PROJ"
+    },
+    {
+      "Value": "HLR_ROCKET_LAUNCHER",
+      "Label": "HLR_ROCKET_LAUNCHER"
+    },
+    {
+      "Value": "HLR_GRENADE",
+      "Label": "HLR_GRENADE"
+    },
+    {
+      "Value": "HLR_GRENADE2",
+      "Label": "HLR_GRENADE2"
+    },
+    {
+      "Value": "HOLSTER_NONE",
+      "Label": "HOLSTER_NONE"
+    }
+  ]
+}

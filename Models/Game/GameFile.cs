@@ -256,6 +256,8 @@ public sealed partial class GameFile
 
     /// <summary>Safe text for the raw editor: binary payloads are never decoded
     /// into the editor (and never parsed).</summary>
+    internal bool IsRichText => CurrentText.AsSpan().TrimStart().StartsWith(@"{\rtf", StringComparison.OrdinalIgnoreCase);
+
     public string RawDisplayText => IsTextContent ? CurrentText : string.Empty;
 
     /// <summary>Encodes the current document back to bytes (BOM restored when present).

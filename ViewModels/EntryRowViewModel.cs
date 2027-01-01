@@ -373,6 +373,9 @@ public sealed class EntryRowViewModel : ViewModelBase
         // contents as file errors instead of the one load failure (AUD-07).
         if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
 
+        if (template.Format == "holster" && Entry.File.IsRichText)
+            return [new(DiagnosticSeverity.Warning, "Holster", "Rich text detected. Save as plain text to edit attachments.",
+                "holster-rich-text", null, DiagnosticFixKind.None, null, null, null, null)];
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
         if (Entry.PlayerAssets is { } assets && template?.Format == "playerdef")
         {

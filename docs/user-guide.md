@@ -1400,6 +1400,8 @@ The field reference lists keys, defaults, limits and enum values by format.
 
 In SWGL profiles, open [player definitions](reference/playerdef.md) under ext_data/characters/ ending in _def.cfg to edit identity, weapons, sabers, Force levels and colors. Empty slots can use empty or weapon_none.
 
+MB2 [holster files](reference/holster.md) use one row per attachment. Choose a suggested type or enter a custom name. Edit comma-separated offsets in Form. Rich text opens in Raw.
+
 In MB2 profiles, open [`modeldata.cfg`](reference/modeldata.md) to edit quoted breath and impact
 values. Unsupported layouts, sound sets and unfamiliar keys stay in **Raw**.
 
