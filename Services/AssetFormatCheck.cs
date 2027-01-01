@@ -56,7 +56,7 @@ internal static class AssetFormatCheck
         };
     }
 
-    private static bool IsMusic(string path) =>
+    internal static bool IsMusic(string path) =>
         path.StartsWith("music/", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("music\\", StringComparison.OrdinalIgnoreCase);
 

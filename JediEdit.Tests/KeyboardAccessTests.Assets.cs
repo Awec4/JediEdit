@@ -427,6 +427,26 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task SoundConversion_ReviewsAndReturnsTheChoice() => Run(async () =>
+    {
+        var owner = new Window();
+        owner.Show();
+        foreach (var (key, expected) in new[] { (PhysicalKey.Enter, true), (PhysicalKey.Escape, false) })
+        {
+            using var review = new SoundConversionViewModel("s/a.mp3", true, _ => SoundSamplesTests.VariableMp3, path => path);
+            var dialog = new SoundConversionDialog { DataContext = review };
+            var result = dialog.ShowDialog<bool>(owner);
+            await Until(() => dialog.FindControl<ComboBox>("Format")!.IsFocused);
+            await Until(() => review.CanStage);
+            Assert.Contains("checked", dialog.FindControl<TextBlock>("StatusText")!.Text);
+            dialog.FindControl<Button>("Stage")!.Focus();
+            dialog.KeyPressQwerty(key, RawInputModifiers.None);
+            Assert.Equal(expected, await result);
+        }
+        owner.Close();
+    });
+
+    [Fact]
     public Task SoundVariants_PlayAndRenumberByKeyboard() => Run(async () =>
     {
         var outputs = new List<SoundPlayerTests.FakeOutput>();

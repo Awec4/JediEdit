@@ -18,6 +18,7 @@ internal abstract record MemoryReplacement(byte[] Bytes)
     : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
 internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) : MemoryReplacement(Bytes);
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
+internal sealed record SoundReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
 // A new row reads either a staged file or an existing member by index. A null destination
 // omits an original member. No operation changes the identity used to read source bytes.

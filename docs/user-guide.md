@@ -990,6 +990,19 @@ To close gaps, enter the first number and the smallest number of digits. The lis
 **Stage new names** renames the files in Assets as one undo step, which works for PK3 members. References keep the old
 names. Select a renamed sound and use **Review references…** to update them.
 
+### Convert a sound
+
+Select a WAV or MP3 and choose **Convert sound…** to change it to a format that suits its game path. Music becomes
+stereo, at 22,050 Hz in WAV and 44,100 Hz in MP3. Other WAV files become mono and keep a rate of 11,025, 22,050 or
+44,100 Hz. Other MP3 files keep their channels at 44,100 Hz. A loose file keeps its format, because its name cannot
+change here.
+
+The window shows the format, length and levels before and after, and lists each loss, such as MP3 compression,
+resampling or a mix to mono. JediEdit reads the result back before you can choose **Stage replacement**. The source
+stays as it is until you save. In a PK3 the file also gets the new extension, so choose **Review references…**
+afterwards. MP3 needs the LAME encoder. It comes with JediEdit on Windows. On Linux install your system's package,
+which is often named `libmp3lame0`. Sounds with more than two channels cannot be converted.
+
 ### Export sounds
 
 Select one or more sounds and choose **Export sounds…** to copy them to a new PK3 together with the profile

@@ -486,6 +486,9 @@ that cannot seek. It decodes once up front to find the real length. `ISoundOutpu
 the audio thread and `DefaultSoundOutput` is the only class that opens a device. `SoundPlayerViewModel`
 opens and releases devices on workers, guards the shared state with one lock and detects a lost
 device from missing callbacks, since SoundFlow reports none. Tests replace the output and clock.
+`SoundConversion` decodes with `SoundSamples`, resamples with `SoundResampler` and encodes WAV itself or MP3 through
+LAME. It compares the decoded result before returning it. `SoundReplacement` stages the bytes.
+
 `SoundSamples` is the separate path for analysis. It keeps the rate and channels of the file, read from its
 header, and streams blocks that `SoundLevels` turns into peak and RMS. `SoundMeasurement` does both in one pass.
 `SoundWaveform` turns the same stream into a bounded outline by merging pairs of buckets. `SoundWaveformViewModel`

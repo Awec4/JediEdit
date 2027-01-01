@@ -78,6 +78,8 @@
       <WrapPanel Grid.Row="5" ItemSpacing="8" LineSpacing="8">
         <Button Content="Add file…" Click="OnAdd" IsEnabled="{Binding CanAdd}" />
         <Button Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
+        <Button Content="Convert sound…" Click="OnConvertSound" IsEnabled="{Binding CanConvertSound}"
+                ToolTip.Tip="Convert a WAV or MP3 to a format that suits its game path and review the result" />
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />
         <Button Content="Review references…" Click="OnReferences" IsEnabled="{Binding CanReviewReferences}" />

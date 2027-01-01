@@ -105,6 +105,8 @@ information alongside the file's current status.
 **Sound variants…** opens with the focus on **Play set**. In the list, **Enter** plays the focused sound alone.
 Each item reads its duration, levels and repeats. Changes to the planned names are announced.
 
+**Convert sound…** opens with the focus on the new format. Use **Tab** to reach **Stage replacement**. **Escape** cancels.
+
 **Export sounds…** opens a review with the focus on **Export PK3…**. Use **Shift+Tab** to reach the files and the
 list of unresolved names. **Esc** cancels.
 

@@ -216,6 +216,16 @@ public sealed partial class AssetBrowserDialog : Window
         await new SoundVariantsDialog { DataContext = variants }.ShowDialog(this);
     }
 
+    private async void OnConvertSound(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanConvertSound) return;
+        await RunAsync("Converting sound…", async _ =>
+        {
+            using var conversion = Browser.ConvertSound();
+            if (await new SoundConversionDialog { DataContext = conversion.Review }.ShowDialog<bool>(this)) conversion.Stage();
+        });
+    }
+
     private async void OnBundleSounds(object? sender, RoutedEventArgs e)
     {
         SoundBundle? bundle = null;

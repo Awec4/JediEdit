@@ -17,6 +17,8 @@ All notable changes to JediEdit are documented here.
   file wins or what gets saved.
 - **Inspect…** plays WAV and MP3 sounds with position and volume controls, using exactly the selected
   file, archive member or staged replacement.
+- **Convert sound…** in **Assets…** converts WAV and MP3 to the format their game path needs, shows what is lost and
+  stages the checked result.
 - **Play effect sounds** in the effect preview plays the sounds of an effect and of the effects it starts.
 - **Play animation sounds** in the model viewer plays the sounds of `animevents.cfg` with the animation.
 - **Assets… → Export sounds…** writes selected sounds and the documents that name them to a new PK3.

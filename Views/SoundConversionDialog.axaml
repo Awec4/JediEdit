@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.SoundConversionDialog" x:DataType="vm:SoundConversionViewModel"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner" Title="Convert sound"
+        Width="640" Height="470" MinWidth="440" MinHeight="400">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+    <WrapPanel ItemSpacing="10" LineSpacing="8">
+      <TextBlock Text="Convert to" VerticalAlignment="Center" />
+      <ComboBox Name="Format" ItemsSource="{Binding Formats}" SelectedIndex="{Binding FormatIndex, Mode=TwoWay}"
+                IsEnabled="{Binding CanChangeFormat}" AutomationProperties.Name="New format"
+                ToolTip.Tip="A loose file keeps its format, because its name cannot change here" ToolTip.ShowOnDisabled="True" />
+      <ComboBox ItemsSource="{Binding Bitrates}" SelectedIndex="{Binding BitrateIndex, Mode=TwoWay}"
+                IsVisible="{Binding IsMp3}" AutomationProperties.Name="Bitrate" />
+    </WrapPanel>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12" Margin="0,0,14,0">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Source, StringFormat='Now · {0}'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Before}" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Destination, StringFormat='After · {0}'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding After}" TextWrapping="Wrap" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Changes}" AutomationProperties.Name="Changes">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock Grid.Row="2" Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Stage" Content="Stage replacement" Classes="accent" IsEnabled="{Binding CanStage}" Click="OnStage" />
+      <Button Content="Cancel" MinWidth="88" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+  </Grid>
+</Window>

@@ -279,14 +279,27 @@ levels do not depend on the buckets. All channels share one outline.
 
 ### AUDIO-03 Sound conversion
 
-- [ ] Review resampling, downmix and lossy changes before staging.
-- [ ] Reopen the result and compare its header and decoded duration.
-- [ ] Test corrupt input and a missing encoder.
+- [x] Review resampling, downmix and lossy changes before staging.
+- [x] Reopen the result and compare its header and decoded duration.
+- [x] Test corrupt input and a missing encoder.
+
+**Evidence.** [SoundConversionTests](../../JediEdit.Tests/SoundConversionTests.cs) covers the presets, resampling, lengths,
+levels, unusable input and a missing encoder. `AssetAuthoringTests.ConvertedSoundIsStagedUnderItsNewNameAndSaved`
+covers staging and saving. `KeyboardAccessTests.SoundConversion_ReviewsAndReturnsTheChoice` checks the window. On
+Windows, 1,891 sampled game sounds were converted to the other format with equal lengths and no failures. The same
+build encoded synthetic tones on Ubuntu under WSL with the LAME package of the system. Without the library, MP3
+reports it and WAV still works. Sounds with more than two channels are refused. Conversion stays in memory, up to
+64 MiB. Listening to converted sounds and macOS are unverified.
+
+### AUDIO-08 Clip editing
+
+- [ ] Preview trim, edge-silence removal, fades, loop bounds and peak normalization.
+- [ ] Check exact boundaries, silence, clipping prevention, undo and cancel.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-03 | Ready | M | ASSET-05, AUDIO-19, AUDIO-14 | Convert WAV and MP3 using the approved encoder and destination presets. Show resampling, downmix and lossy changes before staging. Reopen to verify headers and decoded duration. Test corrupt input and a missing encoder. |
-| AUDIO-08 | Blocked | M | AUDIO-01, AUDIO-03 | Preview trim, edge-silence removal, fades, loop bounds and peak normalization on one clip. Use half-open sample ranges. Check exact boundaries, silence, clipping prevention, undo and cancel. |
+| AUDIO-03 | Done | M | ASSET-05, AUDIO-19, AUDIO-14 | Convert WAV and MP3 using the approved encoder and destination presets. Show resampling, downmix and lossy changes before staging. Reopen to verify headers and decoded duration. Test corrupt input and a missing encoder. |
+| AUDIO-08 | Ready | M | AUDIO-01, AUDIO-03 | Preview trim, edge-silence removal, fades, loop bounds and peak normalization on one clip. Use half-open sample ranges. Check exact boundaries, silence, clipping prevention, undo and cancel. |
 | AUDIO-09 | Blocked | M | AUDIO-03, AUDIO-07, AUDIO-08, ASSET-43 | Review destination, size, collisions and exclusions per file or folder. Stage one validated group per source. Cancel the pending group and keep prior groups. Retry failed inputs without duplicating successes. Reopen mixed outputs. |
 
 For AUDIO-08 start with an editable peak ceiling of −1 dBFS and edge silence
