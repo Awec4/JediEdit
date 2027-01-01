@@ -18,6 +18,19 @@ public sealed class PositionalTests
     }
 
     [Fact]
+    public void EventRangesMatchReopenedEffects()
+    {
+        const string source = "include hero\nUPPEREVENTS\n{\nRUN AEV_EFFECT 1 old none 90 // keep\nRUN AEV_FOOTSTEP 1 left 100\nRUN AEV_UNKNOWN 2 xyz\nRUN AEV_SOUND 2 a.wav 0 0 100\n}";
+        var fields = AnimationRange.Events(source);
+        Assert.Equal(12, fields.Count);
+        string changed = source.Remove(fields[1].Offset, 3).Insert(fields[1].Offset, "new");
+        Assert.Equal(source.Replace("old", "new"), changed);
+        var events = Services.Preview.AnimationEvents.Parse(changed, [new("RUN", 5, 2, 0, -10)], []);
+        Assert.Equal("new", Assert.Single(events).Effect);
+        Assert.Empty(Services.Preview.AnimationEvents.Parse(changed, [new("RUN", 5, 1, 0, -10)], []));
+    }
+
+    [Fact]
     public void SoundFieldsPreserveMixedTerminators()
     {
         const string source = "  hero \r\n\n f\r";

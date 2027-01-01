@@ -49,19 +49,24 @@ internal static class AnimationEvents
         }
     }
 
+    internal static IEnumerable<(FaKeyValueToken Line, bool Upper)> Records(FaDocument document)
+    {
+        foreach (var token in document.Tokens)
+        {
+            if (token is FaKeyValueToken line) yield return (line, false);
+            if (token is not FaBlockToken block) continue;
+            bool upper = block.Key.Equals("UPPEREVENTS", StringComparison.OrdinalIgnoreCase);
+            if (!upper && !block.Key.Equals("LOWEREVENTS", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var entry in block.Children.OfType<FaKeyValueToken>()) yield return (entry, upper);
+        }
+    }
+
     internal static AnimationEvent[] Parse(string text, ImmutableArray<AnimationClip> clips, List<string> warnings)
     {
         var names = clips.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
         var document = FaParser.Parse(text.TrimStart('\uFEFF'), anonymousNestedBlocks: false, commentsEndWords: true);
         var events = new List<AnimationEvent>();
-        foreach (var token in document.Tokens)
-        {
-            if (token is FaKeyValueToken line) Read(line, false);
-            if (token is not FaBlockToken block) continue;
-            bool upper = block.Key.Equals("UPPEREVENTS", StringComparison.OrdinalIgnoreCase);
-            if (!upper && !block.Key.Equals("LOWEREVENTS", StringComparison.OrdinalIgnoreCase)) continue;
-            foreach (var entry in block.Children.OfType<FaKeyValueToken>()) Read(entry, upper);
-        }
+        foreach (var (line, upper) in Records(document)) Read(line, upper);
         return [.. events];
 
         void Read(FaKeyValueToken line, bool upper)

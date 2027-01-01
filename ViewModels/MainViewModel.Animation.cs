@@ -71,6 +71,9 @@ public sealed partial class MainViewModel
             string name = EntryPaths.FileName(file.EntryPath);
             if (profile.Kind == GameKind.MB2 && name.Equals("saberauth.cfg", StringComparison.OrdinalIgnoreCase))
                 AnimationRanges = AnimationRange.Sabers(Editor.Text ?? "", profile.Assets);
+            if (name.Equals("animevents.cfg", StringComparison.OrdinalIgnoreCase) ||
+                profile.Kind == GameKind.MB2 && name.StartsWith("animevents_", StringComparison.OrdinalIgnoreCase))
+                AnimationRanges = AnimationRange.Events(Editor.Text ?? "");
             if (name.Equals("sounds.cfg", StringComparison.OrdinalIgnoreCase) ||
                 profile.Kind is GameKind.MB2 or GameKind.SWGL && name.StartsWith("sounds_", StringComparison.OrdinalIgnoreCase))
                 AnimationRanges = AnimationRange.Sounds(Editor.Text ?? "", profile.Assets);
@@ -144,6 +147,45 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
     private static AnimationRange Field(int index, string text, Match line, string label, string hint, string pattern)
         => new(index, text, label, line.Index + line.Length - line.Value.TrimStart().Length, line.Value.Trim())
             { Hint = hint, Pattern = pattern };
+
+    internal static List<AnimationRange> Events(string text)
+    {
+        string body = text.TrimStart('\uFEFF');
+        var doc = FaParser.Parse(body, anonymousNestedBlocks: false, commentsEndWords: true);
+        var result = new List<AnimationRange>();
+        foreach (var (line, upper) in AnimationEvents.Records(doc))
+        {
+            if (line.IsValueQuoted || line.IsKeyQuoted || line.KeySeparator.IndexOfAny(['\r', '\n']) >= 0) continue;
+            var parts = Regex.Matches(line.Value, @"\S+");
+            if (parts.Count < 3) continue;
+            string[] labels = parts[0].Value.ToUpperInvariant() switch
+            {
+                "AEV_EFFECT" when parts.Count == 4 => ["Frame", "Effect", "Bolt"],
+                "AEV_EFFECT" => ["Frame", "Effect", "Bolt", "Chance"],
+                "AEV_SOUND" => ["Frame", "Sound", "Low", "High", "Chance"],
+                "AEV_FOOTSTEP" => ["Frame", "Footstep", "Chance"],
+                _ => []
+            };
+            if (parts.Count != labels.Length + 1) continue;
+            int start = text.Length - body.Length + doc.OffsetOf(line) + line.Key.Length + line.KeySeparator.Length;
+            for (int i = 1; i < parts.Count; i++)
+            {
+                var part = parts[i];
+                string label = labels[i - 1];
+                string pattern = label switch
+                {
+                    "Frame" => @"\d+",
+                    "Low" or "High" => @"-?\d+",
+                    "Chance" => @"(?:\d{1,2}|100)",
+                    _ => @"[^\s""{}]+"
+                };
+                if (!Regex.IsMatch(part.Value, "^" + pattern + "$")) continue;
+                result.Add(new(result.Count, text, $"{(upper ? "Upper" : "Lower")} / {line.Key} {parts[0].Value} @{parts[1].Value} / {label}",
+                    start + part.Index, part.Value) { Pattern = pattern, Hint = label });
+            }
+        }
+        return result;
+    }
 
     internal static List<AnimationRange> Maps(string text, GameProfile profile, IEnumerable<EntryRowViewModel> rows)
     {
