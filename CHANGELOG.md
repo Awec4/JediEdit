@@ -15,6 +15,8 @@ All notable changes to JediEdit are documented here.
   matching/changed/added fields, and **Show similar entries** in the row menu (best matches first,
   at least 70%, up to 20; Esc returns to the previous list). These suggestions never change which
   file wins or what gets saved.
+- **Sound references…** in the Assets window lists where documents name a sound, the copy that
+  plays, missing and ambiguous names, and sounds with no known use. **Go to use** opens the exact place.
 - **Find unused assets** flags files with no detected incoming references (JE4026).
   Incomplete scans report skipped inputs. Review candidates for runtime uses before deleting.
 - **Settings → Defaults** lets you adjust text limits for the desktop app, CLI and MCP

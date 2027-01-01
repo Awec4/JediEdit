@@ -99,6 +99,9 @@ and press **Enter**. Use **Space** on **0 references only** or **Include player
 models** to change the results. Screen readers announce zero references as
 information alongside the file's current status.
 
+In **Sound references…**, choose what to show, then Tab through the filter to the list.
+Press **Enter** on a use to open it in its document. **Esc** returns to the asset browser.
+
 Use **Enter** on **Full rescan** to bypass cached inputs. In **Scan coverage…**,
 Tab to **Import access log…**, **Observed loads**, **Clear log** or
 **Disconnected chains** and press **Enter**. Review paths and evidence with

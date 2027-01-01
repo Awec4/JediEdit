@@ -228,6 +228,32 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Selects one literal found by the asset browser, unless its document changed since.</summary>
+    private async Task OpenLiteralAsync(LiteralOccurrence hit)
+    {
+        var file = hit.File;
+        var row = _allRows.FirstOrDefault(r => r.Entry.File == file && r.Entry.BlockIndex == hit.BlockIndex)
+            ?? _allRows.FirstOrDefault(r => r.Entry.File == file);
+        if (row == null || !hit.IsCurrent)
+        {
+            ShowTransientStatus("The reference is no longer available. Search again.");
+            return;
+        }
+        if (!await OpenEntryAsync(row) || SelectedRow != row) return;
+        if (!hit.IsCurrent)
+        {
+            ShowTransientStatus("The reference is no longer available. Search again.");
+            return;
+        }
+        SetRawSelection(hit.Start, hit.Length);
+        Editor.NotifySelected();
+        var candidate = ReferenceField(file, new(hit.BlockIndex, "", new(hit.Kind, hit.Spelling),
+            hit.Start, hit.Length, hit.Revision));
+        if (candidate != null) Form!.SelectedTab = candidate.Tab;
+        Announce($"Reference to {hit.GamePath}, {row.DisplayName}");
+        ReferenceNavigationRequested?.Invoke(false, candidate?.Field);
+    }
+
     public async Task BackToReferencesAsync()
     {
         if (_moving || !FollowingReferences || _origin is not { } origin || !CanLeaveReferenceField()) return;

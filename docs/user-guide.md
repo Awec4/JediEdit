@@ -939,6 +939,23 @@ intact. A change too large for history prompts before clearing that source's
 history. **Revert source…** and a successful save clear its history too. A failed
 save leaves it available. Keep replacement files unchanged until saving.
 
+### Sound references
+
+Choose **Sound references…** to see where loaded documents name a sound and which copy
+plays. With a sound selected, the window starts with its uses. Otherwise it lists every use.
+Filter by sound, document or source.
+
+- **Found** resolves to one copy. **Overrides copies** means that other sources also have it.
+- **Missing** has no file in the profile. **Ambiguous** means that several members of one
+  PK3 share the path of the sound or the document.
+- **No known use** lists sounds that no loaded document names directly. Scripts, maps and
+  game code can still play them, so check further before deleting any.
+- **Not checked** lists unreadable or unsupported files and names that are not literal
+  paths, such as sound sets.
+
+Choose **Go to use** or press **Enter** to close the browser and select that name in its
+document. Save or revert staged asset changes first. The search itself changes nothing.
+
 ### Organizing a PK3
 
 Select a row from the archive you want to change. These actions apply to

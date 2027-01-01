@@ -10,9 +10,15 @@ namespace JediEdit.Services;
 
 internal sealed record LiteralOccurrence(GameFile File, AssetIdentity Source, int Revision, int Start, int Length,
     string Spelling, string Kind, string GamePath, AssetMember? Winner, IReadOnlyList<AssetMember> Alternatives,
-    bool AmbiguousSource, SkinInput? Skin = null);
+    bool AmbiguousSource, SkinInput? Skin = null, int BlockIndex = -1)
+{
+    /// <summary>Whether the recorded range still holds the scanned name.</summary>
+    internal bool IsCurrent => File.Revision == Revision && File.CurrentText is var text &&
+        Start >= 0 && Start <= text.Length - Length && text.AsSpan(Start, Length).SequenceEqual(Spelling);
+}
 
-internal sealed record ReferenceGap(AssetIdentity Source, string GamePath, string Reason, int? Start = null);
+internal sealed record ReferenceGap(AssetIdentity Source, string GamePath, string Reason, int? Start = null,
+    string? Kind = null, string? Name = null);
 
 internal sealed record LiteralScan(IReadOnlyList<LiteralOccurrence> Occurrences, IReadOnlyList<ReferenceGap> Gaps);
 
@@ -31,7 +37,8 @@ public sealed partial class ReferenceIndex
         {
             token.ThrowIfCancellationRequested();
             var id = new AssetIdentity(file.SourcePk3Path ?? file.LoosePath ?? file.EntryPath, file.ArchiveIndex);
-            void Gap(string reason, int? start = null) => gaps.Add(new(id, file.EntryPath, reason, start));
+            void Gap(string reason, FoundReference? hit = null) => gaps.Add(new(id, file.EntryPath, reason,
+                hit?.Start, hit?.Reference.Kind, hit?.Reference.Name));
             if (file.IsUnavailable || !file.IsTextContent)
             {
                 Gap(file.UnavailableReason ?? "Unreadable or binary input.");
@@ -58,7 +65,7 @@ public sealed partial class ReferenceIndex
                 {
                     if (profile.Shaders.ResolveReference(spelling) != null)
                     {
-                        Gap("Material name resolves indirectly.", hit.Start);
+                        Gap("Material name resolves indirectly.", hit);
                         continue;
                     }
                     kind = "image";
@@ -70,16 +77,16 @@ public sealed partial class ReferenceIndex
                     hit.Start < 0 || hit.Start > text.Length - hit.Length ||
                     !text.AsSpan(hit.Start, hit.Length).SequenceEqual(spelling))
                 {
-                    Gap("Dynamic, derived or unlocated name.", hit.Start);
+                    Gap("Dynamic, derived or unlocated name.", hit);
                     continue;
                 }
 
                 var source = AssetReferences.FindSource(profile, new(kind, spelling), resolver, images);
                 var matches = AssetMember.MatchingMembers(profile, paths, source);
-                if (matches.Count == 0) Gap("No readable winner for " + spelling, hit.Start);
+                if (matches.Count == 0) Gap("No readable winner for " + spelling, hit);
                 found.Add(new(file, id, revision, hit.Start, hit.Length, spelling, kind,
                     source?.EntryName.Replace('\\', '/') ?? path, matches.LastOrDefault(),
-                    matches.SkipLast(1).ToArray(), ambiguous));
+                    matches.SkipLast(1).ToArray(), ambiguous, BlockIndex: hit.BlockIndex));
             }
         }
         return new(found, gaps);
@@ -90,10 +97,7 @@ public sealed partial class ReferenceIndex
         ILookup<string, AssetMember>? paths = null)
     {
         if (hit.Winner == null || hit.Alternatives.Count != 0 || hit.AmbiguousSource ||
-            (hit.Skin == null && !profile.Files.Contains(hit.File)) || hit.File.Revision != hit.Revision) return false;
-        var text = hit.File.CurrentText;
-        if (hit.Start < 0 || hit.Start > text.Length - hit.Length ||
-            !text.AsSpan(hit.Start, hit.Length).SequenceEqual(hit.Spelling)) return false;
+            (hit.Skin == null && !profile.Files.Contains(hit.File)) || !hit.IsCurrent) return false;
         try
         {
             hit.File.SourceStamp?.Verify(hit.Source.Source);

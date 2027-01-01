@@ -197,6 +197,17 @@ public sealed partial class AssetBrowserDialog : Window
             await TryEditAsync(() => Browser.ApplyReferences(review));
     }
 
+    private async void OnSounds(object? sender, RoutedEventArgs e)
+    {
+        SoundReferencesViewModel? sounds = null;
+        await RunAsync("Checking sound references…", async token => sounds = await Browser.FindSoundsAsync(token));
+        if (sounds == null ||
+            await new SoundReferencesDialog { DataContext = sounds }.ShowDialog<SoundItem?>(this) is not { Hit: { } hit }) return;
+        // Leaving the browser would discard staged changes.
+        if (Browser.HasChanges) Browser.Status = "Save or revert staged changes first.";
+        else Close(new AssetTarget(AssetEditorKind.Text, "Opens in the main window.", hit.File) { Occurrence = hit });
+    }
+
     private async void OnUndoReferences(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.UndoReferences);
 
     private async void OnDelete(object? sender, RoutedEventArgs e)

@@ -77,6 +77,11 @@ public sealed partial class MainViewModel
     /// <summary>Shows what the asset browser was asked to open. It selects exactly that file, even a shadowed copy.</summary>
     public async Task OpenAssetAsync(AssetTarget target)
     {
+        if (target.Occurrence is { } occurrence)
+        {
+            await OpenLiteralAsync(occurrence);
+            return;
+        }
         if (target.File is { } file)
         {
             // A file with several definitions keeps the one already selected.

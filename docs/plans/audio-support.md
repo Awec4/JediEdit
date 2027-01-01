@@ -11,8 +11,8 @@ does not guarantee that the full recording decodes or plays in the game.
 
 ## Delivery order
 
-1. Run AUDIO-17, AUDIO-18 and AUDIO-19 independently. A library may pass
-   one trial and fail another. Record a decision per capability. Keep
+1. All three backend trials have passed. ASSET-11 and AUDIO-14 can start
+   independently. Keep
    ASSET-11 playback independent of the AUDIO-14 analysis API.
 2. After playback, prioritize field audition, comparison and sets. Timed
    effects use MV-38 and the same player. Reference work starts with
@@ -34,16 +34,16 @@ conversion available without the plugin, a model download or a Python runtime.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-17 | Ready | M | — | Verify device playback, licensing and native deployment on Windows and Linux. |
-| AUDIO-18 | Ready | S | — | Compare bounded WAV and MP3 decoding without audio hardware. |
-| AUDIO-19 | Ready | S | ASSET-05 | Test an encoder for destination presets, distribution terms and failure isolation. |
+| AUDIO-17 | Done | M | — | Verify device playback, licensing and native deployment on Windows and Linux. |
+| AUDIO-18 | Done | S | — | Compare bounded WAV and MP3 decoding without audio hardware. |
+| AUDIO-19 | Done | S | ASSET-05 | Test an encoder for destination presets, distribution terms and failure isolation. |
 
 Use temporary harnesses and synthetic speech-free clips. Record pinned versions,
 transitive and native dependencies, license and redistribution requirements,
 OS, architecture, results and untested cases. Record a go/no-go per trial.
 A negative result keeps the consumer blocked until an alternative passes.
 Add the chosen library and native components to the
-[notices](../../THIRD-PARTY-NOTICES.md) before promoting integration.
+[notices](../../THIRD-PARTY-NOTICES.md) in the first task that ships them.
 
 ### AUDIO-17 Playback trial
 
@@ -53,6 +53,34 @@ on Windows and Linux. Disconnect output and start with no device. A crash,
 missing runtime or failure to release a device rules out that configuration.
 Record actual listening separately. Do not require hardware for automated tests.
 
+**Decision: go** with SoundFlow 1.4.2 (MIT, .NET 8 build, no managed dependencies) with its
+bundled miniaudio library. Windows 10 x64 used a framework-dependent publish. Ubuntu 26.04
+x64 under WSL 2 used a self-contained publish and its PulseAudio server.
+Output was muted except in the Windows listening and device loss checks.
+
+- [x] WAV, CBR and VBR MP3 start only on request, run at real-time speed and stop.
+  First audio followed 240–300 ms after opening the device, including a 200 ms wait.
+- [x] 300 rapid source switches and 30 engine and device cycles finish without a crash
+  or growth in open handles on both systems.
+- [x] Linux without a server or sound card throws `InvalidOperationException` when the
+  device opens. The process continues to a normal exit.
+- [x] Linux losing its server during playback stops the callbacks. Player, device and
+  engine still release within 20 ms.
+- [x] Listening on Windows: WAV and MP3 were clean. Twelve quick switches never overlapped and ended silent.
+- [x] Windows with every output disabled lists no devices and throws `InvalidOperationException`
+  when one is opened. The process continues.
+- [x] Windows losing its only output during playback goes silent and stops the callbacks, detected within
+  0.6 s. Player, device and engine release within 2 ms each. Playing works once an output is back.
+
+Listening on a Linux desktop with real hardware is unverified. So is whether sound moves to another
+output when one of several disappears on Windows. An earlier run did not record the device change.
+
+ASSET-11 must allow for two defects, seen on both systems. After a loss the device still reports running and
+the player `Playing`, so detect it from callbacks that stop arriving. `ActiveBackend` names
+the wrong backend (`Null` for WASAPI and `Oss` for PulseAudio), so never show or test it.
+The package carries natives for other systems. Publish with a runtime identifier to ship one.
+macOS, ARM and other Linux distributions are untested.
+
 ### AUDIO-18 Decoder trial
 
 Feed known samples, variable-bitrate MP3, truncated frames and an oversized
@@ -60,6 +88,29 @@ declared duration into a device-free stream reader. Measure peak memory at
 two durations with the same buffer size. Require bounded streaming, stable
 sample count and levels, cancellation and no device initialization. Record
 any delay or padding correction before selecting a decoder.
+
+**Decision: go** with SoundFlow 1.4.2's `MiniAudioCodecFactory`, which needs no audio engine.
+Tested on the AUDIO-17 systems with 30 and 300 second 1 kHz tones in 8,192-sample blocks.
+
+| Check | miniaudio through SoundFlow | NLayer 3.1.1 (MIT, managed) |
+| --- | --- | --- |
+| Sample count, CBR, VBR and WAV | Exact | Exact |
+| First audible sample | No offset | No offset |
+| Peak memory at 30 and 300 s, Windows | 29 and 30 MB | 31 and 37 MB |
+| Retained at 300 and 1,800 s | Not measured separately | 1.1 and 6.0 MB, a frame index |
+| 300 s stereo MP3, Windows | 1.0 s, with resampling | 2.7 s |
+| Truncated MP3 | Ends at the cut | Ends at the cut |
+| 3,000 damaged bytes inside 30 s | Resumes, 29.1 s decoded | Stops silently at 11.5 s |
+| Garbage or empty input | Exception | Exception |
+| Stream without seeking | **Access violation ends the process** | Exception |
+
+No audio device library was loaded while decoding. Blocks can be canceled between reads.
+LAME delay and padding are already removed when the file has an encoder tag. AUDIO-14 must
+
+- buffer archive members into a seekable stream within the existing size limits
+- pass the source rate and channels, or the decoder resamples to 48,000 Hz stereo
+- record read errors in the stream itself, since the decoder reports them as a normal end
+- count decoded samples. A false header gave 7,913 s for a 30 s MP3 and a negative WAV length.
 
 ### AUDIO-19 Encoder trial
 
@@ -69,11 +120,30 @@ interrupted write in a temporary directory. Reopen independently and record
 duration error, headers and deployment terms. No tool or package is selected
 until these checks pass.
 
+**Decision: go** for MP3 with NAudio.Lame 2.1.0 (MIT), which needs NAudio.Core (MIT) and
+LAME (LGPL). Windows used the bundled LAME 3.100 and Ubuntu 26.04 its own LAME 3.101.
+
+- [x] Mono and stereo, and 11,025, 22,050 and 48,000 Hz input resampled to 44,100 Hz, have no
+  duration error over 5 s. NLayer and miniaudio both reopen them with the expected header.
+- [x] Six channels are rejected. Empty input gives an 834-byte file, so reject it beforehand.
+- [x] A write that fails partway surfaces `IOException`, leaves no destination file when
+  written to a temporary file, and does not affect the next encode.
+- [x] A missing library surfaces `DllNotFoundException`.
+- [x] PCM WAV at 22,050 Hz in mono and stereo reopens at the exact length. It needs only a
+  44-byte header and no package.
+
+AUDIO-03 must handle the following. 128 kbps CBR lowers the level by 0.43 dB and 192 kbps by
+0.25 dB. VBR quality 2 and 320 kbps keep it. Setting `Scale` to 1/0.95 corrects 128 kbps.
+On Linux the wrapper looks for a Windows file name. Resolve it to `libmp3lame.so.0` for the
+embedded `LameDLLWrap` assembly and show a missing encoder when that is not installed. Ship the
+LAME license and source offer on Windows. WAV output still needs a resampler. 32-bit Windows,
+macOS and partial PCM frames are untested.
+
 ## ASSET-11 Inspector playback
 
 | Task | Status | Size | Requires |
 | --- | --- | --- | --- |
-| ASSET-11 | Blocked | M | AUDIO-17 |
+| ASSET-11 | Ready | M | AUDIO-17 |
 
 Use the verified playback configuration. If playback needs a separate decoder,
 reuse the chosen stream reader and record that dependency before promotion.
@@ -100,9 +170,19 @@ First usable version
 | AUDIO-04 | Blocked | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Blocked | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
-| AUDIO-14 | Blocked | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
+| AUDIO-14 | Ready | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
 | AUDIO-16 | Blocked | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
+
+### AUDIO-14 Sample stream
+
+Use the decoder chosen in [AUDIO-18](#audio-18-decoder-trial) and its four conditions. Add the
+package and its [notices](../../THIRD-PARTY-NOTICES.md) with this task. Playback is excluded.
+
+- [ ] Stream PCM blocks with the source rate, channels and decoded sample count.
+- [ ] Accumulate peak and RMS in the same pass.
+- [ ] Test silence, known samples, variable bitrate, corruption, a failing source,
+  cancellation and a system with no audio device.
 
 Use existing staged rename review for AUDIO-05. Keep reference updates
 optional and route them through ASSET-12. A numbering gap alone cannot prove
@@ -144,8 +224,8 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-06 | Ready | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
-| AUDIO-20 | Blocked | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
+| AUDIO-06 | Done | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
+| AUDIO-20 | Ready | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
 | AUDIO-07 | Blocked | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
 
 ### AUDIO-06 Sound references
@@ -155,6 +235,28 @@ Use the ASSET-42 literal ranges and coverage gaps shared with ASSET-12. Read-onl
 sources and unresolved dynamic names. Never infer safe deletion from zero
 matches. ASSET-12 confirms each occurrence and applies accepted document
 changes as unsaved text. AUDIO-20 owns export.
+
+- [x] **Assets… → Sound references…** lists the uses of the selected sound, or every literal
+  sound name with the copy that it plays.
+- [x] Missing, overridden and ambiguous uses are labeled. Sounds without a known use and
+  skipped inputs or names have separate views, and partial coverage is always stated.
+- [x] **Go to use** selects the exact range in the document and refuses a changed revision.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Sounds.cs) covers repeated
+names, a losing copy, partial scans, filtering, cancellation, unchanged bytes and stale jumps.
+`KeyboardAccessTests.Assets_GoToSoundUseByKeyboard` checks the window. Sound set names, ICARUS scripts
+and maps are outside the literal scan. UI verification was headless.
+The full suite passed 2,737 tests with game files, split into three parallel groups. An earlier
+split run had two failures outside this change, in `DiagnosticLocation_HiddenField_EnterJumpsToRawOccurrence`
+and `ChangingRendererDuringWatchedReloadKeepsNewAnimationAndRenderer`. Both passed four isolated repeats.
+
+### AUDIO-20 Sound bundle
+
+Build on the AUDIO-06 results and the existing [package bundle](../../Services/PackageBundle.cs).
+
+- [ ] Export selected sounds with the documents that name them and their source identities.
+- [ ] List unresolved names beside the bundle.
+- [ ] Reopen it and compare every selected member.
 
 ## Voice packs and contextual previews
 

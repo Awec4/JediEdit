@@ -356,6 +356,9 @@ records individual decoded ranges, source member identities, revisions and
 ambiguous copies. Consumers call `CanPropose` to recheck spelling, revision,
 source and winner. Coverage gaps include dynamic and unsupported inputs.
 An empty result cannot establish safe deletion.
+`SoundReferencesViewModel` groups the sound literals of one scan by their winner and adds sounds
+without a use. A jump returns an `AssetTarget` with the occurrence, and `MainViewModel` checks
+`LiteralOccurrence.IsCurrent` before and after opening the document.
 
 The browser checks the staged rename, same-source document identities and
 every selected occurrence again before applying a batch. Detached copies

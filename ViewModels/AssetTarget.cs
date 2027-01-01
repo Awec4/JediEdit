@@ -14,6 +14,9 @@ public enum AssetEditorKind { Inspector, Text, Model, Blocked }
 /// means that the main window could show it, but not in the current state.</summary>
 public sealed record AssetTarget(AssetEditorKind Kind, string Reason, GameFile? File = null, string? ModelPath = null)
 {
+    /// <summary>The literal to select in <see cref="File"/>, or null to open the file as a whole.</summary>
+    internal LiteralOccurrence? Occurrence { get; init; }
+
     /// <summary>Reads models completely, so call it on a worker.</summary>
     /// <param name="file">The loaded text of exactly this member, or null if the editor has none.</param>
     /// <param name="fileHasRow">Whether the main window has a row that can open <paramref name="file"/>.</param>

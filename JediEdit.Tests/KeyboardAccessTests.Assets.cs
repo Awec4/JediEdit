@@ -174,6 +174,29 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task Assets_GoToSoundUseByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("a.pk3", ("sound/on.wav", []),
+            ("a.sab", "one\n{\n}\ntwo\n{\n soundOn sound/on.wav\n}\n"u8.ToArray()))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "sound/on.wav");
+        PressButton(dialog, "Sound references…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        var sounds = Assert.IsType<SoundReferencesDialog>(dialog.OwnedWindows[0]);
+        var list = Find<ListBox>(sounds, l => l.Name == "Uses");
+        Assert.Single(list.Items);
+        Assert.False(Find<Button>(sounds, b => Equals(b.Content, "Go to use")).IsEnabled);
+        list.SelectedIndex = 0;
+        PressButton(sounds, "Go to use");
+        await closed;
+        await Until(() => vm.SelectedRow?.Entry.BlockIndex == 1);
+        await Until(() => vm.SelectedRawLength == "sound/on.wav".Length);
+        Assert.False(vm.SelectedRow!.Entry.File.HasPendingEdits);
+        window.Close();
+    });
+
+    [Fact]
     public Task Assets_ReviewReferencesAndUndoByKeyboard() => Run(async () =>
     {
         var (vm, window) = Open();
