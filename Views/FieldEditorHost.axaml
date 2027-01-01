@@ -87,7 +87,7 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:RefFieldViewModel}">
       <views:FilterableDropdown Text="{Binding Value, Mode=TwoWay}" CategorySource="{Binding CategorySource}"
-                                OpenedNames="{Binding Suggestions}" FolderNames="{Binding FolderChoices.Names}"
+                                OpenedNames="{Binding Suggestions}" FolderNames="{Binding FolderChoices.Names}" Targets="{Binding Targets}"
                                 AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding AccessibleHelp}" />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:BoolFieldViewModel}">

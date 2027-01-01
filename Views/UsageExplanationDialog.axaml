@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JediEdit.Views.UsageExplanationDialog" x:DataType="x:String"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
+        Width="800" Height="480" MinWidth="360" MinHeight="240">
+  <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="12">
+    <TextBox Text="{Binding ., Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+             AutomationProperties.Name="Usage explanation" />
+    <Button Grid.Row="1" Name="Dismiss" Content="Close" HorizontalAlignment="Right" IsCancel="True" />
+  </Grid>
+</Window>

@@ -2,11 +2,51 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-ASSET-01 to ASSET-05 are done. ASSET-09 is small and independent. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
+The asset browser supports staged history, rename review, vertex positions, image inspection and scan explanations. Export and replacement must keep working for unknown binaries. See the [menu plan](menu-hud-editor.md) for game UI files.
 
 Task details were checked on 28 December 2026 by reading the code at `fee6d51` and
 OpenJK's public multiplayer source. Loader rules are OpenJK's. MBII and SWGL may differ and
-were not checked. Only the steps marked done have been implemented.
+were not checked. The task tables include subsequent implementation and verification.
+
+Windows 10 x64 Debug runs at `c40081c-dirty` passed all 236 tests selected
+by `./tools/test.ps1 Asset` and all 2,670 tests in `./tools/test.ps1 -Full`
+with no skips. The [verification ledger](../verification.md)
+records the synthetic and headless checks. Live screen-reader and in-game
+verification were outside these tests.
+
+After ASSET-07, ASSET-12, ASSET-14, ASSET-20, ASSET-25, ASSET-27,
+ASSET-28 and ASSET-33, `./tools/test.ps1 -Full` passed 2,683 tests on
+Windows 10 x64 Debug at `c40081c-dirty` with no failures or skips.
+[Keyboard checks](../../JediEdit.Tests/KeyboardAccessTests.Assets.cs)
+cover middle-target completion, reference review and text undo, and
+position staging and asset undo. [Scan checks](../../JediEdit.Tests/KeyboardAccessTests.cs)
+open and read the usage report. These checks used headless Avalonia.
+
+For ASSET-15, ASSET-21, ASSET-34, ASSET-44, ASSET-57 and ASSET-58,
+`./tools/test.ps1 Asset` passed 261 tests. The subsequent
+`./tools/test.ps1 -Full` passed all 2,695 tests on Windows 10 x64 Debug
+at `c40081c-dirty`, with the corpus enabled and no failures or skips.
+Headless checks covered vertex attribute controls, heat-map selection
+and scan comparison navigation. Native file pickers, live screen readers
+and in-game appearance remain unverified.
+
+For ASSET-22, ASSET-23, ASSET-24, ASSET-29 and ASSET-35, the final
+`./tools/test.ps1 -Full` passed 2,706 tests on Windows 10 x64 Debug at
+`c40081c-dirty` with the corpus enabled, no failures and no skips.
+[Verification records](../verification.md) cover synthetic assets and
+headless Avalonia. The built CLI also printed statistics help and returned
+parseable JSON with exit 2 for an invalid minimum. Native file pickers,
+live screen readers and in-game behavior were outside these checks.
+
+### Asset review regression checks
+
+On 1 January 2027, `./tools/test.ps1 -Full` passed all 2,719 tests with
+the corpus enabled and no skips on Windows 10 x64 Debug at `c40081c-dirty`.
+Synthetic inputs covered legacy GLM padding, bolt protection, BSP checksums,
+truncated entities, log and cache limits and saved percentile consistency.
+Headless Avalonia checks activated coverage actions with temporary files,
+stepped preview frames and canceled a discard prompt. Native file pickers,
+live screen readers and in-game rendering were outside this run.
 
 ## Editing every asset
 
@@ -15,7 +55,7 @@ were not checked. Only the steps marked done have been implemented.
 | ASSET-01 | Done | M | — | Open a member from the asset browser in the form, the 3D preview or the inspector. Unsupported, corrupt and ambiguous members still reach the inspector. See [details](#asset-01-open-in-the-right-editor). |
 | ASSET-02 | Done | M | SAVE-01 to SAVE-05 | Review staged operations and unsaved text by source, with output path, conflicts and projected winners. Test 100 changes with identical basenames. See [details](#asset-02-change-review). |
 | ASSET-03 | Done | M | SAVE-01 to SAVE-05 | Stage model edits in the asset browser. A staged rename, a model edit and unsaved text can be reviewed, canceled, retried and reopened without touching another member. See [details](#asset-03-staged-model-edits). |
-| ASSET-12 | Blocked | M | ASSET-02, EDIT-13, ASSET-42, AUD-06 | Confirm each literal rename against a staged destination. Apply accepted references to unsaved text after rechecking all ranges. Show partial coverage and reject stale edits as a group. |
+| ASSET-12 | Done | M | ASSET-02, EDIT-13, ASSET-42, AUD-06 | Confirm each literal rename against a staged destination. Apply accepted references to unsaved text after rechecking all ranges. Show partial coverage and reject stale edits as a group. |
 
 The goal is to find and replace any loose or PK3 member, then offer native
 editing where the format is understood. A compiled asset may need rebuilding
@@ -56,10 +96,10 @@ for CLI and MCP packaging.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ASSET-13 | Done | M | [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Export an editable, skinned GLB from the selected GLM and skin. Use decoded vertices, UVs, normals, triangle winding, joint weights, hierarchy and inverse bind matrices. Embed resolved textures and list omitted surfaces or unsupported shader stages. Reopen a synthetic export independently and compare its bind pose and a posed vertex with JediEdit, including a hidden helmet and a mirrored axis. |
-| ASSET-14 | Blocked | M | ASSET-03, MV-50, MV-46, ASSET-43 | Stage selected position changes on one LOD. Move a beard root, check two poses and undo to exact bytes. Preserve bolt surfaces, topology and all other levels. |
-| ASSET-57 | Blocked | M | ASSET-14 | Adjust normals and UVs by vertex index. Correct a forehead seam without moving its twin. Reopen and verify untouched regions and tangent orientation. |
-| ASSET-58 | Blocked | M | ASSET-14, MV-47 | Adjust existing bone weights. Check normalized packed weights, a shoulder following its arm and undo. Refuse an unrepresentable palette. |
-| ASSET-15 | Blocked | M | ASSET-03, ASSET-14, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Rebuild a player PK3 from reviewed staged edits through the existing asset save workflow. Validate the generated GLM, write a fresh temporary archive, reopen it and verify the intended member and all unchanged payloads before publishing atomically to a new path. Test duplicate names, a changed source, invalid offsets, cancellation and retry. Preserve the original and pending edits on failure. |
+| ASSET-14 | Done | M | ASSET-03, MV-50, MV-46, ASSET-43 | Stage selected position changes on one LOD. Move a beard root, check two poses and undo to exact bytes. Preserve bolt surfaces, topology and all other levels. |
+| ASSET-57 | Done | M | ASSET-14 | Adjust normals and UVs by vertex index. Correct a forehead seam without moving its twin. Reopen and verify untouched regions and tangent orientation. |
+| ASSET-58 | Done | M | ASSET-14, MV-47 | Adjust existing bone weights. Check normalized packed weights, a shoulder following its arm and undo. Refuse an unrepresentable palette. |
+| ASSET-15 | Done | M | ASSET-03, ASSET-14, [MV-50](model-viewer-enhancements.md#model-validation-and-revision-comparison) | Rebuild a player PK3 from reviewed staged edits through the existing asset save workflow. Validate the generated GLM, write a fresh temporary archive, reopen it and verify the intended member and all unchanged payloads before publishing atomically to a new path. Test duplicate names, a changed source, invalid offsets, cancellation and retry. Preserve the original and pending edits on failure. |
 
 Use the same decoded model and staged revision for preview, export and save.
 Keep binary layout knowledge in the model reader and writer so each workflow
@@ -67,12 +107,48 @@ can run without a separate script, interpreter environment or temporary build.
 For ASSET-13, document units, axis conversion and treatment of attachment
 points. Confirm replacements and write GLBs atomically.
 
+#### ASSET-14 Vertex positions
+
 Pick by surface and vertex index in the active LOD. Shared positions at UV
 seams remain independent unless explicitly multi-selected. Never propagate an
 edit across LODs. Check the other levels unchanged and warn about discontinuity.
-Keep topology and import outside this workflow. ASSET-15 can rebuild position
-edits first. Reuse its archive checks for UV and weight edits as each ships.
+Keep topology and import outside this workflow. ASSET-15 verifies the same
+archive path for position, normal, UV and weight edits.
 Offer the verified output to MV-51 when available without switching profiles.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+A synthetic two-level GLM checks the entire staged payload against a single position patch and
+samples two animated poses. Tests cover coincident indices, explicit multi-selection, protected
+bolts, reset and exact history undo. The rejection check identifies the
+fixture's `*r_hand` bolt and verifies unchanged bytes.
+
+#### ASSET-15 Verified player archive
+
+Verify the published member and every unchanged payload using the checks in the player
+model authoring table. Keep staged changes available for retry on failure.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.ModelEdits.cs)
+A staged GLM and all other members are compared by exact path, size and SHA-256 after reopening
+the temporary PK3. Tests cover a changed payload, duplicate paths, a broken second level,
+source changes, cancellation, retry and a byte-preserving rename of a padded GLM.
+
+#### ASSET-57 Normals and UVs
+
+Use the ASSET-14 surface and vertex selection. Check a split seam and tangent orientation
+after reopening.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.ModelEdits.cs)
+A synthetic forehead seam checks the saved and reopened normal and UV, identical bytes
+elsewhere, the coincident twin and tangent handedness.
+
+#### ASSET-58 Bone weights
+
+Reuse the ASSET-14 level selection and MV-47 weight display. Verify packed weight
+normalization, animation and undo.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.ModelEdits.cs)
+The shoulder test reopens packed weights of 767 and 256 units, checks motion and heat-map
+selection, rejects missing palette entries and zero totals, and undoes to the original bytes.
 
 ### ASSET-01 Open in the right editor
 
@@ -124,7 +200,8 @@ other name may not.
 - [x] Test 100 changes with the same basename in different folders, two sources with the same
   file name, a removed winner, an output that loses, cancellation and retry.
 
-Excluded: rewriting references (ASSET-12). The review keeps the notice that references are not changed.
+ASSET-12 handles reference edits separately. Save review identifies accepted text edits
+and reminds the user to check any remaining references.
 
 **Evidence.** `AssetBrowserViewModel.Review`, `AssetReviewDialog` and `AssetReviewTests`. The source counts as
 loaded in the projection. When it wins, the row also names the winner without it. Archive-path, disk-change,
@@ -166,11 +243,11 @@ when a skeleton is available (the bind pose otherwise) and has no pose choice.
 | --- | --- | --- | --- | --- |
 | ASSET-04 | Done | M | — | Suggest assets from the whole game folder, not only from opened files. Compare both modes for the same assets. See [details](#asset-04-game-folder-suggestions). |
 | ASSET-05 | Done | M | — | Flag images and sounds that the game's loader would reject, without blocking export. See [details](#asset-05-image-and-sound-checks). |
-| ASSET-06 | Ready | M | EDIT-10 | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
-| ASSET-07 | Blocked | M | ASSET-41 | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
-| ASSET-08 | Ready | S | — | Show images in the inspector. Verify each format, a staged replacement and unsupported input. See [details](#asset-08-image-view). |
-| ASSET-09 | Ready | S | — | Page backwards in the inspector without restarting decompression each time. See [details](#asset-09-inspector-page-cache). |
-| ASSET-10 | Ready | M | AUD-09 | Explain which duplicate wins and why, and jump to it. Test equal basenames and duplicates inside one archive. See [details](#asset-10-duplicate-review). |
+| ASSET-06 | Done | M | EDIT-10 | Show the teams and classes a map uses, for both team formats. See [details](#asset-06-files-used-by-a-map). |
+| ASSET-07 | Done | M | ASSET-41 | Suggest map entity names for `.siege` targets. Test `.ent` precedence, the BSP fallback, duplicates and a missing map. See [details](#asset-07-map-entity-picker). |
+| ASSET-08 | Done | S | — | Show images in the inspector. Verify each format, a staged replacement and unsupported input. See [details](#asset-08-image-view). |
+| ASSET-09 | Done | S | — | Page backwards in the inspector without restarting decompression each time. See [details](#asset-09-inspector-page-cache). |
+| ASSET-10 | Done | M | AUD-09 | Explain which duplicate wins and why, and jump to it. Test equal basenames and duplicates inside one archive. See [details](#asset-10-duplicate-review). |
 
 The [audio plan](audio-support.md#asset-11-inspector-playback) owns ASSET-11, split from ASSET-08.
 
@@ -352,17 +429,17 @@ checks so the tests run without an installed game.
 
 | Task | Status | Size | Requires | Deliverable |
 | --- | --- | --- | --- | --- |
-| ASSET-32 | Ready | M | ASSET-16 | Scan resilience and coverage reporting |
-| ASSET-33 | Blocked | M | ASSET-32 | Reference provenance and exclusion explanations |
-| ASSET-34 | Blocked | M | ASSET-33 | CSV and JSON export and scan comparison |
-| ASSET-35 | Blocked | L | ASSET-34 | Configurable game source and binary scanning |
-| ASSET-36 | Blocked | M | ASSET-35 | Custom profile-specific exclusion rules |
-| ASSET-37 | Blocked | L | ASSET-36 | Incremental scanning and caching |
-| ASSET-38 | Blocked | L | ASSET-37 | Runtime usage verification and unused dependency chains |
+| ASSET-32 | Done | M | ASSET-16 | Scan resilience and coverage reporting |
+| ASSET-33 | Done | M | ASSET-32 | Reference provenance and exclusion explanations |
+| ASSET-34 | Done | M | ASSET-33 | CSV and JSON export and scan comparison |
+| ASSET-35 | Done | L | ASSET-34 | Configurable game source and binary scanning |
+| ASSET-36 | Done | M | ASSET-35 | Custom profile-specific exclusion rules |
+| ASSET-37 | Done | L | ASSET-36 | Incremental scanning and caching |
+| ASSET-38 | Done | L | ASSET-37 | Runtime usage verification and unused dependency chains |
 
 #### ASSET-32 Scan resilience and coverage reporting
 
-- [ ] Show progress by archive and file. Report scanned, skipped and failed
+- [x] Show progress by archive and file. Report scanned, skipped and failed
   inputs, including loose modules, with paths, reasons and retry actions.
   Stream large inputs where the format permits.
 - [x] Continue past recoverable read failures. Show the skipped count and warn
@@ -371,62 +448,101 @@ checks so the tests run without an installed game.
   inputs, missing sources, changed archives, retry and cancellation.
   [Unreadable member tests](../../JediEdit.Tests/UnreadableMemberTests.cs)
   cover a profile member with a damaged checksum.
-- [ ] Test a change during an active read and cancellation after progress.
+- [x] Test a change during an active read and cancellation after progress.
   Compare a successful retry with a fresh scan.
+
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+The scan test changes the source during a read, cancels after progress and compares retry against a
+clean scan including a loose module. Retry starts a fresh scan of the inventory.
 
 #### ASSET-33 Reference provenance and exclusion explanations
 
-- [ ] Let users inspect any asset, including those omitted from the results.
+- [x] Let users inspect any asset, including those omitted from the results.
   Show incoming references, source package and member, module or built-in
   rule, and each step of a derived lookup. Distinguish exclusions from uses.
-- [ ] Trace a localized voice back to a script. Check a numbered DLL
+- [x] Trace a localized voice back to a script. Check a numbered DLL
   registration, a profile-specific exclusion and an unrelated file with
   the same basename.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+A scan traces a localized player voice to a script member and a numbered icon to a module. The
+test separates an SWGL loader exclusion from incoming references and checks a different
+directory with the same basename.
+
 #### ASSET-34 CSV and JSON export and scan comparison
 
-- [ ] Export package and member identity, path, size, reference count,
+- [x] Export package and member identity, path, size, reference count,
   evidence, exclusions, profile, scan settings and coverage. Support a
   saved JSON baseline and compare runs or profiles in the browser.
-- [ ] Separate newly flagged and resolved findings from added or removed
+- [x] Separate newly flagged and resolved findings from added or removed
   files and changes in coverage or rules. Test duplicate members, CSV
   quoting and formula safety, JSON round trips and incomplete baselines.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Reports.cs)
+Browser exports cover filtered and excluded assets, duplicate member indices, evidence,
+settings and input outcomes. Tests distinguish file and finding changes, compare incomplete and
+changed-rule baselines, and check CSV formula protection and JSON round trips.
+
 #### ASSET-35 Configurable game source and binary scanning
 
-- [ ] Allow optional source directories and additional game modules per
+- [x] Allow optional source directories and additional game modules per
   profile. Extract literal registrations and supported filename patterns
   without executing binaries. Record source lines or module names.
-- [ ] Compare discoveries with built-in rules and report unsupported
+- [x] Compare discoveries with built-in rules and report unsupported
   dynamic lookups for review. Test comments, missing roots, renamed modules
   and shared versus game-specific registrations across JA, MB2 and SWGL.
 
+**Evidence.** [Registration tests](../../JediEdit.Tests/AssetAuthoringTests.Registrations.cs)
+exercise detached profile settings, missing roots and a successful retry. Synthetic C++ and
+renamed modules distinguish shared registrations from MB2 and SWGL rules in each profile.
+Comments, unsupported lookups, numeric and letter patterns, line numbers, coverage and both
+exports are checked without executing game code.
+
 #### ASSET-36 Custom profile-specific exclusion rules
 
-- [ ] Support exact paths and patterns with explanations, scoped to one
+- [x] Support exact paths and patterns with explanations, scoped to one
   profile or explicitly shared. Preview matches, temporarily disable rules
   and include active rules and their origins in reports.
-- [ ] Verify persistence, invalid patterns, overlapping rules and profile
+- [x] Verify persistence, invalid patterns, overlapping rules and profile
   switching. Disabling a rule must reveal candidates it alone suppressed.
+
+**Evidence.** [Workflow tests](../../JediEdit.Tests/AssetAuthoringTests.Workflows.cs)
+round-trip the profile editor, reject invalid paths, preview disabled matches and
+check overlapping local and shared explanations across two profiles. Ignoring
+custom exclusions restores candidates immediately.
 
 #### ASSET-37 Incremental scanning and caching
 
-- [ ] Reuse reference data from unchanged archives, loose files, source
+- [x] Reuse reference data from unchanged archives, loose files, source
   trees and modules. Refresh affected results after staged edits, reverts,
   profile or rule changes and scanner updates. Offer a full rescan.
-- [ ] Compare incremental and full reports after replacing a package,
+- [x] Compare incremental and full reports after replacing a package,
   removing the last reference and changing an exclusion. Measure avoided
   reads and verify cancellation or corrupt cache data cannot hide findings.
 
+**Evidence.** [Scan tests](../../JediEdit.Tests/AssetAuthoringTests.Scans.cs)
+avoided four of four input reads on a repeat scan and three of four after
+a source edit or package replacement. Incremental and full JSON matched after
+the last reference disappeared, a rule changed, a package was reloaded and
+a skin was staged and reverted. Tests also check cancellation, corrupt cache
+bytes and game and scanner version changes. Cache lifetime follows the loaded
+profile. Use a full rescan for edits that preserve size and modification time.
+
 #### ASSET-38 Runtime usage verification and unused dependency chains
 
-- [ ] Import game filesystem access logs and show observed loads alongside
+- [x] Import game filesystem access logs and show observed loads alongside
   static evidence. Absence from a play session cannot establish non-use.
-- [ ] Use the reference graph to identify groups with internal references
+- [x] Use the reference graph to identify groups with internal references
   but no path from known entry points. Show the chain and its evidence
   separately from individual zero-reference findings.
-- [ ] Test a cycle, a disconnected chain, a runtime load that makes the
+- [x] Test a cycle, a disconnected chain, a runtime load that makes the
   chain reachable, malformed logs and incomplete scan coverage.
+
+**Evidence.** [Scan tests](../../JediEdit.Tests/AssetAuthoringTests.Scans.cs)
+cover a disconnected chain, a cycle, a rooted branch and an isolated path.
+Synthetic successful opens reach both groups while preserving static
+evidence. Malformed imports retain the previous session. Missing module
+coverage marks the review provisional. Live game log capture remains unverified.
 
 ### ASSET-17 Asset statistics
 
@@ -438,23 +554,23 @@ saving. All rows below are required for ASSET-17, including the extensions.
 
 | Task | Status | Size | Requires | Deliverable |
 | --- | --- | --- | --- | --- |
-| ASSET-18 | Ready | S | — | Select files and resolve sources. |
-| ASSET-19 | Ready | M | — | Measure one file and its model geometry. |
-| ASSET-20 | Blocked | M | ASSET-18, ASSET-19 | Aggregate peers and compare candidates. |
-| ASSET-21 | Blocked | S | ASSET-20 | Serialize reports to JSON and CSV. |
-| ASSET-22 | Blocked | S | ASSET-21 | Run statistics from the CLI. |
-| ASSET-23 | Blocked | M | ASSET-21 | Page through reports over MCP. |
-| ASSET-24 | Blocked | M | ASSET-21 | Inspect and export results in the app. |
-| ASSET-25 | Blocked | S | ASSET-19 | Measure images and GLA animations. |
+| ASSET-18 | Done | S | — | Select files and resolve sources. |
+| ASSET-19 | Done | M | — | Measure one file and its model geometry. |
+| ASSET-20 | Done | M | ASSET-18, ASSET-19 | Aggregate peers and compare candidates. |
+| ASSET-21 | Done | S | ASSET-20 | Serialize reports to JSON and CSV. |
+| ASSET-22 | Done | S | ASSET-21 | Run statistics from the CLI. |
+| ASSET-23 | Done | M | ASSET-21 | Page through reports over MCP. |
+| ASSET-24 | Done | M | ASSET-21 | Inspect and export results in the app. |
+| ASSET-25 | Done | S | ASSET-19 | Measure images and GLA animations. |
 | ASSET-26 | Blocked | M | ASSET-19, AUDIO-14 | Measure WAV and MP3 audio. |
-| ASSET-27 | Blocked | S | ASSET-19 | Rank surfaces and compare detail levels. |
-| ASSET-28 | Blocked | M | ASSET-19 | Measure model packages and missing dependencies. |
-| ASSET-29 | Blocked | M | ASSET-21 | Save named baselines and compare releases. |
-| ASSET-30 | Blocked | S | ASSET-22, ASSET-29 | Check submissions in CI. |
-| ASSET-31 | Blocked | M | ASSET-22, ASSET-23, ASSET-24, ASSET-29 | Share baseline workflows across interfaces. |
+| ASSET-27 | Done | S | ASSET-19 | Rank surfaces and compare detail levels. |
+| ASSET-28 | Done | M | ASSET-19 | Measure model packages and missing dependencies. |
+| ASSET-29 | Done | M | ASSET-21 | Save named baselines and compare releases. |
+| ASSET-30 | Done | S | ASSET-22, ASSET-29 | Check submissions in CI. |
+| ASSET-31 | Done | M | ASSET-22, ASSET-23, ASSET-24, ASSET-29 | Share baseline workflows across interfaces. |
 | ASSET-17 | Blocked | S | ASSET-25, ASSET-26, ASSET-27, ASSET-28, ASSET-30, ASSET-31 | Verify the complete feature across interfaces. |
 
-Start ASSET-18 and ASSET-19 independently. Their boundary is one file with
+ASSET-18 and ASSET-19 share one file with
 a stable source identity, virtual path, optional archive member index,
 known sizes and a cancellable content reader. ASSET-19 returns typed
 measurements with units and scope (file, level, surface or package) plus
@@ -465,7 +581,7 @@ branches. Use synthetic fixtures for every check below.
 
 ##### ASSET-18 File selection
 
-- [ ] **ASSET-18** Accept either explicit identities or a case-insensitive
+- [x] **ASSET-18** Accept either explicit identities or a case-insensitive
   virtual path glob (`*` within a segment, `**` across directories) with
   optional extension and source filters. Apply filters to profile winners
   by default. Allow all copies and preserve explicitly selected shadows.
@@ -474,9 +590,13 @@ branches. Use synthetic fixtures for every check below.
   with winner status. Report missing selections individually. Resolve
   candidates separately, allowing loose files only in the CLI and app.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+`StatisticsInventory` tests cover explicit shadows, missing IDs, repeated names and selections, segment
+globs, source filters and separate local candidates.
+
 ##### ASSET-19 File measurements
 
-- [ ] **ASSET-19** Report uncompressed bytes for all files and compressed
+- [x] **ASSET-19** Report uncompressed bytes for all files and compressed
   member bytes separately when available. Reuse [GlmReader](../../Services/Preview/GlmReader.cs)
   and [Md3Reader](../../Services/Preview/Md3Reader.cs). Sum stored vertices
   and triangles across all surfaces, including hidden surfaces and seam
@@ -484,9 +604,13 @@ branches. Use synthetic fixtures for every check below.
   file size. Unknown or corrupt input retains known bytes and a reason for
   unavailable metrics. Test cancellation and existing read limits.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+`AssetStatistics` tests measure two GLM levels and a multi-frame MD3, byte sizes, invalid inputs, limits
+and cancellation.
+
 ##### ASSET-20 Peer comparisons
 
-- [ ] **ASSET-20** Exclude every candidate identity before grouping by format,
+- [x] **ASSET-20** Exclude every candidate identity before grouping by format,
   user-supplied role and metric scope. Default to highest detail. Report valid
   count, median (average middle pair), nearest-rank P90, P95 and maximum.
   Flag only values strictly above the chosen percentile (default P95).
@@ -495,25 +619,55 @@ branches. Use synthetic fixtures for every check below.
   and 20 flagged. Test missing versus zero, unrelated roles, empty groups,
   partial scans and a candidate exceeding only one metric. Keep incomplete
   comparisons inconclusive and show their available measurements.
-- [ ] **ASSET-21** Emit versioned JSON and UTF-8 CSV with row kinds for
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+Twenty distinct role-matched peers give median 10.5, P90 18 and P95 19. Tests distinguish
+equality, a single exceeded metric, zero, missing values, levels, candidate exclusions and
+incomplete coverage.
+
+##### ASSET-21 Statistics export
+
+- [x] **ASSET-21** Emit versioned JSON and UTF-8 CSV with row kinds for
   measurements, summaries, comparisons and issues. Include selection,
   identities, units, thresholds and completeness. Parse both exports back
   and compare values under two locales, including quoted paths, missing
   values and a partial scan. Keep ordering deterministic.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Reports.cs)
+The version 1 export round-trips JSON and parses UTF-8 CSV under en-US and de-DE. Tests cover
+quotes, non-ASCII names, reversed input ordering, missing selections, partial comparisons and
+nullable thresholds.
+
 #### First usable interfaces
 
-- [ ] **ASSET-22** Extend [CommandLine](../../Services/CommandLine.cs) with
+##### ASSET-22 Statistics CLI
+
+- [x] **ASSET-22** Extend [CommandLine](../../Services/CommandLine.cs) with
   `--stats <profile>`, repeated `--file` or `--glob`, optional `--candidate`
   for loose files, and text, JSON and CSV output. Document filter and
   threshold options in help. Verify list and equivalent glob produce the
   same measurements, invalid combinations fail and JSON stdout stays clean.
-- [ ] **ASSET-23** Register a read-only `asset_statistics` [MCP tool](../mcp.md)
+
+**Evidence.** [Statistics tests](../../JediEdit.Tests/AssetAuthoringTests.Statistics.cs)
+compare repeated files with overlapping globs, parse the complete JSON output and CSV,
+and check invalid options, help, duplicate labels and loose candidate thresholds.
+
+##### ASSET-23 Statistics over MCP
+
+- [x] **ASSET-23** Register a read-only `asset_statistics` [MCP tool](../mcp.md)
   for profile identities and filters only. Reject external paths. Page rows
   within existing response limits, compute summaries over all matches and
   distinguish more pages from incomplete scans. Test registration, two
   pages without gaps, a failed member and cancellation.
-- [ ] **ASSET-24** Add **Asset statistics** for selected rows or all filter
+
+**Evidence.** [Statistics tests](../../JediEdit.Tests/AssetAuthoringTests.Statistics.cs)
+verify read-only registration, whole-group counts across two pages, candidate exclusion,
+invalid paths and IDs, a corrupt member and cancellation. A longer set of filenames
+forces earlier page breaks under the 16,384-character limit.
+
+##### ASSET-24 Statistics in the browser
+
+- [x] **ASSET-24** Add **Asset statistics** for selected rows or all filter
   matches in the asset browser. Allow a loose candidate without installing
   it. Show sortable results, peer counts, thresholds and issues. Support
   source navigation, cancellation and JSON/CSV export. Use TestApp to check
@@ -524,48 +678,96 @@ All three interfaces must expose role, percentile, minimum sample count,
 detail level and optional skin selection. Use the same defaults and units.
 Keep file-level metrics separate from surface and package breakdowns.
 
+**Evidence.** [Keyboard checks](../../JediEdit.Tests/KeyboardAccessTests.Assets.cs)
+open the dialog, switch from selected to filtered files, navigate back to the source,
+select multiple files and cancel after a candidate comparison.
+[Statistics tests](../../JediEdit.Tests/AssetAuthoringTests.Statistics.cs) cover sorting,
+package and level separation, empty filters and cancellation after a loose comparison.
+
 #### Additional measurements
 
-- [ ] **ASSET-25** Reuse [image decoding](../../Services/GameImageDecoder.cs)
+##### ASSET-25 Image and animation measurements
+
+- [x] **ASSET-25** Reuse [image decoding](../../Services/GameImageDecoder.cs)
   and [GlaReader](../../Services/Preview/GlaReader.cs) for width, height,
   pixel count, frames and bones. Verify a 4 × 8 image reports 32 pixels,
   a known skeleton and clip report exact counts and truncated files keep
   their byte sizes.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+A 4 × 8 PNG yields 32 pixels and a two-frame, one-bone GLA yields exact counts. Truncated inputs
+retain their file and compressed sizes.
+
+##### ASSET-26 Audio measurements
+
 - [ ] **ASSET-26** Read duration in seconds, channels and sample rate in Hz
   without playback via AUDIO-14. Reuse [format checks](../../Services/AssetFormatCheck.cs)
   where applicable. Test mono PCM WAV and variable-rate stereo MP3 against
   known sample counts within one audio frame. Mark indeterminate durations
   unavailable. Verify truncated headers and bounded reads.
-- [ ] **ASSET-27** Rank surfaces by triangle count within each level, breaking
+
+##### ASSET-27 Surface rankings
+
+- [x] **ASSET-27** Rank surfaces by triangle count within each level, breaking
   ties by surface index. Report vertex and triangle reductions relative to
   highest detail. Verify 100 to 40 triangles gives 60% savings, increases
   remain negative, zero denominators are unavailable and single-level
   models have no invented savings.
-- [ ] **ASSET-28** For a model and selected skin, reuse [SkinResolver](../../Services/Preview/SkinResolver.cs)
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+GLM levels rank equal triangle counts by surface index. Tests cover 60% savings, negative
+savings, a zero baseline and a single MD3 level.
+
+##### ASSET-28 Model package totals
+
+- [x] **ASSET-28** For a model and selected skin, reuse [SkinResolver](../../Services/Preview/SkinResolver.cs)
   and profile material resolution to list model, skin and referenced texture
   bytes. Sum unique resolved files per package. Test two surfaces sharing a
   texture, a shadowed texture, a hidden surface and a missing shader image.
   List unresolved references and label partial totals. Exclude incomplete
   packages from package guidelines.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+A skin with two shared assignments and a hidden helmet counts the winning image once. An
+unresolved shader map leaves a partial package outside the comparison baseline.
+
 #### Baselines and automation
 
-- [ ] **ASSET-29** Save a named, versioned JSON baseline containing game
+##### ASSET-29 Statistics baselines
+
+- [x] **ASSET-29** Save a named, versioned JSON baseline containing game
   and release, selection, peer identities and measurements, units and
   threshold settings. Reload without rescanning. Compare compatible releases
   by virtual path and role, reporting added, removed and changed files and
   percentile deltas. Verify a round trip, a changed winner, unknown schema,
   incompatible units and refusal to silently replace an existing baseline.
-- [ ] **ASSET-30** Add opt-in CLI `--fail-on-exceed` against a saved baseline.
+
+**Evidence.** [Statistics tests](../../JediEdit.Tests/AssetAuthoringTests.Statistics.cs)
+reload the JSON after moving the source, compare added and removed paths, a changed
+winner and threshold deltas, and reject overwrite, wrong game, unknown schema and
+incompatible units. This step supplies the service for the next two tasks.
+
+##### ASSET-30 CI threshold checks
+
+- [x] **ASSET-30** Add opt-in CLI `--fail-on-exceed` against a saved baseline.
   Return 0 for pass, 1 for an exceeded threshold and 2 for invalid input,
   incomplete measurements or insufficient peers, with errors taking priority.
   Test each exit and machine-readable reasons, including a mixed batch.
   Ordinary reporting remains advisory. Document a reproducible CI example.
-- [ ] **ASSET-31** Expose save, reload and release comparison in the CLI and
+
+##### ASSET-31 Shared baseline workflows
+
+- [x] **ASSET-31** Expose save, reload and release comparison in the CLI and
   app. Let MCP return baseline data and accept bounded inline snapshots
   without server filesystem writes or external reads. Verify an app export
   produces identical deltas and flags through CLI and MCP. Reject oversized
   snapshots explicitly and show the active baseline name and release.
+
+**Evidence for ASSET-30 and ASSET-31.** [Workflow tests](../../JediEdit.Tests/AssetAuthoringTests.Workflows.cs)
+check advisory output, all three CI exits, a malformed image alongside an
+exceedance, insufficient peers and reuse after moving the peer archive.
+An app baseline produces matching release changes, deltas and flags in CLI
+and MCP. Tests cover portable snapshot reuse and both MCP size limits.
 
 #### Completion check
 
@@ -580,7 +782,7 @@ Keep file-level metrics separate from surface and package breakdowns.
 
 - [x] [MapLink.FilesForMap](../../Models/Game/MapLink.cs) resolves the winning map,
   teams and classes and reports missing names using captured aliases.
-- [ ] Add **Show files used by this map** to the row menu of `.siege` files. Reuse the temporary list
+- [x] Add **Show files used by this map** to the row menu of `.siege` files. Reuse the temporary list
   behind **Show related files**, which returns with **Esc**. Group the map, teams and classes and
   name what is missing.
 - [x] [EDIT-10](editor-improvements.md#edit-10-combined-filters) uses this query in the grid.
@@ -590,13 +792,23 @@ Keep file-level metrics separate from surface and package breakdowns.
 
 Excluded: a list of BSPs without a `.siege` file. The asset browser already finds those with the filter `.bsp`.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+Both team formats, a shadowed map, missing names and restoring a filtered selection are covered by the
+map view test.
+
 ### ASSET-41 BSP entity lump reader
 
-Read only the header and lump 0 of an RBSP v1 through a bounded stream.
+Parse the header and lump 0 of an RBSP v1 through a bounded stream.
+For PK3 members, stream the remaining bytes to verify the entry CRC.
 Check signature, version, offset, overflow and length before allocating,
 with a 16 MiB cap. Return exact entity bytes and source identity. Test a
 loose file, compressed member, empty lump, truncation, wrong version,
 oversized range and cancellation. Share this with MAP-04.12 for export.
+
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+[BspEntityReader](../../Services/BspEntityReader.cs) reads the [RBSP header](https://github.com/JACoders/OpenJK/blob/master/codemp/qcommon/qfiles.h#L331-L355) and exact lump
+bytes. Tests cover both source types, bad ranges, invalid headers, empty entities,
+cancellation and corruption after the entity lump.
 
 ### ASSET-07 Map entity picker
 
@@ -609,65 +821,76 @@ In the sampled `.siege` files, only 19 of 64 target values match a `targetname`,
 contain unmatched ones. An unmatched value is therefore not an error. In 53 of 78 maps,
 several entities share a name.
 
-- [ ] Resolve `maps/<map>.ent` via `AssetResolver` using the siege basename.
+- [x] Resolve `maps/<map>.ent` via `AssetResolver` using the siege basename.
   If absent, resolve the BSP and use ASSET-41. Parse pairs with `AssetReferences.Words`.
-- [ ] Add a `RefKind` for map targets and use it for `roundbegin_target`, `roundover_target`, objective
+- [x] Add a `RefKind` for map targets and use it for `roundbegin_target`, `roundover_target`, objective
   `target` and HelpIcon `end0` to `end3`. Document it in the
   [template guide](../../Templates/formats/README.md). It must not add a **Go to** button or a reference search.
-- [ ] Offer each non-empty `targetname` once, ignoring case, with its classnames and count. Values with
+- [x] Offer each non-empty `targetname` once, ignoring case, with its classnames and count. Values with
   `|` separate several targets, so complete the part being typed.
-- [ ] Load in the background after the form is shown and cache by source and its stamp. Free text always
+- [x] Load in the background after the form is shown and cache by source and its stamp. Free text always
   works. Without a map, say so in the field's hint.
-- [ ] Test `.ent` precedence, a loose file against a PK3, the BSP fallback, shared names, a truncated BSP, a
+- [x] Test `.ent` precedence, a loose file against a PK3, the BSP fallback, shared names, a truncated BSP, a
   bad lump offset, a missing map, and a map change while loading. Opening the picker must not change bytes.
 
 Excluded: warnings for unmatched targets, and an entity form, which
 [MAP-04](embeemap/04-game-data-integration.md#map-entity-and-weather-files) covers.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+The form loads shared names and classes from the winning entity file, retains unmatched text and
+preserves source bytes. Tests cover loose overrides, BSP fallback, missing and damaged lumps,
+stale reads and completion inside a list.
+
 ### ASSET-08 Image view
 
 Field previews and the texture loader already share the
-[image decoder](../../Services/GameImageDecoder.cs). The inspector shows images only as hex.
+[image decoder](../../Services/GameImageDecoder.cs). The inspector uses the same limits for current asset bytes.
 
-- [ ] Add an **Image** view to the [inspector](../../Views/AssetInspectorDialog.axaml) for TGA, PNG, JPG and
+- [x] Add an **Image** view to the [inspector](../../Views/AssetInspectorDialog.axaml) for TGA, PNG, JPG and
   BMP, shown first with **Hex** beside it. Decode the inspector's current bytes, so that a staged
   replacement is shown, in the background and within the decoder's limits.
-- [ ] Show width, height and whether the image has transparency. Offer **Fit** and **100%** and a checkerboard
+- [x] Show width, height and whether the image has transparency. Offer **Fit** and **100%** and a checkerboard
   behind transparent areas.
-- [ ] If decoding fails, show the hex view and the reason. Export and replacement stay available.
-- [ ] Test each format, transparency, a staged replacement, a wrong extension, a truncated file, an image
+- [x] If decoding fails, show the hex view and the reason. Export and replacement stay available.
+- [x] Test each format, transparency, a staged replacement, a wrong extension, a truncated file, an image
   over the size limit, closing while decoding, and keyboard use.
 
 Excluded: sound (ASSET-11), PCX, thumbnails in lists and image editing.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+Synthetic PNG, BMP, JPEG and TGA inputs cover alpha, limits, bad data and replacement bytes.
+[KeyboardAccessTests](../../JediEdit.Tests/KeyboardAccessTests.Assets.cs) switches views and zoom and
+closes during background work under headless Avalonia.
+
 ### ASSET-09 Inspector page cache
 
-[AssetInspector](../../Services/AssetInspector.cs) reopens a compressed member and skips from the
-start for every step backwards.
+[AssetInspector](../../Services/AssetInspector.cs) keeps a bounded window of inflated pages.
 
-- [ ] Keep the last 64 complete pages (256 KiB). While skipping forward to a page, keep the pages
+- [x] Keep the last 64 complete pages (256 KiB). While skipping forward to a page, keep the pages
   passed on the way, so that **Previous** near the end of a file needs no restart.
-- [ ] Check the source and replacement stamps for cached pages too. Clear the cache when text is
+- [x] Check the source and replacement stamps for cached pages too. Clear the cache when text is
   staged, on a read error and on closing. Never cache a partly read page.
-- [ ] Test with a counter for opened streams: jump to the last page and go back several pages with one
+- [x] Test with a counter for opened streams: jump to the last page and go back several pages with one
   open. Also test a partial last page, cancellation during a skip, a changed source and new
   bytes after staging.
 
 Excluded: caching files without compression, which can already seek.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+The compressed paging test checks stream counts, the partial final page, cancellation mid-skip, stamp
+verification and staging.
+
 ### ASSET-10 Duplicate review
 
 [AUD-09](platform-maintenance.md#aud-09-mcp-references-and-winners) added
 `AssetMember.PriorityAgainst(other, out reason)` for path comparisons.
-Reuse that decision for the asset browser and duplicate review. The grid
-integration and material-specific explanations below remain open.
+The asset browser and grid use the same reasons for path comparisons.
 
-The [Duplicates tab](../../Views/DuplicatesPane.axaml) lists related entries with full paths, but it names
-the winner by file name only, so two archives with the same name look alike. It gives no reason.
+The [Duplicates tab](../../Views/DuplicatesPane.axaml) identifies the winning entry by full path, member and block. It also reports the definitions used by each renderer.
 
 For two members with the same path in one archive, OpenJK finds the last one. JediEdit now does the same.
 
-- [ ] Let `DuplicateResolver` return the winner with its reason: mod folder over `base`, PK3 over loose file, later
+- [x] Let `DuplicateResolver` return the winner with its reason: mod folder over `base`, PK3 over loose file, later
   archive name, later opened loose file, later member in the same archive, or `dl_` archive.
   [ShaderResolver](../../Services/Preview/ShaderResolver.cs) supplies the reasons for materials.
 - [x] Let the last member at one path win, in the grid, previews, links, effect and weapon scans and bundles.
@@ -677,23 +900,38 @@ For two members with the same path in one archive, OpenJK finds the last one. Je
   `McpTests.BundleUsesLastDuplicateTextAndBinaryMembersInOneArchive`,
   `McpTests.EffectDependencyScanUsesLastDuplicateEffectInOneArchive` and
   `ItmEditorTests.WeaponItemsUseLastDuplicateItemFileInOneArchive`.
-- [ ] Show for each copy the archive path, entry number, game path, status and reason. Put the winner first
+- [x] Show for each copy the archive path, entry number, game path, status and reason. Put the winner first
   and add **Go to winner**, which selects that exact entry.
-- [ ] In the asset browser, keep **Ambiguous** for these members and show the reason in the details.
-- [ ] Test two archives with the same file name in different folders, exact, case-only and slash-only duplicates in one
+- [x] In the asset browser, keep **Ambiguous** for these members and show the reason in the details.
+- [x] Test two archives with the same file name in different folders, exact, case-only and slash-only duplicates in one
   archive, a loose file against `base` and the mod folder, `dl_` archives, `.shader` against `.mtr`, and the jump
   with a filter active.
 
 Excluded: comparing more than two copies at once and changing the load order.
 
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+Duplicate review tests cover member numbers and same-named archives, hidden winners, loose files,
+download packages and renderer choices. Existing duplicate and renderer suites cover load order and save
+refusal.
+
 ### Split-off asset work
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-41 | Ready | S | — | Read BSP entities for pickers and exports. See [reader checks](#asset-41-bsp-entity-lump-reader). |
-| ASSET-42 | Ready | S | EDIT-13 | Specify and test a common record for literal asset references and scan coverage. |
-| ASSET-43 | Ready | M | ASSET-02 | Add bounded, grouped undo and redo for staged changes by source, separate from document undo. |
-| ASSET-44 | Blocked | M | ASSET-12, ASSET-43 | Index literal .skin material tokens and group accepted edits in staged history. Test repeated paths, comments, *off, ambiguous winners and declined edits. Refresh from staged skins when available. |
+| ASSET-41 | Done | S | — | Read BSP entities for pickers and exports. See [reader checks](#asset-41-bsp-entity-lump-reader). |
+| ASSET-42 | Done | S | EDIT-13 | Specify and test a common record for literal asset references and scan coverage. |
+| ASSET-43 | Done | M | ASSET-02 | Add bounded, grouped undo and redo for staged changes by source, separate from document undo. |
+| ASSET-44 | Done | M | ASSET-12, ASSET-43 | Index literal .skin material tokens and group accepted edits in staged history. Test repeated paths, comments, *off, ambiguous winners and declined edits. Refresh from staged skins when available. |
+
+### ASSET-44 Skin rename review
+
+Extend the ASSET-12 review to literal skin material paths. Stage accepted changes together
+and preserve every other token.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Skins.cs)
+The review reads staged skin revisions. Tests verify distinct repeated tokens, declined
+matches, comments, hidden mappings, external sources, stale and ambiguous copies, BOM
+preservation, group undo and redo, and the history limit.
 
 ### ASSET-42 Literal asset occurrences
 
@@ -704,10 +942,15 @@ records physical source and member index, revision, decoded range, spelling,
 kind, resolved game path, winner and ambiguous alternatives. Treat dynamic
 names, unreadable files and unsupported formats as coverage gaps. No writes.
 
-- [ ] Test repeated tokens in one block, same basenames in different folders,
+- [x] Test repeated tokens in one block, same basenames in different folders,
   two copies of a member, a winner change and a revision change before use.
-- [ ] Share these results with AUDIO-06 and ASSET-12. Only a current unambiguous
+- [x] Share these results with AUDIO-06 and ASSET-12. Only a current unambiguous
   range may be proposed for replacement. An empty result cannot establish safe deletion.
+
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+[ReferenceIndex.ScanLiterals](../../Services/ReferenceIndex.Literals.cs) supplies read-only occurrences
+and coverage gaps for AUDIO-06 and ASSET-12. Tests check repeated effect sounds, animation frames, same
+basenames, ambiguous members and stale proposals.
 
 ### ASSET-12 Rename review
 
@@ -720,6 +963,11 @@ text edits. Offer text batch undo separately. Test accepting one of two sound
 references, declining the other and preserving an unrelated same-basename path.
 ASSET-44 handles skins outside the editable document set.
 
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Progress.cs)
+The browser applies checked same-source occurrences after a batch preflight. Tests cover one
+accepted sound, a declined match, another folder, external review, changed documents and
+winners, combined save review, revert warnings and independent text undo.
+
 ### ASSET-43 Staged asset history
 
 [AssetBrowserViewModel](../../ViewModels/AssetBrowserViewModel.cs) can stage
@@ -727,13 +975,17 @@ and revert individual rows or a source. Keep one history per source for add,
 replace, copy, rename and delete. Capture exact before/after payloads and paths
 with source revisions. One confirmed operation is one undo group.
 
-- [ ] Retain at most 32 groups and 64 MiB of unique history payloads per source.
+- [x] Retain at most 32 groups and 64 MiB of unique history payloads per source.
   Evict oldest complete groups. Warn before a change too large to retain and
   offer cancellation. Never discard pending changes to meet a history limit.
-- [ ] Refuse stale or colliding restores. A branch drops redo. Discard or
+- [x] Refuse stale or colliding restores. A branch drops redo. Discard or
   successful save resets only that source. Failed saves keep its history.
   Test grouped undo to clean, branching, limit eviction and two staged sources.
   Document text retains its own [undo](platform-maintenance.md#aud-18-undo-and-redo).
+
+**Evidence.** See [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.cs).
+History tests cover mixed operations, separate archives, budget and group eviction, cancellation, stale
+restores, branches, failed and successful saves and source discard.
 
 ## Additional authoring work
 
@@ -751,7 +1003,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-50 | Blocked | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | Ready | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Ready | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
-| ASSET-53 | Blocked | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
+| ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
@@ -834,6 +1086,12 @@ For .txt restrict script diagnostics to files explicitly opened as ICARUS.
 Use the Raw editor with location diagnostics for unbalanced delimiters. Keep
 quoted strings and unknown opcodes intact. Check a malformed script, a plain
 text file, a one-token edit and reopening a new archive. No script execution.
+
+### ASSET-53 Image editing
+
+Start from the inspector's decoded PNG. Preview crop, resize and alpha
+adjustments inside the decoder limits. Test transparent pixels, cancel,
+staging, undo and reopening the output.
 
 ### ASSET-54 Font atlas inspection
 

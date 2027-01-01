@@ -289,9 +289,13 @@ public sealed class AssetReferenceTests : TempFolderTests
     {
         static IEnumerable<FieldTemplate> All(IEnumerable<FieldTemplate> fields) =>
             fields.SelectMany(f => All(f.Fields).Prepend(f));
-        var missing = TestApp.Templates().Templates
+        var fields = TestApp.Templates().Templates
             .SelectMany(t => All(t.Fields.Concat(t.DynamicFields.Select(d => d.Field))))
-            .Where(f => (f.Type.EndsWith("Ref") || f.RefKind is not (null or "file")) && AssetReferences.KindOf(f) == null).Select(f => f.Field);
+            .ToArray();
+        Assert.Equal(["end0", "end1", "end2", "end3", "roundbegin_target", "roundover_target", "target"],
+            fields.Where(f => f.RefKind == "mapTarget").Select(f => f.Field).Order(StringComparer.Ordinal));
+        var missing = fields.Where(f => f.RefKind != "mapTarget" && (f.Type.EndsWith("Ref") || f.RefKind is not (null or "file")) &&
+                AssetReferences.KindOf(f) == null).Select(f => f.Field);
         Assert.Empty(missing);
     }
 

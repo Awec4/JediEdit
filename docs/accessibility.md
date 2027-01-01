@@ -83,10 +83,60 @@ change folders. **Enter** applies the path and **Esc** cancels. An invalid
 path keeps focus in the field for correction. The error is a polite live
 region and is also available as the destination field's help text.
 
+In the asset list use **Shift+Arrow** to extend a selection. Tab to
+**Asset statistics…** and press **Enter**. Tab through baseline name and release.
+Use **Enter** on **Save baseline…** after a scan or **Load baseline…** to
+inspect a saved release. **Clear baseline** restores the settings.
+Tab through role, percentile,
+minimum peers, detail, skin and candidate, then press **Enter** on
+**Scan selected** or **Scan filter matches**. Use **Cancel scan** to stop.
+Use the sort list and **Up/Down** or **Home/End** in the results, then
+**Go to source** to return to that file. JSON and CSV export buttons follow
+the results. **Esc** closes the dialog.
+
 From the asset search box, use **Shift+Tab** to reach **Find unused assets**
 and press **Enter**. Use **Space** on **0 references only** or **Include player
 models** to change the results. Screen readers announce zero references as
 information alongside the file's current status.
+
+Use **Enter** on **Full rescan** to bypass cached inputs. In **Scan coverage…**,
+Tab to **Import access log…**, **Observed loads**, **Clear log** or
+**Disconnected chains** and press **Enter**. Review paths and evidence with
+the arrow keys, then choose **Show coverage** to return to inputs.
+
+In **Scan coverage…**, press **Enter** on **Preview exclusions** and use
+the arrow keys to review matching paths. Toggle **Ignore custom exclusions**
+with **Space** to update findings without rescanning.
+
+Clear **0 references only** to select a used or excluded file. Press **Enter**
+on **Explain usage…**. Focus starts on **Close**. Press **Tab** to read or
+copy the report in the read-only text box and **Esc** to close.
+After a move, open **Review references…**, focus each editable checkbox and
+use **Space** to toggle it. **Apply selected** becomes available when at least
+one editable item is checked. Press **Esc** to cancel.
+**Undo reference edits** reverses the text batch independently of **Undo asset**.
+Use **Undo asset** for the entire group of accepted **Stage skin** rows.
+
+In **Move vertices…**, choose a detail level and surface with the keyboard.
+Type comma-separated vertex indices and activate **Show**. Enter the three
+offsets, activate **Move selected** and step through preview frames with the
+arrow keys. Tab to **Normals and UVs** or **Bone weights** and press **Space**
+to expand the section. Enter the values and use **Set normal**, **Set UV**
+or **Set weights**. The **Bone influence** list selects the heat map.
+**Stage changes** returns to the browser. With unstaged edits, **Esc** opens
+a discard confirmation. Choose **Cancel** to keep editing.
+In a siege target field, move the caret to one target and use **F4** or
+**Alt+Down** followed by the arrow keys and **Enter** to complete it.
+
+Tab to **Scan coverage…** and press **Enter**. Use **Up/Down** to review
+input paths and reasons. **Registrations** lists source lines, module names
+and dynamic lookups for review. Tab to **Export CSV…**, **Save JSON baseline…** or
+**Compare baseline…**. Read the comparison with **Up/Down** and use
+**Show coverage** to return. **Retry scan** reruns the inventory check. In the
+asset browser, **Undo asset** and **Redo asset** operate on the selected source.
+In the grid, open a siege row's context menu and choose **Show files used by
+this map**. Press **Esc** to return. In **Duplicates**, tab to **Go to winner**
+and press **Enter** to select that copy.
 
 In a model, effect or shader picker, press **Alt+C** to open the category menu.
 Use **Up/Down** and **Enter** to choose a category, then **F4** or **Alt+Down**
@@ -101,7 +151,8 @@ checkbox in the form also offers **Show in glossary**.
 list of changes. Use **Up/Down** to read each change with its full paths. **Tab** reaches
 **Compare text…** for an unsaved text edit, then **Save** and **Cancel**. **Esc** cancels.
 
-In **Inspect…**, use **Tab** to reach **Previous**, **Next** or the page
+In **Inspect…**, use **Tab** and **Enter** to switch between **Image** and
+**Hex** or choose **Fit** and **100%**. In Hex, tab to **Previous**, **Next** or the page
 number field. Press **Enter** in that field to jump to a page. When
 **Edit as text…** opens, focus moves to the text. **Tab** to **Stage text**
 and press **Enter** to return to the asset browser.

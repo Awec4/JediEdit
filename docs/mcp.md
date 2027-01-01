@@ -97,8 +97,8 @@ same command and arguments. Do not commit a project file with your own paths.
 
 ### After connecting
 
-Restart the client or start a new session. It should list nine JediEdit tools,
-including `inspect_model` and `model_report`. If any are missing, try these steps.
+Restart the client or start a new session. It should list ten JediEdit tools,
+including `asset_statistics`, `inspect_model` and `model_report`. If any are missing, try these steps.
 
 - Run the command with its arguments in a terminal. It prints the reason if it
   cannot start, and otherwise waits for input. Press **Ctrl+C** to stop it.
@@ -196,6 +196,44 @@ Results include up to 50 distinct messages each in Errors, Warnings and
 Information. Each diagnostic message carries its stable code in parentheses
 after the location, such as `(JE3020)`; see
 [Diagnostic codes](diagnostic-codes.md). Only errors block export.
+
+## Asset statistics
+
+The read-only `asset_statistics` tool accepts session `ids` from
+`search_assets`, including explicitly selected shadows. Alternatively, filter
+profile winners with `glob`, `extension` and `sourceId` (an asset from the
+desired source). Set `allCopies` to include shadows. Use `candidateIds` for
+comparisons and `skinId` for a winning skin. Each list accepts up to 1,000
+IDs. Local candidate paths are available in the CLI and browser only.
+
+```json
+{"glob":"icons/**/*.png","role":"icon","percentile":95,"minimum":20,"detail":"highest","limit":30}
+```
+
+To return a version 1 snapshot instead of a report page, include
+`"snapshotName":"Icons","release":"R1"` in the request. The snapshot
+uses opaque source identities and must fit in 16,384 characters. Narrow
+the selection if the tool reports an oversized snapshot.
+
+Pass the JSON text of that snapshot or a trusted app or CLI baseline in
+`baselineJson` (maximum 1 MiB UTF-8). Local snapshots can include absolute
+paths. The tool treats their contents as data and never opens paths supplied
+in the snapshot or writes files. Saved settings take precedence. Use the
+same peer filter and optional `candidateIds` to compare releases. The
+`baseline` row gives the name and release in `name` and `result`.
+Collect `change`, `delta` and `comparison` rows across pages.
+
+The example shows the default thresholds and detail. Use `"all"` or a
+zero-based level as a string to change detail. Population rows summarize
+all matching peers, excluding every candidate, grouped by format, role,
+metric, unit, scope and level. Compare the counts with `minimum` and check
+each comparison result. A complete scan can still have too few peers.
+
+Keep the arguments unchanged and pass `nextOffset` as `offset` while
+`more` is true. Each page contains up to `limit` rows (1–100) and at most
+16,384 characters. `complete` describes coverage across all pages.
+Check issue rows even on the last page. Responses use source basenames
+and session IDs. A member's index is zero-based.
 
 ## Player inspection
 

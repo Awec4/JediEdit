@@ -14,6 +14,9 @@ public sealed partial class PreviewViewport
     public static readonly StyledProperty<ModelPreviewViewModel?> InspectorProperty =
         AvaloniaProperty.Register<PreviewViewport, ModelPreviewViewModel?>(nameof(Inspector));
     public ModelPreviewViewModel? Inspector { get => GetValue(InspectorProperty); set => SetValue(InspectorProperty, value); }
+    public static readonly StyledProperty<int> HeatBoneProperty =
+        AvaloniaProperty.Register<PreviewViewport, int>(nameof(HeatBone), -1);
+    public int HeatBone { get => GetValue(HeatBoneProperty); set => SetValue(HeatBoneProperty, value); }
     internal Md3Timeline Secondary { get; } = new();
     internal Matrix4x4[]? Bones => Model?.CanPlay == true && _pose.Length > 0 && _glmPlayer != null ? _glmPlayer.Bones : Model?.InitialBones;
     internal ReadOnlyMemory<PreviewVertex> Posed => _session.Geometry;
@@ -35,7 +38,7 @@ public sealed partial class PreviewViewport
         var batches = damage || Inspector?.Bypass == true ? default : Model.ColourBatches(Inspector?.Colours);
         if (Inspector?.TwoSided == true)
             batches = batches.ToArray().Select(b => b with { Material = b.Material with { Faces = VisibleFaces.Both } }).ToArray();
-        _session.SetModelMaterials(Model, batches, damage ? -1 : Inspector?.HeatBone ?? -1,
+        _session.SetModelMaterials(Model, batches, damage ? -1 : Inspector?.HeatBone ?? HeatBone,
             damage || batches.IsEmpty ? null : Inspector?.Checker);
         _requestFrame();
     }

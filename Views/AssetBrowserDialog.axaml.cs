@@ -51,7 +51,7 @@ public sealed partial class AssetBrowserDialog : Window
             e.Cancel = true;
             if (_confirming) return;
             _confirming = true;
-            _discard = await ConfirmAsync("Discard", "Discard all staged asset changes?");
+            _discard = await ConfirmAsync("Discard", "Discard all staged asset changes?" + Browser.ReferenceWarning());
             _confirming = false;
             if (_discard) Close();
         };
@@ -77,7 +77,8 @@ public sealed partial class AssetBrowserDialog : Window
         Browser.Status = description;
         try
         {
-            await work(operation.Token);
+            try { await work(operation.Token); }
+            catch (AssetHistoryLimitException limit) { await ConfirmHistoryAsync(this, limit); }
             if (Browser.Status == description || Browser.Status == BusyClose)
                 Browser.Status = "Browse files for this session or select a profile asset. Save writes a new file per source.";
         }
@@ -91,8 +92,50 @@ public sealed partial class AssetBrowserDialog : Window
         }
     }
 
-    private async void OnFindUnused(object? sender, RoutedEventArgs e) =>
-        await RunAsync("Checking incoming references…", Browser.FindUnusedAsync);
+    private async void OnFindUnused(object? sender, RoutedEventArgs e) => await ScanUsage(false);
+    private async void OnFullScan(object? sender, RoutedEventArgs e) => await ScanUsage(true);
+
+    private Task ScanUsage(bool full) =>
+        RunAsync("Checking incoming references…", token =>
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            return Browser.FindUnusedAsync(token, progress =>
+            {
+                if (timer.ElapsedMilliseconds < 100) return;
+                timer.Restart();
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (_operation?.Token == token && !token.IsCancellationRequested)
+                        Browser.Status = $"Scanning {progress.Source} · {progress.File}/{progress.Total} · {progress.Path} · {progress.Bytes:N0} B";
+                });
+            }, full);
+        });
+
+    private async void OnExplainUsage(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanExplainUsage || Browser.Selected is not { } row) return;
+        var report = new UsageExplanationDialog
+        {
+            Title = $"Usage · {row.GamePath}",
+            DataContext = Browser.UsageWarning + row.GamePath + "\n\n" + Browser.ExplainUsage(row)
+        };
+        await report.ShowDialog(this);
+    }
+
+    private async void OnCoverage(object? sender, RoutedEventArgs e)
+    {
+        if (await new AssetCoverageDialog { DataContext = Browser }.ShowDialog<bool>(this))
+            OnFindUnused(sender, e);
+    }
+
+    private async void OnStatistics(object? sender, RoutedEventArgs e)
+    {
+        var dialog = new AssetStatisticsDialog { DataContext = Browser.Statistics() };
+        if (await dialog.ShowDialog<AssetRow?>(this) is not { } row) return;
+        Browser.Selected = row;
+        AssetList.ScrollIntoView(row);
+        AssetList.ContainerFromItem(row)?.Focus();
+    }
 
     private async Task<string?> PickAsync(string title, bool archive = false)
     {
@@ -137,23 +180,34 @@ public sealed partial class AssetBrowserDialog : Window
         int dot = path.LastIndexOf('.');
         string suggested = path.Insert(dot > path.LastIndexOf('/') + 1 ? dot : path.Length, "-copy");
         if (await DestinationAsync("Duplicate", suggested) is { } destination)
-            Browser.Duplicate(destination);
+            await TryEditAsync(() => Browser.Duplicate(destination));
     }
 
     private async void OnMove(object? sender, RoutedEventArgs e)
     {
         if (Browser.CanEditPath && await DestinationAsync("Rename / move", Browser.Selected!.GamePath, true) is { } path)
-            Browser.RenameOrMove(path);
+            await TryEditAsync(() => Browser.RenameOrMove(path));
     }
+
+    private async void OnReferences(object? sender, RoutedEventArgs e)
+    {
+        RenameReview? review = null;
+        await RunAsync("Checking loaded references…", async token => review = await Browser.ReviewReferencesAsync(token));
+        if (review != null && await new RenameReviewDialog { DataContext = review }.ShowDialog<bool>(this))
+            await TryEditAsync(() => Browser.ApplyReferences(review));
+    }
+
+    private async void OnUndoReferences(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.UndoReferences);
 
     private async void OnDelete(object? sender, RoutedEventArgs e)
     {
         if (!Browser.CanEditPath) return;
         var row = Browser.Selected!;
         string message = $"Remove {row.GamePath} ({row.Origin}) from the new PK3?\n\n{row.Member.Source}\n\n" +
-            "This discards any staged changes to that member. Other archives and references stay unchanged.";
+            "This discards any staged changes to that member. Other archives and references stay unchanged." +
+            Browser.ReferenceWarning(row);
         if (await new AssetActionDialog("Delete", message) { IsDestructive = true }.ShowDialog<string?>(this) != null)
-            TryEdit(Browser.Delete);
+            await TryEditAsync(Browser.Delete);
     }
 
     private async void OnOpen(object? sender, RoutedEventArgs e)
@@ -169,6 +223,14 @@ public sealed partial class AssetBrowserDialog : Window
 
     private async void OnValidateModel(object? sender, RoutedEventArgs e) =>
         await RunAsync("Validating model…", async token => Browser.Status = await Browser.ValidateModelAsync(token));
+
+    private async void OnPositions(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanEditModel) return;
+        VertexEditorViewModel? editor = null;
+        await RunAsync("Reading model and animation…", async token => editor = await Browser.EditPositionsAsync(token));
+        if (editor != null) await new VertexEditorWindow { DataContext = editor }.ShowDialog(this);
+    }
 
     private async void OnEditModel(object? sender, RoutedEventArgs e)
     {
@@ -230,19 +292,39 @@ public sealed partial class AssetBrowserDialog : Window
 
     private async void OnExport(object? sender, RoutedEventArgs e) => await SaveAsync(true);
     private async void OnSave(object? sender, RoutedEventArgs e) => await SaveAsync(false);
-    private void TryEdit(Action edit)
+    internal static async Task<bool> ConfirmHistoryAsync(Window owner, AssetHistoryLimitException limit)
     {
-        try { edit(); }
-        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+        if (!await new ConfirmDialog { Title = "Asset history", Message = limit.Message, Action = "Continue",
+            IsDestructive = true }.ShowDialog<bool>(owner)) return false;
+        limit.Proceed();
+        return true;
+    }
+
+    private async Task TryEditAsync(Action edit)
+    {
+        try
+        {
+            try { edit(); }
+            catch (AssetHistoryLimitException limit) { await ConfirmHistoryAsync(this, limit); }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             Browser.Status = ex.Message;
         }
     }
 
-    private void OnRevert(object? sender, RoutedEventArgs e) => TryEdit(Browser.Revert);
+    private async void OnUndo(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.UndoAsset);
+    private async void OnRedo(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.RedoAsset);
+    private async void OnRevert(object? sender, RoutedEventArgs e)
+    {
+        string warning = Browser.ReferenceWarning(Browser.Selected);
+        if (warning.Length == 0 || await ConfirmAsync("Revert", "Revert the staged rename?" + warning))
+            await TryEditAsync(Browser.Revert);
+    }
     private async void OnRevertSource(object? sender, RoutedEventArgs e)
     {
-        if (Browser.CanSave && await ConfirmAsync("Revert", $"Revert all staged asset changes for {Browser.Selected!.Member.Source}?"))
+        if (Browser.CanSave && await ConfirmAsync("Revert", $"Revert all staged asset changes for {Browser.Selected!.Member.Source}?" +
+            Browser.ReferenceWarning(source: Browser.Selected.Member.Source)))
             Browser.RevertSource();
     }
     private void OnCancel(object? sender, RoutedEventArgs e) => _operation?.Cancel();

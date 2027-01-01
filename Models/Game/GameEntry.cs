@@ -99,6 +99,8 @@ public sealed class GameEntry
 
     /// <summary>Source of the winning file or definition.</summary>
     public string DuplicateSummary { get; internal set; } = string.Empty;
+    internal GameFile? PathWinner { get; set; }
+    internal string PriorityReason { get; set; } = "";
 
     public string LocationSummary { get; internal set; } = string.Empty;
     public int IdenticalFileCount { get; internal set; } = 1;
@@ -171,6 +173,8 @@ public static class DuplicateResolver
 
             var entry = path.First();
             entry.PathGroup = null;
+            entry.PathWinner = null;
+            entry.PriorityReason = "";
             entry.DuplicateCount = 1;
             entry.IsDuplicateWinner = entry.IsShadowed = false;
             entry.DuplicateSummary = string.Empty;
@@ -236,7 +240,8 @@ public static class DuplicateResolver
     private static void ResolvePath(IEnumerable<GameEntry> group)
     {
         var files = group.Select(e => e.File).Distinct().ToList();
-        var winner = files.Count > 1 ? Winner(files) : null;
+        var decision = files.Count > 1 ? Decide(files) : default;
+        var winner = decision.Winner;
         var matches = winner == null ? null : new OverrideGroup(group);
         // An unavailable winner still wins (AUD-07): say so instead of letting the
         // next copy look usable.
@@ -246,6 +251,8 @@ public static class DuplicateResolver
         foreach (var entry in group)
         {
             entry.PathGroup = matches;
+            entry.PathWinner = winner;
+            entry.PriorityReason = winner == null ? "" : entry.File == winner ? decision.Reason : Explain(winner, entry.File);
             entry.DuplicateCount = files.Count;
             entry.IsDuplicateWinner = entry.File == winner;
             entry.IsShadowed = winner != null && entry.File != winner;
@@ -253,12 +260,29 @@ public static class DuplicateResolver
         }
     }
 
+    internal static (GameFile? Winner, string Reason) Decide(IEnumerable<GameFile> files)
+    {
+        var ranked = ByPriority(files).ToArray();
+        var winner = FirstCopy(ranked);
+        var second = ranked.FirstOrDefault(f => f != winner);
+        return (winner, winner == null || second == null ? "" : Explain(winner, second));
+    }
+
+    private static string Explain(GameFile winner, GameFile other)
+    {
+        static AssetMember Member(GameFile file) => new(file.SourcePk3Path ?? file.LoosePath ?? file.EntryPath,
+            default, file.EntryPath, 0, file.SourcePk3Path == null ? null : file.ArchiveIndex ?? 0, 0, file.AddOrder);
+        Member(winner).PriorityAgainst(Member(other), out string reason);
+        return reason;
+    }
+
     /// <summary>The copy the game uses, or null without files. If its pk3 has several members at that
     /// path, OpenJK finds the last one (FS_LoadZipFile). <see cref="ByPriority"/> leaves them in load
     /// order, because files at different paths in one pk3 do not compete.</summary>
-    internal static GameFile? Winner(IEnumerable<GameFile> files)
+    internal static GameFile? Winner(IEnumerable<GameFile> files) => FirstCopy(ByPriority(files).ToArray());
+
+    private static GameFile? FirstCopy(GameFile[] ranked)
     {
-        var ranked = ByPriority(files).ToList();
         if (ranked.FirstOrDefault() is not { SourcePk3Path: { } archive } first) return ranked.FirstOrDefault();
         return ranked.Where(f => ProfileSettings.PathComparer.Equals(f.SourcePk3Path, archive) &&
             f.NormalizedPath == first.NormalizedPath).MaxBy(f => f.ArchiveIndex ?? -1);

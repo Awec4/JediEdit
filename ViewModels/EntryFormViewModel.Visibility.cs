@@ -117,6 +117,7 @@ public sealed partial class EntryFormViewModel
 
         RefreshResourceRates();
         UpdateWeaponNotes();
+        RefreshTargetSuggestions();
         RefreshVisibleTabs();
     }
 

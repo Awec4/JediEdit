@@ -93,13 +93,15 @@ public sealed partial class MainViewModel
         foreach (var filter in MoreFilters) filter.Reload();
     }
 
+    private MapFiles MapDependencies(GameFile map) => _activeProfile!.MapLinks.FilesForMap(map,
+        _allRows.Where(r => r.ClassAliases != null).Select(r => (r.Entry.File, r.ClassAliases!)));
+
     private void ChangeFilter()
     {
         CheckThemeMembers();
         MapFiles? files = null;
         if (MapFilter.Selected is { } map && _activeProfile != null)
-            files = _activeProfile.MapLinks.FilesForMap(_maps[map],
-                _allRows.Where(r => r.ClassAliases != null).Select(r => (r.Entry.File, r.ClassAliases!)));
+            files = MapDependencies(_maps[map]);
 
         bool Matches(EntryRowViewModel row)
         {
@@ -160,23 +162,44 @@ public sealed partial class MainViewModel
     }
 
     private EntryRowViewModel? _relatedAnchor;
+    private bool _showMap;
+    private string _mapTitle = "";
     private EntryRowViewModel? _returnSelection;
     private List<EntryRowViewModel>? _sortedRows;
     public bool IsShowingRelated => _relatedAnchor != null;
     public string RelatedTitle => _relatedAnchor == null ? string.Empty :
+        _showMap ? _mapTitle :
         _similarRows != null ? $"Similar to {_relatedAnchor.Entry.DisplayName}  ·  {Rows.Count - 1} matches" :
         $"Related to {_relatedAnchor.Entry.DisplayName}  ·  {Rows.Count} entries";
 
-    public async Task ShowRelatedAsync(EntryRowViewModel row)
+    private IEnumerable<EntryRowViewModel> FilesUsedByMap(GameFile map)
     {
-        if (!row.HasDuplicates || !Rows.Contains(row)) return;
+        var files = MapDependencies(map);
+        _mapTitle = $"Map {files.Map.EntryPath} · Teams ({files.Teams.Count}) · Classes ({files.Classes.Count})";
+        if (files.MissingTeams.Count > 0) _mapTitle += $" · Missing teams: {string.Join(", ", files.MissingTeams)}";
+        if (files.MissingClasses.Count > 0) _mapTitle += $" · Missing classes: {string.Join(", ", files.MissingClasses)}";
+        return _allRows.Where(r => r.Entry.File == files.Map)
+            .Concat(_allRows.Where(r => files.Teams.Contains(r.Entry.File)))
+            .Concat(_allRows.Where(r => files.Classes.Contains(r.Entry.File)));
+    }
+
+    public Task ShowMapFilesAsync(EntryRowViewModel row) => ShowRelatedAsync(row, true);
+    public Task ShowRelatedAsync(EntryRowViewModel row) => ShowRelatedAsync(row, false);
+
+    private async Task ShowRelatedAsync(EntryRowViewModel row, bool map)
+    {
+        if (!Rows.Contains(row) || (map ? row.Extension != ".siege" || row.Entry.File.IsUnavailable ||
+            _activeProfile == null : !row.HasDuplicates)) return;
+        if (map) CommitPendingEditorEdits();
         ClearSearchMatches();
         if (!IsShowingRelated) _returnSelection = SelectedRow ?? row;
         _relatedAnchor = row;
+        _showMap = map;
         this.RaisePropertyChanged(nameof(IsShowingRelated));
         ApplyFilter();
-        await TrySelectRowAsync(row);
-        if (_relatedAnchor == row) ScrollToRowRequested?.Invoke(row);
+        var target = map ? Rows.First() : row;
+        await TrySelectRowAsync(target);
+        if (_relatedAnchor == row) ScrollToRowRequested?.Invoke(target);
     }
 
     public async Task ClearRelatedAsync()
@@ -198,6 +221,7 @@ public sealed partial class MainViewModel
         ClearSearchMatches();
         if (!IsShowingRelated) return;
         _relatedAnchor = null;
+        _showMap = false;
         _returnSelection = null;
         this.RaisePropertyChanged(nameof(IsShowingRelated));
         this.RaisePropertyChanged(nameof(RelatedTitle));

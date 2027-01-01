@@ -53,6 +53,35 @@ for the complete suite. See [Compact project commands](../tools/README.md)
 for log locations and helper checks. The DatEditorTests, MbtcEditorTests and
 KeyboardAccessTests partial files share their original class filters.
 
+Run `./tools/test.ps1 Asset` for asset authoring, including synthetic model,
+image and BSP inputs, literal ranges, staged history, scan recovery and
+keyboard tests. For duplicate decisions also run the renderer and grid
+coverage in `Rend2MaterialTests` and `DuplicateDetectionTests`.
+
+`AssetAuthoringTests.Progress.cs` checks map source priority and stale reads,
+selective rename batches, scan explanations, vertex offsets across two poses,
+image and animation measurements, surface rankings, package totals and peer
+thresholds. `KeyboardAccessTests` exercises middle-target completion, usage
+reports, rename acceptance, GLM staging and separate undo actions.
+
+The `AssetAuthoringTests` partials for model edits, skins and reports cover
+verified archive publication and retry, coincident seam vertices, packed
+weights and poses, staged token ranges, grouped history, locale-independent
+statistics exports and incomplete usage baselines. Headless checks exercise
+invalid indices, Show, frame stepping, offset reset, discard confirmation,
+the heat map and comparison list. Coverage actions run via Enter with
+temporary files supplied in place of the platform dialogs. Synthetic tests
+exercise the 32 MiB cache, 16 MiB log and 128 MiB statistics baseline
+limits and reject altered percentile summaries. Native file pickers and
+live game rendering require separate manual checks.
+
+`./tools/test.ps1 Asset` includes the statistics and registration partials of
+`AssetAuthoringTests`. These exercise CLI filters, MCP response bounds and
+coverage, offline baseline comparison, source lines, renamed modules and
+game-specific registration catalogs. `KeyboardAccessTests.Assets.cs` uses
+headless Avalonia to scan selected and filtered rows, navigate to a source,
+clear a cancelled comparison and handle an empty filter.
+
 For changes to the PowerShell helpers, also run `./tools/check-tools.ps1`
 in Windows PowerShell 5.1 or PowerShell 7.
 Its isolated regression checks include intentionally failing and aborted test runs.

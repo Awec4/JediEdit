@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -12,6 +13,225 @@ namespace JediEdit.Tests;
 
 public sealed partial class KeyboardAccessTests
 {
+    [Fact]
+    public Task Assets_StatisticsScanSelectionAndFilterThenNavigateToSourceByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("stats.pk3", ("models/a.glm", ModelFixtures.TwoLevels()),
+            ("models/b.glm", ModelFixtures.TwoLevels()), ("other.txt", []))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        browser.Filter = "models/";
+        browser.ApplyFilter();
+        Dispatcher.UIThread.RunJobs();
+        PressButton(dialog, "Asset statistics…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        var stats = Assert.IsType<AssetStatisticsDialog>(dialog.OwnedWindows[0]);
+        var model = Assert.IsType<AssetStatisticsViewModel>(stats.DataContext);
+        Assert.Equal("1 selected · 2 filter matches", model.Scope);
+        PressButton(stats, "Scan selected");
+        await Until(() => model.CanExport);
+        Assert.Single(model.Report!.Rows, row => row.Kind == "selection");
+        PressButton(stats, "Scan filter matches");
+        await Until(() => model.CanExport);
+        Assert.Equal(2, model.Report!.Rows.Count(row => row.Kind == "selection"));
+        Assert.DoesNotContain(model.Report.Rows, row => row.Path == "other.txt");
+        Assert.DoesNotContain(model.Report.Rows, row => row.Level > 0);
+        var list = Find<ListBox>(stats);
+        await Until(() => list.ContainerFromIndex(0) != null);
+        Assert.True(list.ContainerFromIndex(0)!.Focus());
+        Press(stats, PhysicalKey.End);
+        Assert.Equal("models/b.glm", model.Selected!.Path);
+        PressButton(stats, "Go to source");
+        await Until(() => dialog.OwnedWindows.Count == 0);
+        Assert.Equal("models/b.glm", browser.Selected!.GamePath);
+        var assets = Find<ListBox>(dialog, c => c.Name == "AssetList");
+        assets.SelectAll();
+        Assert.Equal(2, browser.SelectedRows.Count);
+        Assert.Equal("2 selected · 2 filter matches", browser.Statistics().Scope);
+        PressButton(dialog, "Asset statistics…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        stats = Assert.IsType<AssetStatisticsDialog>(dialog.OwnedWindows[0]);
+        model = Assert.IsType<AssetStatisticsViewModel>(stats.DataContext);
+        Assert.Equal("2 selected · 2 filter matches", model.Scope);
+        model.Candidate = WriteText("broken.glm", "broken");
+        await model.ScanAsync(false, TestContext.Current.CancellationToken);
+        Assert.Contains(model.Rows, r => r.Row.Kind == "comparison");
+        await model.ScanAsync(false, new CancellationToken(true));
+        Assert.Empty(model.Rows);
+        Assert.False(model.CanExport);
+        stats.Close();
+        browser.Filter = "no matches";
+        browser.ApplyFilter();
+        var empty = browser.Statistics([]);
+        await empty.ScanAsync(true, TestContext.Current.CancellationToken);
+        Assert.Empty(empty.Rows);
+        dialog.Close();
+        await closed;
+        window.Close();
+    });
+
+    [Fact]
+    public Task Assets_CompleteMiddleTargetAndKeepOtherValues() => Run(() =>
+    {
+        var dropdown = new FilterableDropdown
+        {
+            Targets = new MapTargets("test.ent", new Dictionary<string, string> { ["Door"] = "Door · 2 · gate" }),
+            OpenedNames = new[] { "Door" }, Text = "first | Do | last"
+        };
+        var window = new Window { Content = dropdown };
+        window.Show();
+        dropdown.Focus();
+        Find<TextBox>(dropdown).CaretIndex = 10;
+        Press(window, PhysicalKey.F4);
+        Assert.Equal("first | Do | last", dropdown.Text);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("first | Door | last", dropdown.Text);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Assets_StagePositionByIndexAndUndoByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("a.pk3", ("models/head.glm", ModelFixtures.TwoLevels()),
+            ("models/test/rig.gla", ModelFixtures.Gla((System.Numerics.Quaternion.Identity, default),
+                (System.Numerics.Quaternion.Identity, System.Numerics.Vector3.UnitX))))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        PressButton(dialog, "Move vertices…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        var editor = Assert.IsType<VertexEditorWindow>(dialog.OwnedWindows[0]);
+        var level = Find<ComboBox>(editor, c => AccessibleName(c) == "Detail level");
+        Assert.Equal(0, level.SelectedIndex);
+        var model = Assert.IsType<VertexEditorViewModel>(editor.DataContext);
+        var indices = Find<TextBox>(editor, c => AccessibleName(c) == "Vertex indices");
+        indices.Text = "999";
+        PressButton(editor, "Show");
+        Assert.Contains("indices", model.Message);
+        Assert.False(model.HasChanges);
+        indices.Text = "1";
+        PressButton(editor, "Show");
+        var frame = Find<NumericUpDown>(editor, n => AccessibleName(n) == "Preview frame");
+        Assert.True(Find<TextBox>(frame).Focus());
+        Press(editor, PhysicalKey.ArrowUp);
+        Press(editor, PhysicalKey.ArrowUp);
+        Assert.Equal(1, model.Frame);
+        Assert.NotNull(model.Preview!.InitialBones);
+        var x = Find<NumericUpDown>(editor, n => n.Name == "X");
+        x.Value = 1;
+        PressButton(editor, "Move selected");
+        Assert.False(level.IsEnabled);
+        Assert.Equal(0, x.Value);
+        Press(editor, PhysicalKey.Escape);
+        await Until(() => editor.OwnedWindows.Count == 1);
+        PressButton(Assert.Single(editor.OwnedWindows), "Cancel");
+        await Until(() => editor.OwnedWindows.Count == 0);
+        Assert.True(model.HasChanges);
+        PressButton(editor, "Stage changes");
+        await Until(() => dialog.OwnedWindows.Count == 0);
+        Assert.True(browser.HasChanges);
+        PressButton(dialog, "Undo asset");
+        Assert.False(browser.HasChanges);
+        dialog.Close();
+        await closed;
+        window.Close();
+    });
+
+    [Fact]
+    public Task Assets_VertexAttributesAndBoneInfluenceRefreshThePreview() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("head.pk3", ("models/head.glm", GlmReaderTests.Fixture()))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        PressButton(dialog, "Move vertices…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        var editor = Assert.IsType<VertexEditorWindow>(dialog.OwnedWindows[0]);
+        var model = Assert.IsType<VertexEditorViewModel>(editor.DataContext);
+        var attributes = Find<Expander>(editor, c => Equals(c.Header, "Normals and UVs"));
+        attributes.IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        Find<TextBox>(editor, c => AccessibleName(c) == "Texture coordinates U V").Text = "0.25 0.75";
+        PressButton(editor, "Set UV");
+        Assert.Equal(.25f, model.Preview!.GlmMesh!.Surfaces[0].TextureCoordinates[0].X);
+        Find<TextBox>(editor, c => AccessibleName(c) == "Normal X Y Z").Text = "0 1 0";
+        PressButton(editor, "Set normal");
+        Assert.Equal(1f, model.Preview.GlmMesh!.Surfaces[0].Vertices[0].Normal.Y);
+        Find<Expander>(editor, c => Equals(c.Header, "Bone weights")).IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        Find<ComboBox>(editor, c => AccessibleName(c) == "Bone influence").SelectedIndex = 1;
+        Find<TextBox>(editor, c => AccessibleName(c) == "Bone weights").Text = "6=1";
+        PressButton(editor, "Set weights");
+        Assert.Equal(6, Find<PreviewViewport>(editor).HeatBone);
+        Assert.Equal(1f, Assert.Single(model.Preview.GlmMesh!.Surfaces[0].Weights[0]).Weight);
+        PressButton(editor, "Stage changes");
+        await Until(() => dialog.OwnedWindows.Count == 0);
+        PressButton(dialog, "Undo asset");
+        Assert.False(browser.HasChanges);
+        dialog.Close();
+        await closed;
+        window.Close();
+    });
+
+    [Fact]
+    public Task Assets_ReviewReferencesAndUndoByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("a.pk3", ("sound/on.wav", []),
+            ("a.sab", "blade\n{\n soundOn sound/on.wav\n}\n"u8.ToArray()))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "sound/on.wav");
+        browser.RenameOrMove("sound/new.wav");
+        PressButton(dialog, "Review references…");
+        await Until(() => dialog.OwnedWindows.Count == 1);
+        var review = Assert.IsType<RenameReviewDialog>(dialog.OwnedWindows[0]);
+        var apply = Find<Button>(review, b => Equals(b.Content, "Apply selected"));
+        Assert.False(apply.IsEnabled);
+        var check = Find<CheckBox>(review);
+        Assert.True(check.Focus());
+        Press(review, PhysicalKey.Space);
+        Assert.True(apply.IsEnabled);
+        PressButton(review, "Apply selected");
+        await Until(() => browser.CanUndoReferences);
+        var file = vm.Rows.Single(r => r.Extension == ".sab").Entry.File;
+        Assert.Contains("sound/new.wav", file.CurrentText);
+        PressButton(dialog, "Undo reference edits");
+        Assert.False(file.HasPendingEdits);
+        browser.Revert();
+        dialog.Close();
+        await closed;
+        window.Close();
+    });
+
+    [Fact]
+    public Task AssetInspector_SwitchesViewsAndZoomByKeyboardAndClosesDuringRead() => Run(async () =>
+    {
+        var (vm, window) = Open();
+        await vm.OpenPathsAsync([PackAssets("a.pk3", ("image.png", GameImageDecoder.EncodePng(2, 1, new byte[8])))], []);
+        var (dialog, browser, closed) = await OpenAssets(vm, window);
+        browser.Selected = browser.Rows.Single();
+        PressButton(dialog, "Inspect…");
+        var inspector = Assert.IsType<AssetInspectorDialog>(Assert.Single(dialog.OwnedWindows));
+        await Until(() => inspector.FindControl<Image>("Preview")!.Source != null);
+        PressButton(inspector, "100%");
+        Assert.Equal(Avalonia.Media.Stretch.None, Find<Image>(inspector, i => i.Name == "Preview").Stretch);
+        PressButton(inspector, "Fit");
+        PressButton(inspector, "Hex");
+        Assert.True(Find<TextBox>(inspector, t => t.Name == "Hex").IsVisible);
+        PressButton(inspector, "Image");
+        Assert.Contains("Transparency", Find<TextBlock>(inspector, t => t.Name == "Status").Text);
+        inspector.Close();
+        await Until(() => dialog.OwnedWindows.Count == 0);
+        using var asset = browser.Inspect();
+        var pending = new AssetInspectorDialog { DataContext = asset };
+        pending.Opened += (_, _) => pending.Close();
+        await pending.ShowDialog(dialog);
+        Assert.False(pending.IsVisible);
+        dialog.Close();
+        await closed;
+        window.Close();
+    });
+
     private string PackAssets(string name, params (string Path, byte[] Data)[] entries)
     {
         string path = Path.Combine(_dir, name);
@@ -175,6 +395,10 @@ public sealed partial class KeyboardAccessTests
         Dispatcher.UIThread.RunJobs();
         PressButton(editor, "Stage model");
         await Until(() => dialog.OwnedWindows.Count == 0);
+        Assert.Equal("Edit model", browser.Selected?.State);
+        PressButton(dialog, "Undo asset");
+        Assert.False(browser.HasChanges);
+        PressButton(dialog, "Redo asset");
         Assert.Equal("Edit model", browser.Selected?.State);
         browser.Revert();
         dialog.Close();

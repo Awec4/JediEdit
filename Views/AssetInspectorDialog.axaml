@@ -5,13 +5,40 @@
         Width="890" Height="640" MinWidth="560" MinHeight="380">
   <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
     <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="PrefixCharacterEllipsis" />
-    <WrapPanel Grid.Row="1" Name="Navigation">
+    <WrapPanel Grid.Row="1">
+      <StackPanel Name="Views" Orientation="Horizontal" IsVisible="False" Spacing="8" Margin="0,0,12,0">
+        <Button Content="Image" Click="OnImage" />
+        <Button Content="Hex" Click="OnHex" />
+      </StackPanel>
+      <StackPanel Name="Zoom" Orientation="Horizontal" IsVisible="False" Spacing="8">
+        <Button Content="Fit" Click="OnFit" />
+        <Button Content="100%" Click="OnActualSize" />
+      </StackPanel>
+      <StackPanel Name="Navigation" Orientation="Horizontal">
       <Button Name="Previous" Content="Previous" Click="OnPrevious" IsEnabled="False" />
       <TextBox Name="PageNumber" Width="100" Margin="8,0" AutomationProperties.Name="Page number" KeyDown="OnPageKey" />
       <TextBlock Name="PageCount" VerticalAlignment="Center" />
       <Button Content="Go" Margin="8,0" Click="OnGo" />
       <Button Name="Next" Content="Next" Click="OnNext" IsEnabled="False" />
+      </StackPanel>
     </WrapPanel>
+    <ScrollViewer Grid.Row="2" Name="CanvasScroll" IsVisible="False" Focusable="True"
+                  AutomationProperties.Name="Image preview" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Disabled">
+      <Border>
+        <Border.Background>
+          <DrawingBrush TileMode="Tile" DestinationRect="0,0,20,20">
+            <DrawingBrush.Drawing>
+              <DrawingGroup>
+                <GeometryDrawing Brush="#EEEEEE" Geometry="M0,0 H20 V20 H0 Z" />
+                <GeometryDrawing Brush="#BBBBBB" Geometry="M0,0 H10 V10 H0 Z M10,10 H20 V20 H10 Z" />
+              </DrawingGroup>
+            </DrawingBrush.Drawing>
+          </DrawingBrush>
+        </Border.Background>
+        <Image Name="Preview" Stretch="Uniform" />
+      </Border>
+    </ScrollViewer>
     <TextBox Grid.Row="2" Name="Hex" AutomationProperties.Name="Hex offsets, bytes and ASCII"
              FontFamily="{DynamicResource EditorFontFamily}" IsReadOnly="True" AcceptsReturn="True" />
     <TextBox Grid.Row="2" Name="Editor" AutomationProperties.Name="Asset text" IsVisible="False"

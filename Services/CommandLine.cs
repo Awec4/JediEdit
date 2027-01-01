@@ -9,10 +9,10 @@ using JediEdit.ViewModels;
 
 namespace JediEdit.Services;
 
-internal static class CommandLine
+internal static partial class CommandLine
 {
     private const string Usage = "Usage: --check <files or folder> --game <ja|mb2|swgl> [--json], --list <profile name or ID> [--json], " +
-        "--model-report <profile or pk3> <model path> [--binary-only] [--game ja|mb2|swgl] [--renderer classic|rend2|vulkan] or --player-notes <run notes...>";
+        "--model-report <profile or pk3> <model path> [--binary-only] [--game ja|mb2|swgl] [--renderer classic|rend2|vulkan] or --player-notes <run notes...>\n" + StatisticsHelp;
 
     private sealed record Entry(string Path, string Source, string Name, int? ArchiveIndex, string Status);
     private sealed record Issue(string Source, string Code, string Severity, string Location, string Message);
@@ -29,6 +29,12 @@ internal static class CommandLine
         {
             var options = args.Where(a => a != "--json").ToArray();
             if (args.Length - options.Length > 1) throw new ArgumentException(Usage);
+            if (!json && options is ["--help"] or ["--stats", "--help"])
+            {
+                output.WriteLine(options.Length == 1 ? Usage : StatisticsHelp);
+                return 0;
+            }
+            if (options is ["--stats", ..]) return RunStatistics(options, json, output, profileStore, limits);
             if (options is ["--player-notes", _, ..])
             {
                 json = true;

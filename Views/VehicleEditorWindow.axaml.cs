@@ -47,12 +47,17 @@ public partial class VehicleEditorWindow : Window
         if (_busy) return;
         if (Editor.Staging)
         {
-            Run(() =>
+            try
             {
-                Editor.Stage();
+                try { Editor.Stage(); }
+                catch (AssetHistoryLimitException limit)
+                {
+                    if (!await AssetBrowserDialog.ConfirmHistoryAsync(this, limit)) return;
+                }
                 _closing = true;
                 Close();
-            });
+            }
+            catch (Exception ex) { Editor.Message = ex.Message; }
             return;
         }
         _busy = true;

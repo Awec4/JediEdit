@@ -1,5 +1,8 @@
+using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -21,6 +24,19 @@ public partial class ProfileDialog : Window
         {
             ViewModel.GameDirectory = folder;
         }
+    }
+
+    private async void OnAddSource(object? sender, RoutedEventArgs e)
+    {
+        if (await InteractionHelper.PickFolderAsync("Choose C or C++ source directory") is { } folder)
+            ViewModel.SourceDirectories = (ViewModel.SourceDirectories + Environment.NewLine + folder).Trim();
+    }
+
+    private async void OnAddModule(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Choose additional game module" });
+        if (files.FirstOrDefault()?.TryGetLocalPath() is { } path)
+            ViewModel.Modules = (ViewModel.Modules + Environment.NewLine + path).Trim();
     }
 
     private void OnOk(object? sender, RoutedEventArgs e)

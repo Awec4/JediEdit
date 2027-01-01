@@ -508,6 +508,60 @@ Exit code 0 means success, including warnings alone. Code 1 means errors or save
 blockers. Code 2 means invalid arguments, unreadable input or no text to check.
 If a source fails to load, results from readable sources may still be present.
 
+### Asset statistics from the command line
+
+Run `dotnet JediEdit.dll --stats --help` for the filters and thresholds.
+
+```sh
+dotnet JediEdit.dll --stats "My profile" --file icons/a.png --file icons/b.png
+dotnet JediEdit.dll --stats "My profile" --glob "icons/**/*.png" --role icon --candidate ./new.png --minimum 10 --percentile 90 --json
+dotnet JediEdit.dll --stats "My profile" --glob "models/**/*.glm" --detail all --skin models/demo.skin --csv
+```
+
+Use repeated `--file` game paths or repeated `--glob` patterns. Matches form one
+set. Quote wildcards so the shell leaves them intact. A single star stays in
+one directory and `**` crosses directories. Omit both to measure the whole
+profile. Only winning copies qualify by default. Use `--all-copies` to include
+shadowed files, `--extension png` to narrow the format or `--source` with the
+path of a loaded archive or loose file to restrict the source.
+
+Each `--candidate` names a loose file on disk. Candidates never count as
+peers. The [browser](#asset-browser) uses the same units and defaults.
+Reporting is advisory. An exceeded threshold or partial scan still returns
+0. Invalid arguments return 2. Choose text (default), `--json` or `--csv`.
+Successful JSON output is one versioned object with `Selection`, `Complete`
+and `Rows`. Check issue rows and comparison results before using the values.
+Local reports can contain full paths.
+
+#### Check submissions in CI
+
+For a saved profile called `QA` with at least two valid icons, create the
+baseline once, then run the second command for each submission.
+
+```sh
+dotnet JediEdit.dll --stats QA --glob "icons/**/*.png" --role icon --minimum 2 --percentile 95 --save-baseline icons-r1.json --name Icons --release R1
+dotnet JediEdit.dll --stats QA --baseline icons-r1.json --candidate ./submission.png --fail-on-exceed --json
+```
+
+Use a new output filename for each release. CLI baselines omit the command
+line and use hashed source identifiers. Keep names, release labels and roles
+free of private information. Baseline files can be up to 128 MiB. The loader
+checks the saved percentiles against the peer measurements.
+
+The baseline supplies role,
+percentile, minimum, detail and skin. Repeat `--candidate` to check a batch.
+Without peer filters, candidate checks skip the original peer files.
+Package measurements still load profile dependencies. To compare a release
+against R1, pass `--baseline icons-r1.json --glob "icons/**/*.png"` and
+look for change and delta rows. You can save that selection as R2 in the
+same run.
+
+Only `--fail-on-exceed` makes thresholds affect the exit code. A pass
+returns 0. Any exceedance returns 1 unless invalid input, incomplete
+measurements or insufficient peers require 2. In JSON, check `exitCode`,
+the `Result` and `Issue` fields of comparison rows, and any issue rows.
+Invalid arguments or unreadable inputs can instead produce `failures`.
+
 ## Asset browser
 
 Select a GLM and choose **Validate model** to check the chosen member and
@@ -520,11 +574,125 @@ Use **Browse PK3…** or **Browse loose file…** to open a file just for this
 session, even without a profile. These buttons skip text parsing, so they
 also work with archives containing text above the editor's size limit.
 
+Select one or more files and open **Asset statistics…**. Use **Scan selected**
+for those rows or **Scan filter matches** for all visible files, including
+shadowed copies. The scan reads staged bytes and omits deleted files.
+**Choose candidate…** lets you compare a loose file without installing it.
+Look for **Winner**, **Shadowed** and **Candidate** beside the source.
+Use **Cancel scan** to discard a run. Choose a sort order or select a result
+and use **Go to source** to return to its browser row. **Export JSON…** and
+**Export CSV…** save the last report in its original order.
+
+After scanning, enter a baseline name and release and choose **Save baseline…**.
+Use a new JSON file. **Load baseline…** displays saved peer measurements
+immediately, including the active name and release. Scan the same selection
+in a newer release to see added, removed and changed paths and percentile
+deltas. Candidate flags use the saved thresholds. **Clear baseline** restores
+the editable settings. Local snapshots may contain full paths.
+
+Give the group an optional role, such as `portrait`. The default threshold is
+the 95th percentile of at least 20 peers of the same format and role. Only
+values strictly above that threshold exceed the guideline. Incomplete scans
+and insufficient peer counts can make a comparison inconclusive. Check the
+peer counts and issues for each metric.
+
+For **Detail**, enter `highest` (the default), `all` or a level starting at
+zero. File bytes, level geometry and individual surfaces have separate rows.
+Enter a relative `.skin` game path to include package totals for models.
+The scan looks up dependencies in the loaded profile. Each package counts
+its model, skin and unique resolved textures once. Missing references make
+the total partial.
+
 Choose **Find unused assets** to show files with no incoming references detected
 in the current inventory. **0 references only** combines with path and type
 filters. Clear it to see all matching rows again. **Include player models**
 adds candidates under `models/players/` without rescanning. Changes to the
 inventory or staged edits clear results. Run the scan again after changes.
+
+**Scan coverage…** lists scanned, skipped and failed reference inputs, including
+loose game modules. Check the paths, member numbers and reasons before removing
+anything. Restore missing sources or reload changed archives, then choose **Retry scan**
+to retry missing or changed inputs. Canceling keeps the previous results.
+
+**Find unused assets** and **Retry scan** reuse verified references in memory
+for the loaded profile. **Scan coverage…** shows how many input reads were
+avoided. New scans check the current inventory, staged content, source trees,
+modules and exclusions. Reload a replaced archive or changed profile file
+before rescanning. Use **Full rescan** to bypass the cache, especially if
+a loose file changed without changing its length or modification time.
+
+In **Scan coverage…**, **Import access log…** reads a local UTF-8 filesystem
+log up to 16 MiB. Invalid UTF-8 bytes in console chatter do not interrupt
+import. Paths containing decoding replacement characters are skipped.
+Use successful read records or one normalized load per line.
+
+```text
+FS_FOpenFileRead: models/example/model.glm (found in 'base/example.pk3')
+LOAD gfx/example.png
+```
+
+The browser keeps the first matching line per game path, ignoring case.
+Review **Observed loads** for paths and line numbers. A successful import
+replaces the previous session. **Clear log** restores static findings.
+Observations apply to every copy of that game path. They appear alongside
+static evidence in **Explain usage…** and in CSV and JSON reports. An
+unobserved path may still be needed in another session.
+
+**Disconnected chains** groups references that cannot be reached from known
+entry points, including cycles. Review the directed edges and source evidence
+separately from individual zero-reference results. Game inputs, implicit
+loader rules, registrations, paired maps, active custom exclusions and
+observed loads can make a chain reachable. Missing inputs make the review
+provisional. Check dynamic lookups before removing anything.
+
+Under **Optional asset scan inputs** in the profile dialog, enter one unused
+asset exclusion per line. Each rule needs a reason after `|`.
+
+```text
+gfx/logo.png | Selected by the launcher
+shared sound/events/**/*.wav | Chosen at runtime
+# gfx/test/*.png | Disabled during review
+```
+
+Paths are relative to the game and ignore case. A single star stays in one
+directory. A whole `**` component spans directories. Rules belong to this
+profile unless prefixed with `shared `, which applies them to every profile.
+Prefix a rule with `#` to disable it. After scanning, open **Scan coverage…**
+and **Preview exclusions** to see matches, including disabled rules.
+**Ignore custom exclusions** temporarily removes all custom rules in this
+browser. Other exclusions and incoming references still apply. Explanations
+show every matching active rule. Both exports include active rules and owners.
+
+In the profile dialog, expand **Optional asset scan inputs** to add C or C++
+source directories and additional game modules, one absolute path per line.
+The scanner visits subdirectories, skips links and reads module strings
+without running the files. Select **Scan coverage…** and **Registrations**
+to compare discoveries with the current game's built-in rules. Results show
+the module or source line. Numeric `%d` and `%i` and single-letter `%c`
+filename patterns can match files. Dynamic expressions and unsupported
+formats such as `%s` need manual review. The scanner does not expand macros.
+
+Select a row and choose **Explain usage…** to see which files refer to it,
+including the package, member number and lookup steps for a derived name.
+The report also identifies game modules and built-in registrations. A separate
+section lists exclusions such as files loaded by a directory scan. Clear
+**0 references only** to inspect assets that were left out of the results.
+
+Open **Scan coverage…** to **Export CSV…**, **Save JSON baseline…** or
+**Compare baseline…**. Reports include the whole active inventory, even
+when the browser is filtered. They contain full source paths, zero-based
+member indices, sizes, reference counts, evidence, exclusions, profile,
+scan settings and input outcomes. Check the paths before sharing a report.
+The CSV protects spreadsheet cells that could be interpreted as formulas.
+
+Save a JSON baseline before changing packages. After the next scan, compare
+against that file, including from a different profile. Baselines up to
+128 MiB are supported. The comparison pairs equal paths within the same
+source and distinguishes repeated members by occurrence. It separates
+newly flagged and resolved findings from added and removed files and lists
+changes in coverage. If either scan was incomplete or rules changed, check
+the provisional findings under **Review change**. **Show coverage** returns
+to the input list.
 
 The scan skips WPN, weapons.dat, NPC, vehicle, map and game module files as
 candidates, but checks them for references. Select a BSP or siege file to see
@@ -692,6 +860,42 @@ The inspector opens instead for other file types, ambiguous paths, shadowed or u
 editor did not load. The status line gives the reason. While changes are staged the browser stays open, so save or
 revert them first. Open a source in the profile before editing it if you only browsed it for this session.
 
+### Moving GLM vertices
+
+Select a GLM and choose **Move vertices…**. Pick the detail level and surface,
+then enter one vertex index or a comma-separated list. **Ctrl+click** a triangle
+to fill in its three indices. Choose **Show** to see the selection. Two vertices
+at the same position can have different UVs. Include both indices to move them together.
+
+Enter an offset in bind-pose model coordinates and choose **Move selected**.
+The three offsets return to zero after a successful move. Closing the editor
+with unstaged changes asks whether to discard them.
+Set **Preview frame** to a frame number to check the pose, or use **−1** for
+the bind pose. A missing or incompatible GLA leaves the bind pose available.
+Bolt surfaces are protected. Only the selected level changes, so check for a
+visible jump when the game switches levels.
+
+Use **Show** after entering indices to load the first vertex's attributes.
+Each edit applies to every selected index. Under **Normals and UVs**, type
+three space-separated normal components or two texture coordinates using
+a decimal point. **Set normal** normalizes the direction. **Set UV** assigns
+the exact coordinates, including values outside the unit square.
+
+Under **Bone weights**, select a bone to see its influence from blue (zero)
+to yellow (one). Enter up to four distinct bone IDs from the surface list
+with nonnegative weights. For example, `7=3 0=1` assigns about three quarters
+of the influence to bone 7. Choose **Set weights** to normalize and pack the
+values. Check the result at several preview frames before staging.
+
+**Reset edits** returns to the revision you opened and unlocks the level
+selector. **Stage changes** returns to the browser with one undoable model
+replacement. Use **Undo asset** to restore the previous revision.
+
+When a staged GLM is saved to a new PK3, JediEdit reopens the temporary
+archive, checks every member against the intended contents and validates
+all levels of the edited model. A failure or cancellation leaves the original
+archive and staged changes available for correction and retry.
+
 ### Editing a vehicle model in place
 
 **Edit model…** opens the selected GLM in the [vehicle model editor](#3d-preview). It works for models with an
@@ -704,8 +908,14 @@ Without a profile, the model is shown in its bind pose.
 Select **Inspect…** for a loose file or PK3 member. The read-only hex view
 shows byte offsets, hexadecimal values and printable ASCII in 4 KiB pages.
 Use **Previous**, **Next** or enter a page number and choose **Go**.
-Jumping backwards in a compressed member can take time because JediEdit
-restarts decompression. You can cancel the read.
+For compressed members the inspector keeps the last 64 pages it read, including
+pages passed during a jump. Earlier pages may require restarting decompression.
+
+TGA, PNG, JPG and BMP images open in **Image** first. Check the dimensions and
+transparency below the preview. Use **Fit** to see the whole image, **100%** for
+its original size or **Hex** for the bytes. The checkerboard shows through
+transparent pixels. If decoding fails, the inspector shows the reason alongside
+the hex view. You can still export the original or replace an editable asset.
 
 The inspector uses staged replacements when present and otherwise reads
 the source bytes. Pending edits in the main editor stay separate.
@@ -721,6 +931,13 @@ Windows-1252. If a character cannot be saved, correct it in the editor.
 Closing without staging leaves the asset unchanged. Use **Save copy…** or
 **Save new PK3…** to write the staged bytes. **Revert** undoes all staged
 changes to the row, including any move.
+
+**Undo asset** and **Redo asset** step through changes for the selected source,
+independently of text undo in the main editor. Each source keeps up to 32 steps
+and 64 MiB of distinct payloads. Older steps expire while staged changes stay
+intact. A change too large for history prompts before clearing that source's
+history. **Revert source…** and a successful save clear its history too. A failed
+save leaves it available. Keep replacement files unchanged until saving.
 
 ### Organizing a PK3
 
@@ -754,8 +971,20 @@ even when that path was ambiguous. Resolve unsaved text edits on duplicate names
 editor cannot identify which copy to update. Explicit directory entries
 are preserved and cannot themselves be moved or deleted here.
 
-**References are not rewritten.** Check scripts, skins and other definitions
-that use an old path. The list projects priority among loaded sources using
+After staging a rename, select the moved row and choose **Review references…**.
+Check the individual sound, model or image paths to change, then choose
+**Apply selected**. This edits loaded documents in the same source. Other sources
+and ambiguous matches are read-only. The review reports gaps such as dynamic
+names. For renamed images, **Stage skin** rows show direct material paths
+from the latest staged or original `.skin` content. Repeated occurrences can
+be selected separately. Comments, `*off` and tag entries stay untouched.
+All accepted skin edits form one **Undo asset** step. Check scripts and
+indirect shader lookups that may still use the old path.
+
+The save review shows accepted text edits beside the staged move. Reverting
+or discarding the move leaves the edited documents in the text editor. Use
+**Undo reference edits** in the browser to reverse the last text batch
+separately. The list projects priority among loaded sources using
 the original archive names. The save review identifies remaining copies at
 removed paths. A new PK3 cannot delete a file supplied by another PK3. If
 you keep the original installed, it can still supply the old path. Check
@@ -937,6 +1166,11 @@ competing shader definitions. Select any row to inspect it. Use **Clear** or
 press **Esc** to return to your previous list and selection. If a dropdown or menu
 is open, **Esc** closes that first.
 
+On a `.siege` row, choose **Show files used by this map** to list the winning
+map followed by its teams and classes. This works for both MB2 and Jedi Academy
+team formats. The heading names missing teams and classes. Press **Esc** to
+restore your filters and selection.
+
 Use the dropdown next to the search box to narrow the current list.
 
 | Filter | What appears |
@@ -1073,6 +1307,12 @@ match the selected file, its override status and any unsaved edits. You can
 copy the location text. Use the buttons on each card to act on it. **Go to file**
 selects that entry and clears filters that hide it. **Show in grid** opens
 the temporary related-files view.
+
+**Go to winner** selects the exact winning member or definition, even when
+filters hide it. Review the full source path, member number and reason for the
+override. Materials also show the Classic/Vulkan and Rend2 definitions.
+Repeated paths inside a PK3 remain **Ambiguous** in Assets. The last member
+wins, but editing a repeated path is unsafe.
 
 Choose **Compare** beside a related entry. The selected file appears on the
 left and the related file on the right. The read-only comparison includes
@@ -1540,6 +1780,13 @@ can be added and removed. The radar bounds and the **AutoMap**, **Help Icons** a
 **Levelshot Descriptions** tabs are Movie Battles II additions that Jedi Academy does
 not read, so they only show in MB2 profiles; other profiles can still edit them in **Raw**. `UseTeam` references still feed the **Used by maps**
 linkage, and the `levelshot`/automap/help-icon graphics use shader suggestions.
+
+For round targets, objective targets and Help Icon `end0` through `end3`,
+the form suggests entity names from `maps/<map>.ent`, falling back to the
+BSP entity lump if the entity file is absent. The hint names the source.
+Each choice includes the number of matching entities and their class names.
+In a list separated by `|`, put the caret in the target you want to replace.
+You can always type a value, including one missing from the map.
 
 For SWGL `.wpn` files each weapon is one row. **Weapon**, **Scope**, **Ammo & Sounds** and
 **Ammo Pool** hold the weapon's own values. **Main Attack**, **Alt Attack**, **Scoped Main Attack**

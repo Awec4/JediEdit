@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using JediEdit.Services;
 
@@ -9,6 +11,33 @@ namespace JediEdit.ViewModels;
 public sealed partial class EntryFormViewModel
 {
     private readonly Func<AssetReference, Task>? _openReference;
+    private MapTargets? _targets;
+
+    internal async Task LoadMapTargetsAsync(CancellationToken token)
+    {
+        if (_profile == null || _file.Extension != ".siege") return;
+        await Task.Yield();
+        MapTargets result;
+        try
+        {
+            result = await Task.Run(() => _profile.MapTargets.Read(_profile, _file.EntryPath, token), token);
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        {
+            result = MapTargets.Empty($"Map targets unavailable. {ex.Message}");
+        }
+        if (token.IsCancellationRequested) return;
+        _targets = result;
+        RefreshTargetSuggestions();
+    }
+
+    private void RefreshTargetSuggestions()
+    {
+        if (_targets == null) return;
+        foreach (var (_, field) in AllFormFields())
+            if (field is RefFieldViewModel { FieldTemplate.RefKind: "mapTarget" } target) target.SetTargets(_targets);
+    }
 
     /// <summary>The assets a field names, using its current text.</summary>
     public IReadOnlyList<AssetReference> ReferencesIn(FieldViewModel field)

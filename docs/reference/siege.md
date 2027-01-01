@@ -8,7 +8,7 @@ missionname | — | string | ja, mb2, swgl | — | — | — | — | — | Missi
 mapgraphic | — | shaderRef | ja, mb2, swgl | — | — | — | — | — | Map preview graphic or shader.
 radartopleft | — | string | mb2 | — | — | — | — | — | Top-left radar edge in map coordinates (x, y).
 radarbottomright | — | string | mb2 | — | — | — | — | — | Bottom-right radar edge in map coordinates (x, y).
-roundbegin_target | — | string | ja, mb2, swgl | — | — | — | — | — | Target fired when a round begins.
+roundbegin_target | — | fileRef | ja, mb2, swgl | — | — | — | — | — | Target fired when a round begins.
 preround_state | — | bool | ja, mb2, swgl | — | — | — | — | — | On: players joining before the round starts spawn in game. Off or missing: they start as spectators.
 countin_time | — | int | ja, mb2, swgl | Min 0 | — | — | — | — | Countdown time before a round starts, in seconds. Found in MB2 map files, but neither OpenJK nor MB2 reads it.
 MBModesAllowed | — | string | mb2 | — | — | — | — | — | Deprecated: MB2 no longer reads this key, so it has no effect. It listed up to four space-separated mode numbers the map could be played on, and the server switched to the first one if its own mode was not listed.
@@ -28,10 +28,10 @@ HelpIcons.Icons.start0 | — | string | mb2 | — | — | — | — | — | Targ
 HelpIcons.Icons.start1 | — | string | mb2 | — | — | — | — | — | Target that makes the marker appear when it fires. Without any start target the marker shows from the start.
 HelpIcons.Icons.start2 | — | string | mb2 | — | — | — | — | — | Target that makes the marker appear when it fires. Without any start target the marker shows from the start.
 HelpIcons.Icons.start3 | — | string | mb2 | — | — | — | — | — | Target that makes the marker appear when it fires. Without any start target the marker shows from the start.
-HelpIcons.Icons.end0 | — | string | mb2 | — | — | — | — | All occurrences | Target(s) fired when the objective completes, pipe-separated when repeated.
-HelpIcons.Icons.end1 | — | string | mb2 | — | — | — | — | All occurrences | Second target fired when the objective completes, pipe-separated when repeated.
-HelpIcons.Icons.end2 | — | string | mb2 | — | — | — | — | — | Another target that removes the marker when it fires.
-HelpIcons.Icons.end3 | — | string | mb2 | — | — | — | — | — | Another target that removes the marker when it fires.
+HelpIcons.Icons.end0 | — | fileRef | mb2 | — | — | — | — | All occurrences | Target(s) fired when the objective completes, pipe-separated when repeated.
+HelpIcons.Icons.end1 | — | fileRef | mb2 | — | — | — | — | All occurrences | Second target fired when the objective completes, pipe-separated when repeated.
+HelpIcons.Icons.end2 | — | fileRef | mb2 | — | — | — | — | — | Another target that removes the marker when it fires.
+HelpIcons.Icons.end3 | — | fileRef | mb2 | — | — | — | — | — | Another target that removes the marker when it fires.
 HelpIcons.Icons.redicon | — | enum | mb2 | — | — | [siege_help_icons](../../Templates/enums/siege_help_icons.json) | — | — | Icon shown to the red team.
 HelpIcons.Icons.redcustomicon | — | shaderRef | mb2 | — | — | — | — | — | Icon shader used when redicon is HLP_CUSTOM.
 HelpIcons.Icons.blueicon | — | enum | mb2 | — | — | [siege_help_icons](../../Templates/enums/siege_help_icons.json) | — | — | Icon shown to the blue team.
@@ -62,13 +62,13 @@ TeamBlocks.wonround | — | string | ja, mb2, swgl | — | — | — | — | —
 TeamBlocks.lostround | — | string | ja, mb2, swgl | — | — | — | — | — | Text announced when the team loses the round.
 TeamBlocks.roundover_sound_wewon | — | soundRef | ja, mb2, swgl | — | — | — | — | — | Sound played when the team wins the round.
 TeamBlocks.roundover_sound_welost | — | soundRef | ja, mb2, swgl | — | — | — | — | — | Sound played when the team loses the round.
-TeamBlocks.roundover_target | — | string | ja, mb2, swgl | — | — | — | — | — | Target fired when the round ends.
+TeamBlocks.roundover_target | — | fileRef | ja, mb2, swgl | — | — | — | — | — | Target fired when the round ends.
 TeamBlocks.Objectives | — | blockList | ja, mb2, swgl | — | — | — | — | Objective from 1 (fixed) | Numbered objectives (Objective1..N) shown for this team.
 TeamBlocks.Objectives.goalname | — | string | ja, mb2, swgl | — | — | — | — | — | Objective title shown in the objective list.
 TeamBlocks.Objectives.final | — | int | ja, mb2, swgl | Min -1, Max 1 | — | — | — | — | Final-objective state: -1 unusable, 0 standard, 1 final.
 TeamBlocks.Objectives.message_team1 | — | string | ja, mb2, swgl | — | — | — | — | — | Message announced to team 1 when this objective changes.
 TeamBlocks.Objectives.message_team2 | — | string | ja, mb2, swgl | — | — | — | — | — | Message announced to team 2 when this objective changes.
-TeamBlocks.Objectives.target | — | string | ja, mb2, swgl | — | — | — | — | — | Targetname of a map entity or target relay fired when this objective is completed. Leave empty or omit for no target.
+TeamBlocks.Objectives.target | — | fileRef | ja, mb2, swgl | — | — | — | — | — | Targetname of a map entity or target relay fired when this objective is completed. Leave empty or omit for no target.
 TeamBlocks.Objectives.sound_team1 | — | soundRef | ja, mb2, swgl | — | — | — | — | — | Sound played for team 1.
 TeamBlocks.Objectives.sound_team2 | — | soundRef | ja, mb2, swgl | — | — | — | — | — | Sound played for team 2.
 TeamBlocks.Objectives.objdesc | — | multilineString | ja, mb2, swgl | — | — | — | — | — | Detailed objective description shown in the briefing.

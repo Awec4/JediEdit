@@ -52,13 +52,16 @@ public sealed partial class AssetBrowserViewModel
         return new(member.Source, target, saved, others, problems, Notes(staged, texts.Length > 0));
     }
 
-    private static string Notes(IReadOnlyList<AssetRow> staged, bool hasText)
+    private string Notes(IReadOnlyList<AssetRow> staged, bool hasText)
     {
         string notes = "Winners are a projection: they compare the output with the loaded sources. " +
             "After saving, the staged changes of this source are cleared.";
         if (hasText) notes += " Text edits stay unsaved in the editor.";
         if (staged.Any(r => !r.IsNew && (r.Deleted || Moved(r))))
-            notes += "\nReferences are not rewritten. Omitting an asset does not remove it from other archives.";
+            notes += _referenceUndo.Any(batch => staged.Contains(batch.Row)) ||
+                staged.Any(row => row.Change?.Payload is TextReplacement && row.GamePath.EndsWith(".skin", StringComparison.OrdinalIgnoreCase))
+                ? "\nOnly explicitly accepted reference edits are included. Check remaining references before saving."
+                : "\nReferences are not rewritten. Omitting an asset does not remove it from other archives.";
         return notes;
     }
 

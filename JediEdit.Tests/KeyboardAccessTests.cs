@@ -379,6 +379,51 @@ public sealed partial class KeyboardAccessTests : TempFolderTests
         for (int i = 0; i < 200 && !browser.HasUsage; i++) await Task.Delay(10);
         Assert.True(browser.UnusedOnly, browser.Status);
         Assert.Contains("zero references", Assert.Single(browser.Rows).AccessibleDescription);
+        PressButton(window, "Scan coverage…");
+        await Until(() => window.OwnedWindows.Count == 1);
+        var report = Assert.IsType<AssetCoverageDialog>(Assert.Single(window.OwnedWindows));
+        await Until(() => Find<ListBox>(report, l => l.Name == "Inputs").IsKeyboardFocusWithin);
+        Assert.Contains("unused.skin", Assert.Single(browser.Coverage).Description);
+        var status = Find<TextBlock>(report, t => t.Name == "ReportMessage");
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(status));
+        var changes = Find<ListBox>(report, l => l.Name == "Changes");
+        string log = Write("session.log", "LOAD unused.skin");
+        string baseline = Path.Combine(_dir, "report.json");
+        report.PickFile = options => Task.FromResult<string?>(options.Title!.StartsWith("Import") ? log : baseline);
+        report.SaveReport = (extension, text) =>
+        {
+            File.WriteAllText(Path.Combine(_dir, "report." + extension), text);
+            return Task.FromResult(true);
+        };
+        foreach (string action in new[] { "Import access log…", "Observed loads", "Clear log", "Disconnected chains" })
+        {
+            PressButton(report, action);
+            await Until(() => changes.IsVisible);
+            if (action == "Disconnected chains") Assert.Contains("groups", status.Text);
+            else Assert.Equal(action == "Clear log" ? 0 : 1, changes.ItemCount);
+            PressButton(report, "Show coverage");
+        }
+        foreach (string action in new[] { "Export CSV…", "Save JSON baseline…" })
+        {
+            PressButton(report, action);
+            await Until(() => status.Text == "Scan report saved.");
+        }
+        Assert.Contains("unused.skin", File.ReadAllText(Path.Combine(_dir, "report.csv")));
+        PressButton(report, "Compare baseline…");
+        await Until(() => changes.IsVisible);
+        Assert.Equal(0, changes.ItemCount);
+        PressButton(report, "Show coverage");
+        Assert.True(Find<ListBox>(report, l => l.Name == "Inputs").IsVisible);
+        PressButton(report, "Close");
+        await Until(() => window.OwnedWindows.Count == 0);
+        PressButton(window, "Explain usage…");
+        await Until(() => window.OwnedWindows.Count == 1);
+        var usage = Assert.IsType<UsageExplanationDialog>(Assert.Single(window.OwnedWindows));
+        await Until(() => Find<Button>(usage).IsFocused);
+        Press(usage, PhysicalKey.Tab);
+        Assert.True(Find<TextBox>(usage).IsKeyboardFocusWithin);
+        Assert.Contains("Incoming references and registrations (0)", Find<TextBox>(usage).Text);
+        PressButton(usage, "Close");
         window.Close();
     });
 

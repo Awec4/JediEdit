@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.RenameReviewDialog" x:DataType="vm:RenameReview"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner" Title="Review rename references"
+        Width="820" Height="500" MinWidth="460" MinHeight="300">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+    <ListBox Grid.Row="1" ItemsSource="{Binding Items}" AutomationProperties.Name="Matching references"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:RenameProposal">
+          <CheckBox IsEnabled="{Binding Editable}" IsChecked="{Binding Accepted, Mode=TwoWay}"
+                    AutomationProperties.Name="{Binding Description}">
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+          </CheckBox>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Apply selected" IsEnabled="{Binding CanApply}" Classes="accent" Click="OnApply" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+  </Grid>
+</Window>

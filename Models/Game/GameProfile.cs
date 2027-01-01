@@ -43,6 +43,7 @@ public sealed class GameProfile
     public List<GameFile> Files { get; } = new();
 
     public AssetIndex Assets { get; private set; }
+    internal MapTargetIndex MapTargets { get; } = new();
     internal GlaCache Animations { get; } = new();
     public VehicleDiagnostics Vehicles { get; }
     public TextureLoader Textures { get; }

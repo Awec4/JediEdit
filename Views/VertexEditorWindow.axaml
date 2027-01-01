@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels" xmlns:views="clr-namespace:JediEdit.Views"
+        x:Class="JediEdit.Views.VertexEditorWindow" x:DataType="vm:VertexEditorViewModel"
+        Icon="/Assets/jedi-logo.ico" Title="Edit GLM vertices" Width="1040" Height="730" MinWidth="760" MinHeight="490"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" ColumnDefinitions="*,320" RowDefinitions="*,Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+    <views:PreviewViewport Name="Viewport" Model="{Binding Preview}" HeatBone="{Binding HeatBone}" Focusable="True" ShowTags="True"
+        AutomationProperties.Name="GLM position preview" AutomationProperties.HelpText="Arrows orbit, Shift and arrows pan, plus and minus zoom, Home resets" />
+    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="8" Margin="0,0,12,0">
+        <TextBlock Text="Detail level and surface" FontWeight="SemiBold" />
+        <ComboBox ItemsSource="{Binding Levels}" SelectedIndex="{Binding Level, Mode=TwoWay}" IsEnabled="{Binding !HasChanges}"
+                  AutomationProperties.Name="Detail level" HorizontalAlignment="Stretch" />
+        <ComboBox ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding Surface, Mode=TwoWay}"
+                  AutomationProperties.Name="Surface and vertex range" HorizontalAlignment="Stretch" />
+        <TextBlock Text="Only this level changes. Switching levels in game can cause a visible jump." TextWrapping="Wrap" />
+        <TextBlock Text="Vertex indices" FontWeight="SemiBold" />
+        <TextBlock Text="Ctrl+click a triangle or enter indices separated by commas. Include both sides of a seam to move them together." TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox Text="{Binding Indices, Mode=TwoWay}" AutomationProperties.Name="Vertex indices" />
+          <Button Grid.Column="1" Content="Show" Click="ShowSelection" />
+        </Grid>
+        <TextBlock Text="Bind pose offset in model units" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+          <StackPanel><TextBlock Text="X" /><NumericUpDown Name="X" Value="0" Increment="0.1" AutomationProperties.Name="X offset" /></StackPanel>
+          <StackPanel Grid.Column="1"><TextBlock Text="Y" /><NumericUpDown Name="Y" Value="0" Increment="0.1" AutomationProperties.Name="Y offset" /></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="Z" /><NumericUpDown Name="Z" Value="0" Increment="0.1" AutomationProperties.Name="Z offset" /></StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Move selected" Click="MoveVertices" />
+          <Button Content="Reset edits" Click="ResetEdits" IsEnabled="{Binding HasChanges}" />
+        </StackPanel>
+        <TextBlock Text="Preview frame (−1 for bind pose)" FontWeight="SemiBold" />
+        <NumericUpDown Minimum="-1" Maximum="{Binding LastFrame}" Value="{Binding Frame, Mode=TwoWay}" FormatString="0"
+                       AutomationProperties.Name="Preview frame" />
+        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" />
+        <Expander Header="Normals and UVs" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Values show the first index. Each button applies to all selected indices. Separate numbers with spaces and use a decimal point." TextWrapping="Wrap" />
+            <TextBlock Text="Normal (X Y Z)" />
+            <TextBox Text="{Binding Normal, Mode=TwoWay}" AutomationProperties.Name="Normal X Y Z" />
+            <Button Content="Set normal" Click="SetNormal" />
+            <TextBlock Text="Texture coordinates (U V)" />
+            <TextBox Text="{Binding Uv, Mode=TwoWay}" AutomationProperties.Name="Texture coordinates U V" />
+            <Button Content="Set UV" Click="SetUv" />
+          </StackPanel>
+        </Expander>
+        <Expander Header="Bone weights" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Surface bones and heat map" />
+            <ComboBox ItemsSource="{Binding Palette}" SelectedIndex="{Binding SelectedBone, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Bone influence" />
+            <TextBlock Text="Blue = 0   ·   Yellow = 1" />
+            <TextBlock Text="Enter up to four bone=weight pairs, such as 0=3 2=1. Values show the first vertex. Set weights normalizes the values for all selected indices." TextWrapping="Wrap" />
+            <TextBox Text="{Binding Weights, Mode=TwoWay}" AutomationProperties.Name="Bone weights" />
+            <Button Content="Set weights" Click="SetWeights" />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Stage changes" Classes="accent" IsEnabled="{Binding HasChanges}" Click="StageChanges" />
+      <Button Content="Cancel" IsCancel="True" Click="Dismiss" />
+    </StackPanel>
+  </Grid>
+</Window>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -95,7 +96,8 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
             ModelReplacement => " (model edit)",
             _ => " (replacement)"
         };
-    public string Details => $"{Member.Source}  ·  {Priority}" +
+    private string _priorityReason = "";
+    public string Details => $"{Member.Source}  ·  {Priority}" + _priorityReason +
         (MapPartner == null ? "" : $"\nLinked map file: {MapPartner}") +
         (UsageIssue is { } issue ? $"\n{issue.Severity} {issue.Code} · {issue.Message} {issue.Suggestion}" : "") +
         (FormatWarning == null ? "" : $"\n{FormatWarning}") +
@@ -119,9 +121,10 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         this.RaisePropertyChanged(nameof(Details));
     }
 
-    internal void SetPriority(string priority, bool ambiguous = false)
+    internal void SetPriority(string priority, bool ambiguous = false, string reason = "")
     {
-        if (Priority == priority && Ambiguous == ambiguous) return;
+        if (Priority == priority && Ambiguous == ambiguous && reason == _priorityReason) return;
+        _priorityReason = reason;
         Ambiguous = ambiguous;
         Priority = priority;
         this.RaisePropertyChanged(nameof(Priority));
@@ -148,15 +151,17 @@ public sealed partial class AssetBrowserViewModel(
     Func<string, string, Task<bool>>? confirm = null,
     Func<GameFile, CancellationToken, FileComparison>? compare = null,
     Func<GameFile, bool>? hasEntry = null,
-    FileSizeLimits? fileLimits = null) : ViewModelBase
+    FileSizeLimits? fileLimits = null,
+    Action<IReadOnlyCollection<GameFile>>? refreshDocuments = null) : ViewModelBase
 {
     private readonly TemplateService _templates = templates ?? TemplateService.Default.Value;
 
     private readonly List<AssetRow> _all = [];
     private readonly Dictionary<string, List<string>> _directories = new(ProfileSettings.PathComparer);
+    private readonly Dictionary<string, int> _sourceOrder = new(ProfileSettings.PathComparer);
     private Task? _profileLoad;
     private string _filter = "";
-    private AssetRow? _selected;
+    private ObservableCollection<AssetRow>? _selectedRows;
     private string _status = "";
     private bool _stagedOnly;
 
@@ -224,10 +229,34 @@ public sealed partial class AssetBrowserViewModel(
         set { this.RaiseAndSetIfChanged(ref _stagedOnly, value); ApplyFilter(); }
     }
 
+    public ObservableCollection<AssetRow> SelectedRows
+    {
+        get
+        {
+            if (_selectedRows != null) return _selectedRows;
+            _selectedRows = [];
+            _selectedRows.CollectionChanged += (_, _) =>
+            {
+                this.RaisePropertyChanged(nameof(Selected));
+                UpdateActions();
+            };
+            return _selectedRows;
+        }
+    }
+
     public AssetRow? Selected
     {
-        get => _selected;
-        set { this.RaiseAndSetIfChanged(ref _selected, value); UpdateActions(); }
+        get => SelectedRows.FirstOrDefault();
+        set
+        {
+            if (value == Selected && SelectedRows.Count <= 1)
+            {
+                UpdateActions();
+                return;
+            }
+            SelectedRows.Clear();
+            if (value != null) SelectedRows.Add(value);
+        }
     }
 
     public bool CanExport => Selected is { IsNew: false, IsRoot: false };
@@ -254,13 +283,17 @@ public sealed partial class AssetBrowserViewModel(
     {
         this.RaisePropertyChanged(nameof(CanExport));
         this.RaisePropertyChanged(nameof(CanInspect));
+        this.RaisePropertyChanged(nameof(CanExplainUsage));
         this.RaisePropertyChanged(nameof(CanAdd));
         this.RaisePropertyChanged(nameof(CanEditPath));
+        this.RaisePropertyChanged(nameof(CanReviewReferences));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));
         this.RaisePropertyChanged(nameof(CanRevert));
+        this.RaisePropertyChanged(nameof(CanUndoAsset));
+        this.RaisePropertyChanged(nameof(CanRedoAsset));
         this.RaisePropertyChanged(nameof(CanSave));
         this.RaisePropertyChanged(nameof(SaveLabel));
     }
@@ -390,6 +423,7 @@ public sealed partial class AssetBrowserViewModel(
         int first = _all.Count;
         foreach (var member in members)
         {
+            _sourceOrder.TryAdd(member.Source, _sourceOrder.Count);
             if (!member.IsDirectory)
             {
                 var row = new AssetRow(member);
@@ -420,7 +454,7 @@ public sealed partial class AssetBrowserViewModel(
             if (result != 0) return result;
             result = b.Member.PriorityAgainst(a.Member);
             if (result != 0) return result;
-            result = ProfileSettings.PathComparer.Compare(a.Member.Source, b.Member.Source);
+            result = _sourceOrder[a.Member.Source].CompareTo(_sourceOrder[b.Member.Source]);
             return result != 0 ? result : Nullable.Compare(a.Member.Index, b.Member.Index);
         });
         // Deleted rows stay visible for review but no longer compete for priority.
@@ -441,8 +475,16 @@ public sealed partial class AssetBrowserViewModel(
                 string source = _all[i].Member.Source;
                 bool duplicate = (i > start && SameSource(_all[i - 1], source)) ||
                     (i + 1 < end && SameSource(_all[i + 1], source));
+                string detail = "";
+                if (end > start + 1)
+                {
+                    first.Member.PriorityAgainst(_all[i == start ? start + 1 : i].Member, out var reason);
+                    detail = $"\nWinner: {first.Member.Source}" +
+                        (first.Member.Index is int index ? $" · #{index + 1}" : "") + $" · {reason}";
+                    if (duplicate) detail += ". Repeated archive path. The last member wins within that archive.";
+                }
                 _all[i].SetPriority(duplicate ? "Ambiguous" : end == start + 1 ? "Only copy" :
-                    i == start ? "Winner" : "Shadowed", duplicate);
+                    i == start ? "Winner" : "Shadowed", duplicate, detail);
             }
             start = end;
         }
@@ -530,8 +572,9 @@ public sealed partial class AssetBrowserViewModel(
         Stage(row, new AssetEdit(row.Member, null));
     }
 
-    private void Stage(AssetRow row, AssetEdit change)
+    private void Stage(AssetRow row, AssetEdit change, bool recording = true)
     {
+        if (recording) Record(row, change);
         bool added = change.IsNew && !row.IsNew;
         bool structural = added || change.Destination != row.GamePath;
         ResetCategoryCaches();
@@ -595,6 +638,17 @@ public sealed partial class AssetBrowserViewModel(
         var row = Selected!;
         string path = row.GamePath;
         var payload = row.Change?.Payload;
+        var readAnimation = CaptureAnimations(token);
+        return Task.Run(() =>
+        {
+            var bytes = SaveService.ReadMember(row.Member, payload, AssetResolver.MaxAssetBytes, token);
+            return ModelValidation.Check(new AssetResolver(profile ?? new GameProfile(new ProfileSettings())),
+                path, token, bytes, readAnimation).Summary;
+        }, token);
+    }
+
+    private Func<string, byte[]?> CaptureAnimations(CancellationToken token)
+    {
         // Inventory order already accounts for archive priority and loose-file add order.
         var removed = _staged.Where(r => !r.IsNew && (r.Deleted ||
             !r.GamePath.Equals(r.Member.GamePath, StringComparison.OrdinalIgnoreCase)))
@@ -602,19 +656,36 @@ public sealed partial class AssetBrowserViewModel(
         var members = _all.Where(r => !r.IsRoot && !r.Deleted &&
             r.GamePath.EndsWith(".gla", StringComparison.OrdinalIgnoreCase))
             .Select(r => (r.GamePath, r.Member, r.Change?.Payload)).ToArray();
+        return name =>
+        {
+            var winner = members.FirstOrDefault(m => m.GamePath.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (winner.Member != null)
+                return SaveService.ReadMember(winner.Member, winner.Payload, AssetResolver.MaxAssetBytes, token);
+            if (removed.Contains(name)) throw new FileNotFoundException($"GLA removed from output: {name}", name);
+            return null;
+        };
+    }
+
+    internal Task<VertexEditorViewModel> EditPositionsAsync(CancellationToken token)
+    {
+        if (!CanEditModel) throw new InvalidOperationException("Select a GLM model that can be replaced.");
+        var row = Selected!;
+        var expected = row.Change;
+        string path = row.GamePath;
+        var readAnimation = CaptureAnimations(token);
         return Task.Run(() =>
         {
-            byte[]? ReadAnimation(string name)
+            byte[] bytes = SaveService.ReadMember(row.Member, expected?.Payload, AssetResolver.MaxAssetBytes, token);
+            var edit = new GlmPositionEdit(path, bytes, token);
+            var assets = new AssetResolver(profile ?? new GameProfile(new ProfileSettings()));
+            JediEdit.Models.Preview.GlaAnimation? animation = null;
+            string? warning = null;
+            try { animation = ModelValidation.ReadAnimation(edit.Mesh, assets, token, readAnimation); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                var winner = members.FirstOrDefault(m => m.GamePath.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (winner.Member != null)
-                    return SaveService.ReadMember(winner.Member, winner.Payload, AssetResolver.MaxAssetBytes, token);
-                if (removed.Contains(name)) throw new FileNotFoundException($"GLA removed from output: {name}", name);
-                return null;
+                warning = "Bind pose only. " + ex.Message;
             }
-            var bytes = SaveService.ReadMember(row.Member, payload, AssetResolver.MaxAssetBytes, token);
-            return ModelValidation.Check(new AssetResolver(profile ?? new GameProfile(new ProfileSettings())),
-                path, token, bytes, ReadAnimation).Summary;
+            return new VertexEditorViewModel(edit, animation, warning, StageModel(row, expected));
         }, token);
     }
 
@@ -635,16 +706,19 @@ public sealed partial class AssetBrowserViewModel(
             throw new InvalidOperationException(
                 "Only vehicle models can be edited: the model needs an *exhaust1 tag or a loaded .veh file that names it.");
         var edit = await Task.Run(() => new VehicleModelEdit(profile, bytes, model, path, token), token);
-        return new(edit, bytes =>
-        {
-            if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
-                throw new InvalidOperationException("Asset changed. Reopen the model editor.");
-            row.Member.Stamp.Verify(row.Member.Source);
-            var payload = new ModelReplacement(bytes);
-            Stage(row, expected is { } change ? change with { Payload = payload }
-                : new AssetEdit(row.Member, row.GamePath, payload));
-        });
+        return new(edit, StageModel(row, expected));
     }
+
+    private Action<byte[]> StageModel(AssetRow row, AssetEdit? expected) => bytes =>
+    {
+        if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
+            throw new InvalidOperationException("Asset changed. Reopen the model editor.");
+        row.Member.Stamp.Verify(row.Member.Source);
+        if (expected?.Payload is FileReplacement file) file.Stamp.Verify(file.Path);
+        var payload = new ModelReplacement(bytes);
+        Stage(row, expected is { } change ? change with { Payload = payload }
+            : new AssetEdit(row.Member, row.GamePath, payload));
+    };
 
     private bool IsVehicleModel(string path) => (profile?.Files ?? [])
         .Where(f => f.Extension == ".veh" && f.IsTextContent)
@@ -699,17 +773,22 @@ public sealed partial class AssetBrowserViewModel(
             throw new InvalidDataException($"Free {row.Member.GamePath} first or revert the entire source.");
     }
 
-    private void RevertRow(AssetRow row)
+    private void RevertRow(AssetRow row, bool recording = true)
     {
+        if (recording) Record(row, null);
         ClearChanges([row]);
-        Status = "Asset changes reverted.";
+        if (recording && !Rows.Contains(row) && Rows.FirstOrDefault(r => SameSource(r, row.Member.Source)) is { } sibling)
+            Selected = sibling;
+        Status = "Asset changes reverted." + ReferenceWarning(row);
     }
 
     public void RevertSource()
     {
         if (!CanSave) return;
+        string warning = ReferenceWarning(source: Selected!.Member.Source);
+        _histories.Remove(Selected!.Member.Source);
         ClearChanges(ChangesFor(Selected!.Member.Source).ToArray());
-        Status = "All staged changes for this source reverted.";
+        Status = "All staged changes for this source reverted." + warning;
     }
 
     private bool _showSaveProgress;
@@ -763,6 +842,7 @@ public sealed partial class AssetBrowserViewModel(
             ShowSaveProgress = false;
         }
 
+        _histories.Remove(rows[0].Member.Source);
         ClearChanges(rows);
         Status = $"Saved {target}. Original sources and editor text are unchanged.";
     }
@@ -773,7 +853,11 @@ public sealed partial class AssetBrowserViewModel(
         var restored = new List<AssetRow>();
         foreach (var row in rows)
         {
-            if (row.IsNew) _all.Remove(row);
+            if (row.IsNew)
+            {
+                _all.Remove(row);
+                row.SetChange(null);
+            }
             else
             {
                 row.SetChange(null);

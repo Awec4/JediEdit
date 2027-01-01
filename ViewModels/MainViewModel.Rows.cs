@@ -282,6 +282,7 @@ public sealed partial class MainViewModel
         if (_relatedAnchor != null)
         {
             var anchor = _relatedAnchor;
+            if (_showMap) return FilesUsedByMap(anchor.Entry.File);
             var similar = anchor.Similarities.Select(m => m.Entry).ToHashSet();
             return _allRows.Where(r => r == anchor || anchor.Entry.IsRelatedTo(r.Entry) || similar.Contains(r.Entry));
         }

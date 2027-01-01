@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.AssetCoverageDialog" x:DataType="vm:AssetBrowserViewModel"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner" Title="Scan coverage"
+        Width="840" Height="610" MinWidth="600" MinHeight="460">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+    <StackPanel Spacing="5">
+      <TextBlock Text="{Binding ScanSummary}" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding RuntimeSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      <WrapPanel ItemSpacing="8" LineSpacing="5">
+        <Button Content="Import access log…" Click="OnImport" />
+        <Button Content="Observed loads" Click="OnObserved" />
+        <Button Content="Clear log" Click="OnClear" />
+        <Button Content="Disconnected chains" Click="OnChains" />
+      </WrapPanel>
+      <TextBlock Name="ReportMessage" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Text="Exports include all assets, evidence and full source paths." />
+    </StackPanel>
+    <ListBox Name="Inputs" Grid.Row="1" ItemsSource="{Binding Coverage}" AutomationProperties.Name="Reference scan inputs"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:ScanInput">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ScanInput">
+          <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ListBox Grid.Row="1" Name="Changes" IsVisible="False" AutomationProperties.Name="Scan differences"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Grid.Row="2" TextWrapping="Wrap" IsVisible="{Binding CanRetryScan}"
+               Text="Restore missing inputs or reload changed sources. Retry checks all inputs again. References may be missing." />
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+      <Button Name="Back" Content="Show coverage" IsVisible="False" Click="OnBack" />
+      <CheckBox Content="Ignore custom exclusions" Click="OnExclusions" IsChecked="{Binding IgnoreExclusions, Mode=TwoWay}" />
+      <Button Content="Preview exclusions" Click="OnExclusions" />
+      <Button Content="Registrations" Click="OnRegistrations" />
+      <Button Content="Export CSV…" Click="OnCsv" />
+      <Button Content="Save JSON baseline…" Click="OnJson" />
+      <Button Content="Compare baseline…" Click="OnCompare" />
+      <Button Content="Retry scan" IsEnabled="{Binding CanRetryScan}" Click="OnRetry" />
+      <Button Content="Close" Click="OnClose" IsCancel="True" />
+    </WrapPanel>
+  </Grid>
+</Window>

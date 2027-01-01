@@ -53,7 +53,8 @@
     {
       "Field": "roundbegin_target",
       "Label": "Round Begin Target",
-      "Type": "string",
+      "Type": "fileRef",
+      "RefKind": "mapTarget",
       "Quoted": true,
       "Description": "Target fired when a round begins."
     },
@@ -206,7 +207,8 @@
             {
               "Field": "end0",
               "Label": "End Target 0",
-              "Type": "string",
+              "Type": "fileRef",
+              "RefKind": "mapTarget",
               "Quoted": true,
               "Repeated": true,
               "Description": "Target(s) fired when the objective completes, pipe-separated when repeated."
@@ -214,7 +216,8 @@
             {
               "Field": "end1",
               "Label": "End Target 1",
-              "Type": "string",
+              "Type": "fileRef",
+              "RefKind": "mapTarget",
               "Quoted": true,
               "Repeated": true,
               "Description": "Second target fired when the objective completes, pipe-separated when repeated."
@@ -222,14 +225,16 @@
             {
               "Field": "end2",
               "Label": "End Target 2",
-              "Type": "string",
+              "Type": "fileRef",
+              "RefKind": "mapTarget",
               "Quoted": true,
               "Description": "Another target that removes the marker when it fires."
             },
             {
               "Field": "end3",
               "Label": "End Target 3",
-              "Type": "string",
+              "Type": "fileRef",
+              "RefKind": "mapTarget",
               "Quoted": true,
               "Description": "Another target that removes the marker when it fires."
             },
@@ -464,7 +469,8 @@
         {
           "Field": "roundover_target",
           "Label": "Round Over Target",
-          "Type": "string",
+          "Type": "fileRef",
+          "RefKind": "mapTarget",
           "Quoted": true,
           "Description": "Target fired when the round ends."
         },
@@ -509,7 +515,8 @@
             {
               "Field": "target",
               "Label": "Target",
-              "Type": "string",
+              "Type": "fileRef",
+              "RefKind": "mapTarget",
               "Quoted": true,
               "Description": "Targetname of a map entity or target relay fired when this objective is completed. Leave empty or omit for no target."
             },

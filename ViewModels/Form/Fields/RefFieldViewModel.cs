@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using JediEdit.Models.Game;
 using JediEdit.Services;
+using ReactiveUI;
 
 namespace JediEdit.ViewModels;
 
@@ -65,7 +66,18 @@ public sealed class RefFieldViewModel : FieldViewModel
 
     public FolderChoices FolderChoices { get; }
     public AssetCategorySource? CategorySource { get; }
-    public IReadOnlyList<string> Suggestions { get; }
+    public IReadOnlyList<string> Suggestions { get; private set; }
+    public MapTargets? Targets { get; private set; }
+
+    internal void SetTargets(MapTargets targets)
+    {
+        if (Targets == targets) return;
+        Targets = targets;
+        Suggestions = targets.Labels.Keys.ToArray();
+        Note = targets.Hint;
+        this.RaisePropertyChanged(nameof(Targets));
+        this.RaisePropertyChanged(nameof(Suggestions));
+    }
 
     public override string EditorKind => "ref";
 }

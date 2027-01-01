@@ -351,6 +351,116 @@ source, which the view shows in the asset browser.
 `AssetTarget.Choose` decides which editor an asset opens in. `AssetBrowserViewModel.Review` describes a save as
 data, including the projected winners, while `SaveService.PrepareAssets` still validates and writes it.
 
+`ReferenceIndex.ScanLiterals` resolves explicit paths against the profile and
+records individual decoded ranges, source member identities, revisions and
+ambiguous copies. Consumers call `CanPropose` to recheck spelling, revision,
+source and winner. Coverage gaps include dynamic and unsupported inputs.
+An empty result cannot establish safe deletion.
+
+The browser checks the staged rename, same-source document identities and
+every selected occurrence again before applying a batch. Detached copies
+preflight the serialized text and encoding. The live documents use the main
+editor's batch refresh path and a separate revision-checked undo stack.
+The asset save review already includes pending text for the chosen source.
+
+`ReferenceIndex.ScanSkinLiterals` reads the staged payload or exact archive
+member and shares mapping syntax with `SkinResolver`. It locates direct
+image names in the original decoded text. The browser checks the captured
+skin revision and winner again before staging. A history group holds all
+affected row deltas and validates them together before undo or redo.
+
+`AssetUsage` merges names and their source records only after successful input
+verification. Its explanation path visits every applicable lookup, retaining
+literal spellings, module patterns and built-in registration lists. Loader
+exclusions and browser filters are reported separately from incoming uses.
+Optional profile roots supply C and C++ registrations. `AssetLookup` skips
+comments and tracks line numbers, while module input uses the streaming
+literal reader and game markers even for explicitly configured renamed files.
+`GameAssetNames` identifies built-in matches and accepts numeric and letter
+filename patterns. Unsupported dynamic lookups stay in the review report
+without contributing an incoming edge.
+
+`UsageCache` keeps up to 32 MiB of serialized reference data per live
+profile or standalone asset browser. The key includes source, member,
+game path, size and timestamp, archive CRC, input mode, game, text limit and
+scanner version. ZIP hits also check the central directory. The scanner
+re-enumerates external roots, bypasses pending edits, verifies cached bytes
+by CRC and rebuilds the incoming index in scan order. Only a completed scan
+publishes its replacement cache. A full scan bypasses all previous entries.
+
+`RuntimeLoad` parses successful opens as session evidence keyed by game path.
+`UsageChains` uses the same lookup routes as explanations to build directed
+edges. It traverses from trusted roots, then groups remaining edges by weak
+connectivity so cycles survive even without a zero-reference node. It folds
+duplicate paths together and retains the source member in each explanation.
+Runtime changes make finding comparisons provisional.
+
+`AssetUsageReport` snapshots scan settings and every active member, including
+excluded rows, then constructs evidence and coverage off the UI thread.
+The browser compiles profile exclusions with the statistics glob matcher
+and includes shared rules from other saved profiles. It retains the original
+zero-reference candidates so toggling custom exclusions only reapplies the
+filter. Reports snapshot active rules and origins alongside player settings.
+Version 1 JSON serves as the comparison baseline. Within each physical source,
+comparison matches game paths by occurrence so inserting a different member
+does not shift every identity. Changed rules and incomplete coverage put
+finding changes in a separate review category.
+
+`StatisticsInventory` resolves profile IDs separately from local candidate
+paths. `AssetStatistics.Measure` retains known sizes even when geometry cannot
+be read. It reads each GLM level independently and counts MD3 topology once.
+It ranks surfaces per level, computes reductions against level zero, decodes
+image dimensions and validates GLA playback. Package measurement resolves
+visible skin mappings and material passes and deduplicates winning files by
+physical identity. Peer summaries exclude all candidates and group valid values
+by format, role, unit, scope and level. Partial package totals cannot set
+package guidelines. `StatisticsExport` produces version 1 UTF-8 JSON and CSV
+from one ordered set of selection, measurement, summary, comparison and
+issue rows. Null measurements are empty in CSV. Both report types share
+invariant CSV formatting, quoting and formula protection.
+
+`AssetStatistics.Run` shares selection, detail, role, skin, minimum and
+percentile handling across `--stats`, `asset_statistics` and the asset
+browser. It groups reads by physical source and closes each archive before
+opening the next. Population summaries cover the entire peer selection.
+The MCP adapter resolves session IDs before scanning, strips local paths and
+pages the finished rows. Scan coverage is independent of paging and sample
+sufficiency. The browser snapshots selected and filtered identities and
+reads staged payloads through `SaveService.ReadMember`. Added rows use
+temporary negative indices within the report.
+
+`StatisticsBaseline` stores versioned peer rows and settings in an atomic
+new JSON file. Loading limits input to 128 MiB and recomputes the saved
+summaries from peer measurements before using them. Offline comparisons pair virtual paths and roles, retain
+source identities for winner changes and compute P90, P95 and selected
+threshold differences by format, role, metric, scope and level. Game,
+units, detail, skin and percentile must be compatible. When a baseline is
+active, the current population supplies release deltas while saved summaries
+drive candidate comparisons. The CLI alone maps inconclusive results and
+exceedances to opt-in CI exits. CLI and MCP snapshots hash source identities
+and omit the command line. MCP accepts bounded inline JSON and resolves dependencies through
+the current catalog.
+
+`BspEntityReader` validates a bounded entity range before allocating, then
+retains only the exact member identity and entity bytes. For PK3 members it
+streams the entire entry to verify its length and CRC before returning.
+`MapTargetIndex` prefers a matching entity file, verifies the winning source
+before publishing and caches names by member and stamp. The selected siege
+form loads suggestions asynchronously. `mapTarget` supports free text and
+segment completion without participating in reference navigation.
+
+The inspector caches complete compressed pages and verifies stamps on hits.
+Image decoding uses the current payload on a worker. Asset history holds
+per-source before and after edits, with stamped file replacements and shared
+memory payloads. Restore checks conflicts before moving the history cursor.
+Document undo stays independent.
+
+For staged GLMs in a PK3, the asset writer records expected output paths,
+lengths and SHA-256 digests. It hashes unchanged members as they stream out
+of the original archive. After closing the temporary ZIP, it checks each
+output member by index, verifies payloads and validates edited GLMs across
+all levels. The source stamp and cancellation gate still precede publication.
+
 `AssetBrowserViewModel.Formats` checks the inventory in the background, grouping
 members by source and reading each archive by index. `AssetFormatCheck` uses
 the destination extension and up to 64 KiB of the original or staged bytes.
@@ -387,7 +497,9 @@ weapon variants use specific rules in [AssetUsage](../Services/AssetUsage.cs).
 The scanner streams readable map source lines independently of the inspector
 limit. Unavailable profile text and failed reads count toward the incomplete
 scan warning. A staged replacement takes precedence over unavailable text.
-The browser publishes results only after the scan finishes.
+Individual inputs contribute names only after streaming, length, archive
+checksum and stamp checks succeed. The browser publishes coverage and results
+together after the scan finishes. Retry rebuilds both from verified input facts.
 It resolves bot routes relative to the map path and joins `dms.dat` level
 tracks with their transition names using the FA parser.
 
@@ -480,8 +592,9 @@ main damage per second and `WeaponPower` contributions.
 
 ## Diagnostics and validation
 
-`Program.Main` dispatches `--check` and `--list` to `CommandLine` before Avalonia
-startup. Both use `ProfileLoader` and `GameProfile.BuildEntries` for grid parity.
+`Program.Main` dispatches `--check`, `--list` and `--stats` to `CommandLine`
+before Avalonia startup. Checking and listing use `ProfileLoader` and
+`GameProfile.BuildEntries` for grid parity.
 Checks share `EntryRowViewModel.ScanFileRows` with save error counting and
 `SavePreflight.FindBlockingProblems` with the save gate. Listing reads profiles
 without the recovery writes of `JsonStore.Load`. See [command-line checks](user-guide.md#command-line-checks).

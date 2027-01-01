@@ -143,10 +143,24 @@ model or exhausted budget produces an incomplete result, never a clean pass.
 | --- | --- | --- | --- | --- |
 | MV-66 | Done | S | MV-46 | Export the selected UV layout as a transparent PNG or SVG for painting. Check orientation, split seams, surface filtering and pixel dimensions against a known atlas. |
 | MV-67 | Done | M | MV-46 | Apply a temporary checkerboard and highlight directional stretch. Test a square, a stretched sleeve and a collapsed UV triangle. Restore the original skin without editing it. |
-| MV-68 | Blocked | M | MV-46, ASSET-25 | Reuse measured image dimensions to show texels per model unit by triangle and surface. Test a doubled texture resolution, a scaled mesh, zero area and a missing image. |
-| MV-69 | Blocked | M | MV-04, ASSET-43 | Store editable grayscale masks in a local sidecar keyed by source revision and material. Preview red and blue cloth and stage separate derived textures. Test unchanged alpha, skin, trim and source, stale masks and cancel. |
-| MV-70 | Blocked | M | MV-04, ASSET-02, ASSET-43 | Create or edit a staged `.skin` from the preview. Assign materials and toggle surfaces with `*off`. Verify a helmet and hair swap after reopening, preserve comments and untouched bytes, and discard edits without changing preview defaults. |
+| MV-68 | Ready | M | MV-46, ASSET-25 | Reuse measured image dimensions to show texels per model unit by triangle and surface. Test a doubled texture resolution, a scaled mesh, zero area and a missing image. |
+| MV-69 | Ready | M | MV-04, ASSET-43 | Store editable grayscale masks in a local sidecar keyed by source revision and material. Preview red and blue cloth and stage separate derived textures. Test unchanged alpha, skin, trim and source, stale masks and cancel. |
+| MV-70 | Ready | M | MV-04, ASSET-02, ASSET-43 | Create or edit a staged `.skin` from the preview. Assign materials and toggle surfaces with `*off`. Verify a helmet and hair swap after reopening, preserve comments and untouched bytes, and discard edits without changing preview defaults. |
 | MV-71 | Done | S | MV-44 | Export an icon for one selected skin from existing textured capture. Preview crop and confirm replacement. Preserve custom images on cancel. |
+
+### MV-68 Texel density
+
+Use the winning texture dimensions from ASSET-25. Report unavailable measurements for missing images or degenerate triangles.
+
+### MV-69 Texture masks
+
+Keep masks in revision-keyed sidecars. Stage two colour variants separately
+and check unchanged source, trim and alpha, cancellation and stale masks.
+
+### MV-70 Skin editing
+
+Stage material assignments and hidden surfaces from the preview. Reopen the
+result, compare untouched comments and test discarding a helmet and hair swap.
 
 ### MV-66 UV layout export
 
@@ -180,7 +194,7 @@ explicitly. Run package writes through the existing review and save paths.
 | MV-73 | Done | M | MV-01, MV-06 | Page through surfaces, joints, bolts and vertex influences over MCP using the inspector's identities. Verify duplicate names, normalized weights, hidden surfaces and stale page tokens. |
 | MV-74 | Blocked | M | MV-72, MV-45, MV-65 | Sample named clips or explicit frames in bounded MCP batches. Reuse pose replay and return labelled images or a contact sheet with per-sample errors. Verify order, cancellation, total pixel limits and an invalid middle frame. |
 | MV-76 | Done | M | MV-21 | Opt in to watching models, skins, GLA, textures and archives. Coalesce by source for 300 ms, re-resolve winners and prompt on dirty conflicts. Test atomic replacement, failed reload and profile switch. Retain edits and last good pose. |
-| MV-77 | Blocked | M | MV-49, ASSET-15 | Add a player package recipe to CLI and MCP using the existing bundle planner, validation and save operations. Review skins, portraits, sounds and external skeleton dependencies before writing a fresh PK3. Test matching manifests, stale bundle rejection, conflicting paths and reopening with the original archive unchanged. |
+| MV-77 | Ready | M | MV-49, ASSET-15 | Add a player package recipe to CLI and MCP using the existing bundle planner, validation and save operations. Review skins, portraits, sounds and external skeleton dependencies before writing a fresh PK3. Test matching manifests, stale bundle rejection, conflicting paths and reopening with the original archive unchanged. |
 | MV-78 | Blocked | M | CAP-05, MV-10 | Export at most 120 ordered PNG frames at up to 1024 × 1024 with timestamps and fixed camera. Verify intermediate coat clipping, exact order, cancellation and partial-output cleanup. Exclude video encoding. |
 | MV-79 | Done | M | MV-04 | Resolve an mbtc slot through the winning mbch and its explicit player, skin, saber and portrait. Show documented profile fallbacks and unresolved names. Compare two classes sharing a model, a missing skin and a team switch with no writes. |
 | MV-80 | Blocked | M | MV-63 | Record standing and crouching clearance per build in a fixed test doorway. Compare the visual measurement against documented collision bounds. Mark unverified rules unknown even if sole checks pass. |
@@ -193,6 +207,11 @@ Page through mesh, bolt and influence data over MCP.
 ### MV-76 Asset watching
 
 Watch for model and texture changes and protect unsaved work.
+
+### MV-77 Player package recipe
+
+Reuse the verified archive write from ASSET-15 and the MV-49 package inventory.
+Compare CLI and MCP manifests and test a stale bundle before publishing a new PK3.
 
 ### MV-79 Team slot preview
 

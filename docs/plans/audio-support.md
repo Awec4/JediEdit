@@ -144,13 +144,14 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-06 | Blocked | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
+| AUDIO-06 | Ready | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
 | AUDIO-20 | Blocked | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
 | AUDIO-07 | Blocked | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
 
+### AUDIO-06 Sound references
+
 Build on [EDIT-13](editor-improvements.md#edit-13-reference-occurrences).
-Use ASSET-42 for the shared coverage agreement with ASSET-12 before
-implementing AUDIO-06. Read-only search can ship independently. Show skipped
+Use the ASSET-42 literal ranges and coverage gaps shared with ASSET-12. Read-only search can ship independently. Show skipped
 sources and unresolved dynamic names. Never infer safe deletion from zero
 matches. ASSET-12 confirms each occurrence and applies accepted document
 changes as unsaved text. AUDIO-20 owns export.

@@ -201,6 +201,7 @@ public sealed partial class PreviewViewport : Border
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == HeatBoneProperty) UpdateBatches();
         if (change.Property == InspectorProperty)
         {
             if (change.OldValue is ModelPreviewViewModel old) old.PropertyChanged -= InspectorChanged;

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Services;
 
@@ -35,7 +36,8 @@ public sealed partial class SaveService
     }
 
     /// <summary>Reads exactly this member by its index, or the replacement staged for it.</summary>
-    internal static byte[] ReadMember(AssetMember member, AssetReplacement? payload, int limit, CancellationToken token)
+    internal static byte[] ReadMember(AssetMember member, AssetReplacement? payload, int limit, CancellationToken token,
+        ZipArchive? opened = null)
     {
         member.Stamp.Verify(member.Source);
         if ((payload?.Length ?? member.Size) > limit)
@@ -44,7 +46,8 @@ public sealed partial class SaveService
         if (payload != null) WriteReplacement(payload, output, token);
         else if (member.Index is int index)
         {
-            using var archive = ZipFile.OpenRead(member.Source);
+            using var owned = opened == null ? ZipFile.OpenRead(member.Source) : null;
+            var archive = opened ?? owned!;
             CheckMember(member, archive);
             CopyEntry(archive.Entries[index], output, token);
         }
@@ -245,6 +248,10 @@ public sealed partial class SaveService
                 ?? (addition.Member.Index is int i ? archive.Entries[i].Length : addition.Member.Size);
         }
 
+        // Charge both streaming passes so a large package stays cancellable during verification.
+        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement ||
+            c.Destination.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)));
+        if (verify) total = checked(total * 2);
         long done = 0;
         void Report(long delta)
         {
@@ -255,22 +262,28 @@ public sealed partial class SaveService
 
         if (progress != null) progress.Report(new ArchiveProgress(0, total));
 
-        using var output = ZipFile.Open(temp, ZipArchiveMode.Create);
-        output.Comment = archive.Comment;
-        for (int i = 0; i < archive.Entries.Count; i++)
+        // Model builds must round trip the entire archive before the atomic move.
+        var expected = new List<VerifiedMember>();
+        using (var output = ZipFile.Open(temp, ZipArchiveMode.Create))
         {
-            token.ThrowIfCancellationRequested();
-            if (outputNames[i] is not string name) continue;
-            edits.TryGetValue(i, out var edit);
-            WriteEntry(name, archive.Entries[i], edit?.Payload);
+            output.Comment = archive.Comment;
+            for (int i = 0; i < archive.Entries.Count; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                if (outputNames[i] is not string name) continue;
+                edits.TryGetValue(i, out var edit);
+                WriteEntry(output, name, archive.Entries[i], edit?.Payload, edit != null);
+            }
+            foreach (var addition in additions)
+            {
+                token.ThrowIfCancellationRequested();
+                WriteEntry(output, addition.Destination!, addition.Member.Index is int i ? archive.Entries[i] : null,
+                    addition.Payload, true);
+            }
         }
-        foreach (var addition in additions)
-        {
-            token.ThrowIfCancellationRequested();
-            WriteEntry(addition.Destination!, addition.Member.Index is int i ? archive.Entries[i] : null, addition.Payload);
-        }
+        if (verify) VerifyModelArchive(temp, expected, token, Report);
 
-        void WriteEntry(string name, ZipArchiveEntry? entry, AssetReplacement? payload)
+        void WriteEntry(ZipArchive output, string name, ZipArchiveEntry? entry, AssetReplacement? payload, bool edited)
         {
             var copy = output.CreateEntry(name);
             if (entry != null)
@@ -280,8 +293,12 @@ public sealed partial class SaveService
                 copy.Comment = entry.Comment;
             }
             using var stream = copy.Open();
+            bool model = payload is ModelReplacement || edited && name.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
             if (payload != null)
+            {
+                if (verify) expected.Add(new(name, payload.Length, payload.Sha256, model));
                 WriteReplacement(payload, stream, token, Report);
+            }
             else if (entry == null)
                 throw new InvalidDataException($"No input for {name}.");
             else if (text.TryGetValue(Normalize(entry.FullName), out var bytes))
@@ -297,11 +314,46 @@ public sealed partial class SaveService
                         $"{entry.FullName} changed on disk since it was loaded. Nothing was saved. Reload the archive, then reapply your edits.");
                 }
 
+                if (verify) expected.Add(new(name, bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)), model));
                 stream.Write(bytes);
                 Report(bytes.Length);
             }
+            else if (verify)
+            {
+                using var input = entry.Open();
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                CopyPayload(input, stream, entry.Length, token, hash, entry, Report);
+                expected.Add(new(name, entry.Length, Convert.ToHexString(hash.GetHashAndReset()), model, Strict: false));
+            }
             else
                 CopyEntry(entry, stream, token, Report);
+        }
+    }
+
+    internal sealed record VerifiedMember(string Name, long Length, string Sha256, bool Model, bool Strict = true);
+
+    internal static void VerifyModelArchive(string path, IReadOnlyList<VerifiedMember> expected, CancellationToken token,
+        Action<long>? progress = null)
+    {
+        token.ThrowIfCancellationRequested();
+        using var archive = ZipFile.OpenRead(path);
+        if (archive.Entries.Count != expected.Count) throw new InvalidDataException("Unexpected archive member count.");
+        for (int i = 0; i < expected.Count; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            var member = expected[i];
+            var entry = archive.Entries[i];
+            if (entry.FullName != member.Name || entry.Length != member.Length)
+                throw new InvalidDataException($"Archive verification failed for member #{i + 1} · {member.Name}.");
+            if (member.Model && entry.Length > AssetResolver.MaxAssetBytes)
+                throw new InvalidDataException($"Model exceeds the validation limit · {member.Name}.");
+            using var model = member.Model ? new MemoryStream((int)entry.Length) : null;
+            using var input = entry.Open();
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            CopyPayload(input, model ?? Stream.Null, entry.Length, token, hash, entry, progress);
+            if (Convert.ToHexString(hash.GetHashAndReset()) != member.Sha256)
+                throw new InvalidDataException($"Archive payload mismatch · {member.Name}.");
+            if (model != null) ModelValidation.ReadMesh(member.Name, model.GetBuffer(), 0, token, strict: member.Strict);
         }
     }
 

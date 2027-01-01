@@ -8,6 +8,11 @@ public partial class DuplicatesPane : UserControl
 {
     public DuplicatesPane() => InitializeComponent();
 
+    private async void OnWinner(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm) await vm.GoToWinnerAsync();
+    }
+
     private async void OnGoToFile(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm && sender is Button { DataContext: DuplicateItem item })

@@ -237,7 +237,7 @@
       </ItemsControl>
     </Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6" IsVisible="{Binding IsShowingRelated}">
-      <TextBlock Text="{Binding RelatedTitle}" TextTrimming="CharacterEllipsis"
+      <TextBlock Text="{Binding RelatedTitle}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                  FontWeight="SemiBold" VerticalAlignment="Center" />
       <Button Grid.Column="1" Content="Clear (Esc)" Click="OnClearRelated" />
     </Grid>

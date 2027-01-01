@@ -24,16 +24,23 @@ public static class GameImageDecoder
         => DecodeImage(raw, extension, out width, out height, out rgba, allowBmp: false);
 
     internal static bool DecodeImage(byte[] raw, string extension, out int width, out int height, out byte[] rgba,
-        bool allowBmp)
+        bool allowBmp) => DecodeImage(raw, extension, out width, out height, out rgba, allowBmp, out _);
+
+    internal static bool DecodeImage(byte[] raw, string extension, out int width, out int height, out byte[] rgba,
+        bool allowBmp, out string reason)
     {
         width = height = 0;
         rgba = [];
+        reason = raw.Length == 0 ? "Empty image." : "Image exceeds the 64 MiB decoder limit.";
         if (raw.Length is 0 or > MaxTextureBytes) return false;
 
         string ext = extension.ToLowerInvariant();
         if (ext == ".tga")
         {
-            return DecodeTga(raw, MaxTextureDimension, MaxTextureBytes / 4, out width, out height, out rgba);
+            bool success = DecodeTga(raw, MaxTextureDimension, MaxTextureBytes / 4, out width, out height, out rgba);
+            reason = success ? "" : width > MaxTextureDimension || height > MaxTextureDimension
+                ? "TGA exceeds the 4096 pixel dimension limit." : "Invalid, truncated or unsupported TGA data.";
+            return success;
         }
 
         SKEncodedImageFormat? expected = ext switch
@@ -43,22 +50,32 @@ public static class GameImageDecoder
             ".bmp" when allowBmp => SKEncodedImageFormat.Bmp,
             _ => null
         };
+        reason = "Unsupported image format.";
         if (expected == null) return false;
         using var stream = new MemoryStream(raw, writable: false);
         using var codec = SKCodec.Create(stream);
         if (codec == null || codec.EncodedFormat != expected)
         {
+            reason = codec == null ? "Invalid or incomplete image header."
+                : $"Image contains {codec.EncodedFormat} data but the extension is {extension}.";
             return false;
         }
 
         var info = codec.Info;
         if (info.Width is <= 0 or > MaxTextureDimension || info.Height is <= 0 or > MaxTextureDimension)
         {
+            reason = $"Image dimensions {info.Width} × {info.Height} are outside the 1–4096 pixel range.";
             return false;
         }
 
         var output = new SKImageInfo(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-        if (codec.GetPixels(output, out byte[] pixels) != SKCodecResult.Success) return false;
+        var result = codec.GetPixels(output, out byte[] pixels);
+        if (result != SKCodecResult.Success)
+        {
+            reason = $"Image decoding failed ({result}).";
+            return false;
+        }
+        reason = "";
         width = info.Width;
         height = info.Height;
         rgba = pixels;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -8,6 +9,8 @@ using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
 
 namespace JediEdit.Services;
+
+internal sealed record InspectorImage(int Width, int Height, byte[] Pixels, bool Transparent);
 
 public sealed class AssetInspector : IDisposable
 {
@@ -23,6 +26,11 @@ public sealed class AssetInspector : IDisposable
     private ZipArchive? _archive;
     private Stream? _input;
     private long _position;
+    private readonly Dictionary<long, byte[]> _pages = [];
+    private readonly Queue<long> _pageOrder = [];
+    internal int StreamsOpened { get; private set; }
+    internal int CachedPages => _pages.Count;
+    internal Action<long>? PageInflatedForTests { get; set; }
     private DetectedEncoding? _encoding;
 
     internal AssetInspector(AssetMember member, AssetEdit? change, GameKind? kind, bool canReplace,
@@ -53,6 +61,7 @@ public sealed class AssetInspector : IDisposable
 
     private Stream Open()
     {
+        StreamsOpened++;
         if (_asset.Payload is MemoryReplacement memory) return new MemoryStream(memory.Bytes, false);
         if (_asset.Payload is FileReplacement file) return File.OpenRead(file.Path);
         if (_member.Index is not int index) return File.OpenRead(_member.Source);
@@ -61,34 +70,68 @@ public sealed class AssetInspector : IDisposable
         return _archive.Entries[index].Open();
     }
 
-    // Keep the inflater for forward paging. A backwards jump restarts only this entry.
-    private byte[] Read(long offset, int count, CancellationToken token)
+    // Keep whole, aligned pages even when we only needed to skip past them.
+    private byte[] InflatePage(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        long start = _position;
+        int size = (int)Math.Min(PageSize, Length - start);
+        byte[] data;
+        if (_pageOrder.Count == 64 && _pages.Remove(_pageOrder.Dequeue(), out var oldest) && oldest.Length == size)
+            data = oldest;
+        else data = new byte[size];
+        _input!.ReadExactly(data);
+        _position += data.Length;
+        if (_position == Length && _input.ReadByte() != -1)
+            throw new InvalidDataException("Asset exceeds its declared size.");
+        token.ThrowIfCancellationRequested();
+        if (_pageOrder.Count == 64) _pages.Remove(_pageOrder.Dequeue());
+        _pages.Add(start, data);
+        _pageOrder.Enqueue(start);
+        PageInflatedForTests?.Invoke(start);
+        return data;
+    }
+
+    private byte[] Read(long offset, int count, CancellationToken token)
+    {
         try
         {
+            token.ThrowIfCancellationRequested();
             Verify();
+            if (_pages.TryGetValue(offset, out var cached) && cached.Length == count) return cached;
             _input ??= Open();
-            if (_input.CanSeek) _position = _input.Seek(offset, SeekOrigin.Begin);
-            else if (_position > offset)
+            if (!_input.CanSeek)
             {
-                _input.Dispose();
-                _input = Open();
-                _position = 0;
-            }
-            Span<byte> skip = stackalloc byte[16384];
-            while (_position < offset)
-            {
+                if (_position > offset)
+                {
+                    _input.Dispose();
+                    _input = Open();
+                    _position = 0;
+                    _pages.Clear();
+                    _pageOrder.Clear();
+                }
+                while (_position < offset) InflatePage(token);
+                byte[] result;
+                if (count <= PageSize) result = InflatePage(token);
+                else
+                {
+                    result = new byte[count];
+                    while (_position < offset + count)
+                    {
+                        int at = (int)(_position - offset);
+                        InflatePage(token).CopyTo(result, at);
+                    }
+                }
                 token.ThrowIfCancellationRequested();
-                int size = (int)Math.Min(skip.Length, offset - _position);
-                _input.ReadExactly(skip[..size]);
-                _position += size;
+                Verify();
+                return result;
             }
+            _position = _input.Seek(offset, SeekOrigin.Begin);
             var bytes = new byte[count];
             for (int i = 0; i < count;)
             {
                 token.ThrowIfCancellationRequested();
-                int size = Math.Min(count - i, skip.Length);
+                int size = Math.Min(count - i, 16384);
                 _input.ReadExactly(bytes.AsSpan(i, size));
                 _position += size;
                 i += size;
@@ -143,14 +186,43 @@ public sealed class AssetInspector : IDisposable
         if (CanEdit) Hint = $"{format} · Possible text. The full file will be checked before editing.";
     }
 
+    public bool SupportsImage => GameImageDecoder.IsSupportedExtension(System.IO.Path.GetExtension(Path));
+
+    internal InspectorImage ReadImage(CancellationToken token)
+    {
+        if (Length > GameImageDecoder.MaxTextureBytes)
+            throw new InvalidDataException("Image exceeds the 64 MiB decoder limit.");
+        byte[] bytes = ReadAll(token);
+        token.ThrowIfCancellationRequested();
+        string extension = System.IO.Path.GetExtension(Path);
+        if (!GameImageDecoder.DecodeImage(bytes, extension, out int width, out int height, out var pixels, true, out string reason))
+            throw new InvalidDataException(reason);
+        token.ThrowIfCancellationRequested();
+        for (int i = 3; i < pixels.Length; i += 4)
+            if (pixels[i] != 255) return new(width, height, pixels, true);
+        return new(width, height, pixels, false);
+    }
+
+    private byte[] ReadAll(CancellationToken token)
+    {
+        byte[] bytes = Read(0, checked((int)Length), token);
+        if (_asset.Payload != null && Convert.ToHexString(SHA256.HashData(bytes)) != _asset.Payload.Sha256)
+        {
+            CloseInput();
+            throw new IOException("Replacement changed. Select it again.");
+        }
+        if (_asset.Payload == null && _member.Archived && PayloadCrc32.Append(0, bytes) != _member.Crc)
+        {
+            CloseInput();
+            throw new InvalidDataException("Archive checksum mismatch.");
+        }
+        return bytes;
+    }
+
     public string ReadText(CancellationToken token)
     {
         if (!CanEdit) throw new InvalidOperationException("Text editing is unavailable.");
-        byte[] bytes = Read(0, checked((int)Length), token);
-        if (_asset.Payload != null && Convert.ToHexString(SHA256.HashData(bytes)) != _asset.Payload.Sha256)
-            throw new IOException("Replacement changed. Select it again.");
-        if (_asset.Payload == null && _member.Archived && PayloadCrc32.Append(0, bytes) != _member.Crc)
-            throw new InvalidDataException("Archive checksum mismatch.");
+        byte[] bytes = ReadAll(token);
         var (encoding, bom) = Detect(bytes);
         string text = encoding.GetString(bytes, bom, bytes.Length - bom);
         if (!EncodingDetector.IsTextContent(text) ||
@@ -200,6 +272,8 @@ public sealed class AssetInspector : IDisposable
 
     private void CloseInput()
     {
+        _pages.Clear();
+        _pageOrder.Clear();
         _input?.Dispose();
         _archive?.Dispose();
         _input = null;

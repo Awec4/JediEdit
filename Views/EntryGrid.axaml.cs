@@ -256,6 +256,16 @@ public partial class EntryGrid : UserControl
         if (row == null) return;
         var menu = new ContextMenu();
         if (fromKeyboard) menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+        if (row.Extension == ".siege" && !row.Entry.File.IsUnavailable && _vm is { } maps)
+        {
+            var used = new MenuItem { Header = "Show files used by this map" };
+            used.Click += async (_, _) =>
+            {
+                if (!maps.IsShowingRelated) _firstVisible = FirstVisibleRow();
+                await maps.ShowMapFilesAsync(row);
+            };
+            menu.Items.Add(used);
+        }
         if (row.HasDuplicates)
         {
             var related = new MenuItem { Header = "Show related files" };

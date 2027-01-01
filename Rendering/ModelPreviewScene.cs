@@ -124,6 +124,23 @@ public sealed partial record ModelPreviewScene(ReadOnlyMemory<PreviewVertex> Ver
         return vertices.MoveToImmutable();
     }
 
+    internal static ModelPreviewScene CreatePositionPreview(GlmModel model, Matrix4x4[]? bones,
+        int surfaceIndex, IReadOnlyCollection<int> vertices)
+    {
+        if ((uint)surfaceIndex >= model.Surfaces.Length || model.Surfaces[surfaceIndex].IsBolt ||
+            vertices.Any(i => (uint)i >= model.Surfaces[surfaceIndex].Vertices.Length))
+            throw new InvalidOperationException("Select a mesh surface and valid vertex indices.");
+        var meshes = model.Surfaces.Select((s, i) => (s, i))
+            .Where(p => !p.s.IsBolt && (p.s.VisibleByDefault || p.i == surfaceIndex))
+            .Select(p => new Mesh(p.i, p.s.Indices, PoseVertices(p.s, bones, default), p.s.TextureCoordinates,
+                p.s.SkinName, p.s.Shader, Glm: p.s)).ToArray();
+        var selected = meshes.First(m => m.Index == surfaceIndex);
+        var markers = vertices.Take(64).Select(i =>
+            new VehicleMarker(i.ToString(), selected.Vertices[i].Position, null)).ToImmutableArray();
+        return Build(meshes, $"LOD {model.Level}", "", default, ghoul2: true, markers: markers,
+            selected: selected.Name) with { GlmMesh = model, InitialBones = bones };
+    }
+
     internal static ModelPreviewScene CreateVehicle(GlmModel model, VehiclePose pose, CancellationToken cancellation,
         int highlight = -1, SkinResolver? skin = null)
     {

@@ -65,13 +65,9 @@ public sealed class SkinResolver
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (token is FaCommentToken or FaBlankToken) continue;
-                var line = token.RawText;
-                int comment = line.IndexOf("//", StringComparison.Ordinal);
-                if (comment >= 0) line = line[..comment];
-                int comma = line.IndexOf(',');
-                if (comma < 1) { invalid++; continue; }
-                string surface = line[..comma].Trim().Trim('"');
-                string shader = line[(comma + 1)..].Trim().Trim('"').Replace('\\', '/');
+                if (Mapping(token.RawText) is not { } mapping) { invalid++; continue; }
+                string surface = mapping.Surface;
+                string shader = mapping.Material.Replace('\\', '/');
                 if (surface.StartsWith("tag_", StringComparison.OrdinalIgnoreCase)) continue;
                 if (surface.Length == 0 || shader.Length == 0) { invalid++; continue; }
                 if (surface.EndsWith("_off", StringComparison.OrdinalIgnoreCase))
@@ -91,6 +87,17 @@ public sealed class SkinResolver
             skin.Warning = $"Cannot load skin {path}. {ex.Message} Using embedded materials.";
         }
         return skin;
+    }
+
+    internal static (string Surface, string Material, int Start)? Mapping(string line)
+    {
+        int comment = line.IndexOf("//", StringComparison.Ordinal);
+        if (comment >= 0) line = line[..comment];
+        int comma = line.IndexOf(',');
+        if (comma < 1) return null;
+        string material = line[(comma + 1)..].Trim().Trim('"');
+        int start = line.IndexOf(material, comma + 1, StringComparison.Ordinal);
+        return (line[..comma].Trim().Trim('"'), material, start);
     }
 
     public static bool IsHidden(string shader) => shader.Equals("*off", StringComparison.OrdinalIgnoreCase);

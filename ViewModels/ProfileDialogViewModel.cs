@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using JediEdit.Models.Game;
 using ReactiveUI;
+using JediEdit.Services;
 
 namespace JediEdit.ViewModels;
 
@@ -10,10 +12,35 @@ public sealed class ProfileDialogViewModel : ViewModelBase
 {
     private bool _kindUserChosen;
     public bool SuggestGameAssets { get; set; }
+    private string _exclusions;
+    public string Exclusions
+    {
+        get => _exclusions;
+        set { this.RaiseAndSetIfChanged(ref _exclusions, value); RaiseValidationState(); }
+    }
+
+    private string _sources, _modules;
+    public string SourceDirectories
+    {
+        get => _sources;
+        set { this.RaiseAndSetIfChanged(ref _sources, value); RaiseValidationState(); }
+    }
+    public string Modules
+    {
+        get => _modules;
+        set { this.RaiseAndSetIfChanged(ref _modules, value); RaiseValidationState(); }
+    }
+
+    private static IEnumerable<string> Paths(string lines) =>
+        lines.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(ProfileSettings.PathComparer);
 
     public ProfileDialogViewModel(ProfileSettings? existing, string? defaultRootFolder = null, GameKind defaultKind = GameKind.JA)
     {
         SuggestGameAssets = existing?.SuggestGameAssets ?? false;
+        _exclusions = existing?.AssetExclusions ?? "";
+        _sources = string.Join(Environment.NewLine, existing?.AssetSourceDirectories ?? []);
+        _modules = string.Join(Environment.NewLine, existing?.AssetModules ?? []);
         _name = existing?.Name ?? string.Empty;
         _gameDirectory = existing?.GameDirectory ?? defaultRootFolder ?? string.Empty;
         // Assign the field directly: only a user interaction (public setter)
@@ -123,6 +150,9 @@ public sealed class ProfileDialogViewModel : ViewModelBase
                 Name = name,
                 GameDirectory = gameDirectory,
                 SuggestGameAssets = SuggestGameAssets,
+                AssetSourceDirectories = Paths(SourceDirectories).ToList(),
+                AssetExclusions = Exclusions,
+                AssetModules = Paths(Modules).ToList(),
                 Kind = Kind
             };
         }
@@ -138,15 +168,20 @@ public sealed class ProfileDialogViewModel : ViewModelBase
             Name = name,
             GameDirectory = gameDirectory,
             SuggestGameAssets = SuggestGameAssets,
+            AssetSourceDirectories = Paths(SourceDirectories).ToList(),
+            AssetModules = Paths(Modules).ToList(),
+            AssetExclusions = Exclusions,
             Kind = Kind,
             Pk3Paths = Existing.Pk3Paths?.ToList() ?? new List<string>(),
             LoosePaths = Existing.LoosePaths?.ToList() ?? new List<string>()
         };
     }
 
-    public bool IsValid => !string.IsNullOrWhiteSpace(Name);
+    public bool IsValid => ValidationError.Length == 0;
 
-    public string ValidationError => IsValid ? string.Empty : "A profile name is required.";
+    public string ValidationError => string.IsNullOrWhiteSpace(Name) ? "A profile name is required." :
+        Paths(SourceDirectories).Concat(Paths(Modules)).Any(p => !Path.IsPathFullyQualified(p) ||
+            p.IndexOfAny(Path.GetInvalidPathChars()) >= 0) ? "Use absolute scan paths, one per line." : AssetExclusion.Error(Exclusions);
 
     /// <summary>Validation is hidden until the user edits the name or tries to submit.</summary>
     public bool ShowValidationError => _validationAttempted && !IsValid;

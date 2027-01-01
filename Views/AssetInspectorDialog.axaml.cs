@@ -1,7 +1,12 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using JediEdit.Services;
@@ -15,6 +20,8 @@ public sealed partial class AssetInspectorDialog : Window
     private long _page;
     private bool _closing;
     private bool _confirming;
+    private Bitmap? _bitmap;
+    private string? _imageInfo;
 
     public AssetInspectorDialog()
     {
@@ -23,17 +30,37 @@ public sealed partial class AssetInspectorDialog : Window
         {
             Heading.Text = $"{Asset.Path}  ·  {Asset.Length:N0} B";
             PageCount.Text = $"of {Asset.LastPage + 1:N0}";
-            await ShowPageAsync(0);
+            await RunAsync(async token =>
+            {
+                await LoadPageAsync(0, token);
+                var asset = Asset;
+                if (!asset.SupportsImage) return;
+                var image = await Task.Run(() => asset.ReadImage(token), token);
+                token.ThrowIfCancellationRequested();
+                var pin = GCHandle.Alloc(image.Pixels, GCHandleType.Pinned);
+                try
+                {
+                    _bitmap = new Bitmap(PixelFormat.Rgba8888, AlphaFormat.Unpremul,
+                        pin.AddrOfPinnedObject(), new(image.Width, image.Height), new(96, 96), image.Width * 4);
+                }
+                finally { pin.Free(); }
+                _imageInfo = $"{image.Width} × {image.Height} px · {(image.Transparent ? "Transparency" : "Opaque")}";
+                Preview.Source = _bitmap;
+                Views.IsVisible = true;
+                ShowImage(true);
+            });
         };
+        Closed += (_, _) => _bitmap?.Dispose();
         Closing += async (_, e) =>
         {
-            if (_closing) return;
             if (_work != null)
             {
                 e.Cancel = true;
+                _closing = true;
                 _work.Cancel();
                 return;
             }
+            if (_closing) return;
             if (!Editor.IsVisible || Editor.Text == Asset.OriginalText) return;
             e.Cancel = true;
             if (_confirming) return;
@@ -50,7 +77,7 @@ public sealed partial class AssetInspectorDialog : Window
         if (_work != null) return;
         using var work = new CancellationTokenSource();
         _work = work;
-        Navigation.IsEnabled = Edit.IsEnabled = Stage.IsEnabled = Editor.IsEnabled = false;
+        Views.IsEnabled = Navigation.IsEnabled = Edit.IsEnabled = Stage.IsEnabled = Editor.IsEnabled = false;
         Dismiss.Content = "Cancel operation";
         Status.Text = "Reading asset…";
         try { await action(work.Token); }
@@ -60,13 +87,36 @@ public sealed partial class AssetInspectorDialog : Window
         {
             _work = null;
             PageNumber.Text = (_page + 1).ToString();
-            Navigation.IsEnabled = Stage.IsEnabled = Editor.IsEnabled = true;
+            Views.IsEnabled = Navigation.IsEnabled = Stage.IsEnabled = Editor.IsEnabled = true;
             Edit.IsEnabled = Asset.CanEdit;
             Dismiss.Content = "Close";
+            if (_closing) Close();
         }
     }
 
-    private Task ShowPageAsync(long page) => RunAsync(async token =>
+    private void ShowImage(bool image)
+    {
+        Zoom.IsVisible = CanvasScroll.IsVisible = image;
+        Navigation.IsVisible = Hex.IsVisible = Edit.IsVisible = !image;
+        Status.Text = image ? _imageInfo : Asset.Hint;
+    }
+
+    private void OnImage(object? sender, RoutedEventArgs e) => ShowImage(true);
+    private void OnHex(object? sender, RoutedEventArgs e) => ShowImage(false);
+    private void OnFit(object? sender, RoutedEventArgs e) => SetZoom(true);
+    private void OnActualSize(object? sender, RoutedEventArgs e) => SetZoom(false);
+
+    private void SetZoom(bool fit)
+    {
+        CanvasScroll.HorizontalScrollBarVisibility = CanvasScroll.VerticalScrollBarVisibility =
+            fit ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        Preview.Stretch = fit ? Stretch.Uniform : Stretch.None;
+        CanvasScroll.Offset = default;
+    }
+
+    private Task ShowPageAsync(long page) => RunAsync(token => LoadPageAsync(page, token));
+
+    private async Task LoadPageAsync(long page, CancellationToken token)
     {
         var asset = Asset;
         Hex.Text = await Task.Run(() => asset.Page(page, token), token);
@@ -75,7 +125,7 @@ public sealed partial class AssetInspectorDialog : Window
         Previous.IsEnabled = page > 0;
         Next.IsEnabled = page < Asset.LastPage;
         Status.Text = Asset.Hint;
-    });
+    }
 
     private async void OnPrevious(object? sender, RoutedEventArgs e) => await ShowPageAsync(_page - 1);
     private async void OnNext(object? sender, RoutedEventArgs e) => await ShowPageAsync(_page + 1);
@@ -99,23 +149,31 @@ public sealed partial class AssetInspectorDialog : Window
         {
             var asset = Asset;
             Editor.Text = await Task.Run(() => asset.ReadText(token), token);
-            Navigation.IsVisible = Hex.IsVisible = Edit.IsVisible = false;
+            Views.IsVisible = Navigation.IsVisible = Hex.IsVisible = Edit.IsVisible = false;
             Editor.IsVisible = Stage.IsVisible = true;
             Status.Text = Asset.Hint;
         });
         if (Editor.IsVisible) Editor.Focus();
     }
 
-    private void OnStage(object? sender, RoutedEventArgs e)
+    private async void OnStage(object? sender, RoutedEventArgs e)
     {
         try
         {
-            Asset.StageText(Editor.Text ?? "");
+            try { Asset.StageText(Editor.Text ?? ""); }
+            catch (ViewModels.AssetHistoryLimitException limit)
+            {
+                if (!await AssetBrowserDialog.ConfirmHistoryAsync(this, limit)) return;
+            }
             _closing = true;
             Close();
         }
         catch (Exception ex) { Status.Text = ex.Message; }
     }
 
-    private void OnClose(object? sender, RoutedEventArgs e) => Close();
+    private void OnClose(object? sender, RoutedEventArgs e)
+    {
+        if (_work != null) _work.Cancel();
+        else Close();
+    }
 }

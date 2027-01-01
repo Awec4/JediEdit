@@ -67,7 +67,8 @@ public sealed partial class MainViewModel
     {
         CommitPendingEditorEdits();
         return new AssetBrowserViewModel(_activeProfile, initial, _templateService, CountErrors, _confirm,
-            CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)), Settings.FileLimits);
+            CompareChanges, file => _allRows.Any(r => ReferenceEquals(r.Entry.File, file)), Settings.FileLimits,
+            files => RefreshAfterBatch(files, structural: false)) { RuleProfiles = Profiles };
     }
 
     /// <summary>Raised after <see cref="OpenAssetAsync"/> so that the view shows the right tab.</summary>

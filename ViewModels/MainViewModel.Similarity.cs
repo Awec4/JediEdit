@@ -111,6 +111,7 @@ public sealed partial class MainViewModel
             _searchCancellation = null;
             ClearSearchMatches();
             _relatedAnchor = row;
+            _showMap = false;
             _similarRows = [row];
             foreach (var match in ranked)
             {

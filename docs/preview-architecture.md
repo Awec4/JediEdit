@@ -544,6 +544,25 @@ and normals and prepares a second vertex buffer with fighter damage colors.
 The overlay projects tag vertex 2 and muzzle directions with the same root
 rotation, fit and orbit camera as the mesh. It does not intercept pointer input.
 
+## GLM position editing
+
+`GlmPositionEdit` validates every level of the current member or staged
+payload. An edit clones that revision and patches only selected bind positions,
+normal vectors, UVs or bone influences at reader-supplied offsets. Surface-local indices
+keep seam copies independent. The editor locks the level after the first
+change and rejects bolt surfaces. The viewport maps a picked triangle back
+to its three stored indices. Frame previews use the winning staged GLA and
+the same skin matrices as model inspection. Reset restores the original bytes.
+Staging uses the browser's model replacement history.
+
+The normal is a unit vector at the start of each 32-byte vertex. The UV
+array follows those records. Changing either regenerates the preview mesh
+and its triangle UVs. Weights use up to four existing surface palette slots.
+Largest-remainder rounding distributes 1,023 units across influences and
+preserves the reader's implicit final weight. The preview uses the same
+bone influence colors as model inspection. Topology, palette and other
+levels retain their original bytes.
+
 ## Vehicle model editing
 
 `VehicleModelEdit` keeps an isolated byte copy and an undo stack of the

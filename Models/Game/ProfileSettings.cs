@@ -15,6 +15,9 @@ public sealed class ProfileSettings
     public string? LastExportFolder { get; set; }
     public string? GameDirectory { get; set; }
     public bool SuggestGameAssets { get; set; }
+    public List<string> AssetSourceDirectories { get; set; } = [];
+    public string AssetExclusions { get; set; } = "";
+    public List<string> AssetModules { get; set; } = [];
     public List<string> Pk3Paths { get; set; } = new();
     public List<string> LoosePaths { get; set; } = new();
     public Dictionary<string, GridColumnLayout> ColumnLayouts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -45,6 +48,8 @@ public sealed class ProfileSettings
     {
         Pk3Paths = UniquePaths(Pk3Paths ?? []).ToList();
         LoosePaths = UniquePaths(LoosePaths ?? []).ToList();
+        AssetSourceDirectories = UniquePaths(AssetSourceDirectories ?? []).ToList();
+        AssetModules = UniquePaths(AssetModules ?? []).ToList();
     }
 
     /// <summary>UTC time this profile was last activated, used to restore the

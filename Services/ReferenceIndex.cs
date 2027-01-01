@@ -15,7 +15,7 @@ public sealed record FoundReference(int BlockIndex, string Location, AssetRefere
 
 /// <summary>Finds which files refer to an entry. Files are read in the background once and
 /// again only after an edit or for another game. Call it from the UI thread.</summary>
-public sealed class ReferenceIndex(TemplateService templates)
+public sealed partial class ReferenceIndex(TemplateService templates)
 {
     private sealed record Scanned(int Revision, ILookup<(string Kind, string Name), FoundReference> References);
 
@@ -101,13 +101,13 @@ public sealed class ReferenceIndex(TemplateService templates)
             .Where(r => AssetReferences.PointsAtEntry(r.Reference.Kind)).ToList();
 
     internal static List<FoundReference> ScanAll(string extension, FormatTemplate? template, FaDocument document,
-        string? gameId, int revision = 0)
+        string? gameId, int revision = 0, bool literalPaths = false)
     {
         var found = new List<FoundReference>();
         // Effects list their references in any block, and none of them needs a form field.
         if (template == null || extension == ".efx")
         {
-            ScanWords(extension, document.Serialize(), gameId, found, revision);
+            ScanWords(extension, document.Serialize(), gameId, found, revision, literalPaths);
             return found;
         }
 
@@ -138,6 +138,10 @@ public sealed class ReferenceIndex(TemplateService templates)
             int blockIndex, string location)
         {
             ScanFields(scope, fields, template, blockIndex, location);
+            if (literalPaths)
+                foreach (var stages in fields.Where(f => f.Type == "anonymousBlocks" && f.IsForGame(gameId)))
+                    foreach (var stage in scope.OfType<FaBlockToken>().Where(b => b.Key.Length == 0))
+                        ScanFields(stage.Children, stages.Fields, null, blockIndex, location);
             foreach (var named in TemplateBlocks.NamedBlocks(fields).Where(f => f.IsForGame(gameId)))
             {
                 foreach (var block in scope.OfType<FaBlockToken>().Where(b => TemplateBlocks.IsBlockOf(b, named)))
@@ -169,6 +173,14 @@ public sealed class ReferenceIndex(TemplateService templates)
                 if (AssetReferences.KindOf(field) == null) continue;
                 int start = document.OffsetOf(token) + token.Key.Length
                     + (token.IsKeyQuoted ? 2 : 0) + token.KeySeparator.Length + (token.IsValueQuoted ? 1 : 0);
+                if (literalPaths && field.RefKind is "image" or "images" && field.IsReferenceForGame(gameId))
+                {
+                    var words = AssetReferences.PositionedWords(token.Value);
+                    foreach (var word in field.RefKind == "images" ? words.Skip(1) : words.Take(1))
+                        found.Add(new(blockIndex, location + label, new("image", word.Text),
+                            start + word.Start, word.Text.Length, revision));
+                    continue;
+                }
                 // Parse each list member separately so aliases and repeated names retain their source spelling.
                 bool list = field.RefKind == "skin" || field.RefKind == WeaponNames.RefKind && field.Type is "enum" or "enumFlags";
                 int offset = 0;
@@ -187,7 +199,8 @@ public sealed class ReferenceIndex(TemplateService templates)
     }
 
     /// <summary>Effects and map entities have no template. Only keys with a known meaning count.</summary>
-    private static void ScanWords(string extension, string text, string? gameId, List<FoundReference> found, int revision)
+    private static void ScanWords(string extension, string text, string? gameId, List<FoundReference> found,
+        int revision, bool literalPaths)
     {
         var words = AssetReferences.PositionedWords(text).ToList();
         for (int i = 0; i + 1 < words.Count; i++)
@@ -196,6 +209,8 @@ public sealed class ReferenceIndex(TemplateService templates)
             string? kind = (extension, key.ToLowerInvariant()) switch
             {
                 (".efx", "shader" or "shaders") => "shader",
+                (".efx", "sound" or "sounds") when literalPaths => "sound",
+                (".efx", "model" or "models") when literalPaths => "modelPath",
                 (".efx", "playfx" or "impactfx" or "deathfx" or "emitfx") => "effect",
                 (".ent", "npc_type") => "npc",
                 (".ent", "npc_weapon") when gameId == GameKind.SWGL.TemplateId() => WeaponNames.RefKind,

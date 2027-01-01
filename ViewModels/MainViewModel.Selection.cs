@@ -262,14 +262,33 @@ public sealed partial class MainViewModel
 
     /// <summary>Template-driven form for the selected entry (null when the format has no template).</summary>
     private EntryFormViewModel? _form;
+    private CancellationTokenSource? _mapTargetLoad;
+    private async Task LoadTargetsAsync(EntryFormViewModel form)
+    {
+        using var load = new CancellationTokenSource();
+        _mapTargetLoad = load;
+        try { await form.LoadMapTargetsAsync(load.Token); }
+        finally
+        {
+            if (_mapTargetLoad == load) _mapTargetLoad = null;
+        }
+    }
+
+    internal Task MapTargetsLoaded { get; private set; } = Task.CompletedTask;
     public EntryFormViewModel? Form
     {
         get => _form;
         private set
         {
+            _mapTargetLoad?.Cancel();
+            _mapTargetLoad = null;
             this.RaiseAndSetIfChanged(ref _form, value);
             RaiseEditorState();
             UpdateDisplayedForm();
+            if (value != null && SelectedRow?.Extension == ".siege")
+            {
+                MapTargetsLoaded = LoadTargetsAsync(value);
+            }
         }
     }
 }

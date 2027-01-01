@@ -5,14 +5,17 @@
              x:DataType="vm:MainViewModel">
   <Grid Margin="12" RowDefinitions="Auto,Auto,*" RowSpacing="10">
     <Border Background="{DynamicResource BgPanel}" CornerRadius="6" Padding="12">
-      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
         <TextBlock Text="Selected file" Foreground="{DynamicResource FgSecondary}" />
         <TextBlock Grid.Row="1" Text="{Binding SelectedRow.DisplayName}" FontWeight="SemiBold"
                    TextWrapping="Wrap" />
-        <Button Grid.Column="1" Grid.RowSpan="2" Content="Show in grid" Click="OnShowInGrid"
+        <Button Grid.Column="1" Grid.RowSpan="2" Content="Show in grid" Click="OnShowInGrid" IsVisible="{Binding SelectedRow.HasDuplicates}"
                 Margin="6,0,0,0" VerticalAlignment="Center" />
         <SelectableTextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SelectedLocation}"
                              TextWrapping="Wrap" FontSize="12" />
+        <SelectableTextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding SelectedPriority}" TextWrapping="Wrap" />
+        <SelectableTextBlock Grid.Row="4" Text="{Binding WinnerDetails}" TextWrapping="Wrap" />
+        <Button Grid.Row="4" Grid.Column="1" Content="Go to winner" IsVisible="{Binding HasWinner}" Click="OnWinner" />
       </Grid>
     </Border>
     <TextBlock Grid.Row="1" Text="{Binding DuplicateItems.Count, StringFormat='Related entries ({0})'}"
@@ -30,6 +33,7 @@
               <StackPanel Spacing="5">
                 <TextBlock Text="{Binding Relationship}" TextWrapping="Wrap" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
                 <SelectableTextBlock Text="{Binding Location}" TextWrapping="Wrap" FontSize="12"
                                      Foreground="{DynamicResource FgSecondary}" />
                 <WrapPanel>

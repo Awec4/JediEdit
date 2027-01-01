@@ -26,6 +26,7 @@ public sealed class FilterableDropdown : AutoCompleteBox
     private readonly Button _arrowButton;
     private TextBox? _textBox;
     private bool _showAll;
+    private int? _targetCaret;
     private Func<string, bool>? _categoryFilter;
     private readonly StackPanel _buttons;
     private Button? _categoryButton;
@@ -34,6 +35,15 @@ public sealed class FilterableDropdown : AutoCompleteBox
 
     public static readonly StyledProperty<AssetCategorySource?> CategorySourceProperty =
         AvaloniaProperty.Register<FilterableDropdown, AssetCategorySource?>(nameof(CategorySource));
+
+    public static readonly StyledProperty<MapTargets?> TargetsProperty =
+        AvaloniaProperty.Register<FilterableDropdown, MapTargets?>(nameof(Targets));
+
+    public MapTargets? Targets
+    {
+        get => GetValue(TargetsProperty);
+        set => SetValue(TargetsProperty, value);
+    }
 
     public AssetCategorySource? CategorySource
     {
@@ -61,11 +71,16 @@ public sealed class FilterableDropdown : AutoCompleteBox
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == OpenedNamesProperty || change.Property == FolderNamesProperty)
+        if (change.Property == TargetsProperty)
+            TextSelector = Targets == null ? null : (search, choice) =>
+                MapTargets.Complete(search ?? "", _targetCaret ?? _textBox?.CaretIndex ?? search?.Length ?? 0, choice ?? "");
+        if (change.Property == OpenedNamesProperty || change.Property == FolderNamesProperty || change.Property == TargetsProperty)
         {
             var merged = FolderNames?.Merge(OpenedNames ?? []);
             // Keep the actual items as strings so picking one never writes the label.
-            if (merged == null) ClearValue(ItemTemplateProperty);
+            if (Targets is { } targets) ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                new TextBlock { Text = targets.Labels.GetValueOrDefault(name, name) });
+            else if (merged == null) ClearValue(ItemTemplateProperty);
             else ItemTemplate = new FuncDataTemplate<string>((name, _) =>
                 new TextBlock { Text = merged.Additional.Contains(name) ? $"{name} (not opened in this profile)" : name });
             ItemsSource = merged?.Items ?? OpenedNames;
@@ -149,7 +164,7 @@ public sealed class FilterableDropdown : AutoCompleteBox
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         _buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _arrowButton } };
         InnerRightContent = _buttons;
-        DropDownClosed += (_, _) => _showAll = false;
+        DropDownClosed += (_, _) => { _showAll = false; _targetCaret = null; };
         FilterMode = AutoCompleteFilterMode.Custom;
         ItemFilter = FilterItem;
     }
@@ -163,6 +178,12 @@ public sealed class FilterableDropdown : AutoCompleteBox
         }
 
         string value = item?.ToString() ?? string.Empty;
+        if (Targets != null)
+        {
+            _targetCaret = _textBox?.CaretIndex ?? search.Length;
+            var (start, end) = MapTargets.Segment(search, _targetCaret.Value);
+            search = search[start..end];
+        }
         return value.Contains(search, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -190,6 +211,8 @@ public sealed class FilterableDropdown : AutoCompleteBox
             return;
         }
 
+        // AutoCompleteBox moves the caret to the end when it previews a highlighted choice.
+        if (Targets != null) _targetCaret = _textBox?.CaretIndex;
         _showAll = true;
         Focus();
         IsDropDownOpen = true;
