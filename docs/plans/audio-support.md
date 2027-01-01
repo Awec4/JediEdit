@@ -173,13 +173,13 @@ Listening through the finished inspector is unverified.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| AUDIO-01 | Ready | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
+| AUDIO-01 | Done | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
 | AUDIO-02 | Done | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
 | AUDIO-04 | Done | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Ready | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
-| AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
+| AUDIO-13 | Ready | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
 | AUDIO-14 | Done | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
-| AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
+| AUDIO-15 | Ready | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
 | AUDIO-16 | Ready | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
 
 ### AUDIO-02 Field audition
@@ -232,7 +232,7 @@ at 0.58 after conversion to 48,000 Hz. The trial clips gave exact counts on Wind
 30 minutes of MP3 took about 2 s and 64 KB beyond the file. No system audio library was loaded.
 In the archives of local game installations, 1,042 distinct sounds decoded with the duration that playback uses.
 This found valid MP3s of up to 11 frames that the decoder refused because of an ID3v1 tag at the end.
-The tag is now left out, which also fixes their playback. An 8-bit WAV reads up to 0.1 dB off. Nothing in the interface shows these values yet.
+The tag is now left out, which also fixes their playback. An 8-bit WAV reads up to 0.1 dB off.
 
 Use existing staged rename review for AUDIO-05. Keep reference updates
 optional and route them through ASSET-12. A numbering gap alone cannot prove
@@ -242,9 +242,25 @@ that the game expects another variant.
 
 Read one pass of `SoundSamples` and keep only the peaks that the view can show.
 
-- [ ] Show the format, duration and levels of the inspected copy.
-- [ ] Zoom and select a range without opening an audio device.
-- [ ] Test known peaks, silence, selection boundaries and long clips.
+- [x] Show the format, duration and levels of the inspected copy.
+- [x] Zoom and select a range without opening an audio device.
+- [x] Test known peaks, silence, selection boundaries and long clips.
+
+**Evidence.** [SoundWaveformTests](../../JediEdit.Tests/SoundWaveformTests.cs) covers these and switching copies.
+`KeyboardAccessTests.AssetInspector_SelectsAndZoomsWaveformByKeyboardAndPointer` checks the window.
+The outline holds at most 262,144 buckets, or 2 MB, and merges pairs of buckets when it is full. A
+30 minute MP3 took 2.3 s and then has one bucket per 512 frames. Selections are decoded again, so their
+levels do not depend on the buckets. All channels share one outline.
+
+### AUDIO-13 Spectrogram
+
+- [ ] Show a linear frequency axis for the selected range.
+- [ ] Check a known bin, silence, cancellation and bounded tiles.
+
+### AUDIO-15 Selection playback
+
+- [ ] Seek, play or loop the selection of AUDIO-01 and vary its speed.
+- [ ] Check exact boundaries and stop on source changes.
 
 ## Conversion and editing
 

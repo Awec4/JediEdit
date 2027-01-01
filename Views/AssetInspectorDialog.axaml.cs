@@ -26,6 +26,7 @@ public sealed partial class AssetInspectorDialog : Window
     private Bitmap? _bitmap;
     private string? _imageInfo;
     private SoundComparisonViewModel? _sounds;
+    private SoundWaveformViewModel? _waveform;
     private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
     public AssetInspectorDialog()
@@ -59,6 +60,7 @@ public sealed partial class AssetInspectorDialog : Window
         {
             _bitmap?.Dispose();
             _soundTimer.Stop();
+            _waveform?.Dispose();
             _sounds?.Dispose();
         };
         _soundTimer.Tick += (_, _) => _sounds?.Player.Tick();
@@ -98,7 +100,11 @@ public sealed partial class AssetInspectorDialog : Window
             if (e.PropertyName == nameof(SoundPlayerViewModel.IsPlaying)) _soundTimer.IsEnabled = player.IsPlaying;
         };
         Sound.DataContext = _sounds;
+        WaveformPanel.DataContext = _waveform = new(_sounds);
+        Waveform.Player = player;
         Sound.IsVisible = true;
+        // The buttons below must stay reachable.
+        MinHeight = 600;
     }
 
     private async void OnDiscardSound(object? sender, RoutedEventArgs e)
@@ -130,6 +136,10 @@ public sealed partial class AssetInspectorDialog : Window
         PageCount.Text = $"of {Asset.LastPage + 1:N0}";
     }
 
+    private void OnZoomIn(object? sender, RoutedEventArgs e) => _waveform?.ZoomIn();
+    private void OnZoomOut(object? sender, RoutedEventArgs e) => _waveform?.ZoomOut();
+    private void OnZoomSelection(object? sender, RoutedEventArgs e) => _waveform?.ShowSelection();
+    private void OnZoomAll(object? sender, RoutedEventArgs e) => _waveform?.ShowAll();
     private void OnPlaySound(object? sender, RoutedEventArgs e) => _sounds?.Player.Toggle();
 
     private async Task RunAsync(Func<CancellationToken, Task> action)

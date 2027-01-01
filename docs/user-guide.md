@@ -931,6 +931,12 @@ its role and source, such as **Winner, staged** or **Shadowed**. Select another 
 same time and volume, also during playback. A copy that is already over at that time stops at its end.
 The hex view keeps showing the file you opened.
 
+Below them you see the duration, channels, sample rate, encoding, bitrate, peak and RMS level of the chosen copy
+and its waveform. All channels share one outline. Drag across the waveform, or hold **Shift** while you press the
+arrow keys, to select a range and read its exact levels. Zoom with the mouse wheel, **+** and **-** or the buttons.
+**Zoom to selection** and **Show all** set the visible part. Levels are relative to full scale (dBFS). This works
+without an audio device and never changes the file.
+
 **Discard staged** drops the replacement and goes on with the original. A staged rename stays. **Undo** in
 Assets brings the replacement back.
 

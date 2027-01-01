@@ -481,6 +481,8 @@ opens and releases devices on workers, guards the shared state with one lock and
 device from missing callbacks, since SoundFlow reports none. Tests replace the output and clock.
 `SoundSamples` is the separate path for analysis. It keeps the rate and channels of the file, read from its
 header, and streams blocks that `SoundLevels` turns into peak and RMS. `SoundMeasurement` does both in one pass.
+`SoundWaveform` turns the same stream into a bounded outline by merging pairs of buckets. `SoundWaveformViewModel`
+holds the zoom and the selection in frames of the file and decodes a selected range again for exact levels.
 `SoundComparisonViewModel` switches one player between `AssetInspector.SoundCopies`. The old clip plays until
 the new one is decoded, then both change places under the player's lock. Only the previous clip stays cached.
 `FieldSoundViewModel` plays the sound a form field names, using the lookup behind **Go to**. The form pane

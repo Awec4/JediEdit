@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using SoundFlow.Backends.MiniAudio;
@@ -95,18 +96,66 @@ internal sealed class SoundSamples : IDisposable
 
     private static (int, int) WaveFormat(ReadOnlySpan<byte> bytes)
     {
+        var format = WaveChunk(bytes);
+        return (BinaryPrimitives.ReadInt32LittleEndian(format[4..]), BinaryPrimitives.ReadUInt16LittleEndian(format[2..]));
+    }
+
+    /// <summary>The content of the format chunk, at least 16 bytes.</summary>
+    private static ReadOnlySpan<byte> WaveChunk(ReadOnlySpan<byte> bytes)
+    {
         for (long at = 12; at + 8 <= bytes.Length;)
         {
             var chunk = bytes[(int)at..];
             uint size = BinaryPrimitives.ReadUInt32LittleEndian(chunk[4..]);
             if (chunk.StartsWith("fmt "u8) && size >= 16 && chunk.Length >= 24)
-                return (BinaryPrimitives.ReadInt32LittleEndian(chunk[12..]), BinaryPrimitives.ReadUInt16LittleEndian(chunk[10..]));
+                return chunk.Slice(8, (int)Math.Min(size, (uint)chunk.Length - 8));
             at += 8L + size + (size & 1);
         }
         throw new InvalidDataException("This WAV file has no complete format header.");
     }
 
+    /// <summary>Names the encoding and its bitrate for display, as far as the headers tell.</summary>
+    internal static string Describe(ReadOnlySpan<byte> bytes)
+    {
+        if (IsWave(bytes))
+        {
+            var format = WaveChunk(bytes);
+            int tag = BinaryPrimitives.ReadUInt16LittleEndian(format);
+            // The extensible format starts its identifier with the real tag.
+            if (tag == 0xfffe && format.Length >= 26) tag = BinaryPrimitives.ReadUInt16LittleEndian(format[24..]);
+            string name = tag switch { 1 => "PCM", 2 => "ADPCM", 3 => "float", 6 => "A-law", 7 => "µ-law", 17 => "IMA ADPCM", _ => $"format {tag}" };
+            double rate = BinaryPrimitives.ReadUInt32LittleEndian(format[8..]) / 125.0;
+            return string.Create(CultureInfo.InvariantCulture,
+                $"{BinaryPrimitives.ReadUInt16LittleEndian(format[14..])}-bit {name} WAV · {rate:#,0.#} kbit/s");
+        }
+        long total = 0, frames = 0;
+        int lowest = int.MaxValue, highest = 0;
+        for (int at = FirstMp3Frame(bytes); at >= 0 && at <= bytes.Length - 4;)
+        {
+            if (Mp3Frame(bytes[at..]) is not { } frame) { at++; continue; }
+            total += frame.Kilobits;
+            frames++;
+            // An encoder can store its settings in a first frame with another bitrate.
+            if (frames > 1)
+            {
+                lowest = Math.Min(lowest, frame.Kilobits);
+                highest = Math.Max(highest, frame.Kilobits);
+            }
+            at += frame.Length;
+        }
+        return frames == 0 ? "MP3" : lowest >= highest ? $"MP3 · {(frames > 1 ? highest : total)} kbit/s"
+            : $"MP3 · about {Math.Round((double)total / frames)} kbit/s, variable";
+    }
+
     private static (int, int) Mp3Format(ReadOnlySpan<byte> bytes)
+    {
+        int at = FirstMp3Frame(bytes);
+        if (at < 0) throw new InvalidDataException("This file has no MP3 or WAV audio.");
+        var frame = Mp3Frame(bytes[at..])!.Value;
+        return (frame.Rate, frame.Channels);
+    }
+
+    private static int FirstMp3Frame(ReadOnlySpan<byte> bytes)
     {
         int start = 0;
         if (bytes.Length >= 10 && bytes.StartsWith("ID3"u8))
@@ -117,12 +166,12 @@ internal sealed class SoundSamples : IDisposable
             // Other data can look like a header. The next frame has to agree, unless this one ends the file.
             long next = (long)at + frame.Length;
             if (next > bytes.Length - 4 || Mp3Frame(bytes[(int)next..]) is { } second && second.Rate == frame.Rate)
-                return (frame.Rate, frame.Channels);
+                return at;
         }
-        throw new InvalidDataException("This file has no MP3 or WAV audio.");
+        return -1;
     }
 
-    private static (int Rate, int Channels, int Length)? Mp3Frame(ReadOnlySpan<byte> header)
+    private static (int Rate, int Channels, int Length, int Kilobits)? Mp3Frame(ReadOnlySpan<byte> header)
     {
         int version = header[1] >> 3 & 3, layer = header[1] >> 1 & 3, bitrate = header[2] >> 4, rate = header[2] >> 2 & 3;
         if (header[0] != 0xff || (header[1] & 0xe0) != 0xe0 || version == 1 || layer != 1 ||
@@ -131,7 +180,8 @@ internal sealed class SoundSamples : IDisposable
         int hertz = (rate switch { 0 => 44_100, 1 => 48_000, _ => 32_000 }) >> (version switch { 3 => 0, 2 => 1, _ => 2 });
         ReadOnlySpan<short> first = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
         ReadOnlySpan<short> later = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
-        int length = (version == 3 ? 144_000 * first[bitrate] : 72_000 * later[bitrate]) / hertz + (header[2] >> 1 & 1);
-        return (hertz, header[3] >> 6 == 3 ? 1 : 2, length);
+        int kilobits = version == 3 ? first[bitrate] : later[bitrate];
+        int length = (version == 3 ? 144_000 : 72_000) * kilobits / hertz + (header[2] >> 1 & 1);
+        return (hertz, header[3] >> 6 == 3 ? 1 : 2, length, kilobits);
     }
 }

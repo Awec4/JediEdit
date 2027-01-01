@@ -361,6 +361,49 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task AssetInspector_SelectsAndZoomsWaveformByKeyboardAndPointer() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null)
+        {
+            Sounds = new() { Output = () => throw new InvalidOperationException("No device is needed.") }
+        };
+        string path = Path.Combine(_dir, "a.wav");
+        File.WriteAllBytes(path, SoundPlayerTests.Wav(2));
+        await browser.BrowseAsync(path, false, default);
+        using var asset = browser.Inspect();
+        var dialog = new AssetInspectorDialog { DataContext = asset };
+        dialog.Show();
+        var view = dialog.FindControl<WaveformView>("Waveform")!;
+        await Until(() => view.DataContext is SoundWaveformViewModel { HasWaveform: true } && view.IsEffectivelyVisible);
+        var model = (SoundWaveformViewModel)view.DataContext!;
+        Assert.Contains("48,000 Hz", dialog.FindControl<TextBlock>("SoundSummary")!.Text);
+        Assert.True(view.Focus());
+        Press(dialog, PhysicalKey.ArrowRight);
+        Press(dialog, PhysicalKey.End, RawInputModifiers.Shift);
+        Assert.Equal((960, 96_000), (model.SelectionStart, model.SelectionEnd));
+        PressButton(dialog, "Zoom to selection");
+        Assert.Equal(95_040, model.ViewFrames);
+        PressButton(dialog, "Show all");
+        view.Focus();
+        Press(dialog, PhysicalKey.Escape);
+        Assert.False(model.HasSelection);
+        Assert.True(dialog.IsVisible);
+
+        var left = view.TranslatePoint(new(view.Bounds.Width / 4, 20), dialog)!.Value;
+        var right = view.TranslatePoint(new(view.Bounds.Width / 2, 20), dialog)!.Value;
+        dialog.MouseDown(left, MouseButton.Left);
+        dialog.MouseMove(right);
+        dialog.MouseUp(right, MouseButton.Left);
+        Assert.InRange(model.SelectionStart, 23_900, 24_100);
+        Assert.InRange(model.SelectionEnd, 47_900, 48_100);
+        await model.Measuring;
+        Assert.Contains("Peak -6.0 dBFS", dialog.FindControl<TextBlock>("SoundSelection")!.Text);
+        dialog.MouseWheel(right, new(0, 1));
+        Assert.Equal(76_800, model.ViewFrames);
+        dialog.Close();
+    });
+
+    [Fact]
     public Task AssetInspector_BrokenSoundKeepsHexAvailable() => Run(async () =>
     {
         var browser = new AssetBrowserViewModel(null);

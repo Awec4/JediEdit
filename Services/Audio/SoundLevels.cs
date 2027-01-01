@@ -37,12 +37,22 @@ internal sealed record SoundMeasurement(int Rate, int Channels, long Frames, dou
 
     public TimeSpan Duration => TimeSpan.FromSeconds((double)Frames / Rate);
 
-    internal static SoundMeasurement Read(byte[] bytes, CancellationToken token)
+    /// <summary>Measures frames from <paramref name="start"/> up to, but not including, <paramref name="end"/>.</summary>
+    internal static SoundMeasurement Read(byte[] bytes, CancellationToken token, long start = 0, long end = long.MaxValue)
     {
         using var samples = SoundSamples.Open(bytes, token);
         var levels = new SoundLevels();
         var block = new float[BlockSamples];
-        for (int count; (count = samples.Read(block, token)) > 0;) levels.Add(block.AsSpan(0, count));
-        return new(samples.Rate, samples.Channels, samples.Frames, levels.Peak, levels.Rms);
+        // Decoding up to the range gives exact boundaries. Seeking in an MP3 does not promise them.
+        while (samples.Frames < end)
+        {
+            long at = samples.Frames;
+            int count = samples.Read(block, token);
+            if (count == 0) break;
+            int first = (int)Math.Clamp(start - at, 0, count / samples.Channels);
+            int last = (int)Math.Clamp(end - at, first, count / samples.Channels);
+            levels.Add(block.AsSpan(first * samples.Channels, (last - first) * samples.Channels));
+        }
+        return new(samples.Rate, samples.Channels, levels.Samples / samples.Channels, levels.Peak, levels.Rms);
     }
 }

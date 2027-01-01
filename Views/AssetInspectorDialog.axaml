@@ -2,9 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:JediEdit.ViewModels"
         xmlns:svc="clr-namespace:JediEdit.Services"
+        xmlns:views="clr-namespace:JediEdit.Views"
         x:Class="JediEdit.Views.AssetInspectorDialog" Title="Inspect asset"
         Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
-        Width="890" Height="640" MinWidth="560" MinHeight="380">
+        Width="890" Height="700" MinWidth="560" MinHeight="380">
   <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
     <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="PrefixCharacterEllipsis" />
     <WrapPanel Grid.Row="1">
@@ -49,6 +50,22 @@
         <Button Grid.Column="1" Name="DiscardSound" Content="Discard staged" Click="OnDiscardSound" VerticalAlignment="Top"
                 IsVisible="{Binding CanDiscard}" ToolTip.Tip="Go back to the original sound. Undo in Assets restores the replacement." />
       </Grid>
+      <StackPanel Name="WaveformPanel" Spacing="4" x:DataType="vm:SoundWaveformViewModel">
+        <TextBlock Name="SoundSummary" Text="{Binding Summary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Spacing="4" IsVisible="{Binding HasWaveform}">
+          <views:WaveformView x:Name="Waveform" Height="72" AutomationProperties.Name="Waveform"
+                              AutomationProperties.HelpText="Arrow keys move the cursor. Hold Shift to select. Plus and minus zoom." />
+          <ScrollBar Orientation="Horizontal" AllowAutoHide="False" IsVisible="{Binding CanZoomOut}" Maximum="{Binding MaximumStart}"
+                     ViewportSize="{Binding ViewFrames}" Value="{Binding ViewStart, Mode=TwoWay}" AutomationProperties.Name="Waveform position" />
+          <WrapPanel>
+            <Button Content="Zoom in" Click="OnZoomIn" IsEnabled="{Binding CanZoomIn}" Margin="0,0,8,0" />
+            <Button Content="Zoom out" Click="OnZoomOut" IsEnabled="{Binding CanZoomOut}" Margin="0,0,8,0" />
+            <Button Content="Zoom to selection" Click="OnZoomSelection" IsEnabled="{Binding HasSelection}" Margin="0,0,8,0" />
+            <Button Content="Show all" Click="OnZoomAll" IsEnabled="{Binding CanZoomOut}" Margin="0,0,12,0" />
+            <TextBlock Name="SoundSelection" Text="{Binding SelectionText}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </WrapPanel>
+        </StackPanel>
+      </StackPanel>
     </StackPanel>
     <ScrollViewer Grid.Row="3" Name="CanvasScroll" IsVisible="False" Focusable="True"
                   AutomationProperties.Name="Image preview" HorizontalScrollBarVisibility="Disabled"

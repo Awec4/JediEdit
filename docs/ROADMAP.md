@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 52 Ready tasks are listed here. Their prerequisites are satisfied.
+All 53 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -104,7 +104,8 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [AUDIO-05](plans/audio-support.md#audio-05-numbered-variants) | M | Group, audition and check numbered sound variants. |
-| [AUDIO-01](plans/audio-support.md#audio-01-waveform-and-levels) | M | Show the waveform, format and levels of a sound. |
+| [AUDIO-13](plans/audio-support.md#audio-13-spectrogram) | M | Show the frequencies of a selected range over time. |
+| [AUDIO-15](plans/audio-support.md#audio-15-selection-playback) | S | Seek, play or loop a waveform selection and vary its speed. |
 | [AUDIO-03](plans/audio-support.md#audio-03-sound-conversion) | M | Convert WAV and MP3 for a destination preset. |
 | [AUDIO-16](plans/audio-support.md#audio-16-animation-sounds) | M | Play mapped animation sounds once per forward crossing. |
 | [MV-38](plans/model-viewer-enhancements.md#mv-38-effect-sounds) | M | Play effect sounds on request with the preview. |
@@ -188,7 +189,7 @@ The editor and the linked map workflow can proceed without these choices.
 ### Blocked
 
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
-- [AUDIO-07–13, AUDIO-15, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
+- [AUDIO-07–12, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
 - [CAP-05](plans/renderer-compatibility.md#game-renderer-compatibility) replays CAP-04 presets using MV-44.
 - [MV-45, MV-51](plans/model-viewer-enhancements.md#player-model-checks) cover pose batches and revision comparisons after CAP-05.
