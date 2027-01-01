@@ -56,6 +56,9 @@ public sealed partial class MainViewModel
             string name = EntryPaths.FileName(file.EntryPath);
             if (profile.Kind == GameKind.MB2 && name.Equals("saberauth.cfg", StringComparison.OrdinalIgnoreCase))
                 AnimationRanges = AnimationRange.Sabers(Editor.Text ?? "", profile.Assets);
+            if (name.Equals("sounds.cfg", StringComparison.OrdinalIgnoreCase) ||
+                profile.Kind is GameKind.MB2 or GameKind.SWGL && name.StartsWith("sounds_", StringComparison.OrdinalIgnoreCase))
+                AnimationRanges = AnimationRange.Sounds(Editor.Text ?? "", profile.Assets);
         }
         var matches = AnimationRanges.Where(r => r.Name.Equals(previous?.Name, StringComparison.OrdinalIgnoreCase)).ToList();
         var selected = matches.Count == 1 ? matches[0] :
@@ -121,6 +124,18 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
     private static AnimationRange Field(int index, string text, Match line, string label, string hint, string pattern)
         => new(index, text, label, line.Index + line.Length - line.Value.TrimStart().Length, line.Value.Trim())
             { Hint = hint, Pattern = pattern };
+
+    internal static List<AnimationRange> Sounds(string text, AssetIndex assets)
+    {
+        var lines = Lines(text);
+        if (lines.Length != 2) return [];
+        string prefix = $"sound/chars/{lines[0].Value.Trim().Trim('/')}/";
+        bool found = assets.GetNames(AssetKind.Sound).Any(path =>
+            path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        var folder = Field(0, text, lines[0], "Sound folder", found ? prefix : $"Missing folder {prefix}", @"[\w./-]+");
+        var gender = Field(1, text, lines[1], "Gender", "Gender (m or f)", "[mf]");
+        return folder.Accepts(folder.Operands) && gender.Accepts(gender.Operands) ? [folder, gender] : [];
+    }
 
     internal static List<AnimationRange> Sabers(string text, AssetIndex assets)
     {

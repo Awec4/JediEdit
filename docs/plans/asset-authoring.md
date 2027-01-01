@@ -1009,7 +1009,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
-| ASSET-61 | Ready | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
+| ASSET-61 | In progress | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | Ready | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
 | ASSET-63 | Ready | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Ready | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
@@ -1214,6 +1214,9 @@ number is unconfirmed, so label them by position and do not enforce a range.
   incomplete group, which must stay editable only in Raw. Limit this to MB2.
 
 ### ASSET-61 Sound configuration
+
+OpenJK cg_players.c uses sound/chars and detects lowercase f, otherwise defaulting to male. Offer edits for sampled lowercase m/f pairs only, including MB2 and SWGL variants. Other layouts remain in Raw.
+
 
 Match only `sounds.cfg`. In the [recount](#format-evidence), 1,410 of 1,421
 files had a sound folder on the first line and a gender letter on the second.
