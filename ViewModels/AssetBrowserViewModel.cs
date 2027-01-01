@@ -728,6 +728,8 @@ public sealed partial class AssetBrowserViewModel(
         .Any(field => field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) &&
             path.Equals($"models/players/{field.Value}/model.glm", StringComparison.OrdinalIgnoreCase));
 
+    internal Services.Audio.SoundOptions Sounds { get; init; } = new();
+
     public AssetInspector Inspect()
     {
         if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
@@ -741,7 +743,7 @@ public sealed partial class AssetBrowserViewModel(
             if (change == null) RevertRow(row);
             else Stage(row, change);
             expected = change;
-        });
+        }) { Sounds = Sounds };
     }
 
     public async Task ReplaceAsync(string path, CancellationToken token)

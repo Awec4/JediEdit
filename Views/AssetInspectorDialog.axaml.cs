@@ -7,9 +7,11 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using JediEdit.Services;
+using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
 
@@ -22,6 +24,8 @@ public sealed partial class AssetInspectorDialog : Window
     private bool _confirming;
     private Bitmap? _bitmap;
     private string? _imageInfo;
+    private SoundPlayerViewModel? _sound;
+    private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
     public AssetInspectorDialog()
     {
@@ -34,6 +38,7 @@ public sealed partial class AssetInspectorDialog : Window
             {
                 await LoadPageAsync(0, token);
                 var asset = Asset;
+                if (asset.SupportsSound) await LoadSoundAsync(asset, token);
                 if (!asset.SupportsImage) return;
                 var image = await Task.Run(() => asset.ReadImage(token), token);
                 token.ThrowIfCancellationRequested();
@@ -50,7 +55,19 @@ public sealed partial class AssetInspectorDialog : Window
                 ShowImage(true);
             });
         };
-        Closed += (_, _) => _bitmap?.Dispose();
+        Closed += (_, _) =>
+        {
+            _bitmap?.Dispose();
+            _soundTimer.Stop();
+            _sound?.Dispose();
+        };
+        _soundTimer.Tick += (_, _) => _sound?.Tick();
+        // A sound must not go on from a window that nobody can see.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized ||
+                e.Property == IsVisibleProperty && !IsVisible) _sound?.Stop();
+        };
         Closing += async (_, e) =>
         {
             if (_work != null)
@@ -71,6 +88,20 @@ public sealed partial class AssetInspectorDialog : Window
             if (_closing) Close();
         };
     }
+
+    private async Task LoadSoundAsync(AssetInspector asset, CancellationToken token)
+    {
+        _sound = new SoundPlayerViewModel(asset.Sounds);
+        _sound.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SoundPlayerViewModel.IsPlaying)) _soundTimer.IsEnabled = _sound.IsPlaying;
+        };
+        Sound.DataContext = _sound;
+        Sound.IsVisible = true;
+        await _sound.LoadAsync(asset.ReadSound, token);
+    }
+
+    private void OnPlaySound(object? sender, RoutedEventArgs e) => _sound?.Toggle();
 
     private async Task RunAsync(Func<CancellationToken, Task> action)
     {
@@ -161,7 +192,7 @@ public sealed partial class AssetInspectorDialog : Window
         try
         {
             try { Asset.StageText(Editor.Text ?? ""); }
-            catch (ViewModels.AssetHistoryLimitException limit)
+            catch (AssetHistoryLimitException limit)
             {
                 if (!await AssetBrowserDialog.ConfirmHistoryAsync(this, limit)) return;
             }

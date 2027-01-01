@@ -73,6 +73,9 @@ status bar offers **Cancel**.
 details) and **Open text comparison**. While comparing, **Cancel comparison**
 is available and closing waits for it to finish or be canceled.
 
+In a form, **Tab** from a sound field to **Play** and press **Enter**. The button becomes **Stop** and
+keeps the focus. The file that plays, or the reason that nothing does, is announced.
+
 For the asset browser, press **F6** to reach the toolbar, **Tab** to
 **Assets…** and press **Enter**. Type to filter. Press **Enter** to apply the filter immediately
 or wait briefly. **Tab** to **Asset type** and choose **Models**, **Effects** or
@@ -156,7 +159,9 @@ list of changes. Use **Up/Down** to read each change with its full paths. **Tab*
 
 In **Inspect…**, use **Tab** and **Enter** to switch between **Image** and
 **Hex** or choose **Fit** and **100%**. In Hex, tab to **Previous**, **Next** or the page
-number field. Press **Enter** in that field to jump to a page. When
+number field. Press **Enter** in that field to jump to a page. For a sound, press
+**Enter** on **Play** or **Stop**. The focus stays on that button. Use the arrow keys on
+**Position in seconds** and **Volume**. Playback problems are announced. When
 **Edit as text…** opens, focus moves to the text. **Tab** to **Stage text**
 and press **Enter** to return to the asset browser.
 

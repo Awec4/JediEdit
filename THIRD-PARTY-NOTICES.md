@@ -8,6 +8,11 @@ materials retain their upstream terms.
 ModelContextProtocol.Core 2.5.0 is distributed under Apache-2.0.
 Include its license and applicable notices in binary distributions.
 
+SoundFlow 1.4.2 (Copyright 2025 LSXPrime) is distributed under MIT and includes the
+native miniaudio library (MIT No Attribution or public domain). Include the package's
+`LICENSE.md` and `SOUNDFLOW-THIRD-PARTY-NOTICES.txt` in binary distributions. The latter
+also lists optional SoundFlow extensions that JediEdit does not use.
+
 The resolved application packages for Avalonia 12.1.2 and ReactiveUI 24.2.0
 declare MIT in NuGet metadata, including the Avalonia controls, ReactiveUI,
 Splat, MicroCom.Runtime, SkiaSharp, HarfBuzzSharp, Tmds.DBus.Protocol and

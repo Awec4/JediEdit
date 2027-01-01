@@ -917,6 +917,17 @@ its original size or **Hex** for the bytes. The checkerboard shows through
 transparent pixels. If decoding fails, the inspector shows the reason alongside
 the hex view. You can still export the original or replace an editable asset.
 
+WAV and MP3 sounds have playback controls above the hex view. Nothing plays until
+you choose **Play**. **Stop** returns to the start. Drag the position or use the arrow
+keys to start elsewhere. The volume also applies to
+sounds played from form fields and lasts until you close JediEdit. You hear exactly
+the selected file, archive member or staged replacement, even if the game would use
+another copy. Playback stops when you minimize or close the inspector.
+
+A sound that plays here can still be unsuitable for the game, so check **Check format**
+warnings as well. Files above 64 MiB are not played. If the audio device disappears, the
+inspector stops and keeps the position. Reconnect it and choose **Play** to continue there.
+
 The inspector uses staged replacements when present and otherwise reads
 the source bytes. Pending edits in the main editor stay separate.
 Choose **Edit as text…** for plausible text, including unfamiliar extensions
@@ -1378,6 +1389,16 @@ Fields that name another asset have a **Go to** button. For entries in the file 
 the copy the game uses. Models, skins, sounds and images open in the **Assets** window with the
 file selected. A sound set shows its first sound. If a field names several assets, such as an animated map or a three-part
 skin, choose one from the menu. The status bar says if the asset is not in the profile.
+
+### Play a sound from a field
+
+Sound fields have a **Play** button. It plays the copy the game uses and shows that file and its source
+below the field. **Stop** ends it early. A sound set plays its first sound. If a field names several
+sounds, choose one from the menu. If a sound is missing or cannot be decoded, the same line says so.
+
+Playing never changes the field. You can type a name and play it before the text is written to the file.
+Only one sound plays at a time. It stops when you edit the field, open another section or file, or
+minimize the window. Set the volume in **Assets… → Inspect…**.
 
 ### Look up a value in the glossary
 

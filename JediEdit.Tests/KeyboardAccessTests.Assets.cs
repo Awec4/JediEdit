@@ -255,6 +255,76 @@ public sealed partial class KeyboardAccessTests
         window.Close();
     });
 
+    [Fact]
+    public Task AssetInspector_PlaysSoundByKeyboardAndStopsWhenHiddenOrClosed() => Run(async () =>
+    {
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        var browser = new AssetBrowserViewModel(null)
+        {
+            Sounds = new()
+            {
+                Output = () =>
+                {
+                    var output = new SoundPlayerTests.FakeOutput();
+                    lock (outputs) outputs.Add(output);
+                    return output;
+                }
+            }
+        };
+        string path = Path.Combine(_dir, "a.wav");
+        File.WriteAllBytes(path, SoundPlayerTests.Wav(2));
+        await browser.BrowseAsync(path, false, default);
+        using var asset = browser.Inspect();
+        var dialog = new AssetInspectorDialog { DataContext = asset };
+        dialog.Show();
+        var play = dialog.FindControl<Button>("PlaySound")!;
+        await Until(() => dialog.FindControl<Slider>("SoundPosition")!.Maximum == 2 && play.IsEffectivelyEnabled);
+        Assert.Empty(outputs);
+        Assert.Contains("RIFF", Find<TextBox>(dialog, t => t.Name == "Hex").Text!.Replace(" ", ""));
+        var position = dialog.FindControl<Slider>("SoundPosition")!;
+        Assert.True(position.Focus());
+        Press(dialog, PhysicalKey.ArrowRight);
+        Assert.Equal(0.1, position.Value, 3);
+        Assert.True(play.Focus());
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 1 && Equals(play.Content, "Stop"));
+        Assert.True(play.IsFocused);
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.All(o => o.Disposed) && Equals(play.Content, "Play"));
+        Assert.Equal(0, position.Value);
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 2);
+        dialog.WindowState = WindowState.Minimized;
+        await Until(() => outputs.All(o => o.Disposed) && Equals(play.Content, "Play"));
+        dialog.WindowState = WindowState.Normal;
+        play.Focus();
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 3);
+        dialog.Close();
+        await Until(() => outputs.All(o => o.Disposed));
+        Assert.Equal(0.5, browser.Sounds.Volume);
+    });
+
+    [Fact]
+    public Task AssetInspector_BrokenSoundKeepsHexAvailable() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        string path = Path.Combine(_dir, "bad.mp3");
+        File.WriteAllBytes(path, new byte[5000]);
+        await browser.BrowseAsync(path, false, default);
+        using var asset = browser.Inspect();
+        var dialog = new AssetInspectorDialog { DataContext = asset };
+        dialog.Show();
+        var status = dialog.FindControl<TextBlock>("Status")!;
+        await Until(() => status.Text?.Contains("cannot be decoded") == true || status.Text?.Contains("no decodable") == true);
+        Assert.False(dialog.FindControl<Button>("PlaySound")!.IsEnabled);
+        PressButton(dialog, "Next");
+        await Until(() => dialog.FindControl<TextBox>("PageNumber")!.Text == "2");
+        Assert.True(browser.CanExport);
+        Assert.True(browser.CanReplace);
+        dialog.Close();
+    });
+
     private string PackAssets(string name, params (string Path, byte[] Data)[] entries)
     {
         string path = Path.Combine(_dir, name);

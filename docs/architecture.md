@@ -473,6 +473,16 @@ search. The destination path selects the music rules for WAV and MP3.
 The browser discards stale results when an edit changes and cancels scans on
 close. These warnings are independent of save validation and the preview decoder.
 
+`AssetInspector.ReadSound` supplies the verified bytes of the selected copy. `SoundClip` decodes them
+with SoundFlow's miniaudio codec, always from memory because its native code crashes on a stream
+that cannot seek. It decodes once up front to find the real length. `ISoundOutput` pulls samples on
+the audio thread and `DefaultSoundOutput` is the only class that opens a device. `SoundPlayerViewModel`
+opens and releases devices on workers, guards the shared state with one lock and detects a lost
+device from missing callbacks, since SoundFlow reports none. Tests replace the output and clock.
+`FieldSoundViewModel` plays the sound a form field names, using the lookup behind **Go to**. The form pane
+stops it once its button is out of sight and skips the focus-loss commit when the focus moves to that button.
+One `SoundOptions` per main window holds the volume and keeps a second player from overlapping the first.
+
 `AssetBrowserViewModel.Usage` runs a cancellable inventory scan on request.
 It groups reads by source, using staged payloads and pending editor text ahead
 of original bytes. Inventory refresh pairs BSP and siege rows by case-insensitive

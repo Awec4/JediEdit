@@ -11,7 +11,7 @@
     <views:BytesToBitmapConverter x:Key="BytesToBitmapConverter" />
     <!-- Shared field row for section, block, group and block-list fields. -->
     <DataTemplate x:Key="FieldRowTemplate" x:DataType="vm:FieldViewModel">
-      <Grid ColumnDefinitions="180,*,Auto,Auto" Margin="0,2"
+      <Grid ColumnDefinitions="180,*,Auto,Auto,Auto" Margin="0,2"
             Classes.dirty="{Binding IsEdited}"
             Classes.error="{Binding HasError}"
             IsVisible="{Binding IsVisible}">
@@ -28,12 +28,16 @@
                      ToolTip.Tip="{Binding NoteHelp}"
                      Foreground="{DynamicResource FgSecondary}" FontSize="12"
                      TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SoundNote}" IsVisible="{Binding SoundNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite" />
           <Button Content="{Binding RelationJumpText}" IsVisible="{Binding HasRelationJump}"
                   Click="OnRelationJump" Classes="linkButton"
                   AutomationProperties.Name="{Binding RelationJumpText}" />
         </StackPanel>
-        <Button Grid.Column="2" Classes="goToAsset" Click="OnGoToAsset" />
-        <Button Grid.Column="3" Classes="glossary" Click="OnShowGlossary" />
+        <Button Grid.Column="2" Classes="playSound" Click="OnPlaySound" />
+        <Button Grid.Column="3" Classes="goToAsset" Click="OnGoToAsset" />
+        <Button Grid.Column="4" Classes="glossary" Click="OnShowGlossary" />
       </Grid>
     </DataTemplate>
 
@@ -442,6 +446,16 @@
     </Style>
     <Style Selector="TextBlock.fieldState.error">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Button.playSound" x:DataType="vm:FieldViewModel">
+      <Setter Property="Content" Value="{Binding PlayLabel}" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="MinWidth" Value="52" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="IsVisible" Value="{Binding IsSound}" />
+      <Setter Property="IsEnabled" Value="{Binding CanGoToReference}" />
+      <Setter Property="ToolTip.Tip" Value="Play the copy the game uses, without changing the field" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding PlayName}" />
     </Style>
     <Style Selector="Button.goToAsset" x:DataType="vm:FieldViewModel">
       <Setter Property="Content" Value="Go to" />

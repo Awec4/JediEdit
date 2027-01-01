@@ -324,6 +324,10 @@ Test effects against an adjustable wall and sloped plane.
 
 Play effects at animated tags and bolts.
 
+### MV-38 Effect sounds
+
+Play the sounds of an effect on request, with silent markers otherwise.
+
 ### MV-39 Motion accuracy
 
 Compare wind and paper trajectories at different simulation rates.
@@ -342,7 +346,7 @@ the renderer. Inspection must not draw fresh random values or change the
 | MV-35 | Done | M | MV-29 | Draw optional spawn origins, directions, trajectories, trace endpoints, collision normals and light radii at the paused time. Verify a bounced particle, a missed trace and a decal. Hiding a primitive must hide its overlays and disabling overlays must restore the same frame. |
 | MV-36 | Done | M | MV-35 | Add an adjustable wall and sloped plane to the floor test. Use the nearest valid hit consistently for traces, bounce, decals and impact children. Check a grazing hit, competing planes and unchanged floor-only results. |
 | MV-37 | Done | M | MV-15, MV-29 | Attach a selected effect to any animated bolt or tag and preview bursts or continuous emission. Distinguish particles left in world space from those following the emitter. Test a moving hand, a missing bolt, rewind and detach alongside existing weapon tests. |
-| MV-38 | Blocked | M | ASSET-11, MV-29 | Reuse the [asset audio player](audio-support.md#asset-11-inspector-playback) for opt-in sound events. Show markers while muted. Test deterministic selection, no retrigger on seek, bounded simultaneous voices and silence on pause, hide or profile change. |
+| MV-38 | Ready | M | ASSET-11, MV-29 | Reuse the [asset audio player](audio-support.md#asset-11-inspector-playback) for opt-in sound events. Show markers while muted. Test deterministic selection, no retrigger on seek, bounded simultaneous voices and silence on pause, hide or profile change. |
 | MV-39 | Done | M | MV-35 | Record reference trajectories for one wind-driven and one tumbling paper particle. Compare fixed simulation steps at 60 and 120 Hz against sampled positions and angles. Retain the cheaper step within one projected pixel at the reference view. Label approximations and require identical seeded scrubs across rates. |
 
 ## Shader inspection

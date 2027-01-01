@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using JediEdit.Services;
+using JediEdit.Services.Audio;
 
 namespace JediEdit.ViewModels;
 
@@ -46,6 +47,10 @@ public sealed partial class EntryFormViewModel
         return field.References(key =>
             scope.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value);
     }
+
+    internal SoundOptions SoundOptions { get; init; } = new();
+    /// <summary>Plays the sounds that fields name, or null without a profile.</summary>
+    internal FieldSoundViewModel? Sound => _profile == null ? null : field ??= new(_profile, SoundOptions);
 
     public Task GoToReferenceAsync(AssetReference reference) => _openReference?.Invoke(reference) ?? Task.CompletedTask;
 

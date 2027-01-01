@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
         x:Class="JediEdit.Views.AssetInspectorDialog" Title="Inspect asset"
         Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
         Width="890" Height="640" MinWidth="560" MinHeight="380">
-  <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
     <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" TextTrimming="PrefixCharacterEllipsis" />
     <WrapPanel Grid.Row="1">
       <StackPanel Name="Views" Orientation="Horizontal" IsVisible="False" Spacing="8" Margin="0,0,12,0">
@@ -22,7 +23,21 @@
       <Button Name="Next" Content="Next" Click="OnNext" IsEnabled="False" />
       </StackPanel>
     </WrapPanel>
-    <ScrollViewer Grid.Row="2" Name="CanvasScroll" IsVisible="False" Focusable="True"
+    <StackPanel Grid.Row="2" Name="Sound" IsVisible="False" Spacing="6" x:DataType="vm:SoundPlayerViewModel">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,120" ColumnSpacing="10">
+        <Button Name="PlaySound" Content="{Binding PlayLabel}" Click="OnPlaySound" MinWidth="68" IsEnabled="{Binding CanPlay}" />
+        <Slider Grid.Column="1" Name="SoundPosition" Maximum="{Binding Duration}" Value="{Binding Position, Mode=TwoWay}"
+                SmallChange="{Binding Step}" LargeChange="{Binding Step}" IsEnabled="{Binding CanPlay}"
+                VerticalAlignment="Center" AutomationProperties.Name="Position in seconds" />
+        <TextBlock Grid.Column="2" Text="{Binding TimeText}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="Volume" VerticalAlignment="Center" />
+        <Slider Grid.Column="4" Name="SoundVolume" Maximum="1" SmallChange="0.05" LargeChange="0.2"
+                Value="{Binding Volume, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Volume" />
+      </Grid>
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="3" Name="CanvasScroll" IsVisible="False" Focusable="True"
                   AutomationProperties.Name="Image preview" HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Disabled">
       <Border>
@@ -39,12 +54,12 @@
         <Image Name="Preview" Stretch="Uniform" />
       </Border>
     </ScrollViewer>
-    <TextBox Grid.Row="2" Name="Hex" AutomationProperties.Name="Hex offsets, bytes and ASCII"
+    <TextBox Grid.Row="3" Name="Hex" AutomationProperties.Name="Hex offsets, bytes and ASCII"
              FontFamily="{DynamicResource EditorFontFamily}" IsReadOnly="True" AcceptsReturn="True" />
-    <TextBox Grid.Row="2" Name="Editor" AutomationProperties.Name="Asset text" IsVisible="False"
+    <TextBox Grid.Row="3" Name="Editor" AutomationProperties.Name="Asset text" IsVisible="False"
              FontFamily="{DynamicResource EditorFontFamily}" AcceptsReturn="True" />
-    <TextBlock Grid.Row="3" Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+    <TextBlock Grid.Row="4" Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Name="Edit" Content="Edit as text…" Click="OnEdit" IsEnabled="False" />
       <Button Name="Stage" Content="Stage text" Classes="accent" Click="OnStage" IsVisible="False" />
       <Button Name="Dismiss" Content="Close" MinWidth="88" IsCancel="True" Click="OnClose" />

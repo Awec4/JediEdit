@@ -272,6 +272,8 @@ public sealed partial class MainViewModel
     public event Action<AssetSource>? AssetRequested;
 
     /// <summary>Selects the entry a reference names, or asks the view to show the asset.</summary>
+    internal Services.Audio.SoundOptions Sounds { get; set; } = new();
+
     public async Task OpenReferenceAsync(AssetReference reference)
     {
         if (_activeProfile is not { } profile) return;

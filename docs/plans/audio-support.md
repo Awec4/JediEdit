@@ -11,8 +11,8 @@ does not guarantee that the full recording decodes or plays in the game.
 
 ## Delivery order
 
-1. All three backend trials have passed. ASSET-11 and AUDIO-14 can start
-   independently. Keep
+1. All three backend trials have passed and ASSET-11 plays sounds in the
+   inspector. AUDIO-14 is next for analysis. Keep
    ASSET-11 playback independent of the AUDIO-14 analysis API.
 2. After playback, prioritize field audition, comparison and sets. Timed
    effects use MV-38 and the same player. Reference work starts with
@@ -143,41 +143,77 @@ macOS and partial PCM frames are untested.
 
 | Task | Status | Size | Requires |
 | --- | --- | --- | --- |
-| ASSET-11 | Ready | M | AUDIO-17 |
+| ASSET-11 | Done | M | AUDIO-17 |
 
 Use the verified playback configuration. If playback needs a separate decoder,
 reuse the chosen stream reader and record that dependency before promotion.
 
 First usable version
 
-- [ ] Provide keyboard-accessible play, stop, position and volume in the
+- [x] Provide keyboard-accessible play, stop, position and volume in the
       inspector. Start only on request. Use the selected loose file, exact
       PK3 member or staged replacement, even when another copy wins.
-- [ ] Separate source reading, decoding and device output. Keep work off the
+- [x] Separate source reading, decoding and device output. Keep work off the
       UI thread, bound buffering and cancel stale loads. Stop and release
       resources on selection change, hide, close or profile switch.
-- [ ] Test synthetic WAV and MP3 clips with a fake output and clock. Cover
+- [x] Test synthetic WAV and MP3 clips with a fake output and clock. Cover
       end of stream, rapid switching, duplicate member names, a corrupt
       stream and device loss. Keep inspection, export and replacement
       available when playback fails. Record actual listening checks separately.
+
+**Evidence.** [SoundPlayerTests](../../JediEdit.Tests/SoundPlayerTests.cs) uses a fake output and clock for
+end of stream, seeking, rapid switching, duplicate members, staged replacements, undecodable
+input, device loss and a missing device. `KeyboardAccessTests.AssetInspector_PlaysSoundByKeyboardAndStopsWhenHiddenOrClosed`
+checks the controls. A muted run of the same player on real devices, on Windows 10 and Ubuntu under
+WSL, gave exact durations for 30 and 300 second clips, seeked during playback and ended cleanly.
+Playback decodes to 48,000 Hz stereo. AUDIO-14 still has to report the source rate and channels.
+Listening through the finished inspector is unverified.
 
 ## Inspection and comparison
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUDIO-01 | Blocked | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
-| AUDIO-02 | Blocked | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
-| AUDIO-04 | Blocked | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
-| AUDIO-05 | Blocked | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
+| AUDIO-02 | Done | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
+| AUDIO-04 | Ready | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
+| AUDIO-05 | Ready | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
 | AUDIO-14 | Ready | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Blocked | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
-| AUDIO-16 | Blocked | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
+| AUDIO-16 | Ready | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
+
+### AUDIO-02 Field audition
+
+Reuse `SoundPlayerViewModel` and the resolver behind **Go to**. Playing never commits or changes the field.
+
+- [x] Play and stop beside `soundRef` fields, naming the winning source.
+- [x] Test a missing reference, keyboard use and switching fields with text left unchanged.
+
+**Evidence.** `SoundPlayerTests` covers the winner between two archives, missing and undecodable sounds and
+switching while loading. `KeyboardAccessTests.PlayButton_PlaysByKeyboardWithoutWritingTheTypedText` covers
+the button, uncommitted text and stopping with the section and window. List fields of effects have
+the button too. Listening is unverified.
+
+### AUDIO-04 Source comparison
+
+- [ ] Switch between two labeled sources at the same time and volume in the inspector.
+- [ ] Test a shorter replacement, the end of a clip and discarding the staged version while it plays.
+
+### AUDIO-05 Numbered variants
+
+- [ ] Group by directory, stem and suffix, then play in order or from a seeded shuffle.
+- [ ] Flag gaps and identical recordings. Level comparison follows AUDIO-14.
+- [ ] Review batch renames with padded numbers, unrelated digits and collisions.
+
+### AUDIO-16 Animation sounds
+
+- [ ] Verify the AEV_SOUND mapping of one profile before playing anything.
+- [ ] Test skipped frames, loop wraps, reverse crossings, missing clips, seek and hide.
 
 ### AUDIO-14 Sample stream
 
-Use the decoder chosen in [AUDIO-18](#audio-18-decoder-trial) and its four conditions. Add the
-package and its [notices](../../THIRD-PARTY-NOTICES.md) with this task. Playback is excluded.
+Use the decoder chosen in [AUDIO-18](#audio-18-decoder-trial) and its four conditions. Extend
+`SoundClip`, which ASSET-11 added for playback at a fixed rate.
 
 - [ ] Stream PCM blocks with the source rate, channels and decoded sample count.
 - [ ] Accumulate peak and RMS in the same pass.

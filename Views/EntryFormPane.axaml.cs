@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -7,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using JediEdit.Services;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -22,11 +25,14 @@ public partial class EntryFormPane : UserControl
     private const int MinimumPickerSections = 9;
 
     private FormSubclassItemViewModel? _draggedSubclass;
+    private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private (FieldSoundViewModel Sound, Button Button, FieldViewModel Field)? _playing;
 
     public EntryFormPane()
     {
         InitializeComponent();
         AddHandler(LostFocusEvent, OnFormLostFocus, RoutingStrategies.Bubble);
+        _soundTimer.Tick += OnSoundTick;
         AddHandler(PointerPressedEvent, OnFormPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
@@ -96,8 +102,10 @@ public partial class EntryFormPane : UserControl
         else (SectionTabs.ContainerFromIndex(SectionTabs.SelectedIndex) ?? SectionTabs).Focus();
     }
 
-    private void OnFormLostFocus(object? sender, RoutedEventArgs e)
+    private void OnFormLostFocus(object? sender, FocusChangedEventArgs e)
     {
+        // Playing must not write the typed text. Leaving the button does.
+        if (e.NewFocusedElement is Button button && button.Classes.Contains("playSound") && this.IsVisualAncestorOf(button)) return;
         if (DataContext is EntryFormViewModel vm)
         {
             vm.Commit();
@@ -218,10 +226,48 @@ public partial class EntryFormPane : UserControl
     {
         if (DataContext is not EntryFormViewModel vm ||
             sender is not Button { DataContext: FieldViewModel field } button) return;
-        var references = vm.ReferencesIn(field);
+        StopSound();
+        await ChooseReferenceAsync(button, vm.ReferencesIn(field), vm.GoToReferenceAsync);
+    }
+
+    private async void OnPlaySound(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EntryFormViewModel { Sound: { } sound } vm ||
+            sender is not Button { DataContext: FieldViewModel field } button) return;
+        if (field.IsSoundActive) StopSound();
+        else await ChooseReferenceAsync(button, vm.ReferencesIn(field), reference =>
+        {
+            StopSound();
+            var opening = sound.ToggleAsync(field, reference);
+            _playing = (sound, button, field);
+            _soundTimer.Start();
+            return opening;
+        });
+    }
+
+    private void StopSound()
+    {
+        _soundTimer.Stop();
+        _playing?.Sound.Stop();
+        _playing = null;
+    }
+
+    private void OnSoundTick(object? sender, EventArgs e)
+    {
+        if (_playing is not var (sound, button, field)) return;
+        sound.Tick();
+        // Another form, section or tab hides the only way to stop the sound.
+        if (!sound.IsActive || button.DataContext != field || !button.IsEffectivelyVisible ||
+            TopLevel.GetTopLevel(button) is not { IsVisible: true } root || root is Window { WindowState: WindowState.Minimized })
+            StopSound();
+    }
+
+    private static async Task ChooseReferenceAsync(Button button, IReadOnlyList<AssetReference> references,
+        Func<AssetReference, Task> open)
+    {
         if (references.Count == 1)
         {
-            await vm.GoToReferenceAsync(references[0]);
+            await open(references[0]);
             return;
         }
 
@@ -231,7 +277,7 @@ public partial class EntryFormPane : UserControl
             // A TextBlock keeps underscores in asset names from becoming access keys.
             var item = new MenuItem { Header = new TextBlock { Text = reference.Name } };
             AutomationProperties.SetName(item, reference.Name);
-            item.Click += async (_, _) => await vm.GoToReferenceAsync(reference);
+            item.Click += async (_, _) => await open(reference);
             menu.Items.Add(item);
         }
 

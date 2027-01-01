@@ -15,6 +15,9 @@ All notable changes to JediEdit are documented here.
   matching/changed/added fields, and **Show similar entries** in the row menu (best matches first,
   at least 70%, up to 20; Esc returns to the previous list). These suggestions never change which
   file wins or what gets saved.
+- **Inspect…** plays WAV and MP3 sounds with position and volume controls, using exactly the selected
+  file, archive member or staged replacement.
+- **Play** beside sound fields plays the copy the game uses and names its source, without changing the field.
 - **Sound references…** in the Assets window lists where documents name a sound, the copy that
   plays, missing and ambiguous names, and sounds with no known use. **Go to use** opens the exact place.
 - **Find unused assets** flags files with no detected incoming references (JE4026).

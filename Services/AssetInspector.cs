@@ -7,6 +7,8 @@ using System.Text;
 using System.Threading;
 using JediEdit.Models.Fa;
 using JediEdit.Models.Game;
+using JediEdit.Services.Audio;
+using JediEdit.Services.Preview;
 
 namespace JediEdit.Services;
 
@@ -201,6 +203,16 @@ public sealed class AssetInspector : IDisposable
         for (int i = 3; i < pixels.Length; i += 4)
             if (pixels[i] != 255) return new(width, height, pixels, true);
         return new(width, height, pixels, false);
+    }
+
+    public bool SupportsSound => System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".wav" or ".mp3";
+    internal SoundOptions Sounds { get; init; } = new();
+
+    internal byte[] ReadSound(CancellationToken token)
+    {
+        if (Length > AssetResolver.MaxAssetBytes)
+            throw new InvalidDataException("Sound exceeds the 64 MiB playback limit.");
+        return ReadAll(token);
     }
 
     private byte[] ReadAll(CancellationToken token)

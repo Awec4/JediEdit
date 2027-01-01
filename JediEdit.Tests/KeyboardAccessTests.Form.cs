@@ -256,6 +256,74 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task PlayButton_PlaysByKeyboardWithoutWritingTheTypedText() => Run(async () =>
+    {
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        const string text = "hilt\n{\n soundOn on\n soundLoop sound/gone.wav\n}\n";
+        string folder = Directory.CreateDirectory(Path.Combine(_dir, "sound")).FullName;
+        foreach (string name in new[] { "on.wav", "typed.wav" }) File.WriteAllBytes(Path.Combine(folder, name), SoundPlayerTests.Wav(2));
+        var (vm, window) = Open(Write("a.sab", text), Path.Combine(folder, "on.wav"), Path.Combine(folder, "typed.wav"));
+        vm.Sounds = new()
+        {
+            Output = () =>
+            {
+                var output = new SoundPlayerTests.FakeOutput();
+                lock (outputs) outputs.Add(output);
+                return output;
+            }
+        };
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".sab"));
+        Dispatcher.UIThread.RunJobs();
+        var form = vm.Form!;
+        var sounds = form.Sections.Single(s => s.Fields.Any(f => f.Key == "soundOn"));
+        form.SelectedTab = sounds;
+        Dispatcher.UIThread.RunJobs();
+        var file = vm.SelectedRow!.Entry.File;
+        var field = sounds.Fields.Single(f => f.Key == "soundOn");
+        var play = PlayButton("soundOn");
+        Assert.Equal($"Play {field.AccessibleName}", Avalonia.Automation.AutomationProperties.GetName(play));
+        Assert.False(PlayButton("soundOff").IsEffectivelyEnabled);
+
+        Assert.True(Find<EntryFormPane>(window).FocusField(field));
+        field.Value = "sound/typed.wav";
+        play.Focus();
+        Press(window, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 1 && Equals(play.Content, "Stop"));
+        Assert.True(play.IsFocused);
+        Assert.StartsWith("sound/typed.wav", field.SoundNote);
+        Assert.Equal(text, file.Document.Serialize());
+        Press(window, PhysicalKey.Enter);
+        await Until(() => outputs[0].Disposed && Equals(play.Content, "Play"));
+
+        // Leaving the button writes the text, as leaving the field does.
+        PlayButton("soundLoop").Focus();
+        Press(window, PhysicalKey.Enter);
+        var missing = sounds.Fields.Single(f => f.Key == "soundLoop");
+        await Until(() => missing.SoundNote.Contains("was not found"));
+        Find<EntryFormPane>(window).FocusField(missing);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("soundOn \"sound/typed.wav\"", file.Document.Serialize());
+
+        // The button goes out of sight with its section and its window.
+        play.Focus();
+        Press(window, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 2);
+        form.SelectedTab = form.Sections.First(s => s != sounds);
+        await Until(() => outputs[1].Disposed);
+        form.SelectedTab = sounds;
+        Dispatcher.UIThread.RunJobs();
+        PlayButton("soundOn").Focus();
+        Press(window, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 3);
+        window.WindowState = WindowState.Minimized;
+        await Until(() => outputs[2].Disposed);
+        window.Close();
+
+        Button PlayButton(string key) => Find<Button>(window, b =>
+            b.Classes.Contains("playSound") && b.DataContext is JediEdit.ViewModels.FieldViewModel f && f.Key == key);
+    });
+
+    [Fact]
     public Task ShadowedReferenceUsesRawAndRemovalKeepsTheCaret() => Run(async () =>
     {
         const string text = "ClassInfo\n{\n name One\n saber1 other\n saber1 \"hilt\"\n}\n";

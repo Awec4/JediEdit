@@ -202,7 +202,7 @@ public sealed partial class MainViewModel
             targetBlock,
             blockPath,
             blockIndex,
-            OpenReferenceAsync, Settings.ForFormat(file.Extension), weapons);
+            OpenReferenceAsync, Settings.ForFormat(file.Extension), weapons) { SoundOptions = Sounds };
     }
 
     /// <summary>Selects a loaded file's row and opens it in the form view,

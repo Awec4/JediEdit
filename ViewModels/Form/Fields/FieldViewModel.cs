@@ -75,6 +75,29 @@ public abstract class FieldViewModel : ViewModelBase
     /// <summary>False while the field is blank or holds a built-in name such as $lightmap.</summary>
     public bool CanGoToReference => References().Count > 0;
 
+    /// <summary>True when the field names sounds that can be played beside it.</summary>
+    public bool IsSound => IsReference && AssetReferences.KindOf(FieldTemplate) == "sound";
+
+    /// <summary>True while the sound of this field loads or plays.</summary>
+    public bool IsSoundActive
+    {
+        get;
+        internal set
+        {
+            if (field == value) return;
+            field = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(PlayLabel));
+            this.RaisePropertyChanged(nameof(PlayName));
+        }
+    }
+
+    public string PlayLabel => IsSoundActive ? "Stop" : "Play";
+    public string PlayName => $"{PlayLabel} {AccessibleName}";
+
+    /// <summary>Which copy was played, or why nothing was.</summary>
+    public string SoundNote { get; internal set => this.RaiseAndSetIfChanged(ref field, value); } = "";
+
     /// <summary>The assets the current text names. See <see cref="AssetReferences.Parse"/>.</summary>
     internal virtual IReadOnlyList<AssetReference> References(Func<string, string?>? sibling = null) =>
         AssetReferences.Parse(FieldTemplate, Key, Value, sibling, GameId);

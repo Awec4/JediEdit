@@ -39,6 +39,7 @@
     <PackageReference Include="ReactiveUI" Version="24.2.0" />
     <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SoundFlow" Version="1.4.2" />
   </ItemGroup>
 
   <ItemGroup>
