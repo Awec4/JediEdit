@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 54 Ready tasks are listed here. Their prerequisites are satisfied.
+All 53 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -110,7 +110,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [AUDIO-03](plans/audio-support.md#audio-03-sound-conversion) | M | Convert WAV and MP3 for a destination preset. |
 | [AUDIO-16](plans/audio-support.md#audio-16-animation-sounds) | M | Play mapped animation sounds once per forward crossing. |
 | [MV-38](plans/model-viewer-enhancements.md#mv-38-effect-sounds) | M | Play effect sounds on request with the preview. |
-| [AUDIO-20](plans/audio-support.md#audio-20-sound-bundle) | M | Export selected sounds with the definitions that use them. |
 
 ### Optional AI audio plugin
 

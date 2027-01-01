@@ -364,6 +364,9 @@ without a use. A jump returns an `AssetTarget` with the occurrence, and `MainVie
 device open while it plays and plans names. `RenameAll` validates all names together, since each can pass to the next
 file, and records one undo step per source.
 
+`SoundBundle` exports selected sounds with the winning documents whose scanned literals name them, in either sound
+format. It holds the reviewed bytes, and `SaveNewPackage` compares the temporary PK3 with them before the move.
+
 The browser checks the staged rename, same-source document identities and
 every selected occurrence again before applying a batch. Detached copies
 preflight the serialized text and encoding. The live documents use the main

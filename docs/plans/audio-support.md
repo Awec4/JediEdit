@@ -311,7 +311,7 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUDIO-06 | Done | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
-| AUDIO-20 | Ready | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
+| AUDIO-20 | Done | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
 | AUDIO-07 | Ready | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
 
 ### AUDIO-06 Sound references
@@ -345,9 +345,14 @@ and `ChangingRendererDuringWatchedReloadKeepsNewAnimationAndRenderer`. Both pass
 
 Build on the AUDIO-06 results and the existing [package bundle](../../Services/PackageBundle.cs).
 
-- [ ] Export selected sounds with the documents that name them and their source identities.
-- [ ] List unresolved names beside the bundle.
-- [ ] Reopen it and compare every selected member.
+- [x] Export selected sounds with the documents that name them and their source identities.
+- [x] List unresolved names beside the bundle.
+- [x] Reopen it and compare every selected member.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.SoundBundle.cs) covers winning documents, a
+sound named with the other extension, staged and unsaved bytes, repeated paths, existing files, cancellation and a
+report without local folders. `KeyboardAccessTests.SoundExport_ReviewsFilesAndReturnsTheChoice` checks the review.
+Documents that are only in a PK3 opened for the session are not searched.
 
 ## Voice packs and contextual previews
 

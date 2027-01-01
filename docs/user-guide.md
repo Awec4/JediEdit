@@ -983,6 +983,18 @@ To close gaps, enter the first number and the smallest number of digits. The lis
 **Stage new names** renames the files in Assets as one undo step, which works for PK3 members. References keep the old
 names. Select a renamed sound and use **Review references…** to update them.
 
+### Export sounds
+
+Select one or more sounds and choose **Export sounds…** to copy them to a new PK3 together with the profile
+documents that name them. The window lists each file with its source and the reason it is included. It also lists names
+without a file, other sounds these documents use and documents that could not be checked. Nothing is written until
+you choose **Export PK3…** and a new filename.
+
+Staged replacements and unsaved document edits are included. Of several document copies, the one the game uses is
+exported. JediEdit reads the new PK3 back and compares every file before it keeps it. A text file beside it, such
+as `sounds.sources.txt`, records each source, SHA-256 and everything that was not resolved. It contains no folders
+of your computer.
+
 ### Sound references
 
 Choose **Sound references…** to see where loaded documents name a sound and which copy

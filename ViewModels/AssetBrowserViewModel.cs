@@ -289,6 +289,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanReviewReferences));
         this.RaisePropertyChanged(nameof(CanFindSounds));
         this.RaisePropertyChanged(nameof(CanFindVariants));
+        this.RaisePropertyChanged(nameof(CanBundleSounds));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
         this.RaisePropertyChanged(nameof(CanValidateModel));

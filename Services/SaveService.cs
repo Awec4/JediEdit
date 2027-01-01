@@ -183,7 +183,7 @@ public sealed partial class SaveService
         => WriteAtomically(targetPath, true, temp => File.WriteAllBytes(temp, bytes));
 
     internal static void SaveNewPackage(string targetPath, IReadOnlyDictionary<string, byte[]> assets,
-        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null)
+        CancellationToken token = default, IProgress<ArchiveProgress>? progress = null, Action<string>? verify = null)
     {
         RequireNewFile(targetPath);
         long total = assets.Values.Sum(b => (long)b.Length);
@@ -191,19 +191,22 @@ public sealed partial class SaveService
         progress?.Report(new ArchiveProgress(0, total));
         WriteAtomically(targetPath, false, temp =>
         {
-            using var archive = ZipFile.Open(temp, ZipArchiveMode.Create);
-            var paths = new ArchivePaths();
-            foreach (var (path, bytes) in assets)
+            using (var archive = ZipFile.Open(temp, ZipArchiveMode.Create))
             {
-                token.ThrowIfCancellationRequested();
-                string name = ArchivePaths.Destination(path);
-                paths.Register(name);
-                using var entry = archive.CreateEntry(name).Open();
-                entry.Write(bytes);
-                done += bytes.Length;
-                progress?.Report(new ArchiveProgress(done, total));
+                var paths = new ArchivePaths();
+                foreach (var (path, bytes) in assets)
+                {
+                    token.ThrowIfCancellationRequested();
+                    string name = ArchivePaths.Destination(path);
+                    paths.Register(name);
+                    using var entry = archive.CreateEntry(name).Open();
+                    entry.Write(bytes);
+                    done += bytes.Length;
+                    progress?.Report(new ArchiveProgress(done, total));
+                }
             }
 
+            verify?.Invoke(temp);
             token.ThrowIfCancellationRequested();
         });
     }

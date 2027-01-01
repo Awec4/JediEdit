@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using JediEdit.Models.Game;
 using JediEdit.Services;
 using JediEdit.Services.Audio;
@@ -23,6 +25,23 @@ public sealed partial class AssetBrowserViewModel
         var chosen = selected == null ? null : winners.FirstOrDefault(r =>
             r.GamePath.Equals(selected.GamePath, StringComparison.OrdinalIgnoreCase));
         return new(SoundVariants.Group(winners, r => r.GamePath), chosen, Sounds, RenameAll);
+    }
+
+    public bool CanBundleSounds => SelectedRows.Count > 0 && SelectedRows.All(r => !r.Deleted && !r.IsRoot && IsSound(r));
+
+    internal Task<SoundBundle> BundleSoundsAsync(CancellationToken token)
+    {
+        if (!CanBundleSounds) throw new InvalidOperationException("Select only sounds.");
+        var sounds = SelectedRows.Select(r => new SoundSelection(r.Member, r.GamePath, r.Change?.Payload)).ToArray();
+        return Task.Run(() => SoundBundle.Plan(profile, _templates, sounds, token), token);
+    }
+
+    internal async Task SaveSoundsAsync(SoundBundle bundle, string target, CancellationToken token, IProgress<ArchiveProgress>? progress = null)
+    {
+        ShowSaveProgress = progress != null;
+        try { await Task.Run(() => bundle.Save(target, token, progress), token); }
+        finally { ShowSaveProgress = false; }
+        Status = $"Exported {bundle.Items.Count} files to {target}. Sources are in {Path.GetFileName(SoundBundle.ReportPath(target))}.";
     }
 
     /// <summary>Renames several PK3 members at once, so that they can take each other's names. Each source gets one undo step.</summary>

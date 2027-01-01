@@ -404,6 +404,29 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task SoundExport_ReviewsFilesAndReturnsTheChoice() => Run(async () =>
+    {
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(PackAssets("a.pk3", ("s/a1.wav", SoundPlayerTests.Wav(1))), true, default);
+        browser.SelectedRows.Clear();
+        browser.SelectedRows.Add(browser.Rows[0]);
+        var bundle = await browser.BundleSoundsAsync(default);
+        var owner = new Window();
+        owner.Show();
+        foreach (var (key, expected) in new[] { (PhysicalKey.Enter, true), (PhysicalKey.Escape, false) })
+        {
+            var dialog = new SoundBundleDialog(bundle);
+            var result = dialog.ShowDialog<bool>(owner);
+            await Until(() => dialog.FindControl<Button>("Export")!.IsFocused);
+            Assert.Equal(1, dialog.FindControl<ListBox>("Members")!.ItemCount);
+            Assert.Contains("No profile", dialog.FindControl<TextBox>("Notes")!.Text);
+            dialog.KeyPressQwerty(key, RawInputModifiers.None);
+            Assert.Equal(expected, await result);
+        }
+        owner.Close();
+    });
+
+    [Fact]
     public Task SoundVariants_PlayAndRenumberByKeyboard() => Run(async () =>
     {
         var outputs = new List<SoundPlayerTests.FakeOutput>();

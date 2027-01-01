@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using JediEdit.Models.Game;
+using JediEdit.Services.Audio;
 using JediEdit.ViewModels;
 
 namespace JediEdit.Views;
@@ -213,6 +214,22 @@ public sealed partial class AssetBrowserDialog : Window
         if (!Browser.CanFindVariants) return;
         using var variants = Browser.FindVariants();
         await new SoundVariantsDialog { DataContext = variants }.ShowDialog(this);
+    }
+
+    private async void OnBundleSounds(object? sender, RoutedEventArgs e)
+    {
+        SoundBundle? bundle = null;
+        var first = Browser.Selected;
+        await RunAsync("Collecting sounds and documents…", async token => bundle = await Browser.BundleSoundsAsync(token));
+        if (bundle == null || !await new SoundBundleDialog(bundle).ShowDialog<bool>(this)) return;
+        string? folder = InteractionHelper.FindEditor(this)?.ActiveProfileSettings?.LastExportFolder;
+        if (await DestinationEditor.ChooseAsync(this, "Export sounds to a new PK3",
+                Directory.Exists(folder) ? folder : Path.GetDirectoryName(first!.Member.Source)!, "sounds.pk3", true) is not { } path) return;
+        await RunAsync("Writing sounds…", async token =>
+        {
+            await Browser.SaveSoundsAsync(bundle, path, token, CreateProgress());
+            InteractionHelper.FindEditor(this)?.RememberExportFolder(Path.GetDirectoryName(path));
+        });
     }
 
     private async void OnUndoReferences(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.UndoReferences);

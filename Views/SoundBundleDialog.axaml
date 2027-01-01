@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:audio="clr-namespace:JediEdit.Services.Audio"
+        x:Class="JediEdit.Views.SoundBundleDialog"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner" Title="Export sounds"
+        Width="820" Height="580" MinWidth="480" MinHeight="360">
+  <Grid Margin="16" RowDefinitions="Auto,2*,Auto,*,Auto" RowSpacing="10">
+    <TextBlock Name="Summary" TextWrapping="Wrap" />
+    <ListBox Grid.Row="1" Name="Members" AutomationProperties.Name="Files to export" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="audio:SoundBundleItem">
+          <Setter Property="Padding" Value="9,5" />
+          <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="audio:SoundBundleItem">
+          <StackPanel>
+            <TextBlock Text="{Binding Path}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Classes="secondary" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Grid.Row="2" Name="NotesTitle" Text="Not resolved or not included" FontWeight="SemiBold" />
+    <TextBox Grid.Row="3" Name="Notes" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+             AutomationProperties.Name="Not resolved or not included" />
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="Export" Content="Export PK3…" Classes="accent" Click="OnExport" />
+      <Button Content="Cancel" MinWidth="88" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+  </Grid>
+</Window>
