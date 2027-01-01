@@ -20,10 +20,13 @@ public sealed partial class MainViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _range, value);
+            this.RaisePropertyChanged(nameof(OperandHint));
             RangeOperands = value?.Operands ?? "";
             RangeError = "";
         }
     }
+
+    public string OperandHint => SelectedRange?.Hint ?? "Start frame, frame count, loop frames, frames per second";
 
     private string _operands = "";
     public string RangeOperands
@@ -48,6 +51,12 @@ public sealed partial class MainViewModel
         _rangeFile = file;
         AnimationRanges = file != null && file.FileName.Equals("animation.cfg", StringComparison.OrdinalIgnoreCase)
             ? AnimationRange.Read(Editor.Text ?? "") : [];
+        if (file != null && _activeProfile is { } profile && file.Extension == ".cfg")
+        {
+            string name = EntryPaths.FileName(file.EntryPath);
+            if (profile.Kind == GameKind.MB2 && name.Equals("saberauth.cfg", StringComparison.OrdinalIgnoreCase))
+                AnimationRanges = AnimationRange.Sabers(Editor.Text ?? "", profile.Assets);
+        }
         var matches = AnimationRanges.Where(r => r.Name.Equals(previous?.Name, StringComparison.OrdinalIgnoreCase)).ToList();
         var selected = matches.Count == 1 ? matches[0] :
             matches.FirstOrDefault(r => r.Occurrence == previous?.Occurrence && r.Operands == previous.Operands)
@@ -55,7 +64,8 @@ public sealed partial class MainViewModel
             ?? matches.FirstOrDefault(r => r.Occurrence == previous?.Occurrence);
         this.RaisePropertyChanged(nameof(AnimationRanges));
         this.RaisePropertyChanged(nameof(HasAnimationRanges));
-        SelectedRange = previous == null ? AnimationRanges.FirstOrDefault() : selected;
+        SelectedRange = previous == null ? AnimationRanges.FirstOrDefault() : selected ??
+            (previous.Pattern == null ? null : AnimationRanges.ElementAtOrDefault(previous.Occurrence));
     }
 
     public void ApplyRange()
@@ -64,7 +74,15 @@ public sealed partial class MainViewModel
         if (range.Source != Editor.Text)
         {
             RefreshAnimationRanges();
-            RangeError = "Raw text changed. Review the selected clip before applying.";
+            RangeError = "Raw text changed. Review the selected field before applying.";
+            return;
+        }
+        if (range.Pattern != null)
+        {
+            RangeError = "";
+            if (!range.Accepts(RangeOperands)) RangeError = "Check the field value.";
+            else if (RangeOperands != range.Operands)
+                ApplyEditorText(range.Source[..range.Offset] + RangeOperands + range.Source[(range.Offset + range.Operands.Length)..]);
             return;
         }
         if (AnimationClip.ParseLine(range.Name, RangeOperands, int.MaxValue) is not { } clip)
@@ -80,6 +98,7 @@ public sealed partial class MainViewModel
             return;
         }
         RangeError = "";
+        if (RangeOperands == range.Operands) return;
         var parts = RangeOperands.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         int i = 0;
         string replacement = Regex.Replace(range.Operands, @"\S+", _ => parts[i++]);
@@ -90,7 +109,46 @@ public sealed partial class MainViewModel
 
 public sealed record AnimationRange(int Occurrence, string Source, string Name, int Offset, string Operands)
 {
-    public override string ToString() => $"{Name} (#{Occurrence})";
+    public string? Hint { get; init; }
+    internal string? Pattern { get; init; }
+    internal bool Accepts(string value) => Pattern != null
+        ? Regex.IsMatch(value, @"\A(?:" + Pattern + @")\z")
+        : AnimationClip.ParseLine(Name, value, int.MaxValue) != null;
+
+    private static Match[] Lines(string text) => Regex.Matches(text, @"[^\r\n]+")
+        .Where(m => !string.IsNullOrWhiteSpace(m.Value)).ToArray();
+
+    private static AnimationRange Field(int index, string text, Match line, string label, string hint, string pattern)
+        => new(index, text, label, line.Index + line.Length - line.Value.TrimStart().Length, line.Value.Trim())
+            { Hint = hint, Pattern = pattern };
+
+    internal static List<AnimationRange> Sabers(string text, AssetIndex assets)
+    {
+        var lines = Lines(text);
+        if (lines.Length % 7 != 0) return [];
+        var known = assets.GetNames(AssetKind.Saber).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        known.Add("none");
+        var result = new List<AnimationRange>();
+        for (int i = 0; i < lines.Length; i += 7)
+        {
+            string group = lines[i].Value.Trim();
+            if (!Regex.IsMatch(group, @"^(all_sabers|sabers_\S+)$", RegexOptions.IgnoreCase)) return [];
+            for (int j = 1; j <= 6; j++)
+            {
+                bool number = j % 2 == 0;
+                string value = lines[i + j].Value.Trim();
+                string label = number ? "Number" : "Saber";
+                string missing = !number && !known.Contains(value) ? $" (missing {value})" : "";
+                var field = Field(result.Count, text, lines[i + j],
+                    $"{i / 7 + 1}. {group} / {(j + 1) / 2} {label}{missing}", label, number ? @"[+-]?\d+" : @"\S+");
+                if (!field.Accepts(value)) return [];
+                result.Add(field);
+            }
+        }
+        return result;
+    }
+
+    public override string ToString() => Pattern == null ? $"{Name} (#{Occurrence})" : Name;
 
     internal static List<AnimationRange> Read(string text)
     {
