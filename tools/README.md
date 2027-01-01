@@ -19,6 +19,25 @@ dotnet run --project tools/Inspector -- Templates reference docs/reference
 The Inspector reference command also removes obsolete Markdown pages that
 match the generated title and introductory text. Use a dedicated output folder.
 
+## Two-bone conversion check
+
+The fixture under tools/fixtures/two-bone is a game-root layout. Make a
+scratch copy before using an external converter. The CAR file targets
+models/players/twobone/root.xsi. The input uses one triangle, a root and a
+child rotating 90 degrees about Z. Converter compatibility is unverified.
+
+From the repository root, supply the converted pair and the timing file
+to the read-only checker. Each file must fit in 1 MiB.
+
+```powershell
+dotnet run --project tools/Inspector -- two-bone path/to/model.glm path/to/twobone.gla tools/fixtures/two-bone/models/players/twobone/animation.cfg
+```
+
+Expect six positions at 0 and 50 ms. The checker compares each coordinate
+vector in game space to within 0.001 units and returns a nonzero exit code
+for incompatible geometry, motion or timing. The rate comes from animation.cfg.
+The checker never starts the converter.
+
 ## Asset category benchmark
 
 Run `dotnet run -c Release --project tools/AssetCategoryBench` to list saved

@@ -60,6 +60,46 @@ public sealed class GlaReaderTests : TempFolderTests
     }
 
     [Fact]
+    public void TwoBoneCheckMeasuresThePosedTriangleAndRejectsWrongTimeOrMotion()
+    {
+        var data = Fixture();
+        BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(Child + 84), 1);
+        BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(Child + 132), -1);
+        data[Frames + 6] = 0;
+        data[Frames + 9] = 1;
+        // Encode a quarter turn about the child pivot (1,0,0).
+        int turn = Pool + 14;
+        foreach (int component in new[] { 0, 6 })
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + component),
+                (ushort)MathF.Round((2 + MathF.Sqrt(.5f)) * 16383));
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 8), 32768 + 64);
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 10), 32768 - 64);
+
+        var mesh = ModelFixtures.Glm("twobone", new ModelFixtures.Part("triangle", default, new(2, 0, 0), new(1, 0, 1)));
+        Array.Resize(ref mesh, mesh.Length + 4);
+        int lod = BitConverter.ToInt32(mesh, 148);
+        int surface = lod + 8;
+        Int(mesh, 140, 2);
+        Int(mesh, 160, mesh.Length);
+        Int(mesh, lod, mesh.Length - lod);
+        Int(mesh, surface + 28, 2);
+        Int(mesh, surface + 36, mesh.Length - surface);
+        Int(mesh, mesh.Length - 4, 1);
+        foreach (int vertex in new[] { 1, 2 }) Int(mesh, surface + 52 + 32 * vertex + 24, 1);
+
+        string model = Path.Combine(_dir, "model.glm");
+        string rig = Path.Combine(_dir, "twobone.gla");
+        File.WriteAllBytes(model, mesh);
+        File.WriteAllBytes(rig, data);
+        string timing = WriteText("animation.cfg", "TEST_TURN 0 2 -1 20");
+        Assert.Contains("50 ms / vertex 1", TwoBoneCheck.Measure(model, rig, timing));
+        Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, WriteText("bad.cfg", "TEST_TURN 0 2 -1 30")));
+        data[Frames + 9] = 0;
+        File.WriteAllBytes(rig, data);
+        Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing));
+    }
+
+    [Fact]
     public void JointNamesFollowReorderedSamplesAndWithholdIncompatibleDistances()
     {
         static GlaBone Bone(string name, int parent) =>

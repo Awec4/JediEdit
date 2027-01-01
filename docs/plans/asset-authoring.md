@@ -1091,7 +1091,7 @@ and bounds from a sibling GLA header.
 
 ### ASSET-51 Skeletal build feasibility
 
-No-go for automation. No converter on PATH. An OJP example bundle contains an unversioned carcass.exe without adjacent license information, a .car with scale 0.64 and a humanoid XSI. No executable was run. Confirm provenance, version, license and command line before testing conversion.
+No-go for automation. No converter on PATH. An OJP example bundle contains an unversioned carcass.exe without adjacent license information, a .car with scale 0.64 and a humanoid XSI. That binary is unsigned and was not run. The Assimilate launcher in OpenJK Amiga b64a4446 supplies -silent followed by the .car path. Confirm converter provenance, version and license before a conversion trial.
 
 #### Two-bone reference
 
@@ -1106,8 +1106,16 @@ Each vertex has one weight of 1. Compare in game space before viewport transform
 | child | (2,0,0) | (1,1,0) |
 | child | (1,0,1) | (1,0,1) |
 
-Record any axis conversion.
-The .car and XSI export and independent GLM/GLA measurement are outstanding.
+The [source fixture](../../tools/fixtures/two-bone/models/players/twobone/root.xsi)
+has an accompanying [CAR recipe](../../tools/fixtures/two-bone/models/players/twobone/twobone.car)
+and a 20 Hz animation.cfg. The [Inspector command](../../tools/README.md#two-bone-conversion-check)
+uses the GLM and GLA readers and checks both poses against the table.
+A Windows CLI run on independently generated synthetic binaries measured
+(1.0000001, 0.9999999, 0) for the second vertex at 50 ms. The regression test
+also rejects stationary motion and a 30 Hz clip. These results validate the
+checker. Acceptance still requires a converter to parse these XSI and CAR
+sources and produce a pair that passes without hand correction. Record any
+axis conversion and retest before enabling ASSET-74.
 
 Inventory tool version, license, invocation and axis conventions for a local
 .car/XSI build. Specify a tiny two-bone source and expected bind and posed

@@ -1,5 +1,19 @@
 using JediEdit.Services;
 
+if (args is ["two-bone", var model, var animation, var timing])
+{
+    try
+    {
+        Console.WriteLine(TwoBoneCheck.Measure(model, animation, timing));
+        return 0;
+    }
+    catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
+}
+
 if (args is [var root, "reference", var output])
 {
     FieldReference.WritePages(root, output);
