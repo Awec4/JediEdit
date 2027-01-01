@@ -47,7 +47,7 @@ public sealed class SoundPlayerTests : TempFolderTests
         return data;
     }
 
-    private sealed class Clock : TimeProvider
+    internal sealed class Clock : TimeProvider
     {
         private long _now;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;

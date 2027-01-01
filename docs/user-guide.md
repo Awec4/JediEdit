@@ -966,6 +966,23 @@ intact. A change too large for history prompts before clearing that source's
 history. **Revert source…** and a successful save clear its history too. A failed
 save leaves it available. Keep replacement files unchanged until saving.
 
+### Sound variants
+
+Games often pick one of several numbered files, such as `step1.wav` to `step4.wav`. Select one and choose
+**Sound variants…** to compare the whole set. JediEdit groups sounds of one folder whose names differ only in a
+number. Use the list at the top to open another set.
+
+Each sound shows its duration, peak and RMS level, how far the RMS level is from the median of the set, and any
+sound with the same recording or number. The line above lists missing numbers. A gap alone does not mean that the
+game expects another file. Only the copies that win in the profile are listed.
+
+**Play set** plays them in order with the **Pause** you choose. **Random order** shuffles them. The same **Seed**
+always gives the same order. Use **Repeat** to go on until **Stop**. Press **Enter** on a sound to play it alone.
+
+To close gaps, enter the first number and the smallest number of digits. The list shows each new name.
+**Stage new names** renames the files in Assets as one undo step, which works for PK3 members. References keep the old
+names. Select a renamed sound and use **Review references…** to update them.
+
 ### Sound references
 
 Choose **Sound references…** to see where loaded documents name a sound and which copy

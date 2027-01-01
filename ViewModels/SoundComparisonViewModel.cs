@@ -70,8 +70,7 @@ internal sealed class SoundComparisonViewModel : ViewModelBase, IDisposable
             clip = await Task.Run(() => SoundClip.Open(copy.Read(load.Token), load.Token), load.Token);
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
-            or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (IsReadError(ex))
         {
             message = $"Cannot play {copy.Label}. {ex.Message}";
         }
@@ -83,6 +82,9 @@ internal sealed class SoundComparisonViewModel : ViewModelBase, IDisposable
         Use(copy, clip);
         if (message.Length > 0) Player.Message = message;
     }
+
+    internal static bool IsReadError(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException
+        or NotSupportedException or InvalidOperationException;
 
     private void Use(SoundCopy copy, SoundClip? clip)
     {

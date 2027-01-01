@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 
 namespace JediEdit.Services.Audio;
@@ -37,8 +39,10 @@ internal sealed record SoundMeasurement(int Rate, int Channels, long Frames, dou
 
     public TimeSpan Duration => TimeSpan.FromSeconds((double)Frames / Rate);
 
-    /// <summary>Measures frames from <paramref name="start"/> up to, but not including, <paramref name="end"/>.</summary>
-    internal static SoundMeasurement Read(byte[] bytes, CancellationToken token, long start = 0, long end = long.MaxValue)
+    /// <summary>Measures frames from <paramref name="start"/> up to, but not including, <paramref name="end"/>.
+    /// Adds the decoded samples to <paramref name="hash"/> if there is one.</summary>
+    internal static SoundMeasurement Read(byte[] bytes, CancellationToken token, long start = 0, long end = long.MaxValue,
+        IncrementalHash? hash = null)
     {
         using var samples = SoundSamples.Open(bytes, token);
         var levels = new SoundLevels();
@@ -51,7 +55,9 @@ internal sealed record SoundMeasurement(int Rate, int Channels, long Frames, dou
             if (count == 0) break;
             int first = (int)Math.Clamp(start - at, 0, count / samples.Channels);
             int last = (int)Math.Clamp(end - at, first, count / samples.Channels);
-            levels.Add(block.AsSpan(first * samples.Channels, (last - first) * samples.Channels));
+            var range = block.AsSpan(first * samples.Channels, (last - first) * samples.Channels);
+            levels.Add(range);
+            hash?.AppendData(MemoryMarshal.AsBytes(range));
         }
         return new(samples.Rate, samples.Channels, levels.Samples / samples.Channels, levels.Peak, levels.Rms);
     }

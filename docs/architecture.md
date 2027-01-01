@@ -360,6 +360,10 @@ An empty result cannot establish safe deletion.
 without a use. A jump returns an `AssetTarget` with the occurrence, and `MainViewModel` checks
 `LiteralOccurrence.IsCurrent` before and after opening the document.
 
+`SoundVariants` groups paths by the text around one number. `SoundVariantsViewModel` measures a set, keeps one
+device open while it plays and plans names. `RenameAll` validates all names together, since each can pass to the next
+file, and records one undo step per source.
+
 The browser checks the staged rename, same-source document identities and
 every selected occurrence again before applying a batch. Detached copies
 preflight the serialized text and encoding. The live documents use the main

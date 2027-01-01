@@ -288,6 +288,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanEditPath));
         this.RaisePropertyChanged(nameof(CanReviewReferences));
         this.RaisePropertyChanged(nameof(CanFindSounds));
+        this.RaisePropertyChanged(nameof(CanFindVariants));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
         this.RaisePropertyChanged(nameof(CanValidateModel));
@@ -443,8 +444,11 @@ public sealed partial class AssetBrowserViewModel(
         RefreshInventory();
     }
 
+    private bool _deferRefresh;
+
     private void RefreshInventory()
     {
+        if (_deferRefresh) return;
         ResetCategoryCaches();
         LinkMapFiles();
         _all.Sort((a, b) =>
@@ -510,10 +514,10 @@ public sealed partial class AssetBrowserViewModel(
             ValidateRevert(row);
             return (path, true);
         }
-        return (ValidatePath(row.Member.Source, path, row), false);
+        return (ValidatePath(row.Member.Source, path, new HashSet<AssetRow> { row }), false);
     }
 
-    private string ValidatePath(string source, string destination, AssetRow? except = null)
+    private string ValidatePath(string source, string destination, IReadOnlySet<AssetRow>? except = null)
     {
         string path = ArchivePaths.Destination(destination);
         if (_directories.TryGetValue(source, out var folders))
@@ -522,7 +526,7 @@ public sealed partial class AssetBrowserViewModel(
             if (folders.Any(folder => folder.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException($"A folder already occupies {path} in this PK3.");
         }
-        var conflict = _all.FirstOrDefault(r => r != except && !r.Deleted && !r.IsRoot &&
+        var conflict = _all.FirstOrDefault(r => except?.Contains(r) != true && !r.Deleted && !r.IsRoot &&
             SameSource(r, source) && ArchivePaths.Conflicts(r.GamePath, path));
         if (conflict != null)
             throw new InvalidDataException($"Path conflicts with {conflict.GamePath} in this PK3.");
@@ -792,11 +796,11 @@ public sealed partial class AssetBrowserViewModel(
         RevertRow(row);
     }
 
-    private void ValidateRevert(AssetRow row)
+    private void ValidateRevert(AssetRow row, IReadOnlySet<AssetRow>? group = null)
     {
         // Undo can restore a pre-existing conflict, but must not collide with a newly staged path.
         if (!row.IsNew && (row.Deleted || row.GamePath != row.Member.GamePath) &&
-            ChangesFor(row.Member.Source).Any(other => other != row && !other.Deleted &&
+            ChangesFor(row.Member.Source).Any(other => other != row && group?.Contains(other) != true && !other.Deleted &&
                 (other.IsNew || other.GamePath != other.Member.GamePath) &&
                 ArchivePaths.Conflicts(other.GamePath, row.Member.GamePath)))
             throw new InvalidDataException($"Free {row.Member.GamePath} first or revert the entire source.");

@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using JediEdit.Services;
@@ -93,7 +92,7 @@ internal sealed class SoundWaveformViewModel : ViewModelBase, IDisposable
                 $"{Text(found.Duration)} · {channels} · {found.Rate:N0} Hz · {waveform.Encoding} · {Levels(found)}"));
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (IsReadError(ex))
+        catch (Exception ex) when (SoundComparisonViewModel.IsReadError(ex))
         {
             if (!load.IsCancellationRequested) Show(null, "No waveform. " + ex.Message);
         }
@@ -143,7 +142,7 @@ internal sealed class SoundWaveformViewModel : ViewModelBase, IDisposable
             Selection = found;
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) when (IsReadError(ex))
+        catch (Exception ex) when (SoundComparisonViewModel.IsReadError(ex))
         {
             if (measure.IsCancellationRequested) return;
             _problem = ex.Message;
@@ -182,9 +181,6 @@ internal sealed class SoundWaveformViewModel : ViewModelBase, IDisposable
 
     private static string Levels(SoundMeasurement found) => SoundLevels.Decibels(found.Peak) is { } peak
         ? string.Create(CultureInfo.InvariantCulture, $"Peak {peak:0.0} dBFS · RMS {SoundLevels.Decibels(found.Rms):0.0} dBFS") : "Silent";
-
-    private static bool IsReadError(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException
-        or NotSupportedException or InvalidOperationException;
 
     private void RaiseView()
     {

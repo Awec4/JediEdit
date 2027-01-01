@@ -66,14 +66,16 @@ public sealed partial class AssetBrowserViewModel
     {
         if (CurrentHistory is not { } history || !(redo ? CanRedoAsset : CanUndoAsset)) return;
         var group = history.Steps[redo ? history.Position : history.Position - 1];
-        foreach (var item in group) ValidateRestore(item, redo);
+        // Renames of one group can pass a name on from file to file.
+        var rows = group.Select(item => item.Row).ToHashSet();
+        foreach (var item in group) ValidateRestore(item, redo, rows);
         history.Position += redo ? 1 : -1;
-        foreach (var item in group) ApplyStep(item.Row, redo ? item.After : item.Before);
+        ApplyGroup(group.Select(item => (item.Row, redo ? item.After : item.Before)).ToArray());
         var step = group[0];
         Status = $"{(redo ? "Redid" : "Undid")} staged change in {step.Row.Member.Source}." + ReferenceWarning(step.Row);
     }
 
-    private void ValidateRestore(Step step, bool redo)
+    private void ValidateRestore(Step step, bool redo, IReadOnlySet<AssetRow>? group = null)
     {
         var row = step.Row;
         var expected = redo ? step.Before : step.After;
@@ -84,11 +86,11 @@ public sealed partial class AssetBrowserViewModel
         if (target?.Payload is FileReplacement file) file.Stamp.Verify(file.Path);
         if (expected?.Payload is FileReplacement current) current.Stamp.Verify(current.Path);
         if (target is not { IsNew: true } && expected is not { IsNew: true }) CheckTextConflict(row);
-        if (target == null) ValidateRevert(row);
+        if (target == null) ValidateRevert(row, group);
         else if (target.Destination is { } path && row.Member.Archived &&
                  (target.IsNew || path != row.Member.GamePath))
-            ValidatePath(row.Member.Source, path, row);
-        else if (target.Destination != null) ValidateRevert(row);
+            ValidatePath(row.Member.Source, path, group ?? new HashSet<AssetRow> { row });
+        else if (target.Destination != null) ValidateRevert(row, group);
     }
 
     private void ApplyStep(AssetRow row, AssetEdit? target)
@@ -96,6 +98,16 @@ public sealed partial class AssetBrowserViewModel
         if (target == null) RevertRow(row, recording: false);
         else Stage(row, target, recording: false);
         KeepSourceSelected(row);
+    }
+
+    private void ApplyGroup(IReadOnlyList<(AssetRow Row, AssetEdit? Change)> items)
+    {
+        // Sorting a large inventory once per row would be slow.
+        _deferRefresh = true;
+        try { foreach (var (row, change) in items) ApplyStep(row, change); }
+        finally { _deferRefresh = false; }
+        RefreshInventory();
+        KeepSourceSelected(items[0].Row);
     }
 
     private void KeepSourceSelected(AssetRow row)

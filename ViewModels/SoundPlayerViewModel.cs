@@ -27,11 +27,12 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
 
         internal bool Stopped { get { lock (_gate) return _stopped; } }
 
-        /// <summary>Goes on with another clip at the same time. No later callback touches the old one.</summary>
-        internal void Swap(SoundClip next)
+        /// <summary>Goes on with another clip, at the same time by default. No later callback touches the old one.</summary>
+        internal void Swap(SoundClip next, long? at = null)
         {
             lock (_gate)
             {
+                frame = at ?? frame;
                 next.Seek(frame);
                 clip = next;
                 _ended = false;
@@ -87,6 +88,10 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
     internal Task Opening { get; private set; } = Task.CompletedTask;
     /// <summary>Completes once the device of the last playback is released. Never faults.</summary>
     internal Task Closing { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Asked repeatedly once a sound is over, with the length of the silence since then. True keeps the
+    /// device open, for example to call <see cref="Next"/>.</summary>
+    internal Func<TimeSpan, bool>? Ended { get; init; }
 
     public bool IsPlaying => _feed != null;
     public bool CanPlay => _clip != null;
@@ -159,6 +164,19 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
         this.RaisePropertyChanged(nameof(Duration));
         this.RaisePropertyChanged(nameof(Step));
         SetFrame(_frame);
+        return old;
+    }
+
+    /// <summary>Plays another clip from its start on the open device. Returns the old clip, which the caller then owns.</summary>
+    internal SoundClip? Next(SoundClip clip)
+    {
+        var old = _clip;
+        _clip = clip;
+        _endedAt = null;
+        _feed?.Swap(clip, 0);
+        this.RaisePropertyChanged(nameof(Duration));
+        this.RaisePropertyChanged(nameof(Step));
+        SetFrame(0);
         return old;
     }
 
@@ -238,7 +256,7 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
             _lastCallback = _time.GetTimestamp();
             if (!state.Ended) _endedAt = null;
             else if (_endedAt is not { } ended) _endedAt = _lastCallback;
-            else if (_time.GetElapsedTime(ended) >= DrainTime)
+            else if (_time.GetElapsedTime(ended) - DrainTime is var silence && silence >= TimeSpan.Zero && Ended?.Invoke(silence) != true)
             {
                 Stop();
                 SetFrame(0);

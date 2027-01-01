@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        x:Class="JediEdit.Views.SoundVariantsDialog" x:DataType="vm:SoundVariantsViewModel"
+        Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner" Title="Sound variants"
+        Width="860" Height="660" MinWidth="560" MinHeight="480">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,2*,Auto,Auto,Auto,*,Auto" RowSpacing="10">
+    <ComboBox Name="Set" ItemsSource="{Binding Sets}" SelectedItem="{Binding SelectedSet, Mode=TwoWay}"
+              HorizontalAlignment="Stretch" AutomationProperties.Name="Set of variants" />
+    <TextBlock Grid.Row="1" Name="Summary" Text="{Binding Summary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <ListBox Grid.Row="2" Name="Variants" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+             AutomationProperties.Name="Variants" DoubleTapped="OnPlaySelected"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:SoundVariant">
+          <Setter Property="Padding" Value="9,5" />
+          <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SoundVariant">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="{Binding Origin}" Classes="secondary" />
+            </Grid>
+            <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Classes="secondary" Classes.danger="{Binding HasProblem}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel Grid.Row="3" ItemSpacing="10" LineSpacing="8">
+      <Button Name="PlaySet" Content="{Binding PlayLabel}" Click="OnPlaySet" MinWidth="84" />
+      <Button Content="Play selected" Click="OnPlaySelected" />
+      <CheckBox Content="Random order" IsChecked="{Binding IsRandom, Mode=TwoWay}" />
+      <CheckBox Content="Repeat" IsChecked="{Binding IsRepeating, Mode=TwoWay}" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <TextBlock Text="Pause (s)" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding Interval, Mode=TwoWay}" Minimum="0" Maximum="60" Increment="0.1" FormatString="0.0##"
+                       Width="120" AutomationProperties.Name="Pause between sounds in seconds" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsRandom}">
+        <TextBlock Text="Seed" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding Seed, Mode=TwoWay}" Minimum="0" Maximum="2147483647" FormatString="0"
+                       Width="120" AutomationProperties.Name="Seed of the random order" />
+      </StackPanel>
+    </WrapPanel>
+    <TextBlock Grid.Row="4" Text="{Binding Player.Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding Player.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel Grid.Row="5" ItemSpacing="10" LineSpacing="8">
+      <TextBlock Text="Renumber from" VerticalAlignment="Center" />
+      <TextBox Name="StartNumber" Text="{Binding StartNumber, Mode=TwoWay}" Width="90" AutomationProperties.Name="First number" />
+      <TextBlock Text="with" VerticalAlignment="Center" />
+      <TextBox Name="Digits" Text="{Binding Digits, Mode=TwoWay}" Width="60" AutomationProperties.Name="Smallest number of digits" />
+      <TextBlock Text="digits" VerticalAlignment="Center" />
+      <Button Name="Rename" Content="Stage new names" Click="OnRename" IsEnabled="{Binding CanRename}"
+              ToolTip.Tip="References keep the old names. Review them per file with Review references in Assets." />
+    </WrapPanel>
+    <ScrollViewer Grid.Row="6">
+      <SelectableTextBlock Name="Renames" Text="{Binding RenameText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
+    <Button Grid.Row="7" Content="Close" MinWidth="88" IsCancel="True" HorizontalAlignment="Right" Click="OnClose" />
+  </Grid>
+</Window>

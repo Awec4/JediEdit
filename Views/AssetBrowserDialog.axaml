@@ -23,6 +23,8 @@
           <Button Content="Explain usage…" Click="OnExplainUsage" IsEnabled="{Binding CanExplainUsage}" />
           <Button Content="Sound references…" Click="OnSounds" IsEnabled="{Binding CanFindSounds}"
                   ToolTip.Tip="Find literal sound names in loaded documents and the copies they use" />
+          <Button Content="Sound variants…" Click="OnVariants" IsEnabled="{Binding CanFindVariants}"
+                  ToolTip.Tip="Compare, play and renumber sounds that differ only in a number" />
           <Button Content="Retry scan" Click="OnFindUnused" IsVisible="{Binding CanRetryScan}" />
           <CheckBox Content="0 references only" IsChecked="{Binding UnusedOnly, Mode=TwoWay}" IsEnabled="{Binding HasUsage}" />
           <CheckBox Content="Include player models" IsChecked="{Binding IncludePlayers, Mode=TwoWay}" />

@@ -102,6 +102,9 @@ and press **Enter**. Use **Space** on **0 references only** or **Include player
 models** to change the results. Screen readers announce zero references as
 information alongside the file's current status.
 
+**Sound variants…** opens with the focus on **Play set**. In the list, **Enter** plays the focused sound alone.
+Each item reads its duration, levels and repeats. Changes to the planned names are announced.
+
 In **Sound references…**, choose what to show, then Tab through the filter to the list.
 Press **Enter** on a use to open it in its document. **Esc** returns to the asset browser.
 

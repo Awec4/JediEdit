@@ -208,6 +208,13 @@ public sealed partial class AssetBrowserDialog : Window
         else Close(new AssetTarget(AssetEditorKind.Text, "Opens in the main window.", hit.File) { Occurrence = hit });
     }
 
+    private async void OnVariants(object? sender, RoutedEventArgs e)
+    {
+        if (!Browser.CanFindVariants) return;
+        using var variants = Browser.FindVariants();
+        await new SoundVariantsDialog { DataContext = variants }.ShowDialog(this);
+    }
+
     private async void OnUndoReferences(object? sender, RoutedEventArgs e) => await TryEditAsync(Browser.UndoReferences);
 
     private async void OnDelete(object? sender, RoutedEventArgs e)

@@ -176,7 +176,7 @@ Listening through the finished inspector is unverified.
 | AUDIO-01 | Done | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
 | AUDIO-02 | Done | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
 | AUDIO-04 | Done | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
-| AUDIO-05 | Ready | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
+| AUDIO-05 | Done | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Ready | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
 | AUDIO-14 | Done | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Ready | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
@@ -206,9 +206,15 @@ Listening is unverified.
 
 ### AUDIO-05 Numbered variants
 
-- [ ] Group by directory, stem and suffix, then play in order or from a seeded shuffle.
-- [ ] Flag gaps and identical recordings. Level comparison follows AUDIO-14.
-- [ ] Review batch renames with padded numbers, unrelated digits and collisions.
+- [x] Group by directory, stem and suffix, then play in order or from a seeded shuffle.
+- [x] Flag gaps and identical recordings. Level comparison follows AUDIO-14.
+- [x] Review batch renames with padded numbers, unrelated digits and collisions.
+
+**Evidence.** [AssetAuthoringTests](../../JediEdit.Tests/AssetAuthoringTests.Variants.cs) covers grouping, gaps, equal
+samples in different files, seeded order, pauses on one open device, broken sounds, renumbering, a saved
+PK3 and undo. `KeyboardAccessTests.SoundVariants_PlayAndRenumberByKeyboard` checks the window.
+The winning copy of each path counts, in either format. New names are staged without changing references.
+Listening is unverified.
 
 ### AUDIO-16 Animation sounds
 
@@ -306,7 +312,7 @@ loose copies, confirm overwrites and write fresh PK3s atomically.
 | --- | --- | --- | --- | --- |
 | AUDIO-06 | Done | M | EDIT-13, ASSET-42 | Show exact sound uses and profile winners in both directions. Resolve only verified literal names and lists. Label missing, overridden, ambiguous and no-known-use results. Test partial scans, repeated names and stale jumps. |
 | AUDIO-20 | Ready | M | AUDIO-06 | Export selected sounds with dependent definitions and source identities. List unresolved names. Reopen the bundle and compare every selected member. |
-| AUDIO-07 | Blocked | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
+| AUDIO-07 | Ready | M | ASSET-05, AUDIO-05, AUDIO-06, AUDIO-14 | Scan with progress, filters and cancellation. Separate loader and missing-target failures from level, silence, loop, duplicate, size and usage warnings. Test threshold boundaries and skipped or unreadable files. |
 
 ### AUDIO-06 Sound references
 
@@ -330,6 +336,11 @@ The full suite passed 2,737 tests with game files, split into three parallel gro
 split run had two failures outside this change, in `DiagnosticLocation_HiddenField_EnterJumpsToRawOccurrence`
 and `ChangingRendererDuringWatchedReloadKeepsNewAnimationAndRenderer`. Both passed four isolated repeats.
 
+### AUDIO-07 Sound audit
+
+- [ ] Report loader and missing-target failures separately from warnings about levels, silence, loops and size.
+- [ ] Test threshold boundaries, cancellation and unreadable files.
+
 ### AUDIO-20 Sound bundle
 
 Build on the AUDIO-06 results and the existing [package bundle](../../Services/PackageBundle.cs).
@@ -343,13 +354,18 @@ Build on the AUDIO-06 results and the existing [package bundle](../../Services/P
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | AUDIO-10 | Blocked | M | AUDIO-05, ASSET-61 | Inspect one verified profile’s voice slots, folders and fallback order. Audition one slot or seeded category and compare packs. Test a fallback cycle, unknown and missing slots. |
-| AUDIO-11 | Blocked | M | ASSET-11, AUDIO-05 | Audition one profile’s verified saber activation, hum, swing, impact and shutdown with manual controls. Test rapid transitions, missing cues and cleanup on exit. Timed animation and effect events stay separate. |
+| AUDIO-11 | Ready | M | ASSET-11, AUDIO-05 | Audition one profile’s verified saber activation, hum, swing, impact and shutdown with manual controls. Test rapid transitions, missing cues and cleanup on exit. Timed animation and effect events stay separate. |
 | AUDIO-12 | Blocked | M | AUDIO-11 | Preview one listener and one source. Label linear distance falloff and stereo panning as approximations. Test centered, left, right and out-of-range stationary and moving sources. |
 | AUDIO-21 | Blocked | M | AUDIO-10, ASSET-43 | Import or export one reviewed voice pack. Preserve fallbacks, unknown slots and existing takes. Check collisions, cancellation and lossless reopen. |
 | AUDIO-22 | Blocked | M | AUDIO-11, MV-38 | Add verified weapon charge, fire, empty and reload events. Test effect overlap and an interrupted charge without double playback. |
 | AUDIO-23 | Blocked | M | AUDIO-11 | Add verified vehicle engine transitions and destruction. Verify crossfades and loop cleanup after switching vehicles. |
 | AUDIO-24 | Blocked | M | AUDIO-10, AUDIO-16, MV-38 | Resolve siege announcements and character reactions from verified events. Check slot fallbacks, muted markers and seeks with no stale voices. |
 | AUDIO-25 | Blocked | M | AUDIO-12 | Add bounded concurrent voices, relative levels, Doppler and loop transitions. Gate pitch variation on profile evidence. Test repeatability, limits and stationary pitch. |
+
+### AUDIO-11 Saber sounds
+
+- [ ] Audition the verified activation, hum, swing, impact and shutdown sounds of one profile.
+- [ ] Test rapid transitions, missing sounds and cleanup.
 
 For animation-triggered audio, AUDIO-16 extends [MV-14](model-viewer-enhancements.md#animation-and-events)
 frame dispatch after verifying sound records for the profile. Test skipped

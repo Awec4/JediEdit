@@ -404,6 +404,47 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task SoundVariants_PlayAndRenumberByKeyboard() => Run(async () =>
+    {
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        var browser = new AssetBrowserViewModel(null)
+        {
+            Sounds = new()
+            {
+                Output = () =>
+                {
+                    var output = new SoundPlayerTests.FakeOutput();
+                    lock (outputs) outputs.Add(output);
+                    return output;
+                }
+            }
+        };
+        await browser.BrowseAsync(PackAssets("a.pk3", ("s/a1.wav", SoundPlayerTests.Wav(1)), ("s/a3.wav", SoundPlayerTests.Wav(1))), true, default);
+        browser.Selected = browser.Rows[0];
+        Assert.True(browser.CanFindVariants);
+        var dialog = new SoundVariantsDialog { DataContext = browser.FindVariants() };
+        dialog.Show();
+        var play = dialog.FindControl<Button>("PlaySet")!;
+        await Until(() => play.IsFocused);
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 1 && Equals(play.Content, "Stop"));
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs[0].Disposed && Equals(play.Content, "Play set"));
+        var list = dialog.FindControl<ListBox>("Variants")!;
+        list.ContainerFromIndex(1)!.Focus();
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 2 && Equals(play.Content, "Stop"));
+        var start = dialog.FindControl<TextBox>("StartNumber")!;
+        start.Focus();
+        start.SelectAll();
+        dialog.KeyTextInput("2");
+        Assert.Equal("a1.wav → a2.wav", dialog.FindControl<SelectableTextBlock>("Renames")!.Text);
+        PressButton(dialog, "Stage new names");
+        await Until(() => !dialog.IsVisible && outputs.All(o => o.Disposed));
+        Assert.Equal(["s/a2.wav", "s/a3.wav"], browser.Rows.Select(r => r.GamePath));
+    });
+
+    [Fact]
     public Task AssetInspector_BrokenSoundKeepsHexAvailable() => Run(async () =>
     {
         var browser = new AssetBrowserViewModel(null);
