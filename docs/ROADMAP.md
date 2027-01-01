@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 50 Ready tasks are listed here. Their prerequisites are satisfied.
+All 49 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -74,15 +74,13 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-45](plans/asset-authoring.md#asset-45-swgl-player-definitions) | M | Edit SWGL player definition fields and resolve their references. |
-| [ASSET-59](plans/asset-authoring.md#asset-59-holster-configuration) | M | Dispatch holster*.cfg. |
-| [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Dispatch saberauth.cfg. |
-| [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | M | Dispatch sounds.cfg. |
-| [ASSET-62](plans/asset-authoring.md#asset-62-map-information) | M | Edit maps.info lists. |
+| [ASSET-80](plans/asset-authoring.md#asset-80-filename-patterns) | S | Match templates by filename prefix or suffix. Enables the SWGL player and MB2 holster forms. |
+| [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Edit saber names and values in MB2 saberauth.cfg. |
+| [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | S | Edit the sound folder and gender in sounds.cfg. |
+| [ASSET-62](plans/asset-authoring.md#asset-62-map-information) | M | Edit the MB2 maps.info list and link each map. |
 | [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) | M | Edit bot declarations and resolve model and personality names. |
 | [ASSET-50](plans/asset-authoring.md#asset-50-clip-comparison) | M | Compare two clips by frame, timing and skeleton. |
-| [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) | M | Edit verified animevents*.cfg frame records. |
-| [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) | S | Edit animsounds.cfg sound references. |
+| [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) | M | Edit sound, footstep and effect records in animation event files. |
 | [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
 | [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) | M | Run a user-selected ICARUS compiler on a temporary snapshot. |
 | [ASSET-70](plans/asset-authoring.md#asset-70-compiled-script-inspection) | M | Inspect supported .ibi records with bounded reads. |
@@ -98,6 +96,7 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [ENT-01](plans/embeemap/04-game-data-integration.md#ent-01-standalone-entity-form) | M | Add ent.json with unknown-key preservation and reference tests independently of the embedded editor. |
+| [ENT-02](plans/embeemap/04-game-data-integration.md#ent-02-entity-loading-in-mods) | S | Check how MB2 and SWGL load .ent files and which entity keys they add. |
 | [MAP-08](plans/embeemap/README.md#map-08-fixture-and-manifest) | M | Create a relocatable two-team fixture and validate the versioned manifest. |
 | [MAP-09](plans/embeemap/README.md#map-09-independent-core) | M | Extract and test the parser and core services without the map host. |
 
@@ -201,7 +200,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-66–67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-45, ASSET-48, ASSET-59, ASSET-66–67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.
@@ -209,7 +208,7 @@ The editor and the linked map workflow can proceed without these choices.
 
 ### Proposed
 
-No tasks are currently marked Proposed.
+- [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) edits animsounds.cfg only if a supported game is shown to load it.
 
 ### Deferred
 

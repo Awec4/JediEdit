@@ -8,7 +8,7 @@
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| TPL-01 | Ready | M | AUD-02 | Resolve formats by ID with defined duplicate-ID handling, filename-specific precedence, bundled fallback and overlay revision; lookup currently takes the first matching declaration. Test a valid override, an unrelated bundled format and a malformed override with fallback and diagnostics. Reverse discovery order in a test and require identical results; include a bad pattern and a missing enum. |
+| TPL-01 | Ready | M | AUD-02 | Resolve formats by ID with defined duplicate-ID handling, filename-specific precedence, bundled fallback and overlay revision; lookup currently prefers an exact filename, then takes the first declaration with a matching extension. Test a valid override, an unrelated bundled format and a malformed override with fallback and diagnostics. Reverse discovery order in a test and require identical results; include a bad pattern and a missing enum. |
 | TPL-02 | Blocked | M | TPL-01 | Replace an enum and its descriptions as one unit by ID. Reject duplicate IDs, invalid entries or missing references with diagnostics. Verify bundled fallback in both discovery orders. |
 | TPL-03 | Blocked | M | TPL-01, TPL-02 | Prepare the new template set, forms and columns before swapping. Preserve edited text. Delay a swap that would orphan pending input. Test removal, type changes, retry and an invalid overlay. |
 | TPL-04 | Blocked | M | TPL-03, TPL-05 | Copy a bundled format to a user draft. Add, remove, reorder and validate scalar fields and their settings with JSON preview. Save and reset one field without touching bundled bytes. |

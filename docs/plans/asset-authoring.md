@@ -995,7 +995,7 @@ formats and give other grammars their own views over preserved source.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-45 | Ready | M | — | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
+| ASSET-45 | Blocked | M | ASSET-80 | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
 | ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
 | ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
@@ -1007,13 +1007,13 @@ formats and give other grammars their own views over preserved source.
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
-| ASSET-59 | Ready | M | ASSET-46 | Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen. |
-| ASSET-60 | Ready | S | ASSET-46 | Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit. |
-| ASSET-61 | Ready | M | ASSET-46 | Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback. |
-| ASSET-62 | Ready | M | ASSET-47 | Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions. |
+| ASSET-59 | Blocked | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
+| ASSET-60 | Ready | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
+| ASSET-61 | Ready | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
+| ASSET-62 | Ready | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
 | ASSET-63 | Ready | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
-| ASSET-64 | Ready | M | ASSET-49 | Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event. |
-| ASSET-65 | Ready | S | ASSET-49 | Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records. |
+| ASSET-64 | Ready | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
+| ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
@@ -1028,6 +1028,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
 | ASSET-79 | Blocked | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
+| ASSET-80 | Ready | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
 
 ### ASSET-76 MD3 tag inspection
 
@@ -1037,13 +1038,14 @@ Keep this inspection independent of surface visibility.
 ### ASSET-45 SWGL player definitions
 
 The [loader](../../Models/Game/KnownFormats.cs) already admits .cfg.
-[TemplateService](../../Services/TemplateService.cs) currently matches exact
-filenames. Add a profile-scoped literal suffix match for `_def.cfg` below
-exact matches and above generic extension matches. Preserve this ordering
-with TPL-01 overlays. Build the FA template from verified SWGL behavior.
-Exercise model, equipment, team and saber references, a missing target and
-a different profile. Edit one value and compare comments, unknown keys and
-mixed line endings on reopen.
+Use the ASSET-80 suffix match for `_def.cfg` under `ext_data/characters/`.
+The SWGL single-player executable contains that path. All 1,433 sampled files
+are flat `ui_*` keys with one value each. 41 keys appear in every file and
+`ui_jump_level` in seven. Group them as identity, weapons, sabers, Force
+levels and colors. Resolve `ui_npc_type`, `ui_npc_weapon`, `ui_weaponOne` to
+`ui_weaponSix`, `ui_saber` and `ui_saber2`. Treat `empty` and `weapon_none`
+as intentional. Test a missing target and a different profile. Edit one value
+and compare comments, unknown keys and mixed line endings on reopen.
 
 ### ASSET-46 Configuration dispatch
 
@@ -1126,42 +1128,191 @@ angle and time conversion in the reader and writer. Reopen a fresh output,
 compare both endpoints and duration, and reject a truncated record or
 non-finite transform without touching the source.
 
+### Format evidence
+
+On 1 January 2027 the formats below were sampled from installed JA, MB2 and
+SWGL archives, and the installed game modules were searched for the filenames
+they contain. A name inside a module shows a likely loader, not its rules.
+Files unpacked only at run time were not searched. Keep samples out of git.
+
+| File | Samples | Modules naming it | Layout |
+| --- | --- | --- | --- |
+| `holster.cfg`, `holster_<skin>.cfg` | 588 | MB2 client | Anonymous brace blocks |
+| `saberauth.cfg` | 181 | MB2 menu | Groups of seven lines, no braces |
+| `sounds.cfg` | 1,421 | JA, MB2 and SWGL clients | Usually a sound folder, then `m` or `f` |
+| `maps.info` | 1 | MB2 menu | One map name per line |
+| `botfiles/bots.txt`, `scripts/*.bot` | 4 | `bots.txt` in all three | Anonymous brace blocks |
+| `animevents.cfg` | 288 with variants | All three, `animevents_<skin>.cfg` only in MB2 | Records in two brace blocks |
+| `animsounds.cfg` | 169 | None | Records in two brace blocks |
+| `.ibi` | 2,935 read | Not searched | Binary records, version 1.57 |
+
+The two sound configuration counts use a separate recount. For each install,
+scan PK3s directly in `GameData` and its selected game folder (`base` for JA,
+`MBII` for MB2, `SWGL` for SWGL). Match the full filename case-insensitively
+at any depth inside each archive. Count every matching member, including
+shadowed copies. Exclude loose files and skin variants. For layout counts,
+trim each line and skip blank lines.
+
+| Game | `sounds.cfg` read | Two lines ending in `m` or `f` | One line | More than two | `animsounds.cfg` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JA | 44 | 44 | 0 | 0 | 0 |
+| MB2 | 73 | 71 | 2 | 0 | 36 |
+| SWGL | 1,304 | 1,295 | 6 | 3 | 133 |
+
+### ASSET-80 Filename patterns
+
+[TemplateService](../../Services/TemplateService.cs) matches `FileNames`
+exactly. Allow one `*` at the start or end of the basename, such as
+`*_def.cfg` or `holster_*.cfg`. Order matches by exact name, then longest
+literal pattern, then generic extension. Reject other wildcard positions when
+loading templates. Apply `Games` as exact names do today. Keep this order when
+TPL-01 adds overlays. Whichever lands second extends the shared precedence tests.
+
+- [ ] Test both discovery orders, two overlapping patterns, a different
+  profile, letter case and an unrelated .cfg. Existing formats must resolve unchanged.
+- [ ] Document the syntax in the [template guide](../../Templates/formats/README.md).
+
 ### ASSET-59 Holster configuration
 
-Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen.
+Add an MB2 template for anonymous blocks with `holsterType`, `boneIndex`,
+`posOffset` and `angOffset`. Offsets are quoted, comma-separated triples.
+Two sampled blocks also use `quatOffset` with four values. Name grid rows by
+`holsterType`. Offer sampled names as suggestions and accept others. Match
+`holster.cfg` exactly and `holster_*.cfg` by pattern.
+
+- [ ] Edit one component of `posOffset` and verify that only that token changes.
+  Test an unknown type, `HOLSTER_NONE`, a missing field, a repeated type and comments.
+- [ ] Keep a file that is not plain text, such as one saved as RTF, in Raw
+  with a diagnostic. One such file exists in the sample.
 
 ### ASSET-60 Saber authorization
 
-Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit.
+This is a positional format, so the FA template system does not fit. Each
+group has a header, `all_sabers` or `sabers_<skin>`, followed by three pairs
+of a saber name and a number on separate lines. `none` is a valid name. 179 of
+the 180 files read follow this shape. The meaning of the three pairs and the
+number is unconfirmed, so label them by position and do not enforce a range.
+
+- [ ] Edit one name or number by line range, following the ASSET-49 approach.
+  Resolve names against the profile's sabers and list missing ones.
+- [ ] Test two groups, a repeated header, a file without a final newline and an
+  incomplete group, which must stay editable only in Raw. Limit this to MB2.
 
 ### ASSET-61 Sound configuration
 
-Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback.
+Match only `sounds.cfg`. In the [recount](#format-evidence), 1,410 of 1,421
+files had a sound folder on the first line and a gender letter on the second.
+The game supplies the voice slot names. AUDIO-10 owns slots and fallback.
+
+Keep `sounds_default.cfg` and `sounds_<skin>.cfg` in Raw until
+[ASSET-80](#asset-80-filename-patterns) lands. The MB2 and SWGL clients name
+both variants. Handle them separately using `sounds_*.cfg` after ASSET-80.
+
+- [ ] Edit the folder or the gender by line range. Check that the folder exists
+  under `sound/chars/` in the profile and report a missing one.
+- [ ] Confirm the folder root and accepted gender values before enforcing them.
+- [ ] Test both lines, a missing gender, an extra line, which stays in Raw, and
+  mixed line endings. Verify the untouched line byte for byte.
 
 ### ASSET-50 Clip comparison
 
-Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion.
+Select two named clips from [AnimationClip](../../Services/Preview/AnimationClip.cs)
+in the model preview, from one GLA or two. Show start, count, rate, duration
+and loop side by side. Then compare joint names and parents.
+
+- [ ] For matching skeletons, sample both clips at the same normalized times
+  and report the largest joint displacement with its joint and frame.
+- [ ] For different skeletons, list missing and reparented joints and withhold
+  pose differences. Equal clip names never count as equal motion.
+- [ ] Test the same clip twice, equal names with different motion, different
+  rates, a reverse clip, a one-frame clip and reordered joints. Write no files.
 
 ### ASSET-64 Animation events
 
-Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event.
+Share parsing with [AnimationEvents](../../Services/Preview/AnimationEvents.cs),
+which reads only `AEV_EFFECT` today. Records are a clip name, an event type, a
+frame offset and type-specific operands, in `UPPEREVENTS` and `LOWEREVENTS`
+blocks. Samples use `AEV_SOUNDCHAN`, `AEV_SOUND`, `AEV_FOOTSTEP`, `AEV_EFFECT`,
+`AEV_AMBIENT` and `AEV_FIRE`, with varying operand counts. Some files start
+with `include` and another model folder.
+
+- [ ] Edit the frame offset and known operands of one record by token range, as
+  ASSET-49 does. Start with sound, footstep and effect records. Show other
+  records without editing them.
+- [ ] Match `animevents.cfg` in every profile and `animevents_<skin>.cfg` only
+  in MB2. Show an `include` and keep its target unchanged.
+- [ ] Test a reverse clip, an offset beyond the clip, two events on one frame,
+  an unknown type, extra operands and a no-op edit. Compare the reopened effect
+  records with the preview.
 
 ### ASSET-65 Animation sounds
 
-Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records.
+Proposed because no checked JA, MB2 or SWGL module contains `animsounds.cfg`
+or its `UPPERSOUNDS` block name. The sampled files may be leftovers that these
+games ignore, with sounds taken from `animevents.cfg` instead. Editing them
+could then have no effect.
+
+- [ ] Use a synthetic `animsounds.cfg` for base JA, where the recount found
+  no sample. Use a copy of a sampled file for MB2 and SWGL. In each game,
+  choose a playable clip and a frame it reliably reaches.
+- [ ] First verify that a distinctive cue plays through `animevents.cfg` on
+  that clip and frame. Remove the control event, reload and confirm silence.
+  Then trigger the same cue only through `animsounds.cfg` at full chance.
+  Reload between trials and record the game build, model, clip and results.
+  If the control fails or the cue persists without it, leave the result open.
+- [ ] If a game plays the cue through `animsounds.cfg`, specify the six-value
+  record (clip, frame, sound, first and last variant, chance) for that profile.
+  Reject this task and remove it from ASSET-67 only if all three games pass
+  the control checks and none plays the test cue.
 
 ### ASSET-62 Map information
 
-Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions.
+MB2 reads `ext_data/mb2/maps.info`. The sample is a plain list with one map
+basename per line, 316 names without repeats. Register .info for this exact
+path in [KnownFormats](../../Models/Game/KnownFormats.cs) and use Raw with
+line diagnostics. No brace parser is needed.
+
+- [ ] Link each line to its winning BSP and .arena declaration using the
+  ASSET-47 lookup. Report missing maps and repeated names by line.
+- [ ] Add, remove and move one line. Verify all other lines, the line ending
+  style and the final line byte for byte. Test a blank line and another .info file.
 
 ### ASSET-63 Bot declarations
 
-Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing.
+Use anonymous FA blocks for `botfiles/bots.txt` and `scripts/*.bot`. Sampled
+keys are `name`, `model`, `color1`, `color2`, `saber1`, `saber2` and
+`personality`, plus `siegeclass` and `siegeteam` in MB2. Register .bot and
+give `bots.txt` a form by exact path. Other .txt files must stay formless.
+
+- [ ] Resolve `model`, both sabers and the .jkb personality through the profile.
+  Accept a model with or without a skin, a leading slash in the path and `none`.
+- [ ] Test two bots with one name, a missing personality, a color code in a name,
+  comments, an unknown key and clean browsing of both file types.
 
 ### ASSET-69 Script compilation
 
-Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output.
+Keep the compiler path and arguments in local settings. Never read them from a
+profile or an archive. Copy the current script text to a private temporary
+folder, run without a shell and bound the run time and captured output.
+
+- [ ] Accept output only after exit code 0, a fresh .ibi and a valid header
+  (see ASSET-70). Recheck the script revision and discard stale results.
+- [ ] Link messages with a line number to Raw. Show others as plain text.
+- [ ] Test with a fake compiler. Cover a nonzero exit, a timeout, cancellation,
+  missing and truncated output and an edit during the run. Record a run with a
+  real compiler separately. ASSET-78 owns staging.
 
 ### ASSET-70 Compiled script inspection
 
-Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution.
+All 2,935 files read use version 1.57. 2,933 start with `IBI` and a zero byte
+and split exactly into little-endian records. The header is four bytes and a
+32-bit float. Each block has a 32-bit ID, a 32-bit member count and one flag
+byte. Each member has a 32-bit ID, a 32-bit size and that many bytes. The other
+two files have a space instead of the zero byte and fail this layout.
+
+- [ ] Read blocks as a list with offsets, IDs and bounded values. Cap file size,
+  block count and member count, and check every size before allocating.
+- [ ] Name a block only after confirming its ID. Show the rest as numbers and
+  mark camera, actor, sound and effect commands as not simulated.
+- [ ] Test a valid file, another version, a truncated member, an oversized
+  length, a negative count and the malformed header. Never execute a record.

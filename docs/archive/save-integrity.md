@@ -1,10 +1,10 @@
 # Save integrity
 
-[Plan index](README.md) · [Roadmap](../ROADMAP.md)
+[Plan index](../plans/README.md) · [Roadmap](../ROADMAP.md)
 
 SAVE-01 through SAVE-08 addressed the
 [save review](../research/code-and-plans-audit-2026-12-27.md#save-and-validation-findings).
-The regression checks supported the completed [ASSET-02 and ASSET-03](asset-authoring.md#editing-every-asset).
+The regression checks supported the completed [ASSET-02 and ASSET-03](../plans/asset-authoring.md#editing-every-asset).
 Keep ordinary, close-time and mixed saves consistent. Recheck cancellation,
 retry and unrelated member bytes after changes. Verify game rules
 before tightening enforcement.

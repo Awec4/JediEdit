@@ -25,7 +25,7 @@ it. Leave optional experiments out of its acceptance decision.
 | [MAP-01 Linked workflow](01-linked-workflow.md) | Blocked | M | MAP-08 | MAP-01.03–04. Relocate, rebuild and play one project with its custom class through linked apps. |
 | [MAP-09 Independent core](02-shared-core.md) | Ready | M | — | MAP-02.01–02 and the headless checks in MAP-02.05. Exercise parser and services outside Avalonia. |
 | [MAP-02 Project session](02-shared-core.md) | Blocked | M | MAP-08, MAP-09 | MAP-02.03–04. Check revision conflicts, project overrides and loose-file ordering. |
-| [MAP-10 Host trial](01-linked-workflow.md) | Blocked | M | MAP-01.01 | MAP-01.05. Compare the same fixture with standalone. Record measurements and a recommendation even if the host fails. |
+| [MAP-10 Host trial](01-linked-workflow.md) | Blocked | M | MAP-08 | MAP-01.05. Compare the same fixture with standalone. Record measurements and a recommendation even if the host fails. |
 | [MAP-03 Host the map editor](03-map-editor.md) | Blocked | M | MAP-02, MAP-10, pending embedding approval | Require a successful trial and a recorded host choice. Verify the offline bridge and recovery through the phase exit check. |
 | [MAP-11 Standalone conversion](04-game-data-integration.md) | Blocked | M | MAP-08 | MAP-04.01–02 and standalone checks in MAP-04.05. Verify two migrations and cancellation in a new directory. |
 | [MAP-12 Dependency index](05-dependencies.md) | Blocked | M | MAP-02 | MAP-05.01–02. Check cycles, missing targets and source provenance without the viewport. |
@@ -69,7 +69,7 @@ flowchart TD
     A["MAP-08 Fixture and manifest"] --> B["MAP-01 Linked play"]
     A --> C["MAP-02 Project session"]
     K["MAP-09 Independent core"] --> C
-    T["MAP-01.01 Fixture"] --> D["MAP-10 Host trial"]
+    A --> D["MAP-10 Host trial"]
     D -->|Approved| E["MAP-03 Embedded editor"]
     C --> E
     C --> F["MAP-12 Dependency index"]

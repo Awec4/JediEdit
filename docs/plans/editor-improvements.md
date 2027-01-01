@@ -2,7 +2,7 @@
 
 [Plan index](README.md) · [Roadmap](../ROADMAP.md)
 
-FIX-01, EDIT-01 to EDIT-13 and EDIT-16 to EDIT-18 are done. The remaining tasks can ship independently unless a prerequisite is listed. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
+EDIT-15 and EDIT-19 are the open tasks and can ship independently. EDIT-14 was rejected. FIX-01 and all other EDIT tasks are done. Use synthetic profiles through TestApp and verify browsing stays byte-neutral.
 
 ## FIX-01 Concurrent form builds
 

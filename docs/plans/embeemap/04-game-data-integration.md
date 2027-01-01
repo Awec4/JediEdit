@@ -34,10 +34,18 @@ the team file byte limit using encoded output.
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
 | ENT-01 | Ready | M | — | Register the standalone .ent form and preserve reference discovery. See [acceptance](#ent-01-standalone-entity-form). |
+| ENT-02 | Ready | S | — | Record how MB2 and SWGL load .ent files and which entity keys they add. See [details](#ent-02-entity-loading-in-mods). |
+
+### ENT-02 Entity loading in mods
+
+ENT-02 owns MAP-04.06. Place a synthetic .ent beside a small test map in each
+game and record whether it replaces the BSP entities. List added keys with their
+evidence. A documented unknown also completes the check. The form can ship first,
+with mod-specific limits and keys shown as advisory until this is recorded.
 
 ### ENT-01 Standalone entity form
 
-ENT-01 owns MAP-04.06–11 and the standalone tests in MAP-04.14.
+ENT-01 owns MAP-04.07–11 and the standalone tests in MAP-04.14.
 Use synthetic files for unknown keys, duplicate keys, malformed limits, a
 single edited value and a byte-identical browse. Record mod-specific checks
 separately. Keep unverified limits advisory. MAP-04.12 uses ASSET-41 and

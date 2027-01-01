@@ -5,16 +5,15 @@ status, prerequisites and checks. The roadmap links to those decisions.
 
 | Plan | First useful outcome |
 | --- | --- |
-| [Save integrity](save-integrity.md) | Make ordinary and mixed saves reject the same invalid edits without touching unrelated members |
 | [Editor improvements](editor-improvements.md) | Apply presets to several entries and search across files |
 | [Format coverage](format-coverage.md) | Edit SWGL weapons.dat attacks in the form |
 | [Template editing](template-editing.md) | Override a bundled format safely |
-| [Asset authoring](asset-authoring.md) | Show the teams and classes used by a map |
+| [Asset authoring](asset-authoring.md) | Match templates by filename pattern, then edit game configuration files |
 | [Audio support](audio-support.md) | Trial playback, decoding and encoding independently, then audition the selected sound |
 | [Optional AI audio plugin](ai-audio.md) | Benchmark local sound variations and dialogue, then audition and stage a generated clip |
 | [Game menus and HUDs](menu-hud-editor.md) | Move one HUD item and reopen a new archive |
-| [Model, effect and shader previews](model-viewer-enhancements.md) | Inspect model surfaces, step through effect events and isolate shader passes |
-| [Player model workflow](player-model-workflow.md) | Inspect an embedded skinned GLB and export a skin portrait |
+| [Model, effect and shader previews](model-viewer-enhancements.md) | Restore saved scenes and compare model revisions |
+| [Player model workflow](player-model-workflow.md) | Map imported joints to a game skeleton and align reference sheets |
 | [Renderer compatibility](renderer-compatibility.md) | Compare a fixed scene with game output |
 | [EmBeeMap](embeemap/README.md) | Establish a linked fixture and headless core, then build and play a custom class |
 | [Platform and maintenance](platform-maintenance.md) | Reconcile hosted test discovery and verify live screen-reader navigation |
@@ -27,6 +26,7 @@ completed IDs for dependencies and the verification ledger.
 
 | IDs | Owner |
 | --- | --- |
+| SAVE | [Save integrity archive](../archive/save-integrity.md) |
 | THEME | [Editor themes archive](../archive/editor-themes.md) |
 | MV-01–51 | [Viewer](model-viewer-enhancements.md) |
 | MV-52 onward and ASSET-39–40 | [Player workflow](player-model-workflow.md), including [photo guide](../photo-to-player-model.md) verification |
@@ -123,7 +123,7 @@ Regenerate after edits. The last successful report stays in place on validation 
 
 ## Reconciliation baseline
 
-Historical snapshot at `ec19841`. The table describes that review. The review used source code and existing test cases. It did not run the suite. The later [code and plan review](../research/code-and-plans-audit-2026-12-27.md#coverage-and-evidence) ran the isolated non-corpus suite (1,663 tests passed) and recorded save findings B01–B08, tracked as [SAVE-01 to SAVE-08](save-integrity.md#save-validation-and-member-identity).
+Historical snapshot at `ec19841`. The table describes that review. The review used source code and existing test cases. It did not run the suite. The later [code and plan review](../research/code-and-plans-audit-2026-12-27.md#coverage-and-evidence) ran the isolated non-corpus suite (1,663 tests passed) and recorded save findings B01–B08, tracked as [SAVE-01 to SAVE-08](../archive/save-integrity.md#save-validation-and-member-identity).
 
 | Finding | Evidence and disposition |
 | --- | --- |
@@ -135,6 +135,7 @@ Historical snapshot at `ec19841`. The table describes that review. The review us
 
 ## Evidence and history
 
+- [Save integrity tasks and evidence](../archive/save-integrity.md)
 - [Editor theme catalogue, gallery and custom theme editor](../archive/editor-themes.md)
 - [Code and plan review, 27 December 2026](../research/code-and-plans-audit-2026-12-27.md) — save findings, measurements and proposed improvements
 - [Viewer implementation record](../archive/model-viewer-plan.md) and [preview architecture](../preview-architecture.md)

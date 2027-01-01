@@ -104,12 +104,18 @@ when the graphics backend cannot initialize.
 
 ### CAP-01 Rend2 comparison
 
-Match Rend2 game frames against the same fixture. Check pass order, glow, alpha cutouts and HDR fog. Record target, backend and unsupported passes separately.
+Use the CAP-07 probes and comparison sheet. Someone must capture the frames
+in a local game running Rend2. Without them, record the missing reference and
+leave this open.
 
 ### CAP-02 Pose comparison
 
-Compare bind and bent poses with ModView, then grips, blade color and combined effects with game frames. Report missing reference sources by platform.
+Use the CAP-07 joint and grip checks. Capture ModView and game frames locally
+at the same animation frame and camera. Record each missing reference by
+platform and leave its comparison open.
 
 ### R5 Classic and Vulkan comparison
 
-Compare matched Classic and Vulkan frames with fixed stage order, glow, alpha, depth and particle probes. Record differences or agreement. Only reproduced differences justify follow-up changes.
+Hold the scene, camera and light fixed and change only the game renderer.
+Capture both frames locally and compare with the CAP-07 tolerances. Editor
+frames alone cannot complete this.
