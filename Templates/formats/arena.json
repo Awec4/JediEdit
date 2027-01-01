@@ -1,0 +1,73 @@
+{
+  "Format": "arena",
+  "Extensions": [
+    ".arena"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameField": "map",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "map",
+      "Label": "Map",
+      "Type": "string"
+    },
+    {
+      "Field": "longname",
+      "Label": "Display name",
+      "Type": "string"
+    },
+    {
+      "Field": "type",
+      "Label": "Game types",
+      "Type": "string"
+    },
+    {
+      "Field": "bots",
+      "Label": "Bots",
+      "Type": "string"
+    },
+    {
+      "Field": "fraglimit",
+      "Label": "Frag limit",
+      "Type": "string"
+    },
+    {
+      "Field": "timelimit",
+      "Label": "Time limit",
+      "Type": "string"
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Arena",
+      "Fields": [
+        "map",
+        "longname",
+        "type",
+        "bots",
+        "fraglimit",
+        "timelimit"
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "map",
+        "Header": "Map"
+      },
+      {
+        "Field": "longname",
+        "Header": "Display name"
+      },
+      {
+        "Field": "type",
+        "Header": "Game types"
+      }
+    ]
+  }
+}

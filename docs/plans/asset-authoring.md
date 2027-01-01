@@ -997,7 +997,7 @@ formats and give other grammars their own views over preserved source.
 | --- | --- | --- | --- | --- |
 | ASSET-45 | Ready | M | — | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
 | ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
-| ASSET-47 | Ready | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
+| ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
 | ASSET-50 | Ready | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
@@ -1010,8 +1010,8 @@ formats and give other grammars their own views over preserved source.
 | ASSET-59 | Ready | M | ASSET-46 | Dispatch holster*.cfg. Change one attachment transform and verify comments and unknown slots on reopen. |
 | ASSET-60 | Ready | S | ASSET-46 | Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar keys through one edit. |
 | ASSET-61 | Ready | M | ASSET-46 | Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback. |
-| ASSET-62 | Blocked | M | ASSET-47 | Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions. |
-| ASSET-63 | Blocked | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
+| ASSET-62 | Ready | M | ASSET-47 | Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions. |
+| ASSET-63 | Ready | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Ready | M | ASSET-49 | Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Ready | S | ASSET-49 | Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
@@ -1061,6 +1061,7 @@ and the format selector. Use anonymous FA blocks and the profile resolver to
 link each map name to its BSP. Load loose and archived copies,
 edit one field in the second block and verify the other block is identical.
 Report unresolved or duplicate names without rewriting the list.
+Verified locally. ArenaTests loads loose and PK3 declarations, checks BSP links and duplicate and missing names, and changes only the second block.
 
 ### ASSET-49 Animation ranges
 
@@ -1147,3 +1148,11 @@ Edit verified animevents*.cfg frame records. Preserve unknown fields and check a
 ### ASSET-65 Animation sounds
 
 Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records.
+
+### ASSET-62 Map information
+
+Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions.
+
+### ASSET-63 Bot declarations
+
+Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing.

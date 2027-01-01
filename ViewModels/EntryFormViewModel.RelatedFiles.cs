@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
+using JediEdit.Models.Fa;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 
@@ -23,6 +24,11 @@ public sealed partial class EntryFormViewModel
     /// <summary>Renaming a class or team changes which files refer to it.</summary>
     private void RefreshLinksAfterRename()
     {
+        if (_file.Extension == ".arena")
+        {
+            foreach (var section in Sections) PopulateRelatedFiles(section);
+            return;
+        }
         if (_linkedAliases.SequenceEqual(MapLink.FileAliases(_file, _file.Document))) return;
 
         // Renaming a team also changed the links themselves.
@@ -40,7 +46,13 @@ public sealed partial class EntryFormViewModel
         section.RelatedFiles.Clear();
         section.RelatedSiegeFiles.Clear();
         string? teamExtension = Edits(".mbch") ? ".mbtc" : Edits(".scl") ? ".team" : null;
-        if (teamExtension != null && Titled("Identity"))
+        if (Edits(".arena") && _targetBlock != null &&
+            _profile?.ArenaMap(FaDocument.FindEffective(_targetBlock.Children, "map", true)?.Value) is { } map)
+        {
+            section.RelatedFiles.Add(new FormRelatedFileViewModel(map,
+                () => _openFile != null ? _openFile(map) : Task.CompletedTask));
+        }
+        else if (teamExtension != null && Titled("Identity"))
         {
             PopulateRelatedTeamFiles(section, teamExtension);
             PopulateRelatedSiegeFiles(section);

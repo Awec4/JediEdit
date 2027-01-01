@@ -2420,3 +2420,5 @@ Balance**.
 In MB2 profiles, modeldata.cfg exposes recognized breath and impact fields. Sound sets and unfamiliar records remain in Raw.
 
 For animation.cfg, select a named clip in Raw, enter start, count, loop frames and frames per second, then choose Apply range. Negative rates play backward. Preview checks the range against the skeleton.
+
+Each .arena declaration has a grid row. The Arena section links to the winning loaded BSP. Diagnostics report missing maps and repeated names in the same file.

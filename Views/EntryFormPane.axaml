@@ -94,7 +94,7 @@
             <ContentControl Content="{Binding Skills}" IsVisible="{Binding Skills, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
             <StackPanel Spacing="4" IsVisible="{Binding HasRelatedFiles}">
-              <TextBlock Text="Referenced in .mbtc files" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding RelatedHeading}" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding RelatedFiles}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:FormRelatedFileViewModel">

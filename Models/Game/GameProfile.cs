@@ -312,6 +312,15 @@ public sealed class GameProfile
         Textures.Clear();
     }
 
+    internal GameFile? ArenaMap(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string path = $"maps/{name}.bsp";
+        return DuplicateResolver.Winner(Files.Where(f => f.Extension == ".bsp" &&
+            (f.NormalizedPath.Equals(path, StringComparison.OrdinalIgnoreCase) ||
+             f.LoosePath != null && f.NormalizedPath.Equals($"{name}.bsp", StringComparison.OrdinalIgnoreCase))));
+    }
+
     public IEnumerable<GameEntry> BuildEntries(JediEdit.Services.TemplateService? templates = null)
     {
         var entries = new List<GameEntry>();
@@ -354,6 +363,7 @@ public sealed class GameProfile
         WeaponCatalog? weapons = null;
         foreach (var entry in entries.Where(e => e.Extension == ".wpn"))
             entry.Weapons = weapons ??= Weapons;
+        foreach (var entry in entries.Where(e => e.Extension == ".arena")) entry.ResolveMap = ArenaMap;
         DuplicateResolver.CompareContents(entries);
         return entries;
     }

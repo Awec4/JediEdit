@@ -374,6 +374,8 @@ public sealed class EntryRowViewModel : ViewModelBase
         if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
 
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
+        if (Entry.ResolveMap is { } resolve && block != null)
+            return issues.Concat(ArenaIssues(document, block, resolve)).ToList();
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)
             return issues.Concat(_vehicles.Scan(block)).ToList();
         if (Entry.Extension == ".wpn" && block != null && (weaponItems ?? _weaponItems?.Invoke(enums)) is { } items)
@@ -382,6 +384,20 @@ public sealed class EntryRowViewModel : ViewModelBase
             return issues.Concat(dependencies.Scan(Entry.File, document)).ToList();
         if (!Entry.File.IsMaterialFile || _textures == null) return issues;
         return issues.Concat(ShaderDiagnostics.Scan(Entry, block, resolveImage ?? _textures.Resolve)).ToList();
+    }
+
+    private static IEnumerable<DiagnosticIssue> ArenaIssues(FaDocument document, FaBlockToken block,
+        Func<string?, GameFile?> resolve)
+    {
+        var token = FaDocument.FindEffective(block.Children, "map", true);
+        string? name = token?.Value;
+        DiagnosticIssue Warning(string message, string code) => new(DiagnosticSeverity.Warning,
+            $"Arena {name} / map", message, code, null, DiagnosticFixKind.None, null, "map", null, block, Token: token);
+        if (resolve(name) == null)
+            yield return Warning(string.IsNullOrWhiteSpace(name) ? "Missing map name." : $"Cannot resolve maps/{name}.bsp.", "arena-missing");
+        if (!string.IsNullOrWhiteSpace(name) && document.Tokens.OfType<FaBlockToken>().Any(other =>
+            other != block && name.Equals(FaDocument.FindEffective(other.Children, "map", true)?.Value, StringComparison.OrdinalIgnoreCase)))
+            yield return Warning($"Repeated map name {name}.", "arena-duplicate");
     }
 
     private static string ComposeDisplayName(string baseName, GameEntry entry)
