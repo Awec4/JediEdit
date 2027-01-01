@@ -158,6 +158,15 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Hint.Length == 0) Probe(data);
         if (data.Length == 0) return "(Empty asset)";
         var lines = new StringBuilder();
+        if (page == 0 && Path.EndsWith(".roff", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var motion = RoffPath.Read(Length <= RoffPath.Limit ? ReadAll(token) : []);
+                lines.AppendLine($"ROFF v2 / {motion.Steps.Length} steps / {motion.Duration} ms");
+            }
+            catch (InvalidDataException ex) { lines.AppendLine(ex.Message); }
+        }
         if (page == 0 && Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrEmpty(MapBuildTool) && Length <= TextLimit)
         {

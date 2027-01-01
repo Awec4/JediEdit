@@ -1016,7 +1016,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
-| ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
+| ASSET-68 | In progress | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | In progress | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | In progress | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
@@ -1169,6 +1169,9 @@ the manifest and reject an unexpected path, changed input or missing output.
 Execution and publication belong to ASSET-73. Share manifest rules with MAP-06.
 
 ### ASSET-68 Camera motion interchange
+
+OpenJK RoffSystem.h and RoffSystem.cpp use XYZ deltas, pitch/yaw/roll degrees and milliseconds per record. Support is limited to world-space, note-free v2 records. Inspector reports duration. No camera timeline UI.
+
 
 Use a synthetic two-key path with translation and rotation. Record the axis,
 angle and time conversion in the reader and writer. Reopen a fresh output,
