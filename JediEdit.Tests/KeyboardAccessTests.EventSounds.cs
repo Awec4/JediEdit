@@ -53,7 +53,7 @@ public sealed partial class KeyboardAccessTests
             Assert.Equal(0, player.Sounds.Voices);
             clock.Restart();
             bar.Refresh();
-            await Until(() => player.Sounds.Voices == 3);
+            await Until(() => player.Sounds.Voices == 3 && outputs.Count == 1);
             clock.Pause();
             bar.Refresh();
             Assert.Equal(0, player.Sounds.Voices);
@@ -61,7 +61,7 @@ public sealed partial class KeyboardAccessTests
 
             clock.Restart();
             bar.Refresh();
-            await Until(() => player.Sounds.Voices == 3);
+            await Until(() => player.Sounds.Voices == 3 && outputs.Count == 2);
             pane.IsVisible = false;
             Assert.Equal(0, player.Sounds.Voices);
             await Until(() => outputs[1].Disposed);
@@ -69,7 +69,7 @@ public sealed partial class KeyboardAccessTests
             pane.IsVisible = true;
             clock.Restart();
             bar.Refresh();
-            await Until(() => player.Sounds.Voices == 3);
+            await Until(() => player.Sounds.Voices == 3 && outputs.Count == 3);
             pane.Preview = null;
             Assert.Equal(0, player.Sounds.Voices);
             Assert.False(player.Sounds.HasSounds);
@@ -121,7 +121,7 @@ public sealed partial class KeyboardAccessTests
             Assert.True(choice.IsEffectivelyVisible);
             choice.Focus();
             Press(window, PhysicalKey.Space);
-            await Until(() => vm.EventSounds.Voices > 0);
+            await Until(() => vm.EventSounds.Voices > 0 && outputs.Count == 1);
             viewport.Timeline.Toggle();
             viewport.RefreshTimeline();
             Assert.Equal(0, vm.EventSounds.Voices);
@@ -129,7 +129,7 @@ public sealed partial class KeyboardAccessTests
 
             viewport.Timeline.Toggle();
             viewport.RefreshTimeline();
-            await Until(() => vm.EventSounds.Voices > 0);
+            await Until(() => vm.EventSounds.Voices > 0 && outputs.Count == 2);
             viewport.IsVisible = false;
             Assert.Equal(0, vm.EventSounds.Voices);
             await Until(() => outputs[1].Disposed);
