@@ -296,6 +296,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanReviewReferences));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
+        this.RaisePropertyChanged(nameof(CanBuildMap));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));
         this.RaisePropertyChanged(nameof(CanRevert));
@@ -733,6 +734,53 @@ public sealed partial class AssetBrowserViewModel(
         .SelectMany(block => block.Children.OfType<FaKeyValueToken>())
         .Any(field => field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) &&
             path.Equals($"models/players/{field.Value}/model.glm", StringComparison.OrdinalIgnoreCase));
+
+    public bool CanBuildMap => CanAdd && CanReplace && !string.IsNullOrWhiteSpace(MapBuildTool) &&
+        Selected!.GamePath.EndsWith(".map", StringComparison.OrdinalIgnoreCase);
+
+    internal async Task BuildMapAsync(CancellationToken token,
+        Func<System.Diagnostics.ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null)
+    {
+        if (!CanBuildMap) throw new InvalidOperationException("Select an archived map and configure a compiler.");
+        var row = Selected!;
+        CheckTextConflict(row);
+        var expected = row.Change;
+        string source = row.Member.Source;
+        string input = row.GamePath;
+        using var inspector = Inspect();
+        var bytes = await Task.Run(() => inspector.MapSource(token), token);
+        var recipe = MapBuildRecipe.Create(MapBuildTool!, input, bytes);
+        var target = _all.FirstOrDefault(r => SameSource(r, source) && !r.Deleted &&
+            r.GamePath.Equals(recipe.Destination, StringComparison.OrdinalIgnoreCase));
+        if (target is { Ambiguous: true } or { Change: not null })
+            throw new InvalidDataException("Resolve duplicate or staged BSP first.");
+        var destination = ValidatePath(source, target?.GamePath ?? recipe.Destination, target);
+        void CheckCurrent()
+        {
+            token.ThrowIfCancellationRequested();
+            if (Selected != row || !CanBuildMap || !ReferenceEquals(row.Change, expected) ||
+                target != null && (!_all.Contains(target) || target.Change != null) ||
+                _staged.Any(r => MapBuildInputs.Contains(r.GamePath, StringComparer.OrdinalIgnoreCase) ||
+                    MapBuildInputs.Contains(r.Member.GamePath, StringComparer.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Map, dependencies or destination changed.");
+            CheckTextConflict(row);
+            if (target != null) CheckTextConflict(target);
+            ValidatePath(source, destination, target);
+        }
+        CheckCurrent();
+        var result = await Task.Run(() => recipe.BuildAsync(bytes, MapBuildInputs, profile, token, runner), token);
+        CheckCurrent();
+        using var current = Inspect();
+        var payload = await Task.Run(() =>
+        {
+            row.Member.Stamp.Verify(source);
+            recipe.Validate(MapBuildRecipe.Create(MapBuildTool!, input, current.MapSource(token)), recipe.Output, result);
+            return new BspReplacement(result);
+        }, token);
+        CheckCurrent();
+        var member = target?.Member ?? AssetMember.ArchiveRoot(source, row.Member.Stamp);
+        Stage(target ?? new AssetRow(member), new AssetEdit(member, destination, payload, IsNew: target == null));
+    }
 
     internal string[] MapBuildInputs { get; init; } = [];
     internal string? MapBuildTool { get; init; }

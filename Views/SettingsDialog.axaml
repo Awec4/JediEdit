@@ -146,7 +146,7 @@
             </Border>
 
             <TextBlock Text="Local tools" Classes="sectionTitle" />
-            <TextBlock Text="Map build tool (preview only)" />
+            <TextBlock Text="Map build tool (q3map2)" />
             <TextBox Text="{Binding MapBuildTool, Mode=TwoWay}" AutomationProperties.Name="Map build tool path"
                      PlaceholderText="Absolute path to q3map2" />
             <TextBlock Text="Additional map inputs from the active profile, one relative path per line."

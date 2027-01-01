@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using static System.Buffers.Binary.BinaryPrimitives;
 using System.Text;
 using System.Threading;
 using JediEdit.Models.Game;
@@ -24,7 +27,8 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
 
     private string AdditionalRevisions { get; init; } = "";
 
-    internal MapBuildRecipe WithInputs(string[] paths, GameProfile? profile, CancellationToken token)
+    internal MapBuildRecipe WithInputs(string[] paths, GameProfile? profile, CancellationToken token,
+        Action<string, byte[]>? capture = null)
     {
         if (paths.Length == 0) return this with { AdditionalRevisions = "" };
         if (profile == null || paths.Length > 64)
@@ -45,9 +49,73 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
                 throw new InvalidDataException($"Resolve unsaved or unavailable input {path} first.");
             byte[] bytes = resolver.ReadBytes(path, remaining, token);
             remaining -= bytes.Length;
+            capture?.Invoke(path, bytes);
             manifest.AppendLine($"{path} / SHA-256 {Convert.ToHexString(SHA256.HashData(bytes))}");
         }
         return this with { AdditionalRevisions = manifest.ToString() };
+    }
+
+    internal async Task<byte[]> BuildAsync(byte[] source, string[] inputs, GameProfile? profile, CancellationToken token,
+        Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null)
+    {
+        if (!File.Exists(Tool)) throw new FileNotFoundException("Configure a local map compiler.", Tool);
+        var directory = Directory.CreateTempSubdirectory("JediEdit-map-");
+        try
+        {
+            string root = Path.Combine(directory.FullName, "base");
+            void Write(string path, byte[] bytes)
+            {
+                string target = Path.GetFullPath(path, root);
+                if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    throw new InvalidDataException("Map input escaped the build folder.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                using var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
+                file.Write(bytes);
+            }
+            Write(Input, source);
+            var frozen = WithInputs(inputs, profile, token, Write);
+            string output = Path.Combine(root, Output);
+            if (File.Exists(output)) throw new InvalidDataException("BSP already exists in build folder.");
+            var start = new ProcessStartInfo(Tool)
+            {
+                WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            foreach (string arg in new[] { "-game", "ja", "-fs_basepath", directory.FullName, "-bsp", Path.Combine(root, Input) })
+                start.ArgumentList.Add(arg);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromMinutes(5));
+            var (exit, log) = await (runner ?? IcarusCompiler.Execute)(start, timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
+            if (exit != 0) throw new InvalidDataException($"Map compiler exited with {exit}. {log}");
+            var file = new FileInfo(output);
+            for (var parent = file.Directory; parent != null && parent.FullName != directory.FullName; parent = parent.Parent)
+                if (parent.LinkTarget != null) throw new InvalidDataException("Linked output folder.");
+            if (!file.Exists || file.LinkTarget != null || file.Length is < 152 or > AssetResolver.MaxAssetBytes)
+                throw new InvalidDataException($"Missing or invalid BSP. {log}");
+            byte[] result = new byte[file.Length];
+            using (var stream = file.OpenRead()) await stream.ReadExactlyAsync(result, timeout.Token);
+            if (!File.ReadAllBytes(Path.Combine(root, Input)).AsSpan().SequenceEqual(source))
+                throw new InvalidDataException("Compiler changed the source map.");
+            frozen.Validate(WithInputs(inputs, profile, token), Output, result);
+            CheckBsp(result);
+            return result;
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static void CheckBsp(ReadOnlySpan<byte> data)
+    {
+        const int header = 8 + 18 * 8;
+        if (!data.StartsWith("RBSP"u8) || ReadInt32LittleEndian(data[4..]) != 1)
+            throw new InvalidDataException("Expected RBSP version 1.");
+        for (int i = 8; i < header; i += 8)
+        {
+            int offset = ReadInt32LittleEndian(data[i..]), size = ReadInt32LittleEndian(data[(i + 4)..]);
+            if (size < 0 || offset < 0 || offset > data.Length - size || size > 0 && offset < header ||
+                i == 8 && size == 0)
+                throw new InvalidDataException("Invalid BSP lump range or missing entities.");
+        }
     }
 
     internal string Preview => $"Build preview only\n{Tool}\n{Input} / SHA-256 {Revision}\n{AdditionalRevisions}Expected {Output} -> {Destination}";

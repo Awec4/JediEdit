@@ -249,6 +249,9 @@ public sealed partial class AssetBrowserDialog : Window
         await new AssetInspectorDialog { DataContext = asset }.ShowDialog(this);
     }
 
+    private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
+        await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
+
     private async void OnReplace(object? sender, RoutedEventArgs e)
     {
         if (!Browser.CanReplace) return;

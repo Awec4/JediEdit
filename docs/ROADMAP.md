@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 36 Ready tasks are listed here. Their prerequisites are satisfied.
+All 38 Ready tasks are listed here. Their prerequisites are satisfied.
 See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -74,9 +74,11 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [ASSET-73](plans/asset-authoring.md#asset-73-map-build-staging) | M | Run a configured local map build and stage a verified fresh BSP. |
 | [ASSET-75](plans/asset-authoring.md#asset-75-bot-personality-navigation) | S | Open the winning personality from a bot and return to the same declaration. |
 | [ASSET-72](plans/asset-authoring.md#asset-72-cinematic-transcoding) | M | Transcode through a configured local tool and validate the result before staging. |
+| [ASSET-77](plans/asset-authoring.md#asset-77-navigation-output-staging) | M | Stage navigation data against the current map revision. |
+| [ASSET-78](plans/asset-authoring.md#asset-78-script-output-staging) | M | Stage verified compiler outputs and preserve previous edits on failure. |
+| [ASSET-79](plans/asset-authoring.md#asset-79-module-output-linking) | M | Link opaque module builds by profile and revision. |
 
 ### Map files
 
@@ -191,7 +193,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-67, ASSET-74, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-67, ASSET-74](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.

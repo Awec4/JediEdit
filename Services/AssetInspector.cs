@@ -273,6 +273,9 @@ public sealed class AssetInspector : IDisposable
         return new(width, height, pixels, false);
     }
 
+    internal byte[] MapSource(CancellationToken token) => Length <= TextLimit
+        ? ReadAll(token) : throw new InvalidDataException("Map exceeds the configured text limit.");
+
     private byte[] ReadAll(CancellationToken token)
     {
         byte[] bytes = Read(0, checked((int)Length), token);

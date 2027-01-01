@@ -1021,13 +1021,13 @@ formats and give other grammars their own views over preserved source.
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Done | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Ready | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
-| ASSET-73 | Ready | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
+| ASSET-73 | Done | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Ready | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
-| ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
-| ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
-| ASSET-79 | Blocked | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
+| ASSET-77 | Ready | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
+| ASSET-78 | Ready | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
+| ASSET-79 | Ready | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
 | ASSET-80 | Done | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
 
 ### ASSET-76 MD3 tag inspection
@@ -1416,6 +1416,8 @@ Stage a compatible cinematic and verify cancellation, undo and archive reopen.
 
 ### ASSET-73 Map build staging
 
+Verified with MapBuildTests using an injected compiler for nonzero exits, invalid lump bounds and exact archive reopen, plus revision and path checks. A real compiler was not exercised.
+
 Run a configured local map build and stage a verified fresh BSP.
 
 ### ASSET-75 Bot personality navigation
@@ -1425,3 +1427,15 @@ Open the winning personality from a bot and return to the same declaration.
 ### ASSET-72 Cinematic transcoding
 
 Transcode through a configured local tool and validate the result before staging.
+
+### ASSET-77 Navigation output staging
+
+Stage navigation data against the current map revision.
+
+### ASSET-78 Script output staging
+
+Stage verified compiler outputs and preserve previous edits on failure.
+
+### ASSET-79 Module output linking
+
+Link opaque module builds by profile and revision.

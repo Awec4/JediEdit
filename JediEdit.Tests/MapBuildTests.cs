@@ -7,6 +7,55 @@ namespace JediEdit.Tests;
 public sealed class MapBuildTests : TempFolderTests
 {
     [Fact]
+    public async Task StageOnlyFreshOutputFromSuccessfulBuild()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string input = Path.Combine(_dir, "input.pk3"), output = Path.Combine(_dir, "output.pk3");
+        using (var archive = System.IO.Compression.ZipFile.Open(input, System.IO.Compression.ZipArchiveMode.Create))
+        using (var stream = archive.CreateEntry("src/test.map").Open()) stream.Write("{}"u8);
+        var original = File.ReadAllBytes(input);
+        string tool = Path.Combine(_dir, "compiler");
+        File.WriteAllText(tool, "");
+        var browser = new ViewModels.AssetBrowserViewModel(null) { MapBuildTool = tool };
+        await browser.BrowseAsync(input, true, token);
+        browser.Selected = browser.Rows.Single();
+        byte[] bsp = new byte[155];
+        "RBSP"u8.CopyTo(bsp);
+        bsp[4] = 1;
+        bsp[8] = 152;
+        bsp[12] = 3;
+        "{}"u8.CopyTo(bsp.AsSpan(152));
+        int exit = 1;
+        bool mutate = false;
+        Task<(int, string)> Run(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
+        {
+            Assert.False(start.UseShellExecute);
+            string path = start.ArgumentList.Last();
+            Assert.Equal("{}", File.ReadAllText(path));
+            if (mutate) File.WriteAllText(path, "changed");
+            File.WriteAllBytes(Path.ChangeExtension(path, ".bsp"), bsp);
+            return Task.FromResult((exit, ""));
+        }
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
+        exit = 0;
+        mutate = true;
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
+        mutate = false;
+        bsp[12] = 4;
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.BuildMapAsync(token, Run));
+        Assert.False(browser.HasChanges);
+        bsp[12] = 3;
+        await browser.BuildMapAsync(token, Run);
+        await browser.SaveAsync(output, token);
+        Assert.Equal(original, File.ReadAllBytes(input));
+        using var zip = System.IO.Compression.ZipFile.OpenRead(output);
+        using var result = zip.GetEntry("maps/test.bsp")!.Open();
+        using var bytes = new MemoryStream();
+        await result.CopyToAsync(bytes, token);
+        Assert.Equal(bsp, bytes.ToArray());
+    }
+
+    [Fact]
     public void AdditionalInputsSurviveSettingsAndInvalidateTheSnapshot()
     {
         var token = TestContext.Current.CancellationToken;

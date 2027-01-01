@@ -71,6 +71,7 @@
       <!-- Changes to stage, then what to do with the selected file and the result. -->
       <WrapPanel Grid.Row="5" ItemSpacing="8" LineSpacing="8">
         <Button Content="Add file…" Click="OnAdd" IsEnabled="{Binding CanAdd}" />
+        <Button Content="Build BSP" Click="OnBuildMap" IsVisible="{Binding CanBuildMap}" />
         <Button Content="Replace…" Click="OnReplace" IsEnabled="{Binding CanReplace}" />
         <Button Content="Duplicate…" Click="OnDuplicate" IsEnabled="{Binding CanDuplicate}" />
         <Button Content="Rename / move…" Click="OnMove" IsEnabled="{Binding CanEditPath}" />

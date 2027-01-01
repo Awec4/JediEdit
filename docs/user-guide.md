@@ -2449,5 +2449,7 @@ Balance**.
 - Replace checks RoQ chunk boundaries, dimensions and frame presence. Save verifies the new archive before publishing. These checks do not decode the movie.
 
 - The first hex page shows available IBI, font and ROFF details. OpenJK font checks use the active profile to find a direct image or single-stage shader atlas and report invalid rectangles and missing Latin-1 slots. RoQ replacement requires an active profile and header patterns observed in its sample archives. The first chunk must fit in the file. Export remains available for unknown or malformed movies. Header checks cannot establish playback support.
+- Select an archived .map and choose **Build BSP** to run your configured q3map2 with the ja game and BSP stage in a temporary folder. The build has five minutes. A verified RBSP up to 64 MiB is staged under maps/ in the same archive. Save a new PK3 to publish it.
+
 - For a map recipe preview, set a map build tool path and optional relative input paths under Defaults. Inspect a .map to review SHA-256 revisions of the map and resolved profile files. Additional inputs share a 64 MiB limit. The preview never launches the tool.
 - Settings > Defaults > Local tools accepts an absolute ICARUS compiler path and one argument per line. For IBIze, keep the default input argument. Choose Check with local compiler in Raw. Select a line-number diagnostic to locate the error. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.

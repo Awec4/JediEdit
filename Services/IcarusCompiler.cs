@@ -61,7 +61,7 @@ internal static class IcarusCompiler
         finally { directory.Delete(true); }
     }
 
-    private static async Task<(int, string)> Execute(ProcessStartInfo start, CancellationToken token)
+    internal static async Task<(int, string)> Execute(ProcessStartInfo start, CancellationToken token)
     {
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start compiler.");
         using var stop = token.Register(() =>
