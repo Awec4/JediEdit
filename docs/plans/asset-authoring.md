@@ -1003,7 +1003,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-50 | Done | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
-| ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
+| ASSET-53 | Done | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | In progress | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
@@ -1127,7 +1127,7 @@ Recovery tests cover missing quotes across CR, LF and CRLF and escaped continuat
 
 ### ASSET-53 Image editing
 
-Inspector edits use integer crop and output dimensions with percentage opacity. Staging uses the existing asset history. AssetAuthoringTests checked preview, transparent pixels, staged reopen and undo. Manual keyboard and saved archive checks remain.
+Inspector edits use integer crop and output dimensions with percentage opacity. Staging uses the existing asset history. AssetAuthoringTests checked preview, transparent pixels, staged reopen and undo. SavedPngReopensWithCropAlphaAndUntouchedNeighbors exercises discard, bounds, saving a fresh PK3, transparency and preservation of the original and an unknown member. Editing the parameters clears the previous preview. Live keyboard checks remain separate.
 
 Start from the inspector's decoded PNG. Preview crop, resize and alpha
 adjustments inside the decoder limits. Test transparent pixels, cancel,

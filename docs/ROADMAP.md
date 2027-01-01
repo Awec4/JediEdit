@@ -175,7 +175,6 @@ The editor and the linked map workflow can proceed without these choices.
 - [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) Edit bot declarations and resolve model and personality names.
 - [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) Edit sound, footstep and effect records in animation event files.
 - [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) Test a skeletal build toolchain on a two-bone fixture.
-- [ASSET-53](plans/asset-authoring.md#asset-53-image-editing) Stage PNG crop, resize and alpha adjustments.
 - [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) Check font metrics against a texture atlas.
 - [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) Check cinematic headers against profile evidence.
 - [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) Preview a map build recipe and reject stale output.

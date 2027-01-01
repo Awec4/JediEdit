@@ -18,6 +18,7 @@
         <TextBlock Text="Crop X Y W H, output W H, opacity %" VerticalAlignment="Center" />
         <TextBox Name="TransformValues" Width="214" AutomationProperties.Name="Crop X Y width height output width height opacity percent" />
         <Button Content="Preview" Click="OnPreviewPng" />
+        <Button Content="Reset preview" Click="OnResetPng" />
         <Button Name="StagePng" Content="Stage preview" IsEnabled="False" Click="OnStagePng" />
       </WrapPanel>
       <StackPanel Name="Navigation" Orientation="Horizontal">
