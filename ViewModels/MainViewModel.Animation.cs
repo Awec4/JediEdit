@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
                 AnimationRanges = AnimationRange.Sabers(Editor.Text ?? "", profile.Assets);
             if (name.Equals("animevents.cfg", StringComparison.OrdinalIgnoreCase) ||
                 profile.Kind == GameKind.MB2 && name.StartsWith("animevents_", StringComparison.OrdinalIgnoreCase))
-                AnimationRanges = AnimationRange.Events(Editor.Text ?? "");
+                AnimationRanges = AnimationRange.Events(Editor.Text ?? "", AnimationEvents.SiblingClips(profile, file));
             if (name.Equals("sounds.cfg", StringComparison.OrdinalIgnoreCase) ||
                 profile.Kind is GameKind.MB2 or GameKind.SWGL && name.StartsWith("sounds_", StringComparison.OrdinalIgnoreCase))
                 AnimationRanges = AnimationRange.Sounds(Editor.Text ?? "", profile.Assets);
@@ -103,7 +103,10 @@ public sealed partial class MainViewModel
         if (range.Pattern != null)
         {
             RangeError = "";
-            if (!range.Accepts(RangeOperands)) RangeError = "Check the field value.";
+            if (range.FrameCount is int count &&
+                (!int.TryParse(RangeOperands, out int offset) || (uint)offset >= count))
+                RangeError = $"Frame offset must be between 0 and {count - 1}.";
+            else if (!range.Accepts(RangeOperands)) RangeError = "Check the field value.";
             else if (RangeOperands != range.Operands)
                 ApplyEditorText(range.Source[..range.Offset] + RangeOperands + range.Source[(range.Offset + range.Operands.Length)..]);
             return;
@@ -136,6 +139,7 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
     internal EntryRowViewModel? ArenaTarget { get; init; }
     internal string? MapWarning { get; init; }
     public string? Hint { get; init; }
+    internal int? FrameCount { get; init; }
     internal string? Pattern { get; init; }
     internal bool Accepts(string value) => Pattern != null
         ? Regex.IsMatch(value, @"\A(?:" + Pattern + @")\z")
@@ -148,13 +152,16 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
         => new(index, text, label, line.Index + line.Length - line.Value.TrimStart().Length, line.Value.Trim())
             { Hint = hint, Pattern = pattern };
 
-    internal static List<AnimationRange> Events(string text)
+    internal static List<AnimationRange> Events(string text,
+        IReadOnlyDictionary<string, AnimationClip>? clips = null)
     {
         string body = text.TrimStart('\uFEFF');
         var doc = FaParser.Parse(body, anonymousNestedBlocks: false, commentsEndWords: true);
         var result = new List<AnimationRange>();
+        int record = 0;
         foreach (var (line, upper) in AnimationEvents.Records(doc))
         {
+            record++;
             if (line.IsValueQuoted || line.IsKeyQuoted || line.KeySeparator.IndexOfAny(['\r', '\n']) >= 0) continue;
             var parts = Regex.Matches(line.Value, @"\S+");
             if (parts.Count < 3) continue;
@@ -166,7 +173,10 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
                 "AEV_FOOTSTEP" => ["Frame", "Footstep", "Chance"],
                 _ => []
             };
-            if (parts.Count != labels.Length + 1) continue;
+            if (parts.Count != labels.Length + 1 || !int.TryParse(parts[1].Value, out int frame)) continue;
+            int? count = clips?.GetValueOrDefault(line.Key)?.Count;
+            string status = count == null ? "Clip bounds unchecked" :
+                (uint)frame >= count.Value ? $"Offset outside clip (0 to {count - 1})" : $"Offset range 0 to {count - 1}";
             int start = text.Length - body.Length + doc.OffsetOf(line) + line.Key.Length + line.KeySeparator.Length;
             for (int i = 1; i < parts.Count; i++)
             {
@@ -179,9 +189,14 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
                     "Chance" => @"(?:\d{1,2}|100)",
                     _ => @"[^\s""{}]+"
                 };
-                if (!Regex.IsMatch(part.Value, "^" + pattern + "$")) continue;
-                result.Add(new(result.Count, text, $"{(upper ? "Upper" : "Lower")} / {line.Key} {parts[0].Value} @{parts[1].Value} / {label}",
-                    start + part.Index, part.Value) { Pattern = pattern, Hint = label });
+                if (label != "Frame" && !Regex.IsMatch(part.Value, "^" + pattern + "$")) continue;
+                result.Add(new(result.Count, text, $"#{record} {(upper ? "Upper" : "Lower")} / {line.Key} {parts[0].Value} @{parts[1].Value} / {label}",
+                    start + part.Index, part.Value)
+                {
+                    Pattern = pattern,
+                    Hint = $"{label} / {status}",
+                    FrameCount = label == "Frame" ? count ?? int.MaxValue : null
+                });
             }
         }
         return result;

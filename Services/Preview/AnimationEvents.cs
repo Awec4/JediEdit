@@ -49,6 +49,20 @@ internal static class AnimationEvents
         }
     }
 
+    internal static IReadOnlyDictionary<string, AnimationClip> SiblingClips(GameProfile profile, GameFile events)
+    {
+        // A bare loose filename must not bind to another player's animation.cfg.
+        string sibling = events.NormalizedPath[..(events.NormalizedPath.LastIndexOf('/') + 1)] + "animation.cfg";
+        string? directory = Path.GetDirectoryName(events.LoosePath);
+        var file = DuplicateResolver.Winner(profile.Files.Where(f =>
+            f.FileName.Equals("animation.cfg", StringComparison.OrdinalIgnoreCase) &&
+            (directory != null && f.LoosePath != null
+                ? ProfileSettings.PathComparer.Equals(directory, Path.GetDirectoryName(f.LoosePath))
+                : f.NormalizedPath == sibling && (directory == null || sibling.Contains('/')))));
+        if (file is not { IsUnavailable: false, IsTextContent: true }) return new Dictionary<string, AnimationClip>();
+        return AnimationClip.Parse(file.CurrentText, int.MaxValue).ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
     internal static IEnumerable<(FaKeyValueToken Line, bool Upper)> Records(FaDocument document)
     {
         foreach (var token in document.Tokens)

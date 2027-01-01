@@ -176,7 +176,6 @@ The editor and the linked map workflow can proceed without these choices.
 
 ### In progress
 
-- [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) Edit sound, footstep and effect records in animation event files.
 - [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) Test a skeletal build toolchain on a two-bone fixture.
 
 ### Blocked

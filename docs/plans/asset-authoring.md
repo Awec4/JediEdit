@@ -1012,7 +1012,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-61 | Done | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | Done | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
 | ASSET-63 | Done | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
-| ASSET-64 | In progress | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
+| ASSET-64 | Done | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Ready | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
@@ -1288,7 +1288,7 @@ and loop side by side. Then compare joint names and parents.
 
 ### ASSET-64 Animation events
 
-Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. PositionalTests reopened an effect on a reverse clip and checked an out-of-range offset. Clip length checks run in preview for effects only.
+Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. PositionalTests reopened an effect on a reverse clip and checked an out-of-range offset. EventEditingTests exercise same-frame selection, unsupported layouts, MB2 variants and offsets against a loaded sibling animation.cfg. Unresolved clips show unchecked bounds.
 
 Share parsing with [AnimationEvents](../../Services/Preview/AnimationEvents.cs),
 which reads only `AEV_EFFECT` today. Records are a clip name, an event type, a
@@ -1302,7 +1302,7 @@ with `include` and another model folder.
   records without editing them.
 - [x] Match `animevents.cfg` in every profile and `animevents_<skin>.cfg` only
   in MB2. Show an `include` and keep its target unchanged.
-- [ ] Test a reverse clip, an offset beyond the clip, two events on one frame,
+- [x] Test a reverse clip, an offset beyond the clip, two events on one frame,
   an unknown type, extra operands and a no-op edit. Compare the reopened effect
   records with the preview.
 
