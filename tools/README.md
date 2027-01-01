@@ -53,6 +53,18 @@ Expect six positions at 0 and 50 ms. The checker verifies the animation
 reference, joint order, rigid weights and clip timing. It returns a nonzero
 exit code if any position differs by 0.001 game units or more.
 
+To test the complete asset browser staging path with the same trusted CLI,
+set JEDIEDIT_TEST_G2C to its absolute path for the test process. The test
+archives the two sources, builds the pair, exercises undo and redo, saves
+another archive and measures the reopened pair with the reference timing.
+Without that variable the suite uses an injected converter.
+
+```powershell
+$env:JEDIEDIT_TEST_G2C = (Resolve-Path ./obj/agent/g2c-build/Release/g2c-cli.exe).Path
+try { ./tools/test.ps1 SkeletalBuildTests }
+finally { Remove-Item Env:JEDIEDIT_TEST_G2C }
+```
+
 ## Asset category benchmark
 
 Run `dotnet run -c Release --project tools/AssetCategoryBench` to list saved

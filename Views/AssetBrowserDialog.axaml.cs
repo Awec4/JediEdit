@@ -280,6 +280,11 @@ public sealed partial class AssetBrowserDialog : Window
             await RunAsync("Checking module...", token => Browser.LinkModuleAsync(input, token));
     }
 
+    private async void OnBuildSkeleton(object? sender, RoutedEventArgs e)
+    {
+        await RunAsync("Building skeletal pair...", token => Browser.BuildSkeletonAsync(token));
+    }
+
     private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
         await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
 

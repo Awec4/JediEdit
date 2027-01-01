@@ -1022,7 +1022,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-71 | Done | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Done | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Done | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
-| ASSET-74 | Ready | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
+| ASSET-74 | Done | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Done | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Done | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
@@ -1425,9 +1425,21 @@ Run a configured local map build and stage a verified fresh BSP.
 
 ### ASSET-74 Skeletal build staging
 
-Run a configured local G2C CLI on isolated CAR and dotXSI snapshots using
-the ASSET-51 fixture as the positive case. Reject stale inputs, invalid
-geometry and mismatched skeletons. Reopen the pair before offering output.
+The asset browser runs an explicitly configured G2C CLI against a private
+copy of a CAR recipe and the dotXSI files it references in the same PK3.
+It requests a new skeleton with caching disabled and only GLM and GLA
+output. The editor reopens both files, validates mesh levels, the skeleton
+identity and bone count, and decodes every animation frame. It stages the
+pair in one undo step. Save checks the SHA-256 revisions of all inputs and
+both outputs before publishing the verified archive.
+
+SkeletalBuildTests ran the [ASSET-51](#asset-51-skeletal-build-feasibility)
+fixture through the source-built Windows x64 G2C CLI at 9fe0795aa5ea20768de954894bec0f4b83bef8a4.
+The original archive stayed byte-identical. Both staged files matched the
+reopened archive and the six pose measurements passed at 0 and 50 ms using
+the fixture timing reference. Injected runs cover unsafe recipes, failed or
+canceled builds, stale inputs, corrupt geometry, mismatched animation and
+incomplete pairs. Other platforms and in-game playback remain unverified.
 
 ### ASSET-75 Bot personality navigation
 

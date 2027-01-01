@@ -74,6 +74,7 @@ public sealed partial class MainViewModel
                     IcarusCompiler = Settings.IcarusCompiler, IcarusArguments = Settings.IcarusArguments ?? ["{input}"]
                 },
                 CinematicTool = Settings.CinematicTool,
+                SkeletalTool = Settings.SkeletalTool,
                 RuleProfiles = Profiles, MapBuildTool = Settings.MapBuildTool, MapBuildInputs = Settings.MapBuildInputs ?? []
             };
     }

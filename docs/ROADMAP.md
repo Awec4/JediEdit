@@ -13,8 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 34 Ready tasks are listed here. Their prerequisites are satisfied.
-The [two-bone trial](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) cleared the way for [skeletal build staging](#asset-formats-and-tools).
+All 33 Ready tasks are listed here. Their prerequisites are satisfied.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
@@ -69,12 +68,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [TPL-01](plans/template-editing.md#tpl-01-format-overrides) | M | Load user format overrides by ID with filename precedence, bundled fallback and safe handling of malformed overlays. |
-
-### Asset formats and tools
-
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [ASSET-74](plans/asset-authoring.md#asset-74-skeletal-build-staging) | M | Build isolated CAR and dotXSI sources and reopen a verified GLM/GLA pair. |
 
 ### Map files
 

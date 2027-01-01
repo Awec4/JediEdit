@@ -20,6 +20,7 @@ internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) 
 internal sealed record PngReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes)
 {
+    internal IReadOnlyDictionary<string, string>? SkeletalFiles { get; init; }
     internal ModuleBuild? Module { get; init; }
 }
 internal sealed record BspReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
@@ -299,6 +300,19 @@ public sealed partial class SaveService
             if (change.Destination != null && change.Payload is BuildReplacement { Input: { } input } build &&
                 !expected.Any(m => m.Name.Replace('\\', '/').Equals(input, StringComparison.OrdinalIgnoreCase) && m.Sha256 == build.Revision))
                 throw new InvalidDataException($"Rebuild {change.Destination}. The source {input} changed.");
+        }
+        // Both halves of a build and every input must survive subsequent edits together.
+        foreach (var revision in changes.Where(c => c.Destination != null).Select(c => c.Payload)
+            .OfType<BuildReplacement>().Select(b => b.SkeletalFiles).OfType<IReadOnlyDictionary<string, string>>().Distinct())
+        {
+            var missingFiles = new HashSet<string>(revision.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in expected)
+            {
+                string name = entry.Name.Replace('\\', '/');
+                if (revision.TryGetValue(name, out string? hash) && hash == entry.Sha256) missingFiles.Remove(name);
+            }
+            if (missingFiles.Count != 0)
+                throw new InvalidDataException($"Rebuild the skeletal pair. Missing or changed {missingFiles.First()}.");
         }
         if (verify) VerifyModelArchive(temp, expected, token, Report);
 

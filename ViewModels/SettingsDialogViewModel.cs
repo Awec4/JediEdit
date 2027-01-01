@@ -133,6 +133,7 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         SelectedDefaultKind = settings.ParsedDefaultGameKind;
         AutoLoadLastProfile = settings.AutoLoadLastProfile;
         CinematicTool = settings.CinematicTool ?? "";
+        SkeletalTool = settings.SkeletalTool ?? "";
         MapBuildTool = settings.MapBuildTool ?? "";
         MapBuildInputs = string.Join(Environment.NewLine, settings.MapBuildInputs ?? []);
         CompilerPath = settings.IcarusCompiler ?? "";
@@ -379,6 +380,7 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         Profiles.FirstOrDefault(p => p.IsActive)?.Settings;
 
     public string CinematicTool { get; set; }
+    public string SkeletalTool { get; set; }
     public string MapBuildTool { get; set; }
     public string MapBuildInputs { get; set; }
     public string CompilerPath { get; set; }
@@ -390,6 +392,7 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
     public AppSettings BuildSettings() => new()
     {
         CinematicTool = CinematicTool.Trim(),
+        SkeletalTool = SkeletalTool.Trim(),
         MapBuildTool = MapBuildTool.Trim(),
         MapBuildInputs = MapBuildInputs.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         IcarusCompiler = CompilerPath.Trim(),
