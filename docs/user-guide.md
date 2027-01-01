@@ -2438,7 +2438,7 @@ Balance**.
 ## Asset format tools
 
 - In Raw, choose a source field and apply its value to change one saber authorization, sound setting, map name or supported animation event. Unrecognized layouts remain in the source. Bot forms use botfiles/bots.txt and scripts/*.bot.
-- In the animation tools, choose a secondary clip, pin it, then select another clip and compare. The largest sampled difference uses joint positions. Select an MD3 tag in the model tree to read its origin and axes for each frame.
+- In the animation tools, choose a secondary clip, pin it, then select another clip and compare. The two columns show both timing summaries. The largest sampled difference uses joint positions. Clear clip comparison releases the pinned skeleton. Select an MD3 tag in the model tree to read its origin and axes for each frame.
 - In the asset inspector, enter crop X, Y, width, height, output width, output height and opacity percentage as seven space-separated integers. Preview uses nearest-neighbor sampling. Close to discard or stage the preview, then use Assets to undo or save a copy.
 - The first hex page shows available IBI, font and ROFF details. Cinematic warnings distinguish unknown playback support from malformed headers.
 - Local settings support an absolute MapBuildTool path for .map recipe previews and an absolute IcarusCompiler path with an IcarusArguments array. Each argument is separate. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.

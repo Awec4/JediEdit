@@ -24,10 +24,12 @@ internal sealed record ClipComparison(GlaAnimation Rig, AnimationClip Clip)
         var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < right.Length; i++)
             if (!indices.TryAdd(right[i].Name, i)) return "Ambiguous joint name " + right[i].Name;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mapping = new int[left.Length];
         var errors = new List<string>();
         for (int i = 0; i < left.Length; i++)
         {
+            if (!seen.Add(left[i].Name)) return "Ambiguous joint name " + left[i].Name;
             if (!indices.Remove(left[i].Name, out int j))
             {
                 errors.Add("Missing " + left[i].Name);

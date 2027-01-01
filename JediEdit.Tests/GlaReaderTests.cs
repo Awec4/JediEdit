@@ -60,6 +60,29 @@ public sealed class GlaReaderTests : TempFolderTests
     }
 
     [Fact]
+    public void JointNamesFollowReorderedSamplesAndWithholdIncompatibleDistances()
+    {
+        static GlaBone Bone(string name, int parent) =>
+            new(name, 0, parent, Matrix4x4.Identity, Matrix4x4.Identity);
+        static ClipComparison Sample(bool swap, string child, int parent)
+        {
+            // Use the first three compressed indices as one three-joint pose.
+            var bytes = Fixture();
+            bytes[Frames + 3] = swap ? (byte)2 : (byte)1;
+            bytes[Frames + 6] = swap ? (byte)1 : (byte)2;
+            var rig = new GlaAnimation(bytes, [Bone("root", -1),
+                Bone(swap ? child : "hand", swap ? parent : 0),
+                Bone(swap ? "hand" : child, swap ? 0 : parent)], 1, [0, 1, 2]);
+            return new(rig, new("idle", 0, 1, 0, 15));
+        }
+        var first = Sample(false, "foot", 0);
+        Assert.Contains("distance 0 ", first.Compare(Sample(true, "foot", 0)));
+        Assert.Equal("Reparented foot", first.Compare(Sample(false, "foot", 1)));
+        Assert.Equal("Missing foot, Added toe", first.Compare(Sample(false, "toe", 0)));
+        Assert.Contains("Ambiguous", first.Compare(Sample(false, "hand", 0)));
+    }
+
+    [Fact]
     public void EqualNamesDoNotHideMotion()
     {
         var rig = GlaReader.Read(ModelFixtures.Gla((Quaternion.Identity, Vector3.UnitX),

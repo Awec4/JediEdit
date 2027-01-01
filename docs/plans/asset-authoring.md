@@ -1000,7 +1000,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
-| ASSET-50 | In progress | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
+| ASSET-50 | Done | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
@@ -1014,7 +1014,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-63 | In progress | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | In progress | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
-| ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
+| ASSET-66 | Ready | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | In progress | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
@@ -1273,7 +1273,7 @@ SoundLineTests checked independent edits and profile-specific variants. Position
 
 ### ASSET-50 Clip comparison
 
-Use the secondary selector to pin a reference and compare another clip. Sampling is capped at 257 normalized times. GlaReaderTests checked identical clips and equal names with different motion. Reordered hierarchy fixtures remain.
+Use the secondary selector to pin a reference and compare another clip. Sampling is capped at 257 normalized times. GlaReaderTests checked identical clips and equal names with different motion. Reordered samples agree by name. Added, missing, duplicate and reparented joints suppress distances. Clear clip comparison releases the pinned rig.
 
 Select two named clips from [AnimationClip](../../Services/Preview/AnimationClip.cs)
 in the model preview, from one GLA or two. Show start, count, rate, duration
@@ -1283,7 +1283,7 @@ and loop side by side. Then compare joint names and parents.
   and report the largest joint displacement with its joint and frame.
 - [x] For different skeletons, list missing and reparented joints and withhold
   pose differences. Equal clip names never count as equal motion.
-- [ ] Test the same clip twice, equal names with different motion, different
+- [x] Test the same clip twice, equal names with different motion, different
   rates, a reverse clip, a one-frame clip and reordered joints. Write no files.
 
 ### ASSET-64 Animation events
@@ -1389,3 +1389,7 @@ two files have a space instead of the zero byte and fail this layout.
   length, a negative count and the malformed header. Never execute a record.
 
 IbiTests checked the supported version, malformed header, alternate version, negative counts, truncation and oversized members.
+
+### ASSET-66 Clip extraction
+
+Extract one clip and verify joint order, endpoints and unchanged inputs after reopening.

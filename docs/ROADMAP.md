@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 35 Ready tasks are listed here. Their prerequisites are satisfied.
+All 36 Ready tasks are listed here. Their prerequisites are satisfied.
 See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -76,6 +76,7 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | --- | --- | --- |
 | [ASSET-45](plans/asset-authoring.md#asset-45-swgl-player-definitions) | M | Edit SWGL player definitions. |
 | [ASSET-59](plans/asset-authoring.md#asset-59-holster-configuration) | M | Edit MB2 holster offsets. |
+| [ASSET-66](plans/asset-authoring.md#asset-66-clip-extraction) | M | Extract one clip and verify joint order, endpoints and unchanged inputs after reopening. |
 ### Map files
 
 | Task | Size | Outcome |
@@ -172,7 +173,6 @@ The editor and the linked map workflow can proceed without these choices.
 ### In progress
 
 - [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) Edit bot declarations and resolve model and personality names.
-- [ASSET-50](plans/asset-authoring.md#asset-50-clip-comparison) Compare two clips by frame, timing and skeleton.
 - [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) Edit sound, footstep and effect records in animation event files.
 - [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) Test a skeletal build toolchain on a two-bone fixture.
 - [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) Run a user-selected ICARUS compiler on a temporary snapshot.
@@ -197,7 +197,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-66–67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.

@@ -269,6 +269,21 @@ public sealed partial class ModelPreviewViewModel
     public sealed record SplitPose(int Bone, AnimationClip Clip);
     private SplitPose? _split;
     private ClipComparison? _referenceClip;
+    public string ReferenceSummary => _referenceClip?.ToString() ?? "No pinned clip";
+    private string _candidateSummary = "";
+    public string CandidateSummary
+    {
+        get => _candidateSummary;
+        private set => this.RaiseAndSetIfChanged(ref _candidateSummary, value);
+    }
+
+    public void ClearClipComparison()
+    {
+        _referenceClip = null;
+        this.RaisePropertyChanged(nameof(ReferenceSummary));
+        CandidateSummary = ComparisonText = "";
+    }
+
     private string _comparisonText = "";
     public string ComparisonText
     {
@@ -282,13 +297,17 @@ public sealed partial class ModelPreviewViewModel
     public void PinClip()
     {
         _referenceClip = CurrentComparison();
-        ComparisonText = _referenceClip?.ToString() ?? "Select a secondary animation.";
+        this.RaisePropertyChanged(nameof(ReferenceSummary));
+        CandidateSummary = "";
+        ComparisonText = _referenceClip == null ? "Select a secondary animation." : "";
     }
 
     public void CompareClip()
     {
-        ComparisonText = _referenceClip is { } first && CurrentComparison() is { } second
-            ? $"{first}\n{second}\n{first.Compare(second)}" : "Pin a clip and select an animation.";
+        var second = CurrentComparison();
+        CandidateSummary = second?.ToString() ?? "";
+        ComparisonText = _referenceClip != null && second != null
+            ? _referenceClip.Compare(second) : "Pin a clip and select an animation.";
     }
 
     private string _secondaryClip = "";
