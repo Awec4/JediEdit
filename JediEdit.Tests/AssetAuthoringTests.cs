@@ -382,6 +382,26 @@ public sealed partial class AssetAuthoringTests : TempFolderTests
     }
 
     [Fact]
+    public async Task PngPreviewOnlyChangesHistoryWhenStaged()
+    {
+        byte[] png = GameImageDecoder.EncodePng(2, 1, [1, 2, 3, 0, 4, 5, 6, 128]);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("crop.pk3", ("a.png", png)), true, Token);
+        browser.Selected = browser.Rows.Single();
+        using var inspector = browser.Inspect();
+        var image = inspector.ReadImage(Token);
+        Assert.Equal(0, AssetInspector.Transform(image, 0, 0, 1, 1, 1, 1, 100).Pixels[3]);
+        var preview = AssetInspector.Transform(image, 1, 0, 1, 1, 2, 2, 50);
+        Assert.False(browser.CanUndoAsset);
+        inspector.StagePng(preview);
+        using var reopened = browser.Inspect();
+        Assert.Equal(64, reopened.ReadImage(Token).Pixels[15]);
+        browser.UndoAsset();
+        using var restored = browser.Inspect();
+        Assert.Equal(128, restored.ReadImage(Token).Pixels[7]);
+    }
+
+    [Fact]
     public async Task InspectorDecodesCurrentPngTgaJpegAndBmpAndRejectsMismatches()
     {
         byte[] png = GameImageDecoder.EncodePng(1, 1, [1, 2, 3, 128]);

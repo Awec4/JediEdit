@@ -1003,7 +1003,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-50 | In progress | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
-| ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
+| ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
@@ -1123,6 +1123,9 @@ Verified locally. IcarusTests checks opt-in, diagnostic jumps, unbalanced source
 Recovery tests cover missing quotes across CR, LF and CRLF and escaped continuations.
 
 ### ASSET-53 Image editing
+
+Inspector edits use integer crop and output dimensions with percentage opacity. Staging uses the existing asset history. Manual keyboard and large-image checks remain.
+
 
 Start from the inspector's decoded PNG. Preview crop, resize and alpha
 adjustments inside the decoder limits. Test transparent pixels, cancel,

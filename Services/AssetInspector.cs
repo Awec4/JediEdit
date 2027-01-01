@@ -196,6 +196,41 @@ public sealed class AssetInspector : IDisposable
 
     public bool SupportsImage => GameImageDecoder.IsSupportedExtension(System.IO.Path.GetExtension(Path));
 
+    internal bool CanEditPng => _editable && Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+
+    internal static InspectorImage Transform(InspectorImage image, int x, int y, int w, int h,
+        int width, int height, int opacity)
+    {
+        const int max = GameImageDecoder.MaxTextureDimension;
+        if (w <= 0 || h <= 0 || x < 0 || y < 0 || x > image.Width - w || y > image.Height - h ||
+            width is <= 0 or > max || height is <= 0 or > max || opacity is < 0 or > 100)
+            throw new InvalidDataException("Check crop bounds, output size (1 to 4096) and opacity (0 to 100).");
+        byte[] rgba = new byte[width * height * 4];
+        bool transparent = false;
+        for (int row = 0; row < height; row++)
+        for (int col = 0; col < width; col++)
+        {
+            int src = ((y + row * h / height) * image.Width + x + col * w / width) * 4;
+            int dst = (row * width + col) * 4;
+            image.Pixels.AsSpan(src, 3).CopyTo(rgba.AsSpan(dst));
+            rgba[dst + 3] = (byte)((image.Pixels[src + 3] * opacity + 50) / 100);
+            transparent |= rgba[dst + 3] < 255;
+        }
+        return new(width, height, rgba, transparent);
+    }
+
+    internal void StagePng(InspectorImage preview)
+    {
+        if (!CanEditPng) throw new InvalidOperationException("Cannot replace this PNG.");
+        Verify();
+        var bytes = GameImageDecoder.EncodePng(preview.Width, preview.Height, preview.Pixels);
+        if (bytes.Length > GameImageDecoder.MaxTextureBytes) throw new InvalidDataException("Encoded PNG exceeds 64 MiB.");
+        var change = _asset with { Payload = new PngReplacement(bytes) };
+        _stage(change);
+        CloseInput();
+        _asset = change;
+    }
+
     internal InspectorImage ReadImage(CancellationToken token)
     {
         if (Length > GameImageDecoder.MaxTextureBytes)

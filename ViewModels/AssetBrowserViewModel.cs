@@ -74,6 +74,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         { IsNew: true } => "Add",
         _ when GamePath != Member.GamePath => "Move/rename",
         { Payload: TextReplacement } => "Edit text",
+        { Payload: PngReplacement } => "Edit PNG",
         { Payload: ModelReplacement } => "Edit model",
         _ => "Replace"
     };
@@ -93,6 +94,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         Change?.Payload == null || !(IsNew || GamePath != Member.GamePath) ? "" : Change.Payload switch
         {
             TextReplacement => " (text edit)",
+            PngReplacement => " (PNG edit)",
             ModelReplacement => " (model edit)",
             _ => " (replacement)"
         };
@@ -103,7 +105,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         (FormatWarning == null ? "" : $"\n{FormatWarning}") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
-        $"\n{(file is FileReplacement input ? input.Path : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
+        $"\n{(file is FileReplacement input ? input.Path : file is PngReplacement ? "Edited PNG" : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
     internal void SetChange(AssetEdit? change)
     {
