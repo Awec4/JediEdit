@@ -782,7 +782,7 @@ public sealed partial class AssetBrowserViewModel(
         {
             row.Member.Stamp.Verify(source);
             recipe.Validate(MapBuildRecipe.Create(MapBuildTool!, input, current.MapSource(token)), recipe.Output, result);
-            return new BspReplacement(result);
+            return new BuildReplacement(result, "Build map", input, recipe.Revision);
         }, token);
         CheckCurrent();
         var member = target?.Member ?? AssetMember.ArchiveRoot(source, row.Member.Stamp);

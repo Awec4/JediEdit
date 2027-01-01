@@ -46,6 +46,13 @@ public sealed class MapBuildTests : TempFolderTests
         Assert.False(browser.HasChanges);
         bsp[12] = 3;
         await browser.BuildMapAsync(token, Run);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "src/test.map");
+        string replacement = Path.Combine(_dir, "changed.map");
+        File.WriteAllText(replacement, "{ changed }");
+        await browser.ReplaceAsync(replacement, token);
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(output, token));
+        Assert.False(File.Exists(output));
+        browser.Revert();
         await browser.SaveAsync(output, token);
         Assert.Equal(original, File.ReadAllBytes(input));
         using var zip = System.IO.Compression.ZipFile.OpenRead(output);

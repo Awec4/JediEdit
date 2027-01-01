@@ -23,7 +23,6 @@ internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Inpu
     internal IReadOnlyDictionary<string, string>? SkeletalFiles { get; init; }
     internal ModuleBuild? Module { get; init; }
 }
-internal sealed record BspReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
 // A new row reads either a staged file or an existing member by index. A null destination
@@ -263,7 +262,7 @@ public sealed partial class SaveService
         }
 
         // Charge both streaming passes so a large package stays cancellable during verification.
-        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement or BspReplacement or BuildReplacement || AssetFormatCheck.IsCinematic(c.Destination) ||
+        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement or BuildReplacement || AssetFormatCheck.IsCinematic(c.Destination) ||
             c.Destination.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)));
         if (verify) total = checked(total * 2);
         long done = 0;
