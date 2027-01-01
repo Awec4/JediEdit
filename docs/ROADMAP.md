@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 46 Ready tasks are listed here. Their prerequisites are satisfied.
+All 48 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -141,7 +141,9 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [CAP-03](plans/renderer-compatibility.md#cap-03-preview-status) | S | Show and copy the game target, actual backend and fallback reason. |
 | [CAP-04](plans/renderer-compatibility.md#cap-04-local-view-presets) | M | Save named local views without changing game files. |
 | [CAP-06](plans/renderer-compatibility.md#cap-06-offscreen-capture) | M | Extract a shared offscreen context for textured capture. |
-| [CAP-07](plans/renderer-compatibility.md#cap-07-comparison-fixture) | M | Prepare repeatable reference scenes for game, renderer and pose checks. |
+| [CAP-01](plans/renderer-compatibility.md#cap-01-rend2-comparison) | M | Match Rend2 game frames against the same fixture. |
+| [CAP-02](plans/renderer-compatibility.md#cap-02-pose-comparison) | M | Compare bind and bent poses with ModView, then grips, blade color and combined effects with game frames. |
+| [R5](plans/renderer-compatibility.md#r5-classic-and-vulkan-comparison) | M | Compare matched Classic and Vulkan frames with fixed stage order, glow, alpha, depth and particle probes. |
 
 ### Editor appearance
 
@@ -200,7 +202,6 @@ The editor and the linked map workflow can proceed without these choices.
 - [ASSET-48, ASSET-62–63, ASSET-66–67, ASSET-69–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
-- [R5, CAP-01–02](plans/renderer-compatibility.md#game-renderer-compatibility) compare the CAP-07 scene with matched game and ModView captures.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.
 - [MAP-01–07, MAP-10–15](plans/embeemap/README.md#phase-sequence) cover linked play, hosting, sessions, conversion, indexing, export, packaging and release.
 

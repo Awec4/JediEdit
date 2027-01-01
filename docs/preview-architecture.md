@@ -720,3 +720,19 @@ Differences from the game:
   Mounted effects use the current bolt or tag transform or the last sampled
   transform at each particle's birth. Rewinding clears the mount history.
   Sounds and camera shakes are only listed.
+
+### Synthetic comparison procedure
+
+Run `./tools/test.ps1 ComparisonSceneTests` to regenerate the local
+`obj/agent/comparison.json` sheet. The CPU fixture uses a 160 by 80 orthographic
+view. Measure 16 cells at x = 5 + 10i. Read depth, cutout and seeded particles
+at y = 5, emissive RGBA at (5, 15), fog at y = 25 and pose coordinates from
+the top left. Frame 0 is bind and frame 1 bends the child by 45 degrees.
+The sheet records actual minus expected RGBA in channel order.
+
+For external trials keep captures local. Record build, target, actual backend,
+lighting, camera, exposure, antialiasing, frame and seed for each run. Compare
+matched pairs per backend with ComparisonScene.Compare. Review cross-backend
+sheets separately. Check stage order and masks exactly and flag displacement
+over one pixel. Record unsupported passes and absent game or ModView evidence
+separately from measured differences.
