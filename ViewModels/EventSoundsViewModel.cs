@@ -17,11 +17,12 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
 {
     internal const int MaxSeconds = 30;
     private const long MaxBytes = 64L * FileSizeLimits.MiB;
-    private const long MaxDecoded = 64L * FileSizeLimits.MiB;
+    internal long CacheLimit { get; init; } = 64L * FileSizeLimits.MiB;
+    internal long CachedBytes { get; private set; }
 
     private sealed record Entry(byte[]? Bytes, string Problem)
     {
-        internal Task<float[]?>? Decoding { get; set; }
+        internal float[]? Samples { get; set; }
     }
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -34,8 +35,10 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
     private object? _owner;
     private bool _finishing;
     private long _quietSince;
-    private int _session, _pending;
-    private long _decoded;
+    private int _pending;
+    private CancellationTokenSource? _session;
+    private readonly SemaphoreSlim _decoder = new(1, 1);
+    private readonly Queue<Entry> _cached = new();
 
     /// <summary>Completes once the current sounds are read. Never faults.</summary>
     internal Task Loading { get; private set; } = Task.CompletedTask;
@@ -60,8 +63,7 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
             else
             {
                 Close();
-                _load?.Cancel();
-                _bank = new(StringComparer.OrdinalIgnoreCase);
+                ClearBank();
                 Message = "";
             }
         }
@@ -74,16 +76,23 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
         bool had = HasSounds;
         _profile = profile;
         _names = [.. names.Distinct(StringComparer.OrdinalIgnoreCase)];
-        _load?.Cancel();
-        _bank = new(StringComparer.OrdinalIgnoreCase);
+        ClearBank();
         Marker = Message = "";
         if (had != HasSounds) this.RaisePropertyChanged(nameof(HasSounds));
         if (Enabled) Loading = LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private void ClearBank()
     {
         _load?.Cancel();
+        _load = null;
+        _bank.Clear();
+        _cached.Clear();
+        CachedBytes = 0;
+    }
+
+    private async Task LoadAsync()
+    {
         if (_profile is not { } profile || _names.Length == 0) return;
         var load = new CancellationTokenSource();
         _load = load;
@@ -92,7 +101,7 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
         {
             var bank = await Task.Run(() => Read(profile, names, load.Token), load.Token);
             if (_load != load) return;
-            (_bank, _decoded) = (bank, 0);
+            _bank = bank;
             var problems = names.Where(n => bank[n].Bytes == null).ToArray();
             Message = problems.Length == 0 ? "" : $"{problems.Length} of {names.Length} sounds cannot be played. " +
                 string.Join(", ", problems.Take(3).Select(n => $"{n} ({bank[n].Problem})")) + (problems.Length > 3 ? "…" : "");
@@ -144,6 +153,7 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
         if (open) return;
         Close();
         _owner = owner;
+        _session = new();
         _player = new SoundPlayerViewModel(options(), _time);
         _player.Replace(_mixer);
         _player.Play();
@@ -162,7 +172,9 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
 
     private void Close()
     {
-        _session++;
+        _session?.Cancel();
+        _session = null;
+        _pending = 0;
         _owner = null;
         _finishing = false;
         _mixer.Clear();
@@ -190,43 +202,64 @@ internal sealed class EventSoundsViewModel(Func<SoundOptions> options, TimeProvi
     internal void Cue(string label, string name, string silent = "")
     {
         Events++;
-        _bank.TryGetValue(name, out var entry);
-        bool open = _player?.IsPlaying == true;
-        string state = silent.Length > 0 ? silent : !Enabled ? "muted" : entry?.Problem is { Length: > 0 } problem ? problem
-            : entry == null || !open ? "not ready" : "";
+        string state = silent.Length > 0 ? silent : !Enabled ? "muted" : _player?.IsPlaying != true ? "not ready" : "";
         Marker = $"{label} · {name}" + (state.Length > 0 ? $" · {state}" : "");
-        if (state.Length == 0) Starting = PlayAsync(entry!);
+        if (state.Length == 0) Starting = PlayAsync(name, Events, _session!.Token);
     }
 
-    private async Task PlayAsync(Entry entry)
+    private async Task PlayAsync(string name, int number, CancellationToken token)
     {
-        int session = _session;
         _pending++;
         try
         {
-            if (entry.Decoding == null && _decoded > MaxDecoded)
+            // The first refresh can cross time zero before the new bank has loaded.
+            await Loading.WaitAsync(token);
+            if (token.IsCancellationRequested || _player?.IsPlaying != true) return;
+            if (!_bank.TryGetValue(name, out var entry) || entry.Bytes == null)
             {
-                foreach (var other in _bank.Values) other.Decoding = null;
-                _decoded = 0;
-            }
-            bool first = entry.Decoding == null;
-            var samples = await (entry.Decoding ??= Task.Run(() => Decode(entry.Bytes!)));
-            if (samples == null)
-            {
-                Marker += " · cannot be decoded";
+                if (number == Events) Marker += " · " + (entry?.Problem ?? "not ready");
                 return;
             }
-            if (first) _decoded += samples.Length * sizeof(float);
-            if (session == _session) _mixer.Add(samples);
+            var samples = entry.Samples ?? await GetSamplesAsync(entry, token);
+            if (token.IsCancellationRequested || _player?.IsPlaying != true) return;
+            if (samples != null) _mixer.Add(samples);
+            else if (number == Events) Marker += " · cannot be decoded";
         }
-        finally { _pending--; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally { if (!token.IsCancellationRequested) _pending--; }
     }
 
-    private static float[]? Decode(byte[] bytes)
+    private async Task<float[]?> GetSamplesAsync(Entry entry, CancellationToken token)
+    {
+        // Serialize cache misses so a burst cannot allocate a decoded clip per cue in parallel.
+        await _decoder.WaitAsync(token);
+        try
+        {
+            if (entry.Samples != null) return entry.Samples;
+            var samples = await Task.Run(() => Decode(entry.Bytes!, token), token);
+            token.ThrowIfCancellationRequested();
+            if (samples == null) return null;
+            long size = samples.LongLength * sizeof(float);
+            if (size > CacheLimit) return samples;
+            while (CachedBytes + size > CacheLimit)
+            {
+                var oldest = _cached.Dequeue();
+                CachedBytes -= oldest.Samples!.LongLength * sizeof(float);
+                oldest.Samples = null;
+            }
+            entry.Samples = samples;
+            _cached.Enqueue(entry);
+            CachedBytes += size;
+            return samples;
+        }
+        finally { _decoder.Release(); }
+    }
+
+    private static float[]? Decode(byte[] bytes, CancellationToken token)
     {
         try
         {
-            using var clip = SoundClip.Open(bytes, default);
+            using var clip = SoundClip.Open(bytes, token);
             var samples = new float[Math.Min(clip.Frames, MaxSeconds * SoundClip.Rate) * SoundClip.Channels];
             int count = clip.Read(samples);
             return count == samples.Length ? samples : samples[..count];

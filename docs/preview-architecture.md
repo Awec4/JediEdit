@@ -381,7 +381,9 @@ crossings per track per refresh, 64 distinct effects and 32 live bursts.
 
 `MotionPlayback` lists crossed sounds as cues. The viewport passes them to `EventSoundsViewModel`, which opens a
 device only while sounds are on and its viewport plays. `SoundMixer` is an endless `SoundClip` for the shared
-player and mixes up to 16 decoded sounds.
+player and mixes up to 16 decoded sounds. Cues wait for the current bank and are canceled when playback stops.
+Each preview decodes one cache miss at a time and evicts the oldest clips before the decoded cache would
+exceed 64 MiB. Active voices retain their samples until they finish or are stopped.
 
 ## Preview tab
 

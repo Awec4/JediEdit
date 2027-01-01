@@ -28,6 +28,46 @@ public sealed partial class AssetAuthoringTests
         Assert.Equal(before, File.ReadAllBytes(source));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiscardConvertedSoundRestoresFormatAndKeepsIndependentRename(bool rename)
+    {
+        Pack("a.pk3", ("sound/on.mp3", SoundSamplesTests.VariableMp3));
+        var browser = await SelectSounds(r => r.GamePath == "sound/on.mp3");
+        string path = rename ? "sound/renamed.mp3" : "sound/on.mp3";
+        if (rename) browser.RenameOrMove(path);
+        using var conversion = browser.ConvertSound();
+        await conversion.Review.Running;
+        conversion.Stage();
+        using var inspector = browser.Inspect();
+        inspector.DiscardReplacement();
+        Assert.Equal(path, inspector.Path);
+        Assert.Equal(path, browser.Selected!.GamePath);
+        Assert.Equal(rename, browser.HasChanges);
+        if (!rename) return;
+        string target = Path.Combine(_dir, "discarded.pk3");
+        await browser.SaveAsync(target, Token);
+        Assert.Equal(SoundSamplesTests.VariableMp3, Members(target)[path]);
+    }
+
+    [Fact]
+    public async Task DiscardConvertedSoundRejectsAReusedPath()
+    {
+        Pack("a.pk3", ("sound/on.mp3", SoundSamplesTests.VariableMp3));
+        var browser = await SelectSounds(r => r.GamePath == "sound/on.mp3");
+        using var conversion = browser.ConvertSound();
+        await conversion.Review.Running;
+        conversion.Stage();
+        var converted = browser.Selected!;
+        browser.Duplicate("sound/on.mp3");
+        browser.Selected = converted;
+        using var inspector = browser.Inspect();
+        Assert.Throws<InvalidDataException>(inspector.DiscardReplacement);
+        Assert.Equal("sound/on.wav", converted.GamePath);
+        Assert.Contains("(converted sound)", converted.Description);
+    }
+
     [Fact]
     public async Task ConversionReportsATakenNameAndKeepsTheFormatOfLooseFiles()
     {

@@ -224,7 +224,7 @@ Listening is unverified.
 **Evidence.** In 117 `animevents.cfg` files of local game archives, `AEV_SOUND` holds frame, name, lowest, highest
 and chance. `AEV_SOUNDCHAN` has a channel before the name. Read that way, 372 of 379 literal names resolve to a
 sound in the archives. [MotionPlaybackTests](../../JediEdit.Tests/MotionPlaybackTests.cs) covers crossings and
-[EventSoundsTests](../../JediEdit.Tests/EventSoundsTests.cs) the mix, voice limit, silence and missing sounds.
+[EventSoundsTests](../../JediEdit.Tests/EventSoundsTests.cs) the mix, voice limit, silence, missing sounds and cache eviction during a burst.
 `KeyboardAccessTests.AnimationSounds_AreOffUntilChosenAndStopWithThePreview` covers pause and hide. `AEV_FOOTSTEP`
 depends on the surface and names starting with `*` on the player model, so neither plays. Listening is unverified.
 
@@ -285,7 +285,8 @@ levels do not depend on the buckets. All channels share one outline.
 
 **Evidence.** [SoundConversionTests](../../JediEdit.Tests/SoundConversionTests.cs) covers the presets, resampling, lengths,
 levels, unusable input and a missing encoder. `AssetAuthoringTests.ConvertedSoundIsStagedUnderItsNewNameAndSaved`
-covers staging and saving. `KeyboardAccessTests.SoundConversion_ReviewsAndReturnsTheChoice` checks the window. On
+covers staging and saving. The same suite checks discard with and without an independent rename, original
+bytes in the saved archive and a reused destination. `KeyboardAccessTests.SoundConversion_ReviewsAndReturnsTheChoice` checks the window. On
 Windows, 1,891 sampled game sounds were converted to the other format with equal lengths and no failures. The same
 build encoded synthetic tones on Ubuntu under WSL with the LAME package of the system. Without the library, MP3
 reports it and WAV still works. Sounds with more than two channels are refused. Conversion stays in memory, up to

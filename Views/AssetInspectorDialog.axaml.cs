@@ -113,11 +113,18 @@ public sealed partial class AssetInspectorDialog : Window
         if (_work != null || _sounds is not { CanDiscard: true } sounds) return;
         try
         {
+            string path = Asset.Path;
             try { Asset.DiscardReplacement(); }
             catch (AssetHistoryLimitException limit)
             {
                 if (!await AssetBrowserDialog.ConfirmHistoryAsync(this, limit)) return;
                 // Continuing stages the change without returning here, so the open view is out of date.
+                Close();
+                return;
+            }
+            // Changing format also changes the path and the set of comparable copies.
+            if (Asset.Path != path)
+            {
                 Close();
                 return;
             }

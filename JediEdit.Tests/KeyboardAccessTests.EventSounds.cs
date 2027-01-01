@@ -70,12 +70,37 @@ public sealed partial class KeyboardAccessTests
             clock.Restart();
             bar.Refresh();
             await Until(() => player.Sounds.Voices == 3 && outputs.Count == 3);
+            // A new effect starts immediately, while its sound bank is still loading.
+            profile.AddFile(EffectFixtures.File("next", "Sound;{;sound tone.wav;};Particle;{;life 3000;}"));
+            clock.Loop = false;
+            pane.Preview = new(new EffectPreview("next", EffectLoader.Load(profile, profile.Files[1]), profile));
+            await pane.Loading;
+            await Until(() => player.Sounds.Voices == 1 && outputs.Count == 4);
+            await player.Sounds.Opening;
+            Assert.Contains(outputs[3].Pump(0.1), sample => sample > 0);
+
             pane.Preview = null;
             Assert.Equal(0, player.Sounds.Voices);
             Assert.False(player.Sounds.HasSounds);
             await Until(() => outputs[^1].Disposed);
         }
         finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task EventSounds_PausingDuringLoadCancelsTheInitialCue() => Run(async () =>
+    {
+        File.WriteAllBytes(Path.Combine(_dir, "tone.wav"), SoundPlayerTests.Wav(1));
+        var output = new SoundPlayerTests.FakeOutput();
+        var sounds = new EventSoundsViewModel(() => new() { Output = () => output }) { Enabled = true };
+        sounds.SetSounds(new GameProfile(new() { GameDirectory = _dir }), ["tone.wav"]);
+        sounds.Start(this);
+        sounds.Cue("first", "tone.wav");
+        var opening = sounds.Opening;
+        sounds.Silence(this);
+        await Task.WhenAll(sounds.Loading, opening, sounds.Starting);
+        Assert.Equal(0, sounds.Voices);
+        Assert.False(sounds.IsOpen(this));
     });
 
     [Fact]

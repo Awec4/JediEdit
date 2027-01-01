@@ -288,7 +288,15 @@ public sealed class AssetInspector : IDisposable
     internal void DiscardReplacement()
     {
         if (_asset.Payload == null || !_editable) throw new InvalidOperationException("There is no staged replacement.");
-        AssetEdit? change = _asset with { Payload = null };
+        string destination = Path;
+        if (_asset.Payload is SoundReplacement)
+        {
+            // Keep independent renames, but the original bytes need their original format.
+            string extension = System.IO.Path.GetExtension(_member.GamePath);
+            if (!extension.Equals(System.IO.Path.GetExtension(Path), StringComparison.OrdinalIgnoreCase))
+                destination = System.IO.Path.ChangeExtension(Path, extension);
+        }
+        AssetEdit? change = _asset with { Payload = null, Destination = destination };
         if (!change.IsNew && change.Destination == _member.GamePath) change = null;
         _stage(change);
         CloseInput();

@@ -330,8 +330,10 @@ Play the sounds of an effect on request, with silent markers otherwise.
 
 **Evidence.** [EffectSoundTests](../../JediEdit.Tests/EffectSoundTests.cs) covers seeded selection, nested effects,
 loops, seeks, restarts and a new version of a playing effect.
-`KeyboardAccessTests.EffectSounds_AreOffUntilChosenAndStopWithTheEffect` covers muted markers, pause, hide and a
-closed preview. `EventSoundsTests` covers the voice limit and a changed profile. Listening is unverified.
+`KeyboardAccessTests.EffectSounds_AreOffUntilChosenAndStopWithTheEffect` covers muted markers, pause, hide,
+closing and a first-frame sound when switching to a non-looping effect.
+`KeyboardAccessTests.EventSounds_PausingDuringLoadCancelsTheInitialCue` checks cancellation.
+`EventSoundsTests` covers the voice limit and a changed profile. Listening is unverified.
 
 ### MV-39 Motion accuracy
 

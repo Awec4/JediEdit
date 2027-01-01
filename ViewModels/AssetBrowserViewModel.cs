@@ -825,8 +825,17 @@ public sealed partial class AssetBrowserViewModel(
             if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected))
                 throw new InvalidOperationException("Asset changed. Reopen the inspector.");
             CheckTextConflict(row);
-            if (change == null) RevertRow(row);
-            else Stage(row, change);
+            if (change == null)
+            {
+                ValidateRevert(row);
+                RevertRow(row);
+            }
+            else
+            {
+                if (change.Destination is { } path && path != row.GamePath)
+                    ValidatePath(row.Member.Source, path, row);
+                Stage(row, change);
+            }
             expected = change;
         }) { Profile = profile, MapBuildTool = MapBuildTool, MapBuildInputs = MapBuildInputs, Sounds = Sounds, SoundCopies = SoundCopies(row) };
     }

@@ -953,8 +953,9 @@ arrow keys, to select a range and read its exact levels. Zoom with the mouse whe
 **Zoom to selection** and **Show all** set the visible part. Levels are relative to full scale (dBFS). This works
 without an audio device and never changes the file.
 
-**Discard staged** drops the replacement and goes on with the original. A staged rename stays. **Undo** in
-Assets brings the replacement back.
+**Discard staged** restores the original bytes and keeps independent renames. If conversion changed the
+extension, discarding restores the original extension and closes the inspector. Free the restored path first
+if another file occupies it. **Undo** in Assets brings the replacement back.
 
 A sound that plays here can still be unsuitable for the game, so check **Check format**
 warnings as well. Files above 64 MiB are not played. If the audio device disappears, the
@@ -2079,7 +2080,8 @@ The **Preview** tab plays the selected effect and updates after each edit. Nothi
   and omissions caused by simulation, recursion or drawing limits.
 - **Play effect sounds** is off at first and appears when the effect or an effect it starts has sounds. The line
   below it names the last sound that playback reached, also while sounds are off. The **Seed** picks the sound
-  from a list. Up to 16 overlap. Pausing, seeking and hiding the preview silence them.
+  from a list. Up to 16 overlap. Sounds reached while the files load play once ready. Pausing, seeking and
+  hiding the preview silence them and cancel pending sounds.
 - **Guides when paused** draws origins, directions, paths, traces, collision
   normals and light radii for visible primitives. Missed traces are red.
 - **Restart**, **Loop**, **Speed** and the timeline control playback.

@@ -85,6 +85,31 @@ public sealed class EventSoundsTests : TempFolderTests
     }
 
     [Fact]
+    public async Task BurstOfDistinctEventSoundsEvictsClipsBeforeExceedingCacheBudget()
+    {
+        const int bytesPerClip = SoundClip.Rate * SoundClip.Channels * sizeof(float);
+        var sounds = new EventSoundsViewModel(() => _options, _clock) { Enabled = true, CacheLimit = 2 * bytesPerClip };
+        string[] names = ["first.wav", "second.wav", "third.wav", "fourth.wav"];
+        foreach (string name in names) File.WriteAllBytes(Path.Combine(_dir, name), SoundPlayerTests.Wav(1));
+        sounds.SetSounds(new GameProfile(new() { GameDirectory = _dir }), names);
+        await sounds.Loading;
+        await Start(sounds);
+        var burst = names.Select(name =>
+        {
+            sounds.Cue("burst", name);
+            return sounds.Starting;
+        }).ToArray();
+        await Task.WhenAll(burst);
+        Assert.Equal(names.Length, sounds.Voices);
+        Assert.Equal(sounds.CacheLimit, sounds.CachedBytes);
+        await Cue(sounds, names[0]);
+        Assert.Equal(names.Length + 1, sounds.Voices);
+        Assert.Equal(sounds.CacheLimit, sounds.CachedBytes);
+        sounds.SetSounds(null, []);
+        Assert.Equal(0, sounds.CachedBytes);
+    }
+
+    [Fact]
     public async Task SilenceStopsAtOnceAndFinishLetsSoundsEnd()
     {
         var sounds = await Create(true, "sound/quarter.wav");
