@@ -101,6 +101,27 @@ public sealed class MapBuildTests : TempFolderTests
         Assert.Throws<InvalidDataException>(() => recipe.WithInputs(["unknown.bin", "UNKNOWN.BIN"], profile, token));
     }
 
+    [Theory]
+    [InlineData("maps/mp/test.map", "maps/mp/test.bsp")]
+    [InlineData("MAPS/test.map", "maps/test.bsp")]
+    [InlineData("src/mp/test.map", "maps/test.bsp")]
+    public void MapsKeepTheirGameSubfolder(string input, string destination) =>
+        Assert.Equal(destination, MapBuildRecipe.Create(Path.GetFullPath("tool"), input, [1]).Destination);
+
+    [Fact]
+    public void UnsavedLooseInputBlocksTheBuild()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string path = WriteText("base/scripts/a.shader", "textures/a\n{\n}\n");
+        var profile = TestApp.CreateViewModel().Open(path);
+        var recipe = MapBuildRecipe.Create(Path.GetFullPath("tool"), "src/test.map", [1]);
+        Assert.Contains("scripts/a.shader", recipe.WithInputs(["scripts/a.shader"], profile, token).Preview);
+        var file = Assert.Single(profile.Files);
+        file.ReplaceDocument(file.ParseText("textures/b\n{\n}\n"));
+        var error = Assert.Throws<InvalidDataException>(() => recipe.WithInputs(["scripts/a.shader"], profile, token));
+        Assert.Contains("unsaved", error.Message);
+    }
+
     [Fact]
     public void RecipeBindsOutputToFrozenInput()
     {

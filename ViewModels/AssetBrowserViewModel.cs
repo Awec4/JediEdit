@@ -59,11 +59,14 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     }
 
     internal bool MovieHeaderObserved { get; private set; }
+    private string? _formatNote;
 
     internal void SetFormatWarning(string message, bool observed = false)
     {
         MovieHeaderObserved = observed;
-        FormatWarning = message;
+        // A recognized movie header is information, not a format problem.
+        FormatWarning = observed ? null : message;
+        _formatNote = observed ? message : null;
         this.RaisePropertyChanged(nameof(RowStatus));
         this.RaisePropertyChanged(nameof(AccessibleDescription));
         this.RaisePropertyChanged(nameof(Details));
@@ -107,7 +110,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public string Details => $"{Member.Source}  ·  {Priority}" + _priorityReason +
         (MapPartner == null ? "" : $"\nLinked map file: {MapPartner}") +
         (UsageIssue is { } issue ? $"\n{issue.Severity} {issue.Code} · {issue.Message} {issue.Suggestion}" : "") +
-        (FormatWarning == null ? "" : $"\n{FormatWarning}") +
+        ((FormatWarning ?? _formatNote) is { } format ? $"\n{format}" : "") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
         $"\n{(file is FileReplacement input ? input.Path : file is BuildReplacement build ? build.Label : file is PngReplacement ? "Edited PNG" : file is ModelReplacement ? "Edited model" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
@@ -118,6 +121,7 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         Change = change;
         MovieHeaderObserved = false;
         FormatWarning = null;
+        _formatNote = null;
         this.RaisePropertyChanged(nameof(GamePath));
         this.RaisePropertyChanged(nameof(SizeText));
         this.RaisePropertyChanged(nameof(IsNew));
@@ -275,7 +279,7 @@ public sealed partial class AssetBrowserViewModel(
     public bool CanValidateModel => CanInspect && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditModel => CanReplace && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
-    public bool CanDuplicate => CanEditPath && CanReplace;
+    public bool CanDuplicate => CanEditPath && Selected is { Ambiguous: false };
     public bool CanRevert => Selected?.Change != null;
     public bool CanSave => Selected != null && ChangesFor(Selected.Member.Source).Any();
     public string SaveLabel => Selected?.Member.Archived == true ? "Save new PK3…" : "Save copy…";

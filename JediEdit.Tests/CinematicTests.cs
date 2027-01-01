@@ -97,6 +97,13 @@ public sealed class CinematicTests : TempFolderTests
         browser.Selected = browser.Rows.Single();
         await browser.FormatChecks;
         Assert.True(browser.CanReplace && browser.CanExport);
+        Assert.Null(browser.Selected!.FormatWarning);
+        Assert.DoesNotContain("Check format", browser.Selected.RowStatus);
+        Assert.Contains("Playback unverified", browser.Selected.Details);
+        browser.FormatOnly = true;
+        Assert.Empty(browser.Rows);
+        browser.FormatOnly = false;
+        browser.Selected = browser.Rows.Single();
         string bad = Path.Combine(_dir, "bad.roq");
         File.WriteAllBytes(bad, movie[..16]);
         await Assert.ThrowsAsync<InvalidDataException>(() => browser.ReplaceAsync(bad, token));
@@ -108,6 +115,32 @@ public sealed class CinematicTests : TempFolderTests
         Assert.False(unknown.CanReplace);
         Assert.True(unknown.CanExport);
         Assert.Contains("Truncated", unknown.Selected.FormatWarning);
+    }
+
+    [Theory]
+    [InlineData("video/intro.bik")]
+    [InlineData("video/intro.roq")]
+    public async Task UnrecognizedMoviesCanBeDuplicatedButNotReplaced(string member)
+    {
+        var token = TestContext.Current.CancellationToken;
+        byte[] movie = "BIKi and more than sixteen bytes"u8.ToArray();
+        string input = Path.Combine(_dir, "input.pk3"), output = Path.Combine(_dir, "output.pk3");
+        using (var archive = System.IO.Compression.ZipFile.Open(input, System.IO.Compression.ZipArchiveMode.Create))
+        using (var stream = archive.CreateEntry(member).Open()) stream.Write(movie);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(input, true, token);
+        browser.Selected = browser.Rows.Single();
+        await browser.FormatChecks;
+        Assert.False(browser.CanReplace);
+        Assert.True(browser.CanDuplicate);
+        string copy = member.Replace("intro", "copy");
+        browser.Duplicate(copy);
+        await browser.SaveAsync(output, token);
+        using var zip = System.IO.Compression.ZipFile.OpenRead(output);
+        using var result = zip.GetEntry(copy)!.Open();
+        using var bytes = new MemoryStream();
+        await result.CopyToAsync(bytes, token);
+        Assert.Equal(movie, bytes.ToArray());
     }
 
     [Fact]

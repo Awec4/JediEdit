@@ -45,6 +45,51 @@ public sealed class CompilerTests
             }, TimeSpan.FromMilliseconds(50)));
     }
 
+    [Fact]
+    public async Task LockedFolderDoesNotHideCancellation()
+    {
+        var settings = new AppSettings { IcarusCompiler = Path.GetFullPath("fake") };
+        using var stop = new System.Threading.CancellationTokenSource();
+        FileStream? held = null;
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => IcarusCompiler.CompileAsync(settings, [1],
+                stop.Token, (start, token) =>
+                {
+                    held = new FileStream(Path.Combine(start.WorkingDirectory, "held"), FileMode.CreateNew,
+                        FileAccess.Write, FileShare.None);
+                    stop.Cancel();
+                    return Task.FromCanceled<(int, string)>(token);
+                }));
+        }
+        finally
+        {
+            string folder = Path.GetDirectoryName(held!.Name)!;
+            held.Dispose();
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public async Task StoppedToolExitsBeforeItsFolderIsDeleted()
+    {
+        bool windows = OperatingSystem.IsWindows();
+        var settings = new AppSettings
+        {
+            IcarusCompiler = windows ? Path.Combine(Environment.SystemDirectory, "ping.exe") : "/bin/sleep",
+            IcarusArguments = windows ? ["-n", "30", "127.0.0.1"] : ["30"]
+        };
+        string folder = "";
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => IcarusCompiler.CompileAsync(settings, [1],
+            TestContext.Current.CancellationToken, (start, token) =>
+            {
+                folder = start.WorkingDirectory;
+                return IcarusCompiler.Execute(start, token);
+            }, TimeSpan.FromMilliseconds(500)));
+        Assert.NotEmpty(folder);
+        Assert.False(Directory.Exists(folder));
+    }
+
     [Theory]
     [InlineData("missing")]
     [InlineData("truncated")]

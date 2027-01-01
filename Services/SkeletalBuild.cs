@@ -126,6 +126,6 @@ internal sealed record SkeletalRecipe(string Car, string[] Sources, string Mesh,
             rig.ValidatePlayback(timeout.Token);
             return (glm, gla);
         }
-        finally { folder.Delete(true); }
+        finally { await IcarusCompiler.DeleteFolderAsync(folder); }
     }
 }

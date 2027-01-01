@@ -22,7 +22,9 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
             !Regex.IsMatch(input, @"\A(?:[\w-]+/)*[\w-]+\.map\z", RegexOptions.IgnoreCase))
             throw new InvalidDataException("Expected an absolute local tool path and a relative map name.");
         string output = Path.ChangeExtension(input, ".bsp");
-        return new(tool, input, Convert.ToHexString(SHA256.HashData(source)), output, "maps/" + Path.GetFileName(output));
+        // The game addresses maps/mp/name.bsp as mp/name. Only sources kept elsewhere lose their folder.
+        string name = output.StartsWith("maps/", StringComparison.OrdinalIgnoreCase) ? output[5..] : Path.GetFileName(output);
+        return new(tool, input, Convert.ToHexString(SHA256.HashData(source)), output, "maps/" + name);
     }
 
     private string AdditionalRevisions { get; init; } = "";
@@ -43,11 +45,15 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
             if (string.IsNullOrWhiteSpace(raw) || raw.Any(char.IsControl) ||
                 AssetIndex.GamePath(raw) is not { } path || !seen.Add(path))
                 throw new InvalidDataException($"Unsafe or conflicting map input {raw}.");
-            var loaded = DuplicateResolver.Winner(profile.Files.Where(f =>
-                path.Equals(f.NormalizedPath, StringComparison.OrdinalIgnoreCase)));
-            if (loaded is { IsUnavailable: true } or { HasPendingEdits: true })
+            var source = resolver.Resolve(path) ?? throw new FileNotFoundException("Asset not found.", path);
+            // Loose files often keep only their filename as the entry path. Match the file that will be read.
+            if (profile.Files.Any(f => (f.IsUnavailable || f.HasPendingEdits) && (source.ArchivePath != null
+                ? ProfileSettings.PathComparer.Equals(f.SourcePk3Path, source.ArchivePath) &&
+                    path.Equals(f.NormalizedPath, StringComparison.OrdinalIgnoreCase)
+                : f.LoosePath != null && ProfileSettings.PathComparer.Equals(
+                    Path.GetFullPath(f.LoosePath), Path.GetFullPath(source.LoosePath!)))))
                 throw new InvalidDataException($"Resolve unsaved or unavailable input {path} first.");
-            byte[] bytes = resolver.ReadBytes(path, remaining, token);
+            byte[] bytes = AssetResolver.ReadSource(source, remaining, token);
             remaining -= bytes.Length;
             capture?.Invoke(path, bytes);
             manifest.AppendLine($"{path} / SHA-256 {Convert.ToHexString(SHA256.HashData(bytes))}");
@@ -109,7 +115,7 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
             CheckBsp(result);
             return (result, frozen);
         }
-        finally { directory.Delete(true); }
+        finally { await IcarusCompiler.DeleteFolderAsync(directory); }
     }
 
     private static void CheckBsp(ReadOnlySpan<byte> data)

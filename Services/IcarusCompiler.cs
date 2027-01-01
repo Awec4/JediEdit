@@ -68,21 +68,44 @@ internal static class IcarusCompiler
                 throw new InvalidDataException("Compiler changed the script.");
             return (bytes, log);
         }
-        finally { directory.Delete(true); }
+        finally { await DeleteFolderAsync(directory); }
+    }
+
+    // A leftover temporary folder must not hide the result or the original error.
+    internal static async Task DeleteFolderAsync(DirectoryInfo folder)
+    {
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                folder.Delete(true);
+                return;
+            }
+            catch (DirectoryNotFoundException) { return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await Task.Delay(100); }
+        }
     }
 
     internal static async Task<(int, string)> Execute(ProcessStartInfo start, CancellationToken token)
     {
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start compiler.");
-        using var stop = token.Register(() =>
-        {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-        });
         var stdout = Drain(process.StandardOutput);
         var stderr = Drain(process.StandardError);
-        await process.WaitForExitAsync(token);
-        return (process.ExitCode, await stdout + "\n" + await stderr);
+        try
+        {
+            await process.WaitForExitAsync(token);
+            return (process.ExitCode, await stdout + "\n" + await stderr);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { }
+            // Windows locks the working directory until the process is gone.
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await process.WaitForExitAsync(limit.Token); }
+            catch (OperationCanceledException) { }
+            throw;
+        }
 
         async Task<string> Drain(StreamReader reader)
         {

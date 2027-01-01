@@ -382,7 +382,7 @@ public sealed class EntryRowViewModel : ViewModelBase
             var diagnostics = issues.ToList();
             foreach (var field in template.Fields.Where(f => f.RefKind != null))
             {
-                if (FaDocument.FindEffective(document.Tokens, field.Field, true) is not { } token ||
+                if (FaDocument.FindEffective(document.Tokens, field.Field, template.LastValueWinsFor(field)) is not { } token ||
                     AssetReferences.Parse(field, field.Field, token.Value).Count == 0) continue;
                 var kind = field.RefKind switch { "weapon" => AssetKind.Weapon, "npc" => AssetKind.Npc, _ => AssetKind.Saber };
                 if (!assets.GetNames(kind).Contains(token.Value, StringComparer.OrdinalIgnoreCase))

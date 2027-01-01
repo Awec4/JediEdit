@@ -183,7 +183,7 @@ public sealed partial class AssetBrowserViewModel
                 row.Member.Stamp.Verify(row.Member.Source);
                 return payload;
             }
-            finally { directory.Delete(true); }
+            finally { await IcarusCompiler.DeleteFolderAsync(directory); }
         }, token);
         token.ThrowIfCancellationRequested();
         if (Selected != row || !CanTranscode || game != profile.Kind || !ReferenceEquals(row.Change, expected))

@@ -6,6 +6,23 @@ namespace JediEdit.Tests;
 
 public sealed class PlayerDefinitionTests
 {
+    [Theory]
+    [InlineData("missing", "known", true)]
+    [InlineData("known", "missing", false)]
+    public async Task RepeatedSlotsCheckTheValueShownInTheForm(string first, string second, bool warns)
+    {
+        var vm = TestApp.CreateViewModel();
+        var profile = new GameProfile(new ProfileSettings { Kind = GameKind.SWGL });
+        vm.SetActiveProfile(profile);
+        profile.AddFile(new GameFile(Encoding.UTF8.GetBytes($"ui_weaponOne {first}\nui_weaponOne {second}\n"),
+            "ext_data/characters/test_def.cfg", "test.pk3", null, 0));
+        profile.Assets.Add(AssetKind.Weapon, "known");
+        vm.RebuildRows();
+        await vm.TrySelectRowAsync(Assert.Single(vm.Rows));
+        Assert.Equal(first, vm.Form!.Field("ui_weaponOne").Value);
+        Assert.Equal(warns, vm.DiagnosticIssues.Any(d => d.Code == "player-missing"));
+    }
+
     [Fact]
     public async Task PlayerSlotsRespectProfilePathAndEmptyValues()
     {

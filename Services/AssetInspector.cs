@@ -159,7 +159,7 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Hint.Length == 0) Probe(data);
         if (data.Length == 0) return "(Empty asset)";
         var lines = new StringBuilder();
-        if (page == 0 && Path.EndsWith(".roff", StringComparison.OrdinalIgnoreCase))
+        if (page == 0 && Path.EndsWith(".rof", StringComparison.OrdinalIgnoreCase))
         {
             try
             {
