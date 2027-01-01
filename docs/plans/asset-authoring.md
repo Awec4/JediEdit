@@ -1011,7 +1011,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-60 | Done | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | Done | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | Done | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
-| ASSET-63 | In progress | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
+| ASSET-63 | Done | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | In progress | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Ready | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
@@ -1023,7 +1023,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Ready | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
-| ASSET-75 | Blocked | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
+| ASSET-75 | Ready | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
@@ -1344,16 +1344,16 @@ MapListTests checked both navigation targets, source offsets and insertion, remo
 
 ### ASSET-63 Bot declarations
 
-BotTests checked both paths and clean browsing. Archive and loose navigation and duplicate diagnostics still need a combined test.
+BotTests checked both paths and clean browsing. The loose and archived tests select both declarations, verify duplicate names and unresolved personalities, then edit one color-coded name without altering comments or unknown keys. MB2-only fields are scoped by profile.
 
 Use anonymous FA blocks for `botfiles/bots.txt` and `scripts/*.bot`. Sampled
 keys are `name`, `model`, `color1`, `color2`, `saber1`, `saber2` and
 `personality`, plus `siegeclass` and `siegeteam` in MB2. Register .bot and
 give `bots.txt` a form by exact path. Other .txt files must stay formless.
 
-- [ ] Resolve `model`, both sabers and the .jkb personality through the profile.
+- [x] Resolve `model`, both sabers and the .jkb personality through the profile.
   Accept a model with or without a skin, a leading slash in the path and `none`.
-- [ ] Test two bots with one name, a missing personality, a color code in a name,
+- [x] Test two bots with one name, a missing personality, a color code in a name,
   comments, an unknown key and clean browsing of both file types.
 
 ### ASSET-69 Script compilation
@@ -1401,3 +1401,7 @@ Stage a compatible cinematic and verify cancellation, undo and archive reopen.
 ### ASSET-73 Map build staging
 
 Run a configured local map build and stage a verified fresh BSP.
+
+### ASSET-75 Bot personality navigation
+
+Open the winning personality from a bot and return to the same declaration.

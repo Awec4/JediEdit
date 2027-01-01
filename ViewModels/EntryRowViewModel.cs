@@ -42,7 +42,7 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     /// <summary>Tab id: the extension, or the file name for structured .dat
     /// files, whose templates and columns differ per file.</summary>
-    public string FileTypeId => KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
+    public string FileTypeId => KnownFormats.IsBot(Entry.File.EntryPath) ? ".bot" : KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
         ? Entry.File.FileName.ToLowerInvariant()
         : Extension;
 

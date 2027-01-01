@@ -8,8 +8,8 @@ name | — | string | All | — | — | — | — | — | —
 model | — | string | All | — | — | — | — | — | —
 color1 | — | string | All | — | — | — | — | — | —
 color2 | — | string | All | — | — | — | — | — | —
-saber1 | — | string | All | — | — | — | — | — | —
-saber2 | — | string | All | — | — | — | — | — | —
+saber1 | — | fileRef | All | — | — | — | — | — | —
+saber2 | — | fileRef | All | — | — | — | — | — | —
 personality | — | string | All | — | — | — | — | — | —
-siegeclass | — | string | All | — | — | — | — | — | —
-siegeteam | — | string | All | — | — | — | — | — | —
+siegeclass | — | string | mb2 | — | — | — | — | — | —
+siegeteam | — | string | mb2 | — | — | — | — | — | —

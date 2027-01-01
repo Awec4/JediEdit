@@ -5,8 +5,52 @@ using Xunit;
 
 namespace JediEdit.Tests;
 
-public sealed class BotTests
+public sealed class BotTests : TempFolderTests
 {
+    [Theory]
+    [InlineData(true, "scripts/test.bot")]
+    [InlineData(false, "scripts/test.bot")]
+    [InlineData(true, "botfiles/bots.txt")]
+    [InlineData(false, "botfiles/bots.txt")]
+    public async Task BotDiagnosticsAndEditFollowTheSelectedDeclaration(bool archive, string path)
+    {
+        const string source = "{\r\nname \"^1Ace\"\r\nmodel hero/red\r\nsaber1 blade\r\nsaber2 none\r\npersonality /botfiles/ace.jkb\r\n}\n" +
+            "{\nname \"^1Ace\"\nmodel hero\npersonality missing.jkb\nunknown abc // keep\n}\n";
+        string loose = Path.Combine(_dir, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(loose)!);
+        Directory.CreateDirectory(Path.Combine(_dir, "botfiles"));
+        File.WriteAllText(loose, source);
+        string personality = Path.Combine(_dir, "botfiles/ace.jkb");
+        File.WriteAllText(personality, "GeneralBotInfo\n{\n}\n");
+        var vm = TestApp.CreateViewModel();
+        var profile = vm.Open(archive ? [] : [loose, personality]);
+        if (archive)
+        {
+            string pk3 = Path.Combine(_dir, "bots.pk3");
+            using (var zip = System.IO.Compression.ZipFile.Open(pk3, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, loose, path);
+                System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, personality, "botfiles/ace.jkb");
+            }
+            new Services.FileService().LoadPk3(profile, pk3);
+        }
+        profile.Assets.Add(AssetKind.PlayerModel, "hero");
+        profile.Assets.Add(AssetKind.Saber, "blade");
+        vm.RebuildRows();
+        var rows = vm.Rows.Where(r => r.FileTypeId == ".bot").OrderBy(r => r.Entry.BlockIndex).ToArray();
+        Assert.Equal(2, rows.Length);
+        await vm.TrySelectRowAsync(rows[0]);
+        Assert.Contains(vm.DiagnosticIssues, d => d.Code == "bot-duplicate");
+        Assert.DoesNotContain(vm.DiagnosticIssues, d => d.Code == "bot-missing");
+        Assert.Null(profile.BotPersonality("/wrong/ace.jkb"));
+        await vm.TrySelectRowAsync(rows[1]);
+        Assert.Contains(vm.DiagnosticIssues, d => d.Code == "bot-missing" && d.Key == "personality");
+        Assert.Equal(source, vm.Editor.Text);
+        vm.Form!.Field("name").Value = "^2New";
+        vm.Form.Commit();
+        Assert.Equal(source.Replace("^1Ace\"\nmodel hero\n", "^2New\"\nmodel hero\n"), vm.Editor.Text);
+    }
+
     [Theory]
     [InlineData("scripts/team.bot")]
     [InlineData("botfiles/bots.txt")]

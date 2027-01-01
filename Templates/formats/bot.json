@@ -23,23 +23,25 @@
     },
     {
       "Field": "color1",
-      "Label": "Color1",
+      "Label": "Color 1",
       "Type": "string"
     },
     {
       "Field": "color2",
-      "Label": "Color2",
+      "Label": "Color 2",
       "Type": "string"
     },
     {
       "Field": "saber1",
-      "Label": "Saber1",
-      "Type": "string"
+      "Label": "Saber 1",
+      "Type": "fileRef",
+      "RefKind": "saber"
     },
     {
       "Field": "saber2",
-      "Label": "Saber2",
-      "Type": "string"
+      "Label": "Saber 2",
+      "Type": "fileRef",
+      "RefKind": "saber"
     },
     {
       "Field": "personality",
@@ -48,13 +50,19 @@
     },
     {
       "Field": "siegeclass",
-      "Label": "Siegeclass",
-      "Type": "string"
+      "Label": "Siege class",
+      "Type": "string",
+      "Games": [
+        "mb2"
+      ]
     },
     {
       "Field": "siegeteam",
-      "Label": "Siegeteam",
-      "Type": "string"
+      "Label": "Siege team",
+      "Type": "string",
+      "Games": [
+        "mb2"
+      ]
     }
   ],
   "Sections": [
@@ -92,5 +100,6 @@
   "FileNames": [
     "bots.txt",
     "*.bot"
-  ]
+  ],
+  "PartialFields": true
 }

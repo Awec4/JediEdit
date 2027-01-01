@@ -316,13 +316,24 @@ public sealed class GameProfile
     {
         value = value.Replace('\\', '/').TrimStart('/');
         if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) return true;
-        if (field == "personality")
-            return Files.Any(f => f.Extension == ".jkb" &&
-                (f.NormalizedPath.Equals(value, StringComparison.OrdinalIgnoreCase) ||
-                 f.LoosePath != null && f.FileName.Equals(EntryPaths.FileName(value), StringComparison.OrdinalIgnoreCase)));
-        bool model = field == "model";
-        return Assets.GetNames(model ? AssetKind.PlayerModel : AssetKind.Saber)
-            .Contains(model ? value.Split('/')[0] : value, StringComparer.OrdinalIgnoreCase);
+        if (field == "personality") return BotPersonality(value) != null;
+        if (field == "model")
+        {
+            string[] parts = value.Split('/');
+            return parts.Length <= 2 && parts.All(p => p.Length > 0 && p is not "." and not "..") &&
+                Assets.GetNames(AssetKind.PlayerModel).Contains(parts[0], StringComparer.OrdinalIgnoreCase);
+        }
+        return Assets.GetNames(AssetKind.Saber).Contains(value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal GameFile? BotPersonality(string value)
+    {
+        string? path = AssetIndex.GamePath(value.Replace('\\', '/').TrimStart('/'));
+        if (path == null || !path.EndsWith(".jkb", StringComparison.OrdinalIgnoreCase)) return null;
+        var winner = DuplicateResolver.Winner(Files.Where(f => f.Extension == ".jkb" &&
+            (path.Equals(f.NormalizedPath, StringComparison.OrdinalIgnoreCase) ||
+             f.LoosePath != null && f.LoosePath.Replace('\\', '/').EndsWith("/" + path, StringComparison.OrdinalIgnoreCase))));
+        return winner is { IsUnavailable: false } ? winner : null;
     }
 
     internal GameFile? ArenaMap(string? name)
