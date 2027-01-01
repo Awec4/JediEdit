@@ -320,7 +320,7 @@ GLA again. Missing or unusable clip data leaves raw playback available.
 
 To edit `animation.cfg`, select a named clip in **Raw**. The number beside
 each name distinguishes repeated entries. Enter start frame, frame count,
-loop frames and frames per second, then choose **Apply range**. A negative
+loop frames and frames per second, then choose **Apply value**. A negative
 rate plays backward. The editor checks the frame range against a single
 readable GLA header in the same folder. If it cannot determine the bounds,
 it reports that after applying the edit. Preview skips out-of-range clips.
@@ -2434,3 +2434,11 @@ Balance**.
 - Map linkage is shown as **Used by maps** in the form, and compiled maps
   (`.bsp`) can be browsed as read-only rows, but there is no
   "show only classes used on this map" filter yet.
+
+## Asset format tools
+
+- In Raw, choose a source field and apply its value to change one saber authorization, sound setting, map name or supported animation event. Unrecognized layouts remain in the source. Bot forms use botfiles/bots.txt and scripts/*.bot.
+- In the animation tools, choose a secondary clip, pin it, then select another clip and compare. The largest sampled difference uses joint positions. Select an MD3 tag in the model tree to read its origin and axes for each frame.
+- In the asset inspector, enter crop X, Y, width, height, output width, output height and opacity percentage as seven space-separated integers. Preview uses nearest-neighbor sampling. Close to discard or stage the preview, then use Assets to undo or save a copy.
+- The first hex page shows available IBI, font and ROFF details. Cinematic warnings distinguish unknown playback support from malformed headers.
+- Local settings support an absolute MapBuildTool path for .map recipe previews and an absolute IcarusCompiler path with an IcarusArguments array. Each argument is separate. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.

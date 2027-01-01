@@ -31,6 +31,9 @@ public sealed partial class ModelPreviewViewModel
         }
     }
 
+    public bool IsTagSelected => SelectedNode?.Kind == ModelPart.Tag;
+    public string TagDetails => SelectedNode is { Kind: ModelPart.Tag } node ? Preview?.TagFrames(node.Name) ?? "" : "";
+
     public ModelNode? SelectedNode
     {
         get => _selectedNode;
@@ -39,6 +42,8 @@ public sealed partial class ModelPreviewViewModel
             Atlas = null;
             _pickedItem = null;
             this.RaiseAndSetIfChanged(ref _selectedNode, value);
+            this.RaisePropertyChanged(nameof(IsTagSelected));
+            this.RaisePropertyChanged(nameof(TagDetails));
             this.RaisePropertyChanged(nameof(SurfaceDetails));
             this.RaisePropertyChanged(nameof(Weights));
             this.RaisePropertyChanged(nameof(HeatBone));

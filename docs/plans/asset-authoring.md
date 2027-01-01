@@ -1008,23 +1008,23 @@ formats and give other grammars their own views over preserved source.
 | ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
-| ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
-| ASSET-61 | In progress | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
-| ASSET-62 | In progress | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
+| ASSET-60 | Done | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
+| ASSET-61 | Done | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
+| ASSET-62 | Done | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
 | ASSET-63 | In progress | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | In progress | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
-| ASSET-68 | In progress | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
+| ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | In progress | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
-| ASSET-70 | In progress | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
+| ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Blocked | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
-| ASSET-76 | Ready | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
+| ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Blocked | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Blocked | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
 | ASSET-79 | Blocked | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
@@ -1032,8 +1032,12 @@ formats and give other grammars their own views over preserved source.
 
 ### ASSET-76 MD3 tag inspection
 
+Tag details resolve by name in each frame, including missing frames. The model tree selection leaves surface visibility unchanged.
+
 Extend the model tree's tag marker with per-frame axes and origin values.
 Keep this inspection independent of surface visibility.
+
+PreviewMotionTests verified both frame origins and X axes and a missing tag in the model preview.
 
 ### ASSET-45 SWGL player definitions
 
@@ -1089,7 +1093,6 @@ and bounds from a sibling GLA header.
 
 No-go for automation. No converter on PATH. An OJP example bundle contains an unversioned carcass.exe without adjacent license information, a .car with scale 0.64 and a humanoid XSI. No executable was run. Confirm provenance, version, license and command line before testing conversion.
 
-
 #### Two-bone reference
 
 Use a right-handed Z-up fixture, scale 1, no axis remap, one triangle,
@@ -1124,8 +1127,7 @@ Recovery tests cover missing quotes across CR, LF and CRLF and escaped continuat
 
 ### ASSET-53 Image editing
 
-Inspector edits use integer crop and output dimensions with percentage opacity. Staging uses the existing asset history. Manual keyboard and large-image checks remain.
-
+Inspector edits use integer crop and output dimensions with percentage opacity. Staging uses the existing asset history. AssetAuthoringTests checked preview, transparent pixels, staged reopen and undo. Manual keyboard and saved archive checks remain.
 
 Start from the inspector's decoded PNG. Preview crop, resize and alpha
 adjustments inside the decoder limits. Test transparent pixels, cancel,
@@ -1133,8 +1135,7 @@ staging, undo and reopening the output.
 
 ### ASSET-54 Font atlas inspection
 
-Checked codemp qcommon/qfiles.h and rd-common/tr_font.cpp. The 7180-byte layout uses 256 glyphs, five shorts and tail padding. Inspector checks direct image atlases and Latin-1 slots. Shader indirection and other loaders remain unverified.
-
+Checked codemp qcommon/qfiles.h and rd-common/tr_font.cpp. The 7180-byte layout uses 256 glyphs, five shorts and tail padding. Inspector checks direct image atlases and Latin-1 slots. FontAtlasTests checked truncation, missing atlas, oversized glyph and absent localized slot. Shader indirection and other loaders remain unverified.
 
 Start read-only with one verified .fontdat layout and a synthetic atlas.
 Use bounded table reads and the existing asset resolver. Check metric bounds,
@@ -1143,8 +1144,7 @@ target loader and mark unverified layouts unsupported.
 
 ### ASSET-55 Cinematic compatibility
 
-OpenJK codemp client/cl_cin.cpp checks RoQ marker 0x1084 and limits chunk payloads to 65536. Profile playback and installed codec inventory remain unverified.
-
+OpenJK codemp client/cl_cin.cpp checks RoQ marker 0x1084 and limits chunk payloads to 65536. CinematicTests checked recognized, truncated, malformed and unknown headers. Profile playback and installed codec inventory remain unverified.
 
 | Profile | Container and codec evidence | Limits |
 | --- | --- | --- |
@@ -1159,8 +1159,7 @@ header, a truncated stream and an unknown codec. Keep export available.
 
 ### ASSET-56 Local build recipes
 
-Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. The SHA-256 revision covers the current map only. Dependency expansion and execution remain separate.
-
+Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. The SHA-256 revision covers the current map only. MapBuildTests rejected changed input, missing output and unexpected paths. Dependency expansion and execution remain separate.
 
 For a single BSP, preview the configured tool, snapshot of relative inputs,
 revisions, expected output and destination. Keep tool paths in local settings.
@@ -1172,11 +1171,12 @@ Execution and publication belong to ASSET-73. Share manifest rules with MAP-06.
 
 OpenJK RoffSystem.h and RoffSystem.cpp use XYZ deltas, pitch/yaw/roll degrees and milliseconds per record. Support is limited to world-space, note-free v2 records. Inspector reports duration. No camera timeline UI.
 
-
 Use a synthetic two-key path with translation and rotation. Record the axis,
 angle and time conversion in the reader and writer. Reopen a fresh output,
 compare both endpoints and duration, and reject a truncated record or
 non-finite transform without touching the source.
+
+RoffTests reopened a two-step output, compared both transforms and duration and rejected truncation and NaN.
 
 ### Format evidence
 
@@ -1213,7 +1213,6 @@ trim each line and skip blank lines.
 
 ModelDataTests passed all four cases including reversed discovery and invalid wildcard placement.
 
-
 [TemplateService](../../Services/TemplateService.cs) accepts exact names and patterns. Allow one `*` at the start or end of the basename, such as
 `*_def.cfg` or `holster_*.cfg`. Order matches by exact name, then longest
 literal pattern, then generic extension. Reject other wildcard positions when
@@ -1239,8 +1238,7 @@ Two sampled blocks also use `quatOffset` with four values. Name grid rows by
 
 ### ASSET-60 Saber authorization
 
-Added range edits and missing-name hints. Synthetic coverage includes repeated groups and incomplete input.
-
+Edit a name or number by position. Missing saber names appear in the field list.
 
 This is a positional format, so the FA template system does not fit. Each
 group has a header, `all_sabers` or `sabers_<skin>`, followed by three pairs
@@ -1248,50 +1246,49 @@ of a saber name and a number on separate lines. `none` is a valid name. 179 of
 the 180 files read follow this shape. The meaning of the three pairs and the
 number is unconfirmed, so label them by position and do not enforce a range.
 
-- [ ] Edit one name or number by line range, following the ASSET-49 approach.
+- [x] Edit one name or number by line range, following the ASSET-49 approach.
   Resolve names against the profile's sabers and list missing ones.
-- [ ] Test two groups, a repeated header, a file without a final newline and an
+- [x] Test two groups, a repeated header, a file without a final newline and an
   incomplete group, which must stay editable only in Raw. Limit this to MB2.
+
+SourceFieldTests changed a name and a number without disturbing mixed line endings. PositionalTests covered repeated headers and incomplete groups.
 
 ### ASSET-61 Sound configuration
 
 OpenJK cg_players.c uses sound/chars and detects lowercase f, otherwise defaulting to male. Offer edits for sampled lowercase m/f pairs only, including MB2 and SWGL variants. Other layouts remain in Raw.
 
-
-Match only `sounds.cfg`. In the [recount](#format-evidence), 1,410 of 1,421
+In the [recount](#format-evidence), 1,410 of 1,421
 files had a sound folder on the first line and a gender letter on the second.
 The game supplies the voice slot names. AUDIO-10 owns slots and fallback.
 
-Keep `sounds_default.cfg` and `sounds_<skin>.cfg` in Raw until
-[ASSET-80](#asset-80-filename-patterns) lands. The MB2 and SWGL clients name
-both variants. Handle them separately using `sounds_*.cfg` after ASSET-80.
+The JA editor matches sounds.cfg. MB2 and SWGL also accept variants with the sounds_ prefix.
 
-- [ ] Edit the folder or the gender by line range. Check that the folder exists
+- [x] Edit the folder or the gender by line range. Check that the folder exists
   under `sound/chars/` in the profile and report a missing one.
-- [ ] Confirm the folder root and accepted gender values before enforcing them.
-- [ ] Test both lines, a missing gender, an extra line, which stays in Raw, and
+- [x] Confirm the folder root and accepted gender values before enforcing them.
+- [x] Test both lines, a missing gender, an extra line, which stays in Raw, and
   mixed line endings. Verify the untouched line byte for byte.
+
+SoundLineTests checked independent edits and profile-specific variants. PositionalTests checked missing folders, missing gender and extra lines.
 
 ### ASSET-50 Clip comparison
 
-Use the secondary selector to pin a reference and compare another clip. Sampling is capped at 257 normalized times. Reordered hierarchy fixtures remain.
-
+Use the secondary selector to pin a reference and compare another clip. Sampling is capped at 257 normalized times. GlaReaderTests checked identical clips and equal names with different motion. Reordered hierarchy fixtures remain.
 
 Select two named clips from [AnimationClip](../../Services/Preview/AnimationClip.cs)
 in the model preview, from one GLA or two. Show start, count, rate, duration
 and loop side by side. Then compare joint names and parents.
 
-- [ ] For matching skeletons, sample both clips at the same normalized times
+- [x] For matching skeletons, sample both clips at the same normalized times
   and report the largest joint displacement with its joint and frame.
-- [ ] For different skeletons, list missing and reparented joints and withhold
+- [x] For different skeletons, list missing and reparented joints and withhold
   pose differences. Equal clip names never count as equal motion.
 - [ ] Test the same clip twice, equal names with different motion, different
   rates, a reverse clip, a one-frame clip and reordered joints. Write no files.
 
 ### ASSET-64 Animation events
 
-Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. Clip length checks currently run in preview for effects only.
-
+Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. PositionalTests reopened an effect on a reverse clip and checked an out-of-range offset. Clip length checks run in preview for effects only.
 
 Share parsing with [AnimationEvents](../../Services/Preview/AnimationEvents.cs),
 which reads only `AEV_EFFECT` today. Records are a clip name, an event type, a
@@ -1300,10 +1297,10 @@ blocks. Samples use `AEV_SOUNDCHAN`, `AEV_SOUND`, `AEV_FOOTSTEP`, `AEV_EFFECT`,
 `AEV_AMBIENT` and `AEV_FIRE`, with varying operand counts. Some files start
 with `include` and another model folder.
 
-- [ ] Edit the frame offset and known operands of one record by token range, as
+- [x] Edit the frame offset and known operands of one record by token range, as
   ASSET-49 does. Start with sound, footstep and effect records. Show other
   records without editing them.
-- [ ] Match `animevents.cfg` in every profile and `animevents_<skin>.cfg` only
+- [x] Match `animevents.cfg` in every profile and `animevents_<skin>.cfg` only
   in MB2. Show an `include` and keep its target unchanged.
 - [ ] Test a reverse clip, an offset beyond the clip, two events on one frame,
   an unknown type, extra operands and a no-op edit. Compare the reopened effect
@@ -1333,21 +1330,21 @@ could then have no effect.
 
 Raw supports edits and line labels show resolution and repeats. BSP and arena buttons open the winning rows. Raw diagnostics use source offsets.
 
-
 MB2 reads `ext_data/mb2/maps.info`. The sample is a plain list with one map
 basename per line, 316 names without repeats. Register .info for this exact
 path in [KnownFormats](../../Models/Game/KnownFormats.cs) and use Raw with
 line diagnostics. No brace parser is needed.
 
-- [ ] Link each line to its winning BSP and .arena declaration using the
+- [x] Link each line to its winning BSP and .arena declaration using the
   ASSET-47 lookup. Report missing maps and repeated names by line.
-- [ ] Add, remove and move one line. Verify all other lines, the line ending
+- [x] Add, remove and move one line. Verify all other lines, the line ending
   style and the final line byte for byte. Test a blank line and another .info file.
+
+MapListTests checked both navigation targets, source offsets and insertion, removal and movement around a blank line. PositionalTests checked unrelated paths.
 
 ### ASSET-63 Bot declarations
 
-Added anonymous declarations with profile reference checks. Verify archive and loose navigation and duplicate diagnostics together.
-
+BotTests checked both paths and clean browsing. Archive and loose navigation and duplicate diagnostics still need a combined test.
 
 Use anonymous FA blocks for `botfiles/bots.txt` and `scripts/*.bot`. Sampled
 keys are `name`, `model`, `color1`, `color2`, `saber1`, `saber2` and
@@ -1361,16 +1358,15 @@ give `bots.txt` a form by exact path. Other .txt files must stay formless.
 
 ### ASSET-69 Script compilation
 
-Raw compilation uses local IcarusCompiler and IcarusArguments with {input} and {output} placeholders. Line-number messages link to Raw. Synthetic tests exercise cancellation and timeout. Real tool evidence remains.
-
+Raw compilation uses local IcarusCompiler and IcarusArguments with {input} and {output} placeholders. Line-number messages link to Raw. CompilerTests checked line numbers, cancellation, timeout, stale revisions, nonzero exits and missing or truncated output. Real tool evidence remains.
 
 Keep the compiler path and arguments in local settings. Never read them from a
 profile or an archive. Copy the current script text to a private temporary
 folder, run without a shell and bound the run time and captured output.
 
-- [ ] Accept output only after exit code 0, a fresh .ibi and a valid header
+- [x] Accept output only after exit code 0, a fresh .ibi and a valid header
   (see ASSET-70). Recheck the script revision and discard stale results.
-- [ ] Link messages with a line number to Raw. Show others as plain text.
+- [x] Link messages with a line number to Raw. Show others as plain text.
 - [ ] Test with a fake compiler. Cover a nonzero exit, a timeout, cancellation,
   missing and truncated output and an edit during the run. Record a run with a
   real compiler separately. ASSET-78 owns staging.
@@ -1379,16 +1375,17 @@ folder, run without a shell and bound the run time and captured output.
 
 Inspector validates version 1.57, reports numeric IDs, offsets and member previews. Command names remain unverified.
 
-
 All 2,935 files read use version 1.57. 2,933 start with `IBI` and a zero byte
 and split exactly into little-endian records. The header is four bytes and a
 32-bit float. Each block has a 32-bit ID, a 32-bit member count and one flag
 byte. Each member has a 32-bit ID, a 32-bit size and that many bytes. The other
 two files have a space instead of the zero byte and fail this layout.
 
-- [ ] Read blocks as a list with offsets, IDs and bounded values. Cap file size,
+- [x] Read blocks as a list with offsets, IDs and bounded values. Cap file size,
   block count and member count, and check every size before allocating.
-- [ ] Name a block only after confirming its ID. Show the rest as numbers and
+- [x] Name a block only after confirming its ID. Show the rest as numbers and
   mark camera, actor, sound and effect commands as not simulated.
-- [ ] Test a valid file, another version, a truncated member, an oversized
+- [x] Test a valid file, another version, a truncated member, an oversized
   length, a negative count and the malformed header. Never execute a record.
+
+IbiTests checked the supported version, malformed header, alternate version, negative counts, truncation and oversized members.

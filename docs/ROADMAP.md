@@ -13,8 +13,8 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 50 Ready tasks are listed here. Their prerequisites are satisfied.
-No task is currently marked In progress.
+All 35 Ready tasks are listed here. Their prerequisites are satisfied.
+See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
@@ -76,22 +76,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | --- | --- | --- |
 | [ASSET-45](plans/asset-authoring.md#asset-45-swgl-player-definitions) | M | Edit SWGL player definitions. |
 | [ASSET-59](plans/asset-authoring.md#asset-59-holster-configuration) | M | Edit MB2 holster offsets. |
-| [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Edit saber names and values in MB2 saberauth.cfg. |
-| [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | S | Edit the sound folder and gender in sounds.cfg. |
-| [ASSET-62](plans/asset-authoring.md#asset-62-map-information) | M | Edit the MB2 maps.info list and link each map. |
-| [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) | M | Edit bot declarations and resolve model and personality names. |
-| [ASSET-50](plans/asset-authoring.md#asset-50-clip-comparison) | M | Compare two clips by frame, timing and skeleton. |
-| [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) | M | Edit sound, footstep and effect records in animation event files. |
-| [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
-| [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) | M | Run a user-selected ICARUS compiler on a temporary snapshot. |
-| [ASSET-70](plans/asset-authoring.md#asset-70-compiled-script-inspection) | M | Inspect supported .ibi records with bounded reads. |
-| [ASSET-53](plans/asset-authoring.md#asset-53-image-editing) | M | Stage PNG crop, resize and alpha adjustments. |
-| [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) | M | Check font metrics against a texture atlas. |
-| [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) | S | Check cinematic headers against profile evidence. |
-| [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) | M | Preview a map build recipe and reject stale output. |
-| [ASSET-68](plans/asset-authoring.md#asset-68-camera-motion-interchange) | M | Round-trip a ROFF camera path with verified axes and timing. |
-| [ASSET-76](plans/asset-authoring.md#asset-76-md3-tag-inspection) | S | Check MD3 attachment axes and origins across frames. |
-
 ### Map files
 
 | Task | Size | Outcome |
@@ -184,6 +168,18 @@ The editor and the linked map workflow can proceed without these choices.
   the recorded outcome before starting an integration.
 
 ## Not ready yet
+
+### In progress
+
+- [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) Edit bot declarations and resolve model and personality names.
+- [ASSET-50](plans/asset-authoring.md#asset-50-clip-comparison) Compare two clips by frame, timing and skeleton.
+- [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) Edit sound, footstep and effect records in animation event files.
+- [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) Test a skeletal build toolchain on a two-bone fixture.
+- [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) Run a user-selected ICARUS compiler on a temporary snapshot.
+- [ASSET-53](plans/asset-authoring.md#asset-53-image-editing) Stage PNG crop, resize and alpha adjustments.
+- [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) Check font metrics against a texture atlas.
+- [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) Check cinematic headers against profile evidence.
+- [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) Preview a map build recipe and reject stale output.
 
 ### Blocked
 

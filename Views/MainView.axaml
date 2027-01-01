@@ -199,6 +199,10 @@
                         </TreeView.ItemTemplate>
                       </TreeView>
                       <TextBlock Text="{Binding ModelPreview.SelectedNode.Details}" TextWrapping="Wrap" />
+                      <ScrollViewer MaxHeight="150" IsVisible="{Binding ModelPreview.IsTagSelected}" Focusable="True"
+                                    AutomationProperties.Name="MD3 attachment transforms by frame">
+                        <SelectableTextBlock Text="{Binding ModelPreview.TagDetails}" TextWrapping="Wrap" />
+                      </ScrollViewer>
                       <TextBlock Text="Ctrl+click a triangle to pick its surface." />
                       <WrapPanel>
                         <Button Content="Toggle" Command="{Binding ModelPreview.ToggleSurface}" Margin="0,0,5,4" />
