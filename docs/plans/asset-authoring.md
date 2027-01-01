@@ -1004,7 +1004,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Done | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
-| ASSET-54 | In progress | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
+| ASSET-54 | Done | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
@@ -1135,7 +1135,7 @@ staging, undo and reopening the output.
 
 ### ASSET-54 Font atlas inspection
 
-Checked codemp qcommon/qfiles.h and rd-common/tr_font.cpp. The 7180-byte layout uses 256 glyphs, five shorts and tail padding. Inspector checks direct image atlases and Latin-1 slots. FontAtlasTests checked truncation, missing atlas, oversized glyph and absent localized slot. Shader indirection and other loaders remain unverified.
+Checked codemp qcommon/qfiles.h and rd-common/tr_font.cpp. The 7180-byte layout uses 256 glyphs, five shorts and tail padding. Inspector checks direct image atlases and Latin-1 slots. FontAtlasTests checked truncation, missing atlas, oversized glyph and absent localized slot. The synthetic 16 by 8 atlas fixture exercises direct and single-stage clampmap lookup, fractional bounds and non-finite coordinates. Animated and multi-stage layouts stay unsupported.
 
 Start read-only with one verified .fontdat layout and a synthetic atlas.
 Use bounded table reads and the existing asset resolver. Check metric bounds,
