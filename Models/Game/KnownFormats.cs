@@ -39,7 +39,7 @@ public static class KnownFormats
     public static readonly string[] TextExtensions =
     [
         ".mbch", ".mbtc", ".npc", ".veh", ".sab", ".jkb", ".scl", ".team", ".siege",
-        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".arena", ".cfg", ".txt"
+        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".arena", ".icarus", ".cfg", ".txt"
     ];
 
     public static bool IsTextFormat(string entryName)
@@ -58,7 +58,7 @@ public static class KnownFormats
     }
 
     /// <summary>Extensions that never expose a structured form in the editor.</summary>
-    public static readonly string[] FormlessExtensions = [".txt", ".dat", ".bsp"];
+    public static readonly string[] FormlessExtensions = [".txt", ".icarus", ".dat", ".bsp"];
 
     /// <summary>Structured file names that opt back into forms and raw editing
     /// even though their extension is formless/read-only by default.</summary>

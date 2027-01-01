@@ -43,7 +43,8 @@ public sealed record DiagnosticIssue(
     FaKeyValueToken? Token = null,
     bool LastValueWins = false,
     IReadOnlyCollection<string>? SharedLineKeys = null,
-    GameEntry? Related = null);
+    GameEntry? Related = null,
+    int? SourceOffset = null);
 
 /// <summary>
 /// Detects broken files (M9): unknown/misspelled keys, duplicated keys, duplicate

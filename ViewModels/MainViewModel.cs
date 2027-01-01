@@ -292,9 +292,12 @@ public sealed partial class MainViewModel : ViewModelBase
         var template = _templateService.FindForFile(row.Entry.File.EntryPath);
         if (template == null)
         {
+            var file = row.Entry.File;
             // A placeholder without a template still shows its load failure (AUD-07).
             DiagnosticIssues = row.Entry.File.IsUnavailable
-                ? [FileService.UnavailableIssue(row.Entry.File)] : [];
+                ? [FileService.UnavailableIssue(file)]
+                : (file.Extension == ".icarus" || file.TreatAsIcarus) && file.IsTextContent
+                    ? IcarusDiagnostics.Scan(file.CurrentText) : [];
             FileDiagnostics.Rebuild();
             RefreshProfileDiagnosticIssues();
             return;
@@ -514,8 +517,24 @@ public sealed partial class MainViewModel : ViewModelBase
                KnownFormats.AllowsRawEditing(row.Entry.File.EntryPath);
     }
 
+    public bool CanChooseIcarus => _selectedRow?.Extension == ".txt" && IsRawEditable;
+
+    public bool TreatAsIcarus
+    {
+        get => CanChooseIcarus && _selectedRow!.Entry.File.TreatAsIcarus;
+        set
+        {
+            if (!CanChooseIcarus || value == TreatAsIcarus) return;
+            _selectedRow!.Entry.File.TreatAsIcarus = value;
+            this.RaisePropertyChanged(nameof(TreatAsIcarus));
+            RefreshDiagnostics();
+        }
+    }
+
     private void RaiseEditorState()
     {
+        this.RaisePropertyChanged(nameof(CanChooseIcarus));
+        this.RaisePropertyChanged(nameof(TreatAsIcarus));
         this.RaisePropertyChanged(nameof(EditorEmptyHint));
         this.RaisePropertyChanged(nameof(ShowEditorEmptyHint));
         this.RaisePropertyChanged(nameof(RawEditorEmptyHint));

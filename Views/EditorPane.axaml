@@ -21,6 +21,8 @@
         </Grid>
         <TextBlock Text="{Binding RangeError}" TextWrapping="Wrap" />
       </StackPanel>
+      <CheckBox Content="Treat this text file as ICARUS" IsVisible="{Binding CanChooseIcarus}"
+                IsChecked="{Binding TreatAsIcarus, Mode=TwoWay}" />
       <TextBlock Text="Raw text" FontSize="12" FontWeight="SemiBold"
                Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,6" />
     </StackPanel>

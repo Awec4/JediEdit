@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 49 Ready tasks are listed here. Their prerequisites are satisfied.
+All 50 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -84,7 +84,8 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) | M | Edit verified animevents*.cfg frame records. |
 | [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) | S | Edit animsounds.cfg sound references. |
 | [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
-| [ASSET-52](plans/asset-authoring.md#asset-52-script-source) | M | Edit ICARUS source with location diagnostics. |
+| [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) | M | Run a user-selected ICARUS compiler on a temporary snapshot. |
+| [ASSET-70](plans/asset-authoring.md#asset-70-compiled-script-inspection) | M | Inspect supported .ibi records with bounded reads. |
 | [ASSET-53](plans/asset-authoring.md#asset-53-image-editing) | M | Stage PNG crop, resize and alpha adjustments. |
 | [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) | M | Check font metrics against a texture atlas. |
 | [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) | S | Check cinematic headers against profile evidence. |
@@ -200,7 +201,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-66–67, ASSET-69–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-66–67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.

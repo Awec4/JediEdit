@@ -2422,3 +2422,5 @@ In MB2 profiles, modeldata.cfg exposes recognized breath and impact fields. Soun
 For animation.cfg, select a named clip in Raw, enter start, count, loop frames and frames per second, then choose Apply range. Negative rates play backward. Preview checks the range against the skeleton.
 
 Each .arena declaration has a grid row. The Arena section links to the winning loaded BSP. Diagnostics report missing maps and repeated names in the same file.
+
+Open .icarus sources in Raw. For a .txt script, check Treat this text file as ICARUS for the loaded file. Click a delimiter diagnostic to jump to its line and column. The editor never executes scripts.

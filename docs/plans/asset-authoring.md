@@ -1002,7 +1002,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
 | ASSET-50 | Ready | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | Ready | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
-| ASSET-52 | Ready | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
+| ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
@@ -1017,8 +1017,8 @@ formats and give other grammars their own views over preserved source.
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
-| ASSET-69 | Blocked | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
-| ASSET-70 | Blocked | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
+| ASSET-69 | Ready | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
+| ASSET-70 | Ready | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Blocked | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
@@ -1089,6 +1089,7 @@ For .txt restrict script diagnostics to files explicitly opened as ICARUS.
 Use the Raw editor with location diagnostics for unbalanced delimiters. Keep
 quoted strings and unknown opcodes intact. Check a malformed script, a plain
 text file, a one-token edit and reopening a new archive. No script execution.
+Verified locally. IcarusTests checks opt-in, diagnostic jumps, unbalanced source and a one-token PK3 edit with escaped quotes and unknown commands.
 
 ### ASSET-53 Image editing
 
@@ -1156,3 +1157,11 @@ Edit maps.info lists. Link repeated names by occurrence, preserve ordering and r
 ### ASSET-63 Bot declarations
 
 Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing.
+
+### ASSET-69 Script compilation
+
+Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output.
+
+### ASSET-70 Compiled script inspection
+
+Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution.

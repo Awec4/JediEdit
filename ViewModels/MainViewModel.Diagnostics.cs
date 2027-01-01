@@ -475,6 +475,7 @@ public sealed partial class MainViewModel
     /// as a file size limit.</summary>
     private int? ResolveDiagnosticRawOffset(GameFile file, FormatTemplate? template, DiagnosticIssue issue)
     {
+        if (issue.SourceOffset is int offset) return offset;
         var document = file.Document;
         if (issue.Token != null)
         {

@@ -104,6 +104,7 @@ public sealed partial class GameFile
     public string Extension => _extension ??= System.IO.Path.GetExtension(FileName).ToLowerInvariant();
 
     /// <summary>True for files of named materials: .shader and its Rend2 replacement .mtr.</summary>
+    internal bool TreatAsIcarus { get; set; }
     public bool IsMaterialFile => Extension is ".shader" or ".mtr";
 
     public string FileName => _fileName ??= EntryPaths.FileName(EntryPath);
