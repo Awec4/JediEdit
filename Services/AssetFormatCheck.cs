@@ -18,6 +18,7 @@ internal static class AssetFormatCheck
     {
         ".tga" => 18,
         ".png" => 26,
+        ".roq" or ".bik" => 16,
         ".jpg" => 3,
         ".jpeg" or ".bmp" or ".pcx" => 0,
         ".wav" => WaveHeader,
@@ -46,6 +47,7 @@ internal static class AssetFormatCheck
         {
             ".tga" => Tga(data),
             ".png" => Png(data),
+            ".roq" or ".bik" => Cinematic(data),
             ".jpeg" => "OpenJK registers .jpg for JPEG images. The .jpeg extension has no loader.",
             ".jpg" => data.StartsWith(jpeg) ? null :
                 "OpenJK expects JPEG data. The JPEG signature is missing or incomplete.",
@@ -54,6 +56,17 @@ internal static class AssetFormatCheck
             ".mp3" => Mp3(data, IsMusic(path)),
             _ => null
         };
+    }
+
+    private static string Cinematic(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 16) return "Truncated cinematic header.";
+        if (ReadUInt16LittleEndian(data) != 0x1084)
+            return "Unknown cinematic codec. Profile compatibility is unverified.";
+        int size = data[10] | data[11] << 8 | data[12] << 16;
+        if (size > 65536 || ReadUInt16LittleEndian(data[8..]) == 0x1084)
+            return "Malformed RoQ chunk header.";
+        return "RoQ header recognized. Profile playback is unverified.";
     }
 
     private static bool IsMusic(string path) =>

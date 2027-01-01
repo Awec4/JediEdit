@@ -1005,7 +1005,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | In progress | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
-| ASSET-55 | Ready | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
+| ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
 | ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
@@ -1142,6 +1142,15 @@ missing texture, absent localized glyph and truncated table. Record the
 target loader and mark unverified layouts unsupported.
 
 ### ASSET-55 Cinematic compatibility
+
+OpenJK codemp client/cl_cin.cpp checks RoQ marker 0x1084 and limits chunk payloads to 65536. Profile playback and installed codec inventory remain unverified.
+
+
+| Profile | Container and codec evidence | Limits |
+| --- | --- | --- |
+| JA | RoQ reference decoder, shipped client unverified | Reference chunk maximum 64 KiB |
+| MB2 | Unknown client codec support | Unknown |
+| SWGL | Unknown client codec support | Unknown |
 
 Build a per-profile evidence table for container, codec and known limits.
 Use [AssetFormatCheck](../../Services/AssetFormatCheck.cs) for a bounded probe.
