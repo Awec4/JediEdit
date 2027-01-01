@@ -60,6 +60,17 @@ public sealed class GlaReaderTests : TempFolderTests
     }
 
     [Fact]
+    public void EqualNamesDoNotHideMotion()
+    {
+        var rig = GlaReader.Read(ModelFixtures.Gla((Quaternion.Identity, Vector3.UnitX),
+            (Quaternion.Identity, 3 * Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var first = new ClipComparison(rig, new("walk", 0, 1, 0, 10));
+        var second = new ClipComparison(rig, new("walk", 0, 2, 0, -20));
+        Assert.Contains("distance 0 ", first.Compare(first));
+        Assert.Contains("distance 2 ", first.Compare(second));
+    }
+
+    [Fact]
     public void InterpolatesAboutBindJointAndSkinsWeightedPositionsAndNormals()
     {
         var data = Fixture();

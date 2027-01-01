@@ -1000,7 +1000,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
-| ASSET-50 | Ready | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
+| ASSET-50 | In progress | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | Ready | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
@@ -1233,6 +1233,9 @@ both variants. Handle them separately using `sounds_*.cfg` after ASSET-80.
   mixed line endings. Verify the untouched line byte for byte.
 
 ### ASSET-50 Clip comparison
+
+Use the secondary selector to pin a reference and compare another clip. Sampling is capped at 257 normalized times. Reordered hierarchy fixtures remain.
+
 
 Select two named clips from [AnimationClip](../../Services/Preview/AnimationClip.cs)
 in the model preview, from one GLA or two. Show start, count, rate, duration

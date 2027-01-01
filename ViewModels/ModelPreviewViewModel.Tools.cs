@@ -268,6 +268,29 @@ public sealed partial class ModelPreviewViewModel
 
     public sealed record SplitPose(int Bone, AnimationClip Clip);
     private SplitPose? _split;
+    private ClipComparison? _referenceClip;
+    private string _comparisonText = "";
+    public string ComparisonText
+    {
+        get => _comparisonText;
+        private set => this.RaiseAndSetIfChanged(ref _comparisonText, value);
+    }
+
+    private ClipComparison? CurrentComparison() => Preview?.Glm is { } glm &&
+        Preview.Clips.FirstOrDefault(c => c.Name == SecondaryClip) is { } clip ? new(glm.Skeleton, clip) : null;
+
+    public void PinClip()
+    {
+        _referenceClip = CurrentComparison();
+        ComparisonText = _referenceClip?.ToString() ?? "Select a secondary animation.";
+    }
+
+    public void CompareClip()
+    {
+        ComparisonText = _referenceClip is { } first && CurrentComparison() is { } second
+            ? $"{first}\n{second}\n{first.Compare(second)}" : "Pin a clip and select an animation.";
+    }
+
     private string _secondaryClip = "";
     public SplitPose? Split { get => _split; private set => this.RaiseAndSetIfChanged(ref _split, value); }
     public string[] ClipNames => Preview?.Clips.Select(c => c.Name).ToArray() ?? [];
