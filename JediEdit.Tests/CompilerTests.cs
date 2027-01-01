@@ -20,6 +20,33 @@ public sealed class CompilerTests
         Assert.Equal(new[] { "one argument", "{input}", "{output}" }, saved.IcarusArguments);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \r\n ")]
+    public void ClearedArgumentsRestoreTheDefault(string text)
+    {
+        var vm = new ViewModels.SettingsDialogViewModel(new AppSettings(), [], null) { CompilerArguments = text };
+        Assert.Equal(new[] { "{input}" }, vm.BuildSettings().IcarusArguments);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public void SavedEmptyArgumentsLoadTheDefault(string json)
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>($$"""{"IcarusArguments":{{json}}}""");
+        Assert.Equal(new[] { "{input}" }, settings!.IcarusArguments);
+    }
+
+    [Fact]
+    public async Task MissingOutputWithoutInputArgumentNamesTheSetting()
+    {
+        var settings = new AppSettings { IcarusCompiler = Path.GetFullPath("fake"), IcarusArguments = ["-v"] };
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => IcarusCompiler.CompileAsync(settings, [1],
+            TestContext.Current.CancellationToken, (_, _) => Task.FromResult((0, "log"))));
+        Assert.Contains("Add {input}", error.Message);
+    }
+
     [Fact]
     public void CompilerLocationsRespectMixedLineEndings()
     {

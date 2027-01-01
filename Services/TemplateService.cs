@@ -869,7 +869,7 @@ public sealed class TemplateService
         string ext = EntryPaths.Extension(entryPath);
         string fileName = EntryPaths.FileName(entryPath);
         FormatTemplate? fallback = null;
-        int longest = -1;
+        string? pattern = null;
         const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
         foreach (var template in _templates)
         {
@@ -889,14 +889,23 @@ public sealed class TemplateService
             {
                 int star = name.IndexOf('*');
                 if (name.Equals(fileName, comparison)) return template;
-                if (star < 0 || name.Length <= longest || fileName.Length < name.Length - 1 ||
+                if (star < 0 || fileName.Length < name.Length - 1 ||
                     !fileName.StartsWith(name[..star], comparison) ||
-                    !fileName.EndsWith(name[(star + 1)..], comparison)) continue;
-                longest = name.Length;
+                    !fileName.EndsWith(name[(star + 1)..], comparison) ||
+                    pattern != null && ComparePatterns(name, template, pattern, fallback!) >= 0) continue;
+                pattern = name;
                 fallback = template;
             }
         }
         return fallback;
+    }
+
+    // Longer patterns sort first. Ties use the pattern, then the format ID, never the discovery order.
+    private static int ComparePatterns(string name, FormatTemplate template, string other, FormatTemplate otherTemplate)
+    {
+        int order = other.Length.CompareTo(name.Length);
+        if (order == 0) order = StringComparer.OrdinalIgnoreCase.Compare(name, other);
+        return order != 0 ? order : StringComparer.OrdinalIgnoreCase.Compare(template.Format, otherTemplate.Format);
     }
 
     public EnumData? ResolveEnum(string? enumRef) => _enums.GetEnum(enumRef);

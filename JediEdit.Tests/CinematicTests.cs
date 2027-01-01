@@ -153,6 +153,19 @@ public sealed class CinematicTests : TempFolderTests
     }
 
     [Fact]
+    public void TruncatedFirstChunkIsNotReportedAsComplete()
+    {
+        byte[] data = [0x84, 0x10, 255, 255, 255, 255, 30, 0, 1, 16, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        int size = AssetFormatCheck.HeaderSize("a.roq");
+        string? Read(byte[] bytes) =>
+            AssetFormatCheck.Read("a.roq", new MemoryStream(bytes), new byte[AssetFormatCheck.Limit], size);
+        Assert.Contains("Truncated first", Read(data[..20]));
+        Assert.Contains("Compatibility unknown", Read(data));
+        Assert.Contains("not checked for truncation", AssetFormatCheck.Check("a.roq", data[..20]));
+        Assert.Contains("Compatibility unknown", AssetFormatCheck.Check("a.roq", data));
+    }
+
+    [Fact]
     public void DistinguishUnknownFromMalformedAndRecognized()
     {
         byte[] header = [0x84, 0x10, 255, 255, 255, 255, 30, 0, 1, 16, 8, 0, 0, 0, 0, 0];

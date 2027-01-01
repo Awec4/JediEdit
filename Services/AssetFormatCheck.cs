@@ -36,10 +36,10 @@ internal static class AssetFormatCheck
               !buffer[36..40].SequenceEqual("data"u8))) ||
             (count == Id3Header && buffer.StartsWith("ID3"u8)))
             count += input.ReadAtLeast(buffer[count..Limit], Limit - count, throwOnEndOfStream: false);
-        return Check(path, buffer[..count]);
+        return Check(path, buffer[..count], input.CanSeek ? input.Length : null);
     }
 
-    internal static string? Check(string path, ReadOnlySpan<byte> data)
+    internal static string? Check(string path, ReadOnlySpan<byte> data, long? length = null)
     {
         ReadOnlySpan<byte> jpeg = [0xff, 0xd8, 0xff];
         if (data.Length > Limit) data = data[..Limit];
@@ -47,7 +47,7 @@ internal static class AssetFormatCheck
         {
             ".tga" => Tga(data),
             ".png" => Png(data),
-            ".roq" or ".bik" => ProbeMovie(path, data, null, null).Message,
+            ".roq" or ".bik" => ProbeMovie(path, data, length, null).Message,
             ".jpeg" => "OpenJK registers .jpg for JPEG images. The .jpeg extension has no loader.",
             ".jpg" => data.StartsWith(jpeg) ? null :
                 "OpenJK expects JPEG data. The JPEG signature is missing or incomplete.",
@@ -71,6 +71,9 @@ internal static class AssetFormatCheck
         if (size > 65536 || chunk == 0x1084 || chunk == 0x1001 && size != 8)
             return (false, "Malformed RoQ chunk header.");
         if (length < 16L + size) return (false, "Truncated first RoQ chunk.");
+        // The data may be only a prefix, so a short buffer alone does not prove truncation.
+        if (length == null && data.Length < 16L + size)
+            return (false, "RoQ header recognized. The first chunk was not checked for truncation.");
         string target = game?.DisplayName() ?? "unknown profile";
         bool observed = game != null && path.EndsWith(".roq", StringComparison.OrdinalIgnoreCase) &&
             ReadUInt32LittleEndian(data[2..]) == uint.MaxValue && ReadUInt16LittleEndian(data[6..]) == 30 &&
