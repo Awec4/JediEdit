@@ -1006,7 +1006,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-53 | In progress | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | In progress | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
 | ASSET-55 | In progress | S | ASSET-02 | Inventory cinematic codecs by profile and check bounded headers before offering replacement. |
-| ASSET-56 | Ready | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
+| ASSET-56 | In progress | M | ASSET-02 | Preview an explicit local build recipe for one compiled map. Record inputs, revisions and expected output. Reject stale results and preserve unknown binaries. |
 | ASSET-59 | Ready | M | ASSET-46, ASSET-80 | Edit MB2 holster.cfg and holster_<skin>.cfg blocks. Change one attachment offset and verify comments and unknown slots on reopen. |
 | ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | In progress | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
@@ -1158,6 +1158,9 @@ Distinguish unknown compatibility from a malformed header. Test a recognized
 header, a truncated stream and an unknown codec. Keep export available.
 
 ### ASSET-56 Local build recipes
+
+Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. The SHA-256 revision covers the current map only. Dependency expansion and execution remain separate.
+
 
 For a single BSP, preview the configured tool, snapshot of relative inputs,
 revisions, expected output and destination. Keep tool paths in local settings.
