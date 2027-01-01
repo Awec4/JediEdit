@@ -9,7 +9,7 @@ namespace JediEdit.Services;
 
 internal sealed record BaselineChange(string Kind, string Path, string Role);
 internal sealed record PercentileDelta(string Format, string Role, string Metric, string Scope, int? Level,
-    string Unit, long P90, long P95, long Threshold);
+    string Unit, decimal P90, decimal P95, decimal Threshold);
 internal sealed record BaselineComparison(IReadOnlyList<BaselineChange> Changes, IReadOnlyList<PercentileDelta> Deltas);
 
 internal sealed record StatisticsBaseline(int Version, string Name, string Game, string Release,
@@ -66,7 +66,7 @@ internal sealed record StatisticsBaseline(int Version, string Name, string Game,
                 rows.Add(new("change", "", null, change.Path, null, change.Role, true, Result: change.Kind));
             foreach (var d in comparison.Deltas)
             {
-                void Delta(string label, long value) => rows.Add(new("delta", "", null, null, null, d.Role,
+                void Delta(string label, decimal value) => rows.Add(new("delta", "", null, null, null, d.Role,
                     Complete, d.Metric, d.Unit, d.Scope, d.Level, value, Name: d.Format, Result: label));
                 Delta("P90 delta", d.P90);
                 Delta("P95 delta", d.P95);
@@ -126,7 +126,7 @@ internal sealed record StatisticsBaseline(int Version, string Name, string Game,
         {
             var peers = measurements[(row.Name!, row.Role.ToUpperInvariant(), row.Metric, row.Scope, row.Level)];
             var values = peers.Select(r => r.Value is decimal value && value >= 0 && value <= long.MaxValue &&
-                    decimal.Truncate(value) == value ? (long)value : throw new InvalidDataException("Invalid peer value."))
+                    (r.Unit == "Seconds" || decimal.Truncate(value) == value) ? value : throw new InvalidDataException("Invalid peer value."))
                 .Order().ToArray();
             if (values.Length == 0 || AssetStatistics.Summarize(values, Options.Percentile) != row.Summary)
                 throw new InvalidDataException("Baseline percentiles do not match peer measurements.");
@@ -160,6 +160,7 @@ internal sealed record StatisticsBaseline(int Version, string Name, string Game,
             {
                 "size" or "compressedSize" or "memberSize" or "packageSize" => "Bytes",
                 "vertices" => "Vertices", "triangles" => "Triangles", "frames" => "Frames", "bones" => "Bones",
+                "duration" => "Seconds", "channels" => "Channels", "sampleRate" => "Hertz",
                 "width" or "height" or "pixels" => "Pixels", "vertexSavings" or "triangleSavings" => "Percent",
                 _ => throw new InvalidDataException("Unknown baseline metric.")
             };

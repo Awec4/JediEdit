@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using JediEdit.Models.Game;
+using JediEdit.Services.Audio;
 using JediEdit.Services.Preview;
 
 namespace JediEdit.Services;
@@ -116,8 +117,8 @@ internal sealed class StatisticsInventory
 }
 
 internal enum MeasurementScope { File, Level, Surface, Package }
-internal enum MeasurementUnit { Bytes, Vertices, Triangles, Pixels, Bones, Frames }
-internal sealed record AssetMetric(string Name, MeasurementUnit Unit, long Value,
+internal enum MeasurementUnit { Bytes, Vertices, Triangles, Pixels, Bones, Frames, Seconds, Channels, Hertz }
+internal sealed record AssetMetric(string Name, MeasurementUnit Unit, decimal Value,
     MeasurementScope Scope = MeasurementScope.File, int? Level = null);
 internal sealed record SurfaceCounts(int Level, int Index, string Name, int Vertices, int Triangles);
 internal sealed record LevelSavings(int Level, decimal? VerticesPercent, decimal? TrianglesPercent);
@@ -178,6 +179,15 @@ internal static partial class AssetStatistics
                     metrics.Add(new("width", MeasurementUnit.Pixels, width));
                     metrics.Add(new("height", MeasurementUnit.Pixels, height));
                     metrics.Add(new("pixels", MeasurementUnit.Pixels, (long)width * height));
+                    break;
+                case ".wav" or ".mp3":
+                    var sound = file.Read(token);
+                    var (rate, channels) = SoundSamples.ReadFormat(sound);
+                    metrics.Add(new("channels", MeasurementUnit.Channels, channels));
+                    metrics.Add(new("sampleRate", MeasurementUnit.Hertz, rate));
+                    long frames = SoundMeasurement.Read(sound, token).Frames;
+                    if (frames == 0) throw new InvalidDataException("Duration unavailable. This sound has no decodable audio.");
+                    metrics.Add(new("duration", MeasurementUnit.Seconds, Math.Round((decimal)frames / rate, 6)));
                     break;
                 case ".md3":
                     var md3 = Md3Reader.Read(file.Read(token), token, maxPoses: 1);

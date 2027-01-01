@@ -598,6 +598,8 @@ peer counts and issues for each metric.
 
 For **Detail**, enter `highest` (the default), `all` or a level starting at
 zero. File bytes, level geometry and individual surfaces have separate rows.
+WAV and MP3 files report their duration in seconds, channels and sample rate in Hz. The duration counts
+decoded audio, so a false length in the file does not matter.
 Enter a relative `.skin` game path to include package totals for models.
 The scan looks up dependencies in the loaded profile. Each package counts
 its model, skin and unique resolved textures once. Missing references make

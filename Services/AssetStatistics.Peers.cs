@@ -7,7 +7,7 @@ namespace JediEdit.Services;
 
 internal enum ComparisonResult { Inconclusive, WithinGuideline, AboveGuideline }
 
-internal sealed record PeerSummary(int Count, decimal Median, long P90, long P95, long Maximum, long Threshold);
+internal sealed record PeerSummary(int Count, decimal Median, decimal P90, decimal P95, decimal Maximum, decimal Threshold);
 internal sealed record MetricComparison(AssetMetric Metric, PeerSummary? Summary, ComparisonResult Result);
 internal sealed record PeerComparison(AssetMeasurements Candidate, IReadOnlyList<MetricComparison> Metrics,
     IReadOnlyList<string> CoverageIssues, int Percentile, int Minimum)
@@ -23,11 +23,11 @@ internal static partial class AssetStatistics
     private readonly record struct Group(string Format, string Role, string Name, MeasurementUnit Unit,
         MeasurementScope Scope, int? Level);
 
-    internal static PeerSummary Summarize(long[] sorted, int percentile)
+    internal static PeerSummary Summarize(decimal[] sorted, int percentile)
     {
         int n = sorted.Length;
-        long Rank(int p) => sorted[(int)Math.Ceiling(n * (decimal)p / 100) - 1];
-        decimal median = ((decimal)sorted[(n - 1) / 2] + sorted[n / 2]) / 2;
+        decimal Rank(int p) => sorted[(int)Math.Ceiling(n * (decimal)p / 100) - 1];
+        decimal median = (sorted[(n - 1) / 2] + sorted[n / 2]) / 2;
         return new(n, median, Rank(90), Rank(95), sorted[^1], Rank(percentile));
     }
 

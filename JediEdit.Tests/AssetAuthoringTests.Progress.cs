@@ -29,6 +29,41 @@ public sealed partial class AssetAuthoringTests
     }
 
     [Fact]
+    public void SoundStatisticsReportDurationAndFormat()
+    {
+        byte[] wav = SoundSamplesTests.Wav(22_050, 1, 16, SoundSamplesTests.Pcm16(new short[3]));
+        byte[] overlong = [.. wav];
+        overlong.AsSpan(40, 4).Fill(0x7f);
+        string source = Pack("sounds.pk3", ("a.wav", wav), ("b.mp3", SoundSamplesTests.VariableMp3), ("c.wav", wav[..30]),
+            ("d.wav", SoundSamplesTests.Wav(8_000, 1, 16, [])), ("e.mp3", new byte[500]), ("f.wav", overlong));
+        byte[] before = File.ReadAllBytes(source);
+        var selection = new StatisticsInventory(_profile, Token).Select();
+        var reports = selection.Files.ToDictionary(f => f.Member.GamePath, f => AssetStatistics.Measure(f, Token));
+        decimal[] Sound(string name) => reports[name].Metrics.Where(m => m.Unit != MeasurementUnit.Bytes).Select(m => m.Value).ToArray();
+        Assert.Equal([1m, 22_050m, 0.000136m], Sound("a.wav"));
+        Assert.Equal([2m, 44_100m, 0.25m], Sound("b.mp3"));
+        Assert.Equal([1m, 22_050m, 0.000136m], Sound("f.wav"));
+        Assert.Equal([MeasurementUnit.Channels, MeasurementUnit.Hertz, MeasurementUnit.Seconds],
+            reports["b.mp3"].Metrics.TakeLast(3).Select(m => m.Unit));
+        // Files without audio keep their size and never get a made-up duration.
+        Assert.Empty(Sound("c.wav"));
+        Assert.Empty(Sound("e.mp3"));
+        foreach (string name in new[] { "c.wav", "d.wav", "e.mp3" })
+        {
+            Assert.NotEmpty(reports[name].Issues);
+            Assert.DoesNotContain(reports[name].Metrics, m => m.Name == "duration");
+            Assert.Equal(reports[name].File.Member.Size, reports[name].Metrics[0].Value);
+        }
+
+        var valid = selection with { Files = selection.Files.Where(f => f.Member.GamePath is "a.wav" or "b.mp3").ToArray() };
+        var run = AssetStatistics.Run(_profile, valid, "sounds", [], new("", 95, 1), Token);
+        string path = Path.Combine(_dir, "sounds.json");
+        StatisticsBaseline.Create("Sounds", GameKind.JA, "1", run).Save(path);
+        Assert.Contains(StatisticsBaseline.Load(path).Rows, r => r is { Kind: "population", Metric: "duration", Summary.Median: 0.25m });
+        Assert.Equal(before, File.ReadAllBytes(source));
+    }
+
+    [Fact]
     public void RanksEachLevelAndComparesToHighestDetailOnly()
     {
         var levels = AssetStatistics.Measure(new(Loose("a.glm", ModelFixtures.TwoLevels()), true), Token);

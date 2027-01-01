@@ -30,7 +30,7 @@ public sealed class StatisticsResult : ViewModelBase
     public string Path => Row.Path ?? (Row.Name == null ? "Scan" : Row.Name + " peers");
     public string Origin { get; }
     public string Metric => $"{Row.Scope} {Row.Level} {Row.Metric} {Row.Unit}";
-    public string Value => Row.Value?.ToString("N2", CultureInfo.InvariantCulture) ?? "";
+    public string Value => Row.Value?.ToString(Row.Unit == "Seconds" ? "N3" : "N2", CultureInfo.InvariantCulture) ?? "";
     public string Details => Row.Issue ?? (Row.Summary is { } s
         ? FormattableString.Invariant($"{s.Count} peers · P{Row.Percentile} {s.Threshold} · median {s.Median} · max {s.Maximum}") +
           (s.Count < Row.Minimum ? " · insufficient peers" : "") : Row.Path == null ? "" : Row.Name ?? "");

@@ -72,6 +72,7 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
+| [ASSET-17](plans/asset-authoring.md#asset-17-asset-statistics) | S | Verify asset statistics across the app, CLI and MCP. |
 | [ASSET-80](plans/asset-authoring.md#asset-80-filename-patterns) | S | Match templates by filename prefix or suffix. Enables the SWGL player and MB2 holster forms. |
 | [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Edit saber names and values in MB2 saberauth.cfg. |
 | [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | S | Edit the sound folder and gender in sounds.cfg. |
@@ -105,7 +106,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [AUDIO-05](plans/audio-support.md#audio-05-numbered-variants) | M | Group, audition and check numbered sound variants. |
 | [AUDIO-01](plans/audio-support.md#audio-01-waveform-and-levels) | M | Show the waveform, format and levels of a sound. |
 | [AUDIO-03](plans/audio-support.md#audio-03-sound-conversion) | M | Convert WAV and MP3 for a destination preset. |
-| [ASSET-26](plans/asset-authoring.md#asset-26-audio-measurements) | M | Measure the duration and format of sounds in asset statistics. |
 | [AUDIO-16](plans/audio-support.md#audio-16-animation-sounds) | M | Play mapped animation sounds once per forward crossing. |
 | [MV-38](plans/model-viewer-enhancements.md#mv-38-effect-sounds) | M | Play effect sounds on request with the preview. |
 | [AUDIO-20](plans/audio-support.md#audio-20-sound-bundle) | M | Export selected sounds with the definitions that use them. |
@@ -187,7 +187,6 @@ The editor and the linked map workflow can proceed without these choices.
 
 ### Blocked
 
-- [ASSET-17](plans/asset-authoring.md#asset-17-asset-statistics) needs the audio measurements of ASSET-26.
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
 - [AUDIO-07–13, AUDIO-15, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.

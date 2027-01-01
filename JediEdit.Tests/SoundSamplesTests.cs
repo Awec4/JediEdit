@@ -9,7 +9,7 @@ public sealed class SoundSamplesTests
 
     // 11,025 stereo frames encoded for this test with LAME at a variable bitrate. The left channel
     // holds a tone with noise in its second half and the right one is silent. RMS before encoding 0.1979.
-    private static readonly byte[] VariableMp3 = Convert.FromBase64String(
+    internal static readonly byte[] VariableMp3 = Convert.FromBase64String(
         "//uQRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAALAAAN2wA7Ozs7Ozs7OztGRkZGRkZGRkZOTk5OTk5OTk5ZWV" +
         "lZWVlZWVliYmJiYmJiYmKMjIyMjIyMjIyioqKioqKioqK7u7u7u7u7u7vR0dHR0dHR0dHq6urq6urq6ur///////////8AAAAoTEFNRTMuMTAw" +
         "BKUAAAAAAAAAADUgJAQvTQABuAAADdt4lr0OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
@@ -56,7 +56,7 @@ public sealed class SoundSamplesTests
         "==");
 
     /// <summary>A WAV file with the given sample data. <paramref name="extra"/> goes before the data chunk.</summary>
-    private static byte[] Wav(int rate, int channels, int bits, byte[] data, int tag = 1, byte[]? extra = null)
+    internal static byte[] Wav(int rate, int channels, int bits, byte[] data, int tag = 1, byte[]? extra = null)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -77,7 +77,7 @@ public sealed class SoundSamplesTests
         return stream.ToArray();
     }
 
-    private static byte[] Pcm16(params short[] samples)
+    internal static byte[] Pcm16(params short[] samples)
     {
         var data = new byte[samples.Length * 2];
         for (int i = 0; i < samples.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(i * 2), samples[i]);

@@ -562,13 +562,13 @@ saving. All rows below are required for ASSET-17, including the extensions.
 | ASSET-23 | Done | M | ASSET-21 | Page through reports over MCP. |
 | ASSET-24 | Done | M | ASSET-21 | Inspect and export results in the app. |
 | ASSET-25 | Done | S | ASSET-19 | Measure images and GLA animations. |
-| ASSET-26 | Ready | M | ASSET-19, AUDIO-14 | Measure WAV and MP3 audio. |
+| ASSET-26 | Done | M | ASSET-19, AUDIO-14 | Measure WAV and MP3 audio. |
 | ASSET-27 | Done | S | ASSET-19 | Rank surfaces and compare detail levels. |
 | ASSET-28 | Done | M | ASSET-19 | Measure model packages and missing dependencies. |
 | ASSET-29 | Done | M | ASSET-21 | Save named baselines and compare releases. |
 | ASSET-30 | Done | S | ASSET-22, ASSET-29 | Check submissions in CI. |
 | ASSET-31 | Done | M | ASSET-22, ASSET-23, ASSET-24, ASSET-29 | Share baseline workflows across interfaces. |
-| ASSET-17 | Blocked | S | ASSET-25, ASSET-26, ASSET-27, ASSET-28, ASSET-30, ASSET-31 | Verify the complete feature across interfaces. |
+| ASSET-17 | Ready | S | ASSET-25, ASSET-26, ASSET-27, ASSET-28, ASSET-30, ASSET-31 | Verify the complete feature across interfaces. |
 
 ASSET-18 and ASSET-19 share one file with
 a stable source identity, virtual path, optional archive member index,
@@ -700,11 +700,15 @@ retain their file and compressed sizes.
 
 ##### ASSET-26 Audio measurements
 
-- [ ] **ASSET-26** Read duration in seconds, channels and sample rate in Hz
+- [x] **ASSET-26** Read duration in seconds, channels and sample rate in Hz
   without playback via AUDIO-14. Reuse [format checks](../../Services/AssetFormatCheck.cs)
   where applicable. Test mono PCM WAV and variable-rate stereo MP3 against
   known sample counts within one audio frame. Mark indeterminate durations
   unavailable. Verify truncated headers and bounded reads.
+
+**Evidence.** `AssetAuthoringTests.SoundStatisticsReportDurationAndFormat` checks exact sample counts of a mono WAV
+and a variable-rate stereo MP3, files without a usable header or audio, and a baseline with fractional seconds.
+Durations count decoded samples, so a truncated file reports what can still be heard.
 
 ##### ASSET-27 Surface rankings
 

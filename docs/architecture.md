@@ -413,7 +413,7 @@ finding changes in a separate review category.
 paths. `AssetStatistics.Measure` retains known sizes even when geometry cannot
 be read. It reads each GLM level independently and counts MD3 topology once.
 It ranks surfaces per level, computes reductions against level zero, decodes
-image dimensions and validates GLA playback. Package measurement resolves
+image dimensions, counts the decoded samples of sounds and validates GLA playback. Package measurement resolves
 visible skin mappings and material passes and deduplicates winning files by
 physical identity. Peer summaries exclude all candidates and group valid values
 by format, role, unit, scope and level. Partial package totals cannot set
