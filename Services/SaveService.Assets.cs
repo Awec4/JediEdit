@@ -18,7 +18,7 @@ internal abstract record MemoryReplacement(byte[] Bytes)
     : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
 internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) : MemoryReplacement(Bytes);
 internal sealed record PngReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
-internal sealed record BuildReplacement(byte[] Bytes, string Label) : MemoryReplacement(Bytes);
+internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes);
 internal sealed record BspReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
@@ -283,6 +283,12 @@ public sealed partial class SaveService
                 WriteEntry(output, addition.Destination!, addition.Member.Index is int i ? archive.Entries[i] : null,
                     addition.Payload, true);
             }
+        }
+        foreach (var change in changes)
+        {
+            if (change.Destination != null && change.Payload is BuildReplacement { Input: { } input } build &&
+                !expected.Any(m => m.Name.Replace('\\', '/').Equals(input, StringComparison.OrdinalIgnoreCase) && m.Sha256 == build.Revision))
+                throw new InvalidDataException($"Rebuild {change.Destination}. The source {input} changed.");
         }
         if (verify) VerifyModelArchive(temp, expected, token, Report);
 

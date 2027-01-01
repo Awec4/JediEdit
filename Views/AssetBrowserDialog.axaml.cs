@@ -255,6 +255,12 @@ public sealed partial class AssetBrowserDialog : Window
             await RunAsync("Converting video...", token => Browser.TranscodeAsync(input, token));
     }
 
+    private async void OnStageNavigation(object? sender, RoutedEventArgs e)
+    {
+        if (await PickAsync("Choose navigation output for the selected BSP") is { } path)
+            await RunAsync("Checking navigation...", token => Browser.StageNavigationAsync(path, token));
+    }
+
     private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
         await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
 
