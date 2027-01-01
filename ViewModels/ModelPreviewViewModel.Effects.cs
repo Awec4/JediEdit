@@ -135,7 +135,7 @@ public sealed partial class ModelPreviewViewModel
     private void RefreshEffects()
     {
         if (!Active || _profile == null) return;
-        Loading = CurrentScene is { } scene ? LoadMaterialsAsync(scene) : LoadAsync(preservePose: true);
+        Loading = CurrentScene != null ? LoadMaterialsAsync() : LoadAsync(preservePose: true);
     }
 
     private async Task<ModelPreviewScene> PrepareEffectsAsync(ModelPreviewScene scene, GameProfile profile,

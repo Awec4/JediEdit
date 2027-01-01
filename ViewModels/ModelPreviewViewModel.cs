@@ -51,7 +51,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             if (value == _target) return;
             this.RaiseAndSetIfChanged(ref _target, value);
             var scene = CurrentScene;
-            if (_pending != null || scene != null && Preview != null) Loading = LoadMaterialsAsync(scene);
+            if (_pending != null || scene != null && Preview != null) Loading = LoadMaterialsAsync();
         }
     }
 
@@ -335,7 +335,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         else Loading = LoadAsync();
     }
 
-    private async Task LoadMaterialsAsync(ModelPreviewScene? scene)
+    private async Task LoadMaterialsAsync()
     {
         // The displayed mesh is still the old one while a watched replacement is loading.
         if (_watch && _pending is { Watched: true } reload)
@@ -343,7 +343,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
             await LoadAsync(preservePose: true, watched: true, confirmed: reload.Confirmed);
             return;
         }
-        if (scene == null)
+        // Read after the check, because a reload that just ended has replaced the scene.
+        if (CurrentScene is not { } scene)
         {
             await LoadAsync(preservePose: true);
             return;

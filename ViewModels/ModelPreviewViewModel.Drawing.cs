@@ -122,18 +122,18 @@ public sealed partial class ModelPreviewViewModel
     {
         if (!CanApplyShader || SelectedNode is not { Kind: ModelPart.Surface } node || CurrentScene == null) return;
         _overrideIndices = _overrideIndices.Add(node.Index);
-        Loading = LoadMaterialsAsync(CurrentScene);
+        Loading = LoadMaterialsAsync();
     }
     public void ClearShader()
     {
         _overrideIndices = [];
-        if (CurrentScene is { } scene) Loading = LoadMaterialsAsync(scene);
+        if (CurrentScene != null) Loading = LoadMaterialsAsync();
     }
     public void ReloadTextures()
     {
-        if (Preview == null || _displayProfile == null || CurrentScene is not { } scene) return;
+        if (Preview == null || _displayProfile == null || CurrentScene == null) return;
         ModelMaterialResolver.Invalidate(Preview, _displayProfile.Textures);
-        Loading = LoadMaterialsAsync(scene);
+        Loading = LoadMaterialsAsync();
     }
 
     private Task<ModelPreviewScene> PrepareModelAsync(ModelPreviewScene scene, GameProfile profile,
