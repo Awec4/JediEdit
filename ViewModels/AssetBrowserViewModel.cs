@@ -743,7 +743,33 @@ public sealed partial class AssetBrowserViewModel(
             if (change == null) RevertRow(row);
             else Stage(row, change);
             expected = change;
-        }) { Sounds = Sounds };
+        }) { Sounds = Sounds, SoundCopies = SoundCopies(row) };
+    }
+
+    /// <summary>Every copy at the path of this row, each with its staged and its original bytes.</summary>
+    private SoundCopy[] SoundCopies(AssetRow row)
+    {
+        return _all.Where(r => r != row && !r.Deleted && !r.IsRoot &&
+                r.GamePath.Equals(row.GamePath, StringComparison.OrdinalIgnoreCase))
+            .Prepend(row).SelectMany(Copies).ToArray();
+
+        IEnumerable<SoundCopy> Copies(AssetRow r)
+        {
+            string role = r.Priority == "Only copy" ? "" : r.Priority;
+            if (r.Change?.Payload is not { } payload)
+            {
+                yield return Copy(r.Priority, null, false);
+                yield break;
+            }
+            // An added file replaces nothing.
+            bool hasOriginal = !r.IsNew || r.Change.DuplicatedFrom != null;
+            yield return Copy(role.Length == 0 ? "Staged" : role + ", staged", payload, r == row && hasOriginal && CanReplace);
+            if (hasOriginal) yield return Copy(role.Length == 0 ? "Original" : role + ", original", null, false);
+
+            SoundCopy Copy(string label, AssetReplacement? bytes, bool discardable) => new($"{label} · {r.Origin}",
+                bytes is FileReplacement file ? file.Path : r.Member.Source,
+                token => SaveService.ReadMember(r.Member, bytes, AssetResolver.MaxAssetBytes, token), discardable);
+        }
     }
 
     public async Task ReplaceAsync(string path, CancellationToken token)

@@ -306,6 +306,61 @@ public sealed partial class KeyboardAccessTests
     });
 
     [Fact]
+    public Task AssetInspector_ComparesStagedSoundByKeyboardAndDiscardsItWhilePlaying() => Run(async () =>
+    {
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        var browser = new AssetBrowserViewModel(null)
+        {
+            Sounds = new()
+            {
+                Volume = 1,
+                Output = () =>
+                {
+                    var output = new SoundPlayerTests.FakeOutput();
+                    lock (outputs) outputs.Add(output);
+                    return output;
+                }
+            }
+        };
+        await browser.BrowseAsync(PackAssets("a.pk3", ("sound/a.wav", SoundPlayerTests.Wav(2, 8192))), true, default);
+        browser.Selected = browser.Rows.Single();
+        string replacement = Path.Combine(_dir, "new.wav");
+        File.WriteAllBytes(replacement, SoundPlayerTests.Wav(1));
+        await browser.ReplaceAsync(replacement, default);
+        using var asset = browser.Inspect();
+        var dialog = new AssetInspectorDialog { DataContext = asset };
+        dialog.Show();
+        var play = dialog.FindControl<Button>("PlaySound")!;
+        var copies = dialog.FindControl<ListBox>("SoundCopies")!;
+        await Until(() => play.IsEffectivelyEnabled && copies.ItemCount == 2);
+        Assert.Equal(0, copies.SelectedIndex);
+        play.Focus();
+        Press(dialog, PhysicalKey.Enter);
+        await Until(() => outputs.Count == 1 && ((SoundComparisonViewModel)play.DataContext!).Player.Opening.IsCompleted);
+        Assert.Equal(0.5f, outputs[0].Pump(0.1)[0], 0.001f);
+
+        copies.ContainerFromIndex(0)!.Focus();
+        Press(dialog, PhysicalKey.ArrowDown);
+        Assert.Equal(1, copies.SelectedIndex);
+        await Until(() => dialog.FindControl<Slider>("SoundPosition")!.Maximum == 2);
+        Assert.Equal(0.25f, outputs[0].Pump(0.1)[0], 0.001f);
+        Press(dialog, PhysicalKey.ArrowUp);
+        await Until(() => dialog.FindControl<Slider>("SoundPosition")!.Maximum == 1);
+
+        PressButton(dialog, "Discard staged");
+        await Until(() => dialog.FindControl<Slider>("SoundPosition")!.Maximum == 2 && !copies.IsEffectivelyVisible);
+        Assert.Equal(0.25f, outputs[0].Pump(0.1)[0], 0.001f);
+        Assert.Equal("Stop", play.Content);
+        Assert.True(play.IsFocused);
+        Assert.Null(browser.Selected!.Change);
+        Assert.True(browser.CanUndoAsset);
+        Assert.Contains(asset.Length.ToString("N0"), dialog.FindControl<TextBlock>("Heading")!.Text);
+        Assert.Single(outputs);
+        dialog.Close();
+        await Until(() => outputs[0].Disposed);
+    });
+
+    [Fact]
     public Task AssetInspector_BrokenSoundKeepsHexAvailable() => Run(async () =>
     {
         var browser = new AssetBrowserViewModel(null);
@@ -315,8 +370,9 @@ public sealed partial class KeyboardAccessTests
         using var asset = browser.Inspect();
         var dialog = new AssetInspectorDialog { DataContext = asset };
         dialog.Show();
-        var status = dialog.FindControl<TextBlock>("Status")!;
-        await Until(() => status.Text?.Contains("cannot be decoded") == true || status.Text?.Contains("no decodable") == true);
+        await Until(() => dialog.FindControl<StackPanel>("Sound")!.DataContext is SoundComparisonViewModel sounds &&
+            sounds.Player.Message.Contains("Cannot play Only copy"));
+        Assert.False(dialog.FindControl<ListBox>("SoundCopies")!.IsEffectivelyVisible);
         Assert.False(dialog.FindControl<Button>("PlaySound")!.IsEnabled);
         PressButton(dialog, "Next");
         await Until(() => dialog.FindControl<TextBox>("PageNumber")!.Text == "2");

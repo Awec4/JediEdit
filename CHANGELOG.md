@@ -17,6 +17,8 @@ All notable changes to JediEdit are documented here.
   file wins or what gets saved.
 - **Inspect…** plays WAV and MP3 sounds with position and volume controls, using exactly the selected
   file, archive member or staged replacement.
+- **Inspect…** switches between winning, shadowed, staged and original copies of a sound while it plays, and can
+  discard the staged one.
 - **Play** beside sound fields plays the copy the game uses and names its source, without changing the field.
 - **Sound references…** in the Assets window lists where documents name a sound, the copy that
   plays, missing and ambiguous names, and sounds with no known use. **Go to use** opens the exact place.

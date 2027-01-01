@@ -14,12 +14,15 @@ namespace JediEdit.Services;
 
 internal sealed record InspectorImage(int Width, int Height, byte[] Pixels, bool Transparent);
 
+/// <summary>One copy of a sound that the inspector can play, with its role and source.</summary>
+internal sealed record SoundCopy(string Label, string Source, Func<CancellationToken, byte[]> Read, bool Discardable = false);
+
 public sealed class AssetInspector : IDisposable
 {
     public const int PageSize = 4096;
     private readonly int _textLimitMiB;
     private AssetEdit _asset;
-    private readonly AssetEdit? _openingChange;
+    private AssetEdit? _openingChange;
     private string? _openingText;
     private readonly AssetMember _member;
     private readonly GameKind? _game;
@@ -208,11 +211,21 @@ public sealed class AssetInspector : IDisposable
     public bool SupportsSound => System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".wav" or ".mp3";
     internal SoundOptions Sounds { get; init; } = new();
 
-    internal byte[] ReadSound(CancellationToken token)
+    /// <summary>The copies to choose from, with the inspected one first.</summary>
+    internal IReadOnlyList<SoundCopy> SoundCopies { get; init; } = [];
+
+    /// <summary>Drops the staged bytes and keeps a staged rename. The inspector then shows the original.</summary>
+    internal void DiscardReplacement()
     {
-        if (Length > AssetResolver.MaxAssetBytes)
-            throw new InvalidDataException("Sound exceeds the 64 MiB playback limit.");
-        return ReadAll(token);
+        if (_asset.Payload == null || !_editable) throw new InvalidOperationException("There is no staged replacement.");
+        AssetEdit? change = _asset with { Payload = null };
+        if (!change.IsNew && change.Destination == _member.GamePath) change = null;
+        _stage(change);
+        CloseInput();
+        _openingChange = change;
+        _openingText = null;
+        _asset = change ?? new AssetEdit(_member, _member.GamePath);
+        Hint = "";
     }
 
     private byte[] ReadAll(CancellationToken token)

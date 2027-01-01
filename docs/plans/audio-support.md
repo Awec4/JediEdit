@@ -175,7 +175,7 @@ Listening through the finished inspector is unverified.
 | --- | --- | --- | --- | --- |
 | AUDIO-01 | Blocked | M | AUDIO-14 | Show duration, encoding, sample rate, channels, bitrate where known, peak and RMS levels. Zoom and select a waveform range without an output device. Test known peaks, silence, selection boundaries and long clips with bounded memory. |
 | AUDIO-02 | Done | S | ASSET-11 | Add play and stop beside `soundRef` fields. Resolve the profile winner and show its source. Test a missing reference, keyboard use and switching fields without committing text or dirtying the form. |
-| AUDIO-04 | Ready | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
+| AUDIO-04 | Done | S | ASSET-11 | Switch between original and staged audio or winning and shadowed copies at the same elapsed time and volume. Label both sources. Test a shorter replacement, end of clip and discarding the staged version during playback. |
 | AUDIO-05 | Ready | M | ASSET-11 | Group numbered variants by directory, stem and suffix. Audition sequentially or randomly at a chosen interval. Compare levels and durations, flag gaps and identical recordings, and review batch renames. Test padded numbers, unrelated digits, collisions and seeded repeats. |
 | AUDIO-13 | Blocked | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
 | AUDIO-14 | Ready | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
@@ -196,8 +196,13 @@ the button too. Listening is unverified.
 
 ### AUDIO-04 Source comparison
 
-- [ ] Switch between two labeled sources at the same time and volume in the inspector.
-- [ ] Test a shorter replacement, the end of a clip and discarding the staged version while it plays.
+- [x] Switch between two labeled sources at the same time and volume in the inspector.
+- [x] Test a shorter replacement, the end of a clip and discarding the staged version while it plays.
+
+**Evidence.** `SoundPlayerTests` checks sample levels to prove that the time and volume survive a switch, and covers
+shorter, ended, broken and rapidly changed copies. `KeyboardAccessTests.AssetInspector_ComparesStagedSoundByKeyboardAndDiscardsItWhilePlaying`
+covers the list and discarding. Copies need the same path, so an MP3 does not compete with a WAV here.
+Listening is unverified.
 
 ### AUDIO-05 Numbered variants
 

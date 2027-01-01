@@ -27,6 +27,17 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
 
         internal bool Stopped { get { lock (_gate) return _stopped; } }
 
+        /// <summary>Goes on with another clip at the same time. No later callback touches the old one.</summary>
+        internal void Swap(SoundClip next)
+        {
+            lock (_gate)
+            {
+                next.Seek(frame);
+                clip = next;
+                _ended = false;
+            }
+        }
+
         internal void SetVolume(float value) { lock (_gate) volume = value; }
 
         internal void Seek(long target)
@@ -84,7 +95,7 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
     /// <summary>A useful arrow key step for both short effects and music.</summary>
     public double Step => Math.Clamp(Duration / 20, 0.01, 5);
     public string TimeText => $"{Format(Position)} / {Format(Duration)}";
-    public string Message { get; private set => this.RaiseAndSetIfChanged(ref field, value); } = "";
+    public string Message { get; internal set => this.RaiseAndSetIfChanged(ref field, value); } = "";
 
     public double Position
     {
@@ -123,13 +134,32 @@ internal sealed class SoundPlayerViewModel(SoundOptions options, TimeProvider? t
             return;
         }
         Stop();
-        _clip?.Dispose();
-        _clip = clip;
         _frame = 0;
+        Replace(clip)?.Dispose();
+    }
+
+    /// <summary>Changes the clip and keeps the elapsed time. Returns the old clip, which the caller then owns.
+    /// Playback stops if the new clip has already ended at that time.</summary>
+    internal SoundClip? Replace(SoundClip? clip)
+    {
+        var old = _clip;
+        long frame = _feed?.State.Frame ?? _frame;
+        Message = "";
+        if (clip != null && frame < clip.Frames) _feed?.Swap(clip);
+        else
+        {
+            if (IsPlaying && clip != null) Message = $"This copy ends at {Format((double)clip.Frames / SoundClip.Rate)}.";
+            Stop();
+        }
+        _endedAt = null;
+        _clip = clip;
+        // Before the duration, because the slider writes back a position beyond its new maximum.
+        if (clip != null) _frame = Math.Min(frame, clip.Frames);
         this.RaisePropertyChanged(nameof(CanPlay));
         this.RaisePropertyChanged(nameof(Duration));
         this.RaisePropertyChanged(nameof(Step));
-        SetFrame(0);
+        SetFrame(_frame);
+        return old;
     }
 
     public void Toggle()

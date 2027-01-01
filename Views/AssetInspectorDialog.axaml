@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:JediEdit.ViewModels"
+        xmlns:svc="clr-namespace:JediEdit.Services"
         x:Class="JediEdit.Views.AssetInspectorDialog" Title="Inspect asset"
         Icon="/Assets/jedi-logo.ico" WindowStartupLocation="CenterOwner"
         Width="890" Height="640" MinWidth="560" MinHeight="380">
@@ -23,19 +24,31 @@
       <Button Name="Next" Content="Next" Click="OnNext" IsEnabled="False" />
       </StackPanel>
     </WrapPanel>
-    <StackPanel Grid.Row="2" Name="Sound" IsVisible="False" Spacing="6" x:DataType="vm:SoundPlayerViewModel">
+    <StackPanel Grid.Row="2" Name="Sound" IsVisible="False" Spacing="6" x:DataType="vm:SoundComparisonViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,120" ColumnSpacing="10">
-        <Button Name="PlaySound" Content="{Binding PlayLabel}" Click="OnPlaySound" MinWidth="68" IsEnabled="{Binding CanPlay}" />
-        <Slider Grid.Column="1" Name="SoundPosition" Maximum="{Binding Duration}" Value="{Binding Position, Mode=TwoWay}"
-                SmallChange="{Binding Step}" LargeChange="{Binding Step}" IsEnabled="{Binding CanPlay}"
+        <Button Name="PlaySound" Content="{Binding Player.PlayLabel}" Click="OnPlaySound" MinWidth="68" IsEnabled="{Binding Player.CanPlay}" />
+        <Slider Grid.Column="1" Name="SoundPosition" Maximum="{Binding Player.Duration}" Value="{Binding Player.Position, Mode=TwoWay}"
+                SmallChange="{Binding Player.Step}" LargeChange="{Binding Player.Step}" IsEnabled="{Binding Player.CanPlay}"
                 VerticalAlignment="Center" AutomationProperties.Name="Position in seconds" />
-        <TextBlock Grid.Column="2" Text="{Binding TimeText}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="{Binding Player.TimeText}" VerticalAlignment="Center" />
         <TextBlock Grid.Column="3" Text="Volume" VerticalAlignment="Center" />
         <Slider Grid.Column="4" Name="SoundVolume" Maximum="1" SmallChange="0.05" LargeChange="0.2"
-                Value="{Binding Volume, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Volume" />
+                Value="{Binding Player.Volume, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Volume" />
       </Grid>
-      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Player.Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding Player.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding HasChoices}">
+        <ListBox Name="SoundCopies" ItemsSource="{Binding Copies}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                 MaxHeight="112" AutomationProperties.Name="Copy to play">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="svc:SoundCopy">
+              <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Source}" TextTrimming="PrefixCharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Grid.Column="1" Name="DiscardSound" Content="Discard staged" Click="OnDiscardSound" VerticalAlignment="Top"
+                IsVisible="{Binding CanDiscard}" ToolTip.Tip="Go back to the original sound. Undo in Assets restores the replacement." />
+      </Grid>
     </StackPanel>
     <ScrollViewer Grid.Row="3" Name="CanvasScroll" IsVisible="False" Focusable="True"
                   AutomationProperties.Name="Image preview" HorizontalScrollBarVisibility="Disabled"

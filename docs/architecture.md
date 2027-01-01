@@ -479,6 +479,8 @@ that cannot seek. It decodes once up front to find the real length. `ISoundOutpu
 the audio thread and `DefaultSoundOutput` is the only class that opens a device. `SoundPlayerViewModel`
 opens and releases devices on workers, guards the shared state with one lock and detects a lost
 device from missing callbacks, since SoundFlow reports none. Tests replace the output and clock.
+`SoundComparisonViewModel` switches one player between `AssetInspector.SoundCopies`. The old clip plays until
+the new one is decoded, then both change places under the player's lock. Only the previous clip stays cached.
 `FieldSoundViewModel` plays the sound a form field names, using the lookup behind **Go to**. The form pane
 stops it once its button is out of sight and skips the focus-loss commit when the focus moves to that button.
 One `SoundOptions` per main window holds the volume and keeps a second player from overlapping the first.

@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 51 Ready tasks are listed here. Their prerequisites are satisfied.
+All 50 Ready tasks are listed here. Their prerequisites are satisfied.
 No task is currently marked In progress.
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -102,7 +102,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 
 | Task | Size | Outcome |
 | --- | --- | --- |
-| [AUDIO-04](plans/audio-support.md#audio-04-source-comparison) | S | Switch between original and staged or winning and shadowed sounds. |
 | [AUDIO-05](plans/audio-support.md#audio-05-numbered-variants) | M | Group, audition and check numbered sound variants. |
 | [AUDIO-14](plans/audio-support.md#audio-14-sample-stream) | M | Stream decoded samples with peak and RMS levels. |
 | [AUDIO-16](plans/audio-support.md#audio-16-animation-sounds) | M | Play mapped animation sounds once per forward crossing. |

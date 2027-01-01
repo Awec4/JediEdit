@@ -924,6 +924,14 @@ sounds played from form fields and lasts until you close JediEdit. You hear exac
 the selected file, archive member or staged replacement, even if the game would use
 another copy. Playback stops when you minimize or close the inspector.
 
+If the path has several copies or a staged replacement, a list below the controls shows each one with
+its role and source, such as **Winner, staged** or **Shadowed**. Select another to switch. It goes on at the
+same time and volume, also during playback. A copy that is already over at that time stops at its end.
+The hex view keeps showing the file you opened.
+
+**Discard staged** drops the replacement and goes on with the original. A staged rename stays. **Undo** in
+Assets brings the replacement back.
+
 A sound that plays here can still be unsuitable for the game, so check **Check format**
 warnings as well. Files above 64 MiB are not played. If the audio device disappears, the
 inspector stops and keeps the position. Reconnect it and choose **Play** to continue there.

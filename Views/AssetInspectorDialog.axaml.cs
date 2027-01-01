@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +25,7 @@ public sealed partial class AssetInspectorDialog : Window
     private bool _confirming;
     private Bitmap? _bitmap;
     private string? _imageInfo;
-    private SoundPlayerViewModel? _sound;
+    private SoundComparisonViewModel? _sounds;
     private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
     public AssetInspectorDialog()
@@ -32,13 +33,12 @@ public sealed partial class AssetInspectorDialog : Window
         InitializeComponent();
         Opened += async (_, _) =>
         {
-            Heading.Text = $"{Asset.Path}  ·  {Asset.Length:N0} B";
-            PageCount.Text = $"of {Asset.LastPage + 1:N0}";
+            ShowSize();
             await RunAsync(async token =>
             {
                 await LoadPageAsync(0, token);
                 var asset = Asset;
-                if (asset.SupportsSound) await LoadSoundAsync(asset, token);
+                if (asset.SupportsSound && asset.SoundCopies.Count > 0) ShowSound(asset);
                 if (!asset.SupportsImage) return;
                 var image = await Task.Run(() => asset.ReadImage(token), token);
                 token.ThrowIfCancellationRequested();
@@ -59,14 +59,14 @@ public sealed partial class AssetInspectorDialog : Window
         {
             _bitmap?.Dispose();
             _soundTimer.Stop();
-            _sound?.Dispose();
+            _sounds?.Dispose();
         };
-        _soundTimer.Tick += (_, _) => _sound?.Tick();
+        _soundTimer.Tick += (_, _) => _sounds?.Player.Tick();
         // A sound must not go on from a window that nobody can see.
         PropertyChanged += (_, e) =>
         {
             if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized ||
-                e.Property == IsVisibleProperty && !IsVisible) _sound?.Stop();
+                e.Property == IsVisibleProperty && !IsVisible) _sounds?.Player.Stop();
         };
         Closing += async (_, e) =>
         {
@@ -89,19 +89,48 @@ public sealed partial class AssetInspectorDialog : Window
         };
     }
 
-    private async Task LoadSoundAsync(AssetInspector asset, CancellationToken token)
+    private void ShowSound(AssetInspector asset)
     {
-        _sound = new SoundPlayerViewModel(asset.Sounds);
-        _sound.PropertyChanged += (_, e) =>
+        _sounds = new SoundComparisonViewModel(asset.SoundCopies, asset.Sounds);
+        var player = _sounds.Player;
+        player.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SoundPlayerViewModel.IsPlaying)) _soundTimer.IsEnabled = _sound.IsPlaying;
+            if (e.PropertyName == nameof(SoundPlayerViewModel.IsPlaying)) _soundTimer.IsEnabled = player.IsPlaying;
         };
-        Sound.DataContext = _sound;
+        Sound.DataContext = _sounds;
         Sound.IsVisible = true;
-        await _sound.LoadAsync(asset.ReadSound, token);
     }
 
-    private void OnPlaySound(object? sender, RoutedEventArgs e) => _sound?.Toggle();
+    private async void OnDiscardSound(object? sender, RoutedEventArgs e)
+    {
+        if (_work != null || _sounds is not { CanDiscard: true } sounds) return;
+        try
+        {
+            try { Asset.DiscardReplacement(); }
+            catch (AssetHistoryLimitException limit)
+            {
+                if (!await AssetBrowserDialog.ConfirmHistoryAsync(this, limit)) return;
+                // Continuing stages the change without returning here, so the open view is out of date.
+                Close();
+                return;
+            }
+            // The original always follows its staged version.
+            int staged = sounds.Copies.IndexOf(sounds.Copies.Single(c => c.Discardable));
+            sounds.Remove(sounds.Copies[staged], sounds.Copies[staged + 1]);
+            PlaySound.Focus();
+            ShowSize();
+            await ShowPageAsync(0);
+        }
+        catch (Exception ex) { Status.Text = ex.Message; }
+    }
+
+    private void ShowSize()
+    {
+        Heading.Text = $"{Asset.Path}  ·  {Asset.Length:N0} B";
+        PageCount.Text = $"of {Asset.LastPage + 1:N0}";
+    }
+
+    private void OnPlaySound(object? sender, RoutedEventArgs e) => _sounds?.Player.Toggle();
 
     private async Task RunAsync(Func<CancellationToken, Task> action)
     {

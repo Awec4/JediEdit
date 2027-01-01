@@ -396,9 +396,9 @@ public sealed class SoundPlayerTests : TempFolderTests
             browser.Selected = row;
             using var asset = browser.Inspect();
             Assert.True(asset.SupportsSound);
-            using var player = new SoundPlayerViewModel(asset.Sounds, _clock);
-            await player.LoadAsync(asset.ReadSound, Token);
-            return player.Duration;
+            using var sounds = new SoundComparisonViewModel(asset.SoundCopies, asset.Sounds, _clock);
+            await sounds.Loading;
+            return sounds.Player.Duration;
         }
         var rows = browser.Rows.ToArray();
         Assert.Equal(0.1, await Length(rows.Single(r => r.Member.Source == low && r.Member.Index == 0)), 3);
@@ -410,5 +410,142 @@ public sealed class SoundPlayerTests : TempFolderTests
         browser.Selected = winner;
         await browser.ReplaceAsync(replacement, Token);
         Assert.Equal(0.4, await Length(winner), 3);
+
+        string[] Labels()
+        {
+            using var asset = browser.Inspect();
+            return asset.SoundCopies.Select(c => c.Label).ToArray();
+        }
+        Assert.Equal(["Winner, staged · z.pk3 · #1", "Winner, original · z.pk3 · #1", "Ambiguous · a.pk3 · #2",
+            "Ambiguous · a.pk3 · #1"], Labels());
+        // From a shadowed copy the staged winner is still a choice, but cannot be discarded there.
+        browser.Selected = rows.Single(r => r.Member.Source == low && r.Member.Index == 0);
+        using var shadowed = browser.Inspect();
+        Assert.Equal("Ambiguous · a.pk3 · #1", shadowed.SoundCopies[0].Label);
+        Assert.Contains(shadowed.SoundCopies, c => c.Label.StartsWith("Winner, staged"));
+        Assert.DoesNotContain(shadowed.SoundCopies, c => c.Discardable);
+
+        // Discarding keeps a staged rename.
+        browser.Selected = winner;
+        browser.RenameOrMove("sound/b.wav");
+        Assert.Equal(["Staged · z.pk3 · #1", "Original · z.pk3 · #1"], Labels());
+        using var renamed = browser.Inspect();
+        renamed.DiscardReplacement();
+        Assert.Equal("sound/b.wav", winner.GamePath);
+        Assert.Null(winner.Change!.Payload);
+        Assert.Equal(0.3, await Length(winner), 3);
+        Assert.Throws<InvalidOperationException>(renamed.DiscardReplacement);
+        browser.UndoAsset();
+        Assert.Equal(0.4, await Length(winner), 3);
+    }
+
+    private SoundComparisonViewModel Compare(params (string Label, Func<byte[]> Read)[] copies) =>
+        new(copies.Select(c => new SoundCopy(c.Label, "", _ => c.Read())).ToArray(), new SoundOptions
+        {
+            Volume = 1,
+            Output = () =>
+            {
+                var output = new FakeOutput();
+                _outputs.Add(output);
+                return output;
+            }
+        }, _clock);
+
+    [Fact]
+    public async Task SwitchingCopiesKeepsTheTimeVolumeAndDevice()
+    {
+        int reads = 0;
+        // Each tenth of a second has its own level, so the samples tell the time.
+        byte[] Steps(int sign)
+        {
+            reads++;
+            var data = Wav(1);
+            for (int i = 0; i < 48_000; i++)
+                BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(44 + i * 2), (short)(sign * 3000 * (1 + i / 4800)));
+            return data;
+        }
+        using var sounds = Compare(("a", () => Steps(1)), ("b", () => Steps(-1)));
+        await sounds.Loading;
+        var player = sounds.Player;
+        player.Volume = 0.5;
+        player.Toggle();
+        await player.Opening;
+        Output.Pump(0.35);
+        foreach (int sign in new[] { -1, 1, -1 })
+        {
+            sounds.Selected = sounds.Copies[sign < 0 ? 1 : 0];
+            await sounds.Loading;
+            double time = player.Position;
+            int step = 1 + (int)(time * 10);
+            Assert.Equal(sign * step * 3000 / 32768f * 0.5f, Output.Pump(0.1)[0], 0.001f);
+            player.Tick();
+            Assert.Equal(time + 0.1, player.Position, 3);
+        }
+        Assert.True(player.IsPlaying);
+        Assert.Single(_outputs);
+        // Switching back uses the copy that is still decoded.
+        Assert.Equal(2, reads);
+    }
+
+    [Fact]
+    public async Task ShorterCopyStopsAtItsEndAndSwitchingWorksAfterTheEnd()
+    {
+        using var sounds = Compare(("long", () => Wav(1)), ("short", () => Wav(0.3)));
+        await sounds.Loading;
+        var player = sounds.Player;
+        player.Toggle();
+        await player.Opening;
+        Output.Pump(0.5);
+        sounds.Selected = sounds.Copies[1];
+        await sounds.Loading;
+        Assert.False(player.IsPlaying);
+        Assert.Contains("ends at 0:00.3", player.Message);
+        Assert.Equal(0.3, player.Position, 3);
+        player.Toggle();
+        await player.Opening;
+        Assert.Equal("", player.Message);
+        // The short copy runs out and the long one goes on from there.
+        Output.Pump(0.3);
+        Output.Pump(0.01);
+        player.Tick();
+        Assert.True(player.IsPlaying);
+        sounds.Selected = sounds.Copies[0];
+        await sounds.Loading;
+        _clock.Advance(0.3);
+        Assert.Equal(0.7, Output.Pump(1).Count(s => s != 0) / 2.0 / SoundClip.Rate, 2);
+        player.Tick();
+        Assert.True(player.IsPlaying);
+        // While stopped, only the choice changes.
+        player.Toggle();
+        sounds.Selected = sounds.Copies[1];
+        await sounds.Loading;
+        Assert.False(player.IsPlaying);
+        Assert.Equal(0.3, player.Duration, 3);
+    }
+
+    [Fact]
+    public async Task BrokenCopyExplainsItselfAndRapidSwitchingEndsOnTheLastChoice()
+    {
+        using var sounds = Compare(("good", () => Wav(1)), ("broken", () => new byte[500]), ("other", () => Wav(0.5)));
+        await sounds.Loading;
+        sounds.Player.Toggle();
+        sounds.Selected = sounds.Copies[1];
+        await sounds.Loading;
+        Assert.Contains("Cannot play broken", sounds.Player.Message);
+        Assert.False(sounds.Player.CanPlay || sounds.Player.IsPlaying);
+        var loads = new List<Task>();
+        for (int i = 0; i < 20; i++)
+        {
+            sounds.Selected = sounds.Copies[i % 3];
+            loads.Add(sounds.Loading);
+        }
+        sounds.Selected = sounds.Copies[2];
+        await Task.WhenAll(loads.Append(sounds.Loading));
+        Assert.Equal(0.5, sounds.Player.Duration, 3);
+        Assert.Equal("", sounds.Player.Message);
+        sounds.Remove(sounds.Copies[2], sounds.Copies[0]);
+        await sounds.Loading;
+        Assert.Equal(1, sounds.Player.Duration, 3);
+        Assert.Equal(["good", "broken"], sounds.Copies.Select(c => c.Label));
     }
 }

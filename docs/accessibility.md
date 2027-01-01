@@ -161,7 +161,8 @@ In **Inspect…**, use **Tab** and **Enter** to switch between **Image** and
 **Hex** or choose **Fit** and **100%**. In Hex, tab to **Previous**, **Next** or the page
 number field. Press **Enter** in that field to jump to a page. For a sound, press
 **Enter** on **Play** or **Stop**. The focus stays on that button. Use the arrow keys on
-**Position in seconds** and **Volume**. Playback problems are announced. When
+**Position in seconds** and **Volume**. If there are several copies, **Up/Down** in **Copy to play** switches
+between them without stopping. Playback problems are announced. When
 **Edit as text…** opens, focus moves to the text. **Tab** to **Stage text**
 and press **Enter** to return to the asset browser.
 
