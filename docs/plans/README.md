@@ -7,6 +7,7 @@ status, prerequisites and checks. The roadmap links to those decisions.
 | --- | --- |
 | [Editor improvements](editor-improvements.md) | Apply presets to several entries and search across files |
 | [Format coverage](format-coverage.md) | Edit SWGL weapons.dat attacks in the form |
+| [Jedi Knight Galaxies](jkg.md) | Select a fourth profile and distinguish Gang Wars teams from Siege teams |
 | [Template editing](template-editing.md) | Override a bundled format safely |
 | [Asset authoring](asset-authoring.md) | Match templates by filename pattern, then edit game configuration files |
 | [Audio support](audio-support.md) | Trial playback, decoding and encoding independently, then audition the selected sound |
@@ -28,6 +29,7 @@ completed IDs for dependencies and the verification ledger.
 | --- | --- |
 | SAVE | [Save integrity archive](../archive/save-integrity.md) |
 | THEME | [Editor themes archive](../archive/editor-themes.md) |
+| JKG | [Jedi Knight Galaxies](jkg.md), including shared format compatibility |
 | MV-01–51 | [Viewer](model-viewer-enhancements.md) |
 | MV-52 onward and ASSET-39–40 | [Player workflow](player-model-workflow.md), including [photo guide](../photo-to-player-model.md) verification |
 | ASSET-11 and AUDIO | [Audio](audio-support.md) |

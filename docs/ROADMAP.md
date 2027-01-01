@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 35 Ready tasks are listed here. Their prerequisites are satisfied.
+All 37 Ready tasks are listed here. Their prerequisites are satisfied.
 
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
@@ -61,6 +61,15 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | [FMT-03](plans/format-coverage.md#fmt-03-attacks-in-weaponsdat) | S | Edit `attackDefinition` blocks in SWGL `weapons.dat` files through the form. |
 | [HELP-01](plans/format-coverage.md#help-01-longer-field-help) | S | Show longer help for the focused field in an info panel. |
 | [HELP-02](plans/format-coverage.md#help-02-value-descriptions) | M | Describe weapons, holdables, powerups and NPC classes for JA and SWGL. |
+
+### Jedi Knight Galaxies
+
+The [format comparison](plans/jkg.md#format-evidence) separates shared JA formats from JKG definitions.
+
+| Task | Size | Outcome |
+| --- | --- | --- |
+| [JKG-01](plans/jkg.md#jkg-01-fourth-game-profile) | M | Select JKG and route files by profile and virtual path without changing existing profiles. |
+| [JKG-02](plans/jkg.md#jkg-02-shared-stringed-catalogs) | M | Edit shared StringEd translations and resolve localized names across profiles. |
 
 ### Template editing
 
@@ -174,6 +183,8 @@ No task is currently marked In progress.
 
 ### Blocked
 
+- [JKG-03–23](plans/jkg.md#delivery-order) cover shared compatibility, Gang Wars, lossless JSON, gameplay, UI and release checks after profile selection. Skin and menu checks also use MV-70 and MENU-02.
+
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
 - [AUDIO-09–10, AUDIO-12, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
@@ -194,9 +205,13 @@ No task is currently marked In progress.
 
 ### Proposed
 
+- [JKG-24–25](plans/jkg.md#optional-tools) cover opt-in rank review and GLua source browsing.
+
 - [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) edits animsounds.cfg only if a supported game is shown to load it.
 
 ### Deferred
+
+- [JKG-26](plans/jkg.md#optional-tools) awaits evidence for the binary dialogue format.
 
 - [FMT-04–08](plans/format-coverage.md#deferred-format-work) cover point-buy UI, flags, limits, encoding and description checks.
 - [R6](plans/renderer-compatibility.md#game-renderer-compatibility) explores native Vulkan feasibility.
