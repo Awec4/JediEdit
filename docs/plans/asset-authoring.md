@@ -1001,7 +1001,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
 | ASSET-50 | In progress | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
-| ASSET-51 | Ready | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
+| ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Ready | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
@@ -1086,6 +1086,25 @@ The tests also cover history, comparison reverts, duplicate clip selection
 and bounds from a sibling GLA header.
 
 ### ASSET-51 Skeletal build feasibility
+
+No-go for automation. No converter on PATH. An OJP example bundle contains an unversioned carcass.exe without adjacent license information, a .car with scale 0.64 and a humanoid XSI. No executable was run. Confirm provenance, version, license and command line before testing conversion.
+
+
+#### Two-bone reference
+
+Use a right-handed Z-up fixture, scale 1, no axis remap, one triangle,
+20 Hz, no root motion. Root is identity and child is translated by (1,0,0)
+relative to root. At 50 ms rotate child +90 degrees around local Z.
+Each vertex has one weight of 1. Compare in game space before viewport transforms.
+
+| Joint | Bind vertex at 0 ms | Expected vertex at 50 ms |
+| --- | --- | --- |
+| root | (0,0,0) | (0,0,0) |
+| child | (2,0,0) | (1,1,0) |
+| child | (1,0,1) | (1,0,1) |
+
+Record any axis conversion.
+The .car and XSI export and independent GLM/GLA measurement are outstanding.
 
 Inventory tool version, license, invocation and axis conventions for a local
 .car/XSI build. Specify a tiny two-bone source and expected bind and posed
