@@ -759,16 +759,20 @@ public sealed partial class AssetBrowserViewModel(
         if (row.Ambiguous) throw new InvalidDataException("Duplicate member names. Export by index instead.");
         if (!CanReplace) throw new InvalidOperationException("Select an active asset to replace.");
         CheckTextConflict(row);
-        var change = await Task.Run(() => SaveService.Stage(row.Member, path, token), token);
-        if (AssetFormatCheck.IsCinematic(row.GamePath))
+        var expected = row.Change;
+        string target = row.GamePath;
+        var game = profile?.Kind;
+        var change = await Task.Run(() =>
         {
-            using var input = File.OpenRead(path);
-            byte[] header = new byte[16];
-            int count = await input.ReadAtLeastAsync(header, header.Length, false, token);
-            var probe = AssetFormatCheck.ProbeMovie(row.GamePath, header.AsSpan(0, count), input.Length, profile?.Kind);
-            if (!probe.Observed) throw new InvalidDataException(probe.Message);
-            if (Selected != row || !CanReplace) throw new InvalidOperationException("Select the cinematic again.");
-        }
+            var payload = SaveService.Stage(row.Member, path, token);
+            if (AssetFormatCheck.IsCinematic(target))
+                AssetFormatCheck.CheckReplacement(target, path, game, payload, token);
+            return payload;
+        }, token);
+        token.ThrowIfCancellationRequested();
+        if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected) || profile?.Kind != game)
+            throw new InvalidOperationException("Asset changed. Select the asset again.");
+        CheckTextConflict(row);
         Stage(row, row.Change is { } edit ? edit with { Payload = change } : new AssetEdit(row.Member, row.GamePath, change));
     }
 

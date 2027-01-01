@@ -1019,8 +1019,8 @@ formats and give other grammars their own views over preserved source.
 | ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | Done | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | Done | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
-| ASSET-71 | Ready | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
-| ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
+| ASSET-71 | Done | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
+| ASSET-72 | Ready | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Ready | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
 | ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Ready | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
@@ -1410,6 +1410,8 @@ Extract one clip and verify joint order, endpoints and unchanged inputs after re
 
 ### ASSET-71 Cinematic replacement
 
+Verified with CinematicTests for profile gating, truncated payloads, cancellation, undo, redo and byte comparison after archive reopen.
+
 Stage a compatible cinematic and verify cancellation, undo and archive reopen.
 
 ### ASSET-73 Map build staging
@@ -1419,3 +1421,7 @@ Run a configured local map build and stage a verified fresh BSP.
 ### ASSET-75 Bot personality navigation
 
 Open the winning personality from a bot and return to the same declaration.
+
+### ASSET-72 Cinematic transcoding
+
+Transcode through a configured local tool and validate the result before staging.

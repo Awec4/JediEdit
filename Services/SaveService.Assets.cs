@@ -250,7 +250,7 @@ public sealed partial class SaveService
         }
 
         // Charge both streaming passes so a large package stays cancellable during verification.
-        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement ||
+        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement || AssetFormatCheck.IsCinematic(c.Destination) ||
             c.Destination.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)));
         if (verify) total = checked(total * 2);
         long done = 0;

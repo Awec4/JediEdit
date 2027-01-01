@@ -80,6 +80,52 @@ internal static class AssetFormatCheck
             : $"RoQ header recognized. Compatibility unknown for {target}.");
     }
 
+    internal static void CheckReplacement(string path, string input, GameKind? game, AssetReplacement payload,
+        System.Threading.CancellationToken token)
+    {
+        using var stream = File.OpenRead(input);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var buffer = new byte[65536];
+        void Read(int length)
+        {
+            token.ThrowIfCancellationRequested();
+            if (length > stream.Length - stream.Position) throw new InvalidDataException("Truncated RoQ chunk.");
+            stream.ReadExactly(buffer, 0, length);
+            hash.AppendData(buffer, 0, length);
+        }
+
+        Read(16);
+        var probe = ProbeMovie(path, buffer, stream.Length, game);
+        if (!probe.Observed) throw new InvalidDataException(probe.Message);
+        bool dimensions = false, frame = false;
+        int header = 8;
+        while (true)
+        {
+            int id = ReadUInt16LittleEndian(buffer.AsSpan(header));
+            uint size = ReadUInt32LittleEndian(buffer.AsSpan(header + 2));
+            if (size > buffer.Length || id is not (0x1001 or 0x1002 or 0x1011 or 0x1020 or 0x1021))
+                throw new InvalidDataException("Unsupported RoQ chunk.");
+            Read((int)size);
+            if (id == 0x1001)
+            {
+                int width = ReadUInt16LittleEndian(buffer), height = ReadUInt16LittleEndian(buffer.AsSpan(2));
+                if (size != 8 || width == 0 || height == 0 || width % 16 != 0 || height % 16 != 0)
+                    throw new InvalidDataException("Invalid RoQ dimensions.");
+                dimensions = true;
+            }
+            if (id == 0x1011)
+            {
+                if (!dimensions || size < 2) throw new InvalidDataException("Invalid RoQ frame.");
+                frame = true;
+            }
+            if (stream.Position == stream.Length) break;
+            Read(8);
+            header = 0;
+        }
+        if (!frame || Convert.ToHexString(hash.GetHashAndReset()) != payload.Sha256)
+            throw new InvalidDataException("RoQ has no frames or changed during validation.");
+    }
+
     private static bool IsMusic(string path) =>
         path.StartsWith("music/", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith("music\\", StringComparison.OrdinalIgnoreCase);
