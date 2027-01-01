@@ -76,6 +76,13 @@ public static class KnownFormats
                StructuredDatFiles.Contains(EntryPaths.FileName(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
+    internal static bool IsPlayerDefinition(string path)
+    {
+        path = path.Replace('\\', '/');
+        return path.StartsWith("ext_data/characters/", StringComparison.OrdinalIgnoreCase) &&
+            path.EndsWith("_def.cfg", StringComparison.OrdinalIgnoreCase) && !path[20..].Contains('/');
+    }
+
     internal static bool IsBot(string path)
     {
         path = path.Replace('\\', '/');

@@ -1398,6 +1398,8 @@ The field reference lists keys, defaults, limits and enum values by format.
   [items.dat](reference/items.md), [weapons.dat](reference/weapons.md)
 - Visuals — [efx](reference/efx.md), [shader and mtr](reference/shader.md)
 
+In SWGL profiles, open [player definitions](reference/playerdef.md) under ext_data/characters/ ending in _def.cfg to edit identity, weapons, sabers, Force levels and colors. Empty slots can use empty or weapon_none.
+
 In MB2 profiles, open [`modeldata.cfg`](reference/modeldata.md) to edit quoted breath and impact
 values. Unsupported layouts, sound sets and unfamiliar keys stay in **Raw**.
 

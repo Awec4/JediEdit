@@ -334,6 +334,9 @@ public sealed class FileService
         string fullPath = Path.GetFullPath(path).Replace('\\', '/');
         if (fullPath.EndsWith("/" + KnownFormats.MapList, StringComparison.OrdinalIgnoreCase))
             return fullPath[^KnownFormats.MapList.Length..];
+        int characters = fullPath.LastIndexOf("/ext_data/characters/", StringComparison.OrdinalIgnoreCase);
+        if (characters >= 0 && KnownFormats.IsPlayerDefinition(fullPath[(characters + 1)..]))
+            return fullPath[(characters + 1)..];
         int parent = fullPath.LastIndexOf('/', Math.Max(0, fullPath.LastIndexOf('/') - 1));
         if (KnownFormats.IsBot(fullPath[(parent + 1)..])) return fullPath[(parent + 1)..];
         int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);

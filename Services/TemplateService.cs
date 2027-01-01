@@ -873,6 +873,7 @@ public sealed class TemplateService
         const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
         foreach (var template in _templates)
         {
+            if (template.Format == "playerdef" && !KnownFormats.IsPlayerDefinition(entryPath)) continue;
             if (template.Format == "bot" && !KnownFormats.IsBot(entryPath)) continue;
             if (!template.Extensions.Contains(ext, StringComparer.OrdinalIgnoreCase)) continue;
             if (template.FileNames is not { Count: > 0 } names)

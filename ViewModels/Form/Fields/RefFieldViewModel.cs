@@ -39,7 +39,7 @@ public sealed class RefFieldViewModel : FieldViewModel
     private void UpdateNote()
     {
         string name = Value.Trim();
-        Note = name.Length == 0 || Suggestions.Contains(name, StringComparer.OrdinalIgnoreCase)
+        Note = name.Length == 0 || AssetReferences.IsEmptyPlayerSlot(Key, name) || Suggestions.Contains(name, StringComparer.OrdinalIgnoreCase)
             ? string.Empty : WeaponNames.NotLoaded;
     }
 

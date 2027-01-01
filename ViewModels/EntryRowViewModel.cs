@@ -374,6 +374,20 @@ public sealed class EntryRowViewModel : ViewModelBase
         if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
 
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
+        if (Entry.PlayerAssets is { } assets && template?.Format == "playerdef")
+        {
+            var diagnostics = issues.ToList();
+            foreach (var field in template.Fields.Where(f => f.RefKind != null))
+            {
+                if (FaDocument.FindEffective(document.Tokens, field.Field, true) is not { } token ||
+                    AssetReferences.Parse(field, field.Field, token.Value).Count == 0) continue;
+                var kind = field.RefKind switch { "weapon" => AssetKind.Weapon, "npc" => AssetKind.Npc, _ => AssetKind.Saber };
+                if (!assets.GetNames(kind).Contains(token.Value, StringComparer.OrdinalIgnoreCase))
+                    diagnostics.Add(new(DiagnosticSeverity.Warning, field.Label, $"Cannot resolve {token.Value}.",
+                        "player-missing", null, DiagnosticFixKind.None, null, field.Field, null, null, Token: token));
+            }
+            return diagnostics;
+        }
         if (Entry.ResolveBotField is { } bot && block != null)
         {
             var diagnostics = issues.ToList();

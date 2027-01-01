@@ -390,6 +390,9 @@ public sealed class GameProfile
             entry.Weapons = weapons ??= Weapons;
         foreach (var entry in entries.Where(e => e.Extension == ".arena")) entry.ResolveMap = ArenaMap;
         foreach (var entry in entries.Where(e => KnownFormats.IsBot(e.File.EntryPath))) entry.ResolveBotField = BotField;
+        if (Kind == GameKind.SWGL)
+            foreach (var entry in entries.Where(e => KnownFormats.IsPlayerDefinition(e.File.EntryPath)))
+                entry.PlayerAssets = Assets;
         DuplicateResolver.CompareContents(entries);
         return entries;
     }

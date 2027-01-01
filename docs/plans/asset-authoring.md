@@ -995,7 +995,7 @@ formats and give other grammars their own views over preserved source.
 
 | Task | Status | Size | Requires | Deliverable and acceptance check |
 | --- | --- | --- | --- | --- |
-| ASSET-45 | Ready | M | ASSET-80 | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
+| ASSET-45 | Done | M | ASSET-80 | Match SWGL player definition filenames and expose known fields without changing unfamiliar keys. |
 | ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
 | ASSET-47 | Done | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
@@ -1040,6 +1040,8 @@ Keep this inspection independent of surface visibility.
 PreviewMotionTests verified both frame origins and X axes and a missing tag in the model preview.
 
 ### ASSET-45 SWGL player definitions
+
+Verified with PlayerDefinitionTests covering profile and path selection, missing targets, empty slots and mixed endings on reopen.
 
 The [loader](../../Models/Game/KnownFormats.cs) already admits .cfg.
 Use the ASSET-80 suffix match for `_def.cfg` under `ext_data/characters/`.
