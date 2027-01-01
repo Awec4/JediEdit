@@ -247,6 +247,7 @@ public sealed partial class MainViewModel
         LoadFilterValues();
         ChangeFilter();
         Editor.Text = _selectedRow?.Entry.File.RawDisplayText;
+        RefreshAnimationRanges();
         Editor.IsEnabled = IsRawEditableFor(_selectedRow);
         RefreshDiagnostics();
     });

@@ -36,6 +36,7 @@ public sealed partial class MainViewModel
         SelectedRow = row;
         Editor.Text = row?.Entry.File.RawDisplayText;
         Editor.IsEnabled = false;
+        RefreshAnimationRanges();
         Editor.NotifySelected();
         RefreshDiagnostics();
         UpdateStatus();

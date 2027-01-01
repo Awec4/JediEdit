@@ -999,8 +999,8 @@ formats and give other grammars their own views over preserved source.
 | ASSET-46 | Done | M | — | Dispatch modeldata.cfg by exact filename and profile. Validate a lossless form before enabling writes. |
 | ASSET-47 | Ready | M | — | Open a synthetic .arena with two named maps. Verify lookup, a missing map and byte preservation. |
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
-| ASSET-49 | Ready | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
-| ASSET-50 | Blocked | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
+| ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
+| ASSET-50 | Ready | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
 | ASSET-51 | Ready | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Ready | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Ready | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
@@ -1012,8 +1012,8 @@ formats and give other grammars their own views over preserved source.
 | ASSET-61 | Ready | M | ASSET-46 | Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback. |
 | ASSET-62 | Blocked | M | ASSET-47 | Edit maps.info lists. Link repeated names by occurrence, preserve ordering and report missing map definitions. |
 | ASSET-63 | Blocked | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
-| ASSET-64 | Blocked | M | ASSET-49 | Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event. |
-| ASSET-65 | Blocked | S | ASSET-49 | Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records. |
+| ASSET-64 | Ready | M | ASSET-49 | Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event. |
+| ASSET-65 | Ready | S | ASSET-49 | Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
@@ -1071,6 +1071,7 @@ Preserve comments, positional entries and unsupported layouts as source.
 Test zero rate, reverse playback, loop beyond clip length and a no-op edit.
 After a valid edit compare the reopened clip with the preview. Event writers
 and animation binary changes have separate IDs.
+Verified locally. AnimationRangeTests exercises no-op, invalid and reversed ranges, retained comments and reopening through the preview parser.
 
 ### ASSET-51 Skeletal build feasibility
 
@@ -1134,3 +1135,15 @@ Dispatch saberauth.cfg. Test known and missing sabers and preserve unfamiliar ke
 ### ASSET-61 Sound configuration
 
 Dispatch sounds.cfg. Retain slot names, order, comments and unknown records. Reopen one changed path. AUDIO-10 owns pack lookup and fallback.
+
+### ASSET-50 Clip comparison
+
+Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion.
+
+### ASSET-64 Animation events
+
+Edit verified animevents*.cfg frame records. Preserve unknown fields and check a reverse range and an out-of-range event.
+
+### ASSET-65 Animation sounds
+
+Edit animsounds.cfg sound references. Test repeated frames, missing cues and untouched unknown records.

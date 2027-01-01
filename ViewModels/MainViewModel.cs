@@ -362,6 +362,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Form = BuildFormCore(row.Entry, _activeProfile);
         Editor.IsEnabled = IsRawEditableFor(row);
         Editor.Text = row.Entry.File.RawDisplayText;
+        RefreshAnimationRanges();
         SelectionPreview.RefreshEditor();
         RefreshDiagnostics();
         RefreshFilteredMembership();

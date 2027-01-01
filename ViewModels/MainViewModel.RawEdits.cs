@@ -37,6 +37,7 @@ public sealed partial class MainViewModel
         int? movedIndex = blocksChanged ? MovedBlockIndex(file.Document, document, row!.Entry.BlockIndex) : null;
         file.LabelNextEdit($"Raw edit in {row!.DisplayName}", null);
         file.ReplaceDocument(document);
+        RefreshAnimationRanges();
         if (blocksChanged)
         {
             RebuildChangedRows(movedIndex);
