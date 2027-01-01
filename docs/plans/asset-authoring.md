@@ -1017,7 +1017,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Ready | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
-| ASSET-69 | Ready | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
+| ASSET-69 | In progress | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
 | ASSET-70 | In progress | M | ASSET-52 | Inspect supported .ibi records with bounded reads. Mark unsimulated camera, actor, sound and effect commands. Test truncated input without execution. |
 | ASSET-71 | Blocked | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Blocked | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
@@ -1339,6 +1339,9 @@ give `bots.txt` a form by exact path. Other .txt files must stay formless.
   comments, an unknown key and clean browsing of both file types.
 
 ### ASSET-69 Script compilation
+
+Raw compilation uses local IcarusCompiler and IcarusArguments with {input} and {output} placeholders. Line-number messages link to Raw. Synthetic tests exercise cancellation and timeout. Real tool evidence remains.
+
 
 Keep the compiler path and arguments in local settings. Never read them from a
 profile or an archive. Copy the current script text to a private temporary

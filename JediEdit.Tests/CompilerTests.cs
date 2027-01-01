@@ -1,0 +1,58 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using JediEdit.Services;
+using Xunit;
+
+namespace JediEdit.Tests;
+
+public sealed class CompilerTests
+{
+    [Fact]
+    public void CompilerLocationsRespectMixedLineEndings()
+    {
+        var issue = Assert.Single(IcarusCompiler.Messages("a\r\nb\nc", "note\nline 3 bad\nline 9 unknown"));
+        Assert.Equal(5, issue.SourceOffset);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CanceledOrTimedOutCompilerDoesNotPublish(bool cancel)
+    {
+        var settings = new AppSettings { IcarusCompiler = Path.GetFullPath("fake") };
+        using var stop = new System.Threading.CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => IcarusCompiler.RunAsync(settings, [1], () => true,
+            stop.Token, async (_, token) =>
+            {
+                if (cancel) stop.Cancel();
+                await Task.Delay(-1, token);
+                return (0, "");
+            }, TimeSpan.FromMilliseconds(50)));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("truncated")]
+    [InlineData("changed")]
+    [InlineData("failed")]
+    [InlineData("valid")]
+    public async Task OnlyFreshSuccessfulOutputPasses(string mode)
+    {
+        var settings = new AppSettings { IcarusCompiler = Path.GetFullPath("fake") };
+        var task = IcarusCompiler.RunAsync(settings, [42], () => mode != "changed",
+            TestContext.Current.CancellationToken, (start, _) =>
+            {
+                Assert.False(start.UseShellExecute);
+                Assert.Equal(42, File.ReadAllBytes(start.ArgumentList[0])[0]);
+                byte[] bytes = new byte[17];
+                "IBI\0"u8.CopyTo(bytes);
+                System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(4), 1.57f);
+                if (mode != "missing") File.WriteAllBytes(Path.Combine(start.WorkingDirectory, "script.ibi"),
+                    mode == "truncated" ? bytes[..6] : bytes);
+                return Task.FromResult((mode == "failed" ? 1 : 0, "log"));
+            });
+        if (mode == "valid") Assert.Contains("Validated", await task);
+        else await Assert.ThrowsAsync<InvalidDataException>(() => task);
+    }
+}

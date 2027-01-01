@@ -25,6 +25,8 @@
         </Grid>
         <TextBlock Text="{Binding RangeError}" TextWrapping="Wrap" />
       </StackPanel>
+      <Button Content="Cancel compilation" Command="{Binding CancelCompilation}" IsVisible="{Binding IsCompiling}" />
+      <Button Content="Check with local compiler" IsEnabled="{Binding !IsCompiling}" Command="{Binding CompileScript}" IsVisible="{Binding CanCompileScript}" />
       <CheckBox Content="Treat this text file as ICARUS" IsVisible="{Binding CanChooseIcarus}"
                 IsChecked="{Binding TreatAsIcarus, Mode=TwoWay}" />
       <TextBlock Text="Raw text" FontSize="12" FontWeight="SemiBold"

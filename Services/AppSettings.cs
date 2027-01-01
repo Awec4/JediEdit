@@ -29,6 +29,8 @@ public sealed record FileSizeLimits
 /// </summary>
 public sealed class AppSettings
 {
+    public string IcarusCompiler { get; set; } = "";
+    public string[] IcarusArguments { get; set; } = ["{input}"];
     /// <summary>Built-in or custom theme ID or the system appearance preference.</summary>
     public string Theme { get; set; } = ThemeManager.DefaultThemeId;
     internal bool SkippedInvalidEntries { get; private set; }

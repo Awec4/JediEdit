@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace JediEdit.Services;
+
+internal static class IcarusCompiler
+{
+    internal static IEnumerable<DiagnosticIssue> Messages(string source, string output)
+    {
+        var starts = new List<int> { 0 };
+        foreach (Match newline in Regex.Matches(source, @"\r\n?|\n")) starts.Add(newline.Index + newline.Length);
+        foreach (string line in output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var match = Regex.Match(line, @"(?:\bline\s+|script\.icarus[:(])(\d+)\b", RegexOptions.IgnoreCase);
+            if (int.TryParse(match.Groups[1].Value, out int number) && number > 0 && number <= starts.Count)
+                yield return new(DiagnosticSeverity.Warning, $"Line {number}", line, "icarus-compiler", null,
+                    DiagnosticFixKind.None, null, null, null, SourceOffset: starts[number - 1]);
+        }
+    }
+
+    internal static async Task<string> RunAsync(AppSettings settings, byte[] source, Func<bool> current,
+        CancellationToken cancellation, Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null,
+        TimeSpan? limit = null)
+    {
+        if (!Path.IsPathFullyQualified(settings.IcarusCompiler))
+            throw new InvalidOperationException("Set an absolute IcarusCompiler path in local settings.");
+        var directory = Directory.CreateTempSubdirectory("JediEdit-");
+        try
+        {
+            string input = Path.Combine(directory.FullName, "script.icarus");
+            string output = Path.Combine(directory.FullName, "script.ibi");
+            await File.WriteAllBytesAsync(input, source, cancellation);
+            var start = new ProcessStartInfo(settings.IcarusCompiler)
+            {
+                WorkingDirectory = directory.FullName, UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            foreach (string arg in settings.IcarusArguments)
+                start.ArgumentList.Add(arg.Replace("{input}", input).Replace("{output}", output));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(limit ?? TimeSpan.FromSeconds(30));
+            var (exit, log) = await (runner ?? Execute)(start, timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
+            if (exit != 0) throw new InvalidDataException($"Compiler exited with {exit}. {log}");
+            var file = new FileInfo(output);
+            if (!file.Exists || file.LinkTarget != null || file.Length is < 8 or > IbiReader.Limit)
+                throw new InvalidDataException($"Missing or invalid script.ibi. {log}");
+            using var stream = file.OpenRead();
+            byte[] bytes = new byte[file.Length];
+            await stream.ReadExactlyAsync(bytes, timeout.Token);
+            IbiReader.Inspect(bytes);
+            if (!current()) throw new InvalidDataException("Script changed. Output discarded.");
+            return $"Validated {bytes.Length} bytes. {log}";
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static async Task<(int, string)> Execute(ProcessStartInfo start, CancellationToken token)
+    {
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start compiler.");
+        using var stop = token.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        });
+        var stdout = Drain(process.StandardOutput);
+        var stderr = Drain(process.StandardError);
+        await process.WaitForExitAsync(token);
+        return (process.ExitCode, await stdout + "\n" + await stderr);
+
+        async Task<string> Drain(StreamReader reader)
+        {
+            var text = new StringBuilder();
+            char[] buffer = new char[2048];
+            int count;
+            while ((count = await reader.ReadAsync(buffer, token)) > 0)
+                text.Append(buffer, 0, Math.Min(count, 16384 - text.Length));
+            return text.ToString();
+        }
+    }
+}
