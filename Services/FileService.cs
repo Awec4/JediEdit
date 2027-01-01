@@ -328,7 +328,7 @@ public sealed class FileService
     /// <summary>The game path of a loose file: below <c>models/</c> when there is one,
     /// the full path for a stray <c>modeldata.cfg</c>, and <c>shaders/</c> for loose
     /// shader definitions, so a pk3 can replace the whole file.</summary>
-    private static string LooseEntryName(string path)
+    internal static string LooseEntryName(string path)
     {
         string entryName = Path.GetFileName(path);
         string fullPath = Path.GetFullPath(path).Replace('\\', '/');
@@ -460,7 +460,7 @@ public sealed class FileService
         try
         {
             return Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
-                .Where(p => KnownFormats.IsTextFormat(p) || KnownFormats.IsBrowsableBinaryFormat(p))
+                .Where(p => KnownFormats.IsTextFormat(LooseEntryName(p)) || KnownFormats.IsBrowsableBinaryFormat(p))
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }

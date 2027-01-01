@@ -1,12 +1,25 @@
 using System.Text;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
+using JediEdit.Services;
 using Xunit;
 
 namespace JediEdit.Tests;
 
-public sealed class MapListTests
+public sealed class MapListTests : TempFolderTests
 {
+    [Fact]
+    public void FolderAndCommandLineRecognizeOnlyTheGameMapList()
+    {
+        string list = Path.GetFullPath(WriteText(KnownFormats.MapList, "one"));
+        WriteText("ext_data/mb2/team.info", "other");
+        WriteText("other/maps.info", "other");
+        Assert.Equal(list, Assert.Single(FolderScan.Read(_dir, TestContext.Current.CancellationToken).All));
+        Assert.Equal(list, Assert.Single(FileService.EnumerateLooseTextFiles(Path.GetDirectoryName(list)!)));
+        using var output = new StringWriter();
+        Assert.Equal(0, CommandLine.Run(["--check", list, "--game", "mb2"], output));
+    }
+
     [Fact]
     public async Task OpenWinningTargetsAndPreserveOtherLines()
     {

@@ -1343,7 +1343,7 @@ could then have no effect.
 
 ### ASSET-62 Map information
 
-Raw supports edits and line labels show resolution and repeats. BSP and arena buttons open the winning rows. Raw diagnostics use source offsets.
+Raw supports edits and line labels show resolution and repeats. BSP and arena buttons open the winning rows. Raw diagnostics use source offsets. MapListTests covers loose folder discovery and command-line loading at the exact game path.
 
 MB2 reads `ext_data/mb2/maps.info`. The sample is a plain list with one map
 basename per line, 316 names without repeats. Register .info for this exact
