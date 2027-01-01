@@ -1055,6 +1055,10 @@ Never classify by a substring in the document. Use the existing FA parser
 for compatible blocks and preserve unrecognized syntax as raw text. Check both discovery orders, a different .cfg and a malformed
 file. Each later dialect must pass a separate byte-preserving edit fixture.
 Verified locally. ModelDataTests checks MB2 scalar fields, raw fallback, discovery order and an isolated quoted path edit.
+A local MB2 sample of 26 modeldata files contained quoted values for all
+five fields and additional keys including dismemberEffect. Preserve unknown
+keys without suggesting removal or renaming. CLI checks on an out-of-range
+quoted breath value reported JE3011 only for MB2, with no issues for JA or SWGL.
 
 ### ASSET-47 Arena maps
 
@@ -1064,6 +1068,9 @@ link each map name to its BSP. Load loose and archived copies,
 edit one field in the second block and verify the other block is identical.
 Report unresolved or duplicate names without rewriting the list.
 Verified locally. ArenaTests loads loose and PK3 declarations, checks BSP links and duplicate and missing names, and changes only the second block.
+The local MB2 sample covered 34 declarations with integer frag limits.
+Checking the archive alone reported 34 missing maps and no unknown keys.
+The schema remains partial. Keep unknown fields and allow bot name lists.
 
 ### ASSET-49 Animation ranges
 
@@ -1075,6 +1082,8 @@ Test zero rate, reverse playback, loop beyond clip length and a no-op edit.
 After a valid edit compare the reopened clip with the preview. Event writers
 and animation binary changes have separate IDs.
 Verified locally. AnimationRangeTests exercises no-op, invalid and reversed ranges, retained comments and reopening through the preview parser.
+The tests also cover history, comparison reverts, duplicate clip selection
+and bounds from a sibling GLA header.
 
 ### ASSET-51 Skeletal build feasibility
 
@@ -1092,6 +1101,7 @@ Use the Raw editor with location diagnostics for unbalanced delimiters. Keep
 quoted strings and unknown opcodes intact. Check a malformed script, a plain
 text file, a one-token edit and reopening a new archive. No script execution.
 Verified locally. IcarusTests checks opt-in, diagnostic jumps, unbalanced source and a one-token PK3 edit with escaped quotes and unknown commands.
+Recovery tests cover missing quotes across CR, LF and CRLF and escaped continuations.
 
 ### ASSET-53 Image editing
 

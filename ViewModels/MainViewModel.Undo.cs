@@ -252,7 +252,7 @@ public sealed partial class MainViewModel
         string target = redo ? entry.AfterText : entry.BeforeText;
         var before = file.Document;
         var restored = file.ParseText(target);
-        bool structural = _templateService.FindForFile(file.EntryPath)?.IsBlockEntries == true &&
+        bool structural = _templateService.FindForFile(file.EntryPath, _activeProfile?.Kind)?.IsBlockEntries == true &&
             IsStructuralChange(before, restored,
                 file.Extension == ".mtr" ? file.CurrentText : string.Empty, target, file.Extension);
         int? moved = structural && ReferenceEquals(_selectedRow?.Entry.File, file) && _selectedRow != null

@@ -8,6 +8,13 @@ namespace JediEdit.Tests;
 public class EnumTemplateTests
 {
     [Fact]
+    public void LevelHelpUsesAnEmDash()
+    {
+        var value = new EnumValue("skill", "Skill", Levels: [new(1, null, "Effect", null)]);
+        Assert.Equal("Level 1 \u2014 Effect", Assert.Single(value.HelpLines()));
+    }
+
+    [Fact]
     public void AttributeDocumentation_DistinguishesRankedConditionalAndUnverifiedEffects()
     {
         var enums = TestApp.Enums()

@@ -113,7 +113,7 @@ public sealed partial class MainViewModel
         // The power weights, game or game folder may differ, which can affect every row.
         foreach (var row in _allRows)
         {
-            row.NeedsColumns = row.NeedsChecks = _templateService.FindForFile(row.Entry.File.EntryPath) != null;
+            row.NeedsColumns = row.NeedsChecks = _templateService.FindForFile(row.Entry.File.EntryPath, _activeProfile?.Kind) != null;
         }
 
         // The checks refresh the whole-profile list; the selected file is not part of them.

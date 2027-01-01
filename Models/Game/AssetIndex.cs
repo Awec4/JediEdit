@@ -222,6 +222,8 @@ public sealed class AssetIndex
         lock (_gate) _discovered.Add(path);
     }
 
+    internal string[] SkeletonsIn(string directory) => GetPaths(p => p.EndsWith(".gla", StringComparison.OrdinalIgnoreCase), directory);
+
     internal string[] SkinsIn(string directory) => GetPaths(p => p.EndsWith(".skin", StringComparison.OrdinalIgnoreCase), directory);
 
     private string[] GetPaths(Func<string, bool> include, string? directory = null)

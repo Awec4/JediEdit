@@ -341,7 +341,7 @@ public sealed class EntryRowViewModel : ViewModelBase
     public void RefreshTemplateColumns(TemplateService templates, EnumDataService enums, PowerProfile? power = null,
         Func<string, AssetSource?>? resolveImage = null)
     {
-        var template = templates.FindForFile(Entry.File.EntryPath);
+        var template = templates.FindForFile(Entry.File.EntryPath, enums.Game);
         if (template == null)
         {
             if (Entry.File.IsUnavailable) ApplyUnavailableIssue();

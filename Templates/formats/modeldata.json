@@ -3,6 +3,8 @@
   "Games": [
     "mb2"
   ],
+  "PartialFields": true,
+  "RequireQuotedScalars": true,
   "Extensions": [
     ".cfg"
   ],
@@ -16,6 +18,7 @@
     {
       "Field": "breathes",
       "Label": "Breathes (0 or 1)",
+      "Quoted": true,
       "Type": "int",
       "Min": 0,
       "Max": 1
@@ -23,21 +26,25 @@
     {
       "Field": "hitPersonShotEffect",
       "Label": "Shot effect",
+      "Quoted": true,
       "Type": "string"
     },
     {
       "Field": "hitPersonBladeEffect",
       "Label": "Blade effect",
+      "Quoted": true,
       "Type": "string"
     },
     {
       "Field": "hitPersonShotShader",
       "Label": "Shot shader",
+      "Quoted": true,
       "Type": "string"
     },
     {
       "Field": "g2MarksBladeShader",
       "Label": "Blade mark shader",
+      "Quoted": true,
       "Type": "string"
     }
   ],

@@ -26,6 +26,20 @@ public sealed class ModelDataTests : TempFolderTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task OtherProfileHasNoModelDataDiagnosticsOrScanTemplate()
+    {
+        var vm = TestApp.CreateViewModel();
+        string path = Path.Combine(_dir, "modeldata.cfg");
+        File.WriteAllText(path, "breathes \"9\"\n");
+        var profile = vm.Open(path);
+        await vm.TrySelectRowAsync(vm.Rows.Single());
+        Assert.Empty(vm.DiagnosticIssues);
+        Assert.Null(vm.Form);
+        Assert.False(ReferenceIndex.IsScannable(profile.Files.Single(),
+            vm.Templates.FindForGame(path, profile.Kind.TemplateId())));
+    }
+
+    [Fact]
     public void OnlyVerifiedProfileAndShapeGetAForm()
     {
         const string source = "breathes \"0\"\r\nsounds_default\r\nunknown\r\nhitPersonShotEffect\t\"old.efx\" // shot\r\n";
@@ -40,10 +54,27 @@ public sealed class ModelDataTests : TempFolderTests
         }
         Assert.Null(vm.BuildForm(Add("other.cfg", source)));
         Assert.Null(vm.BuildForm(Add("bad/modeldata.cfg", "breathes unknown")));
+        Assert.Null(vm.BuildForm(Add("bare/modeldata.cfg", "breathes 0")));
+        Assert.Null(vm.BuildForm(Add("range/modeldata.cfg", "breathes \"2\"")));
+        Assert.Null(vm.BuildForm(Add("missing/modeldata.cfg", "breathes \"1")));
         var model = Add("a/modeldata.cfg", source);
         var form = vm.BuildForm(model)!;
         form.Field("hitPersonShotEffect").Value = "new.efx";
         form.Commit();
         Assert.Equal(source.Replace("old.", "new."), model.CurrentText);
+    }
+
+    [Fact]
+    public void NamedFormatRequiresProfileAndPreservesUnmodeledKeys()
+    {
+        var templates = TestApp.Templates();
+        Assert.Null(templates.FindForFile("modeldata.cfg"));
+        Assert.Null(templates.FindForFile("modeldata.cfg", GameKind.JA));
+        Assert.Null(templates.FindForFile("modeldata.cfg", GameKind.SWGL));
+        var template = templates.FindForFile("modeldata.cfg", GameKind.MB2)!;
+        var document = JediEdit.Models.Fa.FaParser.Parse("breathes \"1\"\ndismemberEffect \"x\"\ndismemberEffect \"y\"\nbreathess \"y\"\n");
+        Assert.True(template.MatchesShape(document));
+        Assert.DoesNotContain(FileDiagnosticsService.Scan(document, template, templates.Enums),
+            i => i.Code is DiagnosticCodes.UnknownKey or DiagnosticCodes.DuplicateKey);
     }
 }

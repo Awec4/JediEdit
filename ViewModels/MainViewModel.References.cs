@@ -152,7 +152,7 @@ public sealed partial class MainViewModel
     private FieldCandidate? ReferenceField(GameFile file, FoundReference match)
     {
         if (Form is not { } form) return null;
-        var template = _templateService.FindForFile(file.EntryPath);
+        var template = _templateService.FindForFile(file.EntryPath, _activeProfile?.Kind);
         var document = file.Document;
         FieldCandidate? result = null;
         foreach (var candidate in FormFieldCandidates(form, file, template))

@@ -46,9 +46,12 @@ public sealed partial class EntryFormViewModel
         section.RelatedFiles.Clear();
         section.RelatedSiegeFiles.Clear();
         string? teamExtension = Edits(".mbch") ? ".mbtc" : Edits(".scl") ? ".team" : null;
-        if (Edits(".arena") && _targetBlock != null &&
-            _profile?.ArenaMap(FaDocument.FindEffective(_targetBlock.Children, "map", true)?.Value) is { } map)
+        if (Edits(".arena") && section.Fields.Any(f => f.Key.Equals("map", StringComparison.OrdinalIgnoreCase)) &&
+            _targetBlock != null)
         {
+            section.RelatedHeading = "Map file";
+            if (_profile?.ArenaMap(FaDocument.FindEffective(_targetBlock.Children, "map", true)?.Value) is not { } map)
+                return;
             section.RelatedFiles.Add(new FormRelatedFileViewModel(map,
                 () => _openFile != null ? _openFile(map) : Task.CompletedTask));
         }

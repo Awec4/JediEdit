@@ -56,7 +56,10 @@ local comparison sheet. Keep game files and reference captures outside git.
   For game and ModView comparisons record build and renderer settings, and
   classify visual differences separately from missing reference evidence.
   Keep the comparison tasks open until their named references are available.
-Verified locally. ComparisonSceneTests writes bind and bent CPU measurements to obj/agent/comparison.json and exercises frame, backend, stage, mask, color and grip perturbations. Game and ModView evidence remains outstanding.
+CAP-07 covers the procedure and comparator only. ComparisonSceneTests
+writes synthetic CPU probes for bind and bent poses to obj/agent/comparison.json
+and exercises build, frame, backend, stage, mask, color and grip perturbations.
+It runs no rendering backend. Game and ModView evidence remains outstanding.
 
 ### CAP-04 Local view presets
 

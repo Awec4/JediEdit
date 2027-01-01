@@ -58,4 +58,19 @@ public sealed class IcarusTests : TempFolderTests
         files.LoadPk3(reopened, copy);
         Assert.Equal(edited, reopened.Files.Single().CurrentText);
     }
+
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    [InlineData("\r")]
+    public void MissingQuoteRecoversBeforeNextStatement(string newline)
+    {
+        string source = "\"broken" + newline + "say(\"}\")" + newline + " ]";
+        var issues = IcarusDiagnostics.Scan(source);
+        Assert.Equal(2, issues.Count);
+        Assert.Equal(0, issues[0].SourceOffset);
+        Assert.Equal("Line 3, column 2", issues[1].Location);
+        Assert.Equal(source.Length - 1, issues[1].SourceOffset);
+        Assert.Empty(IcarusDiagnostics.Scan("\"continued\\" + newline + "]\""));
+    }
 }

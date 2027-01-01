@@ -22,7 +22,7 @@ public sealed partial class ExampleDialog : Window
         {
             try
             {
-                var template = templates.FindForFile(file.EntryPath) ?? throw new InvalidOperationException("No format template.");
+                var template = templates.FindForFile(file.EntryPath, kind) ?? throw new InvalidOperationException("No format template.");
                 _example = await Task.Run(() => new IssueExample(file, issue, template, templates.Enums.ForGame(kind)));
                 Expected.Text = _example.Summary;
                 Sample.Text = _example.Text;

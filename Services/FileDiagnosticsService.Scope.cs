@@ -70,7 +70,7 @@ public static partial class FileDiagnosticsService
             var repeatedField = ResolveField(duplicate.Key);
             // The game adds the entries of all lists together.
             if (repeatedField?.Repeated == true || repeatedField?.PerOccurrence == true || repeatedField?.Type == "list" ||
-                (repeatedField == null && template.Fields.Any(f => f.Type == "anonymousBlocks")))
+                (repeatedField == null && (template.PartialFields || template.Fields.Any(f => f.Type == "anonymousBlocks"))))
             {
                 continue;
             }
@@ -129,6 +129,7 @@ public static partial class FileDiagnosticsService
 
             if (field == null)
             {
+                if (template.PartialFields) continue;
                 if (template.Fields.Any(f => f.Type == "anonymousBlocks"))
                 {
                     issues.Add(new DiagnosticIssue(DiagnosticSeverity.Warning, $"{candidateScope} / {kv.Key}",

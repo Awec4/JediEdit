@@ -13,7 +13,7 @@ internal sealed record ComparisonScene(SceneSettings Settings, string Build, str
     string[] Stages, string[] Masks, int[] Patch, int[] Fog, Vector2 Root, Vector2 Joint, Vector2 Grip)
 {
     // Screen-space probes. Sample at the centres of 10-pixel cells, left to right.
-    public static ComparisonScene Render(int frame = 1)
+    public static ComparisonScene Synthetic(int frame = 1)
     {
         var settings = new SceneSettings(Frame: frame);
         var root = new Vector2(20, 60);
@@ -47,8 +47,8 @@ internal sealed record ComparisonScene(SceneSettings Settings, string Build, str
 
     public Result Compare(ComparisonScene other)
     {
-        if (Settings != other.Settings || Backend != other.Backend)
-            throw new InvalidDataException("Mismatched scene settings or backend");
+        if (Settings != other.Settings || Build != other.Build || Backend != other.Backend)
+            throw new InvalidDataException("Mismatched scene settings, build or backend");
         static int[] Delta(int[] expected, int[] actual)
         {
             if (expected.Length != actual.Length) throw new InvalidDataException("Incomplete RGBA probes");

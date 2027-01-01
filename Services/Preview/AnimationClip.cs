@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
+using JediEdit.Models.Game;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -12,6 +14,42 @@ namespace JediEdit.Services.Preview;
 
 public sealed record AnimationClip(string Name, int Start, int Count, int LoopFrames, double Fps)
 {
+    // A configuration can serve several skeletons. Only enforce an unambiguous sibling's bounds.
+    internal static int? SiblingFrames(GameProfile profile, GameFile file)
+    {
+        try
+        {
+            if (file.LoosePath is { } loose)
+            {
+                var siblings = Directory.EnumerateFiles(Path.GetDirectoryName(Path.GetFullPath(loose))!)
+                    .Where(p => p.EndsWith(".gla", StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                if (siblings.Length > 1) return null;
+                if (siblings.Length == 1) return LooseFrames(siblings[0]);
+            }
+            string path = file.LoosePath == null ? file.NormalizedPath : AssetMember.LooseGamePath(file.LoosePath);
+            if (profile.Assets.SkeletonsIn(path[..(path.LastIndexOf('/') + 1)]) is not [var gla]) return null;
+            var source = new AssetResolver(profile).Resolve(gla);
+            if (source?.LoosePath is { } local) return LooseFrames(local);
+            if (source?.ArchivePath == null) return null;
+            using var archive = ZipFile.OpenRead(source.ArchivePath);
+            var entry = AssetIndex.FindMember(archive, source.EntryName);
+            if (entry == null) return null;
+            using var stream = entry.Open();
+            return GlaReader.FrameCount(stream, entry.Length);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
+            or UnauthorizedAccessException or NotSupportedException or OverflowException)
+        {
+            return null;
+        }
+
+        static int LooseFrames(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return GlaReader.FrameCount(stream, stream.Length);
+        }
+    }
+
     internal static ImmutableArray<AnimationClip> Load(AssetResolver resolver, string glaPath,
         int frames, CancellationToken token)
     {

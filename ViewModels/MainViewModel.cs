@@ -289,7 +289,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
-        var template = _templateService.FindForFile(row.Entry.File.EntryPath);
+        var template = _templateService.FindForFile(row.Entry.File.EntryPath, _activeProfile?.Kind);
         if (template == null)
         {
             var file = row.Entry.File;
@@ -885,7 +885,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// save writes the whole file.</summary>
     private int CountErrors(GameFile file)
     {
-        if (_templateService.FindForFile(file.EntryPath) is not { } template)
+        if (_templateService.FindForFile(file.EntryPath, _activeProfile?.Kind) is not { } template)
             return file.IsUnavailable ? 1 : 0;
         var resolveImage = _activeProfile?.Textures.CreateScanProbe();
         IEnumerable<EntryRowViewModel> rows = _allRows.Where(r => ReferenceEquals(r.Entry.File, file));

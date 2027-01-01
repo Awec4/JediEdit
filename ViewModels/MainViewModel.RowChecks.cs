@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
             if (entry.File != file)
             {
                 file = entry.File;
-                template = _templateService.FindForFile(file.EntryPath);
+                template = _templateService.FindForFile(file.EntryPath, profile.Kind);
                 blocks = null;
             }
 
@@ -188,7 +188,7 @@ public sealed partial class MainViewModel
                     for (int size = 0; next < files.Count && size < CheckBatchRows; next++)
                     {
                         var file = files[next][0].Entry.File;
-                        var template = _templateService.FindForFile(file.EntryPath)!;
+                        var template = _templateService.FindForFile(file.EntryPath, profile.Kind)!;
                         batch.Add(new FileCheck(file, file.Revision, file.EditedText, template, files[next]));
                         size += files[next].Count;
                     }

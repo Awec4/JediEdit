@@ -9,7 +9,7 @@ using JediEdit.Models.Game;
 namespace JediEdit.Services;
 
 // ---------------------------------------------------------------------------
-// Template schema v1 (plan Â§3.2). One file per format in Templates/formats/.
+// Template schema v1 (plan §3.2). One file per format in Templates/formats/.
 // ---------------------------------------------------------------------------
 
 public sealed class FormatTemplate
@@ -22,14 +22,28 @@ public sealed class FormatTemplate
         _scalarFields ??= Fields.Where(f => f.IsScalar)
             .ToDictionary(f => f.Field, StringComparer.OrdinalIgnoreCase);
 
-    internal bool MatchesModelData(JediEdit.Models.Fa.FaDocument document)
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PartialFields { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequireQuotedScalars { get; set; }
+
+    internal bool MatchesShape(JediEdit.Models.Fa.FaDocument document)
     {
-        var fields = document.Tokens.OfType<JediEdit.Models.Fa.FaKeyValueToken>()
-            .Where(t => Fields.Any(f => f.Field.Equals(t.Key, StringComparison.OrdinalIgnoreCase))).ToList();
-        return fields.Count > 0 && fields.DistinctBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Count() == fields.Count &&
-            fields.All(t => t.HasClosingQuote && (t.Key.Equals("breathes", StringComparison.OrdinalIgnoreCase)
-                ? t.Value is "0" or "1"
-                : t.Value.Length > 0 && !t.Value.Any(char.IsWhiteSpace) && !t.Value.Contains('"')));
+        if (!RequireQuotedScalars) return true;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var token in document.Tokens.OfType<JediEdit.Models.Fa.FaKeyValueToken>())
+        {
+            if (!ScalarFieldsByName.TryGetValue(token.Key, out var field)) continue;
+            if (!seen.Add(token.Key) || !token.IsValueQuoted || !token.HasClosingQuote ||
+                token.Value.Length == 0 || token.Value.Any(char.IsWhiteSpace) || token.Value.Contains('"'))
+                return false;
+            if (field.Type == "int" && (!int.TryParse(token.Value, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int n) || n < field.Min || n > field.Max))
+                return false;
+        }
+        return seen.Count > 0;
     }
 
     public string Format { get; set; } = string.Empty;
@@ -636,7 +650,7 @@ public sealed record EnumValue(
         foreach (var level in Levels ?? [])
         {
             if (!string.IsNullOrWhiteSpace(level.Effect))
-                yield return $"{level.Name ?? $"Level {level.Level}"} â€” {level.Effect}";
+                yield return $"{level.Name ?? $"Level {level.Level}"} — {level.Effect}";
         }
     }
 }
@@ -837,7 +851,10 @@ public sealed class TemplateService
     /// <c>FileNames</c> only match their declared file names, so formats that
     /// share an extension resolve by file name. Other templates match by
     /// extension alone, preserving behavior for existing formats.</summary>
-    public FormatTemplate? FindForFile(string entryPath, GameKind? game = null)
+    public FormatTemplate? FindForFile(string entryPath, GameKind? game = null) =>
+        FindForGame(entryPath, game?.TemplateId());
+
+    internal FormatTemplate? FindForGame(string entryPath, string? gameId)
     {
         string ext = EntryPaths.Extension(entryPath);
         string fileName = EntryPaths.FileName(entryPath);
@@ -850,10 +867,11 @@ public sealed class TemplateService
                 fallback ??= template;
                 continue;
             }
-            if (names.Contains(fileName, StringComparer.OrdinalIgnoreCase) &&
-                (game == null || template.Games.Count == 0 ||
-                 template.Games.Contains(game.Value.TemplateId(), StringComparer.OrdinalIgnoreCase)))
-                return template;
+            if (!names.Contains(fileName, StringComparer.OrdinalIgnoreCase)) continue;
+            // Without a profile only universal named formats (such as items.dat) are safe.
+            bool Supports(string id) => template.Games.Contains(id, StringComparer.OrdinalIgnoreCase);
+            if (template.Games.Count == 0 || (gameId != null ? Supports(gameId) :
+                Enum.GetValues<GameKind>().All(kind => Supports(kind.TemplateId())))) return template;
         }
         return fallback;
     }

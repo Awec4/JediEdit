@@ -151,7 +151,7 @@ internal sealed partial class McpTools(ProfileSettings settings, TemplateService
     }
 
     private FormatTemplate Template(string path) =>
-        templates.FindForFile(path) ?? throw new McpException($"No JediEdit template for {path}.");
+        templates.FindForFile(path, settings.Kind) ?? throw new McpException($"No JediEdit template for {path}.");
 
     [McpServerTool(Name = "validate_assets", ReadOnly = true)]
     [Description("Check complete UTF-8 path/text pairs. Set includeDependencies to preview nested profile files in Bundle with sources, sizes and referring paths. Use the intended PK3 filename for shader ranking. No writes.")]
@@ -208,6 +208,7 @@ internal sealed partial class McpTools(ProfileSettings settings, TemplateService
                 if (!file.IsTextContent || file.CurrentText != asset.Text)
                     throw new McpException($"Expected plain UTF-8 text without BOM for {path}.");
                 var document = file.Document;
+                if (!template.MatchesShape(document)) throw new McpException($"Unsupported record layout for {path}.");
                 if (document.ExceededNestingLimit)
                 {
                     errors.Add($"{path} exceeds the parser's nesting limit and cannot be validated.");
@@ -243,7 +244,7 @@ internal sealed partial class McpTools(ProfileSettings settings, TemplateService
                         warnings.AddRange(bundle.Warnings);
                         foreach (var dependency in bundle.TextFiles.Skip(package.Count))
                         {
-                            if (templates.FindForFile(dependency.EntryPath) is not { } format) continue;
+                            if (templates.FindForFile(dependency.EntryPath, settings.Kind) is not { } format) continue;
                             foreach (var issue in FileDiagnosticsService.Scan(dependency.Document, format, _enums))
                                 Report(dependency, issue);
                         }

@@ -43,7 +43,7 @@ public sealed partial class MainViewModel
             var issues = row.StoredIssues;
             if (row.NeedsChecks || row.Revision != file.Revision)
             {
-                if (_templateService.FindForFile(file.EntryPath) is not { } template) continue;
+                if (_templateService.FindForFile(file.EntryPath, _activeProfile?.Kind) is not { } template) continue;
                 issues = row.ScanDiagnostics(template, ActiveEnums, null);
             }
 
@@ -91,7 +91,7 @@ public sealed partial class MainViewModel
 
         issue = CurrentIssue(file, issue);
         _diagnosticReturnIssue = issue;
-        var template = _templateService.FindForFile(file.EntryPath);
+        var template = _templateService.FindForFile(file.EntryPath, _activeProfile?.Kind);
         issue = WithTarget(file, template, issue);
         if (Form is { } form && issue.Key != null &&
             FindVisibleFieldTarget(form, file, template, issue) is { } target)

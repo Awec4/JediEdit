@@ -35,9 +35,9 @@ public sealed record FileComparison(ComparisonSide Left, ComparisonSide Right,
     private bool NotLoaded { get; init; }
     internal FileComparison AsReadOnly() => this with { Target = null };
 
-    public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default)
+    public FileComparison WithTemplate(GameFile file, TemplateService templates, CancellationToken token = default, GameKind? game = null)
     {
-        var template = templates.FindForFile(file.EntryPath);
+        var template = templates.FindForFile(file.EntryPath, game);
         if (NotLoaded || template == null || !file.IsTextContent || !KnownFormats.HasForm(file.EntryPath)) return this;
         return this with
         {

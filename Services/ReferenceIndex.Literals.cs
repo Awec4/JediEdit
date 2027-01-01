@@ -37,7 +37,7 @@ public sealed partial class ReferenceIndex
                 Gap(file.UnavailableReason ?? "Unreadable or binary input.");
                 continue;
             }
-            var template = templates.FindForFile(file.EntryPath);
+            var template = templates.FindForFile(file.EntryPath, profile.Kind);
             if (template == null)
             {
                 Gap("Unsupported format. No field template.");

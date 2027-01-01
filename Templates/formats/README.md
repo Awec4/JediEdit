@@ -42,6 +42,8 @@ check that edited templates deserialize and pass `MbchTemplateTests` /
 | `Source` | Free-form provenance or generation note. |
 | `Games` | Game ids the format applies to (`mb2`, etc.). |
 | `Extensions` | Extensions matched case-insensitively to entries. |
+| `PartialFields` | Preserve unknown keys without rename or removal diagnostics for incomplete schemas. |
+| `RequireQuotedScalars` | Require one or more recognized single-token quoted values, no repeated known keys and valid integer bounds for structured editing. |
 | `FileNames` | Optional file names (for example `["items.dat"]`) that scope a template when several formats share an extension. Matched case-insensitively against the entry's file name; templates without `FileNames` keep extension-only matching. |
 | `EntryType` | `file` (whole file = one row) or `block` (each top-level named block = one row, e.g. `.npc`, `.veh`; with `FileNames`, anonymous blocks too, e.g. `items.dat`, `weapons.dat`). |
 | `AnonymousEntries` | Marks a `block` format whose rows are anonymous top-level blocks (`.wpn`, `.itm`). Block formats with `FileNames` always work this way. File formats such as MB2 `modeldata.cfg` use one top-level form. |
