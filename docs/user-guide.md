@@ -183,6 +183,8 @@ entry or clear the queue. **Lock to queue** uses the list in order and
 **Repeat** loops the whole list. The secondary queue needs an active split.
 Unlock to return to single-clip playback.
 
+Choose a secondary animation and **Extract GLA** to write a new file in playback order. The first frame becomes frame zero. The file contains the skeleton and compressed poses. Timing and loops stay in the source configuration.
+
 **Play animation effects** reads `animevents.cfg` beside the active GLA.
 An `AEV_EFFECT` starts at the bolt's position when playback reaches its
 frame. With a split, lower events use the primary clip and upper events

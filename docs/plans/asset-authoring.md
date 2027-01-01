@@ -1014,7 +1014,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-63 | Done | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Done | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
-| ASSET-66 | Ready | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
+| ASSET-66 | Done | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
 | ASSET-67 | Blocked | M | ASSET-66, ASSET-64, ASSET-65 | Assemble compatible clips and remap event and sound frames. Reopen at the join and reject mismatched skeletons without output. |
 | ASSET-68 | Done | M | — | Round-trip one ROFF camera motion independently of skeletal build tools. |
 | ASSET-69 | Done | M | ASSET-52 | Run a user-selected ICARUS compiler on a temporary snapshot. Link errors to source spans and reject stale or missing output. |
@@ -1403,6 +1403,8 @@ two files have a space instead of the zero byte and fail this layout.
 IbiTests checked the supported version, malformed header, alternate version, negative counts, truncation and oversized members.
 
 ### ASSET-66 Clip extraction
+
+Verified with GlaReaderTests covering a partial range, reverse playback, joint order, endpoints and no overwrite.
 
 Extract one clip and verify joint order, endpoints and unchanged inputs after reopening.
 

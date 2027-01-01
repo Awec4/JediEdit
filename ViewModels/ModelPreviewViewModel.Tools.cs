@@ -291,7 +291,7 @@ public sealed partial class ModelPreviewViewModel
         private set => this.RaiseAndSetIfChanged(ref _comparisonText, value);
     }
 
-    private ClipComparison? CurrentComparison() => Preview?.Glm is { } glm &&
+    internal ClipComparison? CurrentComparison() => Preview?.Glm is { } glm &&
         Preview.Clips.FirstOrDefault(c => c.Name == SecondaryClip) is { } clip ? new(glm.Skeleton, clip) : null;
 
     public void PinClip()

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
@@ -16,6 +17,26 @@ public sealed class GlaReaderTests : TempFolderTests
 
     private static void Int(byte[] data, int offset, int value) =>
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(offset), value);
+
+    [Theory]
+    [InlineData(1, 1, 24)]
+    [InlineData(0, 2, -24)]
+    public void ExtractInPlaybackOrder(int start, int count, int fps)
+    {
+        string input = Path.Combine(_dir, "input.gla"), output = Path.Combine(_dir, "clip.gla");
+        File.WriteAllBytes(input, Fixture());
+        var token = TestContext.Current.CancellationToken;
+        var rig = GlaReader.Read(File.ReadAllBytes(input), token);
+        var clip = new AnimationClip("test", start, count, 0, fps);
+        GlaReader.Extract(rig, clip, output);
+        var result = GlaReader.Read(File.ReadAllBytes(output), token);
+        Assert.Equal(count, result.FrameCount);
+        Assert.Equal(rig.Bones.ToArray(), result.Bones.ToArray());
+        Assert.Equal(rig.Sample(1).ToArray(), result.Sample(0).ToArray());
+        Assert.Equal(rig.Sample(start).ToArray(), result.Sample(count - 1).ToArray());
+        Assert.ThrowsAny<IOException>(() => GlaReader.Extract(rig, clip, input));
+        Assert.Equal(Fixture(), File.ReadAllBytes(input));
+    }
 
     internal static byte[] Fixture()
     {

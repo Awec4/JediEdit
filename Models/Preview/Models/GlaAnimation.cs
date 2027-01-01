@@ -15,6 +15,7 @@ public readonly record struct GlaTransform(Quaternion Rotation, Vector3 Translat
 public sealed class GlaAnimation
 {
     private readonly byte[] _data;
+    internal ReadOnlySpan<byte> Data => _data;
 
     internal GlaAnimation(byte[] data, ImmutableArray<GlaBone> bones, int frameCount, ImmutableArray<int> order)
     {

@@ -22,6 +22,56 @@ public static class GlaReader
         return ReadOwned(data.ToArray(), cancellation);
     }
 
+    internal static void Extract(GlaAnimation source, AnimationClip clip, string path)
+    {
+        if (!path.EndsWith(".gla", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Choose a new .gla file.");
+        if (clip.Start < 0 || clip.Count < 1 || clip.Start > source.FrameCount - clip.Count)
+            throw new InvalidDataException("Clip outside animation.");
+        int Frame(int i) => clip.Start + (clip.Fps < 0 ? clip.Count - 1 - i : i);
+        SaveService.WriteAtomically(path, false, temp =>
+        {
+            var data = source.Data;
+            var (_, indices, count, pool, _) = ReadHeader(data, data.Length);
+            int stride = count * 3;
+            int start = (indices + stride * clip.Count + 3) & ~3;
+            var result = new byte[start + data.Length - pool];
+            data[..indices].CopyTo(result);
+            int end = start;
+            // Pool indices are unsigned 24-bit values. Copy each referenced sample once.
+            var mapped = new int[(data.Length - pool) / RecordSize];
+            int target = indices;
+            for (int i = 0; i < clip.Count; i++)
+            {
+                int first = indices + Frame(i) * stride;
+                for (int pos = first; pos < first + stride; pos += 3)
+                {
+                    int old = data[pos] | data[pos + 1] << 8 | data[pos + 2] << 16;
+                    if (old >= mapped.Length) throw new InvalidDataException("Invalid GLA sample.");
+                    if (mapped[old] == 0)
+                    {
+                        mapped[old] = (end - start) / RecordSize + 1;
+                        data.Slice(pool + old * RecordSize, RecordSize).CopyTo(result.AsSpan(end));
+                        end += RecordSize;
+                    }
+                    int index = mapped[old] - 1;
+                    result[target++] = (byte)index;
+                    result[target++] = (byte)(index >> 8);
+                    result[target++] = (byte)(index >> 16);
+                }
+            }
+            BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(76), clip.Count);
+            BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(88), start);
+            BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(96), end);
+            File.WriteAllBytes(temp, result.AsSpan(0, end));
+            var check = ReadOwned(File.ReadAllBytes(temp), default);
+            if (check.FrameCount != clip.Count || !check.Bones.AsSpan().SequenceEqual(source.Bones.AsSpan()) ||
+                !check.Sample(0).AsSpan().SequenceEqual(source.Sample(Frame(0)).AsSpan()) ||
+                !check.Sample(clip.Count - 1).AsSpan().SequenceEqual(source.Sample(Frame(clip.Count - 1)).AsSpan()))
+                throw new InvalidDataException("Extracted clip failed verification.");
+        });
+    }
+
     internal static int FrameCount(Stream stream, long length)
     {
         Span<byte> header = stackalloc byte[Header];
