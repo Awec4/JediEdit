@@ -1027,7 +1027,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Done | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
 | ASSET-78 | Done | M | ASSET-73, ASSET-69 | Stage verified script outputs from the configured compiler. A failed build must leave the previous staged member intact. |
-| ASSET-79 | Ready | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
+| ASSET-79 | Done | M | ASSET-73 | Link module build outputs by exact profile and revision. Keep binaries opaque. Test an unknown module, architecture mismatch and byte-exact reopen. |
 | ASSET-80 | Done | S | ASSET-46 | Match templates by filename prefix or suffix within a profile. Verify precedence in both discovery orders. |
 
 ### ASSET-76 MD3 tag inspection
@@ -1446,4 +1446,9 @@ Stage verified compiler outputs and preserve previous edits on failure.
 
 ### ASSET-79 Module output linking
 
-Link opaque module builds by profile and revision.
+ModuleBuildTests verified that unknown names, mismatched architectures, wrong
+profiles and stale source or output hashes fail before staging. Synthetic PE
+and ELF headers exercise the platform checks. A linked DLL reopened byte for
+byte from a new archive, with the original archive unchanged. The local JSON
+record binds the build to its profile ID, game, module path and both SHA-256
+revisions. No module is loaded or executed.

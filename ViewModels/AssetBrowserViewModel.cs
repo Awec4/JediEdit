@@ -301,6 +301,7 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanTranscode));
         this.RaisePropertyChanged(nameof(CanStageNavigation));
         this.RaisePropertyChanged(nameof(CanCompileScript));
+        this.RaisePropertyChanged(nameof(CanLinkModule));
         this.RaisePropertyChanged(nameof(CanBuildMap));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));
@@ -890,6 +891,10 @@ public sealed partial class AssetBrowserViewModel(
     {
         var rows = ChangesFor(Selected!.Member.Source).ToArray();
         var changes = rows.Select(r => r.Change!).ToArray();
+        foreach (var change in changes)
+            if (change.Payload is BuildReplacement { Module: { } link } && change.Destination != null &&
+                (profile?.Settings.Id != link.ProfileId || profile.Kind.ToString() != link.Game || change.Destination != link.Module))
+                throw new InvalidDataException("Linked module destination or profile changed.");
         // Validate the exact pending documents going into this output, as ordinary Save
         // does: refuse load-blocking problems outright, confirm ordinary errors. A
         // refusal or a declined confirmation leaves the output unwritten and every

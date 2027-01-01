@@ -13,7 +13,7 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 34 Ready tasks are listed here. Their prerequisites are satisfied.
+All 33 Ready tasks are listed here. Their prerequisites are satisfied.
 See [asset work in progress](#in-progress) for the current implementation pass.
 
 The [audio trials](plans/audio-support.md#backend-trials) can proceed independently.
@@ -69,12 +69,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [TPL-01](plans/template-editing.md#tpl-01-format-overrides) | M | Load user format overrides by ID with filename precedence, bundled fallback and safe handling of malformed overlays. |
-
-### Asset formats and tools
-
-| Task | Size | Outcome |
-| --- | --- | --- |
-| [ASSET-79](plans/asset-authoring.md#asset-79-module-output-linking) | M | Link opaque module builds by profile and revision. |
 
 ### Map files
 
@@ -189,7 +183,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-48, ASSET-67, ASSET-74](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-67, ASSET-74](plans/asset-authoring.md#additional-authoring-work) cover surface visibility, clip assembly and skeletal builds.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.

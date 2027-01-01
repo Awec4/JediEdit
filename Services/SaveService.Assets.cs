@@ -18,7 +18,10 @@ internal abstract record MemoryReplacement(byte[] Bytes)
     : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
 internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) : MemoryReplacement(Bytes);
 internal sealed record PngReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
-internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes);
+internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes)
+{
+    internal ModuleBuild? Module { get; init; }
+}
 internal sealed record BspReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
@@ -168,6 +171,13 @@ public sealed partial class SaveService
         return () => WriteAtomically(target, false, temp =>
         {
             source.Stamp.Verify(source.Source);
+            foreach (var change in changes)
+            {
+                if (change.Destination == null || change.Payload is not BuildReplacement { Module: { } link } module) continue;
+                var original = ReadMember(change.Member, null, AssetResolver.MaxAssetBytes, token);
+                if (Convert.ToHexString(SHA256.HashData(original)) != link.SourceSha256 || module.Sha256 != link.OutputSha256)
+                    throw new InvalidDataException("Module revision changed. Link the build again.");
+            }
             if (source.Archived)
                 WriteMembers(source.Source, temp, changes, text, baselines, token, progress);
             else

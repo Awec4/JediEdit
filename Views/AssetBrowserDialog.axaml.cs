@@ -266,6 +266,20 @@ public sealed partial class AssetBrowserDialog : Window
         await RunAsync("Compiling script...", token => Browser.CompileScriptAsync(token));
     }
 
+    private async void OnExportBuildRecord(object? sender, RoutedEventArgs e)
+    {
+        if (Browser.Selected is not { } row) return;
+        string? path = await DestinationEditor.ChooseAsync(this, "Export module build record",
+            Path.GetDirectoryName(row.Member.Source)!, Path.GetFileName(row.GamePath) + ".json", false);
+        if (path != null) await RunAsync("Exporting build record...", token => Browser.ExportBuildRecordAsync(path, token));
+    }
+
+    private async void OnLinkModule(object? sender, RoutedEventArgs e)
+    {
+        if (await PickAsync("Choose a module with its adjacent .json build record") is { } input)
+            await RunAsync("Checking module...", token => Browser.LinkModuleAsync(input, token));
+    }
+
     private async void OnBuildMap(object? sender, RoutedEventArgs e) =>
         await RunAsync("Building BSP...", token => Browser.BuildMapAsync(token));
 
