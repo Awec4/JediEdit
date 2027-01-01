@@ -323,6 +323,57 @@ public sealed partial class KeyboardAccessTests
             b.Classes.Contains("playSound") && b.DataContext is JediEdit.ViewModels.FieldViewModel f && f.Key == key);
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task PlayMenu_ChoosesASoundByKeyboardWithoutWritingTheTypedText(bool choose) => Run(async () =>
+    {
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        foreach (string name in new[] { "one.wav", "two.wav" }) File.WriteAllBytes(Path.Combine(_dir, name), SoundPlayerTests.Wav(2));
+        const string text = "Sound\n{\n\tsounds\n\t[\n\t\tone.wav\n\t\tgone.wav\n\t]\n}\n";
+        var (vm, window) = Open(Write("a.efx", text), Path.Combine(_dir, "one.wav"), Path.Combine(_dir, "two.wav"));
+        vm.Sounds = new()
+        {
+            Output = () =>
+            {
+                var output = new SoundPlayerTests.FakeOutput();
+                lock (outputs) outputs.Add(output);
+                return output;
+            }
+        };
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".efx"));
+        Dispatcher.UIThread.RunJobs();
+        vm.Form!.SelectedTab = vm.Form.Blocks[0];
+        Dispatcher.UIThread.RunJobs();
+        var list = vm.Form.Blocks[0].Fields.OfType<JediEdit.ViewModels.ListFieldViewModel>().Single(f => f.Key == "sounds");
+        var file = vm.SelectedRow!.Entry.File;
+        var play = Find<Button>(window, b => b.Classes.Contains("playSound") && b.DataContext == list);
+        Assert.True(Find<EntryFormPane>(window).FocusField(list));
+        list.Rows[1].Text = "two.wav";
+        play.Focus();
+        Press(window, PhysicalKey.Enter);
+        await Until(() => Focused(window) is MenuItem);
+        Press(window, PhysicalKey.ArrowDown);
+        Assert.Equal("two.wav", Assert.IsType<TextBlock>(Assert.IsType<MenuItem>(Focused(window)).Header).Text);
+        Assert.Equal(text, file.Document.Serialize());
+        Press(window, choose ? PhysicalKey.Enter : PhysicalKey.Escape);
+        await Until(() => play.IsFocused);
+        if (choose)
+        {
+            await Until(() => outputs.Count == 1 && Equals(play.Content, "Stop"));
+            Assert.StartsWith("two.wav", list.SoundNote);
+        }
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(text, file.Document.Serialize());
+
+        // Leaving the button still writes the text.
+        Assert.True(Find<EntryFormPane>(window).FocusField(list));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("two.wav", file.Document.Serialize());
+        window.Close();
+        await Until(() => outputs.All(o => o.Disposed));
+    });
+
     [Fact]
     public Task ShadowedReferenceUsesRawAndRemovalKeepsTheCaret() => Run(async () =>
     {

@@ -988,7 +988,8 @@ always gives the same order. Use **Repeat** to go on until **Stop**. Press **Ent
 
 To close gaps, enter the first number and the smallest number of digits. The list shows each new name.
 **Stage new names** renames the files in Assets as one undo step, which works for PK3 members. References keep the old
-names. Select a renamed sound and use **Review references…** to update them.
+names. Select each renamed sound and use **Review references…** to update them, in any order. Names that you already
+updated are marked and stay as they are when the next file gives up the same name.
 
 ### Convert a sound
 

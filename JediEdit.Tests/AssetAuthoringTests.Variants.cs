@@ -171,6 +171,64 @@ public sealed partial class AssetAuthoringTests
         Assert.False(browser.HasChanges);
     }
 
+    [Theory]
+    [InlineData("2", new[] { 0, 1, 2 }, "s/b2.wav s/b3.wav s/b4.wav")]
+    [InlineData("2", new[] { 2, 1, 0 }, "s/b2.wav s/b3.wav s/b4.wav")]
+    [InlineData("10", new[] { 1, 0, 2 }, "s/b10.wav s/b11.wav s/b12.wav")]
+    public async Task UpdatesReferencesOfARenumberedSetInAnyOrder(string first, int[] order, string expected)
+    {
+        const string text = "blade\n{\n soundOn s/b1.wav\n soundLoop s/b2.wav\n soundOff s/b3.wav\n}\n";
+        var browser = await BrowseSounds(("s/b1.wav", [1]), ("s/b2.wav", [2]), ("s/b3.wav", [3]),
+            ("a.sab", System.Text.Encoding.ASCII.GetBytes(text)));
+        using (var variants = browser.FindVariants())
+        {
+            variants.StartNumber = first;
+            Assert.True(variants.StageRenames());
+        }
+        var rows = browser.Rows.Where(r => r.Member.GamePath.EndsWith(".wav")).OrderBy(r => r.Member.GamePath).ToArray();
+        var file = _profile.Files.Single(f => f.EntryPath == "a.sab");
+        async Task Update(int i)
+        {
+            browser.Selected = rows[i];
+            var review = await browser.ReviewReferencesAsync(Token);
+            Assert.Single(review.Items, item => item.Editable).Accepted = true;
+            browser.ApplyReferences(review);
+        }
+        foreach (int i in order) await Update(i);
+        string[] names = expected.Split(' ');
+        Assert.Equal($"blade\n{{\n soundOn {names[0]}\n soundLoop {names[1]}\n soundOff {names[2]}\n}}\n", file.CurrentText);
+
+        // Undoing one step restores which names are already updated.
+        browser.UndoReferences();
+        await Update(order[2]);
+        Assert.Contains($"soundOn {names[0]}\n soundLoop {names[1]}\n soundOff {names[2]}\n", file.CurrentText);
+        foreach (int _ in order) browser.UndoReferences();
+        Assert.Equal(text, file.CurrentText);
+    }
+
+    [Fact]
+    public async Task ReferencesOfARenumberedSetStayReadOnlyWhenTheirMeaningIsUnclear()
+    {
+        var browser = await BrowseSounds(("s/b1.wav", [1]), ("s/b2.wav", [2]),
+            ("a.sab", "blade\n{\n soundOn s/b1.wav\n soundLoop s/b2.wav\n}\n"u8.ToArray()));
+        var (one, two) = (browser.Rows.Single(r => r.GamePath == "s/b1.wav"), browser.Rows.Single(r => r.GamePath == "s/b2.wav"));
+        using (var variants = browser.FindVariants())
+        {
+            variants.StartNumber = "2";
+            Assert.True(variants.StageRenames());
+        }
+        browser.Selected = one;
+        var review = await browser.ReviewReferencesAsync(Token);
+        Assert.Single(review.Items).Accepted = true;
+        browser.ApplyReferences(review);
+        var file = review.Items[0].Hit.File;
+        file.ReplaceDocument(file.ParseText("// note\n" + file.CurrentText));
+        browser.Selected = two;
+        review = await browser.ReviewReferencesAsync(Token);
+        Assert.Equal(2, review.Items.Count);
+        Assert.All(review.Items, item => Assert.Contains("document changed", item.Reason));
+    }
+
     [Fact]
     public async Task RefusesRenamesThatCollideOrHaveNoNumber()
     {

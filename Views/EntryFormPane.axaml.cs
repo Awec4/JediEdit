@@ -27,6 +27,7 @@ public partial class EntryFormPane : UserControl
     private FormSubclassItemViewModel? _draggedSubclass;
     private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private (FieldSoundViewModel Sound, Button Button, FieldViewModel Field)? _playing;
+    private MenuFlyout? _playMenu;
 
     public EntryFormPane()
     {
@@ -105,11 +106,28 @@ public partial class EntryFormPane : UserControl
     private void OnFormLostFocus(object? sender, FocusChangedEventArgs e)
     {
         // Playing must not write the typed text. Leaving the button does.
-        if (e.NewFocusedElement is Button button && button.Classes.Contains("playSound") && this.IsVisualAncestorOf(button)) return;
+        if (_playMenu != null || IsPlayButton(e.NewFocusedElement)) return;
         if (DataContext is EntryFormViewModel vm)
         {
             vm.Commit();
         }
+    }
+
+    private bool IsPlayButton(IInputElement? element) =>
+        element is Button button && button.Classes.Contains("playSound") && this.IsVisualAncestorOf(button);
+
+    /// <summary>Choosing a sound is part of playing. The text is written only if focus then leaves the button.</summary>
+    private void TrackPlayMenu(MenuFlyout menu)
+    {
+        _playMenu = menu;
+        var form = DataContext;
+        menu.Closed += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (_playMenu != menu) return;
+            _playMenu = null;
+            if (DataContext == form && form is EntryFormViewModel vm &&
+                !IsPlayButton(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement())) vm.Commit();
+        }, DispatcherPriority.Background);
     }
 
     private async void OnFormPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -242,7 +260,7 @@ public partial class EntryFormPane : UserControl
             _playing = (sound, button, field);
             _soundTimer.Start();
             return opening;
-        });
+        }, TrackPlayMenu);
     }
 
     private void StopSound()
@@ -263,7 +281,7 @@ public partial class EntryFormPane : UserControl
     }
 
     private static async Task ChooseReferenceAsync(Button button, IReadOnlyList<AssetReference> references,
-        Func<AssetReference, Task> open)
+        Func<AssetReference, Task> open, Action<MenuFlyout>? opening = null)
     {
         if (references.Count == 1)
         {
@@ -281,7 +299,9 @@ public partial class EntryFormPane : UserControl
             menu.Items.Add(item);
         }
 
-        if (menu.Items.Count > 0) menu.ShowAt(button);
+        if (menu.Items.Count == 0) return;
+        opening?.Invoke(menu);
+        menu.ShowAt(button);
     }
 
     private async void OnShowGlossary(object? sender, RoutedEventArgs e) =>

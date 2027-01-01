@@ -51,7 +51,8 @@ internal sealed class RenameReview : ViewModelBase
 
 public sealed partial class AssetBrowserViewModel
 {
-    private sealed record UndoText(GameFile File, string? Before, int Revision);
+    /// <param name="Updated">Names in the text of this revision that reference edits already wrote.</param>
+    private sealed record UndoText(GameFile File, string? Before, int Revision, (int Start, int Length)[] Updated);
     private readonly Stack<(AssetRow Row, UndoText[] Files)> _referenceUndo = new();
     public bool CanUndoReferences => _referenceUndo.Count != 0;
     public bool CanReviewReferences => profile != null && Selected is { IsNew: false, Deleted: false, Change: not null } row
@@ -125,15 +126,61 @@ public sealed partial class AssetBrowserViewModel
         }
         else if (_staged.Any(r => !r.IsNew && SameSource(r, hit.Source.Source) && r.Member.Index == hit.Source.MemberIndex))
             return "The document has staged asset changes";
+        else if (UpdatedBefore(row, hit) is { } updated) return updated;
         if (!ReferenceIndex.CanPropose(profile!, hit, paths)) return "Ambiguous or stale reference";
         if (replacement.IndexOfAny(['"', '|', '*', '$', '%', '?', '{', '}']) >= 0 ||
             replacement.Any(char.IsWhiteSpace) && (hit.Start == 0 || hit.File.CurrentText[hit.Start - 1] != '"'))
             return "The new path cannot use the original token syntax";
         if (_all.Any(r => r != row && !r.Deleted && r.GamePath.Equals(row.GamePath, StringComparison.OrdinalIgnoreCase)) ||
             AssetReferences.FindSource(profile!, new(hit.Kind, replacement)) is { } other &&
-            !other.EntryName.Replace('\\', '/').Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase))
+            !other.EntryName.Replace('\\', '/').Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase) &&
+            !(hit.Skin == null && TakesPlaceOf(row, other)))
             return "The new name already resolves to another asset";
         return null;
+    }
+
+    /// <summary>The profile still has the old names. A renamed file can take the exact path that another
+    /// member of its PK3 gives up in the same save.</summary>
+    private bool TakesPlaceOf(AssetRow row, AssetSource other)
+    {
+        string path = other.EntryName.Replace('\\', '/');
+        return other.ArchivePath != null && SameSource(row, other.ArchivePath) &&
+            path.Equals(row.GamePath, StringComparison.OrdinalIgnoreCase) &&
+            _staged.Any(r => r != row && !r.IsNew && !r.Deleted && SameSource(r, other.ArchivePath) &&
+                r.Member.GamePath.Equals(path, StringComparison.OrdinalIgnoreCase) &&
+                !r.GamePath.Equals(path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>When names move from file to file, an updated name equals the old name of the next file.
+    /// It must not move on with that file.</summary>
+    private string? UpdatedBefore(AssetRow row, LiteralOccurrence hit)
+    {
+        var batches = _referenceUndo.Where(b => b.Files.Any(u => u.File == hit.File)).ToArray();
+        if (batches.Length == 0) return null;
+        var latest = batches[0].Files.First(u => u.File == hit.File);
+        if (latest.Revision == hit.File.Revision)
+            return latest.Updated.Any(u => u.Start < hit.Start + hit.Length && hit.Start < u.Start + u.Length)
+                ? "Already updated for another renamed asset" : null;
+        // Later edits moved the text, so the updated names can no longer be told apart.
+        return batches.Any(b => b.Row != row && b.Row.GamePath.Equals(row.Member.GamePath, StringComparison.OrdinalIgnoreCase))
+            ? "The document changed after another reference update to this name" : null;
+    }
+
+    /// <summary>Ranges of all updated names after <paramref name="edits"/>, which are in the text before them.</summary>
+    private (int Start, int Length)[] UpdatedRanges(GameFile file, IEnumerable<RenameProposal> edits)
+    {
+        var earlier = _referenceUndo.SelectMany(b => b.Files).FirstOrDefault(u => u.File == file);
+        var old = earlier?.Revision == file.Revision ? earlier.Updated : [];
+        var all = old.Select(u => (u.Start, u.Length, NewLength: u.Length))
+            .Concat(edits.Select(e => (e.Hit.Start, e.Hit.Length, NewLength: e.Replacement.Length))).OrderBy(r => r.Start);
+        int shift = 0;
+        var result = new List<(int, int)>();
+        foreach (var (start, length, newLength) in all)
+        {
+            result.Add((start + shift, newLength));
+            shift += newLength - length;
+        }
+        return result.ToArray();
     }
 
     internal void ApplyReferences(RenameReview review) => ApplyReferences(review, clearHistory: false);
@@ -149,7 +196,7 @@ public sealed partial class AssetBrowserViewModel
 
         // Preflight every range, round trip and encoding before touching any live document.
         var skins = new List<Step>();
-        var documents = new List<(GameFile File, string? Before, Models.Fa.FaDocument Document)>();
+        var documents = new List<(GameFile File, string? Before, Models.Fa.FaDocument Document, (int, int)[] Updated)>();
         foreach (var group in edits.GroupBy(item => item.Hit.File))
         {
             var file = group.Key;
@@ -175,7 +222,7 @@ public sealed partial class AssetBrowserViewModel
                 var change = skin.Change ?? new AssetEdit(skin.Member, skin.Path);
                 skins.Add(new(row, row.Change, change with { Payload = new TextReplacement(bytes, new(file.Encoding, file.BomLength)) }));
             }
-            else documents.Add((file, file.EditedText, file.ParseText(result)));
+            else documents.Add((file, file.EditedText, file.ParseText(result), UpdatedRanges(file, group)));
         }
         if (skins.Count > 0)
         {
@@ -192,7 +239,7 @@ public sealed partial class AssetBrowserViewModel
             edit.File.LabelNextEdit("Update renamed asset references", null);
             edit.File.ReplaceDocument(edit.Document);
         }
-        var undo = documents.Select(p => new UndoText(p.File, p.Before, p.File.Revision)).ToArray();
+        var undo = documents.Select(p => new UndoText(p.File, p.Before, p.File.Revision, p.Updated)).ToArray();
         if (undo.Length > 0)
         {
             _referenceUndo.Push((review.Row, undo));
