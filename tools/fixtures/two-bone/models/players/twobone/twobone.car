@@ -1,8 +1,8 @@
 $aseanimgrabinit
 $scale 1
 $keepmotion
-$pcj root
+$pcj model_root
 $pcj hand
-$aseanimgrab models/players/twobone/root.xsi -loop -1
+$aseanimgrab models/players/twobone/test_turn.xsi -loop -1
 $aseanimgrabfinalize
-$aseanimconvertmdx_noask models/players/twobone/root -makeskel models/players/twobone/twobone -origin 0 0 0
+$aseanimconvertmdx_noask models/players/twobone/test_turn -makeskel models/players/twobone/twobone -origin 0 0 0

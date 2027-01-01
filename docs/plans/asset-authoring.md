@@ -1001,7 +1001,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-48 | Blocked | M | MV-70 | Preview .surf visibility with skin assignments. Report conflicting directives and preserve both sources. Reopen a hidden surface. Keep tag inspection separate. |
 | ASSET-49 | Done | M | — | Edit named animation.cfg ranges, loop counts and rates. Verify a reverse clip, invalid range and unknown lines. |
 | ASSET-50 | Done | M | ASSET-49 | Compare two clips by frame, timing and skeleton. Mark mismatched hierarchies and refuse to treat equal names as equal motion. |
-| ASSET-51 | In progress | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
+| ASSET-51 | Done | M | — | Establish a reproducible .car and XSI build fixture and measure one GLM/GLA pose before automating builds. |
 | ASSET-52 | Done | M | — | Edit ICARUS sources while preserving unfamiliar commands and unrelated .txt files. |
 | ASSET-53 | Done | M | ASSET-02, ASSET-08, ASSET-43 | Start with PNG crop, resize and alpha adjustment from inspector preview. Limit decoded dimensions, preserve transparency and verify cancel, undo and reopen. |
 | ASSET-54 | Done | M | ASSET-02 | Inspect one font metric table against its atlas. Report invalid bounds, missing localized glyphs and unknown loaders. |
@@ -1022,7 +1022,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-71 | Done | M | ASSET-55, ASSET-43 | Stage a compatible cinematic replacement and reopen a short fixture. Preserve the original on unsupported input, cancel or undo. |
 | ASSET-72 | Done | M | ASSET-71 | Transcode through an explicitly configured local tool. Test missing tool, interrupted conversion and profile validation before staging. |
 | ASSET-73 | Done | M | ASSET-56, ASSET-43 | Stage a verified fresh map output after an explicit local build. Reject path escape, a nonzero exit and stale input. Reopen and compare the new member. |
-| ASSET-74 | Blocked | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
+| ASSET-74 | Ready | M | ASSET-51, MV-50 | Run the verified .car/XSI toolchain on an isolated snapshot. Reject invalid geometry or a mismatched GLA and reopen a valid pair before offering output. |
 | ASSET-75 | Done | S | ASSET-63 | Navigate from the selected bot to its winning personality in the existing .jkb form. Edit one value, return to the same bot and verify the link after reopen. Test missing and shadowed personalities. |
 | ASSET-76 | Done | S | MV-01 | Inspect MD3 tags separately from visibility edits. Check axes and origins in two frames, including a missing tag. |
 | ASSET-77 | Done | M | ASSET-73 | Extend verified output staging to navigation data. Reject a stale source map and reopen the selected result. |
@@ -1093,37 +1093,40 @@ and bounds from a sibling GLA header.
 
 ### ASSET-51 Skeletal build feasibility
 
-No-go for automation. No converter on PATH. An OJP example bundle contains an unversioned carcass.exe without adjacent license information, a .car with scale 0.64 and a humanoid XSI. That binary is unsigned and was not run. The Assimilate launcher in OpenJK Amiga b64a4446 supplies -silent followed by the .car path. Confirm converter provenance, version and license before a conversion trial.
+**Go for ASSET-74 with a locally configured G2C CLI.** Built
+[G2C 9fe0795aa5ea20768de954894bec0f4b83bef8a4](https://github.com/DennisHerrm/G2C-toolkit/tree/9fe0795aa5ea20768de954894bec0f4b83bef8a4)
+(GPL v2, source checkout, dev build) on Windows x64 with CMake 3.30.5 and
+MSVC 19.44.35224 in Release mode. The [reproduction steps](../../tools/README.md#two-bone-conversion-check)
+use only the CLI target. No converter or output ships with the editor.
+The unversioned Carcass executable remains unverified and was never run.
 
 #### Two-bone reference
 
-Use a right-handed Z-up fixture, scale 1, no axis remap, one triangle,
-20 Hz, no root motion. Root is identity and child is translated by (1,0,0)
-relative to root. At 50 ms rotate child +90 degrees around local Z.
-Each vertex has one weight of 1. Compare in game space before viewport transforms.
+The [CAR recipe](../../tools/fixtures/two-bone/models/players/twobone/twobone.car)
+uses scale 1, origin zero and no root motion. G2C retains model_root, so the
+[dotXSI source](../../tools/fixtures/two-bone/models/players/twobone/test_turn.xsi)
+uses that node as its first joint. The hand pivot is (1,0,0). G2C maps Y-up
+(x,y,z) to Z-up (x,-z,y). A +90 degree turn about local Y becomes a +90
+degree turn about local Z. The XSI filename supplies the clip name.
+Each vertex has one influence of weight 1.
 
-| Joint | Bind vertex at 0 ms | Expected vertex at 50 ms |
-| --- | --- | --- |
-| root | (0,0,0) | (0,0,0) |
-| child | (2,0,0) | (1,1,0) |
-| child | (1,0,1) | (1,0,1) |
+Two clean builds each generated twobone.glm (500 bytes), twobone.gla
+(496 bytes) and animation.cfg from just the CAR and XSI. SHA-256 matched
+between runs for all three outputs. The generated TEST_TURN clip starts
+at frame zero with two frames at 20 Hz and no loop. Inspector measured
+the following game-space positions before viewport transforms without
+editing the converter output.
 
-The [source fixture](../../tools/fixtures/two-bone/models/players/twobone/root.xsi)
-has an accompanying [CAR recipe](../../tools/fixtures/two-bone/models/players/twobone/twobone.car)
-and a 20 Hz animation.cfg. The [Inspector command](../../tools/README.md#two-bone-conversion-check)
-uses the GLM and GLA readers and checks both poses against the table.
-A Windows CLI run on independently generated synthetic binaries measured
-(1.0000001, 0.9999999, 0) for the second vertex at 50 ms. The regression test
-also rejects stationary motion and a 30 Hz clip. These results validate the
-checker. Acceptance still requires a converter to parse these XSI and CAR
-sources and produce a pair that passes without hand correction. Record any
-axis conversion and retest before enabling ASSET-74.
+| Joint | Bind, expected and measured at 0 ms | Expected at 50 ms | Measured at 50 ms |
+| --- | --- | --- | --- |
+| model_root | (0,0,0) | (0,0,0) | (0,0,0) |
+| hand | (2,0,0) | (1,1,0) | (0.9998274,0.9999999,0) |
+| hand | (1,0,1) | (1,0,1) | (0.9999137,-0.0000000596,1) |
 
-Inventory tool version, license, invocation and axis conventions for a local
-.car/XSI build. Specify a tiny two-bone source and expected bind and posed
-vertices. Compare converted geometry and times with a reference pose. Record
-missing tools or unsupported formats and a go/no-go result. No distribution or
-build execution in the editor until the output can be checked independently.
+All six distances were below 0.001 game units. GlaReaderTests covers a
+wrong skeleton reference, wrong joint on the rotation axis, stationary
+motion and a 30 Hz clip. This trial establishes feasibility for this
+fixture only. In-game playback and other converter versions remain untested.
 
 ### ASSET-52 Script source
 
@@ -1419,6 +1422,12 @@ Stage a compatible cinematic and verify cancellation, undo and archive reopen.
 Verified with MapBuildTests using an injected compiler for nonzero exits, invalid lump bounds and exact archive reopen, plus revision and path checks. A real compiler was not exercised.
 
 Run a configured local map build and stage a verified fresh BSP.
+
+### ASSET-74 Skeletal build staging
+
+Run a configured local G2C CLI on isolated CAR and dotXSI snapshots using
+the ASSET-51 fixture as the positive case. Reject stale inputs, invalid
+geometry and mismatched skeletons. Reopen the pair before offering output.
 
 ### ASSET-75 Bot personality navigation
 

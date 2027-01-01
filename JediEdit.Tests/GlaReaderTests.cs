@@ -96,7 +96,9 @@ public sealed class GlaReaderTests : TempFolderTests
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 8), 32768 + 64);
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 10), 32768 - 64);
 
-        var mesh = ModelFixtures.Glm("twobone", new ModelFixtures.Part("triangle", default, new(2, 0, 0), new(1, 0, 1)));
+        "model_root"u8.CopyTo(data.AsSpan(Skeleton));
+        var mesh = ModelFixtures.Glm("models/players/twobone/twobone",
+            new ModelFixtures.Part("triangle", default, new(2, 0, 0), new(1, 0, 1)));
         Array.Resize(ref mesh, mesh.Length + 4);
         int lod = BitConverter.ToInt32(mesh, 148);
         int surface = lod + 8;
@@ -114,6 +116,16 @@ public sealed class GlaReaderTests : TempFolderTests
         File.WriteAllBytes(rig, data);
         string timing = WriteText("animation.cfg", "TEST_TURN 0 2 -1 20");
         Assert.Contains("50 ms / vertex 1", TwoBoneCheck.Measure(model, rig, timing));
+        int axisWeight = surface + 52 + 32 * 2 + 24;
+        Int(mesh, axisWeight, 0);
+        File.WriteAllBytes(model, mesh);
+        Assert.Contains("vertex 2", Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing)).Message);
+        Int(mesh, axisWeight, 1);
+        mesh[72] = (byte)'x';
+        File.WriteAllBytes(model, mesh);
+        Assert.Contains("skeleton", Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing)).Message);
+        mesh[72] = (byte)'m';
+        File.WriteAllBytes(model, mesh);
         Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, WriteText("bad.cfg", "TEST_TURN 0 2 -1 30")));
         data[Frames + 9] = 0;
         File.WriteAllBytes(rig, data);

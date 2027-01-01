@@ -21,22 +21,37 @@ match the generated title and introductory text. Use a dedicated output folder.
 
 ## Two-bone conversion check
 
-The fixture under tools/fixtures/two-bone is a game-root layout. Make a
-scratch copy before using an external converter. The CAR file targets
-models/players/twobone/root.xsi. The input uses one triangle, a root and a
-child rotating 90 degrees about Z. Converter compatibility is unverified.
-
-From the repository root, supply the converted pair and the timing file
-to the read-only checker. Each file must fit in 1 MiB.
+The [ASSET-51 trial](../docs/plans/asset-authoring.md#asset-51-skeletal-build-feasibility)
+uses the GPL v2 G2C CLI. To reproduce the Windows x64 build, use CMake
+and Visual Studio 2022 with C++ tools. Start with an unused scratch directory.
 
 ```powershell
-dotnet run --project tools/Inspector -- two-bone path/to/model.glm path/to/twobone.gla tools/fixtures/two-bone/models/players/twobone/animation.cfg
+git clone https://github.com/DennisHerrm/G2C-toolkit.git obj/agent/g2c-source
+git -C obj/agent/g2c-source checkout --detach 9fe0795aa5ea20768de954894bec0f4b83bef8a4
+cmake -S obj/agent/g2c-source/g2c-toolkit -B obj/agent/g2c-build -G "Visual Studio 17 2022" -A x64 "-DG2C_COMMIT=9fe0795aa5ea20768de954894bec0f4b83bef8a4"
+cmake --build obj/agent/g2c-build --config Release --target g2c
+./tools/test-two-bone.ps1 -Converter ./obj/agent/g2c-build/Release/g2c-cli.exe
 ```
 
-Expect six positions at 0 and 50 ms. The checker compares each coordinate
-vector in game space to within 0.001 units and returns a nonzero exit code
-for incompatible geometry, motion or timing. The rate comes from animation.cfg.
-The checker never starts the converter.
+Pass only a trusted CLI executable. The helper creates a fresh game root
+under obj/agent, copies twobone.car and test_turn.xsi, and runs
+```text
+g2c-cli build <car> -basedir <game-root> -nocache -newskel -only gla,glm,cfg
+```
+It keeps build.log, measure.log and the outputs in the printed folder.
+The checked-in animation.cfg is a timing reference. Only the generated
+animation.cfg participates in the trial.
+
+To check existing outputs independently, pass the generated files to Inspector.
+Each file must fit in 1 MiB.
+
+```powershell
+dotnet run --project tools/Inspector -- two-bone path/to/twobone.glm path/to/twobone.gla path/to/animation.cfg
+```
+
+Expect six positions at 0 and 50 ms. The checker verifies the animation
+reference, joint order, rigid weights and clip timing. It returns a nonzero
+exit code if any position differs by 0.001 game units or more.
 
 ## Asset category benchmark
 
