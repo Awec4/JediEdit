@@ -39,7 +39,7 @@ public static class KnownFormats
     public static readonly string[] TextExtensions =
     [
         ".mbch", ".mbtc", ".npc", ".veh", ".sab", ".jkb", ".scl", ".team", ".siege",
-        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".arena", ".icarus", ".cfg", ".txt"
+        ".wpn", ".itm", ".vwp", ".efx", ".shader", ".mtr", ".dat", ".ent", ".arena", ".bot", ".icarus", ".cfg", ".txt"
     ];
 
     internal const string MapList = "ext_data/mb2/maps.info";
@@ -76,9 +76,17 @@ public static class KnownFormats
                StructuredDatFiles.Contains(EntryPaths.FileName(entryName), StringComparer.OrdinalIgnoreCase);
     }
 
+    internal static bool IsBot(string path)
+    {
+        path = path.Replace('\\', '/');
+        return path.Equals("botfiles/bots.txt", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("scripts/", StringComparison.OrdinalIgnoreCase) &&
+            path.EndsWith(".bot", StringComparison.OrdinalIgnoreCase) && !path[8..].Contains('/');
+    }
+
     public static bool HasForm(string entryName)
     {
-        return HasStructuredDatForm(entryName) ||
+        return IsBot(entryName) || HasStructuredDatForm(entryName) ||
                !FormlessExtensions.Contains(EntryPaths.Extension(entryName), StringComparer.OrdinalIgnoreCase);
     }
 

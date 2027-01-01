@@ -374,6 +374,22 @@ public sealed class EntryRowViewModel : ViewModelBase
         if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
 
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
+        if (Entry.ResolveBotField is { } bot && block != null)
+        {
+            var diagnostics = issues.ToList();
+            foreach (string key in new[] { "name", "model", "saber1", "saber2", "personality" })
+            {
+                if (FaDocument.FindEffective(block.Children, key, true) is not { } token) continue;
+                bool duplicate = key == "name";
+                if (duplicate ? !document.Tokens.OfType<FaBlockToken>().Any(other => other != block &&
+                    token.Value.Equals(FaDocument.FindEffective(other.Children, key, true)?.Value, StringComparison.OrdinalIgnoreCase))
+                    : bot(key, token.Value)) continue;
+                diagnostics.Add(new(DiagnosticSeverity.Warning, $"Bot / {key}",
+                    duplicate ? $"Repeated bot name {token.Value}." : $"Cannot resolve {token.Value}.",
+                    duplicate ? "bot-duplicate" : "bot-missing", null, DiagnosticFixKind.None, null, key, null, block, Token: token));
+            }
+            return diagnostics;
+        }
         if (Entry.ResolveMap is { } resolve && block != null)
             return issues.Concat(ArenaIssues(document, block, resolve)).ToList();
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)

@@ -1011,7 +1011,7 @@ formats and give other grammars their own views over preserved source.
 | ASSET-60 | In progress | S | ASSET-46 | Edit one value in an MB2 saberauth.cfg group. Report missing sabers and preserve every other line. |
 | ASSET-61 | In progress | S | ASSET-46 | Edit the sound folder or gender in sounds.cfg. Report a missing folder and leave unexpected layouts in Raw. AUDIO-10 owns voice slots and fallback. |
 | ASSET-62 | In progress | M | ASSET-47 | Edit the MB2 maps.info list. Link each name to its map, preserve ordering and report missing maps and repeated names. |
-| ASSET-63 | Ready | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
+| ASSET-63 | In progress | M | ASSET-47 | Edit bot declarations and resolve model and personality names. Test duplicate bot names, missing definitions and clean browsing. |
 | ASSET-64 | Ready | M | ASSET-49 | Edit verified animation event records. Preserve unknown fields and check a reverse range and an out-of-range event. |
 | ASSET-65 | Proposed | S | ASSET-49 | Edit animsounds.cfg sound references if a supported game is shown to load them. Test repeated frames, missing cues and untouched unknown records. |
 | ASSET-66 | Blocked | M | ASSET-50, MV-50 | Extract a clip into a new animation file. Check joint order, first and last poses and byte-identical inputs after reopen. |
@@ -1299,6 +1299,9 @@ line diagnostics. No brace parser is needed.
   style and the final line byte for byte. Test a blank line and another .info file.
 
 ### ASSET-63 Bot declarations
+
+Added anonymous declarations with profile reference checks. Verify archive and loose navigation and duplicate diagnostics together.
+
 
 Use anonymous FA blocks for `botfiles/bots.txt` and `scripts/*.bot`. Sampled
 keys are `name`, `model`, `color1`, `color2`, `saber1`, `saber2` and

@@ -19,6 +19,7 @@ public sealed class GameEntry
     }
 
     public GameFile File { get; }
+    internal Func<string, string, bool>? ResolveBotField { get; set; }
     internal Func<string?, GameFile?>? ResolveMap { get; set; }
     internal WeaponCatalog Weapons { get; set; } = WeaponCatalog.Empty;
     public string? BlockPath { get; init; }

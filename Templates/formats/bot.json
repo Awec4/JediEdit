@@ -1,0 +1,96 @@
+{
+  "Format": "bot",
+  "Extensions": [
+    ".bot",
+    ".txt"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameField": "name",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Label": "Name",
+      "Type": "string"
+    },
+    {
+      "Field": "model",
+      "Label": "Model",
+      "Type": "string"
+    },
+    {
+      "Field": "color1",
+      "Label": "Color1",
+      "Type": "string"
+    },
+    {
+      "Field": "color2",
+      "Label": "Color2",
+      "Type": "string"
+    },
+    {
+      "Field": "saber1",
+      "Label": "Saber1",
+      "Type": "string"
+    },
+    {
+      "Field": "saber2",
+      "Label": "Saber2",
+      "Type": "string"
+    },
+    {
+      "Field": "personality",
+      "Label": "Personality",
+      "Type": "string"
+    },
+    {
+      "Field": "siegeclass",
+      "Label": "Siegeclass",
+      "Type": "string"
+    },
+    {
+      "Field": "siegeteam",
+      "Label": "Siegeteam",
+      "Type": "string"
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Bot",
+      "Fields": [
+        "name",
+        "model",
+        "color1",
+        "color2",
+        "saber1",
+        "saber2",
+        "personality",
+        "siegeclass",
+        "siegeteam"
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Name"
+      },
+      {
+        "Field": "model",
+        "Header": "Model"
+      },
+      {
+        "Field": "personality",
+        "Header": "Personality"
+      }
+    ]
+  },
+  "FileNames": [
+    "bots.txt",
+    "*.bot"
+  ]
+}
