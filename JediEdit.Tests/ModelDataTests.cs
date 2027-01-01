@@ -31,6 +31,24 @@ public sealed class ModelDataTests : TempFolderTests
     }
 
     [Theory]
+    [InlineData("z", "a*.cfg", "a", "b*.cfg", "ab.cfg", "z")]
+    [InlineData("z", "ab*.cfg", "a", "*ab.cfg", "abab.cfg", "a")]
+    [InlineData("z", "A*.cfg", "a", "a*.cfg", "ab.cfg", "a")]
+    public void EqualLengthPatternsIgnoreDiscoveryOrder(string first, string firstPattern, string second,
+        string secondPattern, string file, string expected)
+    {
+        foreach (var (format, pattern) in new[] { (first, firstPattern), (second, secondPattern) })
+            File.WriteAllText(Path.Combine(_dir, format + ".json"),
+                $$"""{"Format":"{{format}}","Extensions":[".cfg"],"FileNames":["{{pattern}}"],"Games":["mb2"]}""");
+        var service = new TemplateService(_dir, TestApp.Enums());
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(expected, service.FindForFile(file, GameKind.MB2)?.Format);
+            ((List<FormatTemplate>)service.Templates).Reverse();
+        }
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void ExactNameWinsRegardlessOfDiscoveryOrder(bool exactFirst)

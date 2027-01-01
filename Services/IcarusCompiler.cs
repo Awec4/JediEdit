@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -58,6 +59,9 @@ internal static class IcarusCompiler
             timeout.Token.ThrowIfCancellationRequested();
             if (exit != 0) throw new InvalidDataException($"Compiler exited with {exit}. {log}");
             var file = new FileInfo(output);
+            if (!file.Exists && !settings.IcarusArguments.Any(a => a.Contains("{input}")))
+                throw new InvalidDataException("The compiler did not write script.ibi. Add {input} to the ICARUS compiler " +
+                    $"arguments in Settings > Defaults > Local tools. {log}");
             if (!file.Exists || file.LinkTarget != null || file.Length is < 8 or > IbiReader.Limit)
                 throw new InvalidDataException($"Missing or invalid script.ibi. {log}");
             using var stream = file.OpenRead();

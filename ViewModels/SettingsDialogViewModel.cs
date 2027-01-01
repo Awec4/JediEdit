@@ -137,7 +137,7 @@ public sealed partial class SettingsDialogViewModel : ViewModelBase
         MapBuildTool = settings.MapBuildTool ?? "";
         MapBuildInputs = string.Join(Environment.NewLine, settings.MapBuildInputs ?? []);
         CompilerPath = settings.IcarusCompiler ?? "";
-        CompilerArguments = string.Join(Environment.NewLine, settings.IcarusArguments ?? []);
+        CompilerArguments = string.Join(Environment.NewLine, settings.IcarusArguments);
         TextLimitMiB = settings.FileLimits.TextMiB;
         MapLimitMiB = settings.FileLimits.MapMiB;
         ArchiveLimitMiB = settings.FileLimits.ArchiveMiB;

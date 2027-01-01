@@ -1172,7 +1172,7 @@ header, a truncated stream and an unknown codec. Keep export available.
 
 ### ASSET-56 Local build recipes
 
-Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. Settings retain the tool and up to 64 explicit additional game paths. Each input has a SHA-256 revision. MapBuildTests also cover changed binary dependencies, path collisions and read-only handling. MapBuildTests rejected changed input, missing output and unexpected paths. Dependency expansion and execution remain separate.
+Set MapBuildTool locally to preview a single .map input and maps/*.bsp destination in the inspector. Settings retain the tool and up to 64 explicit additional game paths. Each input has a SHA-256 revision. MapBuildTests also cover changed binary dependencies, path collisions and read-only handling. MapBuildTests rejected changed input, missing output and unexpected paths. The preview never runs the tool. ASSET-73 runs the build with its declared dependencies and stages the result.
 
 For a single BSP, preview the configured tool, snapshot of relative inputs,
 revisions, expected output and destination. Keep tool paths in local settings.
@@ -1228,7 +1228,8 @@ ModelDataTests passed all four cases including reversed discovery and invalid wi
 
 [TemplateService](../../Services/TemplateService.cs) accepts exact names and patterns. Allow one `*` at the start or end of the basename, such as
 `*_def.cfg` or `holster_*.cfg`. Order matches by exact name, then longest
-literal pattern, then generic extension. Reject other wildcard positions when
+literal pattern, then generic extension. Equal-length patterns resolve by
+pattern text, then format ID, both ordinal and case-insensitive. Reject other wildcard positions when
 loading templates. Apply `Games` as exact names do today. Keep this order when
 TPL-01 adds overlays. Whichever lands second extends the shared precedence tests.
 

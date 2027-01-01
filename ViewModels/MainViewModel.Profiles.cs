@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
             files => RefreshAfterBatch(files, structural: false)) {
                 ScriptSettings = new AppSettings
                 {
-                    IcarusCompiler = Settings.IcarusCompiler, IcarusArguments = Settings.IcarusArguments ?? ["{input}"]
+                    IcarusCompiler = Settings.IcarusCompiler, IcarusArguments = Settings.IcarusArguments
                 },
                 CinematicTool = Settings.CinematicTool,
                 SkeletalTool = Settings.SkeletalTool,

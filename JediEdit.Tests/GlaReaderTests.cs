@@ -38,6 +38,27 @@ public sealed class GlaReaderTests : TempFolderTests
         Assert.Equal(Fixture(), File.ReadAllBytes(input));
     }
 
+    [Fact]
+    public async Task ExtractConfirmsBeforeReplacing()
+    {
+        string path = Path.Combine(_dir, "clip.gla");
+        byte[] old = [1, 2];
+        File.WriteAllBytes(path, old);
+        var rig = GlaReader.Read(Fixture(), TestContext.Current.CancellationToken);
+        var clip = new AnimationClip("test", 1, 1, 0, 24);
+        bool wrote = false;
+        void Write(bool replace)
+        {
+            wrote = true;
+            GlaReader.Extract(rig, clip, path, replace);
+        }
+        await Views.ModelTools.PublishAsync(path, ".gla", () => Task.FromResult(false), Write);
+        Assert.False(wrote);
+        Assert.Equal(old, File.ReadAllBytes(path));
+        await Views.ModelTools.PublishAsync(path, ".gla", () => Task.FromResult(true), Write);
+        Assert.Equal(1, GlaReader.Read(File.ReadAllBytes(path), TestContext.Current.CancellationToken).FrameCount);
+    }
+
     internal static byte[] Fixture()
     {
         byte[] data = new byte[Pool + 42];

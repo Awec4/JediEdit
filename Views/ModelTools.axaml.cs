@@ -35,13 +35,20 @@ public partial class ModelTools : UserControl
         }
     }
 
-    internal static async Task PublishAsync(string path, string extension, byte[] bytes, Func<Task<bool>> confirm)
+    internal static Task PublishAsync(string path, string extension, byte[] bytes, Func<Task<bool>> confirm) =>
+        PublishAsync(path, extension, confirm, replace =>
+            SaveService.WriteAtomically(path, replace, temp => File.WriteAllBytes(temp, bytes)));
+
+    internal static async Task PublishAsync(string path, string extension, Func<Task<bool>> confirm, Action<bool> write)
     {
         if (!path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) throw new IOException($"Choose a {extension} file.");
         bool replace = File.Exists(path);
         if (replace && !await confirm()) return;
-        await Task.Run(() => SaveService.WriteAtomically(path, replace, temp => File.WriteAllBytes(temp, bytes)));
+        await Task.Run(() => write(replace));
     }
+
+    private static Task<bool> ConfirmReplaceAsync(Window owner, string path) => new ConfirmDialog
+        { Title = "Replace file", Message = $"Replace {path}?", Action = "Replace", IsDestructive = true }.ShowDialog<bool>(owner);
 
     private static async Task SaveAsync(Window owner, string name, byte[] bytes)
     {
@@ -53,8 +60,7 @@ public partial class ModelTools : UserControl
         });
         if (file == null) return;
         string path = file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
-        await PublishAsync(path, extension, bytes, () => new ConfirmDialog
-            { Title = "Replace file", Message = $"Replace {path}?", Action = "Replace", IsDestructive = true }.ShowDialog<bool>(owner));
+        await PublishAsync(path, extension, bytes, () => ConfirmReplaceAsync(owner, path));
     }
 
     private async void SaveUvPng(object? sender, RoutedEventArgs e) => await SaveUv(false);
@@ -79,7 +85,8 @@ public partial class ModelTools : UserControl
         });
         if (file == null || model.CurrentComparison() != selected) return;
         string path = file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
-        await Task.Run(() => GlaReader.Extract(selected.Rig, selected.Clip, path));
+        await PublishAsync(path, ".gla", () => ConfirmReplaceAsync(owner, path),
+            replace => GlaReader.Extract(selected.Rig, selected.Clip, path, replace));
     });
 
     private async void ExportGlb(object? sender, RoutedEventArgs e) => await RunAsync(async (owner, view) =>

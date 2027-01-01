@@ -22,14 +22,14 @@ public static class GlaReader
         return ReadOwned(data.ToArray(), cancellation);
     }
 
-    internal static void Extract(GlaAnimation source, AnimationClip clip, string path)
+    internal static void Extract(GlaAnimation source, AnimationClip clip, string path, bool overwrite = false)
     {
         if (!path.EndsWith(".gla", StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Choose a new .gla file.");
+            throw new IOException("Choose a .gla file.");
         if (clip.Start < 0 || clip.Count < 1 || clip.Start > source.FrameCount - clip.Count)
             throw new InvalidDataException("Clip outside animation.");
         int Frame(int i) => clip.Start + (clip.Fps < 0 ? clip.Count - 1 - i : i);
-        SaveService.WriteAtomically(path, false, temp =>
+        SaveService.WriteAtomically(path, overwrite, temp =>
         {
             var data = source.Data;
             var (_, indices, count, pool, _) = ReadHeader(data, data.Length);

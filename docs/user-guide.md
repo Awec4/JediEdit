@@ -183,7 +183,7 @@ entry or clear the queue. **Lock to queue** uses the list in order and
 **Repeat** loops the whole list. The secondary queue needs an active split.
 Unlock to return to single-clip playback.
 
-Choose a secondary animation and **Extract GLA** to write a new file in playback order. The first frame becomes frame zero. The file contains the skeleton and compressed poses. Timing and loops stay in the source configuration.
+Choose a secondary animation and **Extract GLA** to write a file in playback order. Choosing an existing file asks before replacing it. The first frame becomes frame zero. The file contains the skeleton and compressed poses. Timing and loops stay in the source configuration.
 
 **Play animation effects** reads `animevents.cfg` beside the active GLA.
 An `AEV_EFFECT` starts at the bolt's position when playback reaches its
@@ -2462,4 +2462,4 @@ Balance**.
 
 - For a recognized game DLL or Linux .so in the active profile, **Export build record** creates a JSON file containing the profile ID, game, module name and original SHA-256. Keep this record with your local build. Have the build fill `OutputSha256` with the uppercase hexadecimal SHA-256 of the finished binary. Place the record beside the binary, for example cgamex86.dll.json next to cgamex86.dll. **Link module** accepts the matching filename, architecture and revisions. Save writes a new copy or archive. The editor never loads the module. The record checks consistency and does not establish trust.
 - For a map recipe preview, set a map build tool path and optional relative input paths under Defaults. Inspect a .map to review SHA-256 revisions of the map and resolved profile files. Additional inputs share a 64 MiB limit. The preview never launches the tool.
-- Settings > Defaults > Local tools accepts an absolute ICARUS compiler path and one argument per line. For IBIze, keep the default input argument. Choose Check with local compiler in Raw. Select a line-number diagnostic to locate the error. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.
+- Settings > Defaults > Local tools accepts an absolute ICARUS compiler path and one argument per line. For IBIze, keep the default input argument. Clearing the arguments restores it. Choose Check with local compiler in Raw. Select a line-number diagnostic to locate the error. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.
