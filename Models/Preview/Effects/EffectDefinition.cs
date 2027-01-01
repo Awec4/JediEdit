@@ -106,6 +106,7 @@ public sealed record EffectPrimitive(EffectPrimitiveType Type, string Label)
     public Vector3 Min { get; init; }
     public Vector3 Max { get; init; }
     public ImmutableArray<string> Models { get; init; } = [];
+    public ImmutableArray<string> Sounds { get; init; } = [];
 
     public ImmutableArray<string> PlayFx { get; init; } = [];
     public ImmutableArray<string> ImpactFx { get; init; } = [];

@@ -193,7 +193,7 @@ public sealed record EffectMaterials(ImmutableArray<PreparedMaterial> Materials,
         var notes = new List<string>();
         switch (primitive.Type)
         {
-            case EffectPrimitiveType.Sound: return "Not played in the preview.";
+            case EffectPrimitiveType.Sound: return "Play effect sounds to hear it.";
             case EffectPrimitiveType.CameraShake: return "The preview camera does not shake.";
             case EffectPrimitiveType.FxRunner: return primitive.PlayFx.IsEmpty ? "It names no effect to start." : "";
             case EffectPrimitiveType.Decal: return "Only shown on test planes, with Impacts in the options.";

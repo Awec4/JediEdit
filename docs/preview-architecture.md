@@ -642,7 +642,8 @@ separate step and pending-queue drop counts.
 - A copy spawns in the first step at or after its delay. `Late` is the time in between. It is
   still alive in the step at its exact end.
 - `evenDistribution` spaces copies from 0, not from the shortest delay, as the game does.
-- Sounds, camera shakes and runners only raise `SpawnedBy`. They have no life. The same goes for decals without a ground.
+- Sounds, camera shakes and runners only raise `SpawnedBy`. They have no life. `EffectTimeline.Sounds` lists the indexed
+  sounds with their seeded choice. `EffectSoundTrack` finds those that the clock passed. The same goes for decals without a ground.
 - The file only has the repeat delay. Whether an effect repeats is up to the game code, so it
   is an option. The game repeats in the first frame after the delay, the preview in
   the first step at or after it.

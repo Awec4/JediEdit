@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:JediEdit.Views"
+             xmlns:vm="clr-namespace:JediEdit.ViewModels"
              x:Class="JediEdit.Views.EffectPlayer">
   <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgPanel}">
     <ScrollViewer Name="HeaderScroll" HorizontalScrollBarVisibility="Disabled">
@@ -30,6 +31,13 @@
               <Button Name="NextEvent" Content="Next" AutomationProperties.Name="Next effect event" IsEnabled="False" />
             </WrapPanel>
             <CheckBox Name="Guides" Content="Guides when paused" ToolTip.Tip="Origins, directions, trajectories, hit normals, traces and light radii" />
+            <StackPanel Name="SoundTools" x:DataType="vm:EventSoundsViewModel" IsVisible="{Binding HasSounds}" Spacing="2">
+              <CheckBox Name="EffectSounds" Content="Play effect sounds" IsChecked="{Binding Enabled}"
+                        ToolTip.Tip="Play the sounds of this effect and of the effects it starts" />
+              <TextBlock Text="{Binding Marker}" TextWrapping="Wrap" FontSize="11" />
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Warning}"
+                         AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
             <TextBlock Name="Counts" TextWrapping="Wrap" FontSize="11" />
             <TextBlock Name="Interval" TextWrapping="Wrap" FontSize="11" />
             <TextBlock Name="EventDetails" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

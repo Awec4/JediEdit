@@ -5,9 +5,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using JediEdit.Models.Preview;
 using JediEdit.Rendering;
+using JediEdit.Services.Audio;
 using JediEdit.Services.Preview;
+using JediEdit.ViewModels;
 using ReactiveUI;
 
 namespace JediEdit.Views;
@@ -76,9 +79,22 @@ public partial class EffectPlayer : UserControl
     private EffectTimeline? _timeline;
     internal Task Indexing { get; private set; } = Task.CompletedTask;
 
+    internal Func<SoundOptions> SoundOptions { get; set; } = static () => new();
+    internal EventSoundsViewModel Sounds { get; }
+    private readonly DispatcherTimer _soundTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private EffectSoundTrack? _soundTrack;
+    private int _soundRevision;
+
     public EffectPlayer()
     {
         InitializeComponent();
+        Sounds = new(() => SoundOptions());
+        SoundTools.DataContext = Sounds;
+        _soundTimer.Tick += (_, _) =>
+        {
+            Sounds.Tick();
+            _soundTimer.IsEnabled = Sounds.IsOpen(this);
+        };
         SizeChanged += (_, e) => HeaderScroll.MaxHeight = Math.Clamp(e.NewSize.Height * .33, 62, 215);
         RendererSelector.ItemsSource = Enum.GetValues<GameRenderer>();
         RendererSelector.SelectedItem = Viewport.Target;
@@ -127,6 +143,7 @@ public partial class EffectPlayer : UserControl
         };
         Playback.Refreshed += () =>
         {
+            SyncSounds();
             if (_scene != null) Counts.Text = _scene.Counts(Clock.Position);
             if (_timeline?.Scrub(Clock.Position) != true) return;
             Descendants.ItemsSource = null;
@@ -139,6 +156,26 @@ public partial class EffectPlayer : UserControl
     }
 
     internal event Action<PreviewWarning[]>? WarningsChanged;
+
+    private void SyncSounds()
+    {
+        if (_soundTrack == null) return;
+        bool running = Clock.IsRunning;
+        if (running) Sounds.Start(this);
+        foreach (var sound in _soundTrack.Advance(Clock)) Sounds.Cue(sound.Label, sound.Name);
+        // Only an effect that runs out may finish its sounds. A seek to the end is silent.
+        if (!running && Clock.Position == Clock.Duration && Clock.Revision == _soundRevision && !Viewport.HoldingReference) Sounds.Finish(this);
+        else if (!running) Sounds.Silence(this);
+        _soundRevision = Clock.Revision;
+        _soundTimer.IsEnabled = Sounds.IsOpen(this);
+    }
+
+    /// <summary>Goes silent when the profile or the row no longer has this effect.</summary>
+    internal void ClearSounds()
+    {
+        _soundTrack = null;
+        Sounds.SetSounds(null, []);
+    }
 
     public bool ShowPrimitives { get => ListToggle.IsChecked == true; set => ListToggle.IsChecked = value; }
 
@@ -269,6 +306,8 @@ public partial class EffectPlayer : UserControl
                 Viewport.ResetView();
                 Clock.Restart();
             }
+            _soundTrack = new(timeline.Sounds(), Clock);
+            Sounds.SetSounds(prepared.Preview.Profile, _soundTrack.Names);
             var lanes = timeline.Events.ToLookup(e => e.Primitive);
             for (int i = 0; i < _components.Length; i++)
             {

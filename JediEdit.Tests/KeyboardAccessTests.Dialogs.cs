@@ -238,7 +238,7 @@ public sealed partial class KeyboardAccessTests
 
         var sound = Find<CheckBox>(window, c => AccessibleName(c) == "Sound 3");
         Assert.False(sound.IsEnabled);
-        Assert.Equal("Not played in the preview.", AccessibleHelp(sound));
+        Assert.Equal("Play effect sounds to hear it.", AccessibleHelp(sound));
         Find<CheckBox>(window, c => AccessibleName(c) == "Particle 1").Focus();
         Press(window, PhysicalKey.Space);
         Assert.Contains("1 of 3 primitives shown", info.Text);

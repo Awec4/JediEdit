@@ -34,6 +34,7 @@ public sealed class PlaybackClock
         {
             // Prior laps used a different wrap point. Keep the visible pose as the new origin.
             Travel = Position.Ticks;
+            Origin = Position;
             Revision++;
         }
     }
@@ -42,6 +43,8 @@ public sealed class PlaybackClock
     // Unwrapped playback time distinguishes a whole lap from a stationary frame.
     internal long Travel { get; private set; }
     internal int Revision { get; private set; }
+    /// <summary>Where the last seek led.</summary>
+    internal TimeSpan Origin { get; private set; }
     public bool IsPlaying { get; private set; }
     private bool _held;
     public bool IsRunning => IsPlaying && !_suspended && !_held;
@@ -101,6 +104,7 @@ public sealed class PlaybackClock
         IsPlaying = false;
         Position = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, Duration.Ticks));
         Travel = Position.Ticks;
+        Origin = Position;
         Revision++;
     }
 

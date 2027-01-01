@@ -2043,6 +2043,9 @@ The **Preview** tab plays the selected effect and updates after each edit. Nothi
   sampled values and chosen shader or model. **Select source warning** puts
   its warning first for **Form** or **Raw**. The counters report live copies
   and omissions caused by simulation, recursion or drawing limits.
+- **Play effect sounds** is off at first and appears when the effect or an effect it starts has sounds. The line
+  below it names the last sound that playback reached, also while sounds are off. The **Seed** picks the sound
+  from a list. Up to 16 overlap. Pausing, seeking and hiding the preview silence them.
 - **Guides when paused** draws origins, directions, paths, traces, collision
   normals and light radii for visible primitives. Missed traces are red.
 - **Restart**, **Loop**, **Speed** and the timeline control playback.

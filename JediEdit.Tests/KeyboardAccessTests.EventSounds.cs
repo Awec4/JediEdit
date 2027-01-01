@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using JediEdit.Models.Game;
+using JediEdit.Services.Preview;
 using JediEdit.ViewModels;
 using JediEdit.Views;
 using static JediEdit.Tests.ModelFixtures;
@@ -11,6 +12,72 @@ namespace JediEdit.Tests;
 
 public sealed partial class KeyboardAccessTests
 {
+    [Fact]
+    public Task EffectSounds_AreOffUntilChosenAndStopWithTheEffect() => Run(async () =>
+    {
+        File.WriteAllBytes(Path.Combine(_dir, "tone.wav"), SoundPlayerTests.Wav(1));
+        var profile = new GameProfile(new() { GameDirectory = _dir });
+        profile.AddFile(EffectFixtures.File("spark", "Sound;{;count 3;sound tone.wav;};Particle;{;life 3000;}"));
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        var selection = new SelectionPreviewViewModel(new())
+        {
+            SoundOptions = () => new()
+            {
+                Output = () =>
+                {
+                    var output = new SoundPlayerTests.FakeOutput();
+                    lock (outputs) outputs.Add(output);
+                    return output;
+                }
+            }
+        };
+        var pane = new PreviewPane { Navigation = selection };
+        var window = new Window { Content = pane, Width = 900, Height = 700 };
+        window.Show();
+        try
+        {
+            pane.Preview = new(new EffectPreview("spark", EffectLoader.Load(profile, profile.Files[0]), profile));
+            await pane.Loading;
+            var player = pane.FindControl<EffectPlayer>("Effects")!;
+            var clock = player.FindControl<PreviewViewport>("Viewport")!.Playback;
+            var bar = player.FindControl<PlaybackBar>("Playback")!;
+            await Until(() => player.Sounds.Marker.EndsWith("tone.wav · muted"));
+            Assert.Empty(outputs);
+
+            var choice = player.FindControl<CheckBox>("EffectSounds")!;
+            await Until(() => choice.IsEffectivelyVisible);
+            choice.Focus();
+            Press(window, PhysicalKey.Space);
+            await player.Sounds.Loading;
+            // Nothing that was already passed starts late.
+            Assert.Equal(0, player.Sounds.Voices);
+            clock.Restart();
+            bar.Refresh();
+            await Until(() => player.Sounds.Voices == 3);
+            clock.Pause();
+            bar.Refresh();
+            Assert.Equal(0, player.Sounds.Voices);
+            await Until(() => outputs[0].Disposed);
+
+            clock.Restart();
+            bar.Refresh();
+            await Until(() => player.Sounds.Voices == 3);
+            pane.IsVisible = false;
+            Assert.Equal(0, player.Sounds.Voices);
+            await Until(() => outputs[1].Disposed);
+
+            pane.IsVisible = true;
+            clock.Restart();
+            bar.Refresh();
+            await Until(() => player.Sounds.Voices == 3);
+            pane.Preview = null;
+            Assert.Equal(0, player.Sounds.Voices);
+            Assert.False(player.Sounds.HasSounds);
+            await Until(() => outputs[^1].Disposed);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public Task AnimationSounds_AreOffUntilChosenAndStopWithThePreview() => Run(async () =>
     {

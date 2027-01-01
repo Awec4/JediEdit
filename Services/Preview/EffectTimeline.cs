@@ -64,6 +64,12 @@ internal sealed class EffectTimeline
         if (parent != null) Detail(parent.Value)?.Children.Add(detail);
     }
 
+    /// <summary>The sounds of the indexed time, nested effects included. The seed of each copy picks its sound.</summary>
+    internal IEnumerable<EffectSound> Sounds() => _details.Values
+        .Where(d => d.Primitive is { Type: EffectPrimitiveType.Sound, Sounds.IsEmpty: false })
+        .Select(d => new EffectSound(d.Copy.Start, $"{d.Effect} · {d.Primitive.Label} · {d.Copy.Start} ms",
+            d.Primitive.Sounds[(int)(new EffectRandom(d.Copy.Seed).Next(0) * d.Primitive.Sounds.Length)]));
+
     internal void Collision(in EffectParticle copy, double time, Vector3 position, Vector3 normal)
     {
         if (_collisions >= Limit * 2) { Omitted++; return; }

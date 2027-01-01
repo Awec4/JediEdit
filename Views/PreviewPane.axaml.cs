@@ -30,6 +30,7 @@ public partial class PreviewPane : UserControl
     public PreviewPane()
     {
         InitializeComponent();
+        Effects.SoundOptions = () => Navigation?.SoundOptions() ?? new();
         Effects.WarningsChanged += links => { if (Effects.IsVisible) SetLinks(links); };
         Materials.WarningsChanged += links => { if (Materials.IsVisible) SetLinks(links); };
         ShowForm.Click += async (_, _) => await NavigateAsync(false);
@@ -56,7 +57,9 @@ public partial class PreviewPane : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == CompactProperty) Effects.ShowPrimitives = !Compact;
-        if (change.Property != PreviewProperty || Preview is not { } preview) return;
+        if (change.Property != PreviewProperty) return;
+        if (Preview?.Effect == null) Effects.ClearSounds();
+        if (Preview is not { } preview) return;
         Effects.IsVisible = preview.Effect != null;
         Materials.IsVisible = preview.Material != null;
         Message.IsVisible = preview.Effect == null && preview.Material == null;

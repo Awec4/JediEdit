@@ -262,7 +262,7 @@ crop. The GLB inspector has a numeric source vertex selector.
 Expand **Inspect model** and type in the search box. Tab to the tree and
 use Up and Down to move, Right to expand and Left to collapse. Space selects
 the focused part. In **Primitives**, use Enter on **Previous** or **Next** to
-step through spawns. Choose a warning source and use **Form** or **Raw** to
+step through spawns. Space toggles **Play effect sounds**. Choose a warning source and use **Form** or **Raw** to
 reach its block. Escape closes a detached preview and returns model controls
 to the tab.
 

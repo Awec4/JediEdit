@@ -87,6 +87,7 @@ public static partial class EffectReader
         p = p with
         {
             Shaders = Names(block, "shaders", "shader"), Models = Names(block, "models", "model"),
+            Sounds = Names(block, "sounds", "sound"),
             PlayFx = Names(block, "playfx"), ImpactFx = Names(block, "impactfx"),
             DeathFx = Names(block, "deathfx"), EmitFx = Names(block, "emitfx")
         };

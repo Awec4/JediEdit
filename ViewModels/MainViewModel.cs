@@ -63,7 +63,7 @@ public sealed partial class MainViewModel : ViewModelBase
             new("Map", () => _maps.Keys, ChangeFilter)
         ];
         ModelPreview = new() { SoundOptions = () => Sounds, CurrentEditors = () => (Editor, Form), PendingEditorChanges = () => HasPendingEditorEdits };
-        SelectionPreview = new(ModelPreview) { CurrentForm = () => Form, Navigate = NavigatePreviewAsync };
+        SelectionPreview = new(ModelPreview) { SoundOptions = () => Sounds, CurrentForm = () => Form, Navigate = NavigatePreviewAsync };
         FileDiagnostics = new(this, isProfile: false);
         ProfileDiagnostics = new(this, isProfile: true);
         string baseDir = templatesBaseDirectory ?? AppContext.BaseDirectory;

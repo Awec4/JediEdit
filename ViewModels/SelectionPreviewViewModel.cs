@@ -39,6 +39,7 @@ public sealed class SelectionPreviewViewModel(ModelPreviewViewModel models) : Re
     private PreviewContent? _content;
 
     internal Func<PreviewWarning, bool, System.Threading.Tasks.Task<string?>>? Navigate { get; init; }
+    internal Func<Services.Audio.SoundOptions> SoundOptions { get; init; } = static () => new();
     internal Func<EntryFormViewModel?>? CurrentForm { get; init; }
     internal event Action? ProfileChanged;
     internal event Action? MaterialsChanged;
