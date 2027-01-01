@@ -21,6 +21,7 @@ internal sealed record PngReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes)
 {
     internal IReadOnlyDictionary<string, string>? SkeletalFiles { get; init; }
+    internal MapBuildRecipe? MapRecipe { get; init; }
     internal ModuleBuild? Module { get; init; }
 }
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);

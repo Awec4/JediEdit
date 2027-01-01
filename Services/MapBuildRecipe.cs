@@ -55,7 +55,7 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
         return this with { AdditionalRevisions = manifest.ToString() };
     }
 
-    internal async Task<byte[]> BuildAsync(byte[] source, string[] inputs, GameProfile? profile, CancellationToken token,
+    internal async Task<(byte[] Bytes, MapBuildRecipe Frozen)> BuildAsync(byte[] source, string[] inputs, GameProfile? profile, CancellationToken token,
         Func<ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null)
     {
         if (!File.Exists(Tool)) throw new FileNotFoundException("Configure a local map compiler.", Tool);
@@ -107,7 +107,7 @@ internal sealed record MapBuildRecipe(string Tool, string Input, string Revision
             VerifyCopy(Input, source);
             frozen.Validate(WithInputs(inputs, profile, token, VerifyCopy), Output, result);
             CheckBsp(result);
-            return result;
+            return (result, frozen);
         }
         finally { directory.Delete(true); }
     }

@@ -742,6 +742,12 @@ public sealed partial class AssetBrowserViewModel(
         .Any(field => field.Key.Equals("model", StringComparison.OrdinalIgnoreCase) &&
             path.Equals($"models/players/{field.Value}/model.glm", StringComparison.OrdinalIgnoreCase));
 
+    private bool HasStagedMapInputs()
+    {
+        var paths = MapBuildInputs.Select(p => p.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _staged.Any(r => paths.Contains(r.GamePath) || paths.Contains(r.Member.GamePath));
+    }
+
     public bool CanBuildMap => CanAdd && CanReplace && !string.IsNullOrWhiteSpace(MapBuildTool) &&
         Selected!.GamePath.EndsWith(".map", StringComparison.OrdinalIgnoreCase);
 
@@ -767,22 +773,21 @@ public sealed partial class AssetBrowserViewModel(
             token.ThrowIfCancellationRequested();
             if (Selected != row || !CanBuildMap || !ReferenceEquals(row.Change, expected) ||
                 target != null && (!_all.Contains(target) || target.Change != null) ||
-                _staged.Any(r => MapBuildInputs.Contains(r.GamePath, StringComparer.OrdinalIgnoreCase) ||
-                    MapBuildInputs.Contains(r.Member.GamePath, StringComparer.OrdinalIgnoreCase)))
+                HasStagedMapInputs())
                 throw new InvalidDataException("Map, dependencies or destination changed.");
             CheckTextConflict(row);
             if (target != null) CheckTextConflict(target);
             ValidatePath(source, destination, target);
         }
         CheckCurrent();
-        var result = await Task.Run(() => recipe.BuildAsync(bytes, MapBuildInputs, profile, token, runner), token);
+        var (result, frozen) = await Task.Run(() => recipe.BuildAsync(bytes, MapBuildInputs, profile, token, runner), token);
         CheckCurrent();
         using var current = Inspect();
         var payload = await Task.Run(() =>
         {
             row.Member.Stamp.Verify(source);
             recipe.Validate(MapBuildRecipe.Create(MapBuildTool!, input, current.MapSource(token)), recipe.Output, result);
-            return new BuildReplacement(result, "Build map", input, recipe.Revision);
+            return new BuildReplacement(result, "Build map", input, recipe.Revision) { MapRecipe = frozen };
         }, token);
         CheckCurrent();
         var member = target?.Member ?? AssetMember.ArchiveRoot(source, row.Member.Stamp);
@@ -917,7 +922,17 @@ public sealed partial class AssetBrowserViewModel(
         ShowSaveProgress = progress != null;
         try
         {
-            await Task.Run(write, token);
+            var recipes = changes.Where(c => c.Destination != null).Select(c => c.Payload)
+                .OfType<BuildReplacement>().Select(b => b.MapRecipe).OfType<MapBuildRecipe>().ToArray();
+            if (recipes.Length > 0 && HasStagedMapInputs())
+                throw new InvalidDataException("Resolve staged map dependencies and rebuild the BSP.");
+            await Task.Run(() =>
+            {
+                foreach (var recipe in recipes)
+                    if (recipe.WithInputs(MapBuildInputs, profile, token) != recipe)
+                        throw new InvalidDataException($"Dependencies changed. Rebuild {recipe.Destination}.");
+                write();
+            }, token);
         }
         finally
         {

@@ -60,6 +60,10 @@ public sealed class MapBuildTests : TempFolderTests
         await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(output, token));
         Assert.False(File.Exists(output));
         browser.Revert();
+        WriteText("dependency.bin", "modified");
+        await Assert.ThrowsAsync<InvalidDataException>(() => browser.SaveAsync(output, token));
+        Assert.False(File.Exists(output));
+        WriteText("dependency.bin", "original");
         await browser.SaveAsync(output, token);
         Assert.Equal(original, File.ReadAllBytes(input));
         using var zip = System.IO.Compression.ZipFile.OpenRead(output);
