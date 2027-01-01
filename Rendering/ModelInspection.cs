@@ -27,6 +27,17 @@ public sealed partial record ModelPreviewScene
     internal GlaAnimation? Skeleton { get; init; }
     private Md3Model? SourceMd3 { get; init; }
 
+    internal string TagFrames(string name)
+    {
+        if (SourceMd3 is not { } model) return "";
+        return string.Join(Environment.NewLine, model.Frames.Select((frame, index) =>
+        {
+            var tag = frame.Tags.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+            return tag.Name == null ? $"Frame {index + 1} / missing {name}"
+                : $"Frame {index + 1} / origin {tag.Origin} / X {tag.AxisX} / Y {tag.AxisY} / Z {tag.AxisZ}";
+        }));
+    }
+
     internal ModelNode[] Inspect()
     {
         var roots = new List<ModelNode>();

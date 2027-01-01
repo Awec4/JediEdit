@@ -205,6 +205,9 @@ commands mutate tokens. Existing dirty tracking and SaveService remain in force.
 
 ## MD3 geometry
 
+The model tree resolves the selected attachment by name in each frame,
+independent of surface visibility. Tag axes and origins stay in game space.
+
 Pass the bytes returned by `AssetResolver.ReadBytes` to
 `Services/Preview/Md3Reader.Read`. The reader validates little-endian IDP3
 version 15 data, including section boundaries, surface-relative offsets,
@@ -314,6 +317,11 @@ add suggestions without changing load order. A partial reload requires a
 decision before replacing a complete pose. Profile replacement clears the opt-in.
 
 ## GLA skeletons and samples
+
+Clip comparison pins one immutable skeleton and clip. It maps joints by
+name, checks parent names and samples both poses at matching normalized
+times. Negative rates reverse the frame order. Distances use transformed
+bind origins and the maximum covers at most 257 sampled times.
 
 `AssetResolver.ResolveGla` resolves the GLM animation path using normal loose
 and PK3 precedence. Each profile caches the immutable `GlaAnimation` by

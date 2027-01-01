@@ -41,7 +41,7 @@ internal sealed record FolderScan(string[] TopLevel, string[] All, int Skipped)
                         continue;
                     }
                     if (item is DirectoryInfo child) pending.Push(child);
-                    else if (KnownFormats.IsTextFormat(item.Name) || KnownFormats.IsBrowsableBinaryFormat(item.Name))
+                    else if (KnownFormats.IsTextFormat(FileService.LooseEntryName(item.FullName)) || KnownFormats.IsBrowsableBinaryFormat(item.Name))
                     {
                         all.Add(item.FullName);
                         if (directory == root) top.Add(item.FullName);

@@ -32,6 +32,13 @@ public sealed partial class AssetInspectorDialog : Window
     public AssetInspectorDialog()
     {
         InitializeComponent();
+        TransformValues.TextChanged += (_, _) =>
+        {
+            if (_candidate == null || _original == null) return;
+            _candidate = null;
+            StagePng.IsEnabled = false;
+            Display(_original);
+        };
         Opened += async (_, _) =>
         {
             ShowSize();
@@ -43,15 +50,9 @@ public sealed partial class AssetInspectorDialog : Window
                 if (!asset.SupportsImage) return;
                 var image = await Task.Run(() => asset.ReadImage(token), token);
                 token.ThrowIfCancellationRequested();
-                var pin = GCHandle.Alloc(image.Pixels, GCHandleType.Pinned);
-                try
-                {
-                    _bitmap = new Bitmap(PixelFormat.Rgba8888, AlphaFormat.Unpremul,
-                        pin.AddrOfPinnedObject(), new(image.Width, image.Height), new(96, 96), image.Width * 4);
-                }
-                finally { pin.Free(); }
-                _imageInfo = $"{image.Width} × {image.Height} px · {(image.Transparent ? "Transparency" : "Opaque")}";
-                Preview.Source = _bitmap;
+                _original = image;
+                TransformValues.Text = $"0 0 {image.Width} {image.Height} {image.Width} {image.Height} 100";
+                Display(image);
                 Views.IsVisible = true;
                 ShowImage(true);
             });
@@ -164,8 +165,65 @@ public sealed partial class AssetInspectorDialog : Window
         }
     }
 
+    private InspectorImage? _original, _candidate;
+
+    private void Display(InspectorImage image)
+    {
+        _bitmap?.Dispose();
+        var pin = GCHandle.Alloc(image.Pixels, GCHandleType.Pinned);
+        try
+        {
+            _bitmap = new Bitmap(PixelFormat.Rgba8888, AlphaFormat.Unpremul,
+                pin.AddrOfPinnedObject(), new(image.Width, image.Height), new(96, 96), image.Width * 4);
+        }
+        finally { pin.Free(); }
+        _imageInfo = $"{image.Width} × {image.Height} px · {(image.Transparent ? "Transparency" : "Opaque")}";
+        Preview.Source = _bitmap;
+        Status.Text = _imageInfo;
+    }
+
+    private void OnPreviewPng(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            StagePng.IsEnabled = false;
+            _candidate = null;
+            string[] values = (TransformValues.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (values.Length != 7) throw new FormatException("Enter seven integers.");
+            var n = Array.ConvertAll(values, int.Parse);
+            if (_original is { } original && n[0] == 0 && n[1] == 0 &&
+                n[2] == original.Width && n[3] == original.Height && n[4] == n[2] && n[5] == n[3] && n[6] == 100)
+            {
+                Display(original);
+                Status.Text = "No change to preview.";
+                return;
+            }
+            _candidate = AssetInspector.Transform(_original!, n[0], n[1], n[2], n[3], n[4], n[5], n[6]);
+            Display(_candidate);
+            StagePng.IsEnabled = true;
+        }
+        catch (Exception ex) { Status.Text = ex.Message; }
+    }
+
+    private void OnResetPng(object? sender, RoutedEventArgs e)
+    {
+        if (_original is not { } image) return;
+        _candidate = null;
+        StagePng.IsEnabled = false;
+        TransformValues.Text = $"0 0 {image.Width} {image.Height} {image.Width} {image.Height} 100";
+        Display(image);
+    }
+
+    private void OnStagePng(object? sender, RoutedEventArgs e)
+    {
+        if (_candidate == null) return;
+        try { Asset.StagePng(_candidate); Close(); }
+        catch (Exception ex) { Status.Text = ex.Message; }
+    }
+
     private void ShowImage(bool image)
     {
+        PngTools.IsVisible = image && Asset.CanEditPng;
         Zoom.IsVisible = CanvasScroll.IsVisible = image;
         Navigation.IsVisible = Hex.IsVisible = Edit.IsVisible = !image;
         Status.Text = image ? _imageInfo : Asset.Hint;

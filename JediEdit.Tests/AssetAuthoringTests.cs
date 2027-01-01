@@ -382,6 +382,63 @@ public sealed partial class AssetAuthoringTests : TempFolderTests
     }
 
     [Fact]
+    public async Task SavedPngReopensWithCropAlphaAndUntouchedNeighbors()
+    {
+        byte[] png = GameImageDecoder.EncodePng(3, 1, [1, 2, 3, 255, 4, 5, 6, 0, 7, 8, 9, 200]);
+        string input = Pack("original.pk3", ("gfx/a.png", png), ("unknown.bin", new byte[] { 1, 200, 255 }));
+        byte[] before = File.ReadAllBytes(input);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(input, true, Token);
+        browser.Selected = browser.Rows.Single(r => r.GamePath == "gfx/a.png");
+        using (var canceled = browser.Inspect())
+        {
+            var image = canceled.ReadImage(Token);
+            Assert.Throws<InvalidDataException>(() => AssetInspector.Transform(image, 2, 0, 2, 1, 3, 1, 20));
+            Assert.Throws<InvalidDataException>(() => AssetInspector.Transform(image, 0, 0, 1, 1, 4097, 1, 20));
+            _ = AssetInspector.Transform(image, 0, 0, 1, 1, 3, 1, 20);
+        }
+        Assert.False(browser.HasChanges);
+        using (var editor = browser.Inspect())
+            editor.StagePng(AssetInspector.Transform(editor.ReadImage(Token), 1, 0, 2, 1, 4, 2, 50));
+        string output = Path.Combine(_dir, "edited.pk3");
+        await browser.SaveAsync(output, Token);
+        Assert.Equal(before, File.ReadAllBytes(input));
+        using var zip = ZipFile.OpenRead(output);
+        using var neighbor = zip.GetEntry("unknown.bin")!.Open();
+        using var buffer = new MemoryStream();
+        await neighbor.CopyToAsync(buffer, Token);
+        Assert.Equal(new byte[] { 1, 200, 255 }, buffer.ToArray());
+        var fresh = new AssetBrowserViewModel(null);
+        await fresh.BrowseAsync(output, true, Token);
+        fresh.Selected = fresh.Rows.Single(r => r.GamePath == "gfx/a.png");
+        using var reopened = fresh.Inspect();
+        var result = reopened.ReadImage(Token);
+        Assert.Equal((4, 2), (result.Width, result.Height));
+        Assert.Equal(new byte[] { 0, 0, 100, 100, 0, 0, 100, 100 },
+            result.Pixels.Where((_, index) => index % 4 == 3).ToArray());
+    }
+
+    [Fact]
+    public async Task PngPreviewOnlyChangesHistoryWhenStaged()
+    {
+        byte[] png = GameImageDecoder.EncodePng(2, 1, [1, 2, 3, 0, 4, 5, 6, 128]);
+        var browser = new AssetBrowserViewModel(null);
+        await browser.BrowseAsync(Pack("crop.pk3", ("a.png", png)), true, Token);
+        browser.Selected = browser.Rows.Single();
+        using var inspector = browser.Inspect();
+        var image = inspector.ReadImage(Token);
+        Assert.Equal(0, AssetInspector.Transform(image, 0, 0, 1, 1, 1, 1, 100).Pixels[3]);
+        var preview = AssetInspector.Transform(image, 1, 0, 1, 1, 2, 2, 50);
+        Assert.False(browser.CanUndoAsset);
+        inspector.StagePng(preview);
+        using var reopened = browser.Inspect();
+        Assert.Equal(64, reopened.ReadImage(Token).Pixels[15]);
+        browser.UndoAsset();
+        using var restored = browser.Inspect();
+        Assert.Equal(128, restored.ReadImage(Token).Pixels[7]);
+    }
+
+    [Fact]
     public async Task InspectorDecodesCurrentPngTgaJpegAndBmpAndRejectsMismatches()
     {
         byte[] png = GameImageDecoder.EncodePng(1, 1, [1, 2, 3, 128]);

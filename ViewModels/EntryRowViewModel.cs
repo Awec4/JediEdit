@@ -42,7 +42,7 @@ public sealed class EntryRowViewModel : ViewModelBase
 
     /// <summary>Tab id: the extension, or the file name for structured .dat
     /// files, whose templates and columns differ per file.</summary>
-    public string FileTypeId => KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
+    public string FileTypeId => KnownFormats.IsBot(Entry.File.EntryPath) ? ".bot" : KnownFormats.HasStructuredDatForm(Entry.File.EntryPath)
         ? Entry.File.FileName.ToLowerInvariant()
         : Extension;
 
@@ -373,7 +373,40 @@ public sealed class EntryRowViewModel : ViewModelBase
         // contents as file errors instead of the one load failure (AUD-07).
         if (Entry.File.IsUnavailable) return [FileService.UnavailableIssue(Entry.File)];
 
+        if (template.Format == "holster" && Entry.File.IsRichText)
+            return [new(DiagnosticSeverity.Warning, "Holster", "Rich text detected. Save as plain text to edit attachments.",
+                "holster-rich-text", null, DiagnosticFixKind.None, null, null, null, null)];
         var issues = FileDiagnosticsService.Scan(document, template, enums, block, index);
+        if (Entry.PlayerAssets is { } assets && template?.Format == "playerdef")
+        {
+            var diagnostics = issues.ToList();
+            foreach (var field in template.Fields.Where(f => f.RefKind != null))
+            {
+                if (FaDocument.FindEffective(document.Tokens, field.Field, template.LastValueWinsFor(field)) is not { } token ||
+                    AssetReferences.Parse(field, field.Field, token.Value).Count == 0) continue;
+                var kind = field.RefKind switch { "weapon" => AssetKind.Weapon, "npc" => AssetKind.Npc, _ => AssetKind.Saber };
+                if (!assets.GetNames(kind).Contains(token.Value, StringComparer.OrdinalIgnoreCase))
+                    diagnostics.Add(new(DiagnosticSeverity.Warning, field.Label, $"Cannot resolve {token.Value}.",
+                        "player-missing", null, DiagnosticFixKind.None, null, field.Field, null, null, Token: token));
+            }
+            return diagnostics;
+        }
+        if (Entry.ResolveBotField is { } bot && block != null)
+        {
+            var diagnostics = issues.ToList();
+            foreach (string key in new[] { "name", "model", "saber1", "saber2", "personality" })
+            {
+                if (FaDocument.FindEffective(block.Children, key, true) is not { } token) continue;
+                bool duplicate = key == "name";
+                if (duplicate ? !document.Tokens.OfType<FaBlockToken>().Any(other => other != block &&
+                    token.Value.Equals(FaDocument.FindEffective(other.Children, key, true)?.Value, StringComparison.OrdinalIgnoreCase))
+                    : bot(key, token.Value)) continue;
+                diagnostics.Add(new(DiagnosticSeverity.Warning, $"Bot / {key}",
+                    duplicate ? $"Repeated bot name {token.Value}." : $"Cannot resolve {token.Value}.",
+                    duplicate ? "bot-duplicate" : "bot-missing", null, DiagnosticFixKind.None, null, key, null, block, Token: token));
+            }
+            return diagnostics;
+        }
         if (Entry.ResolveMap is { } resolve && block != null)
             return issues.Concat(ArenaIssues(document, block, resolve)).ToList();
         if (Entry.Extension == ".veh" && _vehicles != null && block != null)

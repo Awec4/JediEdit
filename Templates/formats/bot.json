@@ -1,0 +1,105 @@
+{
+  "Format": "bot",
+  "Extensions": [
+    ".bot",
+    ".txt"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameField": "name",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "name",
+      "Label": "Name",
+      "Type": "string"
+    },
+    {
+      "Field": "model",
+      "Label": "Model",
+      "Type": "string"
+    },
+    {
+      "Field": "color1",
+      "Label": "Color 1",
+      "Type": "string"
+    },
+    {
+      "Field": "color2",
+      "Label": "Color 2",
+      "Type": "string"
+    },
+    {
+      "Field": "saber1",
+      "Label": "Saber 1",
+      "Type": "fileRef",
+      "RefKind": "saber"
+    },
+    {
+      "Field": "saber2",
+      "Label": "Saber 2",
+      "Type": "fileRef",
+      "RefKind": "saber"
+    },
+    {
+      "Field": "personality",
+      "Label": "Personality",
+      "Type": "string"
+    },
+    {
+      "Field": "siegeclass",
+      "Label": "Siege class",
+      "Type": "string",
+      "Games": [
+        "mb2"
+      ]
+    },
+    {
+      "Field": "siegeteam",
+      "Label": "Siege team",
+      "Type": "string",
+      "Games": [
+        "mb2"
+      ]
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Bot",
+      "Fields": [
+        "name",
+        "model",
+        "color1",
+        "color2",
+        "saber1",
+        "saber2",
+        "personality",
+        "siegeclass",
+        "siegeteam"
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "name",
+        "Header": "Name"
+      },
+      {
+        "Field": "model",
+        "Header": "Model"
+      },
+      {
+        "Field": "personality",
+        "Header": "Personality"
+      }
+    ]
+  },
+  "FileNames": [
+    "bots.txt",
+    "*.bot"
+  ],
+  "PartialFields": true
+}

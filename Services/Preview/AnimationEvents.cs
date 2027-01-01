@@ -58,20 +58,39 @@ internal static class AnimationEvents
         }
     }
 
+    internal static IReadOnlyDictionary<string, AnimationClip> SiblingClips(GameProfile profile, GameFile events)
+    {
+        // A bare loose filename must not bind to another player's animation.cfg.
+        string sibling = events.NormalizedPath[..(events.NormalizedPath.LastIndexOf('/') + 1)] + "animation.cfg";
+        string? directory = Path.GetDirectoryName(events.LoosePath);
+        var file = DuplicateResolver.Winner(profile.Files.Where(f =>
+            f.FileName.Equals("animation.cfg", StringComparison.OrdinalIgnoreCase) &&
+            (directory != null && f.LoosePath != null
+                ? ProfileSettings.PathComparer.Equals(directory, Path.GetDirectoryName(f.LoosePath))
+                : f.NormalizedPath == sibling && (directory == null || sibling.Contains('/')))));
+        if (file is not { IsUnavailable: false, IsTextContent: true }) return new Dictionary<string, AnimationClip>();
+        return AnimationClip.Parse(file.CurrentText, int.MaxValue).ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal static IEnumerable<(FaKeyValueToken Line, bool Upper)> Records(FaDocument document)
+    {
+        foreach (var token in document.Tokens)
+        {
+            if (token is FaKeyValueToken line) yield return (line, false);
+            if (token is not FaBlockToken block) continue;
+            bool upper = block.Key.Equals("UPPEREVENTS", StringComparison.OrdinalIgnoreCase);
+            if (!upper && !block.Key.Equals("LOWEREVENTS", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var entry in block.Children.OfType<FaKeyValueToken>()) yield return (entry, upper);
+        }
+    }
+
     internal static AnimationEventSet Parse(string text, ImmutableArray<AnimationClip> clips, List<string> warnings, int variants = 4)
     {
         var names = clips.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
         var document = FaParser.Parse(text.TrimStart('\uFEFF'), anonymousNestedBlocks: false, commentsEndWords: true);
         var events = new List<AnimationEvent>();
         var sounds = new List<AnimationSound>();
-        foreach (var token in document.Tokens)
-        {
-            if (token is FaKeyValueToken line) Read(line, false);
-            if (token is not FaBlockToken block) continue;
-            bool upper = block.Key.Equals("UPPEREVENTS", StringComparison.OrdinalIgnoreCase);
-            if (!upper && !block.Key.Equals("LOWEREVENTS", StringComparison.OrdinalIgnoreCase)) continue;
-            foreach (var entry in block.Children.OfType<FaKeyValueToken>()) Read(entry, upper);
-        }
+        foreach (var (line, upper) in Records(document)) Read(line, upper);
         return new([.. events], [.. sounds]);
 
         void Read(FaKeyValueToken line, bool upper)

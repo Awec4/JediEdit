@@ -13,8 +13,8 @@ It ranks Ready tasks by the work each completion unlocks. See the
 
 ## Ready to progress
 
-All 51 Ready tasks are listed here. Their prerequisites are satisfied.
-No task is currently marked In progress.
+All 35 Ready tasks are listed here. Their prerequisites are satisfied.
+
 See [decisions and external checks](#decisions-and-external-checks) before integrating optional tools.
 
 ### Editor improvements
@@ -73,22 +73,6 @@ and [main attack damage per second](plans/format-coverage.md#fmt-02-weapon-damag
 | Task | Size | Outcome |
 | --- | --- | --- |
 | [ASSET-17](plans/asset-authoring.md#asset-17-asset-statistics) | S | Verify asset statistics across the app, CLI and MCP. |
-| [ASSET-80](plans/asset-authoring.md#asset-80-filename-patterns) | S | Match templates by filename prefix or suffix. Enables the SWGL player and MB2 holster forms. |
-| [ASSET-60](plans/asset-authoring.md#asset-60-saber-authorization) | S | Edit saber names and values in MB2 saberauth.cfg. |
-| [ASSET-61](plans/asset-authoring.md#asset-61-sound-configuration) | S | Edit the sound folder and gender in sounds.cfg. |
-| [ASSET-62](plans/asset-authoring.md#asset-62-map-information) | M | Edit the MB2 maps.info list and link each map. |
-| [ASSET-63](plans/asset-authoring.md#asset-63-bot-declarations) | M | Edit bot declarations and resolve model and personality names. |
-| [ASSET-50](plans/asset-authoring.md#asset-50-clip-comparison) | M | Compare two clips by frame, timing and skeleton. |
-| [ASSET-64](plans/asset-authoring.md#asset-64-animation-events) | M | Edit sound, footstep and effect records in animation event files. |
-| [ASSET-51](plans/asset-authoring.md#asset-51-skeletal-build-feasibility) | M | Test a skeletal build toolchain on a two-bone fixture. |
-| [ASSET-69](plans/asset-authoring.md#asset-69-script-compilation) | M | Run a user-selected ICARUS compiler on a temporary snapshot. |
-| [ASSET-70](plans/asset-authoring.md#asset-70-compiled-script-inspection) | M | Inspect supported .ibi records with bounded reads. |
-| [ASSET-53](plans/asset-authoring.md#asset-53-image-editing) | M | Stage PNG crop, resize and alpha adjustments. |
-| [ASSET-54](plans/asset-authoring.md#asset-54-font-atlas-inspection) | M | Check font metrics against a texture atlas. |
-| [ASSET-55](plans/asset-authoring.md#asset-55-cinematic-compatibility) | S | Check cinematic headers against profile evidence. |
-| [ASSET-56](plans/asset-authoring.md#asset-56-local-build-recipes) | M | Preview a map build recipe and reject stale output. |
-| [ASSET-68](plans/asset-authoring.md#asset-68-camera-motion-interchange) | M | Round-trip a ROFF camera path with verified axes and timing. |
-| [ASSET-76](plans/asset-authoring.md#asset-76-md3-tag-inspection) | S | Check MD3 attachment axes and origins across frames. |
 
 ### Map files
 
@@ -184,6 +168,10 @@ The editor and the linked map workflow can proceed without these choices.
 
 ## Not ready yet
 
+### In progress
+
+No task is currently marked In progress.
+
 ### Blocked
 
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
@@ -198,7 +186,7 @@ The editor and the linked map workflow can proceed without these choices.
 - [R7](plans/renderer-compatibility.md#game-renderer-compatibility) waits for the deferred Vulkan prototype R6.
 - [TPL-02–07](plans/template-editing.md#overlay-loading-and-editing) extend format overrides to enums, live reload, recovery, fields, layout and exchange.
 - [MENU-02–17](plans/menu-hud-editor.md#delivery-sequence) start with standalone ranges or manifest lookup. Coordinate history precedes keyboard moves. Creation uses staged history.
-- [ASSET-45, ASSET-48, ASSET-59, ASSET-66–67, ASSET-71–75, ASSET-77–79](plans/asset-authoring.md#additional-authoring-work) extend configuration, animation, script, image, cinematic and build support.
+- [ASSET-48, ASSET-67](plans/asset-authoring.md#additional-authoring-work) cover surface visibility and clip assembly.
 - [MV-53, MV-55, MV-83](plans/player-model-workflow.md#model-interchange) cover alignment, reduction trials and LOD publication.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.

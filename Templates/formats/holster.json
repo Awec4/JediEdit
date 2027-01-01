@@ -1,0 +1,94 @@
+{
+  "Format": "holster",
+  "PartialFields": true,
+  "Extensions": [
+    ".cfg"
+  ],
+  "EntryType": "block",
+  "AnonymousEntries": true,
+  "EntryNameField": "holsterType",
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "holsterType",
+      "Label": "Holster type",
+      "Type": "string",
+      "EnumRef": "holster_types",
+      "AllowOtherValues": true
+    },
+    {
+      "Field": "boneIndex",
+      "Label": "Bone",
+      "Type": "string"
+    },
+    {
+      "Field": "posOffset",
+      "Label": "Position offset",
+      "Type": "string",
+      "Quoted": true,
+      "Regex": "\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*",
+      "Description": "3 comma-separated components"
+    },
+    {
+      "Field": "angOffset",
+      "Label": "Angles offset",
+      "Type": "string",
+      "Quoted": true,
+      "Regex": "\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*",
+      "Description": "3 comma-separated components"
+    },
+    {
+      "Field": "quatOffset",
+      "Label": "Quaternion offset",
+      "Type": "string",
+      "Quoted": true,
+      "Regex": "\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*,\\s*[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*",
+      "Description": "4 comma-separated components"
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Attachment",
+      "Fields": [
+        "holsterType",
+        "boneIndex",
+        "posOffset",
+        "angOffset",
+        "quatOffset"
+      ]
+    }
+  ],
+  "Grid": {
+    "Columns": [
+      {
+        "Field": "holsterType",
+        "Header": "Holster type"
+      },
+      {
+        "Field": "boneIndex",
+        "Header": "Bone"
+      },
+      {
+        "Field": "posOffset",
+        "Header": "Position offset"
+      },
+      {
+        "Field": "angOffset",
+        "Header": "Angles offset"
+      },
+      {
+        "Field": "quatOffset",
+        "Header": "Quaternion offset"
+      }
+    ]
+  },
+  "Games": [
+    "mb2"
+  ],
+  "FileNames": [
+    "holster.cfg",
+    "holster_*.cfg"
+  ]
+}

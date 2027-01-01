@@ -13,14 +13,20 @@
     <StackPanel Grid.Row="0" Spacing="4">
       <StackPanel IsVisible="{Binding HasAnimationRanges}" IsEnabled="{Binding Editor.IsEnabled}" Spacing="4">
         <ComboBox ItemsSource="{Binding AnimationRanges}" SelectedItem="{Binding SelectedRange, Mode=TwoWay}"
-                  AutomationProperties.Name="Named animation" HorizontalAlignment="Stretch" />
-        <TextBlock Text="Start frame, frame count, loop frames, frames per second" TextWrapping="Wrap" />
+                  AutomationProperties.Name="Source field" HorizontalAlignment="Stretch" />
+        <WrapPanel>
+          <Button Content="Open BSP" Command="{Binding OpenMapTarget}" IsVisible="{Binding HasMapTarget}" />
+          <Button Content="Open arena" Command="{Binding OpenArenaTarget}" IsVisible="{Binding HasArenaTarget}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding OperandHint}" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,Auto">
-          <TextBox Text="{Binding RangeOperands, Mode=TwoWay}" AutomationProperties.Name="Animation operands" />
-          <Button Grid.Column="1" Content="Apply range" Command="{Binding ApplyRange}" />
+          <TextBox Text="{Binding RangeOperands, Mode=TwoWay}" AutomationProperties.Name="Field value" />
+          <Button Grid.Column="1" Content="Apply value" Command="{Binding ApplyRange}" />
         </Grid>
         <TextBlock Text="{Binding RangeError}" TextWrapping="Wrap" />
       </StackPanel>
+      <Button Content="Cancel compilation" Command="{Binding CancelCompilation}" IsVisible="{Binding IsCompiling}" />
+      <Button Content="Check with local compiler" IsEnabled="{Binding !IsCompiling}" Command="{Binding CompileScript}" IsVisible="{Binding CanCompileScript}" />
       <CheckBox Content="Treat this text file as ICARUS" IsVisible="{Binding CanChooseIcarus}"
                 IsChecked="{Binding TreatAsIcarus, Mode=TwoWay}" />
       <TextBlock Text="Raw text" FontSize="12" FontWeight="SemiBold"

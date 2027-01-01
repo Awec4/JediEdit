@@ -187,7 +187,7 @@ internal static partial class CommandLine
         return settings;
 
         static bool Archive(string path) => Path.GetExtension(path).Equals(".pk3", StringComparison.OrdinalIgnoreCase);
-        static bool Supported(string path) => Archive(path) || KnownFormats.IsTextFormat(path);
+        static bool Supported(string path) => Archive(path) || KnownFormats.IsTextFormat(FileService.LooseEntryName(path));
         void Add(string path) => (Archive(path) ? settings.Pk3Paths : settings.LoosePaths).Add(path);
     }
 }

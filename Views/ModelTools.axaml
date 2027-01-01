@@ -122,9 +122,18 @@
           </WrapPanel>
           <views:FilterableDropdown Text="{Binding SecondaryClip, Mode=TwoWay}" ItemsSource="{Binding ClipNames}" PlaceholderText="Secondary animation" AutomationProperties.Name="Secondary animation" />
           <WrapPanel>
+            <Button Content="Pin clip" Command="{Binding PinClip}" Margin="0,0,5,4" />
+            <Button Content="Extract GLA..." Click="ExtractClip" Margin="0,0,5,4" />
+            <Button Content="Compare clip" Command="{Binding CompareClip}" Margin="0,0,5,4" />
             <Button Content="Split at selected bone" Command="{Binding SplitHere}" Margin="0,0,5,4" />
             <Button Content="Clear split" Command="{Binding ClearSplit}" Margin="0,0,5,4" />
           </WrapPanel>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <SelectableTextBlock Text="{Binding ReferenceSummary}" TextWrapping="Wrap" />
+            <SelectableTextBlock Grid.Column="1" Text="{Binding CandidateSummary}" TextWrapping="Wrap" />
+          </Grid>
+          <Button Content="Clear clip comparison" Command="{Binding ClearClipComparison}" />
+          <SelectableTextBlock Text="{Binding ComparisonText}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Split.Clip.Name, FallbackValue=''}" />
           <Expander Header="Primary sequence" HorizontalAlignment="Stretch">
             <StackPanel DataContext="{Binding PrimaryTrack}" x:DataType="vm:SequenceTrack" Spacing="4">

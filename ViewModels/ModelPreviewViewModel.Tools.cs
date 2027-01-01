@@ -268,6 +268,48 @@ public sealed partial class ModelPreviewViewModel
 
     public sealed record SplitPose(int Bone, AnimationClip Clip);
     private SplitPose? _split;
+    private ClipComparison? _referenceClip;
+    public string ReferenceSummary => _referenceClip?.ToString() ?? "No pinned clip";
+    private string _candidateSummary = "";
+    public string CandidateSummary
+    {
+        get => _candidateSummary;
+        private set => this.RaiseAndSetIfChanged(ref _candidateSummary, value);
+    }
+
+    public void ClearClipComparison()
+    {
+        _referenceClip = null;
+        this.RaisePropertyChanged(nameof(ReferenceSummary));
+        CandidateSummary = ComparisonText = "";
+    }
+
+    private string _comparisonText = "";
+    public string ComparisonText
+    {
+        get => _comparisonText;
+        private set => this.RaiseAndSetIfChanged(ref _comparisonText, value);
+    }
+
+    internal ClipComparison? CurrentComparison() => Preview?.Glm is { } glm &&
+        Preview.Clips.FirstOrDefault(c => c.Name == SecondaryClip) is { } clip ? new(glm.Skeleton, clip) : null;
+
+    public void PinClip()
+    {
+        _referenceClip = CurrentComparison();
+        this.RaisePropertyChanged(nameof(ReferenceSummary));
+        CandidateSummary = "";
+        ComparisonText = _referenceClip == null ? "Select a secondary animation." : "";
+    }
+
+    public void CompareClip()
+    {
+        var second = CurrentComparison();
+        CandidateSummary = second?.ToString() ?? "";
+        ComparisonText = _referenceClip != null && second != null
+            ? _referenceClip.Compare(second) : "Pin a clip and select an animation.";
+    }
+
     private string _secondaryClip = "";
     public SplitPose? Split { get => _split; private set => this.RaiseAndSetIfChanged(ref _split, value); }
     public string[] ClipNames => Preview?.Clips.Select(c => c.Name).ToArray() ?? [];

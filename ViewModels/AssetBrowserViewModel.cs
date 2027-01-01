@@ -58,9 +58,15 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         this.RaisePropertyChanged(nameof(Details));
     }
 
-    internal void SetFormatWarning(string message)
+    internal bool MovieHeaderObserved { get; private set; }
+    private string? _formatNote;
+
+    internal void SetFormatWarning(string message, bool observed = false)
     {
-        FormatWarning = message;
+        MovieHeaderObserved = observed;
+        // A recognized movie header is information, not a format problem.
+        FormatWarning = observed ? null : message;
+        _formatNote = observed ? message : null;
         this.RaisePropertyChanged(nameof(RowStatus));
         this.RaisePropertyChanged(nameof(AccessibleDescription));
         this.RaisePropertyChanged(nameof(Details));
@@ -74,6 +80,8 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         { IsNew: true } => "Add",
         _ when GamePath != Member.GamePath => "Move/rename",
         { Payload: TextReplacement } => "Edit text",
+        { Payload: PngReplacement } => "Edit PNG",
+        { Payload: BuildReplacement build } => build.Label,
         { Payload: ModelReplacement } => "Edit model",
         { Payload: SoundReplacement } => "Convert sound",
         _ => "Replace"
@@ -94,6 +102,8 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
         Change?.Payload == null || !(IsNew || GamePath != Member.GamePath) ? "" : Change.Payload switch
         {
             TextReplacement => " (text edit)",
+            PngReplacement => " (PNG edit)",
+            BuildReplacement build => $" ({build.Label})",
             ModelReplacement => " (model edit)",
             SoundReplacement => " (converted sound)",
             _ => " (replacement)"
@@ -102,16 +112,18 @@ public sealed class AssetRow(AssetMember member) : ViewModelBase
     public string Details => $"{Member.Source}  ·  {Priority}" + _priorityReason +
         (MapPartner == null ? "" : $"\nLinked map file: {MapPartner}") +
         (UsageIssue is { } issue ? $"\n{issue.Severity} {issue.Code} · {issue.Message} {issue.Suggestion}" : "") +
-        (FormatWarning == null ? "" : $"\n{FormatWarning}") +
+        ((FormatWarning ?? _formatNote) is { } format ? $"\n{format}" : "") +
         (LoadError == null ? "" : $"\nNot loaded: {LoadError}") +
         (Change == null ? "" : $"\n{Description}") + (Change?.Payload is { } file ?
-        $"\n{(file is FileReplacement input ? input.Path : file is ModelReplacement ? "Edited model" : file is SoundReplacement ? "Converted sound" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
+        $"\n{(file is FileReplacement input ? input.Path : file is BuildReplacement build ? build.Label : file is PngReplacement ? "Edited PNG" : file is ModelReplacement ? "Edited model" : file is SoundReplacement ? "Converted sound" : "Edited text")}  ·  {file.Length:N0} B\nSHA-256: {file.Sha256}" : "");
 
     internal void SetChange(AssetEdit? change)
     {
         _stagedText = null;
         Change = change;
+        MovieHeaderObserved = false;
         FormatWarning = null;
+        _formatNote = null;
         this.RaisePropertyChanged(nameof(GamePath));
         this.RaisePropertyChanged(nameof(SizeText));
         this.RaisePropertyChanged(nameof(IsNew));
@@ -264,11 +276,12 @@ public sealed partial class AssetBrowserViewModel(
     public bool CanExport => Selected is { IsNew: false, IsRoot: false };
     public bool CanInspect => Selected is { Deleted: false, IsRoot: false };
     public bool CanAdd => Selected?.Member.Archived == true;
-    public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false };
+    public bool CanReplace => Selected is { Ambiguous: false, Deleted: false, IsRoot: false } row &&
+        (!AssetFormatCheck.IsCinematic(row.GamePath) || row.MovieHeaderObserved);
     public bool CanValidateModel => CanInspect && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditModel => CanReplace && Selected!.GamePath.EndsWith(".glm", StringComparison.OrdinalIgnoreCase);
     public bool CanEditPath => CanAdd && Selected is { Deleted: false, IsRoot: false };
-    public bool CanDuplicate => CanEditPath && CanReplace;
+    public bool CanDuplicate => CanEditPath && Selected is { Ambiguous: false };
     public bool CanRevert => Selected?.Change != null;
     public bool CanSave => Selected != null && ChangesFor(Selected.Member.Source).Any();
     public string SaveLabel => Selected?.Member.Archived == true ? "Save new PK3…" : "Save copy…";
@@ -295,6 +308,12 @@ public sealed partial class AssetBrowserViewModel(
         this.RaisePropertyChanged(nameof(CanBundleSounds));
         this.RaisePropertyChanged(nameof(CanDuplicate));
         this.RaisePropertyChanged(nameof(CanReplace));
+        this.RaisePropertyChanged(nameof(CanTranscode));
+        this.RaisePropertyChanged(nameof(CanStageNavigation));
+        this.RaisePropertyChanged(nameof(CanCompileScript));
+        this.RaisePropertyChanged(nameof(CanLinkModule));
+        this.RaisePropertyChanged(nameof(CanBuildSkeleton));
+        this.RaisePropertyChanged(nameof(CanBuildMap));
         this.RaisePropertyChanged(nameof(CanValidateModel));
         this.RaisePropertyChanged(nameof(CanEditModel));
         this.RaisePropertyChanged(nameof(CanRevert));
@@ -518,8 +537,11 @@ public sealed partial class AssetBrowserViewModel(
             ValidateRevert(row);
             return (path, true);
         }
-        return (ValidatePath(row.Member.Source, path, new HashSet<AssetRow> { row }), false);
+        return (ValidatePath(row.Member.Source, path, row), false);
     }
+
+    private string ValidatePath(string source, string destination, AssetRow? except) =>
+        ValidatePath(source, destination, except == null ? null : new HashSet<AssetRow> { except });
 
     private string ValidatePath(string source, string destination, IReadOnlySet<AssetRow>? except = null)
     {
@@ -738,6 +760,61 @@ public sealed partial class AssetBrowserViewModel(
 
     internal Services.Audio.SoundOptions Sounds { get; init; } = new();
 
+    private bool HasStagedMapInputs()
+    {
+        var paths = MapBuildInputs.Select(p => p.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _staged.Any(r => paths.Contains(r.GamePath) || paths.Contains(r.Member.GamePath));
+    }
+
+    public bool CanBuildMap => CanAdd && CanReplace && !string.IsNullOrWhiteSpace(MapBuildTool) &&
+        Selected!.GamePath.EndsWith(".map", StringComparison.OrdinalIgnoreCase);
+
+    internal async Task BuildMapAsync(CancellationToken token,
+        Func<System.Diagnostics.ProcessStartInfo, CancellationToken, Task<(int, string)>>? runner = null)
+    {
+        if (!CanBuildMap) throw new InvalidOperationException("Select an archived map and configure a compiler.");
+        var row = Selected!;
+        CheckTextConflict(row);
+        var expected = row.Change;
+        string source = row.Member.Source;
+        string input = row.GamePath;
+        using var inspector = Inspect();
+        var bytes = await Task.Run(() => inspector.MapSource(token), token);
+        var recipe = MapBuildRecipe.Create(MapBuildTool!, input, bytes);
+        var target = _all.FirstOrDefault(r => SameSource(r, source) && !r.Deleted &&
+            r.GamePath.Equals(recipe.Destination, StringComparison.OrdinalIgnoreCase));
+        if (target is { Ambiguous: true } or { Change: not null })
+            throw new InvalidDataException("Resolve duplicate or staged BSP first.");
+        var destination = ValidatePath(source, target?.GamePath ?? recipe.Destination, target);
+        void CheckCurrent()
+        {
+            token.ThrowIfCancellationRequested();
+            if (Selected != row || !CanBuildMap || !ReferenceEquals(row.Change, expected) ||
+                target != null && (!_all.Contains(target) || target.Change != null) ||
+                HasStagedMapInputs())
+                throw new InvalidDataException("Map, dependencies or destination changed.");
+            CheckTextConflict(row);
+            if (target != null) CheckTextConflict(target);
+            ValidatePath(source, destination, target);
+        }
+        CheckCurrent();
+        var (result, frozen) = await Task.Run(() => recipe.BuildAsync(bytes, MapBuildInputs, profile, token, runner), token);
+        CheckCurrent();
+        using var current = Inspect();
+        var payload = await Task.Run(() =>
+        {
+            row.Member.Stamp.Verify(source);
+            recipe.Validate(MapBuildRecipe.Create(MapBuildTool!, input, current.MapSource(token)), recipe.Output, result);
+            return new BuildReplacement(result, "Build map", input, recipe.Revision) { MapRecipe = frozen };
+        }, token);
+        CheckCurrent();
+        var member = target?.Member ?? AssetMember.ArchiveRoot(source, row.Member.Stamp);
+        Stage(target ?? new AssetRow(member), new AssetEdit(member, destination, payload, IsNew: target == null));
+    }
+
+    internal string[] MapBuildInputs { get; init; } = [];
+    internal string? MapBuildTool { get; init; }
+
     public AssetInspector Inspect()
     {
         if (!CanInspect) throw new InvalidOperationException("Select an active asset.");
@@ -751,7 +828,7 @@ public sealed partial class AssetBrowserViewModel(
             if (change == null) RevertRow(row);
             else Stage(row, change);
             expected = change;
-        }) { Sounds = Sounds, SoundCopies = SoundCopies(row) };
+        }) { Profile = profile, MapBuildTool = MapBuildTool, MapBuildInputs = MapBuildInputs, Sounds = Sounds, SoundCopies = SoundCopies(row) };
     }
 
     /// <summary>Every copy at the path of this row, each with its staged and its original bytes.</summary>
@@ -786,7 +863,20 @@ public sealed partial class AssetBrowserViewModel(
         if (row.Ambiguous) throw new InvalidDataException("Duplicate member names. Export by index instead.");
         if (!CanReplace) throw new InvalidOperationException("Select an active asset to replace.");
         CheckTextConflict(row);
-        var change = await Task.Run(() => SaveService.Stage(row.Member, path, token), token);
+        var expected = row.Change;
+        string target = row.GamePath;
+        var game = profile?.Kind;
+        var change = await Task.Run(() =>
+        {
+            var payload = SaveService.Stage(row.Member, path, token);
+            if (AssetFormatCheck.IsCinematic(target))
+                AssetFormatCheck.CheckReplacement(target, path, game, payload, token);
+            return payload;
+        }, token);
+        token.ThrowIfCancellationRequested();
+        if (Selected != row || !CanReplace || !ReferenceEquals(row.Change, expected) || profile?.Kind != game)
+            throw new InvalidOperationException("Asset changed. Select the asset again.");
+        CheckTextConflict(row);
         Stage(row, row.Change is { } edit ? edit with { Payload = change } : new AssetEdit(row.Member, row.GamePath, change));
     }
 
@@ -851,6 +941,10 @@ public sealed partial class AssetBrowserViewModel(
     {
         var rows = ChangesFor(Selected!.Member.Source).ToArray();
         var changes = rows.Select(r => r.Change!).ToArray();
+        foreach (var change in changes)
+            if (change.Payload is BuildReplacement { Module: { } link } && change.Destination != null &&
+                (profile?.Settings.Id != link.ProfileId || profile.Kind.ToString() != link.Game || change.Destination != link.Module))
+                throw new InvalidDataException("Linked module destination or profile changed.");
         // Validate the exact pending documents going into this output, as ordinary Save
         // does: refuse load-blocking problems outright, confirm ordinary errors. A
         // refusal or a declined confirmation leaves the output unwritten and every
@@ -872,7 +966,17 @@ public sealed partial class AssetBrowserViewModel(
         ShowSaveProgress = progress != null;
         try
         {
-            await Task.Run(write, token);
+            var recipes = changes.Where(c => c.Destination != null).Select(c => c.Payload)
+                .OfType<BuildReplacement>().Select(b => b.MapRecipe).OfType<MapBuildRecipe>().ToArray();
+            if (recipes.Length > 0 && HasStagedMapInputs())
+                throw new InvalidDataException("Resolve staged map dependencies and rebuild the BSP.");
+            await Task.Run(() =>
+            {
+                foreach (var recipe in recipes)
+                    if (recipe.WithInputs(MapBuildInputs, profile, token) != recipe)
+                        throw new InvalidDataException($"Dependencies changed. Rebuild {recipe.Destination}.");
+                write();
+            }, token);
         }
         finally
         {

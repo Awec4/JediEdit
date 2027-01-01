@@ -1,0 +1,307 @@
+{
+  "Format": "playerdef",
+  "Games": [
+    "swgl"
+  ],
+  "PartialFields": true,
+  "Extensions": [
+    ".cfg"
+  ],
+  "FileNames": [
+    "*_def.cfg"
+  ],
+  "Header": {
+    "TopLevel": true
+  },
+  "Fields": [
+    {
+      "Field": "ui_npc_type",
+      "Label": "NPC type",
+      "Type": "fileRef",
+      "RefKind": "npc"
+    },
+    {
+      "Field": "ui_team",
+      "Label": "Team",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_health",
+      "Label": "Health",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_npc_weapon",
+      "Label": "NPC weapon",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponOne",
+      "Label": "Weapon one",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponTwo",
+      "Label": "Weapon two",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponThree",
+      "Label": "Weapon three",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponFour",
+      "Label": "Weapon four",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponFive",
+      "Label": "Weapon five",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_weaponSix",
+      "Label": "Weapon six",
+      "Type": "fileRef",
+      "RefKind": "weapon"
+    },
+    {
+      "Field": "ui_saber",
+      "Label": "Saber",
+      "Type": "fileRef",
+      "RefKind": "saber"
+    },
+    {
+      "Field": "ui_saber2",
+      "Label": "Saber2",
+      "Type": "fileRef",
+      "RefKind": "saber"
+    },
+    {
+      "Field": "ui_saber_styles",
+      "Label": "Saber styles",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_force",
+      "Label": "Force",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_jump_level",
+      "Label": "Jump level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_push_level",
+      "Label": "Push level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_pull_level",
+      "Label": "Pull level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_speed_level",
+      "Label": "Speed level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_sense_level",
+      "Label": "Sense level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_absorb_level",
+      "Label": "Absorb level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_heal_level",
+      "Label": "Heal level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_protect_level",
+      "Label": "Protect level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_mindtrick_level",
+      "Label": "Mindtrick level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_stasis_level",
+      "Label": "Stasis level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_blast_level",
+      "Label": "Blast level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_grasp_level",
+      "Label": "Grasp level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_grip_level",
+      "Label": "Grip level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_lightning_level",
+      "Label": "Lightning level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_drain_level",
+      "Label": "Drain level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_rage_level",
+      "Label": "Rage level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_destruction_level",
+      "Label": "Destruction level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_fear_level",
+      "Label": "Fear level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_strike_level",
+      "Label": "Strike level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_sabthrow_level",
+      "Label": "Sabthrow level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_saboff_level",
+      "Label": "Saboff level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_sabdef_level",
+      "Label": "Sabdef level",
+      "Type": "int"
+    },
+    {
+      "Field": "ui_lightning_color",
+      "Label": "Lightning color",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_saber_color",
+      "Label": "Saber color",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_saber2_color",
+      "Label": "Saber2 color",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_char_color_red",
+      "Label": "Char color red",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_char_color_green",
+      "Label": "Char color green",
+      "Type": "string"
+    },
+    {
+      "Field": "ui_char_color_blue",
+      "Label": "Char color blue",
+      "Type": "string"
+    }
+  ],
+  "Sections": [
+    {
+      "Title": "Identity",
+      "Fields": [
+        "ui_npc_type",
+        "ui_team",
+        "ui_health"
+      ]
+    },
+    {
+      "Title": "Weapons",
+      "Fields": [
+        "ui_npc_weapon",
+        "ui_weaponOne",
+        "ui_weaponTwo",
+        "ui_weaponThree",
+        "ui_weaponFour",
+        "ui_weaponFive",
+        "ui_weaponSix"
+      ]
+    },
+    {
+      "Title": "Sabers",
+      "Fields": [
+        "ui_saber",
+        "ui_saber2",
+        "ui_saber_styles"
+      ]
+    },
+    {
+      "Title": "Force levels",
+      "Fields": [
+        "ui_force",
+        "ui_jump_level",
+        "ui_push_level",
+        "ui_pull_level",
+        "ui_speed_level",
+        "ui_sense_level",
+        "ui_absorb_level",
+        "ui_heal_level",
+        "ui_protect_level",
+        "ui_mindtrick_level",
+        "ui_stasis_level",
+        "ui_blast_level",
+        "ui_grasp_level",
+        "ui_grip_level",
+        "ui_lightning_level",
+        "ui_drain_level",
+        "ui_rage_level",
+        "ui_destruction_level",
+        "ui_fear_level",
+        "ui_strike_level",
+        "ui_sabthrow_level",
+        "ui_saboff_level",
+        "ui_sabdef_level"
+      ]
+    },
+    {
+      "Title": "Colors",
+      "Fields": [
+        "ui_lightning_color",
+        "ui_saber_color",
+        "ui_saber2_color",
+        "ui_char_color_red",
+        "ui_char_color_green",
+        "ui_char_color_blue"
+      ]
+    }
+  ]
+}

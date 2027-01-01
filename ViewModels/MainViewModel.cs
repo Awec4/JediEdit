@@ -297,7 +297,12 @@ public sealed partial class MainViewModel : ViewModelBase
             DiagnosticIssues = row.Entry.File.IsUnavailable
                 ? [FileService.UnavailableIssue(file)]
                 : (file.Extension == ".icarus" || file.TreatAsIcarus) && file.IsTextContent
-                    ? IcarusDiagnostics.Scan(file.CurrentText) : [];
+                    ? IcarusDiagnostics.Scan(file.CurrentText)
+                    : file.NormalizedPath == KnownFormats.MapList
+                        ? AnimationRanges.Where(r => r.MapWarning != null).Select(r => new DiagnosticIssue(
+                            DiagnosticSeverity.Warning, r.Name, r.MapWarning!, "map-list", null, DiagnosticFixKind.None,
+                            null, null, null, SourceOffset: r.Offset)).ToList()
+                        : [];
             FileDiagnostics.Rebuild();
             RefreshProfileDiagnosticIssues();
             return;
@@ -517,6 +522,39 @@ public sealed partial class MainViewModel : ViewModelBase
                KnownFormats.AllowsRawEditing(row.Entry.File.EntryPath);
     }
 
+    public bool CanCompileScript => IsRawEditable && (SelectedRow?.Extension == ".icarus" || TreatAsIcarus);
+
+    private CancellationTokenSource? _compilerRun;
+    public bool IsCompiling => _compilerRun != null;
+    public void CancelCompilation() => _compilerRun?.Cancel();
+
+    public async Task CompileScript()
+    {
+        if (IsCompiling || !CanCompileScript || SelectedRow?.Entry.File is not { } file) return;
+        CommitPendingEditorEdits();
+        int revision = file.Revision;
+        string source = file.CurrentText;
+        bool Current() => file.Revision == revision && SelectedRow?.Entry.File == file && Editor.Text == source;
+        using var run = _compilerRun = new CancellationTokenSource();
+        this.RaisePropertyChanged(nameof(IsCompiling));
+        try
+        {
+            StatusText = await IcarusCompiler.RunAsync(Settings, file.ComparisonBytes, Current, run.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = run.IsCancellationRequested ? "Compilation canceled." : "Compiler timed out.";
+        }
+        catch (Exception ex) { StatusText = ex.Message; }
+        finally
+        {
+            _compilerRun = null;
+            this.RaisePropertyChanged(nameof(IsCompiling));
+        }
+        if (Current())
+            DiagnosticIssues = IcarusDiagnostics.Scan(source).Concat(IcarusCompiler.Messages(source, StatusText)).ToList();
+    }
+
     public bool CanChooseIcarus => _selectedRow?.Extension == ".txt" && IsRawEditable;
 
     public bool TreatAsIcarus
@@ -527,6 +565,7 @@ public sealed partial class MainViewModel : ViewModelBase
             if (!CanChooseIcarus || value == TreatAsIcarus) return;
             _selectedRow!.Entry.File.TreatAsIcarus = value;
             this.RaisePropertyChanged(nameof(TreatAsIcarus));
+            this.RaisePropertyChanged(nameof(CanCompileScript));
             RefreshDiagnostics();
         }
     }
@@ -535,6 +574,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         this.RaisePropertyChanged(nameof(CanChooseIcarus));
         this.RaisePropertyChanged(nameof(TreatAsIcarus));
+        this.RaisePropertyChanged(nameof(CanCompileScript));
         this.RaisePropertyChanged(nameof(EditorEmptyHint));
         this.RaisePropertyChanged(nameof(ShowEditorEmptyHint));
         this.RaisePropertyChanged(nameof(RawEditorEmptyHint));

@@ -676,7 +676,11 @@ without the recovery writes of `JsonStore.Load`. See [command-line checks](user-
     (`Header.Block`), or `Header.TopLevel` for root-key files such as `.mbtc` and
     anonymous top-level block files such as `items.dat`/`weapons.dat`, `.wpn` and `.itm` (`AnonymousEntries`).
     Filename-scoped templates (`FileNames`) resolve through `TemplateService.FindForFile`
-    so formats can share an extension. `block` fields bind one named block
+    so formats can share an extension. Exact names take precedence over the
+    longest wildcard match and extension defaults. Bot declarations also
+    require a supported game path. Positional configuration controls use
+    source offsets and check the editor snapshot before applying a change.
+    Map links use the winning BSP and arena rows. `block` fields bind one named block
     (with `HeaderValue`, a block inside the entry such as `attackDefinition main`),
     `blockList` fields bind numbered
     families, and `classList` fields own a nested class/subclass list plus its

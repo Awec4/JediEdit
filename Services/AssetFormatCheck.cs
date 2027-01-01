@@ -18,6 +18,7 @@ internal static class AssetFormatCheck
     {
         ".tga" => 18,
         ".png" => 26,
+        ".roq" or ".bik" => 16,
         ".jpg" => 3,
         ".jpeg" or ".bmp" or ".pcx" => 0,
         ".wav" => WaveHeader,
@@ -46,6 +47,7 @@ internal static class AssetFormatCheck
         {
             ".tga" => Tga(data),
             ".png" => Png(data),
+            ".roq" or ".bik" => ProbeMovie(path, data, null, null).Message,
             ".jpeg" => "OpenJK registers .jpg for JPEG images. The .jpeg extension has no loader.",
             ".jpg" => data.StartsWith(jpeg) ? null :
                 "OpenJK expects JPEG data. The JPEG signature is missing or incomplete.",
@@ -54,6 +56,74 @@ internal static class AssetFormatCheck
             ".mp3" => Mp3(data, IsMusic(path)),
             _ => null
         };
+    }
+
+    internal static bool IsCinematic(string path) => EntryPaths.Extension(path).ToLowerInvariant() is ".roq" or ".bik";
+
+    internal static (bool Observed, string Message) ProbeMovie(string path, ReadOnlySpan<byte> data,
+        long? length, GameKind? game)
+    {
+        if (data.Length < 16) return (false, "Truncated cinematic header.");
+        if (ReadUInt16LittleEndian(data) != 0x1084)
+            return (false, "Unknown cinematic codec. Profile compatibility is unverified.");
+        uint size = ReadUInt32LittleEndian(data[10..]);
+        int chunk = ReadUInt16LittleEndian(data[8..]);
+        if (size > 65536 || chunk == 0x1084 || chunk == 0x1001 && size != 8)
+            return (false, "Malformed RoQ chunk header.");
+        if (length < 16L + size) return (false, "Truncated first RoQ chunk.");
+        string target = game?.DisplayName() ?? "unknown profile";
+        bool observed = game != null && path.EndsWith(".roq", StringComparison.OrdinalIgnoreCase) &&
+            ReadUInt32LittleEndian(data[2..]) == uint.MaxValue && ReadUInt16LittleEndian(data[6..]) == 30 &&
+            (chunk == 0x1001 || chunk == 0x1021 && size == 11776 && game is GameKind.JA or GameKind.MB2);
+        return (observed, observed
+            ? $"RoQ 30 fps header matches samples for {target}. Playback unverified."
+            : $"RoQ header recognized. Compatibility unknown for {target}.");
+    }
+
+    internal static void CheckReplacement(string path, string input, GameKind? game, AssetReplacement payload,
+        System.Threading.CancellationToken token)
+    {
+        using var stream = File.OpenRead(input);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var buffer = new byte[65536];
+        void Read(int length)
+        {
+            token.ThrowIfCancellationRequested();
+            if (length > stream.Length - stream.Position) throw new InvalidDataException("Truncated RoQ chunk.");
+            stream.ReadExactly(buffer, 0, length);
+            hash.AppendData(buffer, 0, length);
+        }
+
+        Read(16);
+        var probe = ProbeMovie(path, buffer, stream.Length, game);
+        if (!probe.Observed) throw new InvalidDataException(probe.Message);
+        bool dimensions = false, frame = false;
+        int header = 8;
+        while (true)
+        {
+            int id = ReadUInt16LittleEndian(buffer.AsSpan(header));
+            uint size = ReadUInt32LittleEndian(buffer.AsSpan(header + 2));
+            if (size > buffer.Length || id is not (0x1001 or 0x1002 or 0x1011 or 0x1020 or 0x1021))
+                throw new InvalidDataException("Unsupported RoQ chunk.");
+            Read((int)size);
+            if (id == 0x1001)
+            {
+                int width = ReadUInt16LittleEndian(buffer), height = ReadUInt16LittleEndian(buffer.AsSpan(2));
+                if (size != 8 || width == 0 || height == 0 || width % 16 != 0 || height % 16 != 0)
+                    throw new InvalidDataException("Invalid RoQ dimensions.");
+                dimensions = true;
+            }
+            if (id == 0x1011)
+            {
+                if (!dimensions || size < 2) throw new InvalidDataException("Invalid RoQ frame.");
+                frame = true;
+            }
+            if (stream.Position == stream.Length) break;
+            Read(8);
+            header = 0;
+        }
+        if (!frame || Convert.ToHexString(hash.GetHashAndReset()) != payload.Sha256)
+            throw new InvalidDataException("RoQ has no frames or changed during validation.");
     }
 
     internal static bool IsMusic(string path) =>

@@ -16,6 +16,11 @@ public sealed record AssetReference(string Kind, string Name, string? Model = nu
 public static class AssetReferences
 {
     /// <summary>What a field points at, or null when it does not name an asset the editor can find.</summary>
+    internal static bool IsEmptyPlayerSlot(string key, string value) =>
+        key.StartsWith("ui_", StringComparison.OrdinalIgnoreCase) &&
+        (value.Equals("empty", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("weapon_none", StringComparison.OrdinalIgnoreCase));
+
     public static string? KindOf(FieldTemplate field) => field.RefKind is { } kind
         ? PointsAtEntry(kind) || PointsAtSource(kind) ? kind : null
         : field.Type switch
@@ -35,6 +40,7 @@ public static class AssetReferences
     {
         value = value.Trim();
         if (value.Length == 0 || !field.IsReferenceForGame(gameId) || KindOf(field) is not { } kind) return [];
+        if (IsEmptyPlayerSlot(key, value)) return [];
         switch (kind)
         {
             case "skin":

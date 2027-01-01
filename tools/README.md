@@ -19,6 +19,52 @@ dotnet run --project tools/Inspector -- Templates reference docs/reference
 The Inspector reference command also removes obsolete Markdown pages that
 match the generated title and introductory text. Use a dedicated output folder.
 
+## Two-bone conversion check
+
+The [ASSET-51 trial](../docs/plans/asset-authoring.md#asset-51-skeletal-build-feasibility)
+uses the GPL v2 G2C CLI. To reproduce the Windows x64 build, use CMake
+and Visual Studio 2022 with C++ tools. Start with an unused scratch directory.
+
+```powershell
+git clone https://github.com/DennisHerrm/G2C-toolkit.git obj/agent/g2c-source
+git -C obj/agent/g2c-source checkout --detach 9fe0795aa5ea20768de954894bec0f4b83bef8a4
+cmake -S obj/agent/g2c-source/g2c-toolkit -B obj/agent/g2c-build -G "Visual Studio 17 2022" -A x64 "-DG2C_COMMIT=9fe0795aa5ea20768de954894bec0f4b83bef8a4"
+cmake --build obj/agent/g2c-build --config Release --target g2c
+./tools/test-two-bone.ps1 -Converter ./obj/agent/g2c-build/Release/g2c-cli.exe
+```
+
+Pass only a trusted CLI executable. The helper creates a fresh game root
+under obj/agent, copies twobone.car and test_turn.xsi, and runs
+```text
+g2c-cli build <car> -basedir <game-root> -nocache -newskel -only gla,glm,cfg
+```
+It keeps build.log, measure.log and the outputs in the printed folder.
+The checked-in animation.cfg is a timing reference. Only the generated
+animation.cfg participates in the trial.
+
+To check existing outputs independently, pass the generated files to Inspector.
+Each file must fit in 1 MiB.
+
+```powershell
+dotnet run --project tools/Inspector -- two-bone path/to/twobone.glm path/to/twobone.gla path/to/animation.cfg
+```
+
+Expect six positions at 0 and 50 ms. The checker verifies the animation
+reference, joint order, rigid weights and clip timing. It returns a nonzero
+exit code if any position differs by 0.001 game units or more.
+
+To test the complete asset browser staging path with the same trusted CLI,
+set JEDIEDIT_TEST_G2C to its absolute path for the test process. The test
+archives the two sources, builds the pair, exercises undo and redo, saves
+another archive and measures the reopened pair with the reference timing.
+Without that variable the suite uses an injected converter.
+
+```powershell
+$env:JEDIEDIT_TEST_G2C = (Resolve-Path ./obj/agent/g2c-build/Release/g2c-cli.exe).Path
+try { ./tools/test.ps1 SkeletalBuildTests }
+finally { Remove-Item Env:JEDIEDIT_TEST_G2C }
+```
+
 ## Asset category benchmark
 
 Run `dotnet run -c Release --project tools/AssetCategoryBench` to list saved

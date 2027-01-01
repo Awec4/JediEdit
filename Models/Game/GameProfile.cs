@@ -312,6 +312,30 @@ public sealed class GameProfile
         Textures.Clear();
     }
 
+    internal bool BotField(string field, string value)
+    {
+        value = value.Replace('\\', '/').TrimStart('/');
+        if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) return true;
+        if (field == "personality") return BotPersonality(value) != null;
+        if (field == "model")
+        {
+            string[] parts = value.Split('/');
+            return parts.Length <= 2 && parts.All(p => p.Length > 0 && p is not "." and not "..") &&
+                Assets.GetNames(AssetKind.PlayerModel).Contains(parts[0], StringComparer.OrdinalIgnoreCase);
+        }
+        return Assets.GetNames(AssetKind.Saber).Contains(value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal GameFile? BotPersonality(string value)
+    {
+        string? path = AssetIndex.GamePath(value.Replace('\\', '/').TrimStart('/'));
+        if (path == null || !path.EndsWith(".jkb", StringComparison.OrdinalIgnoreCase)) return null;
+        var winner = DuplicateResolver.Winner(Files.Where(f => f.Extension == ".jkb" &&
+            (path.Equals(f.NormalizedPath, StringComparison.OrdinalIgnoreCase) ||
+             f.LoosePath != null && f.LoosePath.Replace('\\', '/').EndsWith("/" + path, StringComparison.OrdinalIgnoreCase))));
+        return winner is { IsUnavailable: false } ? winner : null;
+    }
+
     internal GameFile? ArenaMap(string? name)
     {
         if (string.IsNullOrWhiteSpace(name) || name is "." or ".." ||
@@ -336,7 +360,7 @@ public sealed class GameProfile
             }
             // One whole-file row: the placeholder takes part in duplicate resolution
             // (it can be the winner the game uses) but has no blocks.
-            else if (file.IsUnavailable)
+            else if (file.IsUnavailable || template?.Format == "holster" && file.IsRichText)
             {
                 entries.Add(new GameEntry(file));
             }
@@ -365,6 +389,10 @@ public sealed class GameProfile
         foreach (var entry in entries.Where(e => e.Extension == ".wpn"))
             entry.Weapons = weapons ??= Weapons;
         foreach (var entry in entries.Where(e => e.Extension == ".arena")) entry.ResolveMap = ArenaMap;
+        foreach (var entry in entries.Where(e => KnownFormats.IsBot(e.File.EntryPath))) entry.ResolveBotField = BotField;
+        if (Kind == GameKind.SWGL)
+            foreach (var entry in entries.Where(e => KnownFormats.IsPlayerDefinition(e.File.EntryPath)))
+                entry.PlayerAssets = Assets;
         DuplicateResolver.CompareContents(entries);
         return entries;
     }

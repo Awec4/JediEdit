@@ -68,6 +68,20 @@ public partial class ModelTools : UserControl
         if (view.Model == scene) await SaveAsync(owner, $"uv_{node.Index}." + (svg ? "svg" : "png"), bytes);
     });
 
+    private async void ExtractClip(object? sender, RoutedEventArgs e) => await RunAsync(async (owner, _) =>
+    {
+        if (DataContext is not ModelPreviewViewModel model || model.CurrentComparison() is not { } selected)
+            throw new InvalidDataException("Select a secondary animation.");
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new()
+        {
+            SuggestedFileName = "clip.gla", DefaultExtension = "gla", ShowOverwritePrompt = false,
+            FileTypeChoices = [new("GLA") { Patterns = ["*.gla"] }]
+        });
+        if (file == null || model.CurrentComparison() != selected) return;
+        string path = file.TryGetLocalPath() ?? throw new IOException("Choose a local file.");
+        await Task.Run(() => GlaReader.Extract(selected.Rig, selected.Clip, path));
+    });
+
     private async void ExportGlb(object? sender, RoutedEventArgs e) => await RunAsync(async (owner, view) =>
     {
         var scene = view.Model ?? throw new InvalidDataException("Select a GLM.");

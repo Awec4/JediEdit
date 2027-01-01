@@ -145,6 +145,25 @@
               </Grid>
             </Border>
 
+            <TextBlock Text="Local tools" Classes="sectionTitle" />
+            <TextBlock Text="Cinematic transcoder (absolute FFmpeg path)" />
+            <TextBox Text="{Binding CinematicTool, Mode=TwoWay}" AutomationProperties.Name="Cinematic transcoder (absolute FFmpeg path)" />
+            <TextBlock Text="Skeletal converter (absolute G2C CLI path)" />
+            <TextBox Text="{Binding SkeletalTool, Mode=TwoWay}" AutomationProperties.Name="Skeletal converter (absolute G2C CLI path)" />
+            <TextBlock Text="Map build tool (q3map2)" />
+            <TextBox Text="{Binding MapBuildTool, Mode=TwoWay}" AutomationProperties.Name="Map build tool path"
+                     PlaceholderText="Absolute path to q3map2" />
+            <TextBlock Text="Additional map inputs from the active profile, one relative path per line."
+                       TextWrapping="Wrap" Classes="sectionHint" />
+            <TextBox Text="{Binding MapBuildInputs, Mode=TwoWay}" AcceptsReturn="True" MinHeight="56"
+                     AutomationProperties.Name="Additional map build inputs" />
+            <TextBlock Text="Trusted ICARUS compiler executable" />
+            <TextBox Text="{Binding CompilerPath, Mode=TwoWay}" AutomationProperties.Name="ICARUS compiler path"
+                     PlaceholderText="Absolute path to the compiler" />
+            <TextBlock Text="One argument per line. Use {input} for the source and {output} for the compiled file."
+                       TextWrapping="Wrap" Classes="sectionHint" />
+            <TextBox Text="{Binding CompilerArguments, Mode=TwoWay}" AcceptsReturn="True" MinHeight="64"
+                     AutomationProperties.Name="ICARUS compiler arguments" />
             <CheckBox Content="Re-open the last used profile on startup"
                       IsChecked="{Binding AutoLoadLastProfile}" />
             <TextBlock Text="When enabled, JediEdit restores the last active profile and its saved pk3 and loose-file paths."

@@ -98,6 +98,7 @@ public sealed partial class MainViewModel
                 return [];
             }
 
+            if (ext == ".bot") return _templateService.Templates.FirstOrDefault(t => t.Format == "bot")?.Grid.Columns ?? [];
             return _templateService.FindForFile(ext, _activeProfile?.Kind)?.Grid.Columns ?? [];
         }
     }

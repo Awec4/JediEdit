@@ -17,6 +17,13 @@ internal sealed record FileReplacement(string Path, AssetStamp Stamp, string Sha
 internal abstract record MemoryReplacement(byte[] Bytes)
     : AssetReplacement(Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
 internal sealed record TextReplacement(byte[] Bytes, DetectedEncoding Encoding) : MemoryReplacement(Bytes);
+internal sealed record PngReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
+internal sealed record BuildReplacement(byte[] Bytes, string Label, string? Input = null, string? Revision = null) : MemoryReplacement(Bytes)
+{
+    internal IReadOnlyDictionary<string, string>? SkeletalFiles { get; init; }
+    internal MapBuildRecipe? MapRecipe { get; init; }
+    internal ModuleBuild? Module { get; init; }
+}
 internal sealed record ModelReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 internal sealed record SoundReplacement(byte[] Bytes) : MemoryReplacement(Bytes);
 
@@ -166,6 +173,13 @@ public sealed partial class SaveService
         return () => WriteAtomically(target, false, temp =>
         {
             source.Stamp.Verify(source.Source);
+            foreach (var change in changes)
+            {
+                if (change.Destination == null || change.Payload is not BuildReplacement { Module: { } link } module) continue;
+                var original = ReadMember(change.Member, null, AssetResolver.MaxAssetBytes, token);
+                if (Convert.ToHexString(SHA256.HashData(original)) != link.SourceSha256 || module.Sha256 != link.OutputSha256)
+                    throw new InvalidDataException("Module revision changed. Link the build again.");
+            }
             if (source.Archived)
                 WriteMembers(source.Source, temp, changes, text, baselines, token, progress);
             else
@@ -250,7 +264,7 @@ public sealed partial class SaveService
         }
 
         // Charge both streaming passes so a large package stays cancellable during verification.
-        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement ||
+        bool verify = changes.Any(c => c.Destination != null && (c.Payload is ModelReplacement or BuildReplacement || AssetFormatCheck.IsCinematic(c.Destination) ||
             c.Destination.EndsWith(".glm", StringComparison.OrdinalIgnoreCase)));
         if (verify) total = checked(total * 2);
         long done = 0;
@@ -281,6 +295,25 @@ public sealed partial class SaveService
                 WriteEntry(output, addition.Destination!, addition.Member.Index is int i ? archive.Entries[i] : null,
                     addition.Payload, true);
             }
+        }
+        foreach (var change in changes)
+        {
+            if (change.Destination != null && change.Payload is BuildReplacement { Input: { } input } build &&
+                !expected.Any(m => m.Name.Replace('\\', '/').Equals(input, StringComparison.OrdinalIgnoreCase) && m.Sha256 == build.Revision))
+                throw new InvalidDataException($"Rebuild {change.Destination}. The source {input} changed.");
+        }
+        // Both halves of a build and every input must survive subsequent edits together.
+        foreach (var revision in changes.Where(c => c.Destination != null).Select(c => c.Payload)
+            .OfType<BuildReplacement>().Select(b => b.SkeletalFiles).OfType<IReadOnlyDictionary<string, string>>().Distinct())
+        {
+            var missingFiles = new HashSet<string>(revision.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in expected)
+            {
+                string name = entry.Name.Replace('\\', '/');
+                if (revision.TryGetValue(name, out string? hash) && hash == entry.Sha256) missingFiles.Remove(name);
+            }
+            if (missingFiles.Count != 0)
+                throw new InvalidDataException($"Rebuild the skeletal pair. Missing or changed {missingFiles.First()}.");
         }
         if (verify) VerifyModelArchive(temp, expected, token, Report);
 

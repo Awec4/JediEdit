@@ -50,6 +50,9 @@ public sealed class AssetInspector : IDisposable
         _textLimitMiB = Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) ? limits.MapMiB : limits.TextMiB;
     }
 
+    internal string[] MapBuildInputs { get; init; } = [];
+    internal string? MapBuildTool { get; init; }
+    internal GameProfile? Profile { get; init; }
     public string Path => _asset.Destination!;
     private int TextLimit => _textLimitMiB * FileSizeLimits.MiB;
     public long Length => _asset.Payload?.Length ?? _member.Size;
@@ -161,6 +164,38 @@ public sealed class AssetInspector : IDisposable
         if (page == 0 && Hint.Length == 0) Probe(data);
         if (data.Length == 0) return "(Empty asset)";
         var lines = new StringBuilder();
+        if (page == 0 && Path.EndsWith(".rof", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var motion = RoffPath.Read(Length <= RoffPath.Limit ? ReadAll(token) : []);
+                lines.AppendLine($"ROFF v2 / {motion.Steps.Length} steps / {motion.Duration} ms");
+            }
+            catch (InvalidDataException ex) { lines.AppendLine(ex.Message); }
+        }
+        if (page == 0 && Path.EndsWith(".map", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrEmpty(MapBuildTool) && Length <= TextLimit)
+        {
+            try
+            {
+                var recipe = MapBuildRecipe.Create(MapBuildTool, Path, ReadAll(token));
+                lines.AppendLine(recipe.WithInputs(MapBuildInputs, Profile, token).Preview);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {
+                lines.AppendLine($"Cannot preview map recipe. {ex.Message}");
+            }
+        }
+        if (page == 0 && Path.EndsWith(".fontdat", StringComparison.OrdinalIgnoreCase))
+            lines.AppendLine(FontAtlas.Inspect(Length == FontAtlas.Size ? ReadAll(token) : [], Path, Profile, token));
+        if (page == 0 && Path.EndsWith(".ibi", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                lines.AppendLine(Length > IbiReader.Limit ? "IBI exceeds inspection limit." : IbiReader.Inspect(ReadAll(token)));
+            }
+            catch (InvalidDataException ex) { lines.AppendLine(ex.Message); }
+        }
         for (int i = 0; i < data.Length; i += 16)
         {
             if (i > 0) lines.AppendLine();
@@ -192,6 +227,41 @@ public sealed class AssetInspector : IDisposable
     }
 
     public bool SupportsImage => GameImageDecoder.IsSupportedExtension(System.IO.Path.GetExtension(Path));
+
+    internal bool CanEditPng => _editable && Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+
+    internal static InspectorImage Transform(InspectorImage image, int x, int y, int w, int h,
+        int width, int height, int opacity)
+    {
+        const int max = GameImageDecoder.MaxTextureDimension;
+        if (w <= 0 || h <= 0 || x < 0 || y < 0 || x > image.Width - w || y > image.Height - h ||
+            width is <= 0 or > max || height is <= 0 or > max || opacity is < 0 or > 100)
+            throw new InvalidDataException("Check crop bounds, output size (1 to 4096) and opacity (0 to 100).");
+        byte[] rgba = new byte[width * height * 4];
+        bool transparent = false;
+        for (int row = 0; row < height; row++)
+        for (int col = 0; col < width; col++)
+        {
+            int src = ((y + row * h / height) * image.Width + x + col * w / width) * 4;
+            int dst = (row * width + col) * 4;
+            image.Pixels.AsSpan(src, 3).CopyTo(rgba.AsSpan(dst));
+            rgba[dst + 3] = (byte)((image.Pixels[src + 3] * opacity + 50) / 100);
+            transparent |= rgba[dst + 3] < 255;
+        }
+        return new(width, height, rgba, transparent);
+    }
+
+    internal void StagePng(InspectorImage preview)
+    {
+        if (!CanEditPng) throw new InvalidOperationException("Cannot replace this PNG.");
+        Verify();
+        var bytes = GameImageDecoder.EncodePng(preview.Width, preview.Height, preview.Pixels);
+        if (bytes.Length > GameImageDecoder.MaxTextureBytes) throw new InvalidDataException("Encoded PNG exceeds 64 MiB.");
+        var change = _asset with { Payload = new PngReplacement(bytes) };
+        _stage(change);
+        CloseInput();
+        _asset = change;
+    }
 
     internal InspectorImage ReadImage(CancellationToken token)
     {
@@ -227,6 +297,9 @@ public sealed class AssetInspector : IDisposable
         _asset = change ?? new AssetEdit(_member, _member.GamePath);
         Hint = "";
     }
+
+    internal byte[] MapSource(CancellationToken token) => Length <= TextLimit
+        ? ReadAll(token) : throw new InvalidDataException("Map exceeds the configured text limit.");
 
     private byte[] ReadAll(CancellationToken token)
     {

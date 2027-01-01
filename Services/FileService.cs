@@ -251,7 +251,7 @@ public sealed class FileService
                 continue;
             }
 
-            if (!KnownFormats.IsTextFormat(path))
+            if (!KnownFormats.IsTextFormat(LooseEntryName(path)))
             {
                 assets.Add(path);
                 accepted?.Add(path);
@@ -328,10 +328,17 @@ public sealed class FileService
     /// <summary>The game path of a loose file: below <c>models/</c> when there is one,
     /// the full path for a stray <c>modeldata.cfg</c>, and <c>shaders/</c> for loose
     /// shader definitions, so a pk3 can replace the whole file.</summary>
-    private static string LooseEntryName(string path)
+    internal static string LooseEntryName(string path)
     {
         string entryName = Path.GetFileName(path);
         string fullPath = Path.GetFullPath(path).Replace('\\', '/');
+        if (fullPath.EndsWith("/" + KnownFormats.MapList, StringComparison.OrdinalIgnoreCase))
+            return fullPath[^KnownFormats.MapList.Length..];
+        int characters = fullPath.LastIndexOf("/ext_data/characters/", StringComparison.OrdinalIgnoreCase);
+        if (characters >= 0 && KnownFormats.IsPlayerDefinition(fullPath[(characters + 1)..]))
+            return fullPath[(characters + 1)..];
+        int parent = fullPath.LastIndexOf('/', Math.Max(0, fullPath.LastIndexOf('/') - 1));
+        if (KnownFormats.IsBot(fullPath[(parent + 1)..])) return fullPath[(parent + 1)..];
         int models = fullPath.LastIndexOf("/models/", StringComparison.OrdinalIgnoreCase);
         if (models >= 0)
         {
@@ -453,7 +460,7 @@ public sealed class FileService
         try
         {
             return Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
-                .Where(p => KnownFormats.IsTextFormat(p) || KnownFormats.IsBrowsableBinaryFormat(p))
+                .Where(p => KnownFormats.IsTextFormat(LooseEntryName(p)) || KnownFormats.IsBrowsableBinaryFormat(p))
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }

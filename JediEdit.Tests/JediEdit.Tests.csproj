@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../tools/Inspector/TwoBoneCheck.cs" Link="Support/TwoBoneCheck.cs" />
     <Compile Include="../tools/Inspector/FieldReference.cs" Link="Support/FieldReference.cs" />
     <ProjectReference Include="..\JediEdit.csproj" />
   </ItemGroup>

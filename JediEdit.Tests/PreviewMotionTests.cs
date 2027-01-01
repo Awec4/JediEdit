@@ -114,6 +114,9 @@ public sealed class PreviewMotionTests : TempFolderTests
         await vm.Loading;
         vm.FlashPath = vm.MountedPath = "effects/spark.efx";
         vm.SelectedNode = Assert.Single(vm.Nodes, n => n.Kind == ModelPart.Tag);
+        Assert.Contains($"Frame 1 / origin {new Vector3(1, 2, 3)} / X {Vector3.UnitX}", vm.TagDetails);
+        Assert.Contains($"Frame 2 / origin {new Vector3(4, 5, 6)} / X {Vector3.UnitY}", vm.TagDetails);
+        Assert.Contains("missing absent", vm.Preview!.TagFrames("absent"));
         vm.MountEffect();
         await vm.Loading;
         var scene = vm.Preview!;

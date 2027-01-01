@@ -183,6 +183,8 @@ entry or clear the queue. **Lock to queue** uses the list in order and
 **Repeat** loops the whole list. The secondary queue needs an active split.
 Unlock to return to single-clip playback.
 
+Choose a secondary animation and **Extract GLA** to write a new file in playback order. The first frame becomes frame zero. The file contains the skeleton and compressed poses. Timing and loops stay in the source configuration.
+
 **Play animation effects** reads `animevents.cfg` beside the active GLA.
 An `AEV_EFFECT` starts at the bolt's position when playback reaches its
 frame. With a split, lower events use the primary clip and upper events
@@ -327,7 +329,7 @@ GLA again. Missing or unusable clip data leaves raw playback available.
 
 To edit `animation.cfg`, select a named clip in **Raw**. The number beside
 each name distinguishes repeated entries. Enter start frame, frame count,
-loop frames and frames per second, then choose **Apply range**. A negative
+loop frames and frames per second, then choose **Apply value**. A negative
 rate plays backward. The editor checks the frame range against a single
 readable GLA header in the same folder. If it cannot determine the bounds,
 it reports that after applying the edit. Preview skips out-of-range clips.
@@ -1502,6 +1504,10 @@ The field reference lists keys, defaults, limits and enum values by format.
   [items.dat](reference/items.md), [weapons.dat](reference/weapons.md)
 - Visuals — [efx](reference/efx.md), [shader and mtr](reference/shader.md)
 
+In SWGL profiles, open [player definitions](reference/playerdef.md) under ext_data/characters/ ending in _def.cfg to edit identity, weapons, sabers, Force levels and colors. Empty slots can use empty or weapon_none.
+
+MB2 [holster files](reference/holster.md) use one row per attachment. Choose a suggested type or enter a custom name. Edit comma-separated offsets in Form. Rich text opens in Raw.
+
 In MB2 profiles, open [`modeldata.cfg`](reference/modeldata.md) to edit quoted breath and impact
 values. Unsupported layouts, sound sets and unfamiliar keys stay in **Raw**.
 
@@ -2541,3 +2547,26 @@ Balance**.
 - Map linkage is shown as **Used by maps** in the form, and compiled maps
   (`.bsp`) can be browsed as read-only rows, but there is no
   "show only classes used on this map" filter yet.
+
+## Asset format tools
+
+- In Raw, choose a source field and apply its value to change one saber authorization, sound setting, map name or supported animation event. Animation event fields show clip bounds when a matching animation.cfg is loaded beside the event file. Record numbers distinguish simultaneous events. Unrecognized layouts remain in the source. Use **Winning personality** on a bot to edit the active .jkb file. Choose **Return to bot** in General to revisit the same declaration. Bot forms share the .bot grid tab for botfiles/bots.txt and scripts/*.bot. Check warnings for repeated names or unresolved personalities, models and sabers.
+- In the animation tools, choose a secondary clip, pin it, then select another clip and compare. The two columns show both timing summaries. The largest sampled difference uses joint positions. Clear clip comparison releases the pinned skeleton. Select an MD3 tag in the model tree to read its origin and axes for each frame.
+- In the asset inspector, enter crop X, Y, width, height, output width, output height and opacity percentage as seven space-separated integers. Preview uses nearest-neighbor sampling. Change any input or choose Reset preview to discard a candidate. Close to discard or stage the preview, then use Assets to undo or save a copy.
+- Replace checks RoQ chunk boundaries, dimensions and frame presence. Save verifies the new archive before publishing. These checks do not decode the movie.
+
+- The first hex page shows available IBI, font and ROFF (.rof) details. OpenJK font checks use the active profile to find a direct image or single-stage shader atlas and report invalid rectangles and missing Latin-1 slots. RoQ replacement requires an active profile and header patterns observed in its sample archives. The first chunk must fit in the file. Export remains available for unknown or malformed movies. Header checks cannot establish playback support.
+- Set **Skeletal converter** under Settings > Defaults > Local tools to the absolute path of a trusted [G2C CLI](../tools/README.md#two-bone-conversion-check). In Assets, select a CAR under models/ in a PK3 and choose **Build GLM/GLA**. Stage source changes first. The converter runs for up to five minutes using a temporary copy of the recipe and its dotXSI sources from that PK3.
+  - Use a self-contained ASCII recipe like [twobone.car](../tools/fixtures/two-bone/models/players/twobone/twobone.car). Use unquoted models/ paths with letters, numbers, underscores and hyphens. The recipe must use $aseanimgrab and $aseanimconvertmdx_noask with -makeskel. Includes, external skeletons and base directory overrides are unsupported. The recipe limit is 1 MiB, with up to 256 XSI inputs and 64 MiB of sources in total.
+  - The GLM goes beside the CAR and the GLA follows -makeskel. Both are checked before staging. Animation timing files stay unchanged. Use Undo to remove both changes or save a new PK3 to keep them. Rebuild after changing inputs or removing one output.
+- Select an archived .map and choose **Build BSP** to run your configured q3map2 with the ja game and BSP stage in a temporary folder. The build has five minutes. A verified RBSP up to 64 MiB is staged under maps/ in the same archive. Sources below maps/ keep their subfolder, so maps/mp/name.map becomes maps/mp/name.bsp. Save a new PK3 to publish it. If the map or its configured inputs change before saving, revert the staged BSP and rebuild it.
+
+- Configure an absolute FFmpeg path under Defaults and select a recognized RoQ. **Transcode** converts a local video to 30 fps RoQ with dimensions padded to multiples of 16. The five-minute run accepts outputs under 64 MiB. The profile checks also apply to converted files.
+
+- Select an archived maps/*.bsp and use **Stage NAV** to choose its JNV5 output. The editor checks the map checksum and node layout and stages a sibling .nav. Changing the BSP before saving requires new navigation data.
+
+- Select an archived .icarus and choose **Compile and stage IBI** to build its sibling .ibi using the local compiler settings. Stage any source edits in the asset browser first. A failed build keeps the last staged output. Rebuild after changing the script.
+
+- For a recognized game DLL or Linux .so in the active profile, **Export build record** creates a JSON file containing the profile ID, game, module name and original SHA-256. Keep this record with your local build. Have the build fill `OutputSha256` with the uppercase hexadecimal SHA-256 of the finished binary. Place the record beside the binary, for example cgamex86.dll.json next to cgamex86.dll. **Link module** accepts the matching filename, architecture and revisions. Save writes a new copy or archive. The editor never loads the module. The record checks consistency and does not establish trust.
+- For a map recipe preview, set a map build tool path and optional relative input paths under Defaults. Inspect a .map to review SHA-256 revisions of the map and resolved profile files. Additional inputs share a 64 MiB limit. The preview never launches the tool.
+- Settings > Defaults > Local tools accepts an absolute ICARUS compiler path and one argument per line. For IBIze, keep the default input argument. Choose Check with local compiler in Raw. Select a line-number diagnostic to locate the error. Use {input} and {output} for temporary paths. Only run a trusted compiler. Checking a script discards its temporary output.

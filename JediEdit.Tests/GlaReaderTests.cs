@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
@@ -16,6 +17,26 @@ public sealed class GlaReaderTests : TempFolderTests
 
     private static void Int(byte[] data, int offset, int value) =>
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(offset), value);
+
+    [Theory]
+    [InlineData(1, 1, 24)]
+    [InlineData(0, 2, -24)]
+    public void ExtractInPlaybackOrder(int start, int count, int fps)
+    {
+        string input = Path.Combine(_dir, "input.gla"), output = Path.Combine(_dir, "clip.gla");
+        File.WriteAllBytes(input, Fixture());
+        var token = TestContext.Current.CancellationToken;
+        var rig = GlaReader.Read(File.ReadAllBytes(input), token);
+        var clip = new AnimationClip("test", start, count, 0, fps);
+        GlaReader.Extract(rig, clip, output);
+        var result = GlaReader.Read(File.ReadAllBytes(output), token);
+        Assert.Equal(count, result.FrameCount);
+        Assert.Equal(rig.Bones.ToArray(), result.Bones.ToArray());
+        Assert.Equal(rig.Sample(1).ToArray(), result.Sample(0).ToArray());
+        Assert.Equal(rig.Sample(start).ToArray(), result.Sample(count - 1).ToArray());
+        Assert.ThrowsAny<IOException>(() => GlaReader.Extract(rig, clip, input));
+        Assert.Equal(Fixture(), File.ReadAllBytes(input));
+    }
 
     internal static byte[] Fixture()
     {
@@ -57,6 +78,92 @@ public sealed class GlaReaderTests : TempFolderTests
             }
         }
         return data;
+    }
+
+    [Fact]
+    public void TwoBoneCheckMeasuresThePosedTriangleAndRejectsWrongTimeOrMotion()
+    {
+        var data = Fixture();
+        BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(Child + 84), 1);
+        BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(Child + 132), -1);
+        data[Frames + 6] = 0;
+        data[Frames + 9] = 1;
+        // Encode a quarter turn about the child pivot (1,0,0).
+        int turn = Pool + 14;
+        foreach (int component in new[] { 0, 6 })
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + component),
+                (ushort)MathF.Round((2 + MathF.Sqrt(.5f)) * 16383));
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 8), 32768 + 64);
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(turn + 10), 32768 - 64);
+
+        "model_root"u8.CopyTo(data.AsSpan(Skeleton));
+        var mesh = ModelFixtures.Glm("models/players/twobone/twobone",
+            new ModelFixtures.Part("triangle", default, new(2, 0, 0), new(1, 0, 1)));
+        Array.Resize(ref mesh, mesh.Length + 4);
+        int lod = BitConverter.ToInt32(mesh, 148);
+        int surface = lod + 8;
+        Int(mesh, 140, 2);
+        Int(mesh, 160, mesh.Length);
+        Int(mesh, lod, mesh.Length - lod);
+        Int(mesh, surface + 28, 2);
+        Int(mesh, surface + 36, mesh.Length - surface);
+        Int(mesh, mesh.Length - 4, 1);
+        foreach (int vertex in new[] { 1, 2 }) Int(mesh, surface + 52 + 32 * vertex + 24, 1);
+
+        string model = Path.Combine(_dir, "model.glm");
+        string rig = Path.Combine(_dir, "twobone.gla");
+        File.WriteAllBytes(model, mesh);
+        File.WriteAllBytes(rig, data);
+        string timing = WriteText("animation.cfg", "TEST_TURN 0 2 -1 20");
+        Assert.Contains("50 ms / vertex 1", TwoBoneCheck.Measure(model, rig, timing));
+        int axisWeight = surface + 52 + 32 * 2 + 24;
+        Int(mesh, axisWeight, 0);
+        File.WriteAllBytes(model, mesh);
+        Assert.Contains("vertex 2", Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing)).Message);
+        Int(mesh, axisWeight, 1);
+        mesh[72] = (byte)'x';
+        File.WriteAllBytes(model, mesh);
+        Assert.Contains("skeleton", Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing)).Message);
+        mesh[72] = (byte)'m';
+        File.WriteAllBytes(model, mesh);
+        Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, WriteText("bad.cfg", "TEST_TURN 0 2 -1 30")));
+        data[Frames + 9] = 0;
+        File.WriteAllBytes(rig, data);
+        Assert.Throws<InvalidDataException>(() => TwoBoneCheck.Measure(model, rig, timing));
+    }
+
+    [Fact]
+    public void JointNamesFollowReorderedSamplesAndWithholdIncompatibleDistances()
+    {
+        static GlaBone Bone(string name, int parent) =>
+            new(name, 0, parent, Matrix4x4.Identity, Matrix4x4.Identity);
+        static ClipComparison Sample(bool swap, string child, int parent)
+        {
+            // Use the first three compressed indices as one three-joint pose.
+            var bytes = Fixture();
+            bytes[Frames + 3] = swap ? (byte)2 : (byte)1;
+            bytes[Frames + 6] = swap ? (byte)1 : (byte)2;
+            var rig = new GlaAnimation(bytes, [Bone("root", -1),
+                Bone(swap ? child : "hand", swap ? parent : 0),
+                Bone(swap ? "hand" : child, swap ? 0 : parent)], 1, [0, 1, 2]);
+            return new(rig, new("idle", 0, 1, 0, 15));
+        }
+        var first = Sample(false, "foot", 0);
+        Assert.Contains("distance 0 ", first.Compare(Sample(true, "foot", 0)));
+        Assert.Equal("Reparented foot", first.Compare(Sample(false, "foot", 1)));
+        Assert.Equal("Missing foot, Added toe", first.Compare(Sample(false, "toe", 0)));
+        Assert.Contains("Ambiguous", first.Compare(Sample(false, "hand", 0)));
+    }
+
+    [Fact]
+    public void EqualNamesDoNotHideMotion()
+    {
+        var rig = GlaReader.Read(ModelFixtures.Gla((Quaternion.Identity, Vector3.UnitX),
+            (Quaternion.Identity, 3 * Vector3.UnitX)), TestContext.Current.CancellationToken);
+        var first = new ClipComparison(rig, new("walk", 0, 1, 0, 10));
+        var second = new ClipComparison(rig, new("walk", 0, 2, 0, -20));
+        Assert.Contains("distance 0 ", first.Compare(first));
+        Assert.Contains("distance 2 ", first.Compare(second));
     }
 
     [Fact]
