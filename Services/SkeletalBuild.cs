@@ -91,12 +91,23 @@ internal sealed record SkeletalRecipe(string Car, string[] Sources, string Mesh,
                     throw new InvalidDataException($"Converter modified {name}.");
             }
 
+            // Names the files of a converter version that uses another output layout.
+            string Written()
+            {
+                var files = Directory.EnumerateFiles(root, "*", new EnumerationOptions
+                        { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
+                    .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
+                    .Where(f => !inputs.Keys.Contains(f, StringComparer.OrdinalIgnoreCase))
+                    .Order(StringComparer.Ordinal).Take(8).ToArray();
+                return files.Length == 0 ? "no files" : string.Join(", ", files);
+            }
+
             async Task<byte[]> Reopen(string name)
             {
                 var file = new FileInfo(Path.Combine(output.FullName, Path.GetFileName(name)));
                 if (output.LinkTarget != null || !file.Exists || file.LinkTarget != null ||
                     file.Length is <= 0 or > AssetResolver.MaxAssetBytes)
-                    throw new InvalidDataException($"Missing or invalid {name}. {log}");
+                    throw new InvalidDataException($"Missing or invalid {name}. Converter wrote {Written()}. {log}");
                 using var stream = file.OpenRead();
                 byte[] bytes = new byte[file.Length];
                 await stream.ReadExactlyAsync(bytes, timeout.Token);

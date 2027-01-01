@@ -106,6 +106,50 @@ public sealed partial class AssetAuthoringTests
         Assert.Equal("sound/new.wav was sound/on.wav. Documents with the old name are not included.", Assert.Single(bundle.Notes));
     }
 
+    [Theory]
+    [InlineData("out.sources.txt")]
+    [InlineData("out.pk3")]
+    public async Task SoundExportPublishesBothFilesOrNeither(string blocked)
+    {
+        Pack("a.pk3", ("sound/on.wav", [1]));
+        var browser = await SelectSounds(r => r.GamePath == "sound/on.wav");
+        var bundle = await browser.BundleSoundsAsync(Token);
+        // A folder with the name of an output passes the check for existing files but stops the final move.
+        string folder = Path.Combine(_dir, blocked);
+        Directory.CreateDirectory(folder);
+        string target = Path.Combine(_dir, "out.pk3");
+        var error = await Record.ExceptionAsync(() => browser.SaveSoundsAsync(bundle, target, Token));
+        Assert.True(error is IOException or UnauthorizedAccessException, error?.ToString());
+        Assert.Equal(["a.pk3"], Directory.GetFiles(_dir).Select(Path.GetFileName));
+        Directory.Delete(folder);
+        await browser.SaveSoundsAsync(bundle, target, Token);
+        Assert.Equal(["a.pk3", "out.pk3", "out.sources.txt"], Directory.GetFiles(_dir).Select(Path.GetFileName).Order());
+    }
+
+    [Theory]
+    [InlineData("reordered", true)]
+    [InlineData("changed", false)]
+    [InlineData("missing", false)]
+    [InlineData("extra", false)]
+    [InlineData("repeated", false)]
+    public async Task SoundExportChecksMembersByName(string mode, bool valid)
+    {
+        Pack("a.pk3", ("sound/a.wav", [1]), ("sound/b.wav", [2]));
+        var browser = await SelectSounds(r => r.GamePath == "sound/a.wav", r => r.GamePath == "sound/b.wav");
+        var bundle = await browser.BundleSoundsAsync(Token);
+        (string, byte[]) a = ("sound/a.wav", [1]), b = ("sound/b.wav", [2]);
+        string path = Pack("check.pk3", mode switch
+        {
+            "reordered" => [b, a],
+            "changed" => [a, ("sound/b.wav", [3])],
+            "missing" => [a],
+            "extra" => [a, b, ("sound/c.wav", [4])],
+            _ => [a, a]
+        });
+        if (valid) bundle.Verify(path);
+        else Assert.Throws<InvalidDataException>(() => bundle.Verify(path));
+    }
+
     [Fact]
     public async Task SoundExportRefusesRepeatedPathsAndExistingFiles()
     {

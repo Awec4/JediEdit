@@ -1022,7 +1022,8 @@ without a file, other sounds these documents use and documents that could not be
 you choose **Export PK3…** and a new filename.
 
 Staged replacements and unsaved document edits are included. Of several document copies, the one the game uses is
-exported. JediEdit reads the new PK3 back and compares every file before it keeps it. A text file beside it, such
+exported. JediEdit reads the new PK3 back and compares every file before it keeps it. If either the PK3 or its list
+of sources cannot be written, neither is kept. A text file beside it, such
 as `sounds.sources.txt`, records each source, SHA-256 and everything that was not resolved. It contains no folders
 of your computer.
 

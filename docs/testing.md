@@ -22,6 +22,18 @@ $env:JEDIEDIT_NO_CORPUS = '1'
 dotnet test JediEdit.sln
 ```
 
+## Real external tools
+
+Most build tests inject a converter. One test per tool runs the real program through the same
+code as the editor. It is skipped unless its variable holds the absolute path of a trusted executable.
+Run these after changing the arguments or output checks of a tool, or before relying on another version of it.
+
+| Variable | Tool | Test class |
+| --- | --- | --- |
+| `JEDIEDIT_TEST_G2C` | [G2C CLI](../tools/README.md#two-bone-conversion-check) | `SkeletalBuildTests` |
+| `JEDIEDIT_TEST_FFMPEG` | FFmpeg with the `roqvideo` encoder | `CinematicTests` |
+| `JEDIEDIT_TEST_Q3MAP2` | q3map2 with the `ja` game | `MapBuildTests` |
+
 ## Running on Linux with WSL
 
 Use a copy in the Linux file system. A Windows folder under `/mnt` is not case-sensitive by default,

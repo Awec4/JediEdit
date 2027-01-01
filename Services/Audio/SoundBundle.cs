@@ -110,26 +110,41 @@ internal sealed class SoundBundle
 
     internal static string ReportPath(string target) => Path.ChangeExtension(target, ".sources.txt");
 
-    /// <summary>Writes a new PK3, compares every member in it and then writes the list of sources beside it.</summary>
+    /// <summary>Writes a new PK3 with the list of sources beside it, or neither. The PK3 appears last,
+    /// after every member was compared, so it never exists without its list.</summary>
     internal void Save(string target, CancellationToken token, IProgress<ArchiveProgress>? progress = null)
     {
         string report = ReportPath(target);
         if (File.Exists(report)) throw new IOException($"Choose a new filename. {Path.GetFileName(report)} already exists.");
-        SaveService.SaveNewPackage(target, _payload, token, progress, Verify);
-        try { SaveService.WriteNewCopy(report, Encoding.UTF8.GetBytes(Report(Path.GetFileName(target)))); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        bool listed = false;
+        try
         {
-            throw new IOException($"The PK3 was saved, but not the list of sources. {ex.Message}", ex);
+            SaveService.SaveNewPackage(target, _payload, token, progress, temp =>
+            {
+                Verify(temp);
+                token.ThrowIfCancellationRequested();
+                try { SaveService.WriteNewCopy(report, Encoding.UTF8.GetBytes(Report(Path.GetFileName(target)))); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    throw new IOException($"The list of sources could not be written. Nothing was saved. {ex.Message}", ex);
+                }
+                listed = true;
+            });
+        }
+        catch
+        {
+            if (listed) SaveService.DeleteIfExists(report);
+            throw;
         }
     }
 
-    private void Verify(string path)
+    internal void Verify(string path)
     {
         using var archive = ZipFile.OpenRead(path);
-        bool same = archive.Entries.Count == _items.Count && _items.Zip(archive.Entries).All(pair =>
+        bool same = archive.Entries.Count == _items.Count && _items.All(item =>
         {
-            var (item, entry) = pair;
-            if (entry.FullName != item.Path || entry.Length != item.Bytes) return false;
+            // Item paths are unique, so equal counts also rule out extra and repeated entries.
+            if (archive.GetEntry(item.Path) is not { } entry || entry.Length != item.Bytes) return false;
             using var stream = entry.Open();
             return Convert.ToHexString(SHA256.HashData(stream)) == item.Sha256;
         });

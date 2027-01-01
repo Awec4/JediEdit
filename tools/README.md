@@ -33,12 +33,14 @@ cmake --build obj/agent/g2c-build --config Release --target g2c
 ./tools/test-two-bone.ps1 -Converter ./obj/agent/g2c-build/Release/g2c-cli.exe
 ```
 
-Pass only a trusted CLI executable. The helper creates a fresh game root
-under obj/agent, copies twobone.car and test_turn.xsi, and runs
+Pass only a trusted CLI executable. The helper creates two fresh game roots
+under obj/agent, copies twobone.car and test_turn.xsi into each, and runs
 ```text
 g2c-cli build <car> -basedir <game-root> -nocache -newskel -only gla,glm,cfg
 ```
-It keeps build.log, measure.log and the outputs in the printed folder.
+It fails if the SHA-256 of any output differs between the two builds, then
+measures the first pair. The printed folder keeps both build logs, measure.log
+and the outputs.
 The checked-in animation.cfg is a timing reference. Only the generated
 animation.cfg participates in the trial.
 
@@ -57,7 +59,8 @@ To test the complete asset browser staging path with the same trusted CLI,
 set JEDIEDIT_TEST_G2C to its absolute path for the test process. The test
 archives the two sources, builds the pair, exercises undo and redo, saves
 another archive and measures the reopened pair with the reference timing.
-Without that variable the suite uses an injected converter.
+Without that variable this test is skipped. The other tests use an injected converter.
+See [real external tools](../docs/testing.md#real-external-tools) for FFmpeg and q3map2.
 
 ```powershell
 $env:JEDIEDIT_TEST_G2C = (Resolve-Path ./obj/agent/g2c-build/Release/g2c-cli.exe).Path

@@ -52,14 +52,34 @@ public sealed class SkeletalBuildTests : TempFolderTests
             glm = ModelFixtures.Glm(Stem, new ModelFixtures.Part("triangle", default, default, Vector3.One));
         if (mode == "changed") File.AppendAllText(xsi, "changed");
         File.WriteAllBytes(Path.Combine(output, "twobone.glm"), glm);
-        if (mode != "missing") File.WriteAllBytes(Path.Combine(output, "twobone.gla"), gla);
+        if (mode == "layout")
+        {
+            string folder = Path.Combine(output, Folder);
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, "twobone.gla"), gla);
+        }
+        else if (mode != "missing") File.WriteAllBytes(Path.Combine(output, "twobone.gla"), gla);
         return Task.FromResult((mode == "failed" ? 1 : 0, mode));
     }
 
     [Fact]
-    public async Task ReopenPairAndUndoBothMembersTogether()
+    public Task ReopenPairAndUndoBothMembersTogether() => CheckPairAsync(null);
+
+    [Fact]
+    public Task RealConverterBuildsTheSamePairLayout() => CheckPairAsync(ExternalTool.Find("JEDIEDIT_TEST_G2C"));
+
+    [Fact]
+    public async Task UnexpectedOutputLayoutIsNamed()
     {
-        string? real = Environment.GetEnvironmentVariable("JEDIEDIT_TEST_G2C");
+        var vm = await OpenAsync();
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            vm.BuildSkeletonAsync(Token, (start, ct) => ConvertAsync(start, ct, "layout")));
+        Assert.Contains($"Converter wrote output/{Stem}.gla, output/twobone.glm.", error.Message);
+        Assert.False(vm.HasChanges);
+    }
+
+    private async Task CheckPairAsync(string? real)
+    {
         var vm = await OpenAsync(real);
         string input = vm.Selected!.Member.Source;
         var original = File.ReadAllBytes(input);

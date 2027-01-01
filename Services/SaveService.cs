@@ -227,7 +227,7 @@ public sealed partial class SaveService
         }
     }
 
-    private static void DeleteIfExists(string path)
+    internal static void DeleteIfExists(string path)
     {
         try
         {

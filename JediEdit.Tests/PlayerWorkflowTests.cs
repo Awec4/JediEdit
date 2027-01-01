@@ -157,6 +157,47 @@ public sealed class PlayerWorkflowTests : TempFolderTests
     }
 
     [Fact]
+    public async Task ReloadEndingDuringATextureReloadKeepsTheNewModel()
+    {
+        var profile = new GameProfile(new() { GameDirectory = _dir });
+        Save("actor.glm", Glm("rig", Mesh("body", default)));
+        Save("rig.gla", Gla((Turn(0), default), (Turn(90), default)));
+        var vm = new ModelPreviewViewModel();
+        vm.SetContext(profile, null, active: true);
+        vm.Path = "actor.glm";
+        await vm.Loading;
+        Assert.Equal(2, vm.Preview!.FrameCount);
+        Save("rig.gla", Gla((Turn(0), default), (Turn(45), default), (Turn(90), default)));
+        vm.WatchAssets = true;
+        // Holding the texture cache stops ReloadTextures between its scene check and the material load.
+        object gate = typeof(TextureLoader).GetField("_gate",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(profile.Textures)!;
+        using var held = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var holder = new Thread(() => { lock (gate) { held.Set(); release.Wait(); } }) { IsBackground = true };
+        var textures = new Thread(vm.ReloadTextures) { IsBackground = true };
+        try
+        {
+            holder.Start();
+            held.Wait(Token);
+            textures.Start();
+            Assert.True(SpinWait.SpinUntil(() => textures.ThreadState.HasFlag(ThreadState.WaitSleepJoin), TimeSpan.FromSeconds(10)));
+            vm.WatchChanged();
+            await vm.Loading.WaitAsync(TimeSpan.FromSeconds(30), Token);
+            Assert.Equal(3, vm.Preview!.FrameCount);
+            release.Set();
+            Assert.True(textures.Join(TimeSpan.FromSeconds(10)));
+            await vm.Loading;
+            Assert.Equal(3, vm.Preview!.FrameCount);
+        }
+        finally
+        {
+            release.Set();
+            vm.WatchAssets = false;
+        }
+    }
+
+    [Fact]
     public async Task ActiveClipFileDrivesTheQueueAndWatchedTextureReplacementsPreserveIt()
     {
         var profile = new GameProfile(new() { GameDirectory = _dir });

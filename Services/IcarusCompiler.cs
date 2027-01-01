@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
@@ -75,18 +76,31 @@ internal static class IcarusCompiler
         finally { await DeleteFolderAsync(directory); }
     }
 
-    // A leftover temporary folder must not hide the result or the original error.
+    // Folders that a tool still held when its run ended.
+    private static readonly ConcurrentDictionary<string, bool> Leftovers = new();
+
+    // A leftover temporary folder must not hide the result or the original error. It is logged,
+    // and the next run tries again because the tool has usually ended by then.
     internal static async Task DeleteFolderAsync(DirectoryInfo folder)
     {
+        foreach (string path in Leftovers.Keys)
+            if (TryDelete(path) == null) Leftovers.TryRemove(path, out _);
+        string? error = null;
         for (int attempt = 0; attempt < 5; attempt++)
         {
-            try
-            {
-                folder.Delete(true);
-                return;
-            }
-            catch (DirectoryNotFoundException) { return; }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await Task.Delay(100); }
+            error = TryDelete(folder.FullName);
+            if (error == null) return;
+            await Task.Delay(100);
+        }
+        Leftovers[folder.FullName] = true;
+        Trace.TraceWarning($"Could not remove {folder.FullName}: {error}");
+
+        static string? TryDelete(string path)
+        {
+            try { Directory.Delete(path, true); }
+            catch (DirectoryNotFoundException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex.Message; }
+            return null;
         }
     }
 
@@ -107,7 +121,10 @@ internal static class IcarusCompiler
             // Windows locks the working directory until the process is gone.
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { await process.WaitForExitAsync(limit.Token); }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+                Trace.TraceWarning($"{start.FileName} (process {process.Id}) is still running after it was stopped.");
+            }
             throw;
         }
 

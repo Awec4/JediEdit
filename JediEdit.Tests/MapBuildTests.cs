@@ -74,6 +74,34 @@ public sealed class MapBuildTests : TempFolderTests
     }
 
     [Fact]
+    public async Task RealCompilerWritesTheExpectedBsp()
+    {
+        string tool = ExternalTool.Find("JEDIEDIT_TEST_Q3MAP2");
+        // A sealed room of six brushes with one spawn point.
+        var map = new System.Text.StringBuilder("{\n\"classname\" \"worldspawn\"\n");
+        foreach (var (x1, y1, z1, x2, y2, z2) in new[]
+        {
+            (-136, -136, -136, 136, 136, -128), (-136, -136, 128, 136, 136, 136),
+            (-136, -136, -128, -128, 136, 128), (128, -136, -128, 136, 136, 128),
+            (-128, -136, -128, 128, -128, 128), (-128, 128, -128, 128, 136, 128)
+        })
+        {
+            const string texture = "system/caulk 0 0 0 0.5 0.5 0 0 0";
+            map.Append($"{{\n( {x1} {y1} {z2} ) ( {x1} {y2} {z2} ) ( {x2} {y1} {z2} ) {texture}\n" +
+                $"( {x1} {y1} {z2} ) ( {x2} {y1} {z2} ) ( {x1} {y1} {z1} ) {texture}\n" +
+                $"( {x1} {y1} {z2} ) ( {x1} {y1} {z1} ) ( {x1} {y2} {z2} ) {texture}\n" +
+                $"( {x2} {y2} {z1} ) ( {x2} {y1} {z1} ) ( {x1} {y2} {z1} ) {texture}\n" +
+                $"( {x2} {y2} {z1} ) ( {x1} {y2} {z1} ) ( {x2} {y2} {z2} ) {texture}\n" +
+                $"( {x2} {y2} {z1} ) ( {x2} {y2} {z2} ) ( {x2} {y1} {z1} ) {texture}\n}}\n");
+        }
+        map.Append("}\n{\n\"classname\" \"info_player_deathmatch\"\n\"origin\" \"0 0 0\"\n}\n");
+        byte[] source = System.Text.Encoding.ASCII.GetBytes(map.ToString());
+        var recipe = MapBuildRecipe.Create(tool, "maps/test.map", source);
+        var (bytes, _) = await recipe.BuildAsync(source, [], null, TestContext.Current.CancellationToken);
+        Assert.Contains("info_player_deathmatch", System.Text.Encoding.ASCII.GetString(bytes));
+    }
+
+    [Fact]
     public void AdditionalInputsSurviveSettingsAndInvalidateTheSnapshot()
     {
         var token = TestContext.Current.CancellationToken;

@@ -97,6 +97,36 @@ public sealed class CompilerTests
         }
     }
 
+    private sealed class WarningListener : System.Diagnostics.TraceListener
+    {
+        internal System.Collections.Concurrent.ConcurrentQueue<string> Messages { get; } = new();
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message) => Messages.Enqueue(message ?? "");
+    }
+
+    [Fact]
+    public async Task LeftoverFolderIsLoggedAndRemovedByTheNextRun()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "An open file only blocks deletion on Windows");
+        var folder = Directory.CreateTempSubdirectory("JediEdit-");
+        var warnings = new WarningListener();
+        System.Diagnostics.Trace.Listeners.Add(warnings);
+        try
+        {
+            using (new FileStream(Path.Combine(folder.FullName, "held"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await IcarusCompiler.DeleteFolderAsync(folder);
+            Assert.True(Directory.Exists(folder.FullName));
+            Assert.Contains(warnings.Messages, m => m.Contains(folder.FullName));
+            await IcarusCompiler.DeleteFolderAsync(Directory.CreateTempSubdirectory("JediEdit-"));
+            Assert.False(Directory.Exists(folder.FullName));
+        }
+        finally
+        {
+            System.Diagnostics.Trace.Listeners.Remove(warnings);
+            if (Directory.Exists(folder.FullName)) folder.Delete(true);
+        }
+    }
+
     [Fact]
     public async Task StoppedToolExitsBeforeItsFolderIsDeleted()
     {

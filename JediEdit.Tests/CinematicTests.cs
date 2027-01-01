@@ -50,6 +50,39 @@ public sealed class CinematicTests : TempFolderTests
     }
 
     [Fact]
+    public async Task RealFfmpegOutputPassesTheProfileChecks()
+    {
+        string tool = ExternalTool.Find("JEDIEDIT_TEST_FFMPEG");
+        var token = TestContext.Current.CancellationToken;
+        // Uncompressed 20x20 video whose size needs padding.
+        string input = Path.Combine(_dir, "source.y4m");
+        using (var video = File.Create(input))
+        {
+            video.Write("YUV4MPEG2 W20 H20 F30:1 Ip A1:1 C420jpeg\n"u8);
+            for (int frame = 0; frame < 4; frame++)
+            {
+                video.Write("FRAME\n"u8);
+                byte[] pixels = new byte[600];
+                Array.Fill(pixels, (byte)(60 + frame * 30));
+                video.Write(pixels);
+            }
+        }
+        byte[] movie = [0x84, 0x10, 255, 255, 255, 255, 30, 0, 1, 16, 8, 0, 0, 0, 0, 0,
+            16, 0, 16, 0, 8, 0, 4, 0, 0x11, 16, 2, 0, 0, 0, 0, 0, 0, 0];
+        string target = Path.Combine(_dir, "movie.roq");
+        File.WriteAllBytes(target, movie);
+        var browser = new AssetBrowserViewModel(new GameProfile(new ProfileSettings { Kind = GameKind.JA })) { CinematicTool = tool };
+        await browser.BrowseAsync(target, false, token);
+        browser.Selected = browser.Rows.Single();
+        await browser.FormatChecks;
+        await browser.TranscodeAsync(input, token);
+        string copy = Path.Combine(_dir, "copy.roq");
+        await browser.SaveAsync(copy, token);
+        Assert.NotEqual(movie, File.ReadAllBytes(copy));
+        Assert.Equal(movie, File.ReadAllBytes(target));
+    }
+
+    [Fact]
     public async Task StageUndoAndReopenShortMovie()
     {
         var token = TestContext.Current.CancellationToken;
