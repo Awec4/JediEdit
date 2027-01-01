@@ -1303,7 +1303,7 @@ and loop side by side. Then compare joint names and parents.
 
 ### ASSET-64 Animation events
 
-Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. PositionalTests reopened an effect on a reverse clip and checked an out-of-range offset. EventEditingTests exercise same-frame selection, unsupported layouts, MB2 variants and offsets against a loaded sibling animation.cfg. Unresolved clips show unchecked bounds.
+Sound, footstep and effect records retain spacing. Unknown layouts and includes remain visible in Raw. PositionalTests reopened an effect on a reverse clip and checked an out-of-range offset. EventEditingTests exercise same-frame selection, rejected inline comment delimiters, unsupported layouts, MB2 variants and offsets against a loaded sibling animation.cfg. Unresolved clips show unchecked bounds.
 
 Share parsing with [AnimationEvents](../../Services/Preview/AnimationEvents.cs),
 which reads only `AEV_EFFECT` today. Records are a clip name, an event type, a

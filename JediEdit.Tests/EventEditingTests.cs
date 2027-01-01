@@ -40,6 +40,11 @@ public sealed class EventEditingTests
         vm.RangeOperands = "0";
         vm.ApplyRange();
         vm.SelectedRange = vm.AnimationRanges[5];
+        string before = file.CurrentText;
+        vm.RangeOperands = "effects//hidden";
+        vm.ApplyRange();
+        Assert.NotEmpty(vm.RangeError);
+        Assert.Equal(before, file.CurrentText);
         vm.RangeOperands = "new";
         vm.ApplyRange();
         Assert.Equal(text.Replace("SOUND 2", "SOUND 0").Replace("second", "new"), file.CurrentText);

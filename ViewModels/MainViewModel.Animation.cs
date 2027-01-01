@@ -187,7 +187,7 @@ public sealed record AnimationRange(int Occurrence, string Source, string Name, 
                     "Frame" => @"\d+",
                     "Low" or "High" => @"-?\d+",
                     "Chance" => @"(?:\d{1,2}|100)",
-                    _ => @"[^\s""{}]+"
+                    _ => @"(?!\S*//)[^\s""{}\p{Cc}]+"
                 };
                 if (label != "Frame" && !Regex.IsMatch(part.Value, "^" + pattern + "$")) continue;
                 result.Add(new(result.Count, text, $"#{record} {(upper ? "Upper" : "Lower")} / {line.Key} {parts[0].Value} @{parts[1].Value} / {label}",
