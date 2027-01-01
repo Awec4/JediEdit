@@ -70,11 +70,12 @@ public static class InteractionHelper
         return null;
     }
 
-    public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3, TopLevel? owner = null)
+    public static async Task<string?> SaveFileAsync(string title, string suggestedName, bool isPk3,
+        TopLevel? owner = null, string? folder = null)
     {
         var topLevel = owner ?? GetTopLevelProvider?.Invoke();
         if (topLevel == null) return null;
-        string? folder = FindEditor(topLevel)?.ActiveProfileSettings?.LastExportFolder;
+        if (!Directory.Exists(folder)) folder = FindEditor(topLevel)?.ActiveProfileSettings?.LastExportFolder;
         if (!Directory.Exists(folder)) folder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         if (topLevel is Window window)
             return await DestinationEditor.ChooseAsync(window, title, folder, suggestedName, isPk3);

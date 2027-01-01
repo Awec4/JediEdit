@@ -1939,6 +1939,33 @@ can use them, but `items.dat` cannot. JediEdit warns about them. **Go to** opens
 weapon. If a `.wpn` file changes a weapon from `weapons.dat`, it opens the `.wpn` file. **References** on a
 weapon lists its NPCs, items and dependent weapons, and the `NPC_Weapon` keys of `.ent` files.
 
+Select a vehicle or weapon in the grid to open or create its companion above the form tabs.
+**Open NPC** jumps to a loaded NPC with the vehicle's name, or a `CLASS_VEHICLE` NPC whose
+**Player Model** names that vehicle. **Open ITM** jumps to the block that sets the pickup's
+weapon tag in a loaded `.itm` file or `items.dat`. Editing **Weapon Class** updates the button.
+If no match is loaded, the button offers to create a file.
+
+To go back, use **Open VEH** on an NPC form or **Open WPN** on a SWGL pickup form.
+These buttons appear only when the profile contains a matching definition. For a vehicle NPC,
+JediEdit follows **Player Model** or uses the NPC name when the model is blank. For a weapon
+pickup in `.itm` or `items.dat`, it follows **Tag**, including built-in `WP_*` names and inherited
+tags. A loaded `.wpn` override takes precedence over `weapons.dat`. Navigation keeps unsaved edits.
+
+- **Create NPC…** on a `.veh` form uses the vehicle block name for both the NPC name and
+  **Player Model**. It sets **Class** to `CLASS_VEHICLE`, sets both teams to neutral and copies
+  positive integer width and height values when present. Save it in `ext_data/npcs/`.
+  For Windows device names such as `con`, JediEdit suggests `npc_con.npc` and keeps the NPC name `con`.
+- **Create ITM…** on a SWGL `.wpn` form uses **Weapon Class** (for example, `weapon_scout`)
+  for both **Classname** and **Tag**. It creates an `IT_WEAPON` pickup with count 1 and copies
+  the weapon model and icon when supplied. Save it directly in `ext_data/`. The button appears
+  only in SWGL when **Weapon Class** starts with `weapon_` and has a valid name after the prefix.
+
+For a PK3 entry, the dialog looks for the recommended folder beside the archive. If the suggested
+folder is missing, the dialog starts in the last export folder or your Documents folder.
+Review the destination before saving. Different mod folders can use the same filename.
+JediEdit saves and opens a new loose file. Existing files are never overwritten.
+The new file uses current form values. Save any edits to the source separately.
+
 SWGL reads `.itm` files after `items.dat`, and both have the same form. A built-in **Item Name** changes
 that item, so the block only needs the values that differ. Any other name adds an item, which needs a
 **Classname**. A `.wpn` weapon gets a warning when no loaded `.itm` file or `items.dat` has an item with

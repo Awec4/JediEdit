@@ -274,10 +274,13 @@ public sealed partial class MainViewModel
     /// <summary>Selects the entry a reference names, or asks the view to show the asset.</summary>
     internal Services.Audio.SoundOptions Sounds { get; set; } = new();
 
+    private GameEntry? FindReferenceEntry(AssetReference reference) =>
+        AssetReferences.FindEntry(_allRows.Select(r => r.Entry), reference);
+
     public async Task OpenReferenceAsync(AssetReference reference)
     {
         if (_activeProfile is not { } profile) return;
-        if (AssetReferences.FindEntry(_allRows.Select(r => r.Entry), reference) is { } entry)
+        if (FindReferenceEntry(reference) is { } entry)
         {
             await OpenEntryAsync(_allRows.First(r => r.Entry == entry));
         }

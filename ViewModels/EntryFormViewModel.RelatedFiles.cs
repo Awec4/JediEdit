@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JediEdit.Models.Game;
 using JediEdit.Models.Fa;
+using JediEdit.Services;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 
@@ -12,6 +13,60 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class EntryFormViewModel
 {
+    internal Func<EntryFormViewModel, Task>? OpenOrCreateCompanion { get; init; }
+    internal Func<AssetReference, GameEntry?>? FindReferenceEntry { get; init; }
+    private string? WeaponClass => FindFieldValue("weaponclass")?.Trim();
+    public bool ShowCompanion => CompanionLabel != null;
+
+    private GameEntry? FindCompanionSource()
+    {
+        if (_targetBlock == null || FindReferenceEntry == null) return null;
+        string Value(string key) => FindFieldValue(key)?.Trim() ?? "";
+        if (_template.Format == "npc")
+        {
+            string npcClass = Value("class");
+            if (npcClass.Length > 0 && !npcClass.Equals("CLASS_VEHICLE", StringComparison.OrdinalIgnoreCase))
+                return null;
+            string model = Value("playerModel");
+            string name = npcClass.Length > 0 && model.Length > 0 ? model : _targetBlock.Key;
+            return FindReferenceEntry(new("veh", name));
+        }
+        // A missing key can inherit a built-in value. A field being cleared must not reuse its old value.
+        string? Override(string key) => Value(key) is { Length: > 0 } value ? value :
+            FaDocument.FindEffective(_targetBlock.Children, key, true) == null ? null : "";
+        if (_template.Format is "itm" or "items" && _profile?.WeaponItems(_enums) is { } items &&
+            items.WeaponForItem(Value("itemname"), Override("type"), Override("tag")) is { } weapon)
+            return FindReferenceEntry(new(WeaponNames.RefKind, weapon));
+        return null;
+    }
+
+    internal (GameFile File, int BlockIndex)? CompanionTarget => _template.Format switch
+    {
+        "veh" when _targetBlock != null && _profile != null => CompanionFile.FindNpc(_profile, _targetBlock.Key),
+        "wpn" when WeaponClass is { } name => _profile?.WeaponItems(_enums)?.PickupFor(name),
+        "npc" or "itm" or "items" when FindCompanionSource() is { } source => (source.File, source.BlockIndex),
+        _ => null
+    };
+
+    public string? CompanionLabel
+    {
+        get
+        {
+            if (OpenOrCreateCompanion == null || _targetBlock == null) return null;
+            return _template.Format switch
+            {
+                "veh" => CompanionTarget != null ? "Open NPC" : "Create NPC…",
+                "wpn" when _profile?.Kind == GameKind.SWGL && CompanionFile.CanCreatePickup(WeaponClass) =>
+                    CompanionTarget != null ? "Open ITM" : "Create ITM…",
+                "npc" when CompanionTarget != null => "Open VEH",
+                "itm" or "items" when CompanionTarget != null => "Open WPN",
+                _ => null
+            };
+        }
+    }
+
+    public Task OpenOrCreateCompanionAsync() => OpenOrCreateCompanion?.Invoke(this) ?? Task.CompletedTask;
+
     /// <summary>The names other files used for this one when its links were last looked up.</summary>
     private IReadOnlyList<string> _linkedAliases = [];
 

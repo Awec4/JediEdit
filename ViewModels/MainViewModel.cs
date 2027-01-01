@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly Func<AppSettings, bool> _settingsSaver;
     private readonly Func<string, string, Task> _notify;
     private readonly SaveCoordinator _saves;
+    private readonly Func<string, string, bool, Task<string?>>? _pickSaveTarget;
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly Func<string, string, Task<CloseChoice>> _confirmClose;
     private readonly TimeSpan _transientStatusLifetime;
@@ -77,6 +78,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _confirm = confirm ?? InteractionHelper.ConfirmAsync;
         _confirmClose = confirmClose ?? InteractionHelper.ConfirmCloseAsync;
         _notify = notify ?? InteractionHelper.NotifyAsync;
+        _pickSaveTarget = pickSaveTarget;
         _saves = new SaveCoordinator(
             _templateService,
             _confirm,

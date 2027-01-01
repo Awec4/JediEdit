@@ -183,8 +183,6 @@ No task is currently marked In progress.
 
 ### Blocked
 
-- [JKG-03–23](plans/jkg.md#delivery-order) cover shared compatibility, Gang Wars, lossless JSON, gameplay, UI and release checks after profile selection. Skin and menu checks also use MV-70 and MENU-02.
-
 - [MV-25–26](plans/model-viewer-enhancements.md#delivery-order) cover scene storage after CAP-04 and combined verification after MV-25.
 - [AUDIO-09–10, AUDIO-12, AUDIO-21–25](plans/audio-support.md#delivery-order) cover playback, analysis, conversion, packs and timed events.
 - [AIA-02–21](plans/ai-audio.md#first-integrated-release) build on local benchmarks, worker limits and the audio tools. Managed installation has a separate distribution decision.
@@ -202,20 +200,19 @@ No task is currently marked In progress.
 - [MV-78, MV-80, MV-84](plans/player-model-workflow.md#reference-and-pose-checks) extend textures, sequences, clearance and posed checks.
 - [PLAT-08](plans/platform-maintenance.md#plat-08-platform-graphics-checks) needs Linux and macOS graphical sessions for rendering and clipboard evidence.
 - [MAP-01–07, MAP-10–15](plans/embeemap/README.md#phase-sequence) cover linked play, hosting, sessions, conversion, indexing, export, packaging and release.
+- [JKG-03–23](plans/jkg.md#delivery-order) cover shared compatibility, Gang Wars, lossless JSON, gameplay, UI and release checks after profile selection. Skin and menu checks also use MV-70 and MENU-02.
 
 ### Proposed
 
+- [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) edits animsounds.cfg only if a supported game is shown to load it.
 - [JKG-24–25](plans/jkg.md#optional-tools) cover opt-in rank review and GLua source browsing.
 
-- [ASSET-65](plans/asset-authoring.md#asset-65-animation-sounds) edits animsounds.cfg only if a supported game is shown to load it.
-
 ### Deferred
-
-- [JKG-26](plans/jkg.md#optional-tools) awaits evidence for the binary dialogue format.
 
 - [FMT-04–08](plans/format-coverage.md#deferred-format-work) cover point-buy UI, flags, limits, encoding and description checks.
 - [R6](plans/renderer-compatibility.md#game-renderer-compatibility) explores native Vulkan feasibility.
 - [PLAT-02–03](plans/platform-maintenance.md#platform-decisions) cover optional tooling and themed controls.
+- [JKG-26](plans/jkg.md#optional-tools) awaits evidence for the binary dialogue format.
 
 ## EmBeeMap integration
 

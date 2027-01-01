@@ -14,21 +14,35 @@ public sealed class WeaponItems
     {
         public string? Type;
         public string? Tag;
+        public (GameFile File, int BlockIndex) TagSource;
         public HashSet<GameFile> Sources { get; } = [];
     }
 
-    private readonly HashSet<string> _classes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (GameFile File, int BlockIndex)> _pickups = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Item> _builtIn = new(StringComparer.OrdinalIgnoreCase);
     private readonly bool _hasItemData;
     private readonly Dictionary<string, HashSet<GameFile>> _sources = new(StringComparer.OrdinalIgnoreCase);
 
     internal IEnumerable<GameFile> SourcesFor(string name) => _sources.GetValueOrDefault(name) ?? [];
+    internal (GameFile File, int BlockIndex)? PickupFor(string name) =>
+        _pickups.TryGetValue(name, out var target) ? target : null;
+
+    internal string? WeaponForItem(string itemName, string? type, string? tag)
+    {
+        _builtIn.TryGetValue(itemName, out var inherited);
+        type ??= inherited?.Type;
+        tag ??= inherited?.Tag;
+        if (tag == null) return null;
+        if (!"IT_WEAPON".Equals(type, StringComparison.OrdinalIgnoreCase) &&
+            !(type == null && inherited != null && !_hasItemData)) return null;
+        return WeaponNames.IsClass(tag) ? tag : WeaponNames.StockClass(tag);
+    }
 
     /// <summary>The game reads items.dat first and then every .itm file. Each <c>itemname</c> selects
     /// the item that the following keys change: a built-in one, which keeps its other values, or a new one.</summary>
     internal WeaponItems(IEnumerable<GameFile> files, EnumDataService enums)
     {
         var builtInNames = enums.GetEnum("item_names");
-        var builtIn = new Dictionary<string, Item>(StringComparer.OrdinalIgnoreCase);
         var added = new List<Item>();
         var active = files.GroupBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
             .Select(copies => DuplicateResolver.Winner(copies)!)
@@ -37,8 +51,10 @@ public sealed class WeaponItems
         {
             // A placeholder has no items; treat it like an items.dat that is not loaded.
             _hasItemData |= file.Extension == ".dat" && !file.IsUnavailable;
+            int blockIndex = -1;
             foreach (var block in file.Document.Tokens.OfType<FaBlockToken>())
             {
+                blockIndex++;
                 Item? item = null;
                 foreach (var pair in block.Children.OfType<FaKeyValueToken>())
                 {
@@ -46,13 +62,16 @@ public sealed class WeaponItems
                     switch (pair.Key.ToLowerInvariant())
                     {
                         case "itemname" when builtInNames?.Contains(value) == true:
-                            if (!builtIn.TryGetValue(value, out item)) builtIn[value] = item = new Item();
+                            if (!_builtIn.TryGetValue(value, out item)) _builtIn[value] = item = new Item();
                             break;
                         case "itemname":
                             added.Add(item = new Item());
                             break;
                         case "type" when item != null: item.Type = value; break;
-                        case "tag" when item != null: item.Tag = value; break;
+                        case "tag" when item != null:
+                            item.Tag = value;
+                            item.TagSource = (file, blockIndex);
+                            break;
                     }
                     item?.Sources.Add(file);
                 }
@@ -62,11 +81,11 @@ public sealed class WeaponItems
         static bool IsWeapon(Item item) => "IT_WEAPON".Equals(item.Type, StringComparison.OrdinalIgnoreCase);
         // The missing type of a built-in item can come from an items.dat that is not loaded.
         foreach (var item in added.Where(IsWeapon)
-                     .Concat(builtIn.Values.Where(i => IsWeapon(i) || i.Type == null && !_hasItemData)))
+                     .Concat(_builtIn.Values.Where(i => IsWeapon(i) || i.Type == null && !_hasItemData)))
         {
             if (item.Tag is { } tag && (WeaponNames.IsClass(tag) ? tag : WeaponNames.StockClass(tag)) is { } name)
             {
-                _classes.Add(name);
+                _pickups.TryAdd(name, item.TagSource);
                 if (!_sources.TryGetValue(name, out var sources)) _sources[name] = sources = [];
                 sources.UnionWith(item.Sources);
             }
@@ -88,7 +107,7 @@ public sealed class WeaponItems
     public IEnumerable<DiagnosticIssue> Scan(FaBlockToken weapon, EnumDataService enums)
     {
         // Classes without the prefix have a warning of their own, which says that items cannot use them.
-        if (AssetReferences.WeaponClass(weapon) is not { } name || !WeaponNames.IsClass(name) || _classes.Contains(name))
+        if (AssetReferences.WeaponClass(weapon) is not { } name || !WeaponNames.IsClass(name) || _pickups.ContainsKey(name))
             yield break;
         // The items of stock weapons are in items.dat.
         if (!_hasItemData && enums.GetEnum("swgl_weapon_classes")?.Contains(name) == true) yield break;

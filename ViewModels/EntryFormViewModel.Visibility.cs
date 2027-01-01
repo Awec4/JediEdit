@@ -74,7 +74,7 @@ public sealed partial class EntryFormViewModel
                         siblings.Insert(siblings.IndexOf(field) + 1, next);
                     }
                 }
-                EvaluateVisibility();
+                EvaluateVisibility(field.Key);
                 if (_file.Extension == ".veh") RefreshVehicleFields();
             }
             else if (e.PropertyName == nameof(FieldViewModel.IsDirty))
@@ -87,11 +87,17 @@ public sealed partial class EntryFormViewModel
 
     /// <summary>Re-evaluates every field's visibility rule. Hidden fields keep
     /// their pending edits and their document values; nothing is committed.</summary>
-    private void EvaluateVisibility()
+    private void EvaluateVisibility(string? changedKey = null)
     {
         // Per-pass field cache: rebuilt lazily on first cross-scope lookup, so the
         // dozens of relation/condition lookups in one pass walk the form once.
         _fieldsByKey = null;
+        if (_template.Format is "wpn" or "npc" or "itm" or "items" &&
+            changedKey is null or "weaponclass" or "class" or "playerModel" or "itemname" or "type" or "tag")
+        {
+            this.RaisePropertyChanged(nameof(ShowCompanion));
+            this.RaisePropertyChanged(nameof(CompanionLabel));
+        }
         foreach (var tab in AllTabs)
         {
             switch (tab)

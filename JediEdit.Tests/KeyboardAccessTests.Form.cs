@@ -14,6 +14,43 @@ namespace JediEdit.Tests;
 public sealed partial class KeyboardAccessTests
 {
     [Fact]
+    public Task VehicleCompanionButtonIsKeyboardAccessible() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("test.veh", "test\n{\n type VH_FIGHTER\n}\n"));
+        await vm.TrySelectRowAsync(Assert.Single(vm.Rows));
+        Dispatcher.UIThread.RunJobs();
+        var button = Find<Button>(window, b => b.Content as string == "Create NPC…");
+        Assert.True(button.Focus());
+        Assert.True(button.Command?.CanExecute(null));
+    });
+
+    [Fact]
+    public Task OpenNpcButtonNavigatesByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("scout.veh", "scout\n{\n type VH_FIGHTER\n}\n"),
+            Write("pack.npc", "other\n{\n}\nscout\n{\n class CLASS_VEHICLE\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".veh"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Find<Button>(window, b => b.Content as string == "Open NPC").Focus());
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(".npc", vm.SelectedRow!.Extension);
+        Assert.Equal(1, vm.SelectedRow.Entry.BlockIndex);
+    });
+
+    [Fact]
+    public Task OpenVehicleButtonNavigatesByKeyboard() => Run(async () =>
+    {
+        var (vm, window) = Open(Write("pack.veh", "other\n{\n}\nscout\n{\n type VH_FIGHTER\n}\n"),
+            Write("pilot.npc", "pilot\n{\n class CLASS_VEHICLE\n playerModel scout\n}\n"));
+        await vm.TrySelectRowAsync(vm.Rows.Single(r => r.Extension == ".npc"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Find<Button>(window, b => b.Content as string == "Open VEH").Focus());
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(".veh", vm.SelectedRow!.Extension);
+        Assert.Equal(1, vm.SelectedRow.Entry.BlockIndex);
+    });
+
+    [Fact]
     public Task EditorWorkflowTests_PresetsStatisticsAndAutoFillOpenAndCancel() => Run(async () =>
     {
         var (vm, window) = Open(Write("example.mbch", "ClassInfo\n{\n name unit\n maxhealth 100\n}\n"));

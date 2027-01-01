@@ -314,6 +314,12 @@ These options are under **Settings…** → **Appearance** and preview immediate
   class number in its accessible name. Space selects a slot. Use
   Enter on **Repeat**, **Reroll** or **Preview**. Esc discards the preview.
   **Create and open** is available after a successful preview.
+- On a vehicle form or a SWGL weapon form with a valid **Weapon Class**,
+  Tab to **Open NPC** or **Open ITM** and press Enter to select the loaded definition.
+  If no match is loaded, press Enter on **Create NPC…** or **Create ITM…** to choose
+  a destination. Esc cancels the dialog.
+- On an NPC or SWGL pickup form with a loaded match, Tab to **Open VEH** or **Open WPN**
+  and press Enter to select the vehicle or weapon definition.
 - **Randomize…** focuses the power cap for MBCH, SCL, NPC, VEH and WPN, or the seed for other formats.
   Tab to **Generation presets...** to edit a draft. **Update rule** writes
   the selected field into the draft. **Load and preview** returns to the dialog.
