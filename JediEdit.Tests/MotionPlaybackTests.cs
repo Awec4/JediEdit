@@ -192,6 +192,56 @@ public sealed class MotionPlaybackTests : TempFolderTests
         Assert.True(effect.HasPendingEdits);
     }
 
+    [Fact]
+    public async Task SoundsCueOnceForEveryForwardCrossingAndStaySilentInReverse()
+    {
+        Save("animevents.cfg", """
+            RUN AEV_SOUND 0 sound/first.wav 0 0 0
+            RUN AEV_SOUND 2 sound/step%d.wav 1 3 0
+            BACK AEV_SOUND 1 sound/back.wav 0 0 0
+            """u8.ToArray());
+        var vm = await Open();
+        var scene = vm.Preview!;
+        Assert.Empty(scene.Motion!.Frames);
+        Assert.True(vm.EventSounds.HasSounds);
+        var run = scene.Clips.Single(c => c.Name == "RUN");
+        SoundCue[] Play(AnimationClip clip, params int[] times)
+        {
+            var time = new ManualTime();
+            var timeline = new Md3Timeline(time);
+            timeline.Reset(3, clip);
+            timeline.Loop = true;
+            var player = new MotionPlayback(scene, scene.Motion!, time);
+            var cues = new List<SoundCue>();
+            void Update()
+            {
+                timeline.Tick();
+                player.Update(timeline, new(), -1, scene.Vertices.Span, false);
+                cues.AddRange(player.Cues);
+            }
+            Update();
+            Assert.Empty(cues);
+            timeline.Toggle();
+            Update();
+            foreach (int at in times) { time.Milliseconds = at; Update(); }
+            int played = cues.Count;
+            timeline.Seek(2);
+            Update();
+            timeline.Toggle();
+            Update();
+            Assert.Equal(played, cues.Count);
+            return [.. cues];
+        }
+        // Ten frames a second, and laps repeat only the last two of three frames.
+        var fine = Play(run, [.. Enumerable.Range(1, 95).Select(i => i * 10)]);
+        var skipped = Play(run, 950);
+        Assert.Equal(5, fine.Length);
+        Assert.Equal(fine, skipped);
+        Assert.Single(fine, c => c.Name == "sound/first.wav");
+        Assert.All(fine, c => Assert.False(c.Reverse));
+        Assert.All(Play(scene.Clips.Single(c => c.Name == "BACK"), 120), c => Assert.Equal(("sound/back.wav", true), (c.Name, c.Reverse)));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

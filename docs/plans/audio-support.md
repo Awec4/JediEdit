@@ -180,7 +180,7 @@ Listening through the finished inspector is unverified.
 | AUDIO-13 | Ready | M | AUDIO-01 | Use a linear frequency axis and 1024-sample Hann windows at 50% overlap for the selected range. Check a known bin and silence. Cancel on change and bound cached tiles. |
 | AUDIO-14 | Done | M | AUDIO-18 | Stream normalized PCM blocks with rate, channels and sample counts. Accumulate peak and RMS in one pass for ASSET-26 and waveform analysis. Test silence, known samples, variable bitrate, corruption, cancellation and no device. |
 | AUDIO-15 | Ready | S | AUDIO-01, ASSET-11 | Seek, play or loop a waveform selection and vary speed. Check exact boundaries and stop on source changes. |
-| AUDIO-16 | Ready | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
+| AUDIO-16 | Done | M | MV-14, ASSET-11 | Verify one profile’s AEV_SOUND mapping. Dispatch each forward crossing once, including skipped frames and loop wraps. Mark muted and reverse crossings silently. Test missing clips, seek and hide. |
 
 ### AUDIO-02 Field audition
 
@@ -218,8 +218,15 @@ Listening is unverified.
 
 ### AUDIO-16 Animation sounds
 
-- [ ] Verify the AEV_SOUND mapping of one profile before playing anything.
-- [ ] Test skipped frames, loop wraps, reverse crossings, missing clips, seek and hide.
+- [x] Verify the AEV_SOUND mapping of one profile before playing anything.
+- [x] Test skipped frames, loop wraps, reverse crossings, missing clips, seek and hide.
+
+**Evidence.** In 117 `animevents.cfg` files of local game archives, `AEV_SOUND` holds frame, name, lowest, highest
+and chance. `AEV_SOUNDCHAN` has a channel before the name. Read that way, 372 of 379 literal names resolve to a
+sound in the archives. [MotionPlaybackTests](../../JediEdit.Tests/MotionPlaybackTests.cs) covers crossings and
+[EventSoundsTests](../../JediEdit.Tests/EventSoundsTests.cs) the mix, voice limit, silence and missing sounds.
+`KeyboardAccessTests.AnimationSounds_AreOffUntilChosenAndStopWithThePreview` covers pause and hide. `AEV_FOOTSTEP`
+depends on the surface and names starting with `*` on the player model, so neither plays. Listening is unverified.
 
 ### AUDIO-14 Sample stream
 

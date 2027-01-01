@@ -62,7 +62,7 @@ public sealed partial class MainViewModel : ViewModelBase
             new("Origin", () => _origins.Values, ChangeFilter),
             new("Map", () => _maps.Keys, ChangeFilter)
         ];
-        ModelPreview = new() { CurrentEditors = () => (Editor, Form), PendingEditorChanges = () => HasPendingEditorEdits };
+        ModelPreview = new() { SoundOptions = () => Sounds, CurrentEditors = () => (Editor, Form), PendingEditorChanges = () => HasPendingEditorEdits };
         SelectionPreview = new(ModelPreview) { CurrentForm = () => Form, Navigate = NavigatePreviewAsync };
         FileDiagnostics = new(this, isProfile: false);
         ProfileDiagnostics = new(this, isProfile: true);

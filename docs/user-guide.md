@@ -190,7 +190,14 @@ use the secondary clip. Both follow the primary clip without a split.
 Pausing holds the effects. Stepping or seeking clears them without
 triggering events. Pressing **Play** at the end of a clip or queue restarts
 it and triggers first-frame effects once. Missing effects, invalid records and unusable bolts
-appear in the model warnings. Sound events are silent.
+appear in the model warnings.
+
+**Play animation sounds** is off at first and appears when the file has `AEV_SOUND` or `AEV_SOUNDCHAN` records for
+this model. The line below it names the last sound that playback reached, also while sounds are off. A record with a
+range or a chance picks the same sound for the same playback. Up to 16 sounds overlap, each up to 30 seconds long.
+Pausing, seeking, hiding the preview or changing the model or profile silences them. Clips that run backwards mark
+their sounds without playing them. Footsteps and names that start with `*` depend on the surface and the player
+model, so they stay silent. The volume is the one of the other sound players.
 
 **Weapons and hilts** — Open a character first. In **Equipment**, search for
 a weapon or hilt model or enter its MD3 or GLM game path. The viewer attaches

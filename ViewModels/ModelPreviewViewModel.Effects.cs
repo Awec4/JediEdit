@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JediEdit.Models.Game;
 using JediEdit.Rendering;
 using JediEdit.Services;
+using JediEdit.Services.Audio;
 using JediEdit.Services.Preview;
 using ReactiveUI;
 
@@ -15,6 +16,9 @@ namespace JediEdit.ViewModels;
 
 public sealed partial class ModelPreviewViewModel
 {
+    internal Func<SoundOptions> SoundOptions { get; init; } = static () => new();
+    internal EventSoundsViewModel EventSounds => field ??= new(SoundOptions);
+
     private bool _animationEffects = true;
     public bool AnimationEffects
     {
@@ -142,10 +146,12 @@ public sealed partial class ModelPreviewViewModel
         var events = new List<FrameEffect>();
         var blades = new List<BladeEffect>();
         var cache = new Dictionary<string, EffectScene?>();
-        if (AnimationEffects && scene.CanPlay && scene.GlmMesh is { } mesh)
+        var sounds = Array.Empty<AnimationSound>();
+        if (scene.CanPlay && scene.GlmMesh is { } mesh)
         {
             var records = await AnimationEvents.LoadAsync(profile, mesh.GlaPath, scene.Clips, notes, token);
-            foreach (var record in records)
+            sounds = records.Sounds;
+            foreach (var record in AnimationEffects ? records.Effects : [])
             {
                 token.ThrowIfCancellationRequested();
                 if (record.Bolt != null && scene.EffectPlacement(0, default, mount: record.Bolt) == null)
@@ -163,7 +169,8 @@ public sealed partial class ModelPreviewViewModel
                 await MotionEffect(item.Spec.ContactEffect) is { } effect)
                 blades.Add(new(item.First + range.First, range.Count, effect));
 
-        if (events.Count + blades.Count > 0) scene = scene with { Motion = new([.. events], [.. blades]) };
+        if (events.Count + blades.Count + sounds.Length > 0)
+            scene = scene with { Motion = new([.. events], [.. blades]) { Sounds = sounds } };
         string Warnings() => string.Join(Environment.NewLine, notes.Distinct()).Trim();
         if (!TestEffects) return scene with { Warnings = Warnings() };
         int blade = IsClash ? (int)ImpactBlade : 0;

@@ -9,7 +9,7 @@ namespace JediEdit.Services.Audio;
 
 /// <summary>A sound for playback at a fixed format. <see cref="SoundSamples"/> keeps the format of the file.
 /// It streams from its encoded bytes. Needs no audio device. Not thread-safe.</summary>
-internal sealed class SoundClip : IDisposable
+internal class SoundClip : IDisposable
 {
     internal const int Rate = 48_000;
     internal const int Channels = 2;
@@ -18,7 +18,9 @@ internal sealed class SoundClip : IDisposable
         Format = SampleFormat.F32, SampleRate = Rate, Channels = Channels, Layout = ChannelLayout.Stereo
     };
 
-    private readonly ISoundDecoder _decoder;
+    private readonly ISoundDecoder? _decoder;
+
+    protected SoundClip(long frames) => Frames = frames;
 
     private SoundClip(ISoundDecoder decoder, long frames)
     {
@@ -51,14 +53,14 @@ internal sealed class SoundClip : IDisposable
     }
 
     /// <summary>Fills interleaved stereo samples. A short count means the end.</summary>
-    internal int Read(Span<float> buffer)
+    internal virtual int Read(Span<float> buffer)
     {
         int total = 0;
-        while (total < buffer.Length && _decoder.Decode(buffer[total..]) is > 0 and int count) total += count;
+        while (total < buffer.Length && _decoder!.Decode(buffer[total..]) is > 0 and int count) total += count;
         return total;
     }
 
-    internal void Seek(long frame) => _decoder.Seek((int)(Math.Clamp(frame, 0, Frames) * Channels));
+    internal virtual void Seek(long frame) => _decoder!.Seek((int)(Math.Clamp(frame, 0, Frames) * Channels));
 
-    public void Dispose() => _decoder.Dispose();
+    public virtual void Dispose() => _decoder?.Dispose();
 }

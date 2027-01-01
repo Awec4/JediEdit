@@ -8,7 +8,12 @@ namespace JediEdit.Rendering;
 
 internal sealed record FrameEffect(AnimationEvent Event, EffectScene Scene);
 internal sealed record BladeEffect(int First, int Count, EffectScene Scene);
-internal sealed record MotionEffects(FrameEffect[] Frames, BladeEffect[] Blades);
+internal sealed record MotionEffects(FrameEffect[] Frames, BladeEffect[] Blades)
+{
+    internal AnimationSound[] Sounds { get; init; } = [];
+}
+/// <summary>A sound that playback just crossed. The game does not play it while the clip runs backwards here.</summary>
+internal readonly record struct SoundCue(AnimationSound Event, string Name, bool Reverse);
 internal readonly record struct MotionBurst(EffectScene Scene, Matrix4x4 Placement, TimeSpan Age, bool Contact);
 
 /// <summary>Owns the event cursors, blade history and one-shot instances of one viewport.</summary>
@@ -19,6 +24,8 @@ internal sealed class MotionPlayback(ModelPreviewScene model, MotionEffects effe
     private readonly Matrix4x4[] _bones = new Matrix4x4[model.Skeleton?.Bones.Length ?? 0];
     private readonly List<Md3Timeline.Crossing> _crossings = [];
     private readonly ILookup<int, FrameEffect> _events = effects.Frames.ToLookup(f => f.Event.Frame);
+    private readonly ILookup<int, (AnimationSound Event, int Index)> _sounds =
+        effects.Sounds.Select((e, i) => (e, i)).ToLookup(s => s.e.Frame, s => (s.e, s.i));
     private readonly Dictionary<int, BladeSweep> _previous = [];
     private readonly HashSet<int> _touching = [];
     private PreviewVertex[]? _intermediate;
@@ -27,6 +34,8 @@ internal sealed class MotionPlayback(ModelPreviewScene model, MotionEffects effe
     private int _split = -1;
     private bool _initialized, _snap;
     internal List<MotionBurst> Active { get; } = [];
+    /// <summary>The sounds of the last <see cref="Update"/>, oldest first.</summary>
+    internal List<SoundCue> Cues { get; } = [];
     internal IEnumerable<PreparedMaterial> Library => effects.Frames.Select(f => f.Scene)
         .Concat(effects.Blades.Select(b => b.Scene)).Distinct().SelectMany(s => s.Library.ToArray());
     internal bool Truncated { get; private set; }
@@ -74,6 +83,7 @@ internal sealed class MotionPlayback(ModelPreviewScene model, MotionEffects effe
         long upperTicks = reset || split < 0 ? 0 : upper.Travel - _secondary.Travel;
         long elapsed = Math.Max(lowerTicks, upperTicks);
         Truncated = false;
+        Cues.Clear();
         if (reset)
         {
             _tail.Pause();
@@ -82,7 +92,7 @@ internal sealed class MotionPlayback(ModelPreviewScene model, MotionEffects effe
         else Advance(elapsed, children?.ElapsedTicks ?? 0);
         // Play at the end rewinds the clock. Only that new playthrough should emit its first frame.
         bool replay = _initialized && split == _split && primary.StartedFromBeginning(_primary);
-        if ((!reset || replay) && effects.Frames.Length > 0)
+        if ((!reset || replay) && effects.Frames.Length + effects.Sounds.Length > 0)
         {
             Dispatch(primary, _primary, false);
             if (split >= 0) Dispatch(secondary, _secondary, true);
@@ -135,6 +145,17 @@ internal sealed class MotionPlayback(ModelPreviewScene model, MotionEffects effe
             {
                 var crossing = _crossings[i];
                 bool posed = false;
+                int first = Cues.Count;
+                foreach (var (e, index) in _sounds[crossing.Source])
+                {
+                    if (split >= 0 && e.Upper != isUpper || crossing.Clip != null && crossing.Clip != e.Clip) continue;
+                    var random = new EffectRandom((ulong)(track.Position.Travel - crossing.Age));
+                    if (e.Chance > 0 && random.Next(index * 2) * 100 >= e.Chance) continue;
+                    string name = e.Names[(int)(random.Next(index * 2 + 1) * e.Names.Length)];
+                    // Without a clip, every clip that shares this frame repeats the record.
+                    if (crossing.Clip == null && Cues.Skip(first).Any(c => c.Name == name)) continue;
+                    Cues.Add(new(e, name, crossing.Clip?.Fps < 0));
+                }
                 foreach (var trigger in _events[crossing.Source])
                 {
                     var e = trigger.Event;

@@ -250,6 +250,8 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             var previous = _preview;
             if (value == null) _displayProfile = null;
+            // First, because the viewport can cue the new sounds as soon as it gets the scene.
+            EventSounds.SetSounds(_profile, value?.Motion?.Sounds.SelectMany(s => s.Names) ?? []);
             this.RaiseAndSetIfChanged(ref _preview, value);
             UpdateInspection(previous);
             this.RaisePropertyChanged(nameof(Legend));
@@ -286,6 +288,7 @@ public sealed partial class ModelPreviewViewModel : ReactiveObject
         {
             if (changed)
             {
+                EventSounds.SetSounds(null, []);
                 _history.Clear();
                 _recent = null;
                 _animation = _validAnimation = GlaPath = "";

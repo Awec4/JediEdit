@@ -268,7 +268,8 @@ to the tab.
 
 With a bone selected, expand **Mesh checks and UV atlas** and use Space
 on **Bone weights**, then **Heat map**. The scale runs from 0 to 1.
-Under **Appearance and animation**, Space toggles **Play animation effects**.
+Under **Appearance and animation**, Space toggles **Play animation effects**
+and **Play animation sounds**.
 Under **Attachments and colour**, choose a saber in **Body or attached item**.
 Space toggles its floor contacts. Tab out of the effect field to apply a path.
 

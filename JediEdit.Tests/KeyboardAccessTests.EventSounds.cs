@@ -1,0 +1,73 @@
+using System.Numerics;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using JediEdit.Models.Game;
+using JediEdit.ViewModels;
+using JediEdit.Views;
+using static JediEdit.Tests.ModelFixtures;
+
+namespace JediEdit.Tests;
+
+public sealed partial class KeyboardAccessTests
+{
+    [Fact]
+    public Task AnimationSounds_AreOffUntilChosenAndStopWithThePreview() => Run(async () =>
+    {
+        File.WriteAllBytes(Path.Combine(_dir, "actor.glm"), Glm("rig", Mesh("body", default)));
+        File.WriteAllBytes(Path.Combine(_dir, "rig.gla"), Gla((Turn(0), default), (Turn(0), Vector3.UnitX), (Turn(0), default)));
+        File.WriteAllText(Path.Combine(_dir, "animation.cfg"), "RUN 0 3 0 20\n");
+        File.WriteAllText(Path.Combine(_dir, "animevents.cfg"), "RUN AEV_SOUND 1 tone.wav 0 0 0\n");
+        File.WriteAllBytes(Path.Combine(_dir, "tone.wav"), SoundPlayerTests.Wav(1));
+        var outputs = new List<SoundPlayerTests.FakeOutput>();
+        var vm = new ModelPreviewViewModel
+        {
+            SoundOptions = () => new()
+            {
+                Output = () =>
+                {
+                    var output = new SoundPlayerTests.FakeOutput();
+                    lock (outputs) outputs.Add(output);
+                    return output;
+                }
+            }
+        };
+        vm.SetContext(new GameProfile(new() { GameDirectory = _dir }), null, active: true);
+        vm.Path = "actor.glm";
+        await vm.Loading;
+        Assert.DoesNotContain("animevents", vm.Preview!.Warnings);
+        var viewport = new PreviewViewport { Inspector = vm, Model = vm.Preview };
+        var tools = new ModelTools { Viewport = viewport, DataContext = vm };
+        var window = new Window { Content = new StackPanel { Children = { viewport, tools } } };
+        window.Show();
+        try
+        {
+            viewport.Timeline.Reset(3, vm.Preview.Clips[0]);
+            viewport.Timeline.Toggle();
+            viewport.RefreshTimeline();
+            await Until(() => vm.EventSounds.Marker.EndsWith("tone.wav · muted"));
+            Assert.Empty(outputs);
+
+            foreach (var expander in tools.GetLogicalDescendants().OfType<Expander>()) expander.IsExpanded = true;
+            window.UpdateLayout();
+            var choice = tools.FindControl<CheckBox>("AnimationSounds")!;
+            Assert.True(choice.IsEffectivelyVisible);
+            choice.Focus();
+            Press(window, PhysicalKey.Space);
+            await Until(() => vm.EventSounds.Voices > 0);
+            viewport.Timeline.Toggle();
+            viewport.RefreshTimeline();
+            Assert.Equal(0, vm.EventSounds.Voices);
+            await Until(() => outputs[0].Disposed);
+
+            viewport.Timeline.Toggle();
+            viewport.RefreshTimeline();
+            await Until(() => vm.EventSounds.Voices > 0);
+            viewport.IsVisible = false;
+            Assert.Equal(0, vm.EventSounds.Voices);
+            await Until(() => outputs[1].Disposed);
+            Assert.Equal(2, outputs.Count);
+        }
+        finally { window.Close(); }
+    });
+}

@@ -17,6 +17,7 @@ All notable changes to JediEdit are documented here.
   file wins or what gets saved.
 - **Inspect…** plays WAV and MP3 sounds with position and volume controls, using exactly the selected
   file, archive member or staged replacement.
+- **Play animation sounds** in the model viewer plays the sounds of `animevents.cfg` with the animation.
 - **Assets… → Export sounds…** writes selected sounds and the documents that name them to a new PK3.
 - **Assets… → Sound variants…** compares numbered sounds, plays them in order or shuffled and renumbers them.
 - **Inspect…** shows the waveform, format, bitrate, peak and RMS level of a sound, with zoom and a measured selection.

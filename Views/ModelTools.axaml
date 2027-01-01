@@ -108,6 +108,13 @@
         <ScrollViewer MaxHeight="120"><SelectableTextBlock Text="{Binding SkinReport}" TextWrapping="Wrap" /></ScrollViewer>
         <StackPanel IsVisible="{Binding ShowAnimationTools}" IsEnabled="{Binding !#Tools.Viewport.HoldingReference}" Spacing="5">
           <CheckBox Content="Play animation effects" IsChecked="{Binding AnimationEffects}" />
+          <StackPanel IsVisible="{Binding EventSounds.HasSounds}" Spacing="2">
+            <CheckBox Name="AnimationSounds" Content="Play animation sounds" IsChecked="{Binding EventSounds.Enabled}"
+                      ToolTip.Tip="Play the sounds of animevents.cfg while the animation runs forwards" />
+            <TextBlock Text="{Binding EventSounds.Marker}" TextWrapping="Wrap" FontSize="11" />
+            <TextBlock Text="{Binding EventSounds.Message}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Warning}"
+                       AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
           <TextBox Text="{Binding GlaPath, Mode=TwoWay}" PlaceholderText="Animation override (.gla)" AutomationProperties.Name="Animation override" />
           <WrapPanel>
             <Button Content="Use GLA" Command="{Binding ApplyAnimation}" Margin="0,0,5,4" />

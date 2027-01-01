@@ -67,12 +67,13 @@ public sealed partial class PreviewViewport : Border
 
     private void UpdateAnimation()
     {
+        SyncSounds();
         if (Model == null)
         {
             _animationTimer.Stop();
             return;
         }
-        bool visible = VisualRoot != null && IsEffectivelyVisible && _window?.WindowState != WindowState.Minimized;
+        bool visible = IsShown;
         _children.Suspend(!visible || HoldingReference);
         Timeline.SetSuspended(!visible);
         Secondary.SetSuspended(!visible);
@@ -82,7 +83,19 @@ public sealed partial class PreviewViewport : Border
         _effects.SetSuspended(!visible);
         _motion?.Suspend(!visible || HoldingReference);
         _animationTimer.IsEnabled = _children.Running || Timeline.IsRunning || Secondary.IsRunning || Playback.IsRunning ||
-            _effects.IsRunning || _motion?.Finishing == true;
+            _effects.IsRunning || _motion?.Finishing == true || Inspector?.EventSounds.IsOpen(this) == true;
+    }
+
+    private bool IsShown => VisualRoot != null && IsEffectivelyVisible && _window?.WindowState != WindowState.Minimized;
+
+    private void SyncSounds()
+    {
+        if (Inspector?.EventSounds is not { } sounds) return;
+        bool live = IsShown && !HoldingReference && Model?.Motion?.Sounds.Length > 0;
+        if (live && (Timeline.IsPlaying || Secondary.IsPlaying)) sounds.Start(this);
+        // Only a clip that runs out may finish its sounds. A seek to the last frame is silent.
+        else if (live && Timeline.AtEnd && Timeline.Position.Revision == _primaryRevision) sounds.Finish(this);
+        else sounds.Silence(this);
     }
 
     private readonly AttachmentPlayback _children = new();
@@ -131,7 +144,12 @@ public sealed partial class PreviewViewport : Border
         }
         _children.Write(Model, sample, Bones, _pose);
         if (Inspector is { GripAnchor.Length: > 0 } inspector) inspector.GripReport = _children.Grips(inspector.GripAnchor);
+        SyncSounds();
         _motion?.Update(Timeline, Secondary, splitBone, _pose, Inspector?.SnapFloor == true, _children);
+        if (Inspector != null && _motion != null)
+            foreach (var cue in _motion.Cues)
+                Inspector.EventSounds.Cue($"{cue.Event.Clip.Name} frame {cue.Event.Frame - cue.Event.Clip.Start}", cue.Name,
+                    cue.Reverse ? "silent in reverse" : "");
         _primaryPlaying = Timeline.IsPlaying;
         _primaryRevision = Timeline.Position.Revision;
         _session.SetPose(_pose);
@@ -148,6 +166,11 @@ public sealed partial class PreviewViewport : Border
 
     private void Animate()
     {
+        if (Inspector?.EventSounds is { } sounds && sounds.IsOpen(this))
+        {
+            sounds.Tick();
+            if (!sounds.IsOpen(this)) UpdateAnimation();
+        }
         if (_motion?.Finishing == true)
         {
             _motion.Tick(_children.Running);
@@ -204,7 +227,11 @@ public sealed partial class PreviewViewport : Border
         if (change.Property == HeatBoneProperty) UpdateBatches();
         if (change.Property == InspectorProperty)
         {
-            if (change.OldValue is ModelPreviewViewModel old) old.PropertyChanged -= InspectorChanged;
+            if (change.OldValue is ModelPreviewViewModel old)
+            {
+                old.PropertyChanged -= InspectorChanged;
+                old.EventSounds.Silence(this);
+            }
             ConnectInspector();
         }
         if (change.Property == ModelProperty || (change.Property == ShowDamageProperty && Model?.IsVehicle == true))
@@ -337,7 +364,11 @@ public sealed partial class PreviewViewport : Border
             _children.Suspend(true);
             Timeline.SetSuspended(true);
             Secondary.SetSuspended(true);
-            if (Inspector != null) Inspector.PropertyChanged -= InspectorChanged;
+            if (Inspector != null)
+            {
+                Inspector.PropertyChanged -= InspectorChanged;
+                Inspector.EventSounds.Silence(this);
+            }
             _effects.SetSuspended(true);
             _motion?.Suspend(true);
             if (Model == null) return;

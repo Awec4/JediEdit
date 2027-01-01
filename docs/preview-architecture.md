@@ -371,6 +371,10 @@ events. A separate clock lets the last burst finish after natural playback
 ends. Preview limits are 256
 crossings per track per refresh, 64 distinct effects and 32 live bursts.
 
+`MotionPlayback` lists crossed sounds as cues. The viewport passes them to `EventSoundsViewModel`, which opens a
+device only while sounds are on and its viewport plays. `SoundMixer` is an endless `SoundClip` for the shared
+player and mixes up to 16 decoded sounds.
+
 ## Preview tab
 
 `SelectionPreviewViewModel` picks what the tab shows for the selected row. Effects and materials become a
